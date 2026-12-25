@@ -1,0 +1,244 @@
+name: R41 guarded native test-only baselines
+'on':
+  push:
+    branches:
+    - hezarfen/r41-guarded-native-baselines
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Finite box-plane positional witness (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - &id001
+      name: Begin actual immutable test-only native evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        mkdir -p "$e"
+        printf '%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$e/launch-head.txt"
+    - &id002
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 3
+        persist-credentials: false
+    - &id003
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - &id004
+      name: Verify exact helper lineage and all test-only fixtures
+      shell: bash
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r41-native-baseline\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\ntest \"$(git rev-parse HEAD^)\" = \"cc4b0416584433fa969c2c157b7c2186e0380450\"\nprintf '%s\\n' \"$GITHUB_SHA\" \"$(git rev-parse HEAD^{tree})\" > \"$e/source.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort > \"$e/helper-paths.txt\"\nprintf '%s\\n' '.github/workflows/ci.yml' '.github/workflows/r41-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - \"$e/helper-paths.txt\"\ngit checkout --detach \"cc4b0416584433fa969c2c157b7c2186e0380450\"\ntest \"$(git rev-parse HEAD^{tree})\" = \"6fc0072e637a23d0b6cca0f9b419d14191c4d7ba\"\ntest \"$(git rev-parse HEAD^)\" = \"f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9\"\nprintf '%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$(git rev-parse HEAD^)\" >> \"$e/source.txt\"\ncat <<'R41_TEST_PINS' > \"$e/source-pins.tsv\"\n100644\t87b52e569427ea413e1f1e174db57a630f67b05f\t55be63987a7b0deb7a78eaf4da218467933bf1e6071e76162802140ad7067933\t\
+        12049\tcrates/tria-physics/tests/r41_box_plane_position_overshoot.rs\n100644\tc11ab52130f921b84b72730641fd9279dd754efb\t57ad8b048e68d3309db25e766ea78d624c6dcf8de1b8a12658c747f45646f61c\t3783\tcrates/tria-splats/tests/r41_spz_v3_baseline.rs\n100644\t4466229c4b93c08b4e8b5a855328880cd2b73bef\t2c6b98667027417615cea69a41bebeade308f99f586fd4041f6404df121bdaec\t9214\tcrates/tria-splats/tests/support/r41_spz_v3.rs\n100644\t4c069daf4b980c871724427a6f8016f80a01be64\t1eecbedcce21481550f49f70fc1d516500a3b380a1eba53f1752d7af46483287\t9084\tcrates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs\n100644\t5a49aae04b6f19815759cd7fd21d97f6168879e4\t17b354bbe106c394b0ecd3ae260a01e53adc53fc3a4a2bb12e621ecef172d2eb\t18148\tcrates/tria-wgpu/tests/r41_skin_normal_transform.rs\n100644\t04d5e77ccccfddf040d701b9dbe4392014fcc5f9\tba5981911ba027479432b94edd41cbef2128e6eeadaae3066242d2da48e9a9fd\t4364\tdocs/R41_CHECKOUT_METADATA_DESTINATIONS.md\n100644\tb813adfa269e0c889d5f74dbe4f0782cc3daee2a\ta4f56b4671129b8d0c40fc3980b5d6f8ca42831157ddff2a39101a449ee1e577\t\
+        6889\tdocs/R41_SKIN_NORMAL_TRANSFORM_DESIGN.md\n100644\t1f15d2a2b10a711cfcd00bac463cdf04c17e5fb1\ta179f848267a9295ec796b2a3b7ebbeea4a94503c35bfee0c28789fb445813be\t10008\tdocs/R41_SSR_MAX_DISTANCE.md\n100644\tb6463d4318d4eab939a1efd4e1cccd1cf917f1ee\td4645380edd4c89ca1798f87f7722ddc0b2f5f4f93757d355ef2cdc168b1ddd8\t6596\tdocs/R41_WEB_GEOMETRY_EDGES.md\n100644\t2789a3a28bf13c09737e7e2e94475288058f059b\t28de91aec8562cd89cb12ab1c1192bc33ed35ef9b4534a4a428a3bc71ba4a0e6\t6226\tdocs/evidence/r41-box-plane-position/README.md\n100644\tf9bd0986a5b0a575a813d97c3d2b4655f6beb2ab\tb873bc78dde3f2da4d3dc269272a79c172048321a716b0239558e3da950255b2\t5444\tdocs/evidence/r41-box-plane-position/guard-self-test.py\n100644\t6a9769c1ffabc375aaa4b0b3a3ce4a46aad14ee6\t12f706c46c92222dd483490515bfacf065bd4a34c5d31ee25046c1abb899aff0\t10114\tdocs/evidence/r41-box-plane-position/guard.py\n100644\t721018f03eb79009822d7793c559b94fc016d506\td2152e5edd09cc411fdd54b37fff123aad076173dd2c8c2cc545b21bb07de5bd\t1706\t\
+        docs/evidence/r41-box-plane-position/parser-only-preflight.json\n100644\t7795cd30778f8240bc6dc3f74ce458f372eade1d\te54f59d7e0a9090f8469730e31447deb4e49c2d6e1be10d5078e0db05134640e\t7101\tdocs/evidence/r41-spz-v3-fixture/README.md\n100644\t2471d0b4785ad393b0ebcac28927126b3bdbb1c3\tc43dece92ee56d9ff65f3d7456203fdc7f103ec5efeb8c07a8bf5112e5e50f1a\t11464\tpackages/tria-web/test/r41-geometry-edges.test.mjs\n100644\t59d542b89f49162a13e8528b2627606f39bff33a\t394a9e9c772d0d9acdeea5346f847cf0b2a433998bf735346f0465cc8ab015a6\t12775\tscripts/verify-r41-checkout-metadata-destinations.py\n100644\ta71946d30c754c8e0631fdcaa9d0407dcaeed12a\t40b0db33496bfb05d1c940e23e8598b0099846cfe3144f763f5e1d3387c5ca38\t25481\tscripts/verify-r41-geometry-edges.py\n100644\t37c209d43a84ef53ad5dd270580d7682b1175b6a\tff35b9e1c35fa86cc314a573faa7ce13c995fc76ac02f52976577387e9c95a2a\t11372\tscripts/verify-r41-skin-normal-transform.py\n100644\tf4686b03b54562a515365c0f498672669b97e049\t6f9ce72fb52b45fb4c4a5380afb219adcf36078fa737e3635616647900fd07a3\t\
+        4977\tscripts/verify-r41-spz-v3-baseline.py\n100644\t84e9f446c6926310e16956b8cd71bdefc1f98679\t92d94e5a200485062f6b453e21f31d148ff39df897416f2eb639fbf4a3b0a51f\t32355\tscripts/verify-webgpu-ssr-distance-receipt.py\n100644\t4ce5ab9216c8e8d492c54ed25c5c2d7019d138fa\t73f9c1e8098f493a8237117258c1fa01ebd60dd9a418c2ea2092d5b73eba0c65\t30192\tscripts/verify-webgpu-ssr-distance.cjs\nR41_TEST_PINS\npython3 - \"$e/source-pins.tsv\" <<'PY41'\nimport hashlib,pathlib,subprocess,sys\nfor line in pathlib.Path(sys.argv[1]).read_text().splitlines():\n    mode,blob,digest,size,p=line.split('\\t');raw=pathlib.Path(p).read_bytes()\n    assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p\n    assert hashlib.sha1(b'blob '+size.encode()+b'\\x00'+raw).hexdigest()==blob,p\n    assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\\t{p}',p\n    assert not subprocess.check_output(['git','ls-tree','HEAD^','--',p]),p\nPY41\ncut -f5 \"$e/source-pins.tsv\"\
+        \ | LC_ALL=C sort > \"$e/source-paths.txt\"\ngit diff --name-only \"f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9\" HEAD | LC_ALL=C sort | diff -u - \"$e/source-paths.txt\"\ntest -z \"$(git status --porcelain --untracked-files=no)\"\nrustc -Vv > \"$e/toolchain.txt\"\ncargo -V >> \"$e/toolchain.txt\"\n"
+    - name: Execute guarded quiet box-plane oracle
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        args=(); if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+        printf '%s\n' "$PROFILE" > "$e/profile.txt"
+        python3 -B docs/evidence/r41-box-plane-position/guard-self-test.py > "$e/guard-self-test.log" 2>&1
+        cat "$e/guard-self-test.log"
+        set +e
+        cargo test --locked "${args[@]}" -p tria-physics --test r41_box_plane_position_overshoot box_plane_position_correction_does_not_eject_finite_box -- --exact --nocapture --test-threads=1 > "$e/physics.log" 2>&1
+        rc=$?
+        set -e
+        printf '%s\n' "$rc" > "$e/physics.exit"
+        cat "$e/physics.log"
+        python3 -B docs/evidence/r41-box-plane-position/guard.py "$e/physics.log" "$rc" "$e/classification.json"
+        cat "$e/classification.json"
+      env:
+        PROFILE: ${{ matrix.profile }}
+    - name: Verify immutable fixture checkout after runtime
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        test "$(git rev-parse HEAD)" = "cc4b0416584433fa969c2c157b7c2186e0380450"
+        test "$(git rev-parse HEAD^{tree})" = "6fc0072e637a23d0b6cca0f9b419d14191c4d7ba"
+        while IFS=$'\t' read -r mode blob sha bytes path; do
+          test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+          test "$(git hash-object "$path")" = "$blob"
+          test "$(wc -c < "$path")" = "$bytes"
+        done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash all actual diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r41-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r41-physics-${{ matrix.profile }}-baseline
+        path: ${{ runner.temp }}/r41-native-baseline
+        if-no-files-found: error
+    strategy:
+      fail-fast: false
+      matrix:
+        profile:
+        - debug
+        - release
+  renderer:
+    name: Live versus independent baked normals (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - *id001
+    - *id002
+    - *id003
+    - *id004
+    - name: Install Linux renderer prerequisites and pin software Vulkan for GPU
+      env:
+        BACKEND: ${{ matrix.backend }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        if [[ "$BACKEND" == gpu ]]; then
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | LC_ALL=C sort)
+          test "${#icds[@]}" = 1
+          icd="${icds[0]}"
+          test -f "$icd"
+          sha256sum "$icd" | tee "$e/vulkan-icd.sha256"
+          cat "$icd" | tee "$e/vulkan-icd.json"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nTRIA_R41_REQUIRE_SOFTWARE_VULKAN=1\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          mkdir -m 700 -p "$RUNNER_TEMP/r41-native-xdg"
+          printf 'XDG_RUNTIME_DIR=%s\n' "$RUNNER_TEMP/r41-native-xdg" >> "$GITHUB_ENV"
+          dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri | tee "$e/vulkan-packages.log"
+        else
+          test "$BACKEND" = cpu
+        fi
+    - name: Execute guarded independent live-versus-baked skin normals
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        test "$BACKEND" = cpu || test "$BACKEND" = gpu
+        args=(); if [[ "$BACKEND" == gpu ]]; then args+=(--ignored); fi
+        set +e
+        cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r41_skin_normal_transform "${BACKEND}_skinned_nonuniform_normals_match_baked_inverse_transpose" -- "${args[@]}" --exact --nocapture --test-threads=1 > "$e/renderer.log" 2>&1
+        rc=$?
+        set -e
+        printf '%s\n' "$rc" > "$e/renderer.exit"
+        cat "$e/renderer.log"
+        python3 -B scripts/verify-r41-skin-normal-transform.py "$BACKEND" "$e/renderer.log" "$rc" "$e/classification.json"
+        cat "$e/classification.json"
+      env:
+        BACKEND: ${{ matrix.backend }}
+    - name: Verify immutable fixture checkout after runtime
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        test "$(git rev-parse HEAD)" = "cc4b0416584433fa969c2c157b7c2186e0380450"
+        test "$(git rev-parse HEAD^{tree})" = "6fc0072e637a23d0b6cca0f9b419d14191c4d7ba"
+        while IFS=$'\t' read -r mode blob sha bytes path; do
+          test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+          test "$(git hash-object "$path")" = "$blob"
+          test "$(wc -c < "$path")" = "$bytes"
+        done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash all actual diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r41-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r41-render-${{ matrix.backend }}-baseline
+        path: ${{ runner.temp }}/r41-native-baseline
+        if-no-files-found: error
+    strategy:
+      fail-fast: false
+      matrix:
+        backend:
+        - cpu
+        - gpu
+  assets:
+    name: Existing strict PLY and SPZ additive boundary
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - *id001
+    - *id002
+    - *id003
+    - *id004
+    - name: Execute strict existing PLY boundary and separate SPZ additive API absence
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        python3 -B scripts/verify-r41-spz-v3-baseline.py --self-test > "$e/guard-self-test.log" 2>&1
+        cat "$e/guard-self-test.log"
+        set +e
+        git grep -n 'pub fn parse_spz_v3' "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9" -- crates/tria-splats/src > "$e/api-absence.log" 2>&1
+        api_rc=$?
+        cargo test --locked -p tria-splats --test r41_spz_v3_baseline -- --nocapture --test-threads=1 > "$e/assets.log" 2>&1
+        rc=$?
+        set -e
+        printf '%s\n' "$api_rc" > "$e/api-absence.exit"
+        test "$api_rc" = 1
+        test ! -s "$e/api-absence.log"
+        printf '%s\n' "$rc" > "$e/assets.exit"
+        cat "$e/assets.log"
+        python3 -B scripts/verify-r41-spz-v3-baseline.py "$e/assets.log" "$rc" "$e/classification.json"
+        cat "$e/classification.json"
+    - name: Verify immutable fixture checkout after runtime
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-baseline"
+        test "$(git rev-parse HEAD)" = "cc4b0416584433fa969c2c157b7c2186e0380450"
+        test "$(git rev-parse HEAD^{tree})" = "6fc0072e637a23d0b6cca0f9b419d14191c4d7ba"
+        while IFS=$'\t' read -r mode blob sha bytes path; do
+          test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+          test "$(git hash-object "$path")" = "$blob"
+          test "$(wc -c < "$path")" = "$bytes"
+        done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash all actual diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r41-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r41-assets-baseline
+        path: ${{ runner.temp }}/r41-native-baseline
+        if-no-files-found: error

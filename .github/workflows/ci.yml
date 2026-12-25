@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ["hezarfen/r41-guarded-native-baselines"]
   pull_request:
   workflow_dispatch:
 permissions:
