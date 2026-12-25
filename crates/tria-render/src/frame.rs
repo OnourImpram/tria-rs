@@ -68,7 +68,8 @@ impl AddressMode {
 /// Sampling policy used by all material slots that refer to a texture.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
 pub enum TextureFilter {
-    /// Bilinear CPU sampling; the GPU uses its existing linear, mipmapped sampler.
+    /// Bilinear CPU sampling by default; opt-in CPU mip sampling is available.
+    /// The GPU uses its existing linear, mipmapped sampler.
     #[default]
     Linear,
     /// Exact closest texel, including under minification. Both backends use mip level 0
@@ -191,6 +192,9 @@ pub struct Texture {
     modes: [AddressMode; 2],
     color_space: ColorSpace,
     filter: TextureFilter,
+    // Explicit CPU surface minification policy; default and direct coordinate
+    // sampling remain level zero, independent of whether mips are stored.
+    cpu_mip_sampling: bool,
     // Sampling-view metadata, relative to the mesh's primary stream.
     // Only the built-in occlusion and emissive PBR slots consult this bit.
     secondary_uv: bool,
@@ -220,6 +224,7 @@ impl Texture {
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
             filter: TextureFilter::Linear,
+            cpu_mip_sampling: false,
             secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: None,
@@ -279,6 +284,7 @@ impl Texture {
                 ColorSpace::Linear
             },
             filter: TextureFilter::Linear,
+            cpu_mip_sampling: false,
             secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: Some((format, mips)),
@@ -470,9 +476,34 @@ impl Texture {
         }
     }
     /// Builder convenience that populates the full mipmap chain.
+    /// This does not change the default CPU level-zero sampling policy.
     pub fn with_mipmaps(mut self) -> Self {
         self.generate_mipmaps();
         self
+    }
+    /// Opt in to trilinear CPU sampling on built-in UV-mapped triangle
+    /// surfaces. Enabling generates the decoded mip chain if it is absent;
+    /// disabling keeps the stored mip data for GPU or explicit LOD samples.
+    ///
+    /// Only linear-filtered decoded textures can use this path. Nearest,
+    /// compressed placeholders, direct [Self::sample], styled primitives,
+    /// billboards, matcaps and the alpha-masked base-color slot retain their
+    /// existing level-zero behavior. The GPU sampling policy is unchanged.
+    #[must_use]
+    pub fn with_cpu_mip_sampling(mut self, enabled: bool) -> Self {
+        if enabled && self.compressed.is_none() && self.mipmaps.is_empty() {
+            self.generate_mipmaps();
+        }
+        self.cpu_mip_sampling = enabled;
+        self
+    }
+    /// Whether this sampling view has opted in and can use decoded CPU mips.
+    #[must_use]
+    pub fn cpu_mip_sampling(&self) -> bool {
+        self.cpu_mip_sampling
+            && self.filter == TextureFilter::Linear
+            && !self.mipmaps.is_empty()
+            && self.compressed.is_none()
     }
     /// Samples level 0 with the configured filter. Decoding and any interpolation are linear.
     pub fn sample(&self, uv: [f32; 2]) -> [f32; 4] {
@@ -493,8 +524,45 @@ impl Texture {
                 }
             });
         }
-        let x = self.modes[0].coord(uv[0], self.width);
-        let y = self.modes[1].coord(uv[1], self.height);
+        self.sample_bilinear(uv, self.width, self.height, &self.rgba)
+    }
+    /// Samples a fractional mip level using bilinear taps at the adjacent
+    /// stored levels, interpolated in linear light (and linear alpha).
+    /// Zero, negative or nonfinite LOD, nearest, compressed and textures
+    /// without stored mips use the existing level-zero sample. Positive
+    /// finite LOD is clamped to the last stored level. This explicit query
+    /// does not require opting in to automatic surface minification.
+    #[must_use]
+    pub fn sample_lod(&self, uv: [f32; 2], lod: f32) -> [f32; 4] {
+        if self.filter == TextureFilter::Nearest
+            || self.compressed.is_some()
+            || self.mipmaps.is_empty()
+            || !lod.is_finite()
+            || lod <= 0.0
+        {
+            return self.sample(uv);
+        }
+        let lod = lod.min(self.mipmaps.len() as f32);
+        let lower = lod.floor() as u32;
+        let fraction = lod - lower as f32;
+        let at = |level| {
+            let (width, height, rgba) = self
+                .mip_level_data(level)
+                .expect("clamped decoded mip level exists");
+            self.sample_bilinear(uv, width, height, rgba)
+        };
+        let a = at(lower);
+        if fraction == 0.0 {
+            return a;
+        }
+        let b = at(lower + 1);
+        std::array::from_fn(|k| a[k] + (b[k] - a[k]) * fraction)
+    }
+
+    // The same level-zero bilinear arithmetic is used unchanged for mips.
+    fn sample_bilinear(&self, uv: [f32; 2], width: u32, height: u32, rgba: &[u8]) -> [f32; 4] {
+        let x = self.modes[0].coord(uv[0], width);
+        let y = self.modes[1].coord(uv[1], height);
         let mut out = [0.; 4];
         let fx = x - x.floor();
         let fy = y - y.floor();
@@ -503,17 +571,17 @@ impl Texture {
         let mut max_alpha = u8::MIN;
         for (dx, wx) in [(0, 1. - fx), (1, fx)] {
             for (dy, wy) in [(0, 1. - fy), (1, fy)] {
-                let u = self.modes[0].index(x.floor() as i32 + dx, self.width);
-                let v = self.modes[1].index(y.floor() as i32 + dy, self.height);
-                let offset = 4 * (v * self.width as usize + u);
+                let u = self.modes[0].index(x.floor() as i32 + dx, width);
+                let v = self.modes[1].index(y.floor() as i32 + dy, height);
+                let offset = 4 * (v * width as usize + u);
                 let weight = wx * wy;
                 if weight > 0.0 {
-                    let alpha = self.rgba[offset + 3];
+                    let alpha = rgba[offset + 3];
                     min_alpha = min_alpha.min(alpha);
                     max_alpha = max_alpha.max(alpha);
                 }
                 for (k, c) in out.iter_mut().enumerate() {
-                    let value = self.rgba[offset + k];
+                    let value = rgba[offset + k];
                     *c += weight
                         * if k == 3 || self.color_space == ColorSpace::Linear {
                             value as f32 / 255.
@@ -2536,8 +2604,25 @@ impl Frame {
     /// For repeated queries, build a [`FramePicker`] once using [`Self::picker`].
     #[must_use]
     pub fn pick(&self, ray: Ray) -> Option<Pick> {
+        self.pick_filtered(ray, |_, _| true)
+    }
+
+    /// Nearest geometric hit among retained draws accepted by `include`.
+    ///
+    /// The predicate sees the original snapshot draw index and borrowed draw
+    /// (including its node and layer mask), before pose evaluation or triangle
+    /// intersection. It should be a pure selection rule; invocation order and
+    /// count are not part of the contract. Hit data, triangle and draw ties,
+    /// double-sided/alpha-independent coverage and invalid-pose handling are
+    /// identical to [`Self::pick`]. This cannot select draws omitted at
+    /// extraction, or filter individual triangles by hit distance.
+    #[must_use]
+    pub fn pick_filtered(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
         let mut best: Option<Pick> = None;
         for (index, draw) in self.draws.iter().enumerate() {
+            if !include(index, draw) {
+                continue;
+            }
             let hit = if pick_pose(self, draw).is_some() {
                 posed_pick_mesh(self, draw)
                     .ok()
@@ -2706,8 +2791,24 @@ impl<'a> FramePicker<'a> {
     /// Ties are resolved identically to [`Frame::pick`].
     #[must_use]
     pub fn pick(&self, ray: Ray) -> Option<Pick> {
+        self.pick_filtered(ray, |_, _| true)
+    }
+
+    /// Searches the existing snapshot index for the nearest accepted draw,
+    /// with the same selection contract as [`Frame::pick_filtered`].
+    ///
+    /// Rejected candidates are skipped before triangle intersection and
+    /// cannot hide a farther accepted hit. The BVH may omit candidates from
+    /// the predicate, or visit them in a different order from a one-off query.
+    /// Construction still validates and indexes the entire retained frame;
+    /// changing the filter requires neither editing nor rebuilding it.
+    #[must_use]
+    pub fn pick_filtered(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
         let (_, hit) = self.instances.nearest(ray, |index| {
             let draw = &self.frame.draws[index];
+            if !include(index, draw) {
+                return None;
+            }
             let mesh = &self.meshes[self.mesh_for_draw[index]];
             // Frame validation guarantees normal = transpose(inverse(model)).
             let hit = mesh.intersect_with_inverse(ray, draw.normal.transpose())?;

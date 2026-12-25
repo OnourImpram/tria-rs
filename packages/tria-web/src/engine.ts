@@ -1091,16 +1091,30 @@ export class Scene {
     return this.add(name, checkId("geometryId", geometryId), checkId("materialId", materialId), options);
   }
 
-  /** Adds a node that shows a built-in shape, about one unit large. */
+  /** Adds a built-in shape with the same local placement options as addMesh. */
+  addPrimitive(name: string, kind: PrimitiveKind, materialId: MaterialId, options: NodeOptions): NodeId;
+
+  /** Adds a built-in shape with optional position and scale, about one unit large. */
+  addPrimitive(name: string, kind: PrimitiveKind, materialId: MaterialId,
+    position?: Vec3Tuple, scale?: number | Vec3Tuple): NodeId;
+
   addPrimitive(
     name: string,
     kind: PrimitiveKind,
     materialId: MaterialId,
-    position: Vec3Tuple = [0, 0, 0],
-    scale: number | Vec3Tuple = 1,
+    positionOrOptions: Vec3Tuple | NodeOptions = [0, 0, 0],
+    scale?: number | Vec3Tuple,
   ): NodeId {
     const material = checkId("materialId", materialId);
-    return this.add(name, this.raw.primitive_geometry(kind), material, { position, scale });
+    // Preserve the legacy array-like position path, including JS typed arrays.
+    if (typeof positionOrOptions === "object" && positionOrOptions !== null && !("length" in positionOrOptions)) {
+      if (scale !== undefined) throw new TypeError("pass scale in NodeOptions, not as a fifth argument");
+      checkOptions("node", positionOrOptions, NODE_KEYS);
+      const { parent, trs, visible } = placement(this.raw, positionOrOptions);
+      return this.raw.add_node(name, parent, this.raw.primitive_geometry(kind), material, trs, visible);
+    }
+    return this.add(name, this.raw.primitive_geometry(kind), material,
+      { position: positionOrOptions as Vec3Tuple, scale });
   }
 
   /**

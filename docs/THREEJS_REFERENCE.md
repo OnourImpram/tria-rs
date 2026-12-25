@@ -1,6 +1,6 @@
 # three.js r188 and Tria.rs, feature by feature
 
-The three.js column was checked against the npm package `three` 0.188.0. "addon" means a file under `three/addons`, "WebGPU" means that it needs `WebGPURenderer`. The Tria.rs column was checked against the code of this branch. "partly" always says what is missing. Speed is not compared here.
+The three.js column was checked against the npm package `three` 0.188.0. "addon" means a file under `three/addons`, "WebGPU" means that it needs `WebGPURenderer`. The Tria.rs column is a feature/scope inventory, not a runtime score. The R42 baseline and R43 comparison protocol are recorded in [R43 comparative scorecard](R43_COMPETITIVE_SCORECARD.md). "partly" always says what is missing. Speed is not compared here.
 
 Names without a crate are in `tria::prelude` or in the module that the name shows.
 
@@ -14,7 +14,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | WebXR | yes | no | |
 | Orbit, trackball, arcball, fly controls | addon | yes | `PointerControls`, `TrackballControls`, `ArcballControls`, `FlyControls`. The web package has orbit only |
 | Drag controls and transform gizmo | addon | yes | `tria::extras::{DragControls, TransformGizmo}`, not in the web package |
-| Picking of meshes | yes | yes | `Frame::picker`. A tree over all objects and their triangles is built in |
+| Picking of meshes | yes | yes | `Frame::picker` builds a tree over retained draws and triangles; native `Frame::pick_filtered` / `FramePicker::pick_filtered` find the nearest eligible triangle using a retained-draw predicate (node, layer, draw index). Not general Raycaster near/far/type coverage. |
 | Picking of lines, points, sprites, splats | yes | partly | Native Frame::pick_pixel, prepared FramePixelPicker and web engine.pickPixel select styled lines and sprites; not unstyled single-pixel lines/points, splats or particles; geometric coverage only, not alpha or custom displacement |
 | Picking of skins and morph targets in their pose | yes | yes | Triangle picks apply the current morph and skin pose to snapshot-owned geometry. Custom shader displacement is not represented. |
 | Scene files | `ObjectLoader` JSON | yes | `SceneDocument`, with a JSON Schema. No textures as bytes, skins, morph targets, particles or splats |
@@ -27,7 +27,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Built-in shapes | yes | yes | `MeshData`, `tria::geometry` |
 | Vertex attributes of your own | yes | no | Position, normal, two UV sets, color, tangent, joints, weights and morph targets |
 | Shapes with holes, extrusion, bevel | yes | yes | `shape`, `extrude_with`, `extrude_along_curve` |
-| Convex hull, rounded box, edges, wireframe | yes, some as addon | yes | `convex_hull`, `rounded_box`, `MeshData::{edges, wireframe}` |
+| Convex hull, rounded box, edges, wireframe | yes, some as addon | yes | `convex_hull`, `rounded_box`, `MeshData::{edges, wireframe}`, web `geometries.edges(id, angleRadians = 0.02)` |
 | Text as solid geometry | addon | yes | `extrude_text` reads TrueType and OpenType. No kerning tables or right-to-left layout |
 | Decals, teapot, parametric surfaces | addon | no | `surface_nets_sdf` and `terrain_from_heightmap` make surfaces from fields |
 | Simplification and level of detail | yes, simplifier as addon | yes | `simplify_mesh_qem`, `LodGroup`, `StageLodManager` |
@@ -49,8 +49,9 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Shader graph | TSL to WGSL and GLSL | partly | `ShaderGraph` to WGSL, for surface materials. Seen as a standard material on the CPU |
 | Compute shaders of your own | yes, WebGPU | no | |
 | KTX2, compressed textures | addon | partly | Native opt-in `tria-assets/ktx2`: known single-plane RGBA8 and LDR Basis payloads. Ordinary glTF stage decode is RGBA8. Explicit `decode_ktx2_compressed` + `Texture::from_compressed` provides BC7/ETC2/ASTC mips on compatible GPU adapters; no CPU compressed-image rendering or GLB compressed export. |
-| Video and canvas textures | yes | partly | Web package: call `engine.textures.update` for every new picture |
-| Cube, 3D and array textures, nearest filter | yes | partly | TextureFilter::Nearest and web TextureOptions.filter at mip 0; GLB export supported, non-default glTF import warns. No general cube/3D/array textures |
+| Video and canvas textures | yes | partly | Web package: call `engine.textures.update` for every new picture, including caller-owned WebCodecs VideoFrame at displayed extent; no automatic video texture clock or frame ownership |
+| Cube, 3D and array textures, nearest filter | yes | partly | TextureFilter::Nearest and web TextureOptions.filter at mip 0; GLB export and filter-aware glTF import preserve explicit NEAREST/NEAREST. Unsupported mixed/mip filter pairs warn and fall back to linear. No general cube/3D/array textures |
+| CPU surface texture minification | not CPU renderer | yes, opt-in | `Texture::sample_lod`, `Texture::with_cpu_mip_sampling(true)` for eligible decoded surface maps; default and alpha-mask base stay level zero. [Scope and controls](CPU_TEXTURE_MIP_SAMPLING.md). |
 | Textures drawn by the engine | yes | partly | `Renderer::render` draws into your `wgpu` texture. A `Material` cannot use that texture |
 
 ## Light and shadows
@@ -97,9 +98,9 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
-| glTF and GLB | addon | partly | `Imported` supports a bounded subset including default Draco triangle compression and opt-in BasisU. See [ASSETS.md](ASSETS.md) for exact import surface and loss cases. |
+| glTF and GLB | addon | partly | `Imported` supports a bounded subset including default Draco triangle-list base compression with aligned ordinary morph targets, optional core fallback, and opt-in native BasisU. Geometry export is ordinary decompressed GLB. See [ASSETS.md](ASSETS.md) for exact import surface and loss cases. |
 | OBJ, STL, PLY | addon | yes | `Imported::obj`, `parse_stl`, `parse_ply` |
-| Gaussian splats | addon, WebGPU | partly | Native `SplatCloud::parse_3dgs_ply` and Web `splats.loadPly` read bounded standard 3DGS PLY with degree 0–3 SH; explicit camera projection. Legacy native `parse_ply` also accepts simpler clouds. No `.splat`, `.ksplat`, `.spz` or Gaussian glTF extension importer. Drawn on every backend |
+| Gaussian splats | addon, WebGPU | partly | Native `SplatCloud::parse_3dgs_ply` and Web `splats.loadPly` read bounded standard 3DGS PLY with degree 0–3 SH; explicit camera projection. Legacy native `parse_ply` also accepts simpler clouds. Native standalone data-only SPZ v3 decoder (degree 0–3 SH, bounded profile; not automatic format detection, browser SPZ, SPZ v4 or full visual parity). No `.splat`, `.ksplat` or Gaussian glTF extension importer. Projected PLY splats drawn on every backend |
 | FBX, USD, COLLADA, 3MF, SVG, LDraw, VRML and others | addon | no | |
 | PNG, JPEG, WebP, TGA, HDR, EXR | yes, some as addon | yes | `decode_image`, `decode_hdr`, `decode_exr` |
 | AVIF | yes, by the browser | no | The web package reads it through the browser with `engine.textures.load`, but not inside a glTF file |

@@ -134,6 +134,89 @@ async function cpuWitness(page, frame, scene, name, label) {
     screenshot:{name:path.basename(file),sha256:sha(png),bytes:png.length}};
 }
 
+const SCENE_SLUGS=['gltf-pbr-gallery','physical-pbr-matrix','csm-shadows','clustered-64-lights',
+  'gpu-skin-morph-ik','physics-sandbox','gaussian-splatting','live-shader-graph',
+  'deterministic-particles','terrain-lod-octree'];
+
+async function sceneInventory(page) {
+  return page.locator('#gallery-grid .scene-card').evaluateAll(cards=>cards.map(card=>({
+    slug:card.dataset.scene,
+    visible:!card.hidden&&getComputedStyle(card).display!=='none',
+    image:card.querySelector('.scene-image')?.getAttribute('href'),
+    live:card.querySelector('.scene-link')?.getAttribute('href'),
+    guide:!!card.querySelector('.scene-guide summary'),
+  })));
+}
+
+async function galleryFilters(page,width,label) {
+  const tools=page.locator('#gallery-tools');
+  const search=page.locator('#gallery-search');
+  const status=page.locator('#gallery-status');
+  const empty=page.locator('#gallery-empty');
+  const reset=page.locator('#gallery-reset');
+  const topic=name=>page.locator('#gallery-topic-'+name);
+  await tools.waitFor({state:'visible'});
+  async function expectScenes(expected,selected) {
+    const rows=await sceneInventory(page);
+    assert.deepEqual(rows.map(r=>r.slug),SCENE_SLUGS,'Original scene inventory changed');
+    assert(rows.every(r=>r.image==='studio/?scene='+r.slug&&r.live===r.image&&r.guide),'Missing exact original Studio link or exercise');
+    assert.deepEqual(rows.filter(r=>r.visible).map(r=>r.slug),expected);
+    assert.equal(await status.textContent(),`${expected.length} of 10 scenes`);
+    assert.equal(await empty.isVisible(),expected.length===0);
+    assert.deepEqual(await page.locator('[data-gallery-topic][aria-pressed="true"]').evaluateAll(nodes=>
+      nodes.map(n=>n.dataset.galleryTopic)),[selected]);
+  }
+  await expectScenes(SCENE_SLUGS,'all');
+  assert(await reset.isDisabled());
+  await topic('motion').click();
+  const motion=['gpu-skin-morph-ik','physics-sandbox','deterministic-particles'];
+  await expectScenes(motion,'motion');
+  await tools.scrollIntoViewIfNeeded();
+  const filteredScreenshot=await screenshot(page,label+'-gallery-filter');
+  await search.fill('RIGID BODIES');
+  await expectScenes(['physics-sandbox'],'motion');
+  const guide=page.locator('[data-scene="physics-sandbox"] .scene-guide');
+  await guide.locator('summary').click();
+  assert(await guide.evaluate(node=>node.open),'Practice guide did not open');
+  assert.match(await guide.innerText(),/Drop a sphere, box or capsule/);
+  assert.equal(await guide.locator('a').getAttribute('href'),
+    'https://github.com/OnourImpram/tria-rs/blob/main/crates/tria-physics/src/lib.rs');
+  await topic('materials').click();
+  await expectScenes([],'materials');
+  assert(await empty.isVisible()&&!await reset.isDisabled());
+  await reset.click();
+  await expectScenes(SCENE_SLUGS,'all');
+  assert.equal(await search.inputValue(),'');
+  assert(await search.evaluate(node=>node===document.activeElement));
+  await search.fill('INVERSE KINEMATICS');
+  await expectScenes(['gpu-skin-morph-ik'],'all');
+  await reset.click();
+  await search.fill('shader graph');
+  await topic('shaders').click();
+  await expectScenes(['live-shader-graph'],'shaders');
+  const saved=new URL(page.url());
+  assert.equal(saved.searchParams.get('scene-search'),'shader graph');
+  assert.equal(saved.searchParams.get('scene-topic'),'shaders');
+  assert.equal(saved.searchParams.get('preview'),'cpu');
+  await page.reload({waitUntil:'load'});
+  await tools.waitFor({state:'visible'});
+  await expectScenes(['live-shader-graph'],'shaders');
+  assert.equal(await search.inputValue(),'shader graph');
+  await reset.click();
+  await expectScenes(SCENE_SLUGS,'all');
+  const cleared=new URL(page.url());
+  assert.equal(cleared.searchParams.has('scene-search'),false);
+  assert.equal(cleared.searchParams.has('scene-topic'),false);
+  assert.equal(cleared.searchParams.get('preview'),'cpu');
+  const resourceLinks=await page.locator('#resources .resource-grid a').count();
+  assert.equal(resourceLinks,17);
+  assert(await page.locator('#resources').isVisible());
+  const dimensions=await widthCheck(page,width,label+' gallery reset');
+  return {originalScenes:SCENE_SLUGS,topicMotion:motion,combinedSearch:['physics-sandbox'],
+    emptyCount:0,aliasSearch:['gpu-skin-morph-ik'],restoredSearch:['live-shader-graph'],
+    resetCount:10,practiceOpened:true,resourceLinks,dimensions,filteredScreenshot};
+}
+
 async function landing(page,base,width,label) {
   const response=await page.goto(base+'?preview=cpu',{waitUntil:'load'});
   assert.equal(response.status(),200);
@@ -154,6 +237,7 @@ async function landing(page,base,width,label) {
   await page.evaluate(()=>scrollTo(0,0));
   const imageCount=await images.count();
   const desktopOrMobile=await screenshot(page,label+'-landing',{fullPage:true});
+  const gallery=await galleryFilters(page,width,label);
   const tab=page.locator('#quickstart-tab-web');
   await tab.click();
   assert.equal(await tab.getAttribute('aria-selected'),'true');
@@ -190,7 +274,7 @@ async function landing(page,base,width,label) {
   const iframe=await cpuWitness(page,frame,0,'glTF PBR Gallery',label+'-preview');
   const status=await page.locator('#demo-status').innerText();
   const preview=await screenshot(page,label+'-preview');
-  return {label,dimensions,imageCount,quickstartTabs:['web','cli','rust'],deepLink:href,
+  return {label,dimensions,imageCount,gallery,quickstartTabs:['web','cli','rust'],deepLink:href,
     iframe:{...iframe,status,url:frame.url()},screenshots:[desktopOrMobile,preview]};
 }
 
@@ -227,6 +311,18 @@ async function landing(page,base,width,label) {
       await context.close();
       page=null;
     }
+    // Progressive enhancement is part of the contract: all ten original
+    // gallery links and exercise summaries remain available without JS.
+    const noJs=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false});
+    const staticPage=await noJs.newPage();
+    captureSignals(staticPage,origin,'no-js');
+    await staticPage.goto(base,{waitUntil:'load'});
+    const staticRows=await sceneInventory(staticPage);
+    assert.deepEqual(staticRows.map(r=>r.slug),SCENE_SLUGS);
+    assert(staticRows.every(r=>r.visible&&r.image==='studio/?scene='+r.slug&&r.live===r.image&&r.guide));
+    assert(!await staticPage.locator('#gallery-tools').isVisible());
+    report.noJavaScript={visibleScenes:staticRows.length,originalDeepLinks:true,toolsHidden:true};
+    await noJs.close();
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);

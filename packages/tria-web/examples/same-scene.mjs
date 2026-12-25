@@ -45,3 +45,39 @@ export function comparePictures(a,b){
   if(result.maskIou<VISUAL_CONTRACT.maskIouMin||result.unionRgbMae>VISUAL_CONTRACT.unionRgbMaeMax)throw Error('paired visual contract failed: '+JSON.stringify(result));return result;
 }
 export function checkTelemetry(spec,stats,gpu=false){const count=spec.instances.length;if((gpu?stats.instances:stats.draws)!==count||stats.triangles!==spec.submittedTriangles||(!gpu&&stats.nodes!==count)||(gpu&&(stats.shadowDrawCalls!==0||stats.residentMeshes!==1)))throw Error('same-scene count contract failed: '+JSON.stringify(stats));}
+
+// Only the exact official r188 comparator uses this counter contract. Its
+// required linear-to-sRGB presentation is an additional fullscreen triangle,
+// not an authored scene primitive. The renderer's calls counter is cumulative;
+// frame counters may also already contain work. Always compare synchronous
+// before/after counters without resetting or disabling any native rendering.
+const REFERENCE_COUNTERS=['calls','frameCalls','drawCalls','triangles','points','lines'];
+export function referenceCounters(render){return Object.fromEntries(REFERENCE_COUNTERS.map(key=>[key,render[key]]));}
+export function officialReferenceStats(spec,geometry,instances,outputColorTransform,before,after){
+  const sceneTriangles=spec.submittedTriangles;
+  if(geometry?.vertices!==8||geometry?.indices!==36||geometry.vertices!==spec.geometry.positions.length/3||
+     geometry.indices!==spec.geometry.indices.length||instances!==spec.instances.length||sceneTriangles!==instances*12||outputColorTransform!==true)
+    throw Error('official reference geometry/output contract failed: '+JSON.stringify({geometry,instances,sceneTriangles,outputColorTransform}));
+  const delta=Object.fromEntries(REFERENCE_COUNTERS.map(key=>[key,after?.[key]-before?.[key]]));
+  const required={calls:2,frameCalls:2,drawCalls:2,triangles:sceneTriangles+1,points:0,lines:0};
+  if(REFERENCE_COUNTERS.some(key=>!Number.isSafeInteger(before?.[key])||before[key]<0||!Number.isSafeInteger(after?.[key])||delta[key]!==required[key]))
+    throw Error('official reference counters failed: '+JSON.stringify({before,after,delta,required}));
+  return {instances,triangles:sceneTriangles,drawCalls:delta.drawCalls,sceneDrawCalls:1,outputDrawCalls:1,
+    outputTriangles:1,totalTriangles:delta.triangles,geometry,outputColorTransform,referenceCounters:{before,after,delta}};
+}
+
+// Independent untimed browser-native draw receipt. The actual indexed and
+// non-indexed draw arguments and pipeline identity must prove the split; an
+// arithmetic subtraction from Three.js's own counter alone is insufficient.
+export function inspectOfficialReferenceDraws(spec,stats,evidence,deviceId){
+  const n=spec.instances.length,scene=spec.submittedTriangles;
+  const common={topology:'triangle-list',samples:1,deviceId};
+  const expected=[{method:'drawIndexed',count:36,instances:n,first:0,baseVertex:0,firstInstance:0,...common},
+    {method:'draw',count:3,instances:1,first:0,firstInstance:0,...common}];
+  const exact=(a,b)=>a&&Object.keys(a).length===Object.keys(b).length&&Object.entries(b).every(([key,value])=>a[key]===value);
+  if(!Number.isSafeInteger(deviceId)||deviceId<=0||evidence?.unknown!==0||evidence?.draws?.length!==2||
+     !expected.every((row,i)=>exact(evidence.draws[i],row))||stats?.instances!==n||stats?.triangles!==scene||
+     stats?.totalTriangles!==scene+1||stats?.outputTriangles!==1||stats?.drawCalls!==2||stats?.sceneDrawCalls!==1||stats?.outputDrawCalls!==1)
+    throw Error('official reference native draws failed: '+JSON.stringify({expected,evidence,stats}));
+  return {sceneTriangles:scene,outputTriangles:1,totalTriangles:scene+1,sceneDrawCalls:1,outputDrawCalls:1};
+}

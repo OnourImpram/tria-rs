@@ -133,3 +133,26 @@ test('native pipeline hooks record used samples only untimed and restore descrip
   assert.equal(Device.prototype.createRenderPipeline,originals.create);assert.equal(Device.prototype.createRenderPipelineAsync,originals.asyncCreate);
   assert.equal(Pass.prototype.setPipeline,originals.set);assert.equal(Pass.prototype.executeBundles,originals.bundles);assert.equal(Adapter.prototype.requestDevice,originals.request);assert.equal(Context.prototype.configure,originals.configure);assert.equal(Context.prototype.unconfigure,originals.unconfigure);
 });
+
+test('official untimed native draw hooks preserve actual calls, device and pipeline and restore every descriptor',async()=>{
+  class Device { constructor(){this.lost=new Promise(()=>{});this.queue={onSubmittedWorkDone:async()=>{}};this.features=new Set();} addEventListener(){} createRenderPipeline(){return {};} async createRenderPipelineAsync(){return {};} }
+  class Adapter { get info(){return software;} async requestDevice(){return new Device();} }
+  class Context {configure(cfg){this.cfg=cfg;}unconfigure(){this.cfg=null;}getConfiguration(){return this.cfg;} }
+  class Pass {setPipeline(p){this.p=p;}drawIndexed(...args){this.indexed=args;return 'indexed';}draw(...args){this.direct=args;return 'direct';}drawIndirect(){return 'indirect';}drawIndexedIndirect(){return 'indexed-indirect';}executeBundles(){} }
+  const context=new Context(),canvas={getContext:()=>context};
+  const methods=['setPipeline','drawIndexed','draw','drawIndirect','drawIndexedIndirect','executeBundles'];
+  const originals=Object.fromEntries(methods.map(k=>[k,Object.getOwnPropertyDescriptor(Pass.prototype,k)]));
+  const scope={GPUAdapter:Adapter,GPUDevice:Device,GPUCanvasContext:Context,GPURenderPassEncoder:Pass,document:{getElementById:()=>canvas}};
+  installSameSceneObservers(scope);const adapter=new Adapter(),device=await adapter.requestDevice();context.configure({device,format:'rgba8unorm'});
+  const pipeline=device.createRenderPipeline({primitive:{topology:'triangle-list'}}),pass=new Pass();
+  scope.sameSceneBeginSamples('three',true);pass.setPipeline(pipeline);assert.equal(pass.drawIndexed(36,256,0,0,0),'indexed');assert.equal(pass.draw(3,1,0,0),'direct');
+  assert.deepEqual(pass.indexed,[36,256,0,0,0]);assert.deepEqual(pass.direct,[3,1,0,0]);
+  const receipt=scope.sameSceneEndSamples();assert.deepEqual(receipt,{counts:[1],calls:1,unknown:0,draws:[{method:'drawIndexed',count:36,instances:256,first:0,baseVertex:0,firstInstance:0,topology:'triangle-list',samples:1,deviceId:1},{method:'draw',count:3,instances:1,first:0,firstInstance:0,topology:'triangle-list',samples:1,deviceId:1}]});
+  for(const k of methods)assert.deepEqual(Object.getOwnPropertyDescriptor(Pass.prototype,k),originals[k]);
+  scope.sameSceneBeginSamples('three',true);pass.setPipeline(pipeline);assert.equal(pass.drawIndirect(),'indirect');assert.ok(scope.sameSceneEndSamples().unknown>0);
+  scope.sameSceneBeginSamples('three',true);pass.setPipeline(pipeline);assert.equal(pass.draw(3,null,0,0),'direct');assert.ok(scope.sameSceneEndSamples().unknown>0);
+  scope.sameSceneBeginSamples('three',true);pass.setPipeline(pipeline);pass.draw(3);assert.ok(scope.sameSceneEndSamples().unknown>0);
+  scope.sameSceneBeginSamples('three',true);const other=await adapter.requestDevice();const otherPipeline=other.createRenderPipeline({});pass.setPipeline(otherPipeline);pass.draw(3,1,0,0);assert.ok(scope.sameSceneEndSamples().unknown>0);
+  for(const k of methods)assert.deepEqual(Object.getOwnPropertyDescriptor(Pass.prototype,k),originals[k]);
+  scope.sameSceneRestoreObservers();
+});

@@ -49,12 +49,12 @@ export function installSameSceneObservers(scope=globalThis){
     const proto=scope.GPUDevice?.prototype;
     keep(pipelineRestores,wrap(proto,'createRenderPipeline',original=>function(...args){
       const pipeline=Reflect.apply(original,this,args),descriptor=args[0];
-      pipelineSamples.set(pipeline,{count:descriptor?.multisample?.count??1,deviceId:identity.get(this)?.deviceId??null});
+      pipelineSamples.set(pipeline,{count:descriptor?.multisample?.count??1,topology:descriptor?.primitive?.topology??'triangle-list',deviceId:identity.get(this)?.deviceId??null});
       return pipeline;
     }));
     keep(pipelineRestores,wrap(proto,'createRenderPipelineAsync',original=>function(...args){
-      const count=args[0]?.multisample?.count??1,deviceId=identity.get(this)?.deviceId??null,native=Reflect.apply(original,this,args);
-      native.then(pipeline=>{try{pipelineSamples.set(pipeline,{count,deviceId});}catch{}},()=>{});
+      const count=args[0]?.multisample?.count??1,topology=args[0]?.primitive?.topology??'triangle-list',deviceId=identity.get(this)?.deviceId??null,native=Reflect.apply(original,this,args);
+      native.then(pipeline=>{try{pipelineSamples.set(pipeline,{count,topology,deviceId});}catch{}},()=>{});
       return native;
     }));
   }
@@ -65,17 +65,19 @@ export function installSameSceneObservers(scope=globalThis){
     return restored;
   }
   enablePipelines();
-  scope.sameSceneBeginSamples=id=>{
+  scope.sameSceneBeginSamples=(id,observeDraws=false)=>{
     if(active)throw Error('overlapping pipeline observations');
     enablePipelines();
     const context=scope.document.getElementById(id)?.getContext('webgpu');
     const targetId=identity.get(configuration(context)?.device)?.deviceId??null;
     const state={counts:new Set(),calls:0,unknown:targetId===null?1:0,restore:null,bundleRestore:null};
+    if(observeDraws){state.draws=[];state.drawRestores=[];state.bound=new WeakMap();}
     active=state;
     state.restore=wrap(scope.GPURenderPassEncoder?.prototype,'setPipeline',original=>function(...args){
       const result=Reflect.apply(original,this,args),pipeline=args[0];
       state.calls++;
       const info=pipelineSamples.get(pipeline),count=info?.count;
+      if(observeDraws)state.bound.set(this,info??null);
       if(targetId!==null&&info?.deviceId===targetId&&Number.isSafeInteger(count)&&count>0)state.counts.add(count);else state.unknown++;
       return result;
     });
@@ -90,13 +92,36 @@ export function installSameSceneObservers(scope=globalThis){
       });
       if(!state.bundleRestore)state.unknown++;
     }
+    // Official r188 only, capture interval only. Native direct draw arguments
+    // independently establish scene geometry vs the output transform triangle.
+    // Unknown/indirect/bundled or other-device draws must never be accepted.
+    if(observeDraws){
+      for(const method of ['drawIndexed','draw']){
+        const restore=wrap(passProto,method,original=>function(...args){
+          const result=Reflect.apply(original,this,args),info=state.bound.get(this),indexed=method==='drawIndexed';
+          // The pinned backend supplies every argument explicitly. Reject
+          // WebIDL coercions/defaults rather than infer a different native draw.
+          if(!info||info.deviceId!==targetId||state.draws.length>=8||args.length!==(indexed?5:4)||args.some(v=>!Number.isSafeInteger(v))){state.unknown++;return result;}
+          const row={method,count:args[0],instances:args[1],first:args[2],
+            ...(indexed?{baseVertex:args[3]}:{}),firstInstance:args[indexed?4:3],
+            topology:info.topology,samples:info.count,deviceId:info.deviceId};
+          state.draws.push(row);return result;
+        });
+        if(!restore)state.unknown++;else state.drawRestores.push(restore);
+      }
+      for(const method of ['drawIndirect','drawIndexedIndirect'])if(typeof passProto?.[method]==='function'){
+        const restore=wrap(passProto,method,original=>function(...args){const result=Reflect.apply(original,this,args);state.unknown++;return result;});
+        if(!restore)state.unknown++;else state.drawRestores.push(restore);
+      }
+    }
   };
   scope.sameSceneEndSamples=()=>{
     if(!active)throw Error('missing pipeline observation');
     const state=active;active=null;
     if(state.restore&&!state.restore())state.unknown++;
     if(state.bundleRestore&&!state.bundleRestore())state.unknown++;
-    return {counts:Array.from(state.counts).sort((a,b)=>a-b),calls:state.calls,unknown:state.unknown};
+    if(state.drawRestores)for(const restore of state.drawRestores.reverse())if(!restore())state.unknown++;
+    return {counts:Array.from(state.counts).sort((a,b)=>a-b),calls:state.calls,unknown:state.unknown,...(state.draws?{draws:state.draws}:{})};
   };
   scope.sameSceneDisablePipelineObservers=disablePipelines;
   scope.sameSceneRestoreObservers=()=>{
