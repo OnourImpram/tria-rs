@@ -1,0 +1,186 @@
+{
+  "artifact": "ac03faafffc08051d763db2967ccdcdc7646f199bf860a637345c357671c3cf4",
+  "members": 298,
+  "manifestRows": 297,
+  "manifestSha256": "016bf18dea5b1ca9d94d944d11c1f5b0309ca0341f77e23d14da8a591800fbf6",
+  "bindingSha256": "7ac2fc21a65858ff511fccf38a1d47a084ccae7314e4b6322412ce08a83d570f",
+  "stampSha256": "f0025da88c1311c8b423aee11a5311915cd765a2edc879eb820b081073f845ad",
+  "wasm": {
+    "cpu": {
+      "bytes": 1557244,
+      "sha256": "e792ac8c9447581016d05866a18d25dbc5f593b9c6be0e16717e0f879cc003d5",
+      "exports": 137
+    },
+    "gpu": {
+      "bytes": 4724394,
+      "sha256": "636bbb17c49e30518863d1377ed1ed760f6ff429c0d21fe1069ce844b68289a9",
+      "exports": 166
+    }
+  },
+  "npm": {
+    "sha256": "9482f8062630c852b022db59b41d77f36ffd622f837f2f2b1eb0bdd54ea1d805",
+    "bytes": 2444405,
+    "unpacked": 7576236,
+    "files": 65,
+    "reportSha256": "e75c1d54a96a007bf8fb26764de46edca03744fe6a3f84bad7ad038aa58318bb"
+  },
+  "sourceSdkTests": 364,
+  "installedTests": 98,
+  "rawMeshExtrasRows": 16,
+  "publicTypeCases": 12,
+  "publicResolutionRows": 24,
+  "facade": {
+    "minimal": 230,
+    "default": 239,
+    "ignoredEach": 1,
+    "namedEach": 60,
+    "noAssetsFixtures": 7,
+    "hostRawNearest": 1,
+    "hostRawSecondaryUv": 1,
+    "hostRawGeometryEdges": 2
+  },
+  "exactTsDistChangedMembers": [
+    "dist/models.js",
+    "dist/models.js.map"
+  ],
+  "exactOrdinaryAndRewrittenStageRows": 393,
+  "expectedGeneratedMemberRows": 75,
+  "guardReports": {
+    "focused-r38-": {
+      "owner": "no_gap_observed",
+      "raw": "observed_no_gap"
+    },
+    "installed-r38-": {
+      "owner": "no_gap_observed",
+      "raw": "observed_no_gap"
+    },
+    "focused-r39-": {
+      "resolverOwnership": "no_gap_observed",
+      "exactOwnedSpans": true
+    },
+    "installed-r39-": {
+      "resolverOwnership": "no_gap_observed",
+      "exactOwnedSpans": true
+    }
+  },
+  "generatedOutputs": [
+    {
+      "member": "LICENSE-APACHE",
+      "path": "packages/tria-web/LICENSE-APACHE",
+      "oldBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "gitBlob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "changed": false
+    },
+    {
+      "member": "LICENSE-MIT",
+      "path": "packages/tria-web/LICENSE-MIT",
+      "oldBlob": "791cf5f26587c8d8bc24638c17844cbcd3ee8b33",
+      "gitBlob": "791cf5f26587c8d8bc24638c17844cbcd3ee8b33",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227",
+      "changed": false
+    },
+    {
+      "member": "THIRD_PARTY.txt",
+      "path": "packages/tria-web/THIRD_PARTY.txt",
+      "oldBlob": "c7fb3e9847da35d3c3361af623190889f63d0ed9",
+      "gitBlob": "c7fb3e9847da35d3c3361af623190889f63d0ed9",
+      "bytes": 195824,
+      "sha256": "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a",
+      "changed": false
+    },
+    {
+      "member": "wasm/BUILD_BINDING.json",
+      "path": "packages/tria-web/wasm/BUILD_BINDING.json",
+      "oldBlob": "a8cbc0d97a9a430c48f73ad9758b337d0ea0c792",
+      "gitBlob": "ede786e3de516b4c1a4bafb27ab219d1944d47e5",
+      "bytes": 26019,
+      "sha256": "7ac2fc21a65858ff511fccf38a1d47a084ccae7314e4b6322412ce08a83d570f",
+      "changed": true
+    },
+    {
+      "member": "wasm/SOURCES.sha256",
+      "path": "packages/tria-web/wasm/SOURCES.sha256",
+      "oldBlob": "7545953e771a925052f0440417f0d622a80e1ab9",
+      "gitBlob": "e68ea808674f6b68111e93ee5b355f332e0493cb",
+      "bytes": 21832,
+      "sha256": "f0025da88c1311c8b423aee11a5311915cd765a2edc879eb820b081073f845ad",
+      "changed": true
+    },
+    {
+      "member": "wasm/tria_wasm.d.ts",
+      "path": "packages/tria-web/wasm/tria_wasm.d.ts",
+      "oldBlob": "be51eec034a3098a0df38c0489d69eee7342a4e4",
+      "gitBlob": "be51eec034a3098a0df38c0489d69eee7342a4e4",
+      "bytes": 38270,
+      "sha256": "3cb85e355181adaa7d4e2ab0c3b29f3da360ae4a9d8c32ff0320a7a8398d066c",
+      "changed": false
+    },
+    {
+      "member": "wasm/tria_wasm.js",
+      "path": "packages/tria-web/wasm/tria_wasm.js",
+      "oldBlob": "a2bd7b72304b3db429c8532fb1639db1ee6cd61e",
+      "gitBlob": "a2bd7b72304b3db429c8532fb1639db1ee6cd61e",
+      "bytes": 75250,
+      "sha256": "2cc365ae67950543b584fc79d1daa34b90becd7ddc4706255c54a09d05ee3933",
+      "changed": false
+    },
+    {
+      "member": "wasm/tria_wasm_bg.wasm",
+      "path": "packages/tria-web/wasm/tria_wasm_bg.wasm",
+      "oldBlob": "7a3ddb115484bea885de48701b7446bed64cb609",
+      "gitBlob": "1fa6bc3dddb5e1bfa2389c87963e567fcfe4cefa",
+      "bytes": 1557244,
+      "sha256": "e792ac8c9447581016d05866a18d25dbc5f593b9c6be0e16717e0f879cc003d5",
+      "changed": true
+    },
+    {
+      "member": "wasm/tria_wasm_bg.wasm.d.ts",
+      "path": "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts",
+      "oldBlob": "6daa88de210de98b8d2395e19ae803b15782fb8c",
+      "gitBlob": "6daa88de210de98b8d2395e19ae803b15782fb8c",
+      "bytes": 13712,
+      "sha256": "c24ff361924980d92b8c8a716aa8db7a7a8ef04a035b18bc4244897426b875f3",
+      "changed": false
+    },
+    {
+      "member": "wasm/tria_wasm_gpu.d.ts",
+      "path": "packages/tria-web/wasm/tria_wasm_gpu.d.ts",
+      "oldBlob": "a05249c15137e288349ac1e5caa282f7523987a1",
+      "gitBlob": "3c560ac228d1eb81497baedaed121858c21942d5",
+      "bytes": 44103,
+      "sha256": "6b80a4ea657a42ac25fa9f9073be79dd296400e1a8fc2b3383ed69f3c6d2d158",
+      "changed": true
+    },
+    {
+      "member": "wasm/tria_wasm_gpu.js",
+      "path": "packages/tria-web/wasm/tria_wasm_gpu.js",
+      "oldBlob": "2e88aa9050a95f5702f1410809b47c453a0926a5",
+      "gitBlob": "9243b174436ff9cb3b29297686b498cc9b06ff4f",
+      "bytes": 251911,
+      "sha256": "ebdcc439fb594cb1d894d96568ff7c9b18a019b1bdf23c86862b41b5c7e6947d",
+      "changed": true
+    },
+    {
+      "member": "wasm/tria_wasm_gpu_bg.wasm",
+      "path": "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm",
+      "oldBlob": "d65c59798413aaadc52ef43b2b23026145c145cf",
+      "gitBlob": "b7f8eeac29edb15bbcf2e963259fb7ba2faf34a0",
+      "bytes": 4724394,
+      "sha256": "636bbb17c49e30518863d1377ed1ed760f6ff429c0d21fe1069ce844b68289a9",
+      "changed": true
+    },
+    {
+      "member": "wasm/tria_wasm_gpu_bg.wasm.d.ts",
+      "path": "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts",
+      "oldBlob": "eca5edbdc8d04179689d0433c41050ae1295316b",
+      "gitBlob": "6c7db9b1e03d06ecb79432c35f735eba8dd4d2fb",
+      "bytes": 15666,
+      "sha256": "fa2d861fbf22273dd8e85b994c17d7acb1cd7732d30a6ee98b8d89309dc184d4",
+      "changed": true
+    }
+  ],
+  "allExact": true
+}

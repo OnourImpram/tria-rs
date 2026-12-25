@@ -1,0 +1,17 @@
+# R42 corrected native conservative Hi-Z (actual green)
+
+The exact corrected GitHub Actions original archive is retained once: artifact 17829041334, run 51735014739, job 159932537916, 25,214 bytes, SHA-256 `c22ee99ba3a0d9a1ce4b73c58f344740cfe2e275b3a3bce6fb244dc1f7d9ec76`. The helper commit is `c1ee4c87b354913fa6ba33f2c76a66787fd9bd8d` (tree `4aa8c101e7eb81d594f8056ad05f5bf2f6c8f5aa`); the verified detached corrected source is `b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e` (tree `3eb4b16c448f11515ce714fec7aed9f95cfeda85`). The baseline original remains at `../baseline/original.zip`, SHA-256 `2d40791e8908f786151c5668ab1b902b52ec5c1ff92804aa5725a1baf0faee5f`; it is not copied here.
+
+The production correction in `crates/tria-wgpu/shaders/advanced_v6.wgsl` keeps the original four reads/min and adds the required third cell in each odd non-unit normalized source axis, including the corner for two odd axes. For source extent S = 2D + 1, each normalized destination bin i overlaps exactly source cells [2i, 2i+3); even dimensions retain the original two-cell footprint and unit dimensions clamp. No other Hi-Z or SSR behavior, ABI, layouts, or native test guard was changed. Independent pure integer endpoint checks covered 4,096 source sizes and 4,194,305 bins. That arithmetic is not a shader execution result.
+
+Actual corrected native adapter was the same identified software Vulkan/Cpu, WebGpuFull, Rgba16Float, sample count 1, llvmpipe LLVM 20.1.2, Mesa 25.2.8-0ubuntu0.24.04.5. Pure synthetic classifier controls and the ordinary Rust rational-footprint test passed. The original unchanged ignored native target completed all nine cases, 32 raw mip buffers, 56,043 exact f32 texels. All normalized conservative values matched, with zero mismatches and zero fine-center violations; all seven named target pixels now hold their exact required .375/.25 depths. Original native exit 0 and exact named 1/1 test success were required, and the hosted strict classifier was `no_gap_observed` with targetPass=true.
+
+The independent audit verified all 46 ZIP members, 45 manifest hashes, CRC, exact corrected helper/source identity and 107 source Git mode/blob/size/SHA pins. It replayed the original strict classifier with byte-identical hosted receipt SHA-256 `7d39025517da805190c44a601d5a87f52874297ec89f86aaedcab953f73eb4ae`, then independently computed every normalized and legacy mip texel with integer floor/ceiling endpoints. Cross-original comparison matched all 32 exact raw names and shapes. Precisely 31 expected texels changed across 14 affected mip rows, 18 whole mip file byte hashes remained equal. Every mip0 upload, every even/clear control, and the first even reduction of the later-odd case retained exact original bytes. Neither source guard nor raw comparison threshold changed.
+
+To recheck these exact bytes in a repository containing both source objects:
+
+```sh
+python3 -B independent-audit.py original.zip /path/to/tria-rs provider.json ../baseline/original.zip independent-audit-replay.json
+```
+
+This provides actual product Hi-Z downsample R32Float readback evidence in the identified software-Vulkan profile. It is a native intermediate-depth correctness invariant, not a new full SSR image readback, physical GPU test, measured speed improvement, general GPU parity or all-device claim. The separate final browser SSR scene exercises actual odd 97×73 and the native Hi-Z/SSR passes, with its own strict same-run rendering controls.

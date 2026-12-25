@@ -1,0 +1,10 @@
+{
+  "artifact": 17829041334,
+  "run": 51735014739,
+  "job": 159932537916,
+  "helper": "c1ee4c87b354913fa6ba33f2c76a66787fd9bd8d",
+  "bytes": 25214,
+  "sha256": "c22ee99ba3a0d9a1ce4b73c58f344740cfe2e275b3a3bce6fb244dc1f7d9ec76",
+  "name": "tria-r42-hiz-native-corrected",
+  "conclusion": "success"
+}

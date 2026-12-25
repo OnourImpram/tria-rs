@@ -1,0 +1,32 @@
+{
+  "name": "@tria-rs/web",
+  "version": "1.0.0",
+  "members": 65,
+  "archiveBytes": 2444405,
+  "unpackedBytes": 7576236,
+  "exactTsDistChangedMembers": [
+    "dist/models.js",
+    "dist/models.js.map"
+  ],
+  "priorR41ReportSha256": "c73738c23a81acae8880173042124b7ed87efc46c322561878939dfc312789f2",
+  "retainedR40VideoFrameDist": {
+    "dist/images.js": [
+      5767,
+      "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47"
+    ],
+    "dist/images.js.map": [
+      4888,
+      "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b"
+    ]
+  },
+  "actualTsDistOutputs": {
+    "dist/models.js": [
+      10452,
+      "ab2ee2f1ffd2d2bcc22921ea68411e342dadda51b7521b6fcbebea32933a663f"
+    ],
+    "dist/models.js.map": [
+      8838,
+      "37258e8225f959ea2f5c5b16c7acc046f31de7f21e3a0bc2f6c284bbc926a74d"
+    ]
+  }
+}

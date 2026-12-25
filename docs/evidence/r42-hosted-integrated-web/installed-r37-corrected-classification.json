@@ -1,0 +1,13 @@
+{
+  "csm": {
+    "actual": 10,
+    "classification": "no_gap_observed",
+    "eightBeforeRawRejections": true
+  },
+  "animation": {
+    "actual": 7,
+    "classification": "no_gap_observed",
+    "sixOwnedAdmissionAndOneStructuralControl": true
+  },
+  "scope": "actual fresh installed CPU-side and controlled JS scheduler cases; no genuine browser or physical GPU claim"
+}

@@ -1,0 +1,79 @@
+{
+  "scope": "actual fresh raw native CPU outline seam in both modules, no GPU renderer or browser",
+  "rows": [
+    {
+      "entry": "base",
+      "module": "./wasm/tria_wasm_bg.wasm",
+      "wasmBytes": 1557244,
+      "wasmSha256": "e792ac8c9447581016d05866a18d25dbc5f593b9c6be0e16717e0f879cc003d5",
+      "rawExport": "triaengine_geometry_edges",
+      "sourceInfo": [
+        4,
+        6,
+        -1,
+        -1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "lineInfo": [
+        8,
+        8,
+        -1,
+        -1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "ids": [
+        0,
+        1,
+        2
+      ],
+      "exactF64Rejections": 5,
+      "nonTriangleRejected": true,
+      "retiredRejected": true,
+      "snapshotSurvivesSourceRemoval": true,
+      "priorStateUnchanged": true
+    },
+    {
+      "entry": "asset-module",
+      "module": "./wasm/tria_wasm_gpu_bg.wasm",
+      "wasmBytes": 4724394,
+      "wasmSha256": "636bbb17c49e30518863d1377ed1ed760f6ff429c0d21fe1069ce844b68289a9",
+      "rawExport": "triaengine_geometry_edges",
+      "sourceInfo": [
+        4,
+        6,
+        -1,
+        -1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "lineInfo": [
+        8,
+        8,
+        -1,
+        -1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "ids": [
+        0,
+        1,
+        2
+      ],
+      "exactF64Rejections": 5,
+      "nonTriangleRejected": true,
+      "retiredRejected": true,
+      "snapshotSurvivesSourceRemoval": true,
+      "priorStateUnchanged": true
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+    Finished `test` profile [unoptimized] target(s) in 0.04s
+     Running unittests src/lib.rs (crates/tria-wasm/target/debug/build/tria-wasm/84a834ec7771982d/out/tria_wasm-84a834ec7771982d)
+
+running 2 tests
+test geometry::tests::r41_edges_are_independent_local_border_and_crease_geometry ... ok
+test geometry::tests::r41_edges_reject_before_geometry_allocation_or_scene_mutation ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.00s

@@ -1,0 +1,184 @@
+{
+  "schema": "tria-r42-renderer-native-corrected-provider-v1",
+  "run": 51735014739,
+  "helper": "c1ee4c87b354913fa6ba33f2c76a66787fd9bd8d",
+  "helperTree": "4aa8c101e7eb81d594f8056ad05f5bf2f6c8f5aa",
+  "source": "b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e",
+  "sourceTree": "3eb4b16c448f11515ce714fec7aed9f95cfeda85",
+  "jobs": [
+    {
+      "id": 159932537465,
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "n": 1,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 2,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 3,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 4,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 5,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 6,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 7,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 8,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 9,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 17,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 18,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 19,
+          "c": "success",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "id": 159932537884,
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "n": 1,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 2,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 3,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 4,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 5,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 6,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 7,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 8,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 9,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 17,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 18,
+          "c": "success",
+          "status": "completed"
+        },
+        {
+          "n": 19,
+          "c": "success",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17829325005,
+      "name": "tria-r42-render-gpu-corrected",
+      "size_in_bytes": 49073,
+      "url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17829325005",
+      "archive_download_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17829325005/zip",
+      "expired": false,
+      "created_at": "2026-12-25T05:54:27Z",
+      "expires_at": "2027-03-25T05:52:05Z",
+      "updated_at": "2026-12-25T05:54:27Z",
+      "digest": "sha256:7a6ae34681064f2110650626abca0bdc1d2a5d0c96f970174392a62922d3d49b",
+      "workflow_run": {
+        "id": 51735014739,
+        "repository_id": 1506126806,
+        "head_repository_id": 1506126806,
+        "head_branch": "hezarfen/r42-native-corrected",
+        "head_sha": "c1ee4c87b354913fa6ba33f2c76a66787fd9bd8d"
+      }
+    },
+    {
+      "id": 17829235249,
+      "name": "tria-r42-render-cpu-corrected",
+      "size_in_bytes": 40147,
+      "url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17829235249",
+      "archive_download_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17829235249/zip",
+      "expired": false,
+      "created_at": "2026-12-25T05:54:29Z",
+      "expires_at": "2027-03-25T05:52:05Z",
+      "updated_at": "2026-12-25T05:54:29Z",
+      "digest": "sha256:e97be6144788265d2148887fc6abd3b52dc906c40667ca99b5aade49265d1d55",
+      "workflow_run": {
+        "id": 51735014739,
+        "repository_id": 1506126806,
+        "head_repository_id": 1506126806,
+        "head_branch": "hezarfen/r42-native-corrected",
+        "head_sha": "c1ee4c87b354913fa6ba33f2c76a66787fd9bd8d"
+      }
+    }
+  ]
+}
