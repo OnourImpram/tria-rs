@@ -1,0 +1,440 @@
+name: R40 guarded native test-only baselines (temporary)
+'on':
+  push:
+    branches:
+    - hezarfen/r40-guarded-native-baselines
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Native filtered-ray additive capability baseline (${{ matrix.profile }})
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        profile:
+        - debug
+        - release
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Initialize independent diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/r40-native-baseline"
+        printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/r40-native-baseline/launch-head.txt"
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Verify exact helper lineage and immutable test-only source
+      shell: bash
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r40-native-baseline\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\ntest \"$(git rev-parse HEAD^)\" = \"d0555936863adf454fa232f2e0ae8fb04f06af80\"\nprintf '%s\\n' \"$GITHUB_SHA\" \"$(git rev-parse HEAD^{tree})\" > \"$e/source.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort > \"$e/helper-paths.txt\"\nprintf '%s\\n' '.github/workflows/ci.yml' '.github/workflows/r40-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - \"$e/helper-paths.txt\"\ngit checkout --detach \"d0555936863adf454fa232f2e0ae8fb04f06af80\"\ntest \"$(git rev-parse HEAD^{tree})\" = \"acb109a1fde682b0c29e6d585cf1ccf61b9ec34d\"\ntest \"$(git rev-parse HEAD^)\" = \"1f5a977e8ba2483683a30eb0477fcaf36140da16\"\nprintf '%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$(git rev-parse HEAD^)\" >> \"$e/source.txt\"\ncat <<'PINS' > \"$e/source-pins.tsv\"\n100644\t329651a0932b56b52be26c9a6a170cff9bdff1c1\t059deb4ed85d9d4fcc11e9c2c10694d20858603ed751c55450aa1e6eddc5a051\t15342\tcrates/tria-physics/tests/r40_filtered_raycast.rs\n100644\t1b32ca8de1d5413e9ebfd9b6fb0eb42d24c653c1\te19e001b8fa3c5aca10960f693ca69f19ccb52a53b389c370b513fa9689a9bb3\t7154\tcrates/tria-physics/tests/r40_raycast_legacy_controls.rs\n100644\tb82df669df4c29b9898fea29a35392fbf35a01e9\td87b7d0d86bbb94fe2b363bc1d23063fc943eae982467fff56e9de43c6430092\t24498\tcrates/tria-wgpu/tests/r40_orthographic_transparency_order.rs\n100644\t4258f7ac3979023b3b1515fcf93f7ff175eea69c\t31607e91ce21a508a3cae3b8e778891e1b77f123dc0428150bd3df6eb0bfe89c\t33292\tcrates/tria/tests/r40_gltf_dual_uv_slots.rs\n100644\t28cb8f80a6486f97e406864b34b2c6038625ff10\t17b65019acc220abadcf4ed4edd425b358b85eefc813f1ffce17f22634e09009\t4479\tdocs/R40_GENERATED_CRATE_MEMBER_CONTENT.md\n100644\tf7cbcd00801ee8b558bc7262f105f7941c79cf01\tbb1e0830b68d5d9d974584654565239e67dd5e1d2bd4a2a3472c147e6d4a714f\t6496\tdocs/R40_ORTHOGRAPHIC_TRANSPARENCY_ORDER_DESIGN.md\n100644\td4325d47f235bca4aace21e3e81805aa27b2eda4\t83a89e7ab69b05e90320122f2f9c5a9de8a68aa70cdeff0230987c8c6b7af6d5\t10862\tdocs/R40_TEMPORAL_ENGINE_OWNER.md\n100644\t794f0348fddfe780f8bcb74fef2763c208492204\t6d6732d9bb82a683a31b157fecbe91c8291d20065161624b3282c2708dbc81d4\t8543\tdocs/R40_VIDEOFRAME_TEXTURE_INTEROP.md\n100644\t1d49051837f02115ebe837b23560ef5dbd8bca98\tffcc10bbae57a7ac50fde45650ea3b76f5396a3406161541dd26259437e2d987\t6522\tdocs/evidence/r40-filtered-native-ray/README.md\n100644\t80f5ec26e5c521075d0052aa6401a6c3d802bb87\t522e99ec10e772bb6c0bb1aee38fa4ec10625f8d3e19e0e51c344cad5ac9a61a\t7875\tdocs/evidence/r40-filtered-native-ray/guard-self-test.py\n100644\t82f27598e5c486bf41a486ba1888853b8c15a748\t3a07fe86cf3a8acf0ea28e5e9f6ae90824b70129d384b0a66125765a61d669df\t15068\tdocs/evidence/r40-filtered-native-ray/guard.py\n100644\te9078dbd48e875fe9fc73a2bb1616f09fa3d7965\t25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b\t1155\tdocs/evidence/r40-filtered-native-ray/parser-only-preflight.json\n100644\tb6a11a44a5e38a254d183b41c6c4e62088c4daac\tdb89a0e379955e95ff041336df153ca0c398c6f2b857fa535ff3ada60f65c870\t4796\tscripts/r40-videoframe-package.cjs\n100644\t4c6d8f57e77012fb7128199ecb184e878025567c\t992f286ac34fbfbdde143e543da872587c06fed8edda146ca727f0d8468cb625\t15402\tscripts/r40-videoframe-texture-fixture.mjs\n100644\t3cf83edf7940310880260c336027347446f2706c\t47a56044e1b40dc9e928e34c07e4a1127561154cf869c95df54d4308b87bf8b4\t22814\tscripts/verify-r40-generated-crate-member-content.py\n100644\t0cb5c641f9fd2e44397fcef0d1c748979b6f86fd\tbb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e\t11507\tscripts/verify-r40-orthographic-transparency.py\n100644\t0f3d1da5d301c4a237b340a5fc2feb5a6af61308\t511e4606923dcf6baf6ec63657b23d4140cd455b1c4e7097eabb22e7e407cfb5\t22626\tscripts/verify-r40-videoframe-receipt.py\n100644\tbdd69f0c51f896c3e74a6bc09e911656ef83483e\tc9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47\t9146\tscripts/verify-videoframe-textures.cjs\n100644\td5818efbe1e0157236b75810770644369ca1bf3a\t33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf\t7911\tscripts/verify-videoframe-types.cjs\n100644\t78f515192ed33a521c6c608bca2419f199ba0875\t8587f420d87484a3735f94d3b1dabbce7a15d329084c1323c870c9b20d1a2d24\t25790\tscripts/verify-webgpu-temporal-owner-receipt.py\n100644\te2d9f0ecb7b9e0686ca2b914f460dd8acc51ffb9\tecb07a34818f13353c3fd31c94d670850d918ad84b9f09b7fb17458d9c29fff6\t29844\tscripts/verify-webgpu-temporal-owner.cjs\nPINS\npython3 - \"$e/source-pins.tsv\" <<'PYTHON'\nimport hashlib,pathlib,subprocess,sys\nfor line in pathlib.Path(sys.argv[1]).read_text().splitlines():\n    mode,blob,digest,size,p=line.split('\\t');raw=pathlib.Path(p).read_bytes()\n    assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p\n    assert hashlib.sha1(b'blob '+size.encode()+b'\\x00'+raw).hexdigest()==blob,p\n    assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\\t{p}',p\n    assert not subprocess.check_output(['git','ls-tree','HEAD^','--',p]),p\nPYTHON\ncut -f5 \"$e/source-pins.tsv\" | LC_ALL=C sort > \"$e/source-paths.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u - \"$e/source-paths.txt\"\ngit diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm\ntest -z \"$(git status --porcelain --untracked-files=no)\"\n{ rustc -Vv; cargo -V; } | tee \"$e/toolchain.txt\"\n"
+    - name: Exact independent legacy ray controls and missing additive API compile diagnostic
+      env:
+        PROFILE: ${{ matrix.profile }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r40-native-baseline"
+        args=(); if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+        printf '%s\n' "$PROFILE" > "$e/profile.txt"
+        python3 -B docs/evidence/r40-filtered-native-ray/guard-self-test.py > "$e/guard-self-test.log" 2>&1
+        cat "$e/guard-self-test.log"
+        set +e
+        cargo test --locked "${args[@]}" -p tria-physics --test r40_raycast_legacy_controls -- --nocapture --test-threads=1 > "$e/legacy.log" 2>&1
+        legacy_rc=$?
+        cargo test --locked "${args[@]}" -p tria-physics --test r40_filtered_raycast --no-run --message-format=json > "$e/api.jsonl" 2> "$e/api.stderr"
+        api_rc=$?
+        set -e
+        printf '%s\n' "$legacy_rc" > "$e/legacy.exit"
+        printf '%s\n' "$api_rc" > "$e/api.exit"
+        cat "$e/legacy.log" "$e/api.stderr"
+        python3 -B docs/evidence/r40-filtered-native-ray/guard.py baseline "$e/legacy.log" "$e/legacy.exit" "$e/api.jsonl" "$e/api.stderr" "$e/api.exit" "$e/classification.json"
+        cat "$e/classification.json"
+    - name: Verify exact source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r40-native-baseline"
+        test "$(git rev-parse HEAD)" = "d0555936863adf454fa232f2e0ae8fb04f06af80"
+        test "$(git rev-parse HEAD^{tree})" = "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d"
+        while IFS=$'\t' read -r mode blob sha bytes path; do
+          test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+          test "$(git hash-object "$path")" = "$blob"
+          test "$(wc -c < "$path")" = "$bytes"
+        done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash all actual diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/r40-native-baseline"
+        cd "$RUNNER_TEMP/r40-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r40-physics-${{ matrix.profile }}-baseline
+        path: ${{ runner.temp }}/r40-native-baseline
+        if-no-files-found: error
+  renderer:
+    name: Canonical orthographic transparency baseline (${{ matrix.backend }})
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        backend:
+        - cpu
+        - gpu
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Initialize independent diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/r40-native-baseline"
+        printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/r40-native-baseline/launch-head.txt"
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Verify exact helper lineage and immutable test-only source
+      shell: bash
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r40-native-baseline\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\ntest \"$(git rev-parse HEAD^)\" = \"d0555936863adf454fa232f2e0ae8fb04f06af80\"\nprintf '%s\\n' \"$GITHUB_SHA\" \"$(git rev-parse HEAD^{tree})\" > \"$e/source.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort > \"$e/helper-paths.txt\"\nprintf '%s\\n' '.github/workflows/ci.yml' '.github/workflows/r40-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - \"$e/helper-paths.txt\"\ngit checkout --detach \"d0555936863adf454fa232f2e0ae8fb04f06af80\"\ntest \"$(git rev-parse HEAD^{tree})\" = \"acb109a1fde682b0c29e6d585cf1ccf61b9ec34d\"\ntest \"$(git rev-parse HEAD^)\" = \"1f5a977e8ba2483683a30eb0477fcaf36140da16\"\nprintf '%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$(git rev-parse HEAD^)\" >> \"$e/source.txt\"\ncat <<'PINS' > \"$e/source-pins.tsv\"\n100644\t329651a0932b56b52be26c9a6a170cff9bdff1c1\t059deb4ed85d9d4fcc11e9c2c10694d20858603ed751c55450aa1e6eddc5a051\t15342\tcrates/tria-physics/tests/r40_filtered_raycast.rs\n100644\t1b32ca8de1d5413e9ebfd9b6fb0eb42d24c653c1\te19e001b8fa3c5aca10960f693ca69f19ccb52a53b389c370b513fa9689a9bb3\t7154\tcrates/tria-physics/tests/r40_raycast_legacy_controls.rs\n100644\tb82df669df4c29b9898fea29a35392fbf35a01e9\td87b7d0d86bbb94fe2b363bc1d23063fc943eae982467fff56e9de43c6430092\t24498\tcrates/tria-wgpu/tests/r40_orthographic_transparency_order.rs\n100644\t4258f7ac3979023b3b1515fcf93f7ff175eea69c\t31607e91ce21a508a3cae3b8e778891e1b77f123dc0428150bd3df6eb0bfe89c\t33292\tcrates/tria/tests/r40_gltf_dual_uv_slots.rs\n100644\t28cb8f80a6486f97e406864b34b2c6038625ff10\t17b65019acc220abadcf4ed4edd425b358b85eefc813f1ffce17f22634e09009\t4479\tdocs/R40_GENERATED_CRATE_MEMBER_CONTENT.md\n100644\tf7cbcd00801ee8b558bc7262f105f7941c79cf01\tbb1e0830b68d5d9d974584654565239e67dd5e1d2bd4a2a3472c147e6d4a714f\t6496\tdocs/R40_ORTHOGRAPHIC_TRANSPARENCY_ORDER_DESIGN.md\n100644\td4325d47f235bca4aace21e3e81805aa27b2eda4\t83a89e7ab69b05e90320122f2f9c5a9de8a68aa70cdeff0230987c8c6b7af6d5\t10862\tdocs/R40_TEMPORAL_ENGINE_OWNER.md\n100644\t794f0348fddfe780f8bcb74fef2763c208492204\t6d6732d9bb82a683a31b157fecbe91c8291d20065161624b3282c2708dbc81d4\t8543\tdocs/R40_VIDEOFRAME_TEXTURE_INTEROP.md\n100644\t1d49051837f02115ebe837b23560ef5dbd8bca98\tffcc10bbae57a7ac50fde45650ea3b76f5396a3406161541dd26259437e2d987\t6522\tdocs/evidence/r40-filtered-native-ray/README.md\n100644\t80f5ec26e5c521075d0052aa6401a6c3d802bb87\t522e99ec10e772bb6c0bb1aee38fa4ec10625f8d3e19e0e51c344cad5ac9a61a\t7875\tdocs/evidence/r40-filtered-native-ray/guard-self-test.py\n100644\t82f27598e5c486bf41a486ba1888853b8c15a748\t3a07fe86cf3a8acf0ea28e5e9f6ae90824b70129d384b0a66125765a61d669df\t15068\tdocs/evidence/r40-filtered-native-ray/guard.py\n100644\te9078dbd48e875fe9fc73a2bb1616f09fa3d7965\t25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b\t1155\tdocs/evidence/r40-filtered-native-ray/parser-only-preflight.json\n100644\tb6a11a44a5e38a254d183b41c6c4e62088c4daac\tdb89a0e379955e95ff041336df153ca0c398c6f2b857fa535ff3ada60f65c870\t4796\tscripts/r40-videoframe-package.cjs\n100644\t4c6d8f57e77012fb7128199ecb184e878025567c\t992f286ac34fbfbdde143e543da872587c06fed8edda146ca727f0d8468cb625\t15402\tscripts/r40-videoframe-texture-fixture.mjs\n100644\t3cf83edf7940310880260c336027347446f2706c\t47a56044e1b40dc9e928e34c07e4a1127561154cf869c95df54d4308b87bf8b4\t22814\tscripts/verify-r40-generated-crate-member-content.py\n100644\t0cb5c641f9fd2e44397fcef0d1c748979b6f86fd\tbb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e\t11507\tscripts/verify-r40-orthographic-transparency.py\n100644\t0f3d1da5d301c4a237b340a5fc2feb5a6af61308\t511e4606923dcf6baf6ec63657b23d4140cd455b1c4e7097eabb22e7e407cfb5\t22626\tscripts/verify-r40-videoframe-receipt.py\n100644\tbdd69f0c51f896c3e74a6bc09e911656ef83483e\tc9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47\t9146\tscripts/verify-videoframe-textures.cjs\n100644\td5818efbe1e0157236b75810770644369ca1bf3a\t33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf\t7911\tscripts/verify-videoframe-types.cjs\n100644\t78f515192ed33a521c6c608bca2419f199ba0875\t8587f420d87484a3735f94d3b1dabbce7a15d329084c1323c870c9b20d1a2d24\t25790\tscripts/verify-webgpu-temporal-owner-receipt.py\n100644\te2d9f0ecb7b9e0686ca2b914f460dd8acc51ffb9\tecb07a34818f13353c3fd31c94d670850d918ad84b9f09b7fb17458d9c29fff6\t29844\tscripts/verify-webgpu-temporal-owner.cjs\nPINS\npython3 - \"$e/source-pins.tsv\" <<'PYTHON'\nimport hashlib,pathlib,subprocess,sys\nfor line in pathlib.Path(sys.argv[1]).read_text().splitlines():\n    mode,blob,digest,size,p=line.split('\\t');raw=pathlib.Path(p).read_bytes()\n    assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p\n    assert hashlib.sha1(b'blob '+size.encode()+b'\\x00'+raw).hexdigest()==blob,p\n    assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\\t{p}',p\n    assert not subprocess.check_output(['git','ls-tree','HEAD^','--',p]),p\nPYTHON\ncut -f5 \"$e/source-pins.tsv\" | LC_ALL=C sort > \"$e/source-paths.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u - \"$e/source-paths.txt\"\ngit diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm\ntest -z \"$(git status --porcelain --untracked-files=no)\"\n{ rustc -Vv; cargo -V; } | tee \"$e/toolchain.txt\"\n"
+    - name: Install Linux renderer prerequisites and pin software Vulkan for GPU
+      env:
+        BACKEND: ${{ matrix.backend }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r40-native-baseline"
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        if [[ "$BACKEND" == gpu ]]; then
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | LC_ALL=C sort)
+          test "${#icds[@]}" = 1
+          icd="${icds[0]}"
+          test -f "$icd"
+          sha256sum "$icd" | tee "$e/vulkan-icd.sha256"
+          cat "$icd" | tee "$e/vulkan-icd.json"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nTRIA_R40_REQUIRE_SOFTWARE_VULKAN=1\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          mkdir -m 700 -p "$RUNNER_TEMP/r40-native-xdg"
+          printf 'XDG_RUNTIME_DIR=%s\n' "$RUNNER_TEMP/r40-native-xdg" >> "$GITHUB_ENV"
+          dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri | tee "$e/vulkan-packages.log"
+        else
+          test "$BACKEND" = cpu
+        fi
+    - name: Execute independent scope and preserve actual exit
+      env:
+        BACKEND: ${{ matrix.backend }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r40-native-baseline"
+        printf '%s\n' "$BACKEND" > "$e/backend.txt"
+        set +e
+        if [[ "$BACKEND" == cpu ]]; then
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r40_orthographic_transparency_order cpu_canonical_orthographic_transparency_is_view_depth_ordered -- --exact --nocapture --test-threads=1 > "$e/renderer.log" 2>&1
+          rc=$?
+        elif [[ "$BACKEND" == gpu ]]; then
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r40_orthographic_transparency_order gpu_canonical_orthographic_transparency_is_view_depth_ordered -- --ignored --exact --nocapture --test-threads=1 > "$e/renderer.log" 2>&1
+          rc=$?
+        else
+          exit 2
+        fi
+        set -e
+        printf '%s\n' "$rc" > "$e/renderer.exit"
+        cat "$e/renderer.log"
+        python3 -B scripts/verify-r40-orthographic-transparency.py "$BACKEND" "$e/renderer.log" "$rc" "$e/classification.json"
+        cat "$e/classification.json"
+    - name: Verify exact source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r40-native-baseline"
+        test "$(git rev-parse HEAD)" = "d0555936863adf454fa232f2e0ae8fb04f06af80"
+        test "$(git rev-parse HEAD^{tree})" = "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d"
+        while IFS=$'\t' read -r mode blob sha bytes path; do
+          test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+          test "$(git hash-object "$path")" = "$blob"
+          test "$(wc -c < "$path")" = "$bytes"
+        done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash all actual diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/r40-native-baseline"
+        cd "$RUNNER_TEMP/r40-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r40-render-${{ matrix.backend }}-baseline
+        path: ${{ runner.temp }}/r40-native-baseline
+        if-no-files-found: error
+  assets:
+    name: Native dual-UV PBR documented compatibility baseline
+    timeout-minutes: 45
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Initialize independent diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/r40-native-baseline"
+        printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/r40-native-baseline/launch-head.txt"
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Verify exact helper lineage and immutable test-only source
+      shell: bash
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r40-native-baseline\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\ntest \"$(git rev-parse HEAD^)\" = \"d0555936863adf454fa232f2e0ae8fb04f06af80\"\nprintf '%s\\n' \"$GITHUB_SHA\" \"$(git rev-parse HEAD^{tree})\" > \"$e/source.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort > \"$e/helper-paths.txt\"\nprintf '%s\\n' '.github/workflows/ci.yml' '.github/workflows/r40-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - \"$e/helper-paths.txt\"\ngit checkout --detach \"d0555936863adf454fa232f2e0ae8fb04f06af80\"\ntest \"$(git rev-parse HEAD^{tree})\" = \"acb109a1fde682b0c29e6d585cf1ccf61b9ec34d\"\ntest \"$(git rev-parse HEAD^)\" = \"1f5a977e8ba2483683a30eb0477fcaf36140da16\"\nprintf '%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$(git rev-parse HEAD^)\" >> \"$e/source.txt\"\ncat <<'PINS' > \"$e/source-pins.tsv\"\n100644\t329651a0932b56b52be26c9a6a170cff9bdff1c1\t059deb4ed85d9d4fcc11e9c2c10694d20858603ed751c55450aa1e6eddc5a051\t15342\tcrates/tria-physics/tests/r40_filtered_raycast.rs\n100644\t1b32ca8de1d5413e9ebfd9b6fb0eb42d24c653c1\te19e001b8fa3c5aca10960f693ca69f19ccb52a53b389c370b513fa9689a9bb3\t7154\tcrates/tria-physics/tests/r40_raycast_legacy_controls.rs\n100644\tb82df669df4c29b9898fea29a35392fbf35a01e9\td87b7d0d86bbb94fe2b363bc1d23063fc943eae982467fff56e9de43c6430092\t24498\tcrates/tria-wgpu/tests/r40_orthographic_transparency_order.rs\n100644\t4258f7ac3979023b3b1515fcf93f7ff175eea69c\t31607e91ce21a508a3cae3b8e778891e1b77f123dc0428150bd3df6eb0bfe89c\t33292\tcrates/tria/tests/r40_gltf_dual_uv_slots.rs\n100644\t28cb8f80a6486f97e406864b34b2c6038625ff10\t17b65019acc220abadcf4ed4edd425b358b85eefc813f1ffce17f22634e09009\t4479\tdocs/R40_GENERATED_CRATE_MEMBER_CONTENT.md\n100644\tf7cbcd00801ee8b558bc7262f105f7941c79cf01\tbb1e0830b68d5d9d974584654565239e67dd5e1d2bd4a2a3472c147e6d4a714f\t6496\tdocs/R40_ORTHOGRAPHIC_TRANSPARENCY_ORDER_DESIGN.md\n100644\td4325d47f235bca4aace21e3e81805aa27b2eda4\t83a89e7ab69b05e90320122f2f9c5a9de8a68aa70cdeff0230987c8c6b7af6d5\t10862\tdocs/R40_TEMPORAL_ENGINE_OWNER.md\n100644\t794f0348fddfe780f8bcb74fef2763c208492204\t6d6732d9bb82a683a31b157fecbe91c8291d20065161624b3282c2708dbc81d4\t8543\tdocs/R40_VIDEOFRAME_TEXTURE_INTEROP.md\n100644\t1d49051837f02115ebe837b23560ef5dbd8bca98\tffcc10bbae57a7ac50fde45650ea3b76f5396a3406161541dd26259437e2d987\t6522\tdocs/evidence/r40-filtered-native-ray/README.md\n100644\t80f5ec26e5c521075d0052aa6401a6c3d802bb87\t522e99ec10e772bb6c0bb1aee38fa4ec10625f8d3e19e0e51c344cad5ac9a61a\t7875\tdocs/evidence/r40-filtered-native-ray/guard-self-test.py\n100644\t82f27598e5c486bf41a486ba1888853b8c15a748\t3a07fe86cf3a8acf0ea28e5e9f6ae90824b70129d384b0a66125765a61d669df\t15068\tdocs/evidence/r40-filtered-native-ray/guard.py\n100644\te9078dbd48e875fe9fc73a2bb1616f09fa3d7965\t25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b\t1155\tdocs/evidence/r40-filtered-native-ray/parser-only-preflight.json\n100644\tb6a11a44a5e38a254d183b41c6c4e62088c4daac\tdb89a0e379955e95ff041336df153ca0c398c6f2b857fa535ff3ada60f65c870\t4796\tscripts/r40-videoframe-package.cjs\n100644\t4c6d8f57e77012fb7128199ecb184e878025567c\t992f286ac34fbfbdde143e543da872587c06fed8edda146ca727f0d8468cb625\t15402\tscripts/r40-videoframe-texture-fixture.mjs\n100644\t3cf83edf7940310880260c336027347446f2706c\t47a56044e1b40dc9e928e34c07e4a1127561154cf869c95df54d4308b87bf8b4\t22814\tscripts/verify-r40-generated-crate-member-content.py\n100644\t0cb5c641f9fd2e44397fcef0d1c748979b6f86fd\tbb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e\t11507\tscripts/verify-r40-orthographic-transparency.py\n100644\t0f3d1da5d301c4a237b340a5fc2feb5a6af61308\t511e4606923dcf6baf6ec63657b23d4140cd455b1c4e7097eabb22e7e407cfb5\t22626\tscripts/verify-r40-videoframe-receipt.py\n100644\tbdd69f0c51f896c3e74a6bc09e911656ef83483e\tc9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47\t9146\tscripts/verify-videoframe-textures.cjs\n100644\td5818efbe1e0157236b75810770644369ca1bf3a\t33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf\t7911\tscripts/verify-videoframe-types.cjs\n100644\t78f515192ed33a521c6c608bca2419f199ba0875\t8587f420d87484a3735f94d3b1dabbce7a15d329084c1323c870c9b20d1a2d24\t25790\tscripts/verify-webgpu-temporal-owner-receipt.py\n100644\te2d9f0ecb7b9e0686ca2b914f460dd8acc51ffb9\tecb07a34818f13353c3fd31c94d670850d918ad84b9f09b7fb17458d9c29fff6\t29844\tscripts/verify-webgpu-temporal-owner.cjs\nPINS\npython3 - \"$e/source-pins.tsv\" <<'PYTHON'\nimport hashlib,pathlib,subprocess,sys\nfor line in pathlib.Path(sys.argv[1]).read_text().splitlines():\n    mode,blob,digest,size,p=line.split('\\t');raw=pathlib.Path(p).read_bytes()\n    assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p\n    assert hashlib.sha1(b'blob '+size.encode()+b'\\x00'+raw).hexdigest()==blob,p\n    assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\\t{p}',p\n    assert not subprocess.check_output(['git','ls-tree','HEAD^','--',p]),p\nPYTHON\ncut -f5 \"$e/source-pins.tsv\" | LC_ALL=C sort > \"$e/source-paths.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort | diff -u - \"$e/source-paths.txt\"\ngit diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm\ntest -z \"$(git status --porcelain --untracked-files=no)\"\n{ rustc -Vv; cargo -V; } | tee \"$e/toolchain.txt\"\n"
+    - name: Execute exact native dual-UV fixture and independent classifier
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r40-native-baseline"
+        cat > "$e/asset-guard.py" <<'ASSET_GUARD'
+        #!/usr/bin/env python3
+        """Strict R40 prior documented single-UV baseline guard; no renderer execution."""
+        import json
+        import re
+        import sys
+        from pathlib import Path
+
+        TARGET = "r40_gltf_dual_uv_slots"
+        POS = [
+            "r40_dual_uv_source_json_and_glb_keep_both_uvs_and_maps",
+            "r40_dual_uv_independent_baked_cpu_reference_has_visible_slot_effects",
+            "r40_dual_uv_same_set_and_equal_array_controls_remain_correct",
+            "r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback",
+            "r40_dual_uv_secondary_normal_and_metallic_roughness_remain_unsupported",
+            "r40_dual_uv_same_view_budget_and_shared_instance_control",
+        ]
+        RED = {
+            "r40_dual_uv_desired_retain_base0_opposite_slots": "retain-base0",
+            "r40_dual_uv_desired_retain_base1_opposite_slots": "retain-base1",
+            "r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference": "cpu-base0",
+            "r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference": "cpu-base1",
+            "r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids": "glb-base0",
+            "r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids": "glb-base1",
+            "r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget": "view-budget",
+            "r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference": "perspective",
+        }
+        NAMES = set(POS) | set(RED)
+        SUMMARY_OK = "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;"
+        SUMMARY_RED = "test result: FAILED. 6 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out;"
+
+        def require(condition, message):
+            if not condition:
+                raise ValueError(message)
+
+        def exact_names(rows, expected):
+            names = [r[0] for r in rows]
+            return len(names) == len(set(names)) and set(names) == set(expected)
+
+        def fields(marker, keys):
+            parsed = {}
+            for segment in marker.split("; "):
+                key, value = segment.split("=", 1)
+                require(key not in parsed, "duplicate marker field")
+                parsed[key] = json.loads(value)
+            require(set(parsed) == set(keys), "exact marker field names")
+            return parsed
+
+        def same(value, expected):
+            # Python bool compares equal to int: preserve exact JSON field types too.
+            if isinstance(expected, list):
+                return isinstance(value, list) and len(value) == len(expected) and all(
+                    same(x, y) for x, y in zip(value, expected)
+                )
+            return type(value) is type(expected) and value == expected
+
+        def valid_count_list(value, minimum, maximum, length=3):
+            return isinstance(value,list) and len(value)==length and all(
+                type(x) is int and minimum <= x <= maximum for x in value
+            )
+
+        def observe(route, marker):
+            if route.startswith("retain-base"):
+                f = fields(marker, ("maps","emission","old_warnings","views"))
+                require(same(f["maps"], [True,False,False]), route+" exact prior dropped secondary slots")
+                require(same(f["emission"], [0.0,0.0,0.0]), route+" exact prior zero emission")
+                require(same(f["old_warnings"], True) and same(f["views"],1), route+" exact two warnings and one logical view")
+            elif route.startswith("cpu-base"):
+                f = fields(marker,("old_equal","baked_equal","differing","center_diff","coverage","actual_centers","reference_centers"))
+                require(same(f["old_equal"],[True,True,True]), route+" same-backend entire old no-map oracle")
+                require(same(f["baked_equal"],[False,False,False]) and same(f["center_diff"],[True,True,True]), route+" all three independently visible missing-slot effects")
+                require(valid_count_list(f["coverage"],501,81*63), route+" nontrivial rendered geometry")
+                require(valid_count_list(f["differing"],1,81*63), route+" real differing CPU pixels")
+                require(all(d<=n for d,n in zip(f["differing"],f["coverage"])), route+" only covered pixels differ")
+                for frames in (f["actual_centers"],f["reference_centers"]):
+                    require(isinstance(frames,list) and len(frames)==3,route+" three sets of interior witnesses")
+                    require(all(isinstance(pair,list) and len(pair)==2 and all(
+                        valid_count_list(px,0,255,4) and px[3]==255 for px in pair
+                    ) for pair in frames),route+" opaque RGBA8 center pairs")
+                base=f["actual_centers"][0]
+                require(all(same(pair,base) for pair in f["actual_centers"]),route+" old map-less pixels identical across three modes")
+                left,right=base
+                require(left[0]>0 and left[1:3]==[0,0] and right[0:2]==[0,0] and right[2]>0,route+" primary stripe pixels")
+                ao,em,both=f["reference_centers"]
+                require(same(ao[0],[0,0,0,255]) and same(ao[1],right),route+" baked AO left black, right preserved")
+                require(em[0][0]>left[0] and em[0][1]>0 and em[0][2]==0 and em[1][0]==0 and em[1][1]>0 and em[1][2]==right[2],route+" baked emission directions")
+                require(both[0][0]<em[0][0] and both[0][1]==em[0][1] and both[0][2]==0 and same(both[1],em[1]),route+" baked combined slot effects")
+            elif route.startswith("glb-base"):
+                f = fields(marker,("maps","coords","emission"))
+                primary=int(route[-1])
+                require(same(f["maps"],[True,False,False]), route+" exact prior GLB lost secondary maps")
+                require(same(f["coords"],[primary,-1,-1]), route+" preserved base slot, omitted others")
+                require(same(f["emission"],[0.0,0.0,0.0]), route+" zeroed emission")
+            elif route=="view-budget":
+                f=fields(marker,("ao_present","shared_bytes","distinct_views","tight_admitted","views","old_warnings"))
+                require(same(f["ao_present"],False) and same(f["shared_bytes"],False) and same(f["distinct_views"],False), route+" AO absent from shared view")
+                require(same(f["tight_admitted"],True) and same(f["views"],2) and same(f["old_warnings"],True), route+" old two views admit 23-byte limit")
+            elif route=="perspective":
+                f=fields(marker,("old_equal","differing","reference_effect","coverage"))
+                require(same(f["old_equal"],True),route+" exact old no-map frame")
+                require(type(f["coverage"]) is int and 501<=f["coverage"]<=81*63,route+" nontrivial clipped geometry")
+                require(type(f["reference_effect"]) is int and 10<f["reference_effect"]<=f["coverage"],route+" visible varied alternate reference")
+                require(type(f["differing"]) is int and f["differing"]==f["reference_effect"],route+" same missing-map effect")
+            else:
+                raise ValueError("unknown target route")
+            return {"route":route,"observation":f}
+
+        def classify_native(log, rc):
+            try:
+                require(rc in (0,101),"exact Cargo test exit")
+                require(len(re.findall(r"(?m)^\s*Running tests/"+TARGET+r"\.rs \([^\n]+\)\s*$",log))==1,"exact fixture harness")
+                require(len(re.findall(r"(?m)^running 14 tests\s*$",log))==1,"14 actual tests")
+                rows=re.findall(r"(?m)^test (\w+) \.\.\. (ok|FAILED|ignored)\s*$",log)
+                require(exact_names(rows,NAMES),"exact 14 distinct actual names")
+                state=dict(rows)
+                require(all(state[n]=="ok" for n in POS),"all six independent positives")
+                require("could not compile" not in log and not re.search(r"(?m)^error(?:\[E\d+\])?: (?!test failed, to rerun pass `-p tria --test "+TARGET+r"`\s*$)",log),"no compile/setup failure")
+                require(log.count("test result: ")==1,"only one test summary")
+                if rc==0:
+                    require(all(v=="ok" for v in state.values()) and log.count(SUMMARY_OK)==1 and "panicked at " not in log,"strict all-fourteen no-gap")
+                    return {"status":"observed_no_gap","exit":rc,"rows":rows}
+                require(all(state[n]=="FAILED" for n in RED),"all eight exact desired target failures")
+                require(log.count(SUMMARY_RED)==1 and log.count("panicked at ")==8,"exact guarded red summary and panics")
+                blocks=re.findall(r"(?ms)^---- (r40_dual_uv_desired_\w+) stdout ----\s*\n(.*?)(?=^---- r40_dual_uv_desired_\w+ stdout ----|^failures:\s*$|\Z)",log)
+                require(exact_names(blocks,RED),"exact eight desired panic blocks")
+                obs=[]
+                for name,block in blocks:
+                    route=RED[name]
+                    require(len(re.findall(r"(?m)^thread '"+re.escape(name)+r"'[^\r\n]* panicked at crates/tria/tests/"+TARGET+r"\.rs:\d+:\d+:\s*$",block))==1,name+" exact fixture panic")
+                    marker=re.findall(r"(?m)^R40_DUAL_UV/"+re.escape(route)+r": ([^\n]+)\s*$",block)
+                    require(len(marker)==1 and block.count("R40_DUAL_UV/")==1,name+" exact semantic marker")
+                    obs.append({"test":name,**observe(route,marker[0])})
+                failures=re.findall(r"(?m)^ {4}(r40_dual_uv_desired_\w+)\s*$",log)
+                require(len(failures)==8 and set(failures)==set(RED),"exact target failure list")
+                require(log.count("error: test failed, to rerun pass `-p tria --test "+TARGET+"`")==1,"exact Cargo test footer")
+                return {"status":"confirmed_documented_compatibility_gap","exit":rc,"rows":rows,"observations":obs}
+            except Exception as error:
+                return {"status":"inconclusive","exit":rc,"reason":str(error)}
+
+        def self_test():
+            header=f"    Running tests/{TARGET}.rs (target/debug/deps/{TARGET}-fixture)\n\nrunning 14 tests\n"
+            all_ok=header+"".join(f"test {n} ... ok\n" for n in POS+list(RED))+"\n"+SUMMARY_OK+" finished in 0.01s\n"
+            red=header+"".join(f"test {n} ... ok\n" for n in POS)+"".join(f"test {n} ... FAILED\n" for n in RED)+"\nfailures:\n\n"
+            def marker(route):
+                if route.startswith("retain-base"):
+                    return "maps=[true, false, false]; emission=[0.0, 0.0, 0.0]; old_warnings=true; views=1"
+                if route.startswith("cpu-base"):
+                    return "old_equal=[true, true, true]; baked_equal=[false, false, false]; differing=[1024, 2048, 2048]; center_diff=[true, true, true]; coverage=[2304, 2304, 2304]; actual_centers=[[[137,0,0,255],[0,0,137,255]],[[137,0,0,255],[0,0,137,255]],[[137,0,0,255],[0,0,137,255]]]; reference_centers=[[[0,0,0,255],[0,0,137,255]],[[188,137,0,255],[0,137,137,255]],[[137,137,0,255],[0,137,137,255]]]"
+                if route.startswith("glb-base"):
+                    return f"maps=[true, false, false]; coords=[{route[-1]}, -1, -1]; emission=[0.0, 0.0, 0.0]"
+                if route=="view-budget":
+                    return "ao_present=false; shared_bytes=false; distinct_views=false; tight_admitted=true; views=2; old_warnings=true"
+                if route=="perspective":
+                    return "old_equal=true; differing=1600; reference_effect=1600; coverage=2400"
+                raise AssertionError(route)
+            for name,route in RED.items():
+                red+=f"---- {name} stdout ----\nR40_DUAL_UV/{route}: {marker(route)}\n\nthread '{name}' (1) panicked at crates/tria/tests/{TARGET}.rs:100:5:\nassertion failed\n"
+            red+="\nfailures:\n"+"".join(f"    {n}\n" for n in RED)+"\n"+SUMMARY_RED+" finished in 0.01s\nerror: test failed, to rerun pass `-p tria --test "+TARGET+"`\n"
+            cases=[
+                ("exact prior documented gap",red,101,"confirmed_documented_compatibility_gap"),
+                ("all new and old passes",all_ok,0,"observed_no_gap"),
+                ("wrong exit",red,1,"inconclusive"),
+                ("failed positive",red.replace("test "+POS[0]+" ... ok","test "+POS[0]+" ... FAILED"),101,"inconclusive"),
+                ("failed positive no-gap",all_ok.replace("test "+POS[0]+" ... ok","test "+POS[0]+" ... FAILED"),0,"inconclusive"),
+                ("wrong old slot",red.replace("maps=[true, false, false]","maps=[true, true, false]",1),101,"inconclusive"),
+                ("wrong warnings",red.replace("old_warnings=true","old_warnings=false",1),101,"inconclusive"),
+                ("wrong old pixels",red.replace("old_equal=[true, true, true]","old_equal=[false, true, true]",1),101,"inconclusive"),
+                ("false reference",red.replace("differing=[1024, 2048, 2048]","differing=[0, 2048, 2048]",1),101,"inconclusive"),
+                ("hidden coverage",red.replace("coverage=[2304, 2304, 2304]","coverage=[400, 2304, 2304]",1),101,"inconclusive"),
+                ("wrong baked color witness",red.replace("[188,137,0,255]","[137,0,0,255]",1),101,"inconclusive"),
+                ("wrong exported coord",red.replace("coords=[0, -1, -1]","coords=[1, -1, -1]",1),101,"inconclusive"),
+                ("wrong budget",red.replace("tight_admitted=true","tight_admitted=false",1),101,"inconclusive"),
+                ("wrong perspective",red.replace("reference_effect=1600","reference_effect=1601",1),101,"inconclusive"),
+                ("duplicate marker",red.replace("R40_DUAL_UV/retain-base0:", "R40_DUAL_UV/other: x=1\nR40_DUAL_UV/retain-base0:",1),101,"inconclusive"),
+                ("wrong panic path",red.replace(f"crates/tria/tests/{TARGET}.rs","crates/tria/src/import.rs",1),101,"inconclusive"),
+                ("compile failure",f"error[E0308]: mismatched types\nerror: could not compile `tria` (test \"{TARGET}\")",101,"inconclusive"),
+            ]
+            for name,log,rc,want in cases:
+                result=classify_native(log,rc)
+                assert result["status"]==want,(name,result,want)
+            return {"scope":"pure synthetic classifier controls; no native rendering or asset runtime", "passed":len(cases),"cases":[c[0]for c in cases]}
+
+        if __name__=="__main__":
+            if sys.argv[1:]==["--self-test"]:
+                print(json.dumps(self_test(),indent=2))
+            else:
+                log=Path(sys.argv[1]).read_text()
+                rc=int(Path(sys.argv[2]).read_text())
+                result=classify_native(log,rc)
+                print(json.dumps(result,indent=2))
+                sys.exit(0 if result["status"] in ("confirmed_documented_compatibility_gap","observed_no_gap") else 1)
+        ASSET_GUARD
+        test "$(sha256sum "$e/asset-guard.py" | cut -d' ' -f1)" = ec3a789e7d8bee38b1184128ee95d0cbb142a81e8bb687e46211ac6dbd71b972
+        python3 -B "$e/asset-guard.py" --self-test > "$e/guard-self-test.json"
+        cat "$e/guard-self-test.json"
+        set +e
+        cargo test --locked -p tria --test r40_gltf_dual_uv_slots -- --test-threads=1 --color never > "$e/assets.log" 2>&1
+        rc=$?
+        set -e
+        printf '%s\n' "$rc" > "$e/assets.exit"
+        cat "$e/assets.log"
+        python3 -B "$e/asset-guard.py" "$e/assets.log" "$e/assets.exit" > "$e/classification.json"
+        cat "$e/classification.json"
+    - name: Verify exact source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r40-native-baseline"
+        test "$(git rev-parse HEAD)" = "d0555936863adf454fa232f2e0ae8fb04f06af80"
+        test "$(git rev-parse HEAD^{tree})" = "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d"
+        while IFS=$'\t' read -r mode blob sha bytes path; do
+          test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+          test "$(git hash-object "$path")" = "$blob"
+          test "$(wc -c < "$path")" = "$bytes"
+        done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash all actual diagnostic evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/r40-native-baseline"
+        cd "$RUNNER_TEMP/r40-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r40-assets-baseline
+        path: ${{ runner.temp }}/r40-native-baseline
+        if-no-files-found: error
