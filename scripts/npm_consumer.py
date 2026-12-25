@@ -328,6 +328,41 @@ def check_packed_texture_commit(stage, consumer):
     return texture_commit_witness(witness,lines)
 
 
+def shared_abort_witness(witness, lines):
+    rows=[json.loads(line.removeprefix("# R51_SHARED_ABORT "))
+          for line in lines if line.startswith("# R51_SHARED_ABORT ")]
+    assert len(rows)==9
+    prior,texture_blue,model_blue=rows[0]["prior"],rows[0]["blue"],rows[6]["blue"]
+    assert all(isinstance(v,str) and re.fullmatch(r"[0-9a-f]{64}",v)
+               for v in (prior,texture_blue,model_blue))
+    assert prior!=texture_blue and prior!=model_blue
+    expected=[]
+    for entry,lane in (("CPU","texture"),("GPU-capable CPU","texture"),("GPU-capable CPU","model")):
+        for mode in ("live","ordinary-abort","shared-abort"):
+            live,shared=mode=="live",mode=="shared-abort"
+            common={"entry":entry,"lane":lane,"mode":mode,"callerAborted":not live,
+                    "priorEvents":int(shared),"laterEvents":int(not live and not shared),
+                    "result":"resolved" if live else "AbortError","prior":prior,"unchanged":True}
+            if lane=="texture":
+                common.update(internalAborted=not live,reads=3 if live else 1,cancelled=not live,
+                              decodes=int(live),closes=int(live),uploads=int(live),
+                              nextDelta=2 if live else 1,blue=texture_blue if live else None)
+            else:
+                common.update(settledBeforeBytes=not live,calls=[["position.bin"]],importProgress=live,
+                              phases=["source","dependencies","dependencies","dependencies","import"] if live
+                              else ["source","dependencies"],blue=model_blue if live else None)
+            expected.append(common)
+    assert rows==expected
+    return {**witness,"cases":rows,"cancelledUploads":0,"cancelledModelAdoptions":0,
+            "sharedCallerAborts":3}
+
+
+def check_packed_shared_abort(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r51-shared-abort-signal.test.mjs",9,
+                                           PACKED_RAW_IMPORTS)
+    return shared_abort_witness(witness,lines)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -385,6 +420,7 @@ def main():
         package_report["structuralMaterialWitness"]["types"]=packed_types["r49-structural-material-options.types.ts"]
         package_report["materialOwnerWitness"]=check_packed_material_owner(stage,consumer)
         package_report["textureCommitWitness"]=check_packed_texture_commit(stage,consumer)
+        package_report["sharedAbortWitness"]=check_packed_shared_abort(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

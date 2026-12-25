@@ -66,6 +66,7 @@ export class AssetTransfer {
   readonly #maxResources: number;
   readonly #concurrency: number;
   #caller: AbortSignal | undefined;
+  #callerObserver: AbortSignal | undefined;
   #progress: AssetTransportOptions["onProgress"];
   #owner: (() => void) | undefined;
   #failed = false;
@@ -91,7 +92,12 @@ export class AssetTransfer {
     if (caller !== undefined) {
       try { aborted(caller); } catch { throw new TypeError("signal must be an AbortSignal"); }
       this.#caller = caller;
-      EventTarget.prototype.addEventListener.call(caller, "abort", this.#callerAbort, { once: true });
+      // Native dependent signals follow actual abort state independently of
+      // other application listeners that may stop propagation on the caller.
+      // Retain ordinary event handling for runtimes without AbortSignal.any.
+      const observer = typeof AbortSignal.any === "function" ? AbortSignal.any([caller]) : caller;
+      this.#callerObserver = observer;
+      EventTarget.prototype.addEventListener.call(observer, "abort", this.#callerAbort, { once: true });
       this.#callerAbort();
     }
   }
@@ -100,7 +106,7 @@ export class AssetTransfer {
   get signal(): AbortSignal { return this.#controller.signal; }
 
   readonly #callerAbort = (): void => {
-    if (this.#caller && aborted(this.#caller)) {
+    if (!this.#failed && this.#caller && aborted(this.#caller)) {
       this.fail(new DOMException("asset transport aborted", "AbortError"));
     }
   };
@@ -114,6 +120,9 @@ export class AssetTransfer {
 
   /** Throws the first transfer failure or a disposed-owner error before further work. */
   check(): void {
+    // Also inspect the genuine caller state at every checkpoint. On older
+    // runtimes a suppressed event cannot permit later native adoption.
+    this.#callerAbort();
     if (this.#failed) throw this.#failure;
     this.#owner?.();
   }
@@ -153,7 +162,10 @@ export class AssetTransfer {
       this.fail(error);
       throw this.#failure;
     } finally {
-      if (this.#caller) EventTarget.prototype.removeEventListener.call(this.#caller, "abort", this.#callerAbort);
+      if (this.#callerObserver) {
+        EventTarget.prototype.removeEventListener.call(this.#callerObserver, "abort", this.#callerAbort);
+      }
+      this.#callerObserver = undefined;
       this.#caller = undefined;
       // A non-cooperating caller resolver may settle later. Its pending
       // promise must not keep progress callbacks or the SDK owner alive.

@@ -31,6 +31,133 @@ class PagesTaskCatalogTests(unittest.TestCase):
             check_section(page + START)
 
 
+class PagesRecipeDownloadTests(unittest.TestCase):
+    def test_exact_native_recipe_links(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+        import json
+
+        ids = [c["id"] for c in json.loads(
+            (ROOT / "scripts/pages-tasks/catalog.json").read_bytes())]
+        self.assertEqual(len(ids), 6)
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+
+        class Downloads(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.card = None
+                self.rows = []
+
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "article":
+                    self.card = a.get("data-sdk-task")
+                if tag == "a" and "sdk-task-download" in a.get("class", "").split():
+                    self.rows.append((self.card, a.get("href"), a.get("download")))
+
+            def handle_endtag(self, tag):
+                if tag == "article":
+                    self.card = None
+
+        def verify(html):
+            h = Downloads()
+            h.feed(html)
+            h.close()
+            self.assertEqual(h.rows, [
+                (slug, f"recipes/{slug}.mjs", f"{slug}.mjs") for slug in ids
+            ], "Every canonical recipe must have its own native file download")
+
+        verify(page)
+        good = 'href="recipes/render-and-pick.mjs" download="render-and-pick.mjs"'
+        self.assertEqual(page.count(good), 1)
+        for bad in (
+            'href="recipes/derive-mesh-edges.mjs" download="render-and-pick.mjs"',
+            'href="recipes/render-and-pick.mjs" download="renamed.mjs"',
+            'href="recipes/render-and-pick.mjs"',
+        ):
+            with self.subTest(bad=bad), self.assertRaises(AssertionError):
+                verify(page.replace(good, bad, 1))
+
+
+    def test_exact_generated_recipe_inventory_and_denials(self):
+        from build_pages import collect_recipe_downloads
+        from pages_tasks import ROOT, RECIPE_SOURCE_PREFIX, RECIPE_DOWNLOAD_PREFIX, RECIPE_IDS
+
+        page = (ROOT / "apps/site/index.html").read_bytes()
+        catalog = "scripts/pages-tasks/catalog.json"
+        source_names = {RECIPE_SOURCE_PREFIX + slug + ".mjs" for slug in RECIPE_IDS}
+        names = source_names | {catalog}
+        with tempfile.TemporaryDirectory(prefix="tria-recipe-source-") as tmp:
+            root = Path(tmp)
+            for name in names:
+                p = root / name
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes((ROOT / name).read_bytes())
+            expected = {
+                RECIPE_DOWNLOAD_PREFIX + slug + ".mjs":
+                    (ROOT / (RECIPE_SOURCE_PREFIX + slug + ".mjs")).read_bytes()
+                for slug in RECIPE_IDS
+            }
+            self.assertEqual(collect_recipe_downloads(root, names, page), expected)
+            first = RECIPE_SOURCE_PREFIX + RECIPE_IDS[0] + ".mjs"
+            with self.assertRaisesRegex(ValueError, "Tracked recipe source inventory"):
+                collect_recipe_downloads(root, names - {first}, page)
+            with self.assertRaisesRegex(ValueError, "Missing tracked recipe catalog"):
+                collect_recipe_downloads(root, names - {catalog}, page)
+            extra = root / (RECIPE_SOURCE_PREFIX + "unknown.mjs")
+            extra.write_bytes(b"not an admitted recipe")
+            with self.assertRaisesRegex(ValueError, "Tracked recipe source inventory"):
+                collect_recipe_downloads(root, names | {extra.relative_to(root).as_posix()}, page)
+            with self.assertRaisesRegex(ValueError, "Recipe source directory differs"):
+                collect_recipe_downloads(root, names, page)
+            extra.unlink()
+            selected = root / first
+            raw = selected.read_bytes()
+            selected.write_bytes(raw.replace(b"\n", b"\r\n"))
+            with self.assertRaisesRegex(ValueError, "UTF-8 LF text and a final newline"):
+                collect_recipe_downloads(root, names, page)
+            selected.write_bytes(raw.rstrip(b"\n"))
+            with self.assertRaisesRegex(ValueError, "UTF-8 LF text and a final newline"):
+                collect_recipe_downloads(root, names, page)
+            selected.write_bytes(raw.replace(b"Ball", b"Tall", 1))
+            self.assertNotEqual(selected.read_bytes(), raw)
+            with self.assertRaisesRegex(ValueError, "differs from exact canonical snippets"):
+                collect_recipe_downloads(root, names, page)
+            selected.unlink()
+            sentinel = root / "sentinel.mjs"
+            sentinel.write_bytes(raw)
+            selected.symlink_to(sentinel)
+            with self.assertRaisesRegex(ValueError, "Symlinked"):
+                collect_recipe_downloads(root, names, page)
+            self.assertEqual(sentinel.read_bytes(), raw)
+
+    def test_generated_recipe_output_binds_landing_and_bytes(self):
+        from build_pages import collect_pages_static
+        from package import project
+        from pages_tasks import ROOT, RECIPE_IDS, RECIPE_DOWNLOAD_PREFIX, RECIPE_SOURCE_PREFIX
+
+        files = collect_pages_static(ROOT, set(dict(project())))
+        recipe_paths = {RECIPE_DOWNLOAD_PREFIX + slug + ".mjs" for slug in RECIPE_IDS}
+        self.assertEqual({name for name in files if name.startswith(RECIPE_DOWNLOAD_PREFIX)},
+                         recipe_paths)
+        for slug in RECIPE_IDS:
+            self.assertEqual(files[RECIPE_DOWNLOAD_PREFIX + slug + ".mjs"],
+                             (ROOT / (RECIPE_SOURCE_PREFIX + slug + ".mjs")).read_bytes())
+        expected = validate_landing(files)
+        self.assertEqual(expected, set(files) | {STUDIO_PAGE, ".nojekyll"})
+        with tempfile.TemporaryDirectory(prefix="tria-recipe-output-") as tmp:
+            output = Path(tmp)
+            copy_static(files, output)
+            studio = output / STUDIO_PAGE
+            studio.parent.mkdir()
+            studio.write_bytes(b"synthetic layout test only")
+            verify_output(files, output, expected)
+            recipe = RECIPE_DOWNLOAD_PREFIX + RECIPE_IDS[0] + ".mjs"
+            (output / recipe).write_bytes(files[recipe] + b" ")
+            with self.assertRaisesRegex(ValueError, "static bytes changed: " + recipe):
+                verify_output(files, output, expected)
+
+
 class PagesBackendGuideTests(unittest.TestCase):
     def test_four_static_routes_and_native_radio_inventory(self):
         from html.parser import HTMLParser

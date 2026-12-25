@@ -1,0 +1,52 @@
+name: R51 combined source fresh build evidence
+on:
+  push:
+    branches: ['work/r51-combined-build']
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked build tools
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          wasm-bindgen --version
+      - name: Fresh source-bound CPU and GPU WASM
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r51-combined-fresh-web
+          git rev-parse HEAD > dist/r51-combined-fresh-web/checkout.txt
+          python3 scripts/web_sources.py --build | tee dist/r51-combined-fresh-web/build.log
+          python3 scripts/web_sources.py | tee dist/r51-combined-fresh-web/verify.log
+          node packages/tria-web/check-wasm-binding.mjs
+          git diff --name-only > dist/r51-combined-fresh-web/changed.txt
+          (cd packages/tria-web/wasm && sha256sum * > ../../../dist/r51-combined-fresh-web/wasm.sha256)
+      - name: Strict SDK and installed package tests
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/tria-web --ignore-scripts
+          packages/tria-web/node_modules/.bin/tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee dist/r51-combined-fresh-web/sdk.log
+          python3 scripts/npm_consumer.py --out dist/r51-combined-fresh-web/npm | tee dist/r51-combined-fresh-web/npm-consumer.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r51-combined-fresh-web
+          path: |
+            packages/tria-web/wasm/
+            dist/r51-combined-fresh-web/
+          if-no-files-found: error

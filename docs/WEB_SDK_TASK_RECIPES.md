@@ -8,11 +8,12 @@ the two [native scene recipes](STUDIO_SCENE_RECIPES.md), and the
 search by intention (e.g. *ownership*, *hierarchy* or *outline*) or public
 method name (e.g. `pickPixel` or `geometries.edges`).
 
-Each expanded card has the complete Node ESM snippet, a concrete expected
-result, and a pinned example/test source hyperlink. The page neither executes
+Each expanded card has the complete Node ESM snippet, its exact native
+`.mjs` download, a concrete expected result, and a pinned example/test source
+hyperlink. The page neither executes
 user-entered code nor imports external models or dependencies. Without
-JavaScript the code disclosures remain visible and usable; text search and
-clipboard enhancement require JavaScript. Copy-denial displays a visible
+JavaScript the code disclosures and same-site file downloads remain usable;
+text search and clipboard enhancement require JavaScript. Copy-denial displays a visible
 readonly field containing the exact snippet for manual copy.
 
 ## Prepare and run
@@ -25,8 +26,8 @@ is available).
 npm install /path/to/tria-rs-web-1.0.0.tgz
 ```
 
-Copy a complete card into its suggested `.mjs` file and run it in that local
-consumer. Five tasks require no asset. The model clip task requires the
+Download the exact `.mjs` file or copy the complete card into its suggested
+filename, then run it in that local consumer. Five tasks require no asset. The model clip task requires the
 repository's original 2,664-byte [ribbon.glb](../crates/tria-assets/fixtures/ribbon.glb)
 fixture. The asset-capable `@tria-rs/web/gpu` module is needed for GLB parsing,
 but that snippet renders on the CPU in Node. No GPU adapter or renderer is
@@ -46,8 +47,12 @@ created.
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
 published package. `python3 scripts/pages_tasks.py` prints the deterministic
 escaped landing fragment, and `--check` verifies its exact embedded bytes.
-Keep the existing Pages file inventory (three landing files and images), and
-retain the exact source links when the examples remain unchanged. Re-pin only
+The Pages builder adds only the six named output-only files under
+`recipes/` from those tracked canonical sources, after verifying the landing
+section and source inventory. They are never automatically executed, fetched
+by the landing, or added to the npm package. There are no duplicated tracked
+recipe files under `apps/site`. Retain the exact source links when the
+examples remain unchanged. Re-pin only
 after checking the intended source revision and line ranges.
 
 The actual installed package runner accepts an already provisioned isolated
@@ -79,8 +84,9 @@ six recipes on its same isolated installed package and exact report before
 writing the final report, without repacking or reinstalling.
 
 Browser checks independently compare every
-displayed code byte and actual clipboard contents with these same canonical
-snippet files on desktop and mobile. They also check method/topic search,
+displayed code byte, actual clipboard contents and native downloads (even
+without JavaScript) with these same canonical snippet files on desktop and
+mobile. They also check method/topic search,
 shareable state, no-JavaScript disclosure, keyboard navigation, reduced motion
 and a separate injected clipboard-denial scenario. These controls do not
 measure GPU performance, cross-device pixel parity, or full API coverage.

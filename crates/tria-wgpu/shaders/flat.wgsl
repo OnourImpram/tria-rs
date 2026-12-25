@@ -7,7 +7,7 @@
 struct FlatIn {
     @location(0) clip_pos: vec4<f32>,
     @location(1) color: vec4<f32>,
-    @location(2) emissive_cutoff: vec4<f32>, // rgb, w = cutoff (>= 0), alpha blend (-1), optical-only (-2)
+    @location(2) emissive_cutoff: vec4<f32>, // rgb, w = cutoff (>= 0), blend (-1), optical-only (-2), proven MASK reject (-3) / pass (-4)
     @location(3) uv: vec2<f32>,
 };
 
@@ -39,7 +39,11 @@ fn fs_flat(p: FlatOut) -> @location(0) vec4<f32> {
     }
     let color = p.color * texel;
     let cutoff = p.emissive_cutoff.w;
-    if (cutoff >= 0.0 && color.a < cutoff) {
+    // The host preclassifies only explicit MASKs with provably constant
+    // tint × vertex × decoded texture alpha. A known reject discards even
+    // if interpolation/filtering rounded the alpha up; a known pass (-4)
+    // bypasses the varying comparison. All sampling and RGB stay unchanged.
+    if (cutoff == -3.0 || (cutoff >= 0.0 && color.a < cutoff)) {
         discard;
     }
     // Styled lines and points do not model optical transmission.

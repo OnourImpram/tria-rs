@@ -557,12 +557,26 @@ fn placement(t: Transform) -> String {
 /// Rotation that points local -Z along `direction`, the way glTF lights shine.
 fn aim(direction: Vec3) -> Quat {
     let back = -direction.try_normalize().unwrap_or(-Vec3::Z);
-    let w = 1.0 + back.z;
     let axis = Vec3::Z.cross(back);
-    let turn = Quat::new(w, axis.x, axis.y, axis.z);
-    if w < 1e-6 {
-        return Quat::new(0.0, 1.0, 0.0, 0.0);
-    }
+    let turn = if back.z < 0.0 {
+        // 1 + back.z loses significant bits near the antipode, even when
+        // the transverse direction is nonzero. Compute the larger sine
+        // of the half angle directly, then recover its cosine from sin θ.
+        // Only the exact antipode needs an arbitrary perpendicular axis.
+        let Some(unit_axis) = axis.try_normalize() else {
+            return Quat::new(0.0, 1.0, 0.0, 0.0);
+        };
+        let sine = ((1.0 - back.z) * 0.5).sqrt();
+        let cosine = axis.length() / (2.0 * sine);
+        Quat::new(
+            cosine,
+            unit_axis.x * sine,
+            unit_axis.y * sine,
+            unit_axis.z * sine,
+        )
+    } else {
+        Quat::new(1.0 + back.z, axis.x, axis.y, axis.z)
+    };
     turn.try_normalize().unwrap_or_default()
 }
 
@@ -1850,6 +1864,16 @@ mod tests {
             let d = d.try_normalize().unwrap();
             let turned = Mat4::from_quat(aim(d)).unwrap().transform_vector(-Vec3::Z);
             assert!((turned - d).length() < 1e-5, "{d:?} {turned:?}");
+        }
+    }
+
+    #[test]
+    fn lights_aim_near_the_antipode_for_finite_non_unit_directions() {
+        for magnitude in [f32::MIN_POSITIVE, 1.0, 1e30] {
+            let d = Vec3::new(0.001 * magnitude, -0.0003 * magnitude, magnitude);
+            let expected = d.try_normalize().unwrap();
+            let turned = Mat4::from_quat(aim(d)).unwrap().transform_vector(-Vec3::Z);
+            assert!((turned - expected).length() < 2e-6, "{d:?} {turned:?}");
         }
     }
 
