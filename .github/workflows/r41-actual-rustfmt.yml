@@ -1,0 +1,102 @@
+name: R41 exact rustfmt normalization (temporary)
+on:
+  push:
+    branches: [hezarfen/r41-actual-rustfmt]
+permissions:
+  contents: read
+jobs:
+  exact-format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Establish exact immutable source and toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r41-rustfmt"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "8d1af5a79f22e92f10ebe6fecfdce8916e2e9a0a"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r41-actual-rustfmt.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git checkout --detach 8d1af5a79f22e92f10ebe6fecfdce8916e2e9a0a
+          test "$(git rev-parse HEAD^{tree})" = "847ab72cd12eedfc8caaffd7bc1030c7a1de2fb4"
+          test "$(git rev-parse HEAD^)" = "8cd8ebe97c2c37725c4b06b66fd8fca384664031"
+          test -z "$(git status --porcelain)"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          rustup update stable --no-self-update 2>&1 | tee "$e/rustup-update.log"
+          rustup component add rustfmt
+          { rustc -Vv; cargo -V; rustfmt --version; } | tee "$e/toolchain.txt"
+      - name: Capture actual before, normalize all five manifests, then verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r41-rustfmt"
+          manifests=(crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml)
+          run_fmt() {
+            local label="$1"; shift
+            set +e
+            "$@" > "$e/$label.log" 2>&1
+            local rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$e/$label.exit"
+            cat "$e/$label.log"
+          }
+          run_fmt before-core cargo fmt --all --check
+          for m in "${manifests[@]}"; do label="$(basename "$(dirname "$m")")"; run_fmt "before-$label" cargo fmt --manifest-path "$m" --all --check; done
+          run_fmt format-core cargo fmt --all
+          for m in "${manifests[@]}"; do label="$(basename "$(dirname "$m")")"; run_fmt "format-$label" cargo fmt --manifest-path "$m" --all; done
+          run_fmt after-core cargo fmt --all --check
+          for m in "${manifests[@]}"; do label="$(basename "$(dirname "$m")")"; run_fmt "after-$label" cargo fmt --manifest-path "$m" --all --check; done
+          for label in core tria-wgpu tria-wasm studio showcase-game; do
+            test "$(cat "$e/format-$label.exit")" = 0
+            test "$(cat "$e/after-$label.exit")" = 0
+          done
+          git diff --check
+          git diff --binary > "$e/format.patch"
+          python3 - "$e" <<'PY'
+          import hashlib,json,pathlib,subprocess,sys
+          e=pathlib.Path(sys.argv[1]);d=lambda b:hashlib.sha256(b).hexdigest()
+          g=lambda *a:subprocess.check_output(['git',*a])
+          t=lambda *a:g(*a).decode().strip()
+          paths=t('diff','--name-only').splitlines()
+          assert len(set(paths))==len(paths) and all(p.endswith('.rs') for p in paths),paths
+          allowed=set(t('diff','--name-only','f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9','HEAD').splitlines())
+          assert set(paths)<=allowed,(paths,allowed)
+          assert t('diff','--name-status').splitlines()==['M\t'+p for p in paths]
+          assert not t('ls-files','--others','--exclude-standard')
+          rows=[]
+          for p in paths:
+              old=g('show','HEAD:'+p);new=pathlib.Path(p).read_bytes()
+              tree=t('ls-tree','HEAD','--',p).split('\t')[0].split()
+              assert tree[:2]==['100644','blob'] and old!=new,p
+              gitblob=lambda b:hashlib.sha1(b'blob '+str(len(b)).encode()+b'\x00'+b).hexdigest()
+              assert gitblob(old)==tree[2] and gitblob(new)==t('hash-object',p)
+              out=e/'formatted'/p;out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(new)
+              rows.append({'path':p,'mode':tree[0],'oldBlob':tree[2],'oldSha256':d(old),'oldBytes':len(old),'newBlob':gitblob(new),'newSha256':d(new),'newBytes':len(new)})
+          result={'source':t('rev-parse','HEAD'),'tree':t('rev-parse','HEAD^{tree}'),'paths':rows,'patchSha256':d((e/'format.patch').read_bytes()),'allFiveActualFormatChecksPassed':True}
+          (e/'format-map.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          PY
+      - name: Hash actual formatter output and logs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r41-rustfmt"
+          mkdir -p "$e"
+          cd "$e"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r41-actual-rustfmt
+          path: ${{ runner.temp }}/r41-rustfmt
+          if-no-files-found: error
