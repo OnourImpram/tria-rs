@@ -135,6 +135,31 @@ These are parser/declared storage limits, not a total process memory cap
 (including JavaScript/WASM transfer copies and projection/render workspaces).
 The historical `parse_ply` remains a more permissive native point-cloud importer.
 
+The separate **native data-only standalone SPZ v3 decoder** is
+`tria::splats::SplatCloud::parse_spz_v3(bytes, max_splats)` (also directly in
+`tria_splats`). It returns `DecodedSpz`: inspect `version()` (3),
+`antialiased()` (the original flag), and `cloud()`, or consume the wrapper with
+`into_cloud()`. The cloud retains numeric source positions, decoded linear
+scales, opacity, scalar-first rotations and degree 0–3 SH in the existing
+Tria representation. The parser does not reorient a provider's axes or
+interpret its color encoding. The antialias bit is retained as metadata,
+not applied as a new antialias/mip-splat renderer mode.
+
+The supported profile is one gzip member, SPZ version 3, positive count,
+12 fractional position bits, no additional SPZ extension flags or nonzero
+reserved header byte. The caller can lower the same two-million hard count
+cap. Compressed input and declared packed data are each capped at 256 MiB,
+gzip header metadata at 64 KiB, and decoded resident splat/SH storage at
+256 MiB independently. Bounded chunks decode the grouped streams into
+one cloud; exact payload length, checksum/size trailer, impossible
+rotation and trailing or concatenated members are checked before a
+successful return. These are not total process memory limits. SPZ
+versions 1/2/4, Gaussian-specific glTF, automatic format detection, Web
+SPZ loading and SPZ export are not supported here. See the independently
+authored [fixture and scope](evidence/r41-spz-v3-fixture/README.md) for
+the test-first data contract and
+[official SPZ v3 wire source](https://github.com/nianticlabs/spz/tree/467602e5fb483717f1b83a7cc3b63a11d1f1b6ab).
+
 For Web, `engine.splats.loadPly(bytes, maxSplats)` loads the strict layout from
 `ArrayBuffer` or `Uint8Array`, enforcing the count and byte caps at the SDK
 boundary before passing the view to the WASM bridge. A rejected load leaves the

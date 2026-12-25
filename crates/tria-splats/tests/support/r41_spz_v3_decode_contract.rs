@@ -211,3 +211,36 @@ fn r41_spz_v3_exact_member_length_crc_and_payload_rejection() {
     assert_numeric(cloud.cloud(), 3, false);
     println!("R41_SPZ_GZIP malformed_cases=18 valid_after_rejections=true");
 }
+
+#[test]
+fn r41_spz_v3_gzip_optional_metadata_is_bounded_and_crc_checked() {
+    let minimal = gzip_stored(&WIRE_D3);
+    let mut named = minimal[..10].to_vec();
+    named[3] = 0x1e; // FEXTRA, FNAME, FCOMMENT, FHCRC
+    named.extend_from_slice(&[3, 0, 1, 2, 3]); // little-endian XLEN, three extra bytes
+    named.extend_from_slice(b"independent.spz\0synthetic fixture\0");
+    let header_crc = fixture::crc32(&named) as u16;
+    let crc_at = named.len();
+    named.extend_from_slice(&header_crc.to_le_bytes());
+    named.extend_from_slice(&minimal[10..]);
+    let actual = SplatCloud::parse_spz_v3(&named, 2).unwrap();
+    assert_eq!(actual.version(), 3);
+    assert!(actual.antialiased());
+    assert_numeric(actual.cloud(), 3, false);
+    assert_numeric(&actual.into_cloud(), 3, false);
+    named[crc_at] ^= 1;
+    assert!(SplatCloud::parse_spz_v3(&named, 2).is_err());
+
+    // 64 KiB of metadata instead of splat data: never reserve or decode the
+    // declared cloud just to find the end of an untrusted gzip filename.
+    let mut oversized = minimal[..10].to_vec();
+    oversized[3] = 8;
+    oversized.extend(std::iter::repeat_n(b'x', 64 * 1024));
+    oversized.push(0);
+    oversized.extend_from_slice(&minimal[10..]);
+    assert_eq!(
+        SplatCloud::parse_spz_v3(&oversized, 2).err(),
+        Some("spz gzip metadata exceeds safety limit or is malformed")
+    );
+    println!("R41_SPZ_GZIP_METADATA valid_optional=true header_crc=rejected oversized=rejected");
+}

@@ -9,7 +9,8 @@ representation you actually have:
 | Split JSON `.gltf` with sidecars | `engine.models.loadGltf(json,resolver)` or `engine.models.load(url)` | Same model API, with explicit file/URL resolution. |
 | Standard vertex-only 3D Gaussian splat PLY, SH degree 0–3 | `engine.splats.loadPly(bytes, maxSplats)` from either Web entry point | One resident splat cloud; explicitly project with the active camera. |
 | Small programmatic degree-zero preview | `engine.splats.loadPacked(Float32Array)` | Already activated position, scale, rotation, color and opacity; no higher SH. |
-| Mesh PLY with faces, SPZ, Gaussian-specific glTF/GLB or arbitrary provider formats | Not the strict PLY loader | Export to a supported representation; optional ordinary point fallback is not Gaussian rendering. |
+| Standalone gzip SPZ v3 (initial bounded profile) | Native `tria::splats::SplatCloud::parse_spz_v3(bytes,max_splats)` | Decoded cloud plus format version and antialias-source metadata; data only, not a Web/SPZ rendering mode. |
+| Mesh PLY with faces, other SPZ versions, Gaussian-specific glTF/GLB or arbitrary provider formats | Not the strict PLY loader | Export to a supported representation; optional ordinary point fallback is not Gaussian rendering. |
 
 Use only assets you are authorized to process and redistribute. This recipe
 uses independently authored synthetic data, not a particular model's code,
@@ -292,6 +293,14 @@ Native default `tria` enables `splats` and `assets`:
 Use `Imported::glb_with_limits(bytes,limits,max_stage_texture_bytes)`
 for explicit native budgets. No implicit disk/network resolver. The
 historical native `parse_ply` remains permissive, not strict 3DGS.
+
+For independently generated standalone gzip SPZ v3 data, the native
+`SplatCloud::parse_spz_v3(&bytes,max_splats)` API supplies the same cloud
+representation and separate authored antialias flag. It is data-only;
+retain the returned wrapper if that metadata matters. It does not
+automatically load the object into the Web engine, transform producer axes
+or implement a producer's antialias mode. See the exact
+[profile and bounds](ASSETS.md#gaussian-splat-interchange).
 
 The actual focused project tests (from a source checkout with fresh
 bound Web modules when testing the SDK) are:

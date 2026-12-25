@@ -1,9 +1,11 @@
 //! 3D Gaussian Splatting core for Tria.rs: bounded splat clouds, 3D covariance
 //! computation, true anisotropic 2D EWA Jacobian projection, degree 0-3 spherical
 //! harmonics evaluation, deterministic depth sorting, bounded ASCII & binary
-//! little-endian `.ply` loading, and procedural demo cloud generation.
+//! little-endian `.ply` loading, data-only standalone SPZ v3 decoding, and
+//! procedural demo cloud generation.
 
 mod ply;
+mod spz;
 
 use std::f32::consts::TAU;
 
@@ -11,6 +13,7 @@ use tria_geometry::Aabb;
 use tria_math::{Mat3, Mat4, Quat, Vec3};
 
 pub use ply::{MAX_3DGS_DECODED_BYTES, MAX_HEADER_BYTES, MAX_PLY_BYTES, MAX_PROPERTIES, SH_C0};
+pub use spz::{DecodedSpz, MAX_SPZ_BYTES};
 
 /// A single anisotropic 3D Gaussian splat primitive.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -406,6 +409,20 @@ impl SplatCloud {
     /// Positions are not reoriented and numeric SH colors follow the linear render path.
     pub fn parse_3dgs_ply(bytes: &[u8], max_splats: usize) -> Result<Self, &'static str> {
         ply::parse_3dgs_ply_bytes(bytes, max_splats)
+    }
+
+    /// Decode one standalone gzip SPZ v3 member into Gaussian data and source metadata.
+    ///
+    /// Supports degrees 0–3, twelve fractional position bits, and the antialias
+    /// flag as metadata only. Rejects other versions, extensions, malformed
+    /// records, trailing/concatenated members and decompression checksum failures.
+    /// The caller can lower the hard count limit; compressed input, declared
+    /// packed bytes, gzip metadata and decoded resident storage are bounded.
+    /// Preserves numeric source coordinates without an implicit rotation, and
+    /// uses the same linear RGB/SH representation as strict 3DGS PLY. This
+    /// data-only API does not add a Web/scene importer or antialias renderer.
+    pub fn parse_spz_v3(bytes: &[u8], max_splats: usize) -> Result<DecodedSpz, &'static str> {
+        spz::decode(bytes, max_splats)
     }
 
     /// Parses either an ASCII or binary little-endian 3DGS `.ply` byte buffer with strict caps.
