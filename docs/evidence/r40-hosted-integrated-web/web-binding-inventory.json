@@ -1,0 +1,17 @@
+{
+  "inputs": 208,
+  "outputs": 11,
+  "mode": "fresh_build",
+  "changed_generated_paths": [
+    "packages/tria-web/wasm/BUILD_BINDING.json",
+    "packages/tria-web/wasm/SOURCES.sha256",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm",
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts",
+    "packages/tria-web/wasm/tria_wasm_gpu.js",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts"
+  ],
+  "bound_input_sha256": "c29567d1746da38da5e914ddbe5d3b65a2e1049768c15f15dfab1077d077fd63",
+  "verified_all_input_output_sha256": true,
+  "verified_exact_source": "42b72ee86f9f196d18907980d4de66056026e03c"
+}

@@ -1,0 +1,16 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria)
+    Finished `test` profile [unoptimized] target(s) in 1.59s
+     Running tests/r34_instanced_shared_morph.rs (target/debug/build/tria/801506dfb4dc9bea/out/r34_instanced_shared_morph-801506dfb4dc9bea)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

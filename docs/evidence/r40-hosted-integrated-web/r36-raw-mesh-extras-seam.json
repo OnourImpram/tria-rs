@@ -1,0 +1,300 @@
+{
+  "scope": "fresh asset-enabled raw WASM CPU geometry/admission, no GPU device; native tests verify exact morph names (raw has no name readback)",
+  "baseAbsence": true,
+  "frameSha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17",
+  "positiveRows": [
+    {
+      "label": "omitted",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "omitted",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "named-object",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "named-object",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "null",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "null",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "string",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "string",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "boolean",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "boolean",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "integer",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "integer",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "heterogeneous-array",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "heterogeneous-array",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "positional-looking-array",
+      "route": "external-json",
+      "dependencies": [
+        "mesh.bin"
+      ],
+      "calls": [
+        "mesh.bin"
+      ],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    },
+    {
+      "label": "positional-looking-array",
+      "route": "embedded-glb",
+      "dependencies": [],
+      "calls": [],
+      "vertices": 3,
+      "indices": 3,
+      "pick": true,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sha256": "382771d9264e96501615ec72dfcb2d5aaf343105807fdc231daab3dd97c27c17"
+    }
+  ],
+  "rejectedWithoutResolveOrSceneChange": [
+    "old malformed targetNames",
+    "metadata depth",
+    "declared external budget"
+  ]
+}
