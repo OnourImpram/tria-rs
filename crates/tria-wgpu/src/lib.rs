@@ -10,6 +10,7 @@ mod pipeline;
 mod post_groups;
 mod presenter;
 mod scene;
+mod screen_refraction;
 mod shader_compose;
 mod transient;
 
@@ -20,6 +21,7 @@ pub mod demo;
 mod web;
 
 pub use gpu::{GpuError, Options, Renderer, Stats};
+pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStatus};
 #[cfg(not(target_arch = "wasm32"))]
 mod readback;
 pub use presenter::Presenter;

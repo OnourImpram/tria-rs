@@ -5,7 +5,7 @@ use std::{
 };
 
 use tria_geometry::Topology;
-use tria_render::{CompiledGraph, Frame, FrameError, RenderGraphError};
+use tria_render::{CompiledGraph, Frame, FrameError, RenderGraphError, ScreenRefractionSettings};
 use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
@@ -17,6 +17,7 @@ use crate::{
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
     post_groups::PostBindGroups,
     scene::{CustomInstance, ParticleInstanceGpu, Prepared},
+    screen_refraction::{self, GpuScreenRefractionStatus},
     shader_compose::RenderTier,
     transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
 };
@@ -274,6 +275,9 @@ pub struct Renderer {
     pbr_draw_group: Option<wgpu::BindGroup>,
     static_unlit_draw_group: Option<wgpu::BindGroup>,
     static_opaque_bundle: static_opaque_bundle::State,
+    screen_refraction_pipeline: Option<screen_refraction::Pipeline>,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r55_trace: (u32, u32),
     faults: Arc<Mutex<Faults>>,
     // Native test-only observer/selector: never part of the public SDK or
     // production renderer state. The baseline has no specialized pipeline.
@@ -395,6 +399,7 @@ impl Renderer {
             height: 64,
             sample_count: effective_samples,
             hdr_format,
+            screen_refraction: false,
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
             shadow_layers: 4,
@@ -532,6 +537,9 @@ impl Renderer {
             pbr_draw_group: None,
             static_unlit_draw_group: None,
             static_opaque_bundle: static_opaque_bundle::State::default(),
+            screen_refraction_pipeline: None,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r55_trace: (0, 0),
             faults,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_force_general_unlit: false,
@@ -706,6 +714,7 @@ impl Renderer {
     /// Release all cached mesh, texture, custom pipeline, and transient attachment resources.
     pub fn clear_cache(&mut self) {
         self.static_opaque_bundle = static_opaque_bundle::State::default();
+        self.screen_refraction_pipeline = None;
         self.cache.clear();
         self.post_groups.clear();
         self.pool = None;
@@ -758,12 +767,50 @@ impl Renderer {
         if !trustworthy {
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
+            // A fault can also invalidate a newly created lazy optical pipeline
+            // or active snapshot allocation. Release only the opt-in pool here,
+            // together with groups that could keep its invalid resources alive.
+            self.screen_refraction_pipeline = None;
+            if self
+                .pool
+                .as_ref()
+                .is_some_and(|p| p.plan.key.screen_refraction)
+            {
+                self.post_groups.clear();
+                self.invalidate_frame_bind_groups();
+                self.pool = None;
+            }
         }
         result.map(|()| trustworthy)
     }
 
     /// Submit a frame into a caller-owned 2D color texture from this device.
     pub fn render(&mut self, frame: &Frame, target: &wgpu::Texture) -> Result<Stats, GpuError> {
+        self.render_inner(frame, target, None)
+            .map(|(stats, _)| stats)
+    }
+
+    /// Submit the explicit smooth screen-space dielectric profile. The
+    /// ordinary renderer is used unchanged for unsupported frames or GPU
+    /// modes. This does not alter the negotiated sample count or switch devices.
+    /// Applied means the selected snapshot route submitted without an observed
+    /// backend fault, not completion or guaranteed visible refracted fragments.
+    pub fn render_with_screen_refraction(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        settings: ScreenRefractionSettings,
+    ) -> Result<(Stats, GpuScreenRefractionStatus), GpuError> {
+        self.render_inner(frame, target, Some(settings))
+            .map(|(stats, status)| (stats, status.expect("explicit screen refraction request")))
+    }
+
+    fn render_inner(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        settings: Option<ScreenRefractionSettings>,
+    ) -> Result<(Stats, Option<GpuScreenRefractionStatus>), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
             || target.dimension() != wgpu::TextureDimension::D2
@@ -778,7 +825,14 @@ impl Renderer {
             mip_level_count: Some(1),
             ..Default::default()
         });
-        self.draw_view(frame, &view, target.width(), target.height(), true)
+        self.draw_view_inner(
+            frame,
+            &view,
+            target.width(),
+            target.height(),
+            true,
+            settings,
+        )
     }
 
     pub(crate) fn draw_view(
@@ -789,6 +843,19 @@ impl Renderer {
         height: u32,
         reuse_previous_history: bool,
     ) -> Result<Stats, GpuError> {
+        self.draw_view_inner(frame, target, width, height, reuse_previous_history, None)
+            .map(|(stats, _)| stats)
+    }
+
+    fn draw_view_inner(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::TextureView,
+        width: u32,
+        height: u32,
+        reuse_previous_history: bool,
+        settings: Option<ScreenRefractionSettings>,
+    ) -> Result<(Stats, Option<GpuScreenRefractionStatus>), GpuError> {
         self.check_frame_errors()?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         {
@@ -798,6 +865,7 @@ impl Renderer {
             self.r48_optional_uniform_writes.clear();
             self.r51_shadow_passes = 0;
             self.r54_trace = R54BundleTrace::default();
+            self.r55_trace = (0, 0);
         }
         check_extent(&self.device, width, height)?;
 
@@ -818,6 +886,34 @@ impl Renderer {
             check_extent(&self.device, data.shadow_res, data.shadow_res)?;
             omit_empty_shadow_maps(&mut data);
         }
+
+        // The common profile and exact prepared draw stream must both agree
+        // before active graph allocation or a split pass can occur.
+        let (screen, screen_status) = if let Some(settings) = settings {
+            match screen_refraction::admit(
+                frame,
+                &data,
+                [width as usize, height as usize],
+                settings,
+                screen_refraction::Capabilities {
+                    adapter: &self._adapter,
+                    device: &self.device,
+                    tier: self.tier,
+                    samples: self.effective_samples,
+                    hdr: self.hdr_format,
+                },
+            ) {
+                Ok(active) => (
+                    Some(active),
+                    Some(GpuScreenRefractionStatus::Applied {
+                        snapshot_bytes: active.bytes,
+                    }),
+                ),
+                Err(status) => (None, Some(status)),
+            }
+        } else {
+            (None, None)
+        };
 
         // Update prefiltered IBL environment map when changed
         self.ibl.update(&self.queue, frame.environment.as_ref());
@@ -961,6 +1057,7 @@ impl Renderer {
             height,
             sample_count: self.effective_samples,
             hdr_format: self.hdr_format,
+            screen_refraction: screen.is_some(),
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.shadow_layers() > 0,
             shadow_layers: data.shadow_layers(),
@@ -1054,6 +1151,16 @@ impl Renderer {
             );
         }
 
+        if let Some(active) = screen {
+            let optical = self.screen_refraction_pipeline.get_or_insert_with(|| {
+                screen_refraction::Pipeline::new(&self.device, &self.pipelines)
+            });
+            self.queue.write_buffer(
+                &optical.uniform,
+                0,
+                bytemuck::bytes_of(&[active.ray_length, 0.0_f32, 0.0, 0.0]),
+            );
+        }
         let pipe = &self.pipelines;
         let pool = self.pool.as_ref().unwrap();
         let plan = &pool.plan;
@@ -1284,7 +1391,8 @@ impl Renderer {
                 let hdr_view = pool.view(plan.res_hdr_color);
                 let msaa_view = plan.res_hdr_msaa.map(|r| pool.view(r));
                 let depth_view = pool.view(plan.res_depth);
-                let keep_depth = plan.pass_ssao.is_some()
+                let keep_depth = plan.key.screen_refraction
+                    || plan.pass_ssao.is_some()
                     || plan.pass_hiz.is_some()
                     || plan.pass_velocity.is_some()
                     || plan.key.effects.read_depth();
@@ -1542,6 +1650,11 @@ impl Renderer {
                     }
                 }
 
+                // The admitted sole transparent draw is encoded in the new
+                // LOAD pass, after capturing the complete ordinary opaque pass.
+                if screen.is_some() {
+                    continue;
+                }
                 // 3c. Transparent standard draws (sorted back-to-front)
                 if data.batches.iter().any(|b| b.transparent) {
                     if self.supports_first_instance {
@@ -1694,6 +1807,77 @@ impl Renderer {
                         });
                         pass.draw(db.range.clone(), 0..1);
                     }
+                }
+                continue;
+            }
+
+            if Some(pass_id) == plan.pass_screen_snapshot {
+                for (src, dst) in [
+                    (plan.res_hdr_color, plan.res_screen_color.unwrap()),
+                    (plan.res_depth, plan.res_screen_depth.unwrap()),
+                ] {
+                    encoder.copy_texture_to_texture(
+                        pool.slot(src)._texture.as_image_copy(),
+                        pool.slot(dst)._texture.as_image_copy(),
+                        extent(width, height),
+                    );
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    {
+                        self.r55_trace.0 += 1;
+                    }
+                }
+                continue;
+            }
+            if Some(pass_id) == plan.pass_screen_glass {
+                let active = screen.expect("active screen glass");
+                let optical = self.screen_refraction_pipeline.as_ref().unwrap();
+                let batch = &data.batches[active.batch_index];
+                let mesh = self.cache.mesh(batch.key.mesh);
+                let material = optical.bind_group(
+                    &self.device,
+                    &self.cache,
+                    pool.view(plan.res_screen_color.unwrap()),
+                    pool.view(plan.res_screen_depth.unwrap()),
+                );
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("Tria screen glass LOAD"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: pool.view(plan.res_hdr_color),
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: pool.view(plan.res_depth),
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        }),
+                        stencil_ops: None,
+                    }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+                pass.set_pipeline(&optical.pipeline);
+                pass.set_bind_group(0, pbr_global_group, &[]);
+                pass.set_bind_group(1, pbr_draw_group, &[]);
+                pass.set_bind_group(2, &material, &[]);
+                pass.set_bind_group(3, &mesh.morph_group, &[]);
+                pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                if self.supports_first_instance {
+                    pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                    pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                } else {
+                    let off = u64::from(batch.range.start) * 4;
+                    pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                    pass.draw_indexed(0..mesh.count, 0, 0..1);
+                }
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                {
+                    self.r55_trace.1 += 1;
                 }
                 continue;
             }
@@ -2219,6 +2403,12 @@ impl Renderer {
         // their invalidation marker for the next frame boundary.
         if self.check_frame_errors()? {
             self.static_opaque_bundle = next_bundle;
+        } else if screen.is_some() {
+            // An already-consumed asynchronous backend error still invalidates
+            // the trustworthiness of this submission. Never report Applied.
+            return Err(GpuError::Backend(
+                "unreliable screen-refraction submission".to_owned(),
+            ));
         }
         if volumetric_fog_enabled && let Some(h) = &mut self.froxel_history {
             h.swap();
@@ -2228,7 +2418,7 @@ impl Renderer {
             h.swap();
             h.mark_valid();
         }
-        Ok(data.stats)
+        Ok((data.stats, screen_status))
     }
 
     fn rebuild_frame_bind_groups(&mut self) {
@@ -2610,6 +2800,7 @@ mod tests {
             height: 128,
             sample_count: 1,
             hdr_format: HDR_FORMAT,
+            screen_refraction: false,
             shadow_res: 256,
             shadows_enabled: false,
             shadow_layers: 0,
@@ -2632,6 +2823,7 @@ mod tests {
             height: 256,
             sample_count: 4,
             hdr_format: HDR_FORMAT,
+            screen_refraction: false,
             shadow_res: 512,
             shadows_enabled: true,
             shadow_layers: 4,

@@ -1024,7 +1024,7 @@ impl Cache {
         Ok(())
     }
 
-    fn tex_view_and_sampler(
+    pub(crate) fn tex_view_and_sampler(
         &self,
         key: usize,
         is_normal_fallback: bool,

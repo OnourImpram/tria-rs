@@ -319,6 +319,32 @@ filterable half-float textures, the existing specular environment uses an
 8-bit fallback that clips radiance above 1. This is lighting, not an HDR
 background, rotation control, texture ID, or lossless scene-file export.
 
+### Duplicate an authored prop
+
+Both SDK entries can copy a multi-part unskinned hierarchy while reusing its
+geometry and materials. Every copied node receives a fresh ID, so it can be
+moved or removed independently.
+
+```ts
+const prop = engine.scene.addGroup("Prop");
+const panel = engine.scene.addMesh("Panel", engine.geometries.primitive("box"), material, { parent: prop });
+const shelf = engine.scene.addGroup("Shelf", { position: [2, 0, 0] });
+const copy = engine.scene.duplicateSubtree(prop, shelf);
+engine.scene.setPosition(copy.root, 0, 1, 0);
+console.log(copy.mapping.get(panel)); // the copied Panel ID
+```
+
+The mapping contains originals and copies in depth-first order; pass null or
+omit the destination to append a new root. Local TRS, names, own visibility,
+ordered mesh parts, shadows and current morph weights are copied. Shared
+geometry, materials and shaders stay shared, and changes to them affect all
+users. Copies are not enrolled in a loaded model's clips, and lights, physics,
+selection or other external node-owned metadata are not cloned. Skin bindings,
+even hidden ones, are unsupported and rejected without changing the scene.
+Removing an original model preserves resources still used by a copy; explicitly
+release those resources after their last use. This is an authored subtree
+operation, not a skeleton/model/animation clone or a preserve-world move.
+
 ### Resource ownership
 
 Two nodes can share one geometry and material. Free the resources only after

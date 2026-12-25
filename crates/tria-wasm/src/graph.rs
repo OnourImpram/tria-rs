@@ -137,6 +137,61 @@ impl TriaEngine {
         id
     }
 
+    /// Duplicates the authored unskinned subtree under `parent`, or at the top.
+    /// Returns flattened original/new JS node ID pairs in original preorder.
+    /// Mesh/material/shader resources stay shared; local pose and current morph
+    /// weights are copied independently. External model playback, physics,
+    /// lights, selection and other node-keyed attachments are not duplicated.
+    /// The full ID bridge is preflighted before the native scene transaction.
+    pub fn duplicate_unskinned_subtree(
+        &mut self,
+        source: u32,
+        parent: Option<u32>,
+    ) -> Result<Vec<u32>> {
+        let root = *self.nodes.get(source)?;
+        let destination = parent
+            .map(|id| {
+                let node = *self.nodes.get(id)?;
+                if self.node_numbers.get(&node) != Some(&id) {
+                    return Err(Failure(
+                        "destination node has no consistent registered ID".into(),
+                    ));
+                }
+                Ok(node)
+            })
+            .transpose()?;
+        let originals = self.subtree(Some(source))?;
+        let mut original_ids = Vec::with_capacity(originals.len());
+        for node in &originals {
+            let id = *self
+                .node_numbers
+                .get(node)
+                .ok_or("subtree node has no registered ID")?;
+            if self.nodes.get(id)? != node {
+                return Err(Failure(
+                    "subtree node has no consistent registered ID".into(),
+                ));
+            }
+            original_ids.push(id);
+        }
+        if original_ids.first() != Some(&source) {
+            return Err(Failure(
+                "source node has no consistent registered ID".into(),
+            ));
+        }
+        let mapping = self.stage.duplicate_unskinned_subtree(root, destination)?;
+        debug_assert_eq!(mapping.len(), original_ids.len());
+        let mut result = Vec::with_capacity(mapping.len() * 2);
+        for ((original, copy), (expected, id)) in mapping
+            .into_iter()
+            .zip(originals.into_iter().zip(original_ids))
+        {
+            debug_assert_eq!(original, expected);
+            result.extend([id, self.register_node(copy)]);
+        }
+        Ok(result)
+    }
+
     /// Removes a node with everything below it and returns how many nodes that were.
     ///
     /// Lights and physics bodies that belong to them go too. The root of a loaded model also
@@ -562,3 +617,6 @@ impl TriaEngine {
         ])
     }
 }
+
+#[cfg(test)]
+mod r55_subtree_copy_tests;

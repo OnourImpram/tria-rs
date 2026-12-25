@@ -10,7 +10,7 @@ const {score, assertPicture} = require('./browser-evidence.cjs');
 const {verifySdkTaskFinder} = require('./pages-tasks/browser.cjs');
 const {verifyBackendGuide} = require('./pages-backend-guide-browser.cjs');
 const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
-const {verifyStudioPreset} = require('./pages-studio-preset-browser.cjs');
+const {verifyStudioPreset,verifyStudioSource} = require('./pages-studio-preset-browser.cjs');
 const {verifyMaterialLab} = require('./pages-material-lab-browser.cjs');
 const {verifyMigration} = require('./pages-migration-browser.cjs');
 
@@ -423,6 +423,7 @@ async function landing(page,base,width,label) {
     report.backendGuide = await verifyBackendGuide({browser,base,origin,captureSignals,evidence});
     report.developerIndex = await verifyDeveloperIndex({browser,base,origin,captureSignals,screenshot});
     report.studioPreset = await verifyStudioPreset({browser,base,origin,captureSignals,screenshot,root});
+    report.studioSource = await verifyStudioSource({browser,base,origin,captureSignals,root});
     report.materialLab = await verifyMaterialLab({browser,base,origin,captureSignals,screenshot,evidence});
     report.migration = await verifyMigration({browser,base,origin,captureSignals});
     assert.deepEqual(report.errors,[]);

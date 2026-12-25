@@ -37,6 +37,34 @@ impl Playback {
     }
 }
 
+/// Strict target-map validation failures from [`Clip::remap_targets`].
+/// No scene access or changes to the original clip occur.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ClipRemapError {
+    /// The original ID appeared more than once, even in identical pairs.
+    DuplicateSource(NodeId),
+    /// More than one original ID maps to this destination ID.
+    DuplicateDestination(NodeId),
+    /// A tracked original ID has no explicit destination.
+    MissingMapping(NodeId),
+}
+
+impl std::fmt::Display for ClipRemapError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DuplicateSource(id) => {
+                write!(f, "duplicate clip mapping source node {}", id.get())
+            }
+            Self::DuplicateDestination(id) => {
+                write!(f, "duplicate clip mapping destination node {}", id.get())
+            }
+            Self::MissingMapping(id) => write!(f, "missing clip mapping for node {}", id.get()),
+        }
+    }
+}
+
+impl std::error::Error for ClipRemapError {}
+
 /// Named set of tracks with unique node/property pairs. Duration is the
 /// maximum final key time unless extended with [`Self::with_duration`].
 /// A single frame at time zero is supported.
@@ -78,6 +106,74 @@ impl Clip {
         }
         self.duration = duration;
         Ok(self)
+    }
+
+    /// Creates an independent clip with explicitly remapped track targets.
+    ///
+    /// The entire mapping must be one-to-one: duplicate source or destination
+    /// IDs are errors, including unused pairs. Every tracked original ID must
+    /// be mapped; an intentional identity mapping must also be explicit.
+    /// Extra unique pairs, such as unanimated nodes from a subtree copy, are
+    /// accepted. Mapping order does not affect the returned track order.
+    ///
+    /// The name, duration, interpolation, key times and represented key values
+    /// (including quaternion keys and cubic tangents) are copied unchanged.
+    /// The original clip is untouched. This does not inspect a scene, infer
+    /// target IDs from names, convert between local reference poses, or clone
+    /// skin, morph or other external animation state. The existing application
+    /// and mixer APIs still validate live targets and sampled values.
+    ///
+    /// ```
+    /// use tria_animation::{Clip, ClipRemapError, Interpolation, Track};
+    /// use tria_math::Vec3;
+    /// use tria_scene::{Node, Scene};
+    ///
+    /// let mut scene = Scene::new();
+    /// let old = scene.add_root(Node::new("prop"))?;
+    /// let track = Track::translation(old, vec![0.0], vec![Vec3::ZERO], Interpolation::Step)?;
+    /// let clip = Clip::new("still", vec![track])?;
+    /// assert_eq!(clip.remap_targets(&[]), Err(ClipRemapError::MissingMapping(old)));
+    /// let mapping = scene.duplicate_subtree(old, None)?;
+    /// let copy = clip.remap_targets(&mapping)?;
+    /// assert_eq!(copy.tracks()[0].target(), mapping[0].1);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn remap_targets(&self, mapping: &[(NodeId, NodeId)]) -> Result<Self, ClipRemapError> {
+        let mut targets = BTreeMap::new();
+        let mut destinations = BTreeSet::new();
+        for &(source, destination) in mapping {
+            if targets.insert(source, destination).is_some() {
+                return Err(ClipRemapError::DuplicateSource(source));
+            }
+            if !destinations.insert(destination) {
+                return Err(ClipRemapError::DuplicateDestination(destination));
+            }
+        }
+
+        // Validate the complete map before copying any potentially large
+        // key arrays. Track order and all validated payloads stay unchanged.
+        let remapped = self
+            .tracks
+            .iter()
+            .map(|track| {
+                targets
+                    .get(&track.target())
+                    .copied()
+                    .ok_or(ClipRemapError::MissingMapping(track.target()))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let tracks = self
+            .tracks
+            .iter()
+            .cloned()
+            .zip(remapped)
+            .map(|(track, target)| track.with_target(target))
+            .collect();
+        Ok(Self {
+            name: self.name.clone(),
+            tracks,
+            duration: self.duration,
+        })
     }
 
     /// Human-readable clip name.

@@ -93,7 +93,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 The importer reads these extensions within the limits above:
 
 - Materials: `KHR_materials_unlit`, `_clearcoat`, `_sheen`, `_ior`, `_iridescence`, `_transmission`,
-  `_emissive_strength`, `_specular` and `_anisotropy`
+  `_emissive_strength`, `_specular`, `_anisotropy` and `_variants` (load-time selection only)
 - Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`, and
   `KHR_draco_mesh_compression` with the feature `draco`, which is on by default
 - Textures and lights: `KHR_texture_transform`, `EXT_texture_webp`, `KHR_lights_punctual`, and
@@ -111,6 +111,64 @@ arrays as morph names. Only the conventional object key supplies names; malforme
 same source, JSON parser and token/depth/resource budgets.
 The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
 validator for conformance auditing.
+
+### Authored material variants (native load-time selection)
+
+`KHR_materials_variants` defines one optional active material choice across an
+asset instance. The native default import, including the legacy `Asset` loader
+and `Imported::glb` / `gltf`, selects **no** active variant: each primitive uses
+its core glTF material (including the glTF implicit default when omitted).
+The wrapping-only `Asset` route warns that alternate choices are not retained.
+The renderer-aware `ParsedGltf` retains the ordered variant names and active
+ordinal. Select a name by its source ordinal, not by spelling: duplicate and
+empty names are legal. A selected variant can leave primitives unmapped; those
+also keep their core material.
+
+For standalone JSON glTF or GLB bytes:
+
+```rust
+use tria::{Imported, assets};
+
+fn choose(bytes: &[u8], ordinal: usize) -> Result<Imported, Box<dyn std::error::Error>> {
+    let limits = assets::Limits::default();
+    let names = assets::inspect_gltf_material_variants(bytes, limits)?;
+    println!("Authored variants: {names:?}");
+    let chosen = assets::load_gltf_with_material_variant(bytes, limits, ordinal, |_| None)?;
+    assert_eq!(chosen.active_material_variant(), Some(ordinal));
+    Ok(Imported::from_parsed_gltf(&chosen)?)
+}
+```
+
+The names inspector parses metadata only; it does not fetch resources or validate
+all buffer declarations, accessors or images. Use `inspect_gltf_dependencies`
+for the existing external-resource preflight and supply borrowed or owned bytes
+through the selected loader's resolver for sidecars. Variant mapping metadata,
+including inactive primitive mappings, and the requested ordinal are validated
+before resolver callbacks. Each variant name, mapping and variant-index entry
+counts against the existing decoded metadata budget, alongside the separate
+source JSON token/depth cap. Duplicate indices across an individual primitive's
+mappings, invalid references and malformed recognized payloads are rejected.
+Valid optional or required declarations use the same validation and selection
+rules; other unsupported required extensions retain their existing rejection.
+
+Selection happens before decoding primitive geometry because different materials
+may request different primary UV streams. Existing sampler, texture-transform,
+complementary-map, geometry, and texture decoding restrictions still apply.
+The selected native stage reuses the original mesh resources across nodes, but
+another colorway requires another parse/import. There is no in-place switch,
+per-node override, lazy texture/network fetching or new shader capability.
+The parser retains source material resources under existing limits; it does not
+prune all inactive image bytes. The asset-enabled raw/Web model loader currently
+uses the default core assignment only and exposes no variant selector or names.
+
+`GlbExport` and the existing Web scene GLB exporter write ordinary current
+materials, without recreating the variant table or primitive mappings. Such
+flattening preserves supported selected appearance, not variant authoring,
+original resource indices, or arbitrary original GLB bytes. The native test
+fixture independently compares uncompressed textured choices and fallback
+materials, primary UVs, picking and ordinary flatten/reimport on the CPU. This
+is bounded load-time interoperability, not a Khronos conformance certification
+or a runtime configurator. See the [ratified extension](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_variants).
 
 ### Instance RGB color convention
 
