@@ -98,12 +98,49 @@ def target(v,entry,ref):
     error(v["occupied"],r"geometry \d+ is still used by 1 node")
     error(v["removedDerived"],r"geometryId.*no such object")
     return "green"
+def parse_witnesses(lines):
+    # Node's TAP reporter can emit each stdout chunk as its own "# " line.
+    # The actual baseline split two JSON records inside full RGBA base64 at
+    # exact 65536-byte stdout payload boundaries. Reassemble only this
+    # observed framing, without deleting/tolerating any JSON or raw bytes.
+    # Already complete witness lines remain unchanged.
+    witnesses=[];i=0
+    while i<len(lines):
+        line=lines[i];i+=1
+        if not line.startswith(PREFIX):
+            if line.startswith("# "):
+                need(line.startswith("# Subtest: ") or re.fullmatch(
+                    r"# (?:tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [0-9]+(?:\.[0-9]+)?",line),
+                    "unexpected/orphan TAP comment continuation")
+            continue
+        fragment=line[2:];payload=line[len(PREFIX):];chunks=1
+        while True:
+            try:
+                row=json.loads(payload)
+                need(isinstance(row,dict),"complete witness object")
+                break
+            except json.JSONDecodeError as err:
+                need(len(fragment.encode("utf-8"))==65536 and chunks<4,
+                    "incomplete witness is not an exact full TAP stdout chunk")
+                need(err.msg=="Unterminated string starting at" and err.pos>=7
+                     and payload[err.pos-7:err.pos+1]=='"rgba":"'
+                     and re.fullmatch(r"[A-Za-z0-9+/=]*",payload[err.pos+1:]),
+                     "only recover a split RGBA base64 value")
+                need(i<len(lines) and lines[i].startswith("# ")
+                     and not lines[i].startswith(PREFIX) and re.match(r"# [A-Za-z0-9+/=]",lines[i]),
+                     "missing/extraneous or truncated TAP continuation")
+                fragment=lines[i][2:];i+=1;chunks+=1
+                need(0<len(fragment.encode("utf-8"))<=65536,"bounded exact continuation payload")
+                payload+=fragment
+        witnesses.append(row)
+    return witnesses
+
 def runtime(log,rc):
     lines=log.splitlines();need(lines.count("TAP version 13")==1 and lines.count("1..4")==1,"exact TAP version and plan")
     rows=[(m[1],int(m[2]),m[3])for l in lines if(m:=re.fullmatch(r"(ok|not ok) (\d+) - (R41 .+)",l))]
     need([r[1]for r in rows]==[1,2,3,4]and [r[2]for r in rows]==list(TESTS),"exact four named cases")
     need(rows[0][0]==rows[2][0]=="ok","both real existing manual controls passed")
-    witnesses=[json.loads(l[len(PREFIX):])for l in lines if l.startswith(PREFIX)]
+    witnesses=parse_witnesses(lines)
     need(len(witnesses)==4,"exact 4 actual witnesses")
     variants=[]
     for i,entry in enumerate(ENTRIES):
@@ -274,6 +311,33 @@ def self_test():
     g,r=cases(True),cases(False)
     need(runtime(tap(g,True),0)["targetPass"]is True,"synthetic corrected")
     need(runtime(tap(r,False),1)["targetPass"]is False,"synthetic guarded absence")
+    def wrapped(log):
+        out=[]
+        for line in log.splitlines():
+            if line.startswith(PREFIX):
+                payload=line[2:]
+                out.extend("# "+payload[i:i+65536] for i in range(0,len(payload),65536))
+            else:out.append(line)
+        return "\n".join(out)+"\n"
+    for w,rc,green in ((g,0,True),(r,1,False)):
+        raw=tap(w,green);split=wrapped(raw)
+        need(raw!=split and runtime(split,rc)==runtime(raw,rc),"exact wrapped/unwrapped classifier equality")
+    full=wrapped(tap(r,False));parts=full.splitlines()
+    begin=next(i for i,l in enumerate(parts)if l.startswith(PREFIX)and len(l.encode())==65538)
+    need(parts[begin+1].startswith("# ")and not parts[begin+1].startswith(PREFIX),"synthetic split really exists")
+    def change(i,row):
+        modified=parts.copy()
+        if row is None:modified.pop(i)
+        else:modified[i]=row
+        return "\n".join(modified)+"\n"
+    reject(lambda:runtime(change(begin+1,None),1),"missing full chunk continuation")
+    reject(lambda:runtime(change(begin,parts[begin][:-1]),1),"short predecessor cannot concatenate")
+    reject(lambda:runtime(change(begin+1,parts[begin+1][2:]),1),"non-comment continuation")
+    reject(lambda:runtime(change(begin+1,"# %"+parts[begin+1][3:]),1),"malformed split base64")
+    reject(lambda:runtime(change(begin+1,parts[begin+1][:-1]),1),"truncated final continuation")
+    orphan=parts.copy();orphan.insert(begin+2,"# AAA=")
+    reject(lambda:runtime("\n".join(orphan)+"\n",1),"orphan continuation after complete witness")
+    reject(lambda:runtime(change(begin+1,"# Subtest: unexpected"),1),"non-witness TAP metadata cannot concatenate")
     reject(lambda:runtime(tap(r,False),0),"wrong process exit")
     reject(lambda:runtime(tap(r,False,False),1),"unrelated target assertion")
     reject(lambda:runtime(tap(r[:-1],False),1),"missing witness")
@@ -315,7 +379,7 @@ def self_test():
         logs(False);(e/"nodenext-target.exit.txt").write_text("2\n");reject(lambda:types(e),"failed positive type case")
         logs(True);p=e/"bundler-target.stdout.log";p.write_text(p.read_text().replace("Geometries","Other",1))
         reject(lambda:types(e),"wrong missing declaration")
-    print(json.dumps({"scope":"pure synthetic classifier only, no Tria or TypeScript execution","positiveBranches":4,"rejectedControls":rejected},indent=2))
+    print(json.dumps({"scope":"pure synthetic classifier only, no Tria or TypeScript execution","positiveBranches":6,"rejectedControls":rejected},indent=2))
 def main():
     argv=sys.argv[1:]
     if argv==["--self-test"]:self_test();return 0

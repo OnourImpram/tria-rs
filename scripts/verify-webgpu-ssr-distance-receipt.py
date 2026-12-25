@@ -64,7 +64,7 @@ def decode_png(raw):
         if kind==b'IHDR':
             need(shape is None and len(chunk)==13,'PNG IHDR')
             w,h,bits,typ,comp,filt,inter=struct.unpack('>IIBBBBB',chunk)
-            need((w,h)==(80,64) and bits==8 and typ in (2,6) and (comp,filt,inter)==(0,0,0),'unsupported or unsafe screenshot encoding')
+            need((w,h)==(97,73) and bits==8 and typ in (2,6) and (comp,filt,inter)==(0,0,0),'unsupported or unsafe screenshot encoding')
             shape=w,h,3 if typ==2 else 4
         elif kind==b'IDAT':
             need(shape is not None and not ended,'PNG IDAT order');data.append(chunk)
