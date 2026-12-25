@@ -1341,16 +1341,26 @@ pub(crate) fn raycast_body(
     meshes: &[Arc<TriangleMesh>],
     origin: Wide,
     dir: Wide,
+    raw_dir: Wide,
     max_dist: f64,
 ) -> Option<(f64, RaycastHit)> {
     let hit = match body.shape {
-        ColliderShape::Sphere { radius } => ray_sphere(origin, dir, body.position, radius),
+        ColliderShape::Sphere { radius } => ray_sphere(origin, dir, body.position, radius)
+            .or_else(|| certified_sphere_tangent(origin, raw_dir, body.position, radius)),
         ColliderShape::Plane { normal, offset } => ray_plane(origin, dir, normal, offset),
         ColliderShape::Box { half_extents } => ray_obb(origin, dir, body, half_extents),
         ColliderShape::Capsule {
             radius,
             half_height,
-        } => ray_capsule(origin, dir, body, radius, half_height),
+        } => ray_capsule(origin, dir, body, radius, half_height).or_else(|| {
+            // A zero-height capsule is the same spherical solid. Preserve
+            // the existing capsule result and orientation validation.
+            if half_height == 0.0 && capsule_axis(body).is_some() {
+                certified_sphere_tangent(origin, raw_dir, body.position, radius)
+            } else {
+                None
+            }
+        }),
         ColliderShape::Mesh(id) => {
             let back = unturned(body);
             let start = (origin - Wide::from(body.position)).rotate(back)?;
@@ -1375,6 +1385,84 @@ pub(crate) fn raycast_body(
             normal: hit.1.try_normalize()?,
         },
     ))
+}
+
+// A normalized f64 ray can round an exact tangent's squared clearance
+// slightly above r². Retain every existing hit. For a missing sphere ray
+// only, certify exact tangency on the original represented direction and
+// relative coordinates, using error-free sum/product checks. If any part
+// of the proof is inexact, keep the old miss rather than clamp a negative
+// discriminant (which could admit a genuine near miss). This is a bounded
+// ray-only certificate, not an exhaustive predicate or a CCD change.
+fn certified_sphere_tangent(
+    origin: Wide,
+    raw_dir: Wide,
+    center: Vec3,
+    radius: f32,
+) -> Option<(f64, Vec3)> {
+    if !(origin.finite()
+        && raw_dir.finite()
+        && center.is_finite()
+        && radius.is_finite()
+        && radius > 0.0)
+    {
+        return None;
+    }
+    // TwoSum: a zero residual proves the represented sum is exact.
+    let add = |a: f64, b: f64| {
+        let hi = a + b;
+        let vb = hi - a;
+        let lo = (a - (hi - vb)) + (b - vb);
+        (hi.is_finite() && lo == 0.0).then_some(hi)
+    };
+    // A product of up to four finite f32-scale represented values,
+    // or their exact sums/differences here, is within the f64 exponent
+    // range; a zero FMA residual certifies the rounded product.
+    let mul = |a: f64, b: f64| {
+        let hi = a * b;
+        (hi.is_finite() && a.mul_add(b, -hi) == 0.0).then_some(hi)
+    };
+    let dot =
+        |a: [f64; 3], b: [f64; 3]| add(add(mul(a[0], b[0])?, mul(a[1], b[1])?)?, mul(a[2], b[2])?);
+    let [cx, cy, cz] = center.to_array().map(f64::from);
+    let o = [
+        add(origin.0[0], -cx)?,
+        add(origin.0[1], -cy)?,
+        add(origin.0[2], -cz)?,
+    ];
+    let d = raw_dir.0;
+    let a = dot(d, d)?;
+    let b = dot(o, d)?;
+    if a <= 0.0 || b >= 0.0 {
+        return None;
+    }
+    let cross = [
+        add(mul(o[1], d[2])?, -mul(o[2], d[1])?)?,
+        add(mul(o[2], d[0])?, -mul(o[0], d[2])?)?,
+        add(mul(o[0], d[1])?, -mul(o[1], d[0])?)?,
+    ];
+    let r = f64::from(radius);
+    if dot(cross, cross)? != mul(mul(r, r)?, a)? {
+        return None;
+    }
+    // Prove an exact representable world distance, not an approximate
+    // normalized ray parameter, so the existing maximum-distance and
+    // nearest-hit comparisons remain strict even at the tangent.
+    let length = a.sqrt();
+    if mul(length, length)? != a {
+        return None;
+    }
+    let distance = -b / length;
+    let parameter = -b / a;
+    if mul(distance, length)? != -b || mul(parameter, a)? != -b {
+        return None;
+    }
+    let radial = Wide([
+        add(o[0], mul(d[0], parameter)?)?,
+        add(o[1], mul(d[1], parameter)?)?,
+        add(o[2], mul(d[2], parameter)?)?,
+    ]);
+    Some((distance, radial.unit()?.narrow()))
 }
 
 fn ray_sphere(origin: Wide, dir: Wide, center: Vec3, radius: f32) -> Option<(f64, Vec3)> {
@@ -1506,6 +1594,54 @@ fn ray_capsule(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn certified_tangent_rejects_non_tangent_inexact_and_backward_rays() {
+        let dir = Wide::from(Vec3::new(12.0, -5.0, 0.0));
+        let origin = Wide::from(Vec3::new(-19.0, 22.0, 0.0));
+        assert_eq!(
+            certified_sphere_tangent(origin, dir, Vec3::ZERO, 13.0),
+            Some((26.0, Vec3::new(5.0 / 13.0, 12.0 / 13.0, 0.0)))
+        );
+        assert!(certified_sphere_tangent(origin, -dir, Vec3::ZERO, 13.0).is_none());
+        for y in [
+            f32::from_bits(22.0_f32.to_bits() - 1),
+            f32::from_bits(22.0_f32.to_bits() + 1),
+        ] {
+            assert!(
+                certified_sphere_tangent(
+                    Wide::from(Vec3::new(-19.0, y, 0.0)),
+                    dir,
+                    Vec3::ZERO,
+                    13.0
+                )
+                .is_none()
+            );
+        }
+        // Relative subtraction loses a finite unit at a large translation.
+        // Do not certify a tangent using a rounded relative coordinate.
+        let huge = 2.0_f32.powi(56);
+        assert!(
+            certified_sphere_tangent(
+                Wide::from(Vec3::new(-huge, 13.0, 0.0)),
+                Wide::from(Vec3::X),
+                Vec3::X,
+                13.0
+            )
+            .is_none()
+        );
+        // True tangency but irrational world distance: deliberately no
+        // fallback when the strict representable cutoff cannot be certified.
+        assert!(
+            certified_sphere_tangent(
+                Wide::from(Vec3::new(-1.0, -1.0, 1.0)),
+                Wide::from(Vec3::new(1.0, 1.0, 0.0)),
+                Vec3::ZERO,
+                1.0
+            )
+            .is_none()
+        );
+    }
 
     fn octagonal_face_contacts(
         normal: Vec3,

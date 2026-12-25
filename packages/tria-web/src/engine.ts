@@ -1705,14 +1705,26 @@ export class PostProcess {
     return this;
   }
 
-  /** Changes the given effects. The others stay as they are. */
+  /**
+   * Changes the given effects. The others stay as they are.
+   * Declared top-level properties are read once, including class accessors.
+   * Invalid input leaves the previous settings unchanged.
+   */
   set(options: PostProcessOptions): this {
+    assertEngineLive(this.raw);
     checkOptions("post process", options, EFFECT_FIELDS);
+    // Keep own enumerable field order, then admit only declared options
+    // present through a nonenumerable or prototype property.
+    const own = Object.keys(options).filter(name => Object.hasOwn(EFFECT_FIELDS, name)) as (keyof PostProcessOptions)[];
+    const seen = new Set(own);
+    const additional = (Object.keys(EFFECT_FIELDS) as (keyof PostProcessOptions)[])
+      .filter(name => !seen.has(name) && name in options);
+    const entries = [...own, ...additional].map(name => [name, options[name]] as const);
     const names: string[] = [];
     const values: number[] = [];
-    for (const [name, value] of Object.entries(options)) {
+    for (const [name, value] of entries) {
       if (value === undefined) continue;
-      const kind = EFFECT_FIELDS[name as keyof PostProcessOptions];
+      const kind = EFFECT_FIELDS[name];
       names.push(name);
       if (kind === "toneMap") {
         const index = TONE_MAPS.indexOf(value as ToneMap);
@@ -1725,7 +1737,11 @@ export class PostProcess {
         values.push(...Array.from(fieldNumbers(name, kind, value)));
       }
     }
-    this.raw.set_post_process(names.join(","), Float64Array.from(values));
+    const fields = names.join(",");
+    const packed = Float64Array.from(values);
+    // User option and nested value getters may synchronously dispose the owner.
+    assertEngineLive(this.raw);
+    this.raw.set_post_process(fields, packed);
     return this;
   }
 

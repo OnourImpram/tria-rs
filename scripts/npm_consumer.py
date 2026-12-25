@@ -27,7 +27,8 @@ def check_packed_types(stage, consumer):
     shutil.copy2(ROOT / "scripts/npm_consumer_types.ts", consumer / "type-smoke.ts")
     fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
               "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
-              "r47-material-attachment.types.ts","r49-structural-material-options.types.ts")
+              "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
+              "r52-post-process-structural.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -363,6 +364,47 @@ def check_packed_shared_abort(stage, consumer):
     return shared_abort_witness(witness,lines)
 
 
+def post_process_structural_witness(witness, lines):
+    rows=[json.loads(line.removeprefix("# R52_POST_PROCESS "))
+          for line in lines if line.startswith("# R52_POST_PROCESS ")]
+    assert len(rows)==10
+    prior,after=rows[0]["before"],rows[0]["after"]
+    for image in (prior,after):
+        assert set(image)=={"rgba","center","scene","toneMap","exposure","vignette","bloomEnabled"}
+        assert all(re.fullmatch(r"[0-9a-f]{64}",image[name]) for name in ("rgba","scene"))
+        assert len(image["center"])==4 and image["center"][3]==255
+        assert all(isinstance(v,int) and 0<v<=255 for v in image["center"][:3])
+        assert image["bloomEnabled"] is False
+    assert prior["rgba"]!=after["rgba"] and prior["center"]!=after["center"] and prior["scene"]!=after["scene"]
+    assert (prior["toneMap"],prior["exposure"],prior["vignette"])==("linear",1,0)
+    assert (after["toneMap"],after["exposure"],after["vignette"])==("neutral",2,0.3499999940395355)
+    disposed={"rejected":True,"name":"Error","message":"TriaEngine has been disposed"}
+    for start,entry in ((0,"CPU"),(5,"GPU-capable CPU")):
+        literal,cls,hidden,invalid,owner=rows[start:start+5]
+        assert literal=={"entry":entry,"kind":"literal","before":prior,"after":after,
+                        "omittedReads":1,"unknownReads":0,"unknownRejected":True}
+        for row,kind,declared in ((cls,"class",["bloomEnabled","exposure","toneMap"]),
+                                  (hidden,"hidden",["exposure","toneMap","vignette"])):
+            assert sorted(row["reads"])==declared
+            assert row=={"entry":entry,"kind":kind,"before":prior,"expected":after,
+                         "actual":after,"reads":row["reads"],"sameNative":True}
+        error=invalid["literal"]
+        assert error=={"rejected":True,"name":"Error",
+                       "message":"invalid effect: `exposure` is NaN, expected a finite number above 0"}
+        assert invalid=={"entry":entry,"kind":"invalid","prior":prior,"actual":prior,"literal":error,
+                         "result":error,"reads":1,"sameNative":True}
+        assert owner=={"entry":entry,"kind":"owner","reentrant":disposed,"reentrantReads":1,
+                      "reentrantAttempts":0,"early":disposed,"earlyReads":0,"earlyAttempts":0,
+                      "healthy":after,"expected":after,"healthyCalls":1}
+    return {**witness,"cases":rows,"staleNativeCalls":0}
+
+
+def check_packed_post_process_structural(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r52-post-process-structural.test.mjs",10,
+                                           PACKED_RAW_IMPORTS)
+    return post_process_structural_witness(witness,lines)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -421,6 +463,8 @@ def main():
         package_report["materialOwnerWitness"]=check_packed_material_owner(stage,consumer)
         package_report["textureCommitWitness"]=check_packed_texture_commit(stage,consumer)
         package_report["sharedAbortWitness"]=check_packed_shared_abort(stage,consumer)
+        package_report["postProcessStructuralWitness"]=check_packed_post_process_structural(stage,consumer)
+        package_report["postProcessStructuralWitness"]["types"]=packed_types["r52-post-process-structural.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
