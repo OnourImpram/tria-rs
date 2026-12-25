@@ -19,12 +19,12 @@ use std::{
 use tria_animation::{
     AnimationError, Clip, Influences, Interpolation, JointPalette, Property, Skin,
 };
-use tria_camera::PerspectiveCamera;
+use tria_camera::{OrthographicCamera, PerspectiveCamera};
 use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Color, Mat4, Quat, Vec3};
 use tria_render::{
-    AddressMode, ColorSpace, FrameError, Material, Stage, Texture, TextureFilter, TextureTransform,
-    encode_png,
+    AddressMode, ColorSpace, FrameError, LightingRig, Material, Stage, Texture, TextureFilter,
+    TextureTransform, encode_png,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
@@ -130,11 +130,18 @@ struct ExportAnimation<'a> {
     duration: Option<f32>,
 }
 
+#[derive(Clone, Copy)]
+enum ExportCamera {
+    Perspective(PerspectiveCamera),
+    Orthographic(OrthographicCamera),
+}
+
 /// Collects what goes into the file.
 ///
 /// Exported are the visible node tree, supported vertex streams, named morph targets, explicitly
 /// supplied skins, transform and morph-weight clips, punctual stage lights, an optional native
-/// perspective camera, RGBA textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
+/// perspective or symmetric orthographic camera, RGBA textures as PNG, and materials with
+/// clearcoat, sheen, iridescence, transmission,
 /// IOR, specular, anisotropy, emissive strength and the unlit flag. This writer omits hidden
 /// nodes, particles, splats, debug lines, rectangular lights, shadows, the environment and
 /// image effects, as well as widths and dashes of lines and sizes of points and sprites.
@@ -150,7 +157,8 @@ struct ExportAnimation<'a> {
 #[derive(Clone)]
 pub struct GlbExport<'a> {
     stage: &'a Stage,
-    camera: Option<PerspectiveCamera>,
+    lighting_rig: Option<&'a LightingRig>,
+    camera: Option<ExportCamera>,
     animations: Vec<ExportAnimation<'a>>,
     skins: Vec<(NodeId, &'a Skin)>,
 }
@@ -161,16 +169,38 @@ impl<'a> GlbExport<'a> {
     pub const fn new(stage: &'a Stage) -> Self {
         Self {
             stage,
+            lighting_rig: None,
             camera: None,
             animations: Vec::new(),
             skins: Vec::new(),
         }
     }
 
-    /// Adds a camera.
+    /// Adds or replaces the explicit perspective camera.
     #[must_use]
     pub const fn camera(mut self, camera: PerspectiveCamera) -> Self {
-        self.camera = Some(camera);
+        self.camera = Some(ExportCamera::Perspective(camera));
+        self
+    }
+
+    /// Adds or replaces the explicit orthographic camera.
+    ///
+    /// glTF supports symmetric signed half-extents. Off-center native bounds
+    /// have no equivalent projection at the same eye; writing such a camera
+    /// returns a named `ExportError::Invalid` instead of shifting the eye.
+    /// Only one explicit camera is written; original source camera resources
+    /// and bindings are not discovered automatically.
+    #[must_use]
+    pub const fn orthographic_camera(mut self, camera: OrthographicCamera) -> Self {
+        self.camera = Some(ExportCamera::Orthographic(camera));
+        self
+    }
+
+    /// Uses an already world-resolved lighting rig instead of the stage's stored lights.
+    /// This is useful for an editor's node-following lights without mutating or drawing the stage.
+    #[must_use]
+    pub const fn lighting_rig(mut self, rig: &'a LightingRig) -> Self {
+        self.lighting_rig = Some(rig);
         self
     }
 
@@ -338,7 +368,7 @@ impl<'a> GlbExport<'a> {
         for animation in &self.animations {
             out.animation(animation, find, &target_counts)?;
         }
-        out.lights(self.stage)?;
+        out.lights(self.lighting_rig.unwrap_or(&self.stage.lights))?;
         if let Some(camera) = self.camera {
             out.camera(camera)?;
         }
@@ -1437,8 +1467,7 @@ impl Writer {
         Ok(())
     }
 
-    fn lights(&mut self, stage: &Stage) -> Result<(), ExportError> {
-        let rig = &stage.lights;
+    fn lights(&mut self, rig: &LightingRig) -> Result<(), ExportError> {
         let reach = |place: &str, range: f32| {
             let ok = range.is_finite() && range > 0.0;
             require(ok, place, "range", range, "a finite number above 0")
@@ -1491,21 +1520,65 @@ impl Writer {
         Ok(())
     }
 
-    fn camera(&mut self, camera: PerspectiveCamera) -> Result<(), ExportError> {
-        let turn = Mat4::look_at_rh(camera.eye(), camera.target(), camera.up())
+    fn camera(&mut self, camera: ExportCamera) -> Result<(), ExportError> {
+        let (eye, target, up, definition) = match camera {
+            ExportCamera::Perspective(camera) => {
+                let [near, far] = camera.clip_distances();
+                (
+                    camera.eye(),
+                    camera.target(),
+                    camera.up(),
+                    format!(
+                        "{{\"type\":\"perspective\",\"perspective\":{{\"aspectRatio\":{:?},\"yfov\":{:?},\
+                         \"znear\":{near:?},\"zfar\":{far:?}}}}}",
+                        camera.aspect(),
+                        camera.fov_y()
+                    ),
+                )
+            }
+            ExportCamera::Orthographic(camera) => {
+                let [left, right, bottom, top] = camera.bounds();
+                // glTF encodes signed half-extents, not a projection-center
+                // offset. Do not move the authored camera eye to hide that loss.
+                if ![left, right, bottom, top].into_iter().all(f32::is_finite)
+                    || right == 0.0
+                    || top == 0.0
+                    || left != -right
+                    || bottom != -top
+                {
+                    return Err(invalid(
+                        "camera",
+                        "bounds",
+                        "glTF orthographic bounds must be finite, nonzero and symmetric",
+                    ));
+                }
+                let [near, far] = camera.clip_distances();
+                if !near.is_finite() || !far.is_finite() || near < 0.0 || far <= near {
+                    return Err(invalid(
+                        "camera",
+                        "clip_distances",
+                        "glTF orthographic clipping requires finite 0 <= near < far",
+                    ));
+                }
+                (
+                    camera.eye(),
+                    camera.target(),
+                    camera.up(),
+                    format!(
+                        "{{\"type\":\"orthographic\",\"orthographic\":{{\"xmag\":{right:?},\"ymag\":{top:?},\
+                         \"znear\":{near:?},\"zfar\":{far:?}}}}}"
+                    ),
+                )
+            }
+        };
+        let turn = Mat4::look_at_rh(eye, target, up)
             .and_then(|mut view| {
                 view.elements[12..15].fill(0.0);
                 Transform::from_matrix(view.transpose())
             })
             .ok_or_else(|| invalid("camera", "target", "gives no direction to look in"))?;
-        let pose = Transform::new(camera.eye(), turn.rotation(), Vec3::ONE);
-        let [near, far] = camera.clip_distances();
-        self.camera_def = Some(format!(
-            "{{\"type\":\"perspective\",\"perspective\":{{\"aspectRatio\":{:?},\"yfov\":{:?},\
-             \"znear\":{near:?},\"zfar\":{far:?}}}}}",
-            camera.aspect(),
-            camera.fov_y()
-        ));
+        let pose = Transform::new(eye, turn.rotation(), Vec3::ONE);
+        self.camera_def = Some(definition);
         self.nodes.push(format!(
             "{{\"name\":\"camera\"{},\"camera\":0}}",
             placement(pose)

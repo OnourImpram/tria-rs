@@ -786,8 +786,8 @@ try {
         <h3>Load a GLB and sample an animation clip</h3><p>Use the GPU-capable SDK entry for GLB loading, but render on the CPU in Node. Requires the repository&#x27;s own ribbon.glb fixture.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>models.loadGlb</code></li><li><code>model.play</code></li><li><code>model.time</code></li><li><code>camera.fit</code></li><li><code>renderCpu</code></li></ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Download or save as <code>sample-a-model-clip.mjs</code> in your local consumer project, then run:</p>
-          <p class="sdk-task-command"><code>node sample-a-model-clip.mjs /path/to/ribbon.glb</code></p>
+          <p>Download both <code>sample-a-model-clip.mjs</code> and the original <code>ribbon.glb</code> (2,664 bytes) into your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>node sample-a-model-clip.mjs ./ribbon.glb</code></p>
           <pre tabindex="0" aria-label="Load a GLB and sample an animation clip code"><code>import assert from &quot;node:assert/strict&quot;;
 import { readFileSync } from &quot;node:fs&quot;;
 import { initTriaSync, TriaEngine } from &quot;@tria-rs/web/gpu&quot;;
@@ -818,7 +818,7 @@ try {
   engine.dispose();
 }
 </code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Load a GLB and sample an animation clip snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/sample-a-model-clip.mjs" download="sample-a-model-clip.mjs" aria-label="Download Load a GLB and sample an animation clip as sample-a-model-clip.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Load a GLB and sample an animation clip snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/sample-a-model-clip.mjs" download="sample-a-model-clip.mjs" aria-label="Download Load a GLB and sample an animation clip as sample-a-model-clip.mjs">Download .mjs</a><a class="sdk-task-fixture-download" href="recipes/ribbon.glb" download="ribbon.glb" aria-label="Download required original ribbon GLB fixture">Download ribbon.glb</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Lift and billow clip: joint height 0 → 1 with distinct CPU images.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/ribbon.mjs#L16-L61">Pinned example/test source <span aria-hidden="true">→</span></a><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/crates/tria-assets/fixtures/ribbon.glb">Repository fixture <span aria-hidden="true">→</span></a></div>

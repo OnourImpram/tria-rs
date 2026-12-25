@@ -273,6 +273,15 @@ fn mat4_cols(m: Mat4) -> [[f32; 4]; 4] {
     ]
 }
 
+fn pack_draw_record(draw: &Draw, meta: [u32; 4], morph_meta: [u32; 4]) -> DrawRecordV5 {
+    DrawRecordV5 {
+        model: mat4_cols(draw.model),
+        normal: mat4_cols(draw.normal),
+        meta,
+        morph_meta,
+    }
+}
+
 fn upper3_det(m: Mat4) -> f32 {
     let e = m.elements;
     e[0] * (e[5] * e[10] - e[9] * e[6]) - e[4] * (e[1] * e[10] - e[9] * e[2])
@@ -296,6 +305,7 @@ pub(crate) fn emissive_slot(m: &Material) -> &Option<Arc<tria_render::Texture>> 
 std::thread_local! {
     static R47_MATERIAL_WORK: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
     static R47_DISABLE_OPAQUE_MEMO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static R53_OPAQUE_STORAGE: std::cell::Cell<(usize, usize, usize)> = const { std::cell::Cell::new((0, 0, 0)) };
 }
 
 fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
@@ -642,10 +652,15 @@ impl Prepared {
 
         // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
         struct OpaqueItem<'a> {
-            record: DrawRecordV5,
+            // Keep only traversal-dependent offsets and flags. The immutable
+            // draw already owns its model and normal matrices; pack them when
+            // this original group is flattened into final GPU records (or use
+            // the selected draw's existing exact record).
+            meta: [u32; 4],
+            morph_meta: [u32; 4],
             draw: &'a Draw,
-            // An outlined opaque draw already packed this exact row for its
-            // later selection record. Use that copy on a memo miss.
+            // An outlined opaque draw already packed this exact record and
+            // material for its later selection pass.
             selected: Option<usize>,
         }
         struct OpaqueGroup<'a> {
@@ -768,20 +783,15 @@ impl Prepared {
                 morph_weights.extend_from_slice(&draw.morph_weights[..active_morphs]);
             }
 
-            let rec = DrawRecordV5 {
-                model: mat4_cols(draw.model),
-                normal: mat4_cols(draw.normal),
-                meta: [0, skin_offset, skin_count, morph_weight_offset],
-                morph_meta: [
-                    active_morphs as u32,
-                    draw.mesh.vertices().len() as u32,
-                    u32::from(
-                        draw.material.alpha_cutoff.is_some()
-                            && draw.mesh.has_constant_vertex_alpha(),
-                    ),
-                    0,
-                ],
-            };
+            let meta = [0, skin_offset, skin_count, morph_weight_offset];
+            let morph_meta = [
+                active_morphs as u32,
+                draw.mesh.vertices().len() as u32,
+                u32::from(
+                    draw.material.alpha_cutoff.is_some() && draw.mesh.has_constant_vertex_alpha(),
+                ),
+                0,
+            ];
             let key = BatchKey::from_draw(draw);
             // TriangleList has no styled-flat expansion. Keep source
             // references in the ordinary opaque groups and pack their
@@ -792,7 +802,11 @@ impl Prepared {
             {
                 let selected_index = outlined(draw).then(|| {
                     let index = selected.len();
-                    selected.push((key, rec, pack_draw_material(draw)));
+                    selected.push((
+                        key,
+                        pack_draw_record(draw, meta, morph_meta),
+                        pack_draw_material(draw),
+                    ));
                     index
                 });
                 let g = opaque_map.entry(key).or_insert_with(|| {
@@ -803,7 +817,8 @@ impl Prepared {
                     opaque_groups.len() - 1
                 });
                 opaque_groups[*g].items.push(OpaqueItem {
-                    record: rec,
+                    meta,
+                    morph_meta,
                     draw,
                     selected: selected_index,
                 });
@@ -812,6 +827,7 @@ impl Prepared {
                 continue;
             }
 
+            let rec = pack_draw_record(draw, meta, morph_meta);
             let mut mat_gpu = pack_draw_material(draw);
             if caster_only {
                 if !draw.shadows.cast {
@@ -970,12 +986,20 @@ impl Prepared {
         let mut material_memo = OpaqueMaterialMemo::new(frame.draws.len());
         let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
 
+        #[cfg(test)]
+        R53_OPAQUE_STORAGE.set((
+            size_of::<OpaqueItem<'_>>(),
+            opaque_groups.iter().map(|g| g.items.len()).sum(),
+            opaque_groups.iter().map(|g| g.items.capacity()).sum(),
+        ));
+
         for OpaqueGroup { key, items } in opaque_groups {
             let start = draw_records.len() as u32;
             let mut untextured_unlit_opaque = true;
             let mut static_pose = true;
             for OpaqueItem {
-                mut record,
+                meta,
+                morph_meta,
                 draw,
                 selected: selected_index,
             } in items
@@ -987,10 +1011,12 @@ impl Prepared {
                 // pipeline eligibility; the authored MASK(0) check remains.
                 untextured_unlit_opaque = untextured_unlit_opaque
                     && untextured_opaque_unlit(draw, key, &material_rows.rows[row as usize]);
-                static_pose = static_pose
-                    && record.meta[2] == 0
-                    && record.morph_meta[0] == 0
-                    && record.morph_meta[3] == 0;
+                static_pose =
+                    static_pose && meta[2] == 0 && morph_meta[0] == 0 && morph_meta[3] == 0;
+                let mut record = selected_index.map_or_else(
+                    || pack_draw_record(draw, meta, morph_meta),
+                    |i| selected[i].1,
+                );
                 record.meta[0] = row;
                 draw_records.push(record);
             }

@@ -62,6 +62,10 @@ pub fn solve_two_bone_ik(
 ///
 /// Updates each node's local rotation (for parent-child bone chains) or local translation
 /// (for unparented joint rigs) so the world positions of `mid` and `end` match the solved chain.
+/// Signed local scales and reflected parents with a uniformly scaled orthogonal
+/// world basis retain the authored scale and are rotated in the parent frame.
+/// Arbitrary nonuniform/sheared parent constraints and degenerate scales are
+/// outside that hierarchical IK guarantee.
 pub fn apply_two_bone_ik_to_scene(
     scene: &mut Scene,
     root: NodeId,
@@ -97,6 +101,8 @@ pub fn apply_two_bone_ik_to_scene(
 }
 
 /// Solves multi-joint FABRIK directly on a sequence of scene nodes (`chain[0]` is anchored).
+/// Hierarchical rotations have the same signed-scale similarity-parent scope
+/// as [`apply_two_bone_ik_to_scene`], not a general sheared-chain solver.
 pub fn apply_fabrik_to_scene(
     scene: &mut Scene,
     chain: &[NodeId],
@@ -186,6 +192,88 @@ fn quat_from_to(from: Vec3, to: Vec3) -> Quat {
         .unwrap_or(Quat::IDENTITY)
 }
 
+// A TRS decomposition may move an authored reflection to negative X and
+// compensate it with a rotation. Writing only that rotation back while
+// retaining the original signed scale can flip an otherwise valid bone.
+// For a reflected similarity parent or nondegenerate signed bone under a
+// similarity parent, rotate the actual scaled child direction in parent
+// coordinates. Decline the correction when a rigid local rotation cannot
+// represent the desired segment, rather than widening this to arbitrary
+// nonuniform/sheared parent IK.
+fn signed_similarity_rotation(
+    parent_world: Mat4,
+    local: Transform,
+    child_translation: Vec3,
+    desired_world: Vec3,
+) -> Option<Quat> {
+    let scale = local.scale();
+    if !parent_world.is_affine()
+        || !scale.is_finite()
+        || scale.to_array().contains(&0.0)
+        || !child_translation.is_finite()
+        || !desired_world.is_finite()
+    {
+        return None;
+    }
+    let e = parent_world.elements;
+    let columns =
+        [[e[0], e[1], e[2]], [e[4], e[5], e[6]], [e[8], e[9], e[10]]].map(|c| c.map(f64::from));
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let cross = |a: [f64; 3], b: [f64; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    // Permit only the small rounding of a represented similarity, with
+    // a relative Gram check independent of the world translation.
+    let [x, y, z] = columns;
+    let squared = columns.map(|c| dot(c, c));
+    let largest = squared.into_iter().fold(0.0_f64, f64::max);
+    let relative_tolerance = 64.0 * f64::from(f32::EPSILON);
+    if !largest.is_finite()
+        || largest <= 0.0
+        || squared
+            .into_iter()
+            .any(|n| (n - largest).abs() > relative_tolerance * largest)
+        || [dot(x, y), dot(y, z), dot(z, x)]
+            .into_iter()
+            .any(|v| v.abs() > relative_tolerance * largest)
+    {
+        return None;
+    }
+    let yz = cross(y, z);
+    let determinant = dot(x, yz);
+    if !determinant.is_finite()
+        || determinant == 0.0
+        || (determinant > 0.0 && !scale.to_array().into_iter().any(|s| s < 0.0))
+    {
+        return None;
+    }
+    // Inverse of the represented parent's linear part in f64; no inverse
+    // translation or decomposition of the reflected bone world matrix.
+    let target = desired_world.to_array().map(f64::from);
+    let desired = Vec3::from_array(
+        [yz, cross(z, x), cross(x, y)].map(|c| (dot(c, target) / determinant) as f32),
+    );
+    let local_rot = local.rotation().try_normalize()?;
+    let current = local_rot.rotate_vec3(child_translation.component_mul(scale))?;
+    if !current.is_finite() || !desired.is_finite() {
+        return None;
+    }
+    let len = |v: Vec3| dot(v.to_array().map(f64::from), v.to_array().map(f64::from)).sqrt();
+    let (old_length, new_length) = (len(current), len(desired));
+    if old_length <= 0.0
+        || new_length <= 0.0
+        || (old_length - new_length).abs() > relative_tolerance * old_length.max(new_length)
+    {
+        return None;
+    }
+    let delta = quat_from_to(current, desired);
+    (delta * local_rot).try_normalize()
+}
+
 fn apply_solved_chain(
     scene: &mut Scene,
     chain: &[NodeId],
@@ -215,22 +303,45 @@ fn apply_solved_chain(
             let cur_dir = cur_next - cur_pos;
             let des_dir = solved[i + 1] - solved[i];
             if cur_dir.length() > 1e-6 && des_dir.length() > 1e-6 {
-                let delta_world = quat_from_to(cur_dir, des_dir);
                 let parent_world = parent
                     .and_then(|p| map.get(&p).copied())
                     .unwrap_or(Mat4::IDENTITY);
-                let parent_rot = Transform::from_matrix(parent_world)
-                    .map(|t| t.rotation())
-                    .unwrap_or(Quat::IDENTITY);
-                let node_world_rot = Transform::from_matrix(map[&id])
-                    .map(|t| t.rotation())
-                    .unwrap_or(Quat::IDENTITY);
-                let new_world_rot = delta_world * node_world_rot;
-                let parent_conj =
-                    Quat::new(parent_rot.w, -parent_rot.x, -parent_rot.y, -parent_rot.z);
-                let new_local_rot = (parent_conj * new_world_rot)
-                    .try_normalize()
-                    .ok_or(AnimationError::InvalidPose)?;
+                let parent_trs = Transform::from_matrix(parent_world);
+                let local = *scene
+                    .node(id)
+                    .ok_or(AnimationError::MissingTarget(id))?
+                    .transform();
+                let signed_case = parent_trs.is_some_and(|t| t.scale().x < 0.0)
+                    || local.scale().to_array().into_iter().any(|s| s < 0.0);
+                let signed_rotation = if signed_case && parent_trs.is_some() {
+                    let child = scene
+                        .node(next_id)
+                        .ok_or(AnimationError::MissingTarget(next_id))?;
+                    signed_similarity_rotation(
+                        parent_world,
+                        local,
+                        child.transform().translation(),
+                        des_dir,
+                    )
+                } else {
+                    None
+                };
+                let new_local_rot = if let Some(rotation) = signed_rotation {
+                    rotation
+                } else {
+                    // Preserve the existing ordinary and unsupported paths.
+                    let delta_world = quat_from_to(cur_dir, des_dir);
+                    let parent_rot = parent_trs.map(|t| t.rotation()).unwrap_or(Quat::IDENTITY);
+                    let node_world_rot = Transform::from_matrix(map[&id])
+                        .map(|t| t.rotation())
+                        .unwrap_or(Quat::IDENTITY);
+                    let new_world_rot = delta_world * node_world_rot;
+                    let parent_conj =
+                        Quat::new(parent_rot.w, -parent_rot.x, -parent_rot.y, -parent_rot.z);
+                    (parent_conj * new_world_rot)
+                        .try_normalize()
+                        .ok_or(AnimationError::InvalidPose)?
+                };
                 scene
                     .node_mut(id)
                     .ok_or(AnimationError::MissingTarget(id))?
@@ -569,6 +680,33 @@ impl SpringDamper3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn signed_similarity_rotation_rejects_unsupported_and_degenerate_frames() {
+        let signed = Transform::new(Vec3::ZERO, Quat::IDENTITY, Vec3::new(1.0, -1.0, 1.0));
+        assert!(signed_similarity_rotation(Mat4::IDENTITY, signed, Vec3::X, Vec3::Y).is_some());
+        assert!(
+            signed_similarity_rotation(Mat4::IDENTITY, Transform::IDENTITY, Vec3::X, Vec3::Y)
+                .is_none()
+        );
+        let irregular = Mat4::from_scale(Vec3::new(2.0, 1.0, 1.0));
+        let collapsed = Mat4::from_scale(Vec3::new(1.0, 0.0, 1.0));
+        let mut shear = Mat4::IDENTITY;
+        shear.elements[4] = 0.25;
+        for parent in [irregular, collapsed, shear] {
+            assert!(signed_similarity_rotation(parent, signed, Vec3::X, Vec3::Y).is_none());
+        }
+        let zero_scale = Transform::new(Vec3::ZERO, Quat::IDENTITY, Vec3::new(-1.0, 0.0, 1.0));
+        assert!(signed_similarity_rotation(Mat4::IDENTITY, zero_scale, Vec3::X, Vec3::Y).is_none());
+        for (child, target) in [
+            (Vec3::ZERO, Vec3::Y),
+            (Vec3::X, Vec3::ZERO),
+            (Vec3::X, Vec3::Y * 2.0),
+            (Vec3::X, Vec3::splat(f32::NAN)),
+        ] {
+            assert!(signed_similarity_rotation(Mat4::IDENTITY, signed, child, target).is_none());
+        }
+    }
 
     #[test]
     fn near_collinear_delta_keeps_nonzero_cross_even_when_dot_rounds_to_unit() {

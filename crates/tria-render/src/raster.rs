@@ -15,6 +15,7 @@ use crate::{
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
     ibl::{Environment, EnvironmentSurface},
+    lighting::SpotCone,
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
     post::{self, Layer, Selection, ambient_occlusion, bloom},
@@ -958,8 +959,28 @@ fn sample_surface_texture(
     texture.sample_lod(uv, rho.log2() as f32)
 }
 
+// Test-only operation counters are compiled out of timed and public routes.
+#[cfg(test)]
+std::thread_local! {
+    static R53_LIGHT_WORK: std::cell::Cell<[u64; 3]> = const { std::cell::Cell::new([0; 3]) };
+}
+
+#[inline(always)]
+fn count_local_light_work<const TRACK: bool>(slot: usize) {
+    #[cfg(test)]
+    if TRACK {
+        R53_LIGHT_WORK.with(|work| {
+            let mut row = work.get();
+            row[slot] += 1;
+            work.set(row);
+        });
+    }
+    #[cfg(not(test))]
+    let _ = slot;
+}
+
 #[allow(clippy::too_many_arguments)]
-fn shade(
+fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
     light: &Lighting<'_>,
     draw: &Draw,
     pos: Vec3,
@@ -981,6 +1002,7 @@ fn shade(
         sky,
         ref local,
         ref rects,
+        ref spot_cones,
         ref directionals,
         ref environment,
     } = *light;
@@ -1266,6 +1288,10 @@ fn shade(
     for (i, pt) in frame.lights.points.iter().enumerate() {
         let to_l = pt.position - pos;
         let dist = to_l.length();
+        if OPT_LOCAL && outside_local_range(dist, pt.range) {
+            continue;
+        }
+        count_local_light_work::<TRACK_LOCAL>(0);
         if let Some(l_dir) = to_l.try_normalize() {
             let mut att = pt.attenuation(dist) * pt.intensity;
             if let Some(local) = local
@@ -1284,9 +1310,30 @@ fn shade(
 
     // Dynamic spot lights
     for (i, sp) in frame.lights.spots.iter().enumerate() {
+        let prepared = if OPT_LOCAL {
+            spot_cones[i].and_then(|cone| {
+                // Use the original attenuation_at subtraction, not a
+                // differently associated or approximate distance.
+                let to_frag = pos - sp.position;
+                let dist = to_frag.length();
+                dist.is_finite().then_some((cone, to_frag, dist))
+            })
+        } else {
+            None
+        };
+        if prepared.is_some_and(|(_, _, dist)| outside_local_range(dist, sp.range)) {
+            continue;
+        }
         let to_l = sp.position - pos;
+        count_local_light_work::<TRACK_LOCAL>(1);
         if let Some(l_dir) = to_l.try_normalize() {
-            let mut att = sp.attenuation_at(pos) * sp.intensity;
+            let attenuation = if let Some((cone, to_frag, dist)) = prepared {
+                cone.attenuation(to_frag, dist, sp.range)
+            } else {
+                count_local_light_work::<TRACK_LOCAL>(2);
+                sp.attenuation_at(pos)
+            };
+            let mut att = attenuation * sp.intensity;
             if let Some(local) = local
                 && att > 0.0
             {
@@ -1359,6 +1406,13 @@ fn flat_color(m: &Material, uv: [f32; 2], mut color: [f32; 4]) -> Option<[f32; 4
         *c += e * m.emissive_strength;
     }
     Some(color)
+}
+
+// Use exactly the legacy represented distance. For a finite positive
+// range, its window is zero at or beyond this boundary. An uncertain
+// distance or range retains the original attenuation/normalization path.
+fn outside_local_range(distance: f32, range: f32) -> bool {
+    distance >= range && distance.is_finite() && range.is_finite() && range > 0.0
 }
 
 fn receiver(position: Vec3, normal: Vec3, to_light: Vec3, distance: f32) -> Receiver {
@@ -1512,6 +1566,20 @@ impl SoftwareFramebuffer {
         frame: &Frame,
         workers: usize,
     ) -> Result<(), FrameError> {
+        self.render_with_local_lights::<SPECIALIZE_UNLIT, true, false>(frame, workers)
+    }
+
+    // Independent local-light route: the R50 unlit-only comparison keeps
+    // both of its routes on the same ordinary local-light implementation.
+    fn render_with_local_lights<
+        const SPECIALIZE_UNLIT: bool,
+        const OPT_LOCAL: bool,
+        const TRACK_LOCAL: bool,
+    >(
+        &mut self,
+        frame: &Frame,
+        workers: usize,
+    ) -> Result<(), FrameError> {
         frame.validate()?;
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -1551,6 +1619,22 @@ impl SoftwareFramebuffer {
                     .collect()
             }),
             rects: frame.lights.rects.iter().map(RectEmitter::new).collect(),
+            spot_cones: if OPT_LOCAL {
+                frame
+                    .lights
+                    .spots
+                    .iter()
+                    .map(|spot| {
+                        let cone = SpotCone::prepare(spot);
+                        if cone.is_some() {
+                            count_local_light_work::<TRACK_LOCAL>(2);
+                        }
+                        cone
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
             directionals: directions(&frame.lights.directionals),
             environment: frame
                 .environment
@@ -1591,7 +1675,9 @@ impl SoftwareFramebuffer {
             for_each(bands, workers, |mut band| {
                 for (draw, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                        band.draw_mesh::<SPECIALIZE_UNLIT>(&light, draw, mesh);
+                        band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
+                            &light, draw, mesh,
+                        );
                     }
                 }
             });
@@ -1613,7 +1699,8 @@ impl SoftwareFramebuffer {
         }
 
         let outline = frame.has_outline().then(|| {
-            let mask = selection_mask(&light, cpu_vp, &self.depth, [width, height], workers)?;
+            let mask =
+                selection_mask::<OPT_LOCAL>(&light, cpu_vp, &self.depth, [width, height], workers)?;
             let size = [width, height];
             Ok(post::outline(
                 &mask,
@@ -1661,7 +1748,7 @@ impl SoftwareFramebuffer {
 }
 
 /// Draws the selected objects alone and compares their depth with that of the whole image.
-fn selection_mask(
+fn selection_mask<const OPT_LOCAL: bool>(
     light: &Lighting<'_>,
     vp: Mat4,
     depth: &[f32],
@@ -1696,7 +1783,7 @@ fn selection_mask(
     for_each(bands, workers, |mut band| {
         for (draw, mesh) in &meshes {
             if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                band.draw_mesh::<false>(light, draw, mesh);
+                band.draw_mesh::<false, OPT_LOCAL, false>(light, draw, mesh);
             }
         }
     });
@@ -1731,6 +1818,8 @@ struct Lighting<'a> {
     sky: Option<&'a EnvironmentLighting>,
     local: Option<LocalShadows>,
     rects: Vec<RectEmitter>,
+    // Source-index-aligned, frame-owned spot cones; never reorder lights.
+    spot_cones: Vec<Option<SpotCone>>,
     // Unit direction towards the light and its radiance.
     directionals: Vec<(Vec3, [f32; 3])>,
     environment: Option<Environment<'a>>,
@@ -2754,7 +2843,7 @@ fn plain_unlit_triangle(draw: &Draw) -> bool {
 }
 
 impl Band<'_> {
-    fn draw_mesh<const SPECIALIZE_UNLIT: bool>(
+    fn draw_mesh<const SPECIALIZE_UNLIT: bool, const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
         &mut self,
         light: &Lighting<'_>,
         draw: &Draw,
@@ -2770,9 +2859,14 @@ impl Band<'_> {
         let mut triangle = |tri| {
             visit_clipped_triangle(tri, |t| {
                 if specialize {
-                    self.raster_triangle::<true>(light, draw, t, false);
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL>(light, draw, t, false);
                 } else {
-                    self.raster_triangle::<false>(light, draw, t, mip_sampling);
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL>(
+                        light,
+                        draw,
+                        t,
+                        mip_sampling,
+                    );
                 }
             })
         };
@@ -2877,7 +2971,7 @@ impl Band<'_> {
         }
     }
 
-    fn raster_triangle<const PLAIN_UNLIT: bool>(
+    fn raster_triangle<const PLAIN_UNLIT: bool, const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
         &mut self,
         light: &Lighting<'_>,
         draw: &Draw,
@@ -3016,7 +3110,7 @@ impl Band<'_> {
                 let color = if flat {
                     flat_color(&draw.material, uv, vcol)
                 } else {
-                    shade(
+                    shade::<OPT_LOCAL, TRACK_LOCAL>(
                         light,
                         draw,
                         pos,
@@ -4577,3 +4671,7 @@ mod tests {
 #[cfg(test)]
 #[path = "r50_cpu_unlit_tests.rs"]
 mod r50_cpu_unlit_tests;
+
+#[cfg(test)]
+#[path = "r53_local_light_tests.rs"]
+mod r53_local_light_tests;

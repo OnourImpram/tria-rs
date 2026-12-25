@@ -8,6 +8,11 @@ import json
 ROOT = Path(__file__).resolve().parent.parent
 RECIPE_SOURCE_PREFIX = "scripts/pages-tasks/snippets/"
 RECIPE_DOWNLOAD_PREFIX = "recipes/"
+RIBBON_RECIPE_ID = "sample-a-model-clip"
+RIBBON_FIXTURE_SOURCE = "crates/tria-assets/fixtures/ribbon.glb"
+RIBBON_FIXTURE_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "ribbon.glb"
+RIBBON_FIXTURE_BYTES = 2664
+RIBBON_FIXTURE_SHA256 = "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
     "batch-node-transforms", "share-and-release", "sample-a-model-clip",
@@ -31,21 +36,33 @@ def render_section(root=ROOT):
         code = (tasks / "snippets" / f"{slug}.mjs").read_bytes().decode("utf8")
         if "\r" in code or "\0" in code or not code.endswith("\n"):
             raise ValueError("Canonical recipe snippets require UTF-8 LF text and a final newline")
-        command = f"node {slug}.mjs" + (" /path/to/ribbon.glb" if "fixture" in card else "")
+        has_fixture = slug == RIBBON_RECIPE_ID
+        if card.get("fixture") != (RIBBON_FIXTURE_SOURCE if has_fixture else None):
+            raise ValueError("Only the canonical ribbon fixture is admitted for the model clip recipe")
+        command = f"node {slug}.mjs" + (" ./ribbon.glb" if has_fixture else "")
+        instruction = (f"Download both <code>{slug}.mjs</code> and the original "
+                       "<code>ribbon.glb</code> (2,664 bytes) into your local consumer project, then run:"
+                       if has_fixture else
+                       f"Download or save as <code>{slug}.mjs</code> in your local consumer project, then run:")
+        fixture_download = (
+            f'<a class="sdk-task-fixture-download" href="{RIBBON_FIXTURE_DOWNLOAD}" download="ribbon.glb" '
+            'aria-label="Download required original ribbon GLB fixture">Download ribbon.glb</a>'
+            if has_fixture else ""
+        )
         tags = "".join(f"<li><code>{e(method)}</code></li>" for method in card["methods"])
         fixture = (
-            f'<a href="{SOURCE}{card["fixture"]}">Repository fixture <span aria-hidden="true">→</span></a>'
-            if "fixture" in card else ""
+            f'<a href="{SOURCE}{RIBBON_FIXTURE_SOURCE}">Repository fixture <span aria-hidden="true">→</span></a>'
+            if has_fixture else ""
         )
         rows.append(f'''      <article class="sdk-task" data-sdk-task="{slug}" data-sdk-topic="{card['topic']}" data-sdk-terms="{e(card['aliases'], quote=True)}" id="sdk-task-{slug}">
         <p class="eyebrow">{e(card['label'])} · Node CPU</p>
         <h3>{e(card['title'])}</h3><p>{e(card['description'])}</p>
         <ul class="sdk-task-methods" aria-label="Public methods">{tags}</ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Download or save as <code>{slug}.mjs</code> in your local consumer project, then run:</p>
+          <p>{instruction}</p>
           <p class="sdk-task-command"><code>{e(command)}</code></p>
           <pre tabindex="0" aria-label="{e(card['title'], quote=True)} code"><code>{e(code)}</code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy {e(card['title'], quote=True)} snippet">Copy snippet</button><a class="sdk-task-download" href="{RECIPE_DOWNLOAD_PREFIX}{slug}.mjs" download="{slug}.mjs" aria-label="Download {e(card['title'], quote=True)} as {slug}.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy {e(card['title'], quote=True)} snippet">Copy snippet</button><a class="sdk-task-download" href="{RECIPE_DOWNLOAD_PREFIX}{slug}.mjs" download="{slug}.mjs" aria-label="Download {e(card['title'], quote=True)} as {slug}.mjs">Download .mjs</a>{fixture_download}<span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> {e(card['expected'])}</p>
         <div class="sdk-task-links"><a href="{SOURCE}{card['source']}">Pinned example/test source <span aria-hidden="true">→</span></a>{fixture}</div>

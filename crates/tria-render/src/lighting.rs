@@ -116,6 +116,56 @@ impl SpotLight {
     }
 }
 
+/// Immutable angular parameters of a spot light. The CPU renderer can
+/// prepare these once for a frame instead of normalizing the same source
+/// direction and evaluating the same two cosines at each fragment.
+#[derive(Clone, Copy)]
+pub(crate) struct SpotCone {
+    direction: Vec3,
+    cos_outer: f32,
+    cos_inner: f32,
+}
+
+impl SpotCone {
+    fn from_light(light: &SpotLight) -> Self {
+        let cos_outer = light.outer_angle.cos();
+        Self {
+            direction: light.direction.try_normalize().unwrap_or(-Vec3::Y),
+            cos_outer,
+            cos_inner: light.inner_angle.cos().max(cos_outer + 1e-4),
+        }
+    }
+
+    /// Keep unusual/nonfinite authored inputs on the original evaluator.
+    pub(crate) fn prepare(light: &SpotLight) -> Option<Self> {
+        (light.position.is_finite()
+            && light.direction.is_finite()
+            && light.direction != Vec3::ZERO
+            && light.range.is_finite()
+            && light.range > 0.0
+            && light.inner_angle.is_finite()
+            && light.outer_angle.is_finite()
+            && light.intensity.is_finite()
+            && light.color.iter().all(|c| c.is_finite()))
+        .then(|| Self::from_light(light))
+    }
+
+    /// The original radial/angular arithmetic, with the same represented
+    /// world-to-fragment vector, distance, and multiplication association.
+    pub(crate) fn attenuation(self, to_frag: Vec3, dist: f32, range: f32) -> f32 {
+        if dist <= 1e-6 || range <= 0.0 {
+            return 0.0;
+        }
+        let ratio = (dist / range).clamp(0.0, 1.0);
+        let window = (1.0 - ratio.powi(4)).max(0.0);
+        let radial = (window * window) / (dist * dist + 1.0);
+        let cos_theta = (to_frag / dist).dot(self.direction);
+        let angular =
+            ((cos_theta - self.cos_outer) / (self.cos_inner - self.cos_outer)).clamp(0.0, 1.0);
+        radial * angular * angular
+    }
+}
+
 /// Two-pole ambient sky/ground hemisphere light.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HemisphereLight {

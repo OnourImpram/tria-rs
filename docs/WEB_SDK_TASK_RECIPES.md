@@ -27,11 +27,21 @@ npm install /path/to/tria-rs-web-1.0.0.tgz
 ```
 
 Download the exact `.mjs` file or copy the complete card into its suggested
-filename, then run it in that local consumer. Five tasks require no asset. The model clip task requires the
-repository's original 2,664-byte [ribbon.glb](../crates/tria-assets/fixtures/ribbon.glb)
-fixture. The asset-capable `@tria-rs/web/gpu` module is needed for GLB parsing,
-but that snippet renders on the CPU in Node. No GPU adapter or renderer is
-created.
+filename, then run it in that local consumer. Five tasks require no asset.
+For the model clip task, download both
+`sample-a-model-clip.mjs` and the original 2,664-byte
+[ribbon.glb](../crates/tria-assets/fixtures/ribbon.glb) from the same lesson,
+save them in the same local consumer project, and run:
+
+```sh
+node sample-a-model-clip.mjs ./ribbon.glb
+```
+
+The fixture is the repository's original synthesized, self-contained GLB. No
+additional model URLs are needed, and the installed recipe reads the two
+files locally. The asset-capable `@tria-rs/web/gpu` module is needed for GLB
+parsing, but that snippet renders on the CPU in Node. No GPU adapter or
+renderer is created.
 
 | Task | Expected bounded witness |
 |---|---|
@@ -47,12 +57,16 @@ created.
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
 published package. `python3 scripts/pages_tasks.py` prints the deterministic
 escaped landing fragment, and `--check` verifies its exact embedded bytes.
-The Pages builder adds only the six named output-only files under
+The Pages builder adds exactly six named output-only snippets under
 `recipes/` from those tracked canonical sources, after verifying the landing
-section and source inventory. They are never automatically executed, fetched
-by the landing, or added to the npm package. There are no duplicated tracked
-recipe files under `apps/site`. Retain the exact source links when the
-examples remain unchanged. Re-pin only
+section and source inventory. For the one asset-backed recipe it also copies
+the exact existing tracked `crates/tria-assets/fixtures/ribbon.glb` to the
+output-only `recipes/ribbon.glb` path, requiring 2,664 bytes and SHA-256
+`c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0`.
+No other fixture is included. Neither the scripts nor the fixture are
+automatically executed, fetched by the landing, or added to the npm package.
+There are no duplicated tracked recipe files or fixtures under
+`apps/site`. Retain the exact source links when the examples remain unchanged. Re-pin only
 after checking the intended source revision and line ranges.
 
 The actual installed package runner accepts an already provisioned isolated
@@ -86,7 +100,9 @@ writing the final report, without repacking or reinstalling.
 Browser checks independently compare every
 displayed code byte, actual clipboard contents and native downloads (even
 without JavaScript) with these same canonical snippet files on desktop and
-mobile. They also check method/topic search,
+mobile. The model clip lesson additionally verifies the native fixture
+download, original bytes, local command and accessible controls without a
+preemptive network request. They also check method/topic search,
 shareable state, no-JavaScript disclosure, keyboard navigation, reduced motion
 and a separate injected clipboard-denial scenario. These controls do not
 measure GPU performance, cross-device pixel parity, or full API coverage.

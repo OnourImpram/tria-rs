@@ -190,8 +190,14 @@ inspection still does not guarantee semantic validity or activation. The legacy
 not carry camera metadata. Direct `Imported::glb`/`gltf` and the Web SDK do not expose
 camera definitions; keep the `ParsedGltf` sidecar for native activation. Stage
 serialization/export does not automatically discover imported camera definitions or
-bindings. The existing explicit `GlbExport::camera` supports one finite perspective
-camera.
+bindings. The explicit `GlbExport::camera` accepts a finite perspective camera, and
+`GlbExport::orthographic_camera` accepts a native orthographic camera with finite
+symmetric bounds (including signed, reversed axes) and nonnegative near clipping.
+Off-center bounds cannot be expressed by glTF's orthographic half-extents at the same
+camera eye; export returns a named bounds error rather than silently shifting the
+eye. A builder writes only the last explicitly selected camera, as a native pose
+snapshot; original camera resources, names, hierarchy and bindings are not
+automatically reconstructed.
 
 ## Gaussian splat interchange
 
@@ -498,8 +504,9 @@ memory and time budgets outside the importer and keep each resolver restricted.
 
 `GlbExport::new(&stage)` writes an ordinary binary glTF 2.0 file. It writes the visible node
 tree, supported mesh streams, named morph targets, five core textures as PNG, retained material
-factors and stage punctual lights. Attach an optional native perspective camera with
-`GlbExport::camera`, clips with `clip`/`animation`/`asset_animation`, and skins with
+factors and stage punctual lights. Attach one optional native camera with
+`GlbExport::camera` (perspective) or `GlbExport::orthographic_camera` (symmetric
+orthographic), clips with `clip`/`animation`/`asset_animation`, and skins with
 `skin(node, &skin)`. The exporter does not discover original source clips or skeletons from
 the live stage. For actual authoring use the unbaked source geometry and a selected-scene node
 mapping rather than a CPU-deformed snapshot.
@@ -510,7 +517,7 @@ round-tripped. Geometry compression (Draco/meshopt) and texture compression (KTX
 re-encoded. RGBA texture bytes can be converted between linear and sRGB for the target
 glTF slot; the alpha policy and original mip metadata are not guaranteed to survive. A
 GPU-only compressed texture fails rather than being exported as fake RGBA.
-Light hierarchy/animation, imported cameras, ignored material-extension maps, unsupported source
+Light hierarchy/animation, original imported camera resources/bindings, ignored material-extension maps, unsupported source
 sampler filter pairs, original image codec/profile, arbitrary material shading models, environment,
 shadows, particles, splats, debug lines and image effects do not survive as equivalent authored
 glTF features. Lines and points export basic topology, not renderer-specific sizes or dash styles.
