@@ -107,9 +107,10 @@ pub mod prelude {
             EffectChain, EnvironmentMap, Fog, Frame, FrameError, FramePixelPicker, IblData,
             LightShadow, LightingRig, LineStyle, Material, NodeShadows, ParticleBatch,
             ParticleInstance, Pick, PickPrimitive, PixelPick, PointLight, PointStyle,
-            PostProcessConfig, RectAreaLight, ShaderHandle, ShadingModel, SizeUnit, SkinPalette,
-            SoftwareFramebuffer, SplatBatch, SplatRecord, SpotLight, Stage, Sun, Texture,
-            TextureFilter, ToneMapMode, render_batch,
+            PostProcessConfig, RectAreaLight, SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES,
+            ScreenRefractionFallback, ScreenRefractionSettings, ScreenRefractionStatus,
+            ShaderHandle, ShadingModel, SizeUnit, SkinPalette, SoftwareFramebuffer, SplatBatch,
+            SplatRecord, SpotLight, Stage, Sun, Texture, TextureFilter, ToneMapMode, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };

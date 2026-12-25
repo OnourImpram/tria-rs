@@ -1,7 +1,7 @@
 //! Render errors that name the bad input and say how to fix it.
 use std::fmt;
 
-use tria_scene::NodeId;
+use tria_scene::{NodeId, SceneError};
 
 use crate::WorldExtractError;
 
@@ -198,6 +198,75 @@ impl fmt::Display for FrameError {
 }
 
 impl std::error::Error for FrameError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Scene(source) => Some(source),
+            _ => None,
+        }
+    }
+}
+
+/// Typed preflight failure while duplicating an unskinned authoring subtree.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum SubtreeCloneError {
+    /// Missing source/destination, invalid destination transform, or exhausted scene IDs.
+    Scene(SceneError),
+    /// An authored mesh, material or effective custom shader handle is not live.
+    StaleResource(NodeId),
+    /// A source binding refers to a skin palette; rig remapping is not supported.
+    SkinnedBinding(NodeId),
+    /// An authored morph weight is not finite.
+    InvalidMorphWeights(NodeId),
+}
+
+impl SubtreeCloneError {
+    /// Stable machine-readable reason; existing [`FrameError`] codes are unchanged.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Scene(_) => "invalid_scene",
+            Self::StaleResource(_) => "stale_resource",
+            Self::SkinnedBinding(_) => "skinned_binding",
+            Self::InvalidMorphWeights(_) => "invalid_morph_weights",
+        }
+    }
+
+    /// Original source node associated with a binding/weight failure.
+    #[must_use]
+    pub const fn node(self) -> Option<NodeId> {
+        match self {
+            Self::Scene(_) => None,
+            Self::StaleResource(node)
+            | Self::SkinnedBinding(node)
+            | Self::InvalidMorphWeights(node) => Some(node),
+        }
+    }
+}
+
+impl fmt::Display for SubtreeCloneError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Scene(source) => write!(f, "cannot duplicate subtree: {source}"),
+            Self::StaleResource(node) => write!(
+                f,
+                "cannot duplicate node {}: a mesh, material or custom shader is not live in this stage",
+                node.get()
+            ),
+            Self::SkinnedBinding(node) => write!(
+                f,
+                "cannot duplicate node {}: use an unskinned subtree; duplicating a rig requires explicit skin remapping",
+                node.get()
+            ),
+            Self::InvalidMorphWeights(node) => write!(
+                f,
+                "cannot duplicate node {}: morph weights must be finite",
+                node.get()
+            ),
+        }
+    }
+}
+
+impl std::error::Error for SubtreeCloneError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Scene(source) => Some(source),

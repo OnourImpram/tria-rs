@@ -524,6 +524,22 @@ export type LightValues =
     kind: "rect";
   } & Required<Omit<RectLightOptions, "node">>>;
 
+/** Packed equirectangular linear RGB HDR image, top row toward +Y. */
+export interface HdrEnvironmentPixels {
+  /** Positive width, at most 4096. */
+  width: number;
+  /** Positive height, at most 4096; at most 4 Mi pixels together. */
+  height: number;
+  /** Exactly width * height * 3 finite, nonnegative linear values, at most 65504. */
+  data: Float32Array;
+}
+
+/** Image-based lighting settings for adopting an HDR environment. */
+export interface HdrEnvironmentOptions {
+  /** Finite nonnegative global intensity multiplier. Default 1. */
+  intensity?: number;
+}
+
 /** Light from sky and ground. Image based lighting replaces it. */
 export interface HemisphereLightOptions {
   /** Linear color from above. */
@@ -620,6 +636,8 @@ export interface NodeValues {
 export interface GlbExportOptions {
   /** Include the engine's active perspective camera. Default true. */
   camera?: boolean;
+  /** Include retained imported ordinary glTF clips (asset-capable entry only). Default false. */
+  animations?: boolean;
 }
 
 /** Place and choices of a loaded model. The node options go to its root. */

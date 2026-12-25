@@ -30,6 +30,14 @@ SITE_PREFIX = "apps/site/"
 LANDING = {"index.html", "landing.css", "landing.js"}
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".svg"}
 STUDIO_PAGE = "studio/index.html"
+MIGRATION_DOWNLOADS = {
+    "migration/bridge.glb": ("docs/evidence/three-glb-bridge/bridge.glb", 1228,
+        "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"),
+    "migration/bridge-import.mjs": ("scripts/three-glb-bridge/bridge-import.mjs", 4989,
+        "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622"),
+    "migration/LICENSE-MIT.txt": ("LICENSE-MIT", 1077,
+        "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"),
+}
 
 
 def digest(data):
@@ -159,13 +167,56 @@ def collect_ribbon_fixture(root, source_names):
     return {RIBBON_FIXTURE_DOWNLOAD: data}
 
 
+def collect_migration_downloads(root, source_names, landing):
+    """Only the original historical fixture, exact verifier and project MIT."""
+    root = lexical(root)
+    result = {}
+    for public, (source, size, sha) in MIGRATION_DOWNLOADS.items():
+        if source not in source_names:
+            raise ValueError("Missing tracked migration source: " + source)
+        data = regular(root / source).read_bytes()
+        if len(data) != size or digest(data) != sha:
+            raise ValueError("Pages migration differs from exact migration source: " + source)
+        result[public] = data
+
+    class MigrationLinks(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.rows = []
+            self.lesson = 0
+            self.resource = 0
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "section" and a.get("id") == "threejs-bridge":
+                self.lesson += 1
+            if tag == "a" and a.get("href") == "#threejs-bridge":
+                self.resource += 1
+            if tag == "a" and a.get("id", "").startswith("migration-download-"):
+                self.rows.append((a["id"], a.get("href"), a.get("download")))
+
+    parser = MigrationLinks()
+    parser.feed(landing.decode("utf8"))
+    parser.close()
+    if (parser.lesson != 1 or parser.resource != 1 or parser.rows != [
+        ("migration-download-glb", "migration/bridge.glb", "bridge.glb"),
+        ("migration-download-script", "migration/bridge-import.mjs", "bridge-import.mjs"),
+        ("migration-download-license", "migration/LICENSE-MIT.txt", "LICENSE-MIT.txt"),
+    ] or landing.count(b"<code>node bridge-import.mjs ./bridge.glb bridge-output</code>") != 1):
+        raise ValueError("Landing differs from the exact migration lesson download contract")
+    return result
+
+
 def collect_pages_static(root, source_names):
     files = collect_site(root, source_names)
     downloads = collect_recipe_downloads(root, source_names, files["index.html"])
     fixture = collect_ribbon_fixture(root, source_names)
-    if files.keys() & downloads.keys() or (files.keys() | downloads.keys()) & fixture.keys():
-        raise ValueError("Generated recipe downloads overlap Pages source")
-    return {**files, **downloads, **fixture}
+    migration = collect_migration_downloads(root, source_names, files["index.html"])
+    for added in (downloads, fixture, migration):
+        if files.keys() & added.keys():
+            raise ValueError("Generated recipe downloads overlap Pages source")
+        files.update(added)
+    return files
 
 
 class LandingHTML(HTMLParser):

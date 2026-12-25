@@ -1,6 +1,6 @@
 // Actual browser checks for the unified site index; no search service.
 const assert = require('node:assert/strict');
-const expectedCounts = {scene:10, recipe:6, route:4, doc:21};
+const expectedCounts = {scene:10, recipe:6, route:4, doc:22};
 const titles = {
   scene:'Rigid-body sandbox',
   recipe:'Render a first frame and pick an object',
@@ -48,7 +48,7 @@ async function verifyDeveloperIndex({browser,base,origin,captureSignals,screensh
     const status=section.locator('#developer-index-status');
     const list=section.locator('#developer-index-results');
     assert(await search.isVisible()&&await kind.isVisible());
-    assert.match(await status.textContent(),/41 indexed destinations/);
+    assert.match(await status.textContent(),/42 indexed destinations/);
     assert(!await list.isVisible());
     const groups = {};
     for (const [key,count] of Object.entries(expectedCounts)) {
@@ -96,8 +96,9 @@ async function verifyDeveloperIndex({browser,base,origin,captureSignals,screensh
     await page.goBack();
     await kind.selectOption('doc');await search.fill('glTF');
     visible=(await rows(page)).filter(r=>r.visible);
-    assert.equal(visible.length,2);assert(visible.some(r=>r.title===titles.doc));
+    assert.equal(visible.length,3);assert(visible.some(r=>r.title===titles.doc));
     assert(visible.some(r=>r.title==='glTF level-zero sampling'));
+    assert(visible.some(r=>r.title==='Three.js GLB interchange lesson'));
     await kind.selectOption('all');
     assert.deepEqual(new Set((await rows(page)).filter(r=>r.visible).map(r=>r.kind)),new Set(['scene','recipe','route','doc']));
     await kind.selectOption('doc');
@@ -114,6 +115,17 @@ async function verifyDeveloperIndex({browser,base,origin,captureSignals,screensh
       assert.equal(visible[0].title,title);
       assert.equal(visible[0].href,'https://github.com/OnourImpram/tria-rs/blob/main/'+path);
     }
+    await search.fill('GLTFExporter');
+    visible=(await rows(page)).filter(r=>r.visible);
+    assert.equal(visible.length,1);assert.equal(visible[0].title,'Three.js GLB interchange lesson');
+    const lessonURL=new URL(visible[0].href,page.url());
+    assert.equal(lessonURL.origin,origin);assert.equal(lessonURL.hash,'#threejs-bridge');
+    assert.equal(lessonURL.searchParams.get('other'),'keep');
+    await list.locator('a').focus();await page.keyboard.press('Enter');
+    await page.waitForURL('**#threejs-bridge');
+    assert(await page.locator('#threejs-bridge').isVisible());
+    await page.goBack();assert.match(page.url(),/#developer-index$/);
+    assert.equal(await search.inputValue(),'GLTFExporter');assert.equal(await kind.inputValue(),'doc');
     await search.fill('glTF');
     const evidenceImage=await screenshot(page,'developer-index-'+label);
     await kind.selectOption('all');await search.fill('zz-no-such-item');
@@ -151,7 +163,7 @@ async function verifyDeveloperIndex({browser,base,origin,captureSignals,screensh
     await page.locator('#r46-comparison').scrollIntoViewIfNeeded();
     const comparisonImage=await screenshot(page,'r46-historical-comparison-'+label);
     result.views.push({label,groups:Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v.length])),
-      taskNavigation:true,backendNavigation:true,keyboard:true,history:true,crossCategory:true,newSources:4,queryBound:120,duplicateSafe:true,literalInput:true,
+      taskNavigation:true,backendNavigation:true,keyboard:true,history:true,crossCategory:true,newSources:4,migrationLesson:true,queryBound:120,duplicateSafe:true,literalInput:true,
       dimensions:access,comparison,evidenceImage,comparisonImage});
     await context.close();
   }
@@ -161,8 +173,9 @@ async function verifyDeveloperIndex({browser,base,origin,captureSignals,screensh
   const links=await page.locator('#developer-index nav a').evaluateAll(nodes=>nodes.map(n=>({href:n.getAttribute('href'),visible:n.getBoundingClientRect().height>0})));
   assert.deepEqual(links.map(n=>n.href),['#showcase','#sdk-task-finder','#backend-guide','#resources']);
   assert(links.every(n=>n.visible));
-  assert.equal(await page.locator('#resources .resource-grid a').count(),21);
-  result.noJavaScript={toolsHidden:true,browseLinks:links,originalDocLinks:21};
+  assert.equal(await page.locator('#resources .resource-grid a').count(),22);
+  const migration=page.locator('#resources .resource-grid a[href="#threejs-bridge"]');assert.equal(await migration.count(),1);assert(await migration.isVisible());
+  result.noJavaScript={toolsHidden:true,browseLinks:links,originalDocLinks:22,migrationLessonLink:true};
   await nojs.close();
   return result;
 }

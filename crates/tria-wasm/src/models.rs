@@ -9,7 +9,7 @@ use std::{
 };
 
 use tria::Imported;
-use tria::animation::{Clip, Layer, Mixer, Playback, Sample, Skin};
+use tria::animation::{Clip, Interpolation, Layer, Mixer, Playback, Sample, Skin};
 use tria::assets::{
     Animation, Asset, AssetError, Limits, ParsedGltf, inspect_gltf_dependencies,
     load_gltf_with_sampler_filters,
@@ -40,10 +40,118 @@ pub(crate) struct Model {
     material_names: Vec<String>,
     warnings: Vec<String>,
     clips: Vec<(Animation, Option<Clip>)>,
+    // Original source ordinals (including absent nodes). Preserve generation-
+    // checked IDs for opt-in authored clip export, not for name-based rebinding.
+    animation_nodes: Vec<Option<NodeId>>,
+    instanced_morph_animation: bool,
     mixer: Mixer,
     skins: Vec<Bound>,
     morphs: Vec<Morph>,
     actions: Vec<Action>,
+}
+
+/// Aggregate opt-in animation export budget, independent of the original
+/// per-file import budgets. Counts accessor elements and potential padding,
+/// target-map/traversal entries, and retained clip-name bytes.
+struct AnimationExportBudget {
+    samples: usize,
+    entries: usize,
+    name_bytes: usize,
+}
+
+impl AnimationExportBudget {
+    fn new(limits: Limits) -> Self {
+        Self {
+            samples: limits.max_samples,
+            entries: limits.max_entries,
+            name_bytes: limits.max_file_bytes,
+        }
+    }
+
+    fn charge(remaining: &mut usize, amount: usize, kind: &'static str) -> Result<()> {
+        *remaining = remaining
+            .checked_sub(amount)
+            .ok_or(AssetError::Limit(kind))?;
+        Ok(())
+    }
+
+    fn entries(&mut self, amount: usize) -> Result<()> {
+        Self::charge(&mut self.entries, amount, "GLB animation export entries")
+    }
+
+    fn name(&mut self, amount: usize) -> Result<()> {
+        Self::charge(
+            &mut self.name_bytes,
+            amount,
+            "GLB animation export clip names",
+        )
+    }
+
+    fn track(
+        &mut self,
+        times: &[f32],
+        values: usize,
+        hold_values: usize,
+        duration: f32,
+    ) -> Result<()> {
+        self.entries(1)?;
+        Self::charge(
+            &mut self.samples,
+            times.len(),
+            "GLB animation export samples",
+        )?;
+        Self::charge(&mut self.samples, values, "GLB animation export samples")?;
+        if times.last().is_some_and(|&time| time < duration) {
+            Self::charge(&mut self.samples, 1, "GLB animation export samples")?;
+            Self::charge(
+                &mut self.samples,
+                hold_values,
+                "GLB animation export samples",
+            )?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod r54_animation_budget_tests {
+    use super::*;
+
+    #[test]
+    fn exact_aggregate_budget_charges_terminal_cubic_holds_before_copying() {
+        // Two-input/two-target cubic stream: 2 times + 12 scalar values +
+        // one terminal time and six scalar hold values = 21 elements.
+        // A complete linear stream adds 2+2, no terminal padding.
+        let limits = Limits {
+            max_samples: 25,
+            max_entries: 2,
+            max_file_bytes: 5,
+            ..Limits::default()
+        };
+        let mut exact = AnimationExportBudget::new(limits);
+        exact.name(4).unwrap();
+        exact.name(1).unwrap();
+        exact.track(&[0., 1.], 12, 6, 3.).unwrap();
+        exact.track(&[0., 3.], 2, 1, 3.).unwrap();
+        assert!(exact.entries(1).unwrap_err().0.contains("entries"));
+        assert!(exact.name(1).unwrap_err().0.contains("clip names"));
+
+        let mut one_short = AnimationExportBudget::new(Limits {
+            max_samples: 24,
+            ..limits
+        });
+        one_short.track(&[0., 1.], 12, 6, 3.).unwrap();
+        let error = one_short.track(&[0., 3.], 2, 1, 3.).unwrap_err().0;
+        assert!(error.contains("GLB animation export samples"), "{error}");
+        let mut hold_short = AnimationExportBudget::new(Limits {
+            max_samples: 20,
+            ..limits
+        });
+        let error = hold_short.track(&[0., 1.], 12, 6, 3.).unwrap_err().0;
+        assert!(error.contains("GLB animation export samples"), "{error}");
+        let mut impossible = AnimationExportBudget::new(limits);
+        assert!(impossible.entries(usize::MAX).is_err());
+    }
 }
 
 /// A skinned node and its place in the palettes of the stage.
@@ -394,6 +502,17 @@ impl TriaEngine {
         for animation in &asset.animations {
             clips.push((animation.clone(), animation.clip_for_nodes(&nodes)?));
         }
+        // Validation of authored morph targets precedes EXT instancing
+        // expansion. Its meshless parent retains the shared source channel,
+        // which cannot yet be flattened/exported as an ordinary live track.
+        let instanced_morph_animation = asset.animations.iter().any(|animation| {
+            animation.morph_channels().any(|channel| {
+                asset
+                    .nodes
+                    .get(channel.node)
+                    .is_some_and(|node| node.mesh.is_none())
+            })
+        });
         let bound: Vec<&Clip> = clips.iter().filter_map(|(_, clip)| clip.as_ref()).collect();
         let mixer = Mixer::new(&self.stage.scene, &bound)?;
         if lights {
@@ -406,6 +525,8 @@ impl TriaEngine {
             textures: std::mem::take(&mut added.textures),
             material_names,
             warnings: imported.warnings.clone(),
+            animation_nodes: if clips.is_empty() { Vec::new() } else { nodes },
+            instanced_morph_animation,
             clips,
             mixer,
             skins,
@@ -524,6 +645,11 @@ impl TriaEngine {
                 continue;
             }
             model.morphs.retain(|morph| !gone.contains(&morph.node));
+            for node in &mut model.animation_nodes {
+                if node.is_some_and(|id| gone.contains(&id)) {
+                    *node = None;
+                }
+            }
             let broken: Vec<Bound> = model
                 .skins
                 .extract_if(.., |bound| {
@@ -668,6 +794,114 @@ impl TriaEngine {
             }
         }
         export
+    }
+
+    /// Adds the retained authored clips in deterministic model-ID and file
+    /// order. The snapshot still contains the current unbaked authoring scene;
+    /// no playback clocks, mixer weights or node transforms are sampled here.
+    pub(crate) fn export_model_animations<'a>(
+        &'a self,
+        mut export: tria::export::GlbExport<'a>,
+    ) -> Result<tria::export::GlbExport<'a>> {
+        let mut budget = AnimationExportBudget::new(Limits::default());
+        // Charge all retained imported tracks conservatively, including hidden
+        // and retired targets, before cloning decoded keys or target maps.
+        let mut has_clips = false;
+        for (_, model) in self
+            .models
+            .iter()
+            .filter(|(_, model)| !model.clips.is_empty())
+        {
+            has_clips = true;
+            if model.instanced_morph_animation {
+                return Err(
+                    "GLB animation export does not support shared instanced morph channels".into(),
+                );
+            }
+            budget.entries(1)?;
+            // Two independent target maps, one per original source node.
+            budget.entries(model.animation_nodes.len())?;
+            budget.entries(model.animation_nodes.len())?;
+            for (animation, clip) in &model.clips {
+                budget.entries(1)?;
+                budget.name(animation.name.len())?;
+                if let Some(clip) = clip {
+                    for track in clip.tracks() {
+                        let stride = if track.interpolation() == Interpolation::CubicSpline {
+                            3
+                        } else {
+                            1
+                        };
+                        budget.track(
+                            track.times(),
+                            track.values().len(),
+                            stride,
+                            animation.duration,
+                        )?;
+                    }
+                }
+                for channel in animation.morph_channels() {
+                    let stride = if channel.interpolation == Interpolation::CubicSpline {
+                        3
+                    } else {
+                        1
+                    };
+                    let hold = channel
+                        .target_count
+                        .checked_mul(stride)
+                        .ok_or(AssetError::Limit("GLB animation export samples"))?;
+                    budget.track(
+                        channel.times,
+                        channel.values.len(),
+                        hold,
+                        animation.duration,
+                    )?;
+                }
+            }
+        }
+        if !has_clips {
+            return Ok(export);
+        }
+
+        // Match the writer's effective visibility without evaluating hidden
+        // transforms. Charge traversal entries before storing them.
+        let scene = &self.stage.scene;
+        budget.entries(scene.roots().len())?;
+        let mut pending: Vec<_> = scene.roots().to_vec();
+        let mut visible = HashSet::new();
+        while let Some(id) = pending.pop() {
+            if let Some(node) = scene.node(id).filter(|node| node.is_visible()) {
+                visible.insert(id);
+                budget.entries(node.children().len())?;
+                pending.extend_from_slice(node.children());
+            }
+        }
+        let mut models: Vec<_> = self
+            .models
+            .iter()
+            .filter(|(_, model)| !model.clips.is_empty())
+            .collect();
+        models.sort_unstable_by_key(|(id, _)| *id);
+        for (_, model) in models {
+            let nodes: Vec<_> = model
+                .animation_nodes
+                .iter()
+                .map(|node| node.filter(|id| visible.contains(id)))
+                .collect();
+            let mut morph_nodes = vec![None; nodes.len()];
+            for morph in &model.morphs {
+                // Replacing a mesh retires its driver without retiring TRS.
+                // In-place incompatible edits still fail in the native writer.
+                if nodes.get(morph.source).copied().flatten() == Some(morph.node) {
+                    morph_nodes[morph.source] = Some(morph.node);
+                }
+            }
+            for (animation, _) in &model.clips {
+                export =
+                    export.asset_animation_with_morph_nodes(animation, &nodes, &morph_nodes)?;
+            }
+        }
+        Ok(export)
     }
 
     /// Computes the joint matrices of all skins from the nodes as they are now.

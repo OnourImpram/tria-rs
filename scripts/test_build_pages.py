@@ -233,7 +233,7 @@ class PagesRibbonFixtureTests(unittest.TestCase):
         import hashlib
         import json
         import struct
-        from build_pages import collect_pages_static
+        from build_pages import collect_pages_static, MIGRATION_DOWNLOADS
         from package import project
         from pages_tasks import ROOT, RECIPE_SOURCE_PREFIX, RECIPE_IDS
 
@@ -253,6 +253,7 @@ class PagesRibbonFixtureTests(unittest.TestCase):
         names = {n for n, _ in project() if n.startswith("apps/site/")}
         names.update(RECIPE_SOURCE_PREFIX + slug + ".mjs" for slug in RECIPE_IDS)
         names.update({"scripts/pages-tasks/catalog.json", fixture})
+        names.update(row[0] for row in MIGRATION_DOWNLOADS.values())
         with tempfile.TemporaryDirectory(prefix="tria-ribbon-fixture-") as tmp:
             root = Path(tmp)
             for name in names:
@@ -262,9 +263,9 @@ class PagesRibbonFixtureTests(unittest.TestCase):
             files = collect_pages_static(root, names)
             self.assertEqual(files.get(public), original,
                              "R53_NATIVE_RIBBON_FIXTURE_REQUIRED: exact output-only fixture")
-            self.assertEqual(len(files), 24)
+            self.assertEqual(len(files), 27)
             expected = validate_landing(files)
-            self.assertEqual(len(expected), 26)
+            self.assertEqual(len(expected), 29)
             self.assertEqual({p for p in files if p.startswith("recipes/")},
                              {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public})
             path = root / fixture
@@ -313,6 +314,158 @@ class PagesRibbonFixtureTests(unittest.TestCase):
             (output / public).write_bytes(changed)
             with self.assertRaisesRegex(ValueError, "static bytes changed: " + public):
                 verify_output(files, output, expected)
+
+
+class PagesThreeMigrationTests(unittest.TestCase):
+    """A bounded, self-contained Three.js GLB interchange lesson."""
+
+    def test_exact_native_migration_lesson_and_local_index_link(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.rows = []
+                self.lesson = 0
+                self.index = 0
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "section" and a.get("id") == "threejs-bridge":
+                    self.lesson += 1
+                if tag == "a" and a.get("id", "").startswith("migration-download-"):
+                    self.rows.append((a["id"], a.get("href"), a.get("download")))
+                if tag == "a" and a.get("href") == "#threejs-bridge":
+                    self.index += 1
+
+        def verify(html):
+            h = Links()
+            h.feed(html)
+            h.close()
+            self.assertEqual(h.lesson, 1, "R54_MIGRATION_LESSON_REQUIRED")
+            self.assertEqual(h.index, 1, "R54_EXACT_MIGRATION_INDEX_LINK_REQUIRED")
+            self.assertEqual(h.rows, [
+                ("migration-download-glb", "migration/bridge.glb", "bridge.glb"),
+                ("migration-download-script", "migration/bridge-import.mjs", "bridge-import.mjs"),
+                ("migration-download-license", "migration/LICENSE-MIT.txt", "LICENSE-MIT.txt"),
+            ], "R54_EXACT_MIGRATION_DOWNLOADS_REQUIRED")
+            self.assertEqual(html.count("<code>node bridge-import.mjs ./bridge.glb bridge-output</code>"), 1)
+            self.assertIn("Historical R28", html)
+            self.assertIn("2026 Tria.rs Contributors", html)
+        verify(page)
+        for good, bad in (
+            ('href="migration/bridge.glb" download="bridge.glb"', 'href="migration/other.glb" download="bridge.glb"'),
+            ('href="migration/bridge-import.mjs" download="bridge-import.mjs"', 'href="migration/bridge-import.mjs" download="changed.mjs"'),
+            ('href="migration/LICENSE-MIT.txt" download="LICENSE-MIT.txt"', 'href="migration/LICENSE-MIT.txt"'),
+            ('href="#threejs-bridge"', 'href="#resources"'),
+        ):
+            self.assertEqual(page.count(good), 1)
+            with self.assertRaises(AssertionError):
+                verify(page.replace(good, bad, 1))
+
+    def test_exact_migration_outputs_and_admission_denials(self):
+        import hashlib
+        import json
+        import struct
+        from build_pages import collect_pages_static
+        from package import project
+        from pages_tasks import ROOT, RECIPE_SOURCE_PREFIX, RECIPE_IDS
+        exact = {
+            "migration/bridge.glb": ("docs/evidence/three-glb-bridge/bridge.glb", 1228,
+                "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"),
+            "migration/bridge-import.mjs": ("scripts/three-glb-bridge/bridge-import.mjs", 4989,
+                "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622"),
+            "migration/LICENSE-MIT.txt": ("LICENSE-MIT", 1077,
+                "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"),
+        }
+        expected = {}
+        for name, (source, size, sha) in exact.items():
+            raw = (ROOT / source).read_bytes()
+            self.assertEqual((len(raw), hashlib.sha256(raw).hexdigest()), (size, sha))
+            expected[name] = raw
+        glb = expected["migration/bridge.glb"]
+        self.assertEqual(struct.unpack_from("<4sII", glb), (b"glTF", 2, 1228))
+        length, kind = struct.unpack_from("<I4s", glb, 12)
+        self.assertEqual(kind, b"JSON")
+        model = json.loads(glb[20:20 + length])
+        self.assertEqual(model["asset"]["generator"], "THREE.GLTFExporter r188")
+        self.assertEqual([n["name"] for n in model["nodes"]], ["BridgeGroup", "BridgeTriangle"])
+        self.assertTrue(all("uri" not in b for b in model["buffers"]))
+        self.assertNotIn("images", model)
+        self.assertIn(b"Copyright (c) 2026 Tria.rs Contributors", expected["migration/LICENSE-MIT.txt"])
+        names = {n for n, _ in project() if n.startswith("apps/site/")}
+        names.update(RECIPE_SOURCE_PREFIX + slug + ".mjs" for slug in RECIPE_IDS)
+        names.update({"scripts/pages-tasks/catalog.json", "crates/tria-assets/fixtures/ribbon.glb"})
+        names.update(row[0] for row in exact.values())
+        with tempfile.TemporaryDirectory(prefix="tria-migration-") as tmp:
+            root = Path(tmp)
+            for name in names:
+                f = root / name
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes((ROOT / name).read_bytes())
+            files = collect_pages_static(root, names)
+            self.assertEqual({n: b for n, b in files.items() if n.startswith("migration/")},
+                             expected, "R54_EXACT_MIGRATION_OUTPUTS_REQUIRED")
+            self.assertEqual(len(files), 27)
+            output_names = validate_landing(files)
+            self.assertEqual(len(output_names), 29)
+            for name, (source, _, _) in exact.items():
+                path = root / source
+                original = path.read_bytes()
+                with self.subTest(source=source, denial="untracked"), self.assertRaisesRegex(ValueError, "Missing tracked migration"):
+                    collect_pages_static(root, names - {source})
+                path.unlink()
+                with self.subTest(source=source, denial="missing"), self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                    collect_pages_static(root, names)
+                path.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+                with self.subTest(source=source, denial="same-length mutation"), self.assertRaisesRegex(ValueError, "exact migration"):
+                    collect_pages_static(root, names)
+                path.unlink()
+                sentinel = root / "sentinel"
+                sentinel.write_bytes(original)
+                path.symlink_to(sentinel)
+                with self.subTest(source=source, denial="symlink"), self.assertRaisesRegex(ValueError, "Symlinked"):
+                    collect_pages_static(root, names)
+                self.assertEqual(sentinel.read_bytes(), original)
+                path.unlink()
+                path.mkdir()
+                with self.subTest(source=source, denial="directory"), self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                    collect_pages_static(root, names)
+                path.rmdir()
+                path.write_bytes(original)
+            page = root / "apps/site/index.html"
+            original_page = page.read_bytes()
+            page.write_bytes(original_page.replace(b'download="bridge.glb"', b'download="modified.glb"', 1))
+            with self.assertRaisesRegex(ValueError, "exact migration lesson"):
+                collect_pages_static(root, names)
+            page.write_bytes(original_page)
+            unrelated = root / "docs/evidence/three-glb-bridge/unrelated.glb"
+            unrelated.write_bytes(glb)
+            self.assertEqual(collect_pages_static(root, names | {unrelated.relative_to(root).as_posix()}), files)
+            output = root / "output"
+            output.mkdir()
+            copy_static(files, output)
+            studio = output / STUDIO_PAGE
+            studio.parent.mkdir()
+            studio.write_bytes(b"synthetic layout test only")
+            verify_output(files, output, output_names)
+            (output / "migration/bridge.glb").write_bytes(glb[:-1] + bytes([glb[-1] ^ 1]))
+            with self.assertRaisesRegex(ValueError, "static bytes changed: migration/bridge.glb"):
+                verify_output(files, output, output_names)
+
+    def test_migration_input_paths_trigger_pages_preview(self):
+        from fnmatch import fnmatchcase
+        import re
+        from pages_tasks import ROOT
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text()
+        match = re.search(r"(?m)^  pull_request:\n(?:    #[^\n]*\n)*    paths:\n((?:      - '[^'\n]+'\n)+)", workflow)
+        self.assertIsNotNone(match)
+        patterns = re.findall(r"(?m)^      - '([^']+)'$", match.group(1))
+        required = ["LICENSE-MIT", "docs/evidence/three-glb-bridge/bridge.glb",
+                    "scripts/three-glb-bridge/bridge-import.mjs", "scripts/pages-migration-browser.cjs"]
+        missing = [n for n in required if not any(fnmatchcase(n, pattern) for pattern in patterns)]
+        self.assertEqual(missing, [], "R54_MIGRATION_PAGES_TRIGGER_REQUIRED")
 
 
 class PagesBackendGuideTests(unittest.TestCase):

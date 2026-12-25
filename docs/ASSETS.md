@@ -628,6 +628,24 @@ full-fidelity authoring snapshot. Missing mappings omit their channels rather th
 keys. An existing transform clip's name is unchanged; the combined API takes the desired
 glTF animation name explicitly.
 
+The Web asset-capable entry exposes this authored-clip path explicitly as
+`engine.exportGlb({ animations: true })`. Its default snapshot still omits
+clips. Imported live node IDs are resolved rather than matched by name;
+models are visited by ID and clips in source order. Hidden/retired target
+channels and retired mesh-specific morph drivers are omitted independently
+of transformation channels. The writer retains original duration even if
+a longer channel is omitted. The current scene snapshot is the default
+pose; original channels are not rebased to edited transforms, and the
+running mixer, clock, playback options and runtime physics are not baked.
+An imported shared instanced morph animation is explicitly unsupported
+for this opt-in, not silently dropped. The base entry without model
+loading rejects the animation opt-in. The aggregate export preflight
+conservatively charges up to 3,000,000 accessor elements (including
+possible terminal holds), 500,000 clip/channel/map/visibility entries,
+and 64 MiB of clip-name bytes before cloning keys. This does not replace
+the independent asset input budgets or bound total export/renderer
+memory.
+
 Morph target names are exported as the conventional mesh-level `extras.targetNames` array.
 Unnamed slots are empty strings, which are read back as unnamed. Morphed primitives of a node
 must agree on the nonzero target count and on names for the same target index when both provide

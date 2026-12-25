@@ -471,11 +471,24 @@ export class TriaEngine {
    */
   set_light_shadow(id: number, on: boolean, near: number, bias: number): void;
   /**
+   * Adopts a Radiance RGBE HDR environment, with bounded native decoding and
+   * spherical harmonic preparation. Invalid input leaves the previous IBL intact.
+   * No frame is drawn. The encoded data is not retained.
+   */
+  set_hdr_environment(bytes: Uint8Array, intensity: number): void;
+  /**
    * Numbers of one light at its current node-resolved pose, without drawing
    * or changing the live rig. The regular `light_values` remain the stored
    * values for edits and rollback. Only this light's node is resolved.
    */
   light_resolved_values(id: number): Float32Array;
+  /**
+   * Adopts owned equirectangular linear RGB f32 pixels as the environment.
+   * Positive dimensions up to 4096, at most 4 Mi pixels, and exactly three
+   * finite nonnegative values up to 65504 per pixel are required. Failed
+   * validation or preparation leaves the previous IBL intact.
+   */
+  set_hdr_environment_pixels(width: number, height: number, data: Float32Array, intensity: number): void;
   /**
    * Turns cascaded shadows of the sun on.
    */
@@ -693,6 +706,13 @@ export class TriaEngine {
    */
   set_post_process_cinematic(enabled: boolean): void;
   /**
+   * Explicitly includes retained imported ordinary glTF clips in the GLB
+   * snapshot. Hidden, retired and replaced morph drivers are omitted; source
+   * duration and keys are retained under the writer's usual normalization.
+   * Requires the asset-capable module. Does not bake the live mixer or clock.
+   */
+  export_scene_glb_with_animations(camera: boolean): Uint8Array;
+  /**
    * Creates a new engine with a `width x height` viewport.
    */
   constructor(width: number, height: number);
@@ -774,6 +794,7 @@ export interface InitOutput {
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_export_png: (a: number, b: number) => void;
   readonly triaengine_export_scene_glb: (a: number, b: number, c: number) => void;
+  readonly triaengine_export_scene_glb_with_animations: (a: number, b: number, c: number) => void;
   readonly triaengine_export_scene_json: (a: number, b: number) => void;
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_fit_camera: (a: number, b: number, c: number, d: number) => void;
@@ -841,6 +862,8 @@ export interface InitOutput {
   readonly triaengine_set_clip_state: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_hdr_environment_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_set_hemisphere: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_set_light: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -882,13 +905,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2896: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2887: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1681: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1589: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2021: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1935: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8385: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2999: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2990: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1743: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1642: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2094: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2007: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8526: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -243,9 +243,24 @@ impl<'a> GlbExport<'a> {
     /// contain unbaked morph targets, not an already CPU-deformed pose.
     #[cfg(feature = "assets")]
     pub fn asset_animation(
+        self,
+        animation: &'a crate::assets::Animation,
+        nodes: &[Option<NodeId>],
+    ) -> Result<Self, ExportError> {
+        self.asset_animation_with_morph_nodes(animation, nodes, nodes)
+    }
+
+    /// Re-export a parsed animation with independent transform and live morph
+    /// target mappings. Useful when an editor replaces a mesh but leaves its
+    /// transform animation in place. Both slices use original asset node
+    /// ordinals; a missing mapping omits only that kind of channel. Original
+    /// duration and the existing terminal-hold policy are retained.
+    #[cfg(feature = "assets")]
+    pub fn asset_animation_with_morph_nodes(
         mut self,
         animation: &'a crate::assets::Animation,
         nodes: &[Option<NodeId>],
+        morph_nodes: &[Option<NodeId>],
     ) -> Result<Self, ExportError> {
         let transforms = animation
             .clip_for_nodes(nodes)
@@ -253,7 +268,7 @@ impl<'a> GlbExport<'a> {
         let weights = animation
             .morph_channels()
             .filter_map(|channel| {
-                let target = nodes.get(channel.node).copied().flatten()?;
+                let target = morph_nodes.get(channel.node).copied().flatten()?;
                 Some(MorphWeightTrack {
                     target,
                     times: channel.times,
