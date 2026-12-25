@@ -133,6 +133,33 @@ is a distinct load-time choice, not a Studio selector, runtime switch,
 configuration authoring or variant-table re-export. The example is original
 and does not use the Three.js model or HDR assets.
 
+## Follow-on: group a selection atomically
+
+In the existing parent-placement task, download
+`group-selection-atomically.mjs` into the installed local Node consumer
+and run `node group-selection-atomically.mjs`. No asset, canvas, GPU,
+network request or output file is required. The original two authored
+tiles move under a translated, uniformly scaled parent in caller order;
+stable node identities, descendant world matrices and full CPU frames
+are checked against a directly authored reference. They are then
+promoted back to the root list without changing representable world poses.
+
+The second example deliberately uses a nonuniform destination.
+The rotated selection would require a sheared local transform; an
+ordinary sequential scalar loop succeeds for the aligned tile and
+then fails for the rotated one, leaving a partial hierarchy edit.
+The atomic operation rejects both orders of that mixed request,
+duplicate selection and ancestor/descendant overlap, with unchanged
+serialization, ordering, IDs, telemetry, world matrices and CPU pixels.
+World pose preservation does not guarantee inherited visibility; this
+is not a generic affine decomposition, undo stack, or Studio selector.
+
+The [pinned Three.js r188 Object3D.attach source](https://github.com/mrdoob/three.js/blob/r188/src/core/Object3D.js)
+provides a related single-object preserving-world operation and documents
+its nonuniform-scale limitation. This original Tria lesson demonstrates
+its own bounded multi-selection contract, not a claim about all
+Three.js editor or scene-graph operations.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -152,6 +179,9 @@ exactly one digest-pinned tracked regular file from
 `scripts/pages-tasks/geometry/`, emitted as `recipes/inspect-and-edit-mesh.mjs`.
 The material choice follow-on admits exactly one digest-pinned tracked regular
 file under `scripts/pages-tasks/materials/` as `recipes/select-material-variant.mjs`.
+The independent hierarchy follow-on admits exactly one digest-pinned
+tracked regular source under `scripts/pages-tasks/hierarchy/` as
+`recipes/group-selection-atomically.mjs`.
 Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
@@ -169,9 +199,11 @@ node scripts/pages-tasks/run-snippets.mjs /path/to/consumer /path/to/web-package
 python3 scripts/pages-tasks/verify-animation-export.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-mesh-snapshot.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-material-variant-lesson.py /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-atomic-grouping.py /path/to/consumer /path/to/web-package-report.json
 ```
 
-These are six checked learning recipes, **separate from** the SDK unit-test
+These are six original checked learning recipes and four separate follow-ons,
+**separate from** the SDK unit-test
 totals. They were exercised against the exact local R44 fresh package tar
 (2,457,395 bytes, SHA-256
 `ae292b469ea0a9a95f38405eeccbf7b851f7988e1a84f4b0b6863bf12b46c173`),

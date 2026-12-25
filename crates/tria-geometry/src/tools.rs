@@ -12,7 +12,32 @@ fn key(p: Vec3) -> Key {
     p.to_array().map(|v| (v + 0.0).to_bits())
 }
 
+/// Checks both count limits before allocating the corner map or output indices.
+fn expanded_index_count(count: usize, max_vertices: usize) -> Result<u32, MeshError> {
+    if count > max_vertices {
+        return Err(MeshError::TooManyVertices);
+    }
+    u32::try_from(count).map_err(|_| MeshError::TooManyVertices)
+}
+
 impl MeshData {
+    /// Copies one vertex for every original index occurrence, in index order.
+    ///
+    /// The result retains the topology, primitive order, all optional vertex attributes,
+    /// and each named morph target. Its indices are sequential, and unused vertices are
+    /// omitted. The source is unchanged. Derived bounds and skin/morph metadata are
+    /// rebuilt from the copied streams.
+    ///
+    /// Returns [`MeshError::TooManyVertices`] before allocating output if the number of
+    /// occurrences exceeds `max_vertices` or `u32::MAX`. This is a vertex-count budget,
+    /// not a byte or allocator guarantee: every present stream is copied. Empty index
+    /// streams produce empty meshes with the same topology and optional stream presence.
+    pub fn expanded_indices(&self, max_vertices: usize) -> Result<Self, MeshError> {
+        let count = expanded_index_count(self.indices().len(), max_vertices)?;
+        let keep: Vec<usize> = self.indices().iter().map(|&i| i as usize).collect();
+        self.gather(&keep, (0..count).collect())
+    }
+
     /// Merges vertices whose attributes all round to the same multiple of `tolerance`, and
     /// drops vertices that no index uses. Triangles, seams and hard edges stay as they are.
     ///
@@ -443,6 +468,24 @@ mod tests {
     use super::*;
     use crate::{Solid, icosahedron, polyhedron, rounded_box};
     use tria_math::Quat;
+
+    #[test]
+    fn expanded_index_count_preflights_budget_and_u32_capacity() {
+        assert_eq!(expanded_index_count(0, 0), Ok(0));
+        assert_eq!(expanded_index_count(6, 5), Err(MeshError::TooManyVertices));
+        assert_eq!(expanded_index_count(6, 6), Ok(6));
+        assert_eq!(expanded_index_count(6, usize::MAX), Ok(6));
+
+        // Exercise the pre-allocation count check without constructing a huge mesh.
+        let max = u32::MAX as usize;
+        assert_eq!(expanded_index_count(max, max), Ok(u32::MAX));
+        if let Some(over) = max.checked_add(1) {
+            assert_eq!(
+                expanded_index_count(over, usize::MAX),
+                Err(MeshError::TooManyVertices)
+            );
+        }
+    }
 
     #[test]
     fn welding_keeps_streams_seams_and_shape() {

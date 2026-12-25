@@ -832,10 +832,8 @@ fn expand_instances(
         let Some(group) = &raw.extensions.instances else {
             continue;
         };
-        if raw.skin.is_some() || raw.weights.is_some() {
-            return Err(AssetError::Unsupported(
-                "per-instance skin or morph weights".into(),
-            ));
+        if raw.skin.is_some() {
+            return Err(AssetError::Unsupported("per-instance skin".into()));
         }
         let mesh = asset.nodes[parent]
             .mesh
@@ -854,6 +852,24 @@ fn expand_instances(
                 .any(|&i| !reader.at(i).is_ok_and(|a| a.count == count))
         {
             return Err(AssetError::Invalid("instance count"));
+        }
+        // The original node's weights were validated by motion::load while
+        // it still owned the mesh. Its override is shared by every instance,
+        // not a change to the mesh defaults or an individual instance attribute.
+        // Charge the logical output vectors before allocating any child copies.
+        let shared_weights = asset.nodes[parent].weights.take();
+        if let Some(weights) = &shared_weights {
+            if weights.is_empty() {
+                return Err(AssetError::Invalid("node morph weight count or value"));
+            }
+            let samples = count
+                .checked_mul(weights.len())
+                .ok_or(AssetError::Limit("instance morph weight samples"))?;
+            charge(
+                &mut limits.max_samples,
+                samples,
+                "instance morph weight samples",
+            )?;
         }
         let vectors = |key: &str| {
             attr.get(key)
@@ -922,6 +938,16 @@ fn expand_instances(
                 let rgb = values[i].map(|v| if v == 0. { 0. } else { v });
                 tints.push((id, rgb));
             }
+            let weights = if let Some(shared) = &shared_weights {
+                let mut weights = Vec::new();
+                weights
+                    .try_reserve_exact(shared.len())
+                    .map_err(|_| AssetError::Limit("instance morph weight samples"))?;
+                weights.extend_from_slice(shared);
+                Some(weights)
+            } else {
+                None
+            };
             asset.nodes[parent].children.push(id);
             asset.nodes.push(AssetNode {
                 name: format!("instance {i}"),
@@ -929,7 +955,7 @@ fn expand_instances(
                 mesh: Some(mesh),
                 light: None,
                 skin: None,
-                weights: None,
+                weights,
                 children: Vec::new(),
             });
         }

@@ -174,6 +174,16 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   non-triangle geometry is rejected. An empty outline is a valid geometry with null
   bounds. This uses the stored base positions, not a world-space or currently posed
   skinned/morphed instance; later source edits or removal do not alter the result.
+- `engine.geometries.clone(id)` creates a new, independently editable static geometry
+  ID with all stored mesh streams, including normals, UVs, tangents and colors.
+  The immutable mesh allocation can initially be shared; updating or removing
+  either ID does not alter the other. This is useful when a built-in primitive or
+  a duplicated single-mesh prop shares geometry you want to edit separately.
+
+  A clone starts unattached. It does not copy a node, material, model,
+  animation or a world-space pose; geometries with skin or morph streams
+  are rejected. Unused cloned resources must be released explicitly.
+
 - `engine.geometries.readMesh(id, maxBytes = 64 * 1024 * 1024)` reads the stored
   local xyz positions, explicit indices and topology together as independent, mutable
   typed arrays (float32 and uint32). The combined payload must fit the integer budget
@@ -383,6 +393,22 @@ even hidden ones, are unsupported and rejected without changing the scene.
 Removing an original model preserves resources still used by a copy; explicitly
 release those resources after their last use. This is an authored subtree
 operation, not a skeleton/model/animation clone or a preserve-world move.
+
+### Edit one shared mesh independently
+
+Clone a static geometry before editing it when other nodes still share the
+source. The copied geometry can be attached and updated without changing the
+original built-in mesh.
+
+```ts
+const original = engine.geometries.primitive("box");
+const editable = engine.geometries.clone(original);
+const material = engine.materials.create({ unlit: true });
+engine.scene.addMesh("Unique panel", editable, material);
+const { positions } = engine.geometries.readMesh(editable);
+for (let i = 1; i < positions.length; i += 3) positions[i] *= 2;
+engine.geometries.update(editable, { positions }); // original remains a unit box
+```
 
 ### Resource ownership
 

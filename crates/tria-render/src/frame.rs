@@ -2024,6 +2024,25 @@ pub struct PixelPick {
     /// UV for flat geometry, matching [`crate::FlatVertex`].
     pub uv: [f32; 2],
 }
+/// Nearest geometric raw PointList point at a pixel, independent of other
+/// topology and alpha/compositing. Returned by [`Frame::pick_raw_point_pixel`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RawPointPixelPick {
+    /// Source node.
+    pub node: NodeId,
+    /// Draw index in this snapshot.
+    pub draw: usize,
+    /// Original occurrence ordinal in the mesh index array.
+    pub occurrence: usize,
+    /// Original vertex index stored at that occurrence.
+    pub vertex: u32,
+    /// Current posed world position of the point itself.
+    pub position: Vec3,
+    /// Unjittered WebGPU depth in `[0, 1)`; smaller is nearer.
+    pub depth: f32,
+    /// Original vertex UV, before material texture transforms.
+    pub uv: [f32; 2],
+}
 /// Portable backend input, independent of the mutable stage.
 #[derive(Clone, Debug)]
 pub struct Frame {

@@ -403,6 +403,29 @@ pub(crate) struct CustomPipelineState {
     pub format: wgpu::TextureFormat,
 }
 
+// Bound only variants not used by the latest successful submission. A frame
+// may require any number of distinct current pipelines.
+const CUSTOM_PIPELINE_INACTIVE_LIMIT: usize = 32;
+
+struct CustomPipelineEntry {
+    pipeline: wgpu::RenderPipeline,
+    // Rank zero denotes a pipeline compiled before a trustworthy submission
+    // used it. Successful submissions normalize ranks, so they never grow
+    // with the number of frames. Larger ranks are more recent.
+    last_use: usize,
+    active: bool,
+}
+
+impl CustomPipelineEntry {
+    fn new(pipeline: wgpu::RenderPipeline) -> Self {
+        Self {
+            pipeline,
+            last_use: 0,
+            active: false,
+        }
+    }
+}
+
 pub(crate) struct Cache {
     tier: RenderTier,
     anisotropy_clamp: u16,
@@ -413,7 +436,7 @@ pub(crate) struct Cache {
     custom_tex_groups: HashMap<usize, wgpu::BindGroup>,
     // Exact WGSL text is the outer key: public source.hash may be stale or
     // collide. Retain one owned text per source across pipeline variants.
-    custom_pipelines: HashMap<String, HashMap<CustomPipelineState, wgpu::RenderPipeline>>,
+    custom_pipelines: HashMap<String, HashMap<CustomPipelineState, CustomPipelineEntry>>,
     samplers: HashMap<SamplerKey, wgpu::Sampler>,
     // Fallback 1x1 textures
     white_view: wgpu::TextureView,
@@ -1172,20 +1195,74 @@ impl Cache {
         // states: neither uniform params nor labels/hints identify a program.
         if let Some(variants) = self.custom_pipelines.get_mut(source.wgsl.as_str()) {
             if let Entry::Vacant(entry) = variants.entry(state) {
-                entry.insert(pipe.compile_custom_pipeline(
+                entry.insert(CustomPipelineEntry::new(pipe.compile_custom_pipeline(
                     device,
                     source,
                     transparent,
                     double_sided,
-                )?);
+                )?));
             }
         } else {
             let pipeline =
                 pipe.compile_custom_pipeline(device, source, transparent, double_sided)?;
-            self.custom_pipelines
-                .insert(source.wgsl.clone(), HashMap::from([(state, pipeline)]));
+            self.custom_pipelines.insert(
+                source.wgsl.clone(),
+                HashMap::from([(state, CustomPipelineEntry::new(pipeline))]),
+            );
         }
         Ok(())
+    }
+
+    /// Commit recency only after the renderer's successful submission check.
+    /// The exact prepared shader text/state pairs are the only active keys.
+    pub fn retain_submitted_custom_pipelines(&mut self, pipe: &Pipelines, prepared: &Prepared) {
+        if self.custom_pipelines.is_empty() {
+            return;
+        }
+
+        // Assign distinct current ranks from draw order. A repeated variant
+        // takes its last draw ordinal; all current ranks exceed inactive ranks.
+        for (i, item) in prepared.custom_draws.iter().enumerate() {
+            let state = CustomPipelineState {
+                transparent: item.transparent,
+                double_sided: item.double_sided,
+                sample_count: pipe.samples,
+                format: pipe.hdr_format,
+            };
+            let entry = self
+                .custom_pipelines
+                .get_mut(item.shader.wgsl.as_str())
+                .unwrap()
+                .get_mut(&state)
+                .unwrap();
+            entry.active = true;
+            entry.last_use = CUSTOM_PIPELINE_INACTIVE_LIMIT + i + 1;
+        }
+
+        // Previously submitted inactive variants have unique ranks: every
+        // successful frame assigns them from deterministic recency order.
+        // Never-submitted entries have rank zero and are discarded if inactive.
+        let mut inactive: Vec<_> = self
+            .custom_pipelines
+            .values_mut()
+            .flat_map(|variants| variants.values_mut())
+            .filter(|entry| !entry.active && entry.last_use != 0)
+            .collect();
+        inactive.sort_unstable_by_key(|entry| std::cmp::Reverse(entry.last_use));
+        for (i, entry) in inactive.into_iter().enumerate() {
+            entry.last_use = CUSTOM_PIPELINE_INACTIVE_LIMIT.saturating_sub(i);
+        }
+
+        // Encoded commands have already been submitted; dropping our cached
+        // handles doesn't retire resources still owned by in-flight commands.
+        // Drop empty outer buckets as well, releasing the exact source text.
+        self.custom_pipelines.retain(|_, variants| {
+            variants.retain(|_, entry| {
+                entry.active = false;
+                entry.last_use != 0
+            });
+            !variants.is_empty()
+        });
     }
 
     pub fn mesh(&self, key: usize) -> &GpuMesh {
@@ -1209,7 +1286,23 @@ impl Cache {
     }
 
     pub fn custom_pipeline(&self, wgsl: &str, state: CustomPipelineState) -> &wgpu::RenderPipeline {
-        &self.custom_pipelines[wgsl][&state]
+        &self.custom_pipelines[wgsl][&state].pipeline
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn r59_test_pipeline_inventory(&self) -> (usize, usize, usize) {
+        (
+            self.custom_pipelines.len(),
+            self.custom_pipelines.values().map(HashMap::len).sum(),
+            self.custom_pipelines.keys().map(String::len).sum(),
+        )
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn r59_test_has_pipeline(&self, wgsl: &str, state: CustomPipelineState) -> bool {
+        self.custom_pipelines
+            .get(wgsl)
+            .is_some_and(|variants| variants.contains_key(&state))
     }
 
     pub fn cached_custom_pipeline_count(&self) -> usize {

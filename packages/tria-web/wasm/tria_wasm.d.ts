@@ -256,6 +256,12 @@ export class TriaEngine {
    */
   geometry_info(id: number): Float64Array;
   /**
+   * Creates an independent static geometry ID with the same stored mesh.
+   * Initially shares the immutable allocation; later stream updates replace
+   * only the chosen handle. Skin and morph streams are not cloned.
+   */
+  clone_geometry(id: number): number;
+  /**
    * Derives independent local-space border and crease lines from a triangle mesh.
    * Uses its stored base positions, not a posed instance. The angle is in radians.
    */
@@ -694,6 +700,7 @@ export interface InitOutput {
   readonly triaengine_clear_hemisphere: (a: number) => void;
   readonly triaengine_clear_ibl: (a: number) => void;
   readonly triaengine_clear_sun: (a: number) => void;
+  readonly triaengine_clone_geometry: (a: number, b: number) => [number, number, number];
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];

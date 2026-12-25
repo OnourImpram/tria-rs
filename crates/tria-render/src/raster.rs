@@ -10,8 +10,8 @@ use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
     FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
@@ -2494,6 +2494,15 @@ fn validate_pixel_query(frame: &Frame, [width, height]: [u32; 2]) -> Result<Mat4
     Ok(vp)
 }
 
+// The same floor operation as the native raw point color pass. The callers
+// guard finite NDC and perform their own viewport/band and depth tests.
+fn raw_point_raster_pixel(x: f32, y: f32, [width, height]: [usize; 2]) -> [isize; 2] {
+    [
+        ((x * 0.5 + 0.5) * width as f32).floor() as isize,
+        ((0.5 - y * 0.5) * height as f32).floor() as isize,
+    ]
+}
+
 fn pickable_draw(frame: &Frame, draw: &Draw) -> bool {
     draw.layer_mask & frame.layer_mask != 0
         && !draw.mesh.indices().is_empty()
@@ -2570,7 +2579,8 @@ impl Frame {
     /// alpha, transparency compositing, custom shader displacement, unstyled
     /// native lines/points, particles, splats and debug lines are not tested.
     /// Use [`Self::pixel_picker`] for repeated queries at one viewport size,
-    /// or [`Self::picker`] for repeated world-space triangle ray queries.
+    /// [`Self::pick_raw_point_pixel`] for separate native unstyled point
+    /// queries, or [`Self::picker`] for repeated world-space triangle ray queries.
     ///
     /// Zero dimensions or more than 16 Mi pixels return [`FrameError::Size`].
     /// A pixel outside the viewport returns `Ok(None)`. Invalid frame inputs
@@ -2608,6 +2618,75 @@ impl Frame {
         }
         best.map(|(draw, primitive, hit)| finish_pixel_pick(self, vp, draw, primitive, hit))
             .transpose()
+    }
+
+    /// One-off native geometric query of unstyled indexed point draws only.
+    ///
+    /// Projects the frame's posed points with the unjittered camera and uses
+    /// the raw CPU point raster floor convention, positive homogeneous W and
+    /// six clip planes. Respects the frame layer mask. Returns the nearest
+    /// point at the requested pixel with depth in `[0, 1)`; equal depth
+    /// retains the first draw, then the first original index occurrence.
+    ///
+    /// This is a separate point-only geometric query, not framebuffer
+    /// visibility: triangles, styled primitives, alpha/masking, compositing,
+    /// custom shader displacement, particles and splats are not evaluated.
+    /// The result preserves the source vertex UV and the point's own posed
+    /// world position. It does not extend the existing prepared pixel picker.
+    ///
+    /// Zero dimensions or more than 16 Mi pixels return [`FrameError::Size`].
+    /// An out-of-viewport pixel returns `Ok(None)` after input validation.
+    pub fn pick_raw_point_pixel(
+        &self,
+        pixel: [u32; 2],
+        size: [u32; 2],
+    ) -> Result<Option<RawPointPixelPick>, FrameError> {
+        let vp = validate_pixel_query(self, size)?;
+        if pixel[0] >= size[0] || pixel[1] >= size[1] {
+            return Ok(None);
+        }
+        let size = size.map(|v| v as usize);
+        let raster_pixel = pixel.map(|v| v as isize);
+        let mut best: Option<RawPointPixelPick> = None;
+        for (draw_index, draw) in self.draws.iter().enumerate() {
+            if draw.layer_mask & self.layer_mask == 0
+                || draw.mesh.indices().is_empty()
+                || draw.mesh.topology() != Topology::PointList
+                || draw.spread().is_some()
+            {
+                continue;
+            }
+            let mesh = ScreenMesh::new(self, draw, vp, size)?;
+            if !mesh.rows.contains(&(pixel[1] as usize)) {
+                continue;
+            }
+            for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
+                let corner = mesh.corners[vertex as usize];
+                let [x, y, z, w] = corner.clip;
+                if !(w > 0.0 && corner.distances().iter().all(|&d| d >= 0.0)) {
+                    continue;
+                }
+                let (x, y, depth) = (x / w, y / w, z / w);
+                if !x.is_finite()
+                    || !y.is_finite()
+                    || !(0.0..1.0).contains(&depth)
+                    || raw_point_raster_pixel(x, y, size) != raster_pixel
+                    || best.as_ref().is_some_and(|current| depth >= current.depth)
+                {
+                    continue;
+                }
+                best = Some(RawPointPixelPick {
+                    node: draw.node,
+                    draw: draw_index,
+                    occurrence,
+                    vertex,
+                    position: corner.world,
+                    depth,
+                    uv: corner.uv,
+                });
+            }
+        }
+        Ok(best)
     }
 
     /// Builds a reusable viewport pixel picker for this immutable frame and
@@ -3332,8 +3411,7 @@ impl Band<'_> {
             return;
         }
         let (width, height) = (self.width, self.height);
-        let sx = ((ndc_x * 0.5 + 0.5) * width as f32).floor() as isize;
-        let sy = ((0.5 - ndc_y * 0.5) * height as f32).floor() as isize;
+        let [sx, sy] = raw_point_raster_pixel(ndc_x, ndc_y, [width, height]);
         if sx < 0 || sx as usize >= width || !self.owns(sy) {
             return;
         }
