@@ -1,0 +1,109 @@
+{
+  "controls": 27,
+  "results": {
+    "actual_original_replay": true,
+    "compile_exit": {
+      "cause": "writer compile exit not zero",
+      "rejected": true
+    },
+    "extra_output": {
+      "cause": "unexpected output member set",
+      "rejected": true
+    },
+    "gzip_concat": {
+      "cause": "invalid, concatenated, trailing, or oversized gzip member",
+      "rejected": true
+    },
+    "gzip_crc": {
+      "cause": "Error -3 while decompressing data: incorrect data check",
+      "rejected": true
+    },
+    "gzip_oversize": {
+      "cause": "wrong decompressed length",
+      "rejected": true
+    },
+    "gzip_trailing": {
+      "cause": "invalid, concatenated, trailing, or oversized gzip member",
+      "rejected": true
+    },
+    "gzip_truncated": {
+      "cause": "invalid, concatenated, trailing, or oversized gzip member",
+      "rejected": true
+    },
+    "native_dirty_checkout": {
+      "cause": "unclean Tria source: tria.status.after",
+      "rejected": true
+    },
+    "native_duplicate_marker": {
+      "cause": "native exact marker inventory/order",
+      "rejected": true
+    },
+    "native_exit": {
+      "cause": "native exit not zero",
+      "rejected": true
+    },
+    "native_missing_marker": {
+      "cause": "native exact marker inventory/order",
+      "rejected": true
+    },
+    "native_wrong_count": {
+      "cause": "native exact result",
+      "rejected": true
+    },
+    "native_wrong_row": {
+      "cause": "native exact test inventory/order",
+      "rejected": true
+    },
+    "native_wrong_source": {
+      "cause": "wrong Tria source pin: tria.after",
+      "rejected": true
+    },
+    "source_pin": {
+      "cause": "source pin mismatch: LICENSE",
+      "rejected": true
+    },
+    "synthetic_native_guard_positive_not_runtime": true,
+    "wire_DC": {
+      "cause": "mutant: DC wire mismatch",
+      "rejected": true
+    },
+    "wire_SH": {
+      "cause": "mutant: SH wire mismatch",
+      "rejected": true
+    },
+    "wire_alpha": {
+      "cause": "mutant: alpha wire mismatch",
+      "rejected": true
+    },
+    "wire_header": {
+      "cause": "mutant: header wire mismatch",
+      "rejected": true
+    },
+    "wire_position": {
+      "cause": "mutant: position wire mismatch",
+      "rejected": true
+    },
+    "wire_rotation": {
+      "cause": "mutant: rotation wire mismatch",
+      "rejected": true
+    },
+    "wire_scale": {
+      "cause": "mutant: scale wire mismatch",
+      "rejected": true
+    },
+    "writer_duplicate_marker": {
+      "cause": "genuine mapping marker absent/duplicated",
+      "rejected": true
+    },
+    "writer_exit": {
+      "cause": "writer exit not zero",
+      "rejected": true
+    },
+    "writer_wrong_mode": {
+      "cause": "writer output marker set/order",
+      "rejected": true
+    }
+  },
+  "scope": "actual original writer replay + pure synthetic corruption and native guard controls; no native runtime",
+  "writer_receipt_sha256": "30a521c77dafed5f40dd0f9de38ac0db5f2ca335a10b35fb7064c27340431945"
+}
