@@ -89,7 +89,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
-| Clips and blending | yes | yes | `Clip`, `Mixer`. No additive layers |
+| Clips and blending | yes | yes | `Clip`, `Mixer`. Native rest-relative sparse additive TRS layers; no arbitrary reference-clip conversion |
 | Skins and morph targets on the GPU | yes | yes | `Motion::sample_gpu`, four joints for each vertex |
 | Inverse kinematics | addon | yes | `solve_two_bone_ik`, `solve_fabrik` |
 | Retargeting of skeletons, BVH files | addon | no | |

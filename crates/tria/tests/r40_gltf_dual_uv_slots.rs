@@ -623,7 +623,7 @@ fn r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback() {
 }
 
 #[test]
-fn r40_dual_uv_secondary_normal_stays_unsupported_after_mr_admission() {
+fn r40_dual_uv_secondary_normal_and_mr_share_the_admitted_view() {
     for primary in [0, 1] {
         let fixture = Fixture::new(primary, Layout::Opposite, Maps::NormalMr);
         let source = fixture.source();
@@ -633,21 +633,19 @@ fn r40_dual_uv_secondary_normal_stays_unsupported_after_mr_admission() {
         let model = fixture.import(24).unwrap();
         assert_bound_geometry(&fixture, &model);
         let m = binding(&model).1;
-        // R40 originally dropped both maps. R45 admits the packed G/B data
-        // on the validated complementary stream; the separately measured
-        // R45 native and GPU witnesses retain the old MR-drop baseline.
-        // The normal map remains unsupported: its tangent-space basis must
-        // not silently change when a data-map selector is enabled.
-        assert!(m.normal_texture.is_none());
+        // R40 originally dropped both maps, R45 admitted MR and R46 admits
+        // normal maps with their selected derivative tangent basis. The
+        // separately measured R45/R46 witnesses retain the old-drop baselines.
+        let normal = m.normal_texture.as_ref().unwrap();
+        assert!(normal.uses_secondary_uv());
+        assert_eq!(normal.color_space(), ColorSpace::Linear);
         let mr = m.metallic_roughness_texture.as_ref().unwrap();
         assert!(mr.uses_secondary_uv());
         assert_eq!(mr.color_space(), ColorSpace::Linear);
         assert_eq!(mr.rgba(), fixture.rgba[1].as_slice());
         assert_eq!(m.metallic, 0.5);
-        assert_eq!(
-            model.warnings,
-            old_warnings(primary, 1 - primary, &["normal"])
-        );
+        assert!(Arc::ptr_eq(normal, mr));
+        assert!(model.warnings.is_empty());
     }
 }
 

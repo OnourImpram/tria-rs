@@ -331,16 +331,16 @@ function passArrayF32ToWasm0(arg, malloc) {
     return ptr;
 }
 
-function passArray8ToWasm0(arg, malloc) {
-    const ptr = malloc(arg.length * 1, 1) >>> 0;
-    getUint8ArrayMemory0().set(arg, ptr / 1);
+function passArray32ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 4, 4) >>> 0;
+    getUint32ArrayMemory0().set(arg, ptr / 4);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }
 
-function passArray32ToWasm0(arg, malloc) {
-    const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getUint32ArrayMemory0().set(arg, ptr / 4);
+function passArray8ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 1, 1) >>> 0;
+    getUint8ArrayMemory0().set(arg, ptr / 1);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }
@@ -816,100 +816,6 @@ export class TriaEngine {
         }
     }
     /**
-     * `[width, height]` of a texture.
-     * @param {number} id
-     * @returns {Uint32Array}
-     */
-    texture_size(id) {
-        const ret = wasm.triaengine_texture_size(this.__wbg_ptr, id);
-        if (ret[3]) {
-            throw takeFromExternrefTable0(ret[2]);
-        }
-        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
-        return v1;
-    }
-    /**
-     * Adds an image of RGBA bytes, top row first, and returns its id.
-     * @param {number} width
-     * @param {number} height
-     * @param {Uint8Array} rgba
-     * @param {string} space
-     * @param {string} wrap_u
-     * @param {string} wrap_v
-     * @returns {number}
-     */
-    create_texture(width, height, rgba, space, wrap_u, wrap_v) {
-        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ptr1 = passStringToWasm0(space, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len1 = WASM_VECTOR_LEN;
-        const ptr2 = passStringToWasm0(wrap_u, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len2 = WASM_VECTOR_LEN;
-        const ptr3 = passStringToWasm0(wrap_v, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len3 = WASM_VECTOR_LEN;
-        const ret = wasm.triaengine_create_texture(this.__wbg_ptr, width, height, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ret[0] >>> 0;
-    }
-    /**
-     * Frees a texture. It must not be in use.
-     * @param {number} id
-     */
-    remove_texture(id) {
-        const ret = wasm.triaengine_remove_texture(this.__wbg_ptr, id);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Replaces the pixels, and the size if it differs, in every material that shows the
-     * texture.
-     * @param {number} id
-     * @param {number} width
-     * @param {number} height
-     * @param {Uint8Array} rgba
-     */
-    update_texture(id, width, height, rgba) {
-        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.triaengine_update_texture(this.__wbg_ptr, id, width, height, ptr0, len0);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Adds an RGBA image with the given sampling filter. `nearest` uses
-     * mip level zero on both renderers; `linear` keeps the default behavior.
-     * @param {number} width
-     * @param {number} height
-     * @param {Uint8Array} rgba
-     * @param {string} space
-     * @param {string} wrap_u
-     * @param {string} wrap_v
-     * @param {string} sampling
-     * @returns {number}
-     */
-    create_texture_with_filter(width, height, rgba, space, wrap_u, wrap_v, sampling) {
-        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ptr1 = passStringToWasm0(space, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len1 = WASM_VECTOR_LEN;
-        const ptr2 = passStringToWasm0(wrap_u, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len2 = WASM_VECTOR_LEN;
-        const ptr3 = passStringToWasm0(wrap_v, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len3 = WASM_VECTOR_LEN;
-        const ptr4 = passStringToWasm0(sampling, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len4 = WASM_VECTOR_LEN;
-        const ret = wasm.triaengine_create_texture_with_filter(this.__wbg_ptr, width, height, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ret[0] >>> 0;
-    }
-    /**
      * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
      * has no vertices.
      * @param {number} id
@@ -1331,6 +1237,120 @@ export class TriaEngine {
         const ptr1 = passArrayF32ToWasm0(anchor_b, wasm.__wbindgen_malloc);
         const len1 = WASM_VECTOR_LEN;
         const ret = wasm.triaengine_join_physics_distance(this.__wbg_ptr, a, b, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * `[width, height]` of a texture.
+     * @param {number} id
+     * @returns {Uint32Array}
+     */
+    texture_size(id) {
+        const ret = wasm.triaengine_texture_size(this.__wbg_ptr, id);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Adds an image of RGBA bytes, top row first, and returns its id.
+     * @param {number} width
+     * @param {number} height
+     * @param {Uint8Array} rgba
+     * @param {string} space
+     * @param {string} wrap_u
+     * @param {string} wrap_v
+     * @returns {number}
+     */
+    create_texture(width, height, rgba, space, wrap_u, wrap_v) {
+        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(space, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(wrap_u, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(wrap_v, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len3 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_create_texture(this.__wbg_ptr, width, height, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Frees a texture. It must not be in use.
+     * @param {number} id
+     */
+    remove_texture(id) {
+        const ret = wasm.triaengine_remove_texture(this.__wbg_ptr, id);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Replaces the pixels, and the size if it differs, in every material that shows the
+     * texture.
+     * @param {number} id
+     * @param {number} width
+     * @param {number} height
+     * @param {Uint8Array} rgba
+     */
+    update_texture(id, width, height, rgba) {
+        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_update_texture(this.__wbg_ptr, id, width, height, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Changes the wrapping and filter of an existing texture. Omitted settings
+     * retain their current values. Pixel data and resource IDs stay unchanged.
+     * @param {number} id
+     * @param {string | null} [wrap_u]
+     * @param {string | null} [wrap_v]
+     * @param {string | null} [sampling]
+     */
+    set_texture_sampling(id, wrap_u, wrap_v, sampling) {
+        var ptr0 = isLikeNone(wrap_u) ? 0 : passStringToWasm0(wrap_u, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len0 = WASM_VECTOR_LEN;
+        var ptr1 = isLikeNone(wrap_v) ? 0 : passStringToWasm0(wrap_v, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len1 = WASM_VECTOR_LEN;
+        var ptr2 = isLikeNone(sampling) ? 0 : passStringToWasm0(sampling, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var len2 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_texture_sampling(this.__wbg_ptr, id, ptr0, len0, ptr1, len1, ptr2, len2);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Adds an RGBA image with the given sampling filter. `nearest` uses
+     * mip level zero on both renderers; `linear` keeps the default behavior.
+     * @param {number} width
+     * @param {number} height
+     * @param {Uint8Array} rgba
+     * @param {string} space
+     * @param {string} wrap_u
+     * @param {string} wrap_v
+     * @param {string} sampling
+     * @returns {number}
+     */
+    create_texture_with_filter(width, height, rgba, space, wrap_u, wrap_v, sampling) {
+        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(space, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(wrap_u, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(wrap_v, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(sampling, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len4 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_create_texture_with_filter(this.__wbg_ptr, width, height, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }

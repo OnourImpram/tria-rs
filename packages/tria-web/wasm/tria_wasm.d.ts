@@ -228,28 +228,6 @@ export class TriaEngine {
    */
   node_name(id: number): string;
   /**
-   * `[width, height]` of a texture.
-   */
-  texture_size(id: number): Uint32Array;
-  /**
-   * Adds an image of RGBA bytes, top row first, and returns its id.
-   */
-  create_texture(width: number, height: number, rgba: Uint8Array, space: string, wrap_u: string, wrap_v: string): number;
-  /**
-   * Frees a texture. It must not be in use.
-   */
-  remove_texture(id: number): void;
-  /**
-   * Replaces the pixels, and the size if it differs, in every material that shows the
-   * texture.
-   */
-  update_texture(id: number, width: number, height: number, rgba: Uint8Array): void;
-  /**
-   * Adds an RGBA image with the given sampling filter. `nearest` uses
-   * mip level zero on both renderers; `linear` keeps the default behavior.
-   */
-  create_texture_with_filter(width: number, height: number, rgba: Uint8Array, space: string, wrap_u: string, wrap_v: string, sampling: string): number;
-  /**
    * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
    * has no vertices.
    */
@@ -371,6 +349,33 @@ export class TriaEngine {
    * Holds the initial distance between two distinct world-space anchor points.
    */
   join_physics_distance(a: number, b: number, anchor_a: Float32Array, anchor_b: Float32Array): number;
+  /**
+   * `[width, height]` of a texture.
+   */
+  texture_size(id: number): Uint32Array;
+  /**
+   * Adds an image of RGBA bytes, top row first, and returns its id.
+   */
+  create_texture(width: number, height: number, rgba: Uint8Array, space: string, wrap_u: string, wrap_v: string): number;
+  /**
+   * Frees a texture. It must not be in use.
+   */
+  remove_texture(id: number): void;
+  /**
+   * Replaces the pixels, and the size if it differs, in every material that shows the
+   * texture.
+   */
+  update_texture(id: number, width: number, height: number, rgba: Uint8Array): void;
+  /**
+   * Changes the wrapping and filter of an existing texture. Omitted settings
+   * retain their current values. Pixel data and resource IDs stay unchanged.
+   */
+  set_texture_sampling(id: number, wrap_u?: string | null, wrap_v?: string | null, sampling?: string | null): void;
+  /**
+   * Adds an RGBA image with the given sampling filter. `nearest` uses
+   * mip level zero on both renderers; `linear` keeps the default behavior.
+   */
+  create_texture_with_filter(width: number, height: number, rgba: Uint8Array, space: string, wrap_u: string, wrap_v: string, sampling: string): number;
   /**
    * Changes the named fields of a material, or of a new one without `id`. Returns its id.
    *
@@ -707,6 +712,7 @@ export interface InitOutput {
   readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+  readonly triaengine_set_texture_sampling: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_set_time: (a: number, b: number) => [number, number];
   readonly triaengine_splat_sh_degree: (a: number) => number;
   readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];

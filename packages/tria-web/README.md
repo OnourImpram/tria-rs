@@ -139,7 +139,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
-| `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
+| `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
@@ -464,6 +464,24 @@ const pixelArt = engine.textures.create(
   { wrapU: "clamp", filter: "nearest" }
 );
 ```
+
+An already loaded texture (including a model's texture ID obtained from
+`materials.get(id)`) can be edited without decoding the image again:
+
+```ts
+const textureId = engine.materials.get(material).texture;
+if (textureId !== null) {
+  engine.textures.setSampling(textureId, { wrapV: "mirror", filter: "linear" });
+}
+```
+
+The texture ID and every material reference remain live; any omitted value
+stays as it was. Invalid edits leave the texture unchanged. Pixel updates
+through `textures.update()` keep the edited sampler. Color interpretation and
+internal imported UV selection stay unchanged. Distinct texture IDs retain
+their own samplers, even when an imported asset shares the underlying image.
+This API describes Tria's existing wrapping and single filter choices, not
+independent minification/magnification settings or a GPU allocation guarantee.
 
 ### Model playback clocks and failed samples
 

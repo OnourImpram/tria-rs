@@ -35,6 +35,64 @@ Create a `Track` with a target node, strictly increasing nonnegative key times, 
 - `Clip::apply` stages the local edits and checks targets before committing any changes. It preserves properties that have no track.
 - `Mixer::new` captures rest values for the supplied clips' channels. A sparse layer uses those values for its missing channels. Combined weights below one leave residual rest influence. Larger totals are normalized. Quaternion blending uses a normalized weighted sum with signs aligned to the largest contributor. Empty layers restore the captured rest channels.
 
+
+### Native additive local transform overlays
+
+Capture the channels of both override and additive clips in the same mixer.
+Use its existing override blend as the base, then apply sparse local motion
+deltas from that captured rest pose:
+
+```rust
+use tria_animation::{Clip, Layer, Mixer, Playback};
+
+fn animated_pose(
+    mixer: &Mixer,
+    locomotion: &Clip,
+    posture: &Clip,
+    time: f32,
+) -> Result<tria_animation::Pose, tria_animation::AnimationError> {
+    let base = Layer {
+        clip: locomotion,
+        time,
+        playback: Playback::Repeat,
+        weight: 1.0,
+    };
+    let overlay = Layer {
+        clip: posture,
+        time,
+        playback: Playback::Once,
+        weight: 0.4,
+    };
+    mixer.sample_with_additive(&[base], &[overlay])
+}
+```
+
+`Mixer::apply_with_additive` evaluates the same result and commits it
+transactionally to a scene. Unlike override weights, each additive weight
+is in [0, 1], finite, and is not normalized against the other layers.
+Zero-weight layers are ignored. An additive clip contributes only its
+tracked properties. Translation and scale add weighted component
+differences from captured rest, not from the current animated scene.
+Scale offsets can include zero and negative components; they are not
+multiplicative ratios. Vector sums use widened accumulation and reject a
+nonfinite narrowed final value.
+
+Rotation uses the shortest relative local quaternion from rest to the sample,
+interpolated from identity by its weight, and composed on the right of the
+override rotation. Multiple rotations compose in caller-supplied layer
+order, so changing the order can change the result. At exactly a half-turn,
+the first nonzero relative axis component is chosen positive so antipodal
+representations follow the same arc. An empty additive list preserves the
+existing override result; exactly neutral contributions do not renormalize or
+replace it. Repeated calls use the original captured rest pose, not the last
+applied frame.
+
+These native APIs cover local translation, rotation and scale only. They
+do not convert a clip against an arbitrary reference time or another clip,
+add morph weights or other properties, extend to negative or extrapolated
+additive weights, or change the existing SDK animation behavior. They are
+not a general equivalence claim for other animation mixers.
+
 ## Skinning and geometry updates
 
 Pass the source joint IDs and inverse bind matrices to `Skin::new`, or capture them from an authored rest pose using `Skin::bind`. The mesh-local palette is

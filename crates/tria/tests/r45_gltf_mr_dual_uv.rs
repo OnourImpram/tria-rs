@@ -590,7 +590,7 @@ fn r45_mr_unsupported_uv_and_mismatched_stream_remain_dropped() {
 }
 
 #[test]
-fn r45_mr_alternate_normal_remains_unsupported_with_authored_tangents() {
+fn r45_mr_continues_with_admitted_alternate_normal_and_authored_tangents() {
     for primary in [0, 1] {
         let f = Fixture {
             normal: true,
@@ -600,12 +600,18 @@ fn r45_mr_alternate_normal_remains_unsupported_with_authored_tangents() {
         let asset = f.source();
         assert_eq!(source_material(&asset).normal_texture, Some(2));
         assert_geometry(f, &asset.meshes[0].primitives[0].mesh);
-        let model = f.import(16).unwrap();
+        // R45's old-unsupported normal observation is preserved in its
+        // original evidence. R46 adds that view without changing MR or tangent
+        // streams; its own independent witnesses cover actual normal shading.
+        let model = f.import(24).unwrap();
         assert_geometry(f, geometry(&model));
         let m = material(&model);
-        assert!(m.normal_texture.is_none());
+        let normal = m.normal_texture.as_ref().unwrap();
+        assert!(normal.uses_secondary_uv());
+        assert_eq!(normal.rgba(), NORMAL);
+        assert_eq!(normal.color_space(), ColorSpace::Linear);
         assert!(m.metallic_roughness_texture.is_some());
-        assert_eq!(model.warnings, [warning(primary, 1 - primary, "normal")]);
+        assert!(model.warnings.is_empty());
     }
 }
 

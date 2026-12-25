@@ -31,6 +31,38 @@ class PagesTaskCatalogTests(unittest.TestCase):
             check_section(page + START)
 
 
+class PagesBackendGuideTests(unittest.TestCase):
+    def test_four_static_routes_and_native_radio_inventory(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        expected = ["cpu", "asset-cpu", "webgpu", "webgl2"]
+        def verify(html):
+            class Inventory(HTMLParser):
+                def __init__(self):
+                    super().__init__()
+                    self.routes = []
+                    self.radios = []
+                def handle_starttag(self, tag, attrs):
+                    a = dict(attrs)
+                    if "data-backend-profile" in a:
+                        self.routes.append(a["data-backend-profile"])
+                        self.assertion(tag == "article" and "hidden" not in a)
+                    if tag == "input" and a.get("name") == "backend-profile":
+                        self.assertion(a.get("type") == "radio")
+                        self.radios.append(a["value"])
+                assertion = staticmethod(self.assertTrue)
+            parser = Inventory()
+            parser.feed(html)
+            self.assertEqual(parser.routes, expected)
+            self.assertEqual(parser.radios, expected)
+        verify(page)
+        with self.assertRaises(AssertionError):
+            verify(page.replace('data-backend-profile="cpu"', 'data-backend-profile="cpu" hidden', 1))
+        with self.assertRaises(AssertionError):
+            verify(page.replace('data-backend-profile="cpu"', 'data-backend-profile="unknown"', 1))
+
+
 class PagesAssemblyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="tria-pages-test-")

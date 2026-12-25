@@ -122,6 +122,7 @@ pub(crate) struct Pipelines {
     pub csm_global_layout: BindGroupLayout,
     pub pbr_global_layout: BindGroupLayout,
     pub pbr_draw_layout: BindGroupLayout,
+    pub static_unlit_draw_layout: BindGroupLayout,
     pub material_layout: BindGroupLayout,
     pub morph_layout: BindGroupLayout,
     pub single_tex_layout: BindGroupLayout,
@@ -143,6 +144,8 @@ pub(crate) struct Pipelines {
     pub pbr_opaque_double: wgpu::RenderPipeline,
     pub untextured_unlit_opaque_cull: wgpu::RenderPipeline,
     pub untextured_unlit_opaque_double: wgpu::RenderPipeline,
+    pub static_unlit_opaque_cull: wgpu::RenderPipeline,
+    pub static_unlit_opaque_double: wgpu::RenderPipeline,
     pub pbr_transparent_cull: wgpu::RenderPipeline,
     pub pbr_transparent_double: wgpu::RenderPipeline,
     pub pbr_lines: wgpu::RenderPipeline,
@@ -502,6 +505,17 @@ impl Pipelines {
                 data_stream_entry(tier, 3, v_only),
             ],
         });
+        // The generic vertex stage already uses four storage buffers.
+        // Do not widen its fragment-only material binding: a separate
+        // layout needs just two vertex-visible streams on four-slot devices.
+        let static_unlit_draw_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria static unlit draw+material layout"),
+                entries: &[
+                    data_stream_entry(tier, 0, v_only),
+                    data_stream_entry(tier, 1, v_only),
+                ],
+            });
         let custom_frame_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("Tria custom FrameUniforms layout"),
@@ -707,17 +721,24 @@ impl Pipelines {
             ],
             push_constant_ranges: &[],
         });
-        let make_pbr = |label: &str,
-                        topology: wgpu::PrimitiveTopology,
-                        transparent: bool,
-                        double_sided: bool,
-                        fs_entry: &str| {
+        let static_unlit_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Tria static unlit pipeline layout"),
+            bind_group_layouts: &[&pbr_global_layout, &static_unlit_draw_layout],
+            push_constant_ranges: &[],
+        });
+        let make_pbr_entries = |label: &str,
+                                topology: wgpu::PrimitiveTopology,
+                                transparent: bool,
+                                double_sided: bool,
+                                layout: &wgpu::PipelineLayout,
+                                vs_entry: &str,
+                                fs_entry: &str| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
-                layout: Some(&pbr_layout),
+                layout: Some(layout),
                 vertex: wgpu::VertexState {
                     module: &pbr_module,
-                    entry_point: Some("vs_main"),
+                    entry_point: Some(vs_entry),
                     compilation_options: Default::default(),
                     buffers: &gpu_vertex_buffers,
                 },
@@ -760,6 +781,17 @@ impl Pipelines {
                 cache: None,
             })
         };
+        let make_pbr = |label, topology, transparent, double_sided, fs_entry| {
+            make_pbr_entries(
+                label,
+                topology,
+                transparent,
+                double_sided,
+                &pbr_layout,
+                "vs_main",
+                fs_entry,
+            )
+        };
         let pbr_opaque_cull = make_pbr(
             "Tria PBR opaque cull",
             wgpu::PrimitiveTopology::TriangleList,
@@ -787,6 +819,24 @@ impl Pipelines {
             false,
             true,
             "fs_unlit_opaque_untextured",
+        );
+        let static_unlit_opaque_cull = make_pbr_entries(
+            "Tria static untextured opaque unlit cull",
+            wgpu::PrimitiveTopology::TriangleList,
+            false,
+            false,
+            &static_unlit_layout,
+            "vs_unlit_opaque_untextured_static",
+            "fs_unlit_opaque_untextured_static",
+        );
+        let static_unlit_opaque_double = make_pbr_entries(
+            "Tria static untextured opaque unlit double",
+            wgpu::PrimitiveTopology::TriangleList,
+            false,
+            true,
+            &static_unlit_layout,
+            "vs_unlit_opaque_untextured_static",
+            "fs_unlit_opaque_untextured_static",
         );
         let pbr_transparent_cull = make_pbr(
             "Tria PBR transparent cull",
@@ -1423,6 +1473,7 @@ impl Pipelines {
             csm_global_layout,
             pbr_global_layout,
             pbr_draw_layout,
+            static_unlit_draw_layout,
             material_layout,
             morph_layout,
             single_tex_layout,
@@ -1441,6 +1492,8 @@ impl Pipelines {
             pbr_opaque_double,
             untextured_unlit_opaque_cull,
             untextured_unlit_opaque_double,
+            static_unlit_opaque_cull,
+            static_unlit_opaque_double,
             pbr_transparent_cull,
             pbr_transparent_double,
             pbr_lines,

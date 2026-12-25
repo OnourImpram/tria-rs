@@ -318,8 +318,8 @@ left. OBJ texture V is converted to `1 - v`. glTF texture V is unchanged. For gl
 vertices (remapped on flat-normal expansion). `primitive.mesh.vertices()[i].uv` holds
 the selected raw sampling set; each map applies its own `UvTransform` at sampling time.
 The primary set belongs to base color, otherwise the first used slot in the order normal,
-metallic-roughness, occlusion, emissive. Base color and normal still read the primary set. On triangle geometry,
-metallic-roughness, occlusion and emissive may instead
+metallic-roughness, occlusion, emissive. Base color reads the primary set. On triangle geometry,
+normal, metallic-roughness, occlusion and emissive may instead
 read the other of authored UV0 and UV1, independently, when the decoded coordinate
 streams exactly match the actual primary and complementary mesh streams. Each slot
 applies its transform to its own sampling coordinates. No additional UV set is synthesized.
@@ -331,7 +331,7 @@ can tolerate absent coordinates by supplying zero UVs; this is compatibility beh
 not proof of a valid textured glTF.
 When UV1 is selected and the asset also supplies UV0, `MeshData::source_uv0` retains the
 original UV0 as the complementary stream. Direct GLB export restores both streams
-and writes each supported metallic-roughness, occlusion or emissive slot's own
+and writes each supported normal, metallic-roughness, occlusion or emissive slot's own
 `texCoord` ID, while the other
 retained slots name the primary set. Equal-array aliases retain the primary-set spelling.
 This metadata follows CPU morph/skin baking, weld and transform operations. The weld key
@@ -340,7 +340,11 @@ linear G/B channels still multiply authored roughness/metallic factors, and
 the slot uses its own effective texture coordinates and KHR texture transform.
 A packed ORM image may share its view across slots using the same selector, or
 use distinct logically budgeted views for different selectors without copying
-the decoded pixels. No alternate normal-map tangent basis is introduced.
+the decoded pixels. R46 also admits the complementary normal map. CPU and GPU
+use its own transformed UV domain for sampling and the existing derivative
+tangent frame; authored tangents still take precedence. This does not introduce
+MikkTSpace tangent generation or broaden normal/morph/skin or anisotropy texture
+support.
 The selector belongs to the immutable
 texture sampling view (per material slot), not the decoded pixels: distinct primary and
 secondary views can share pixels but are separately counted against the logical stage
@@ -356,8 +360,8 @@ original UV metadata instead of inventing coordinates. Do not reuse an imported
 secondary sampling view across incompatible mesh/primary conventions; rendering
 and GLB export reject a missing complementary stream, but topology-changing rebuilds
 may retain UV1 without preserving the source convention. Wireframes have no texture
-coordinates; their base vertices have zero UVs. Secondary normal,
-UV2+, arbitrary per-slot coordinates, nontriangle secondary PBR maps and custom shader
+coordinates; their base vertices have zero UVs. UV2+, arbitrary per-slot
+coordinates, nontriangle secondary PBR maps and custom shader
 secondary UV access remain outside this stage-rendering support.
 QEM with an already-small mesh returns its unchanged clone.
 Scene JSON snapshots report original UV0 as left out and do not preserve texture view selectors; arbitrary rebuilt meshes
@@ -531,7 +535,7 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 
 ## Round 4 asset boundary
 
-CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler. Filter-aware glTF import also accepts the exact explicit NEAREST/NEAREST pair; wrapping-only assets and other non-default pairs retain the previous linear fallback. The later bounded dual-UV support is described above: metallic-roughness, occlusion and emissive on the complementary authored UV0/UV1 stream of triangles.
+CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler. Filter-aware glTF import also accepts the exact explicit NEAREST/NEAREST pair; wrapping-only assets and other non-default pairs retain the previous linear fallback. The later bounded dual-UV support is described above: normal, metallic-roughness, occlusion and emissive on the complementary authored UV0/UV1 stream of triangles.
 
 
 ## Round 5 asset correctness

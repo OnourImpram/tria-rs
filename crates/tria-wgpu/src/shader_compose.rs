@@ -103,6 +103,16 @@ fn fetch_draw_record(idx: u32) -> DrawRecord {
     );
 }
 
+fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
+    let b = idx * 10u;
+    let m0 = textureLoad(t_draw_records, tria_texel_coord(b + 0u), 0);
+    let m1 = textureLoad(t_draw_records, tria_texel_coord(b + 1u), 0);
+    let m2 = textureLoad(t_draw_records, tria_texel_coord(b + 2u), 0);
+    let m3 = textureLoad(t_draw_records, tria_texel_coord(b + 3u), 0);
+    let info = textureLoad(t_draw_records, tria_texel_coord(b + 8u), 0);
+    return StaticDrawRecord(mat4x4<f32>(m0, m1, m2, m3), u32(info.x + 0.5));
+}
+
 fn fetch_material_base_color(idx: u32) -> vec4<f32> {
     return textureLoad(t_materials, tria_texel_coord(idx * 15u), 0);
 }

@@ -991,7 +991,7 @@ impl Writer {
         );
         let alternate = matches!(
             name,
-            "metallicRoughnessTexture" | "occlusionTexture" | "emissiveTexture"
+            "normalTexture" | "metallicRoughnessTexture" | "occlusionTexture" | "emissiveTexture"
         ) && texture.uses_secondary_uv();
         if sample_uv1 ^ alternate {
             json.push_str(",\"texCoord\":1");

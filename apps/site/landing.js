@@ -233,3 +233,47 @@
     });
   }
 })();
+
+// R46 Web backend route selection; independent of scene and task filters.
+(() => {
+  const section = document.querySelector("#backend-guide");
+  if (!section) return;
+  const select = section.querySelector("#backend-guide-select");
+  const status = section.querySelector("#backend-guide-status");
+  const radios = [...section.querySelectorAll('input[name="backend-profile"]')];
+  const panels = [...section.querySelectorAll("[data-backend-profile]")];
+  const routes = new Map([
+    ["cpu", "CPU only"], ["asset-cpu", "CPU + assets"],
+    ["webgpu", "WebGPU"], ["webgl2", "WebGL2"],
+  ]);
+  const key = "backend-profile";
+  const urlRoute = () => {
+    const values = new URL(window.location.href).searchParams.getAll(key);
+    return values.length === 1 && routes.has(values[0]) ? values[0] : "cpu";
+  };
+  const choose = (value, write) => {
+    if (!routes.has(value)) return;
+    for (const input of radios) input.checked = input.value === value;
+    for (const panel of panels) panel.hidden = panel.dataset.backendProfile !== value;
+    status.textContent = "Selected route: " + routes.get(value) + ". No device has been tested.";
+    if (write) {
+      const url = new URL(window.location.href);
+      url.searchParams.set(key, value);
+      window.history.replaceState(window.history.state, "", url);
+    }
+  };
+  // Progressive enhancement: with JS disabled (or incomplete markup), all
+  // static articles and evidence remain visible. No GPU/CPU runtime is opened.
+  if (!select || !status || radios.length !== routes.size || panels.length !== routes.size ||
+      new Set(radios.map(input => input.value)).size !== routes.size ||
+      new Set(panels.map(panel => panel.dataset.backendProfile)).size !== routes.size ||
+      !radios.every(input => routes.has(input.value)) ||
+      !panels.every(panel => routes.has(panel.dataset.backendProfile))) return;
+  choose(urlRoute(), false);
+  select.hidden = false;
+  status.hidden = false;
+  for (const input of radios) input.addEventListener("change", () => {
+    if (input.checked) choose(input.value, true);
+  });
+  window.addEventListener("popstate", () => choose(urlRoute(), false));
+})();
