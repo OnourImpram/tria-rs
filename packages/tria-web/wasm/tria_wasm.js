@@ -882,6 +882,20 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Creates an independent static geometry ID with the same stored mesh.
+     * Initially shares the immutable allocation; later stream updates replace
+     * only the chosen handle. Skin and morph streams are not cloned.
+     * @param {number} id
+     * @returns {number}
+     */
+    clone_geometry(id) {
+        const ret = wasm.triaengine_clone_geometry(this.__wbg_ptr, id);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Derives independent local-space border and crease lines from a triangle mesh.
      * Uses its stored base positions, not a posed instance. The angle is in radians.
      * @param {number} id
