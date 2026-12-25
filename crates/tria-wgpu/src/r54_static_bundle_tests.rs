@@ -1231,3 +1231,129 @@ fn r56_background_modes_allocate_no_private_source() {
         );
     }
 }
+
+#[test]
+#[ignore = "requires real native Full1 Vulkan background tone uniforms and cache"]
+fn r57_background_exposure_reuses_source_and_independent_graph() {
+    use crate::{
+        GpuEnvironmentBackgroundFallback as F, GpuEnvironmentBackgroundStatus as S,
+        GpuScreenRefractionFallback, GpuScreenRefractionStatus,
+    };
+    use tria_render::{EnvironmentBackgroundFallback, EnvironmentMap, ScreenRefractionFallback};
+    let mut p = Pair::new(0);
+    let mut frame = r56_camera();
+    let map = EnvironmentMap::EquirectangularHdr {
+        width: 2,
+        height: 2,
+        data: [4., 2., 0.5].repeat(4).into(),
+    };
+    let mut first = None;
+    for (mode, exposure, upload, gold) in [
+        (ToneMapMode::Linear, 1., 1, [255_u8, 255, 137, 255]),
+        (ToneMapMode::Reinhard, 1., 0, [213, 188, 124, 255]),
+        (ToneMapMode::Aces, 2., 0, [252, 245, 206, 255]),
+        (ToneMapMode::Linear, 1., 0, [255, 255, 137, 255]),
+    ] {
+        frame.post_process.tone_map = mode;
+        frame.post_process.exposure = exposure;
+        let (image, status) = p
+            .gpu
+            .render_to_rgba_with_profile(&frame, W, H, r56_profile(&map, 0.5))
+            .unwrap();
+        assert_eq!(
+            status.environment_background,
+            Some(S::Applied { texture_bytes: 32 })
+        );
+        assert_eq!(p.gpu.r56_background_trace, (upload, 1));
+        assert!(p.gpu.background_pipeline.is_some());
+        assert!(
+            image
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .all(|&pix| pix == image.rgba[..4])
+        );
+        for (&actual, ideal) in image.rgba[..4].iter().zip(gold) {
+            if ideal == 0 || ideal == 255 {
+                assert_eq!(actual, ideal);
+            } else {
+                assert!(actual.abs_diff(ideal) <= 1);
+            }
+        }
+        if mode == ToneMapMode::Linear {
+            if let Some(initial) = &first {
+                assert_eq!(&image.rgba, initial);
+            } else {
+                first = Some(image.rgba);
+            }
+        }
+    }
+    frame.post_process.tone_map = ToneMapMode::Reinhard;
+    frame.post_process.exposure = f32::from_bits(1_f32.to_bits() + 1);
+    let old = p.direct.render_to_rgba(&frame, W, H).unwrap();
+    let (current, status) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W, H, r56_profile(&map, 0.5))
+        .unwrap();
+    assert_eq!(current.rgba, old.rgba);
+    assert_eq!(
+        status.environment_background,
+        Some(S::LegacyFallback(F::Profile(
+            EnvironmentBackgroundFallback::UnsupportedPost
+        )))
+    );
+    assert_eq!(p.gpu.r56_background_trace, (0, 0));
+    assert!(p.gpu.background_pipeline.is_none());
+    frame.post_process.tone_map = ToneMapMode::Aces;
+    frame.post_process.exposure = 2.;
+    frame.draws.push(r55_sheet(
+        [-0.65, 0.65],
+        [-0.65, 0.65],
+        0.,
+        0.75,
+        r55_glass([1.; 4]),
+    ));
+    let (bg_only, status) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W, H, r56_profile(&map, 0.5))
+        .unwrap();
+    assert_eq!(
+        status.environment_background,
+        Some(S::Applied { texture_bytes: 32 })
+    );
+    assert_eq!(p.gpu.r56_background_trace, (1, 1));
+    let (both, status) = p
+        .gpu
+        .render_to_rgba_with_profile(
+            &frame,
+            W,
+            H,
+            tria_render::NativeRenderProfile {
+                screen_refraction: Some(tria_render::ScreenRefractionSettings { ray_length: 2. }),
+                ..r56_profile(&map, 0.5)
+            },
+        )
+        .unwrap();
+    assert_eq!(both.rgba, bg_only.rgba);
+    assert_eq!(
+        status.environment_background,
+        Some(S::Applied { texture_bytes: 32 })
+    );
+    assert_eq!(
+        status.screen_refraction,
+        Some(GpuScreenRefractionStatus::LegacyFallback(
+            GpuScreenRefractionFallback::Profile(ScreenRefractionFallback::UnsupportedPost)
+        ))
+    );
+    assert_eq!(p.gpu.r56_background_trace, (0, 1));
+    assert_eq!(p.gpu.r55_trace, (0, 0));
+    assert!(p.gpu.screen_refraction_pipeline.is_none());
+    let plan = &p.gpu.pool.as_ref().unwrap().plan;
+    assert!(!plan.key.screen_refraction);
+    assert!(plan.res_screen_color.is_none() && plan.res_screen_depth.is_none());
+    assert!(plan.pass_screen_snapshot.is_none() && plan.pass_screen_glass.is_none());
+    println!(
+        "R57_GPU_TONE_LIFECYCLE uploads=1,0,0,0 repeated_linear_exact=true unsupported_retires=true reapply_upload=1 non_linear_glass_copies=0 glass_draws=0 snapshot_resources=0 background_exact=true"
+    );
+}

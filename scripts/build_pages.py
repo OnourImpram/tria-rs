@@ -25,6 +25,7 @@ from pages_tasks import (
     RIBBON_FIXTURE_SOURCE, RIBBON_FIXTURE_DOWNLOAD, RIBBON_FIXTURE_BYTES,
     RIBBON_FIXTURE_SHA256, ANIMATION_EXPORT_SOURCE, ANIMATION_EXPORT_DOWNLOAD,
     ANIMATION_EXPORT_BYTES, ANIMATION_EXPORT_SHA256,
+    MESH_SNAPSHOT_SOURCE, MESH_SNAPSHOT_DOWNLOAD, MESH_SNAPSHOT_BYTES, MESH_SNAPSHOT_SHA256,
 )
 
 SITE_PREFIX = "apps/site/"
@@ -188,6 +189,26 @@ def collect_animation_export_download(root, source_names):
     return {ANIMATION_EXPORT_DOWNLOAD: raw}
 
 
+def collect_mesh_snapshot_download(root, source_names):
+    """Only the single exact tracked geometry snapshot exercise, never a directory copy."""
+    root = lexical(root)
+    directory_name = str(Path(MESH_SNAPSHOT_SOURCE).parent).replace(os.sep, "/") + "/"
+    tracked = {name for name in source_names if name.startswith(directory_name)}
+    if tracked != {MESH_SNAPSHOT_SOURCE}:
+        raise ValueError("Tracked mesh snapshot exercise inventory differs from the exact single source")
+    directory = lexical(root / directory_name)
+    if not directory.is_dir():
+        raise ValueError("Missing mesh snapshot exercise directory")
+    source = regular(root / MESH_SNAPSHOT_SOURCE)
+    actual = {regular(p).name for p in directory.iterdir()}
+    if actual != {source.name}:
+        raise ValueError("Animation export exercise directory differs from the single source")
+    raw = source.read_bytes()
+    if len(raw) != MESH_SNAPSHOT_BYTES or digest(raw) != MESH_SNAPSHOT_SHA256:
+        raise ValueError("Pages mesh snapshot exercise differs from exact source")
+    return {MESH_SNAPSHOT_DOWNLOAD: raw}
+
+
 def collect_migration_downloads(root, source_names, landing):
     """Only the original historical fixture, exact verifier and project MIT."""
     root = lexical(root)
@@ -234,7 +255,8 @@ def collect_pages_static(root, source_names):
     fixture = collect_ribbon_fixture(root, source_names)
     migration = collect_migration_downloads(root, source_names, files["index.html"])
     animation_export = collect_animation_export_download(root, source_names)
-    for added in (downloads, fixture, migration, animation_export):
+    mesh_snapshot = collect_mesh_snapshot_download(root, source_names)
+    for added in (downloads, fixture, migration, animation_export, mesh_snapshot):
         if files.keys() & added.keys():
             raise ValueError("Generated recipe downloads overlap Pages source")
         files.update(added)

@@ -12,7 +12,8 @@ use tria::Imported;
 use tria::animation::{Clip, Interpolation, Layer, Mixer, Playback, Sample, Skin};
 use tria::assets::{
     Animation, Asset, AssetError, Limits, ParsedGltf, inspect_gltf_dependencies,
-    load_gltf_with_sampler_filters,
+    inspect_gltf_dependencies_with_material_variant, inspect_gltf_material_variants,
+    load_gltf_with_material_variant, load_gltf_with_sampler_filters,
 };
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
@@ -112,6 +113,9 @@ impl AnimationExportBudget {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod r57_variant_tests;
 
 #[cfg(test)]
 mod r54_animation_budget_tests {
@@ -1013,6 +1017,60 @@ impl TriaEngine {
         self.gltf_from(json, name, lights, |uri| files.get(uri))
     }
 
+    /// Inspects ordered material variant names in JSON glTF or GLB bytes,
+    /// without resolving resources or adopting an asset.
+    pub fn gltf_material_variant_names(&self, bytes: &[u8]) -> Result<Vec<String>> {
+        Ok(inspect_gltf_material_variants(bytes, Limits::default())?)
+    }
+
+    /// Validates a binary glTF variant ordinal and metadata before sidecar reads.
+    pub fn glb_variant_dependency_names(&self, bytes: &[u8], ordinal: u32) -> Result<Vec<String>> {
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        Ok(inspect_gltf_dependencies_with_material_variant(
+            bytes,
+            Limits::default(),
+            ordinal as usize,
+        )?)
+    }
+
+    /// Validates a JSON glTF variant ordinal and metadata before sidecar reads.
+    pub fn gltf_variant_dependency_names(&self, json: &str, ordinal: u32) -> Result<Vec<String>> {
+        Ok(inspect_gltf_dependencies_with_material_variant(
+            json.as_bytes(),
+            Limits::default(),
+            ordinal as usize,
+        )?)
+    }
+
+    /// Imports JSON glTF with one authored material variant selected at load time.
+    pub fn load_gltf_variant(
+        &mut self,
+        json: &str,
+        files: &Files,
+        name: &str,
+        lights: bool,
+        ordinal: u32,
+    ) -> Result<u32> {
+        self.gltf_bytes_from_variant(json.as_bytes(), name, lights, ordinal, |uri| files.get(uri))
+    }
+
+    /// Imports binary glTF with one authored material variant selected at load time.
+    pub fn load_glb_variant(
+        &mut self,
+        bytes: &[u8],
+        files: &Files,
+        name: &str,
+        lights: bool,
+        ordinal: u32,
+    ) -> Result<u32> {
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        self.gltf_bytes_from_variant(bytes, name, lights, ordinal, |uri| files.get(uri))
+    }
+
     pub(crate) fn gltf_from(
         &mut self,
         json: &str,
@@ -1032,6 +1090,21 @@ impl TriaEngine {
     ) -> Result<u32> {
         let find = |uri: &str| resolve(uri).map(Into::into);
         let parsed = load_gltf_with_sampler_filters(bytes, Limits::default(), find)?;
+        self.add_asset(&parsed, name, lights)
+    }
+
+    fn gltf_bytes_from_variant(
+        &mut self,
+        bytes: &[u8],
+        name: &str,
+        lights: bool,
+        ordinal: u32,
+        mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<u32> {
+        let parsed =
+            load_gltf_with_material_variant(bytes, Limits::default(), ordinal as usize, |uri| {
+                resolve(uri).map(Into::into)
+            })?;
         self.add_asset(&parsed, name, lights)
     }
 

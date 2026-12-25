@@ -235,6 +235,34 @@ screen-space effects or arbitrary rendered images.
 
 The frame picker borrows its frame, preventing edits that could invalidate its acceleration structures. Hit tests accept both windings and ignore alpha. Lines, points, splats and particles are never hit. Queries cover the draws retained at extraction. Use `Stage::extract` with culling disabled when off-camera geometry matters. Ties prefer the earlier draw and then the smaller original triangle ordinal. A filtered query tests its predicate before triangle intersection, so rejecting a foreground helper does not hide a farther accepted draw. For example, `picker.pick_filtered(ray, |_, draw| draw.layer_mask & 0b0010 != 0)` searches an existing picker without changing visibility, rebuilding its index or renumbering draw/triangle IDs. Use a pure predicate: the prepared BVH and the one-off query need not call it for the same candidates or in the same order. This is native Rust geometric draw selection, not a distance-range, per-triangle, alpha-aware, or Web SDK filter. Prepared construction still validates all retained draws; filtering cannot include geometry removed during extraction. Masked materials use the combined texture and tint alpha for rendering. Passing fragments write opaque color and depth. When editing a draw, `Draw::set_model` keeps its inverse transpose synchronized.
 
+### Focus the camera on current selected triangles
+
+For a geometric world envelope of the retained indexed triangle vertices, use
+`Frame::triangle_world_bounds()` or
+`Frame::triangle_world_bounds_filtered(|_, draw| draw.selected)`. These native
+queries validate the complete snapshot, then measure only accepted active
+TriangleList draws in the existing represented CPU morph-then-skin position
+policy, including affine instance transforms. Shared meshes with different
+poses remain distinct; unused vertices and nonexistent corners of a local
+box do not enlarge the result. Duplicate indexed references do not change it.
+
+Extract with `cull = false` when focusing an editor camera on off-camera
+selected geometry. Stage still applies its existing inherited visibility and
+layer rules; a frame does not recover authoring nodes removed during extraction.
+A successful empty query is `Ok(None)`. Referenced nonfinite posed positions or
+unrepresentable model positions produce typed errors, never partial bounds.
+The original frame remains a snapshot across later scene edits; no picking
+index is built, and no caches of posed bounds need to be kept across edits.
+
+The returned AABB can be passed to `CameraRig::frame_aabb` for ordinary
+camera framing. It is a geometric envelope, not pixel coverage: transparent
+triangle geometry is included, and lines, points, splats, particles, debug
+geometry, shader displacement, separate shadow-only draw lists and
+`caster_bounds` are excluded. The previous conservative mesh/culling and
+shadow bounds and ray/pixel-picking APIs remain unchanged. This is a native
+scene/render interoperability query, not a Web SDK, shader, or generalized
+camera fit guarantee.
+
 ## Verification
 
 ```sh

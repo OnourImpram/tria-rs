@@ -2,6 +2,7 @@
 //!
 //! OBJ import with materials lives in `tria-assets`, and GLB export in `tria`.
 use std::{
+    collections::HashMap,
     fmt::{self, Write as _},
     str::SplitWhitespace,
 };
@@ -249,6 +250,25 @@ impl Scalar {
         })
     }
 
+    fn integer_bounds(self) -> Option<(f64, f64)> {
+        Some(match self {
+            Self::I8 => (f64::from(i8::MIN), f64::from(i8::MAX)),
+            Self::U8 => (0., f64::from(u8::MAX)),
+            Self::I16 => (f64::from(i16::MIN), f64::from(i16::MAX)),
+            Self::U16 => (0., f64::from(u16::MAX)),
+            Self::I32 => (f64::from(i32::MIN), f64::from(i32::MAX)),
+            Self::U32 => (0., f64::from(u32::MAX)),
+            Self::F32 | Self::F64 => return None,
+        })
+    }
+
+    fn contains_integer(self, value: f64) -> bool {
+        value.fract() == 0.
+            && self
+                .integer_bounds()
+                .is_some_and(|(lo, hi)| (lo..=hi).contains(&value))
+    }
+
     /// Full intensity of a color channel stored in this type.
     fn full(self) -> f64 {
         match self {
@@ -274,6 +294,182 @@ struct Element {
     name: String,
     count: usize,
     properties: Vec<Property>,
+    corner_uv: bool,
+}
+
+// The commonly exchanged face-corner UV convention uses a floating list
+// named texcoord and the ordinary face index list. Other unknown properties
+// (including a scalar named texcoord) retain the legacy handling.
+fn face_corner_schema(element: &Element) -> Result<bool> {
+    if element.name != "face"
+        || !element
+            .properties
+            .iter()
+            .any(|p| p.name == "texcoord" && p.count.is_some())
+    {
+        return Ok(false);
+    }
+    let mut uv = element.properties.iter().filter(|p| p.name == "texcoord");
+    let tex = uv.next().expect("selected texcoord list");
+    if uv.next().is_some()
+        || !matches!(tex.kind, Scalar::F32 | Scalar::F64)
+        || !tex
+            .count
+            .is_some_and(|kind| kind.integer_bounds().is_some())
+    {
+        return bad("PLY face texcoord must be one floating list with an integer count");
+    }
+    let mut indices = element
+        .properties
+        .iter()
+        .filter(|p| p.name.starts_with("vertex_ind"));
+    let Some(ids) = indices.next() else {
+        return bad("PLY face texcoord needs a vertex index list");
+    };
+    if indices.next().is_some()
+        || !matches!(ids.name.as_str(), "vertex_indices" | "vertex_index")
+        || ids.kind.integer_bounds().is_none()
+        || !ids
+            .count
+            .is_some_and(|kind| kind.integer_bounds().is_some())
+    {
+        return bad("PLY face texcoord needs one integer vertex index list");
+    }
+    Ok(true)
+}
+
+// New face-corner storage is bounded by the existing logical item limit.
+// Geometric reservation avoids growing one face at a time while keeping
+// the requested capacity at most the limit. Never reserve declared totals.
+fn checked_corner_total(current: usize, additional: usize) -> Result<usize> {
+    current
+        .checked_add(additional)
+        .filter(|&n| n <= MAX_ITEMS)
+        .ok_or_else(|| MeshFileError::Format("PLY face-corner UV item limit".into()))
+}
+
+fn reserve_corner_items<T>(out: &mut Vec<T>, additional: usize) -> Result<()> {
+    let needed = checked_corner_total(out.len(), additional)?;
+    if needed > out.capacity() {
+        let target = needed
+            .max(out.capacity().saturating_mul(2).max(8))
+            .min(MAX_ITEMS);
+        out.try_reserve_exact(target - out.len())
+            .map_err(|_| MeshFileError::Format("PLY face-corner UV allocation failed".into()))?;
+    }
+    Ok(())
+}
+
+fn reserve_polygon_corners(
+    indices: &mut Vec<u32>,
+    uvs: &mut Vec<Option<[f32; 2]>>,
+    count: usize,
+) -> Result<()> {
+    let upper = count
+        .saturating_sub(2)
+        .checked_mul(3)
+        .ok_or_else(|| MeshFileError::Format("PLY face-corner UV item limit".into()))?;
+    debug_assert_eq!(indices.len(), uvs.len());
+    reserve_corner_items(indices, upper)?;
+    reserve_corner_items(uvs, upper)
+}
+
+fn top_uv(pair: [f64; 2]) -> Result<[f32; 2]> {
+    let [u, v] = pair.map(|n| n as f32);
+    let uv = [u, 1. - v];
+    if !v.is_finite() || !uv.iter().all(|n| n.is_finite()) {
+        return bad("PLY face texcoord must be finite and representable");
+    }
+    Ok(uv)
+}
+
+fn add_face_corner_uvs(
+    ids: &[f64],
+    values: &[f64],
+    vertices: &[Vertex],
+    work: &mut u64,
+    indices: &mut Vec<u32>,
+    uvs: &mut Vec<Option<[f32; 2]>>,
+) -> Result<()> {
+    if ids.len() < 3 || values.len() != ids.len() * 2 {
+        return bad("PLY face texcoord needs exactly two values per polygon corner");
+    }
+    for &pair in values.as_chunks::<2>().0 {
+        top_uv(pair)?;
+    }
+    let ids = vertex_ids(ids, vertices.len())?;
+    reserve_polygon_corners(indices, uvs, ids.len())?;
+    *work += ids.len() as u64 * CUT_STEPS_PER_CORNER;
+    polygon_corners(&ids, vertices, work, |corner| {
+        indices.push(ids[corner]);
+        // Pairs were checked before any output was appended. Corner ordinals,
+        // not global vertex IDs, remain aligned through triangulation.
+        uvs.push(Some(
+            top_uv(values.as_chunks::<2>().0[corner]).expect("checked UV"),
+        ));
+    })
+}
+
+// Preserve the source vertex/normal/color identity. A source's first used
+// UV keeps its original index; only later different UVs need new vertices.
+// The original per-vertex UV is retained for plain faces in a mixed file.
+fn split_corner_uvs(
+    vertices: &mut Vec<Vertex>,
+    colors: Option<&mut Vec<[f32; 4]>>,
+    indices: &mut [u32],
+    uvs: Vec<Option<[f32; 2]>>,
+) -> Result<()> {
+    debug_assert_eq!(indices.len(), uvs.len());
+    // Do not let face UV overrides hide a malformed original vertex stream
+    // that the ordinary MeshData constructor would have rejected.
+    if vertices.iter().any(|v| !v.uv.iter().all(|v| v.is_finite())) {
+        return Err(MeshError::NonFiniteVertex.into());
+    }
+    let mut colors = colors;
+    let mut assigned = Vec::new();
+    reserve_corner_items(&mut assigned, vertices.len())?;
+    assigned.resize(vertices.len(), false);
+    let mut original = Vec::new();
+    if uvs.iter().any(Option::is_none) {
+        reserve_corner_items(&mut original, vertices.len())?;
+        original.extend(vertices.iter().map(|v| v.uv));
+    }
+    let mut copies = HashMap::<(u32, [u32; 2]), u32>::new();
+    for (id, override_uv) in indices.iter_mut().zip(uvs) {
+        let source = *id as usize;
+        let uv = override_uv.unwrap_or_else(|| original[source]);
+        if !assigned[source] {
+            assigned[source] = true;
+            vertices[source].uv = uv;
+            continue;
+        }
+        if vertices[source].uv == uv {
+            continue;
+        }
+        let key = (*id, uv.map(|v| if v == 0. { 0 } else { v.to_bits() }));
+        if let Some(&copy) = copies.get(&key) {
+            *id = copy;
+            continue;
+        }
+        reserve_corner_items(vertices, 1)?;
+        if let Some(colors) = &mut colors {
+            reserve_corner_items(colors, 1)?;
+        }
+        copies
+            .try_reserve(1)
+            .map_err(|_| MeshFileError::Format("PLY face-corner UV allocation failed".into()))?;
+        // MAX_ITEMS is below u32::MAX; all new indices are representable.
+        let copy = vertices.len() as u32;
+        let mut vertex = vertices[source];
+        vertex.uv = uv;
+        vertices.push(vertex);
+        if let Some(colors) = &mut colors {
+            colors.push(colors[source]);
+        }
+        copies.insert(key, copy);
+        *id = copy;
+    }
+    Ok(())
 }
 
 enum Body<'a> {
@@ -320,7 +516,11 @@ impl Body<'_> {
 /// Reads a text or binary PLY file with polygons, normals, UVs and colors.
 ///
 /// Colors are taken as sRGB, as other tools do, and become linear. A file without faces
-/// gives a point cloud, and missing normals are computed.
+/// gives a point cloud, and missing normals are computed. An ordinary face
+/// can supply a floating texcoord list of two values per corner, overriding
+/// per-vertex UVs; distinct mappings split vertices after normal generation.
+/// Like vertex UVs, V is converted from bottom-up to top-down texture space.
+/// Texture images and face texture indices are not loaded.
 ///
 /// ```
 /// use tria_geometry::{MeshData, parse_ply, to_ply};
@@ -346,7 +546,18 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
     let Ok(header) = std::str::from_utf8(&bytes[..at]) else {
         return bad("the PLY header is not text");
     };
-    let (encoding, elements) = ply_header(header)?;
+    let (encoding, mut elements) = ply_header(header)?;
+    let mut has_corner_uv = false;
+    for element in &mut elements {
+        element.corner_uv = face_corner_schema(element)?;
+        has_corner_uv |= element.corner_uv;
+    }
+    if has_corner_uv {
+        let mut count = 0;
+        for element in elements.iter().filter(|e| e.name == "vertex") {
+            count = checked_corner_total(count, element.count)?;
+        }
+    }
     let mut body = if encoding == Encoding::Text {
         let Ok(text) = std::str::from_utf8(body) else {
             return bad("the PLY data is not text although the header says `ascii`");
@@ -360,6 +571,9 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
     let mut colors: Vec<[f32; 4]> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
     let mut polygon = Vec::new();
+    let mut face_indices = Vec::new();
+    let mut face_texcoords = Vec::new();
+    let mut corner_uvs = has_corner_uv.then(Vec::new);
     let mut work = CUT_STEPS;
     let (mut has_normals, mut has_colors) = (false, false);
     for element in &elements {
@@ -375,6 +589,10 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             has_colors = has("red") || has("r") || has("diffuse_red");
         }
         for _ in 0..element.count {
+            if element.corner_uv {
+                face_indices.clear();
+                face_texcoords.clear();
+            }
             let mut vertex = Vertex {
                 position: Vec3::ZERO,
                 normal: Vec3::ZERO,
@@ -382,21 +600,53 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             };
             let mut color = [1.0; 4];
             for property in &element.properties {
-                if let Some(count) = property.count {
-                    let count = body.next(count)?;
+                if let Some(count_kind) = property.count {
+                    let count = body.next(count_kind)?;
                     if !(0.0..=65_536.0).contains(&count) {
                         return bad(format!("a PLY list has {count} entries"));
+                    }
+                    if element.corner_uv
+                        && (property.name == "texcoord" || property.name.starts_with("vertex_ind"))
+                    {
+                        if !count_kind.contains_integer(count) {
+                            return bad(
+                                "PLY face-corner list count must be an integer of its declared type",
+                            );
+                        }
+                        let is_index = property.name != "texcoord";
+                        let list = if is_index {
+                            &mut face_indices
+                        } else {
+                            &mut face_texcoords
+                        };
+                        reserve_corner_items(list, count as usize)?;
+                        for _ in 0..count as usize {
+                            let value = body.next(property.kind)?;
+                            if is_index && !property.kind.contains_integer(value) {
+                                return bad(
+                                    "PLY face texcoord vertex index must be an integer of its declared type",
+                                );
+                            }
+                            list.push(value);
+                        }
+                        continue;
                     }
                     polygon.clear();
                     for _ in 0..count as usize {
                         polygon.push(body.next(property.kind)?);
                     }
                     if is_face && property.name.starts_with("vertex_ind") {
+                        if let Some(uvs) = &mut corner_uvs {
+                            reserve_polygon_corners(&mut indices, uvs, polygon.len())?;
+                        }
                         if is_strip {
                             add_strips(&polygon, vertices.len(), &mut indices)?;
                         } else {
                             work += polygon.len() as u64 * CUT_STEPS_PER_CORNER;
                             add_polygon(&polygon, &vertices, &mut work, &mut indices)?;
+                        }
+                        if let Some(uvs) = &mut corner_uvs {
+                            uvs.resize(indices.len(), None);
                         }
                     }
                     continue;
@@ -423,7 +673,21 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                     _ => {}
                 }
             }
+            if element.corner_uv {
+                add_face_corner_uvs(
+                    &face_indices,
+                    &face_texcoords,
+                    &vertices,
+                    &mut work,
+                    &mut indices,
+                    corner_uvs.as_mut().expect("selected corner UV file"),
+                )?;
+            }
             if is_vertex {
+                if has_corner_uv {
+                    reserve_corner_items(&mut vertices, 1)?;
+                    reserve_corner_items(&mut colors, 1)?;
+                }
                 vertices.push(vertex);
                 let [r, g, b, a] = color;
                 let c = Color::from_srgb(r, g, b, a);
@@ -431,18 +695,28 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             }
         }
     }
-    let mut mesh = if indices.is_empty() {
-        let points = (0..vertices.len() as u32).collect();
-        MeshData::from_points(vertices, points)?
-    } else if has_normals {
-        MeshData::from_vertices(vertices, indices)?
-    } else {
+    // Normals are generated on the original topology, before any UV seam
+    // duplicates. Shared source vertices retain the old smooth normal.
+    if !indices.is_empty() && !has_normals {
         let smooth = MeshData::from_positions(
             vertices.iter().map(|v| v.position).collect(),
             indices.clone(),
         )?;
         for (v, s) in vertices.iter_mut().zip(smooth.vertices()) {
             v.normal = s.normal;
+        }
+    }
+    let mut mesh = if indices.is_empty() {
+        let points = (0..vertices.len() as u32).collect();
+        MeshData::from_points(vertices, points)?
+    } else {
+        if let Some(uvs) = corner_uvs {
+            split_corner_uvs(
+                &mut vertices,
+                has_colors.then_some(&mut colors),
+                &mut indices,
+                uvs,
+            )?;
         }
         MeshData::from_vertices(vertices, indices)?
     };
@@ -473,6 +747,7 @@ fn ply_header(header: &str) -> Result<(Encoding, Vec<Element>)> {
                     name: name.into(),
                     count: count.ok_or_else(wrong)?,
                     properties: Vec::new(),
+                    corner_uv: false,
                 });
             }
             ["property", "list", count, kind, name] => {
@@ -536,7 +811,18 @@ fn add_polygon(
     out: &mut Vec<u32>,
 ) -> Result<()> {
     let ids = vertex_ids(polygon, vertices.len())?;
-    if ids.len() > 4 || (ids.len() == 4 && !convex(&ids, vertices)) {
+    polygon_corners(&ids, vertices, work, |corner| out.push(ids[corner]))
+}
+
+// Keep the legacy polygon winding, triangulation and fallback in one place.
+// Each generated corner is an ordinal in the input face, not a vertex ID.
+fn polygon_corners(
+    ids: &[u32],
+    vertices: &[Vertex],
+    work: &mut u64,
+    mut emit: impl FnMut(usize),
+) -> Result<()> {
+    if ids.len() > 4 || (ids.len() == 4 && !convex(ids, vertices)) {
         let p = |i: u32| vertices[i as usize].position;
         let area = ids.windows(2).fold(Vec3::ZERO, |sum, w| {
             sum + (p(w[0]) - p(ids[0])).cross(p(w[1]) - p(ids[0]))
@@ -552,7 +838,7 @@ fn add_polygon(
             .collect();
         match triangulate_within(work, &flat, &[]) {
             Ok(cut) => {
-                out.extend(cut.into_iter().map(|k| ids[k as usize]));
+                cut.into_iter().for_each(|k| emit(k as usize));
                 return Ok(());
             }
             Err(_) if *work == 0 => {
@@ -562,7 +848,9 @@ fn add_polygon(
         }
     }
     for k in 2..ids.len() {
-        out.extend([ids[0], ids[k - 1], ids[k]]);
+        emit(0);
+        emit(k - 1);
+        emit(k);
     }
     Ok(())
 }
@@ -618,6 +906,61 @@ pub fn to_ply(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r57_corner_uv_mixed_faces_reuse_duplicates_and_keep_unused_vertices() {
+        let data = "ply\nformat ascii 1.0\nelement vertex 5\nproperty float x\nproperty float y\nproperty float z\nproperty float s\nproperty float t\nelement face 1\nproperty list uchar int vertex_index\nproperty list uchar float texcoord\nelement face 2\nproperty list uchar int vertex_indices\nend_header\n0 0 0 .25 .25\n1 0 0 .25 .25\n1 1 0 .25 .25\n0 1 0 .25 .25\n9 9 9 .5 .5\n3 0 1 2 6 .75 .75 .75 .75 .75 .75\n3 0 2 3\n3 0 2 3\n";
+        let mesh = parse_ply(data.as_bytes()).unwrap();
+        assert_eq!(mesh.vertices().len(), 7);
+        assert_eq!(mesh.triangle_count(), 3);
+        assert_eq!(mesh.vertices()[4].position, Vec3::new(9., 9., 9.));
+        assert_eq!(mesh.vertices()[4].uv, [0.5; 2]);
+        let corners = |range: std::ops::Range<usize>, want| {
+            assert!(
+                mesh.indices()[range]
+                    .iter()
+                    .all(|&i| mesh.vertices()[i as usize].uv == want)
+            );
+        };
+        corners(0..3, [0.75, 0.25]);
+        corners(3..9, [0.25, 0.75]);
+        assert_eq!(mesh.indices()[3..6], mesh.indices()[6..9]);
+        assert!(mesh.colors().is_none());
+        let invalid_original = data.replace("0 0 0 .25 .25", "0 0 0 NaN .25");
+        assert_eq!(
+            parse_ply(invalid_original.as_bytes()),
+            Err(MeshFileError::Mesh(MeshError::NonFiniteVertex))
+        );
+    }
+
+    #[test]
+    fn r57_selected_corner_uv_item_cap_and_declared_type_checks() {
+        assert_eq!(checked_corner_total(MAX_ITEMS - 3, 3).unwrap(), MAX_ITEMS);
+        assert!(checked_corner_total(MAX_ITEMS - 3, 4).is_err());
+        assert!(checked_corner_total(usize::MAX, 1).is_err());
+        let mut indices = vec![0, 1, 2];
+        let mut uv = vec![None; 3];
+        assert!(reserve_polygon_corners(&mut indices, &mut uv, usize::MAX).is_err());
+        assert_eq!(indices, [0, 1, 2]);
+        assert_eq!(uv, [None; 3]);
+        let huge = format!(
+            "ply\nformat ascii 1.0\nelement vertex {}\nproperty float x\nproperty float y\nproperty float z\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nproperty list uchar float texcoord\nend_header\n",
+            MAX_ITEMS
+        );
+        assert_eq!(
+            parse_ply(huge.as_bytes()),
+            Err(MeshFileError::Format(
+                "PLY face-corner UV item limit".into()
+            ))
+        );
+        let overflow = "ply\nformat ascii 1.0\nelement vertex 3\nproperty float x\nproperty float y\nproperty float z\nelement face 1\nproperty list uchar int vertex_indices\nproperty list uchar double texcoord\nend_header\n0 0 0\n1 0 0\n0 1 0\n3 0 1 2 256\n";
+        assert_eq!(
+            parse_ply(overflow.as_bytes()),
+            Err(MeshFileError::Format(
+                "PLY face-corner list count must be an integer of its declared type".into()
+            ))
+        );
+    }
 
     #[test]
     fn text_stl_is_read_and_errors_give_the_line() {
