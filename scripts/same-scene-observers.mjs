@@ -44,17 +44,24 @@ export function installSameSceneObservers(scope=globalThis){
   keep(setupRestores,wrap(scope.GPUCanvasContext?.prototype,'unconfigure',original=>function(...args){
     const result=Reflect.apply(original,this,args);configs.delete(this);return result;
   }));
+  // Store native descriptor identity for opt-in A/B captures only. An
+  // omitted entry point stays unknown; do not infer it from a debug label.
+  const descriptorInfo=(descriptor,deviceId)=>({
+    count:descriptor?.multisample?.count??1,topology:descriptor?.primitive?.topology??'triangle-list',deviceId,
+    vertexEntry:descriptor?.vertex?.entryPoint??null,fragmentEntry:descriptor?.fragment?.entryPoint??null,
+    pipelineLabel:descriptor?.label||null,
+  });
   function enablePipelines(){
     if(pipelineRestores.length)return;
     const proto=scope.GPUDevice?.prototype;
     keep(pipelineRestores,wrap(proto,'createRenderPipeline',original=>function(...args){
       const pipeline=Reflect.apply(original,this,args),descriptor=args[0];
-      pipelineSamples.set(pipeline,{count:descriptor?.multisample?.count??1,topology:descriptor?.primitive?.topology??'triangle-list',deviceId:identity.get(this)?.deviceId??null});
+      pipelineSamples.set(pipeline,descriptorInfo(descriptor,identity.get(this)?.deviceId??null));
       return pipeline;
     }));
     keep(pipelineRestores,wrap(proto,'createRenderPipelineAsync',original=>function(...args){
-      const count=args[0]?.multisample?.count??1,topology=args[0]?.primitive?.topology??'triangle-list',deviceId=identity.get(this)?.deviceId??null,native=Reflect.apply(original,this,args);
-      native.then(pipeline=>{try{pipelineSamples.set(pipeline,{count,topology,deviceId});}catch{}},()=>{});
+      const info=descriptorInfo(args[0],identity.get(this)?.deviceId??null),native=Reflect.apply(original,this,args);
+      native.then(pipeline=>{try{pipelineSamples.set(pipeline,info);}catch{}},()=>{});
       return native;
     }));
   }
@@ -65,7 +72,8 @@ export function installSameSceneObservers(scope=globalThis){
     return restored;
   }
   enablePipelines();
-  scope.sameSceneBeginSamples=(id,observeDraws=false)=>{
+  scope.sameSceneBeginSamples=(id,observeDraws=false,observeEntries=false)=>{
+    if(observeEntries&&!observeDraws)throw Error('entry observation requires native draws');
     if(active)throw Error('overlapping pipeline observations');
     enablePipelines();
     const context=scope.document.getElementById(id)?.getContext('webgpu');
@@ -92,7 +100,7 @@ export function installSameSceneObservers(scope=globalThis){
       });
       if(!state.bundleRestore)state.unknown++;
     }
-    // Official r188 only, capture interval only. Native direct draw arguments
+    // Opt-in official r188 or Tria A/B, capture interval only. Native direct draw arguments
     // independently establish scene geometry vs the output transform triangle.
     // Unknown/indirect/bundled or other-device draws must never be accepted.
     if(observeDraws){
@@ -104,7 +112,8 @@ export function installSameSceneObservers(scope=globalThis){
           if(!info||info.deviceId!==targetId||state.draws.length>=8||args.length!==(indexed?5:4)||args.some(v=>!Number.isSafeInteger(v))){state.unknown++;return result;}
           const row={method,count:args[0],instances:args[1],first:args[2],
             ...(indexed?{baseVertex:args[3]}:{}),firstInstance:args[indexed?4:3],
-            topology:info.topology,samples:info.count,deviceId:info.deviceId};
+            topology:info.topology,samples:info.count,deviceId:info.deviceId,
+            ...(observeEntries?{vertexEntry:info.vertexEntry,fragmentEntry:info.fragmentEntry,pipelineLabel:info.pipelineLabel}:{})};
           state.draws.push(row);return result;
         });
         if(!restore)state.unknown++;else state.drawRestores.push(restore);

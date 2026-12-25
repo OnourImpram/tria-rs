@@ -10,6 +10,8 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 |---|---|---|---|
 | Node tree, visibility, layers | yes | yes | `Scene`, `Node`, `Stage::layer_mask` |
 | Perspective and orthographic camera | yes | yes | Native `PerspectiveCamera`, `OrthographicCamera`; web uses perspective with explicit world-up and screen rays (`camera.ray/rayAt`) |
+| Authored glTF camera import | yes | partly | Native `ParsedGltf::{cameras, camera_bindings}` retains perspective/orthographic camera resources and source-node references. `ImportedCamera::from_gltf` explicitly activates supported finite projections at a live native scene node. No automatic selection, infinite native perspective or Web camera adoption. |
+| Camera subviews / view offsets | yes | partly | Native immutable `PerspectiveCamera::snapshot`, `OrthographicCamera::snapshot` and `CameraView::sub_view` preserve depth and camera pose. No tiled post-effect/history or Web view-offset parity. |
 | Stereo and cube cameras | yes | yes | Native CubeCamera and StereoCamera; no automatic reflection capture or WebXR |
 | WebXR | yes | no | |
 | Orbit, trackball, arcball, fly controls | addon | yes | `PointerControls`, `TrackballControls`, `ArcballControls`, `FlyControls`. The web package has orbit only |
@@ -59,6 +61,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
 | Directional, point, spot, hemisphere, ambient | yes | yes | `LightingRig` |
+| Inspect regular light values | yes | yes | Web `engine.lights.get(id)` returns copied, typed, current world-resolved directional, point, spot and rectangle values. Not scene-object identity or all lighting-rig settings. |
 | Many lights in clusters | addon, WebGPU | yes | Built in, also on WebGL2 |
 | Rectangular area lights | yes | yes | `RectAreaLight`. Highlights are an approximation |
 | Shadows of the sun | yes, cascades as addon | yes | `CsmSettings`, up to 4 cascades. The sun only, other directional lights cast none |

@@ -145,7 +145,84 @@ async function sceneInventory(page) {
     image:card.querySelector('.scene-image')?.getAttribute('href'),
     live:card.querySelector('.scene-link')?.getAttribute('href'),
     guide:!!card.querySelector('.scene-guide summary'),
+    source:card.querySelector('.scene-source')?.getAttribute('href'),
   })));
+}
+
+const SOURCE_REVISION='5eb7081541b8d589fe745fd1b38f6885406d786a';
+const SOURCE_RANGES=['367-398','400-529','531-703','705-864','866-1017','1019-1189','1191-1247','1390-1476','1506-1585','1587-1790'];
+function exactSceneSources(rows) {
+  assert.deepEqual(rows.map(row=>row.source),SOURCE_RANGES.map(range=>
+    'https://github.com/OnourImpram/tria-rs/blob/'+SOURCE_REVISION+'/apps/studio/src/scenes.rs#L'+range.replace('-','-L')));
+}
+
+async function recipeDiscovery(page,width,label,{staticOnly=false}={}) {
+  const rows=await sceneInventory(page);
+  exactSceneSources(rows);
+  const recipeSection=page.locator('#recipes');
+  assert(await recipeSection.isVisible());
+  const recipes=await recipeSection.locator('.recipe-card').evaluateAll(cards=>cards.map(card=>({
+    id:card.id,command:card.querySelector('pre code').textContent.trim(),
+    live:card.querySelector('.recipe-links a').getAttribute('href'),
+    source:card.querySelector('.recipe-links a:last-child').getAttribute('href'),
+    preLabel:card.querySelector('pre').getAttribute('aria-label'),
+  })));
+  const slugs=['physical-pbr-matrix','physics-sandbox'];
+  assert.deepEqual(recipes,slugs.map((slug,i)=>({
+    id:'recipe-'+slug,
+    command:'cargo run --locked --manifest-path apps/studio/Cargo.toml --example scene_recipe -- '+slug+' recipe-'+(i?'physics':'pbr'),
+    live:'studio/?scene='+slug,
+    source:'https://github.com/OnourImpram/tria-rs/blob/main/apps/studio/examples/scene_recipe.rs',
+    preLabel:i?'Physics sandbox recipe command':'Physical PBR recipe command',
+  })));
+  const comparison=page.locator('#comparison');
+  assert(await comparison.isVisible());
+  assert.match(await comparison.locator('h2').innerText(),/Honest numbers/);
+  assert.match(await comparison.innerText(),/Three.js was faster in both tested workloads/);
+  const tableRows=await comparison.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
+    [...row.querySelectorAll('th,td')].map(cell=>cell.textContent.trim().replace(/\s+/g,' '))));
+  assert.deepEqual(tableRows,[['256 3,072 triangles','66.55 / 78.70','22.05 / 22.30'],
+    ['1,024 12,288 triangles','77.20 / 79.60','32.10 / 34.70']]);
+  assert.match(await comparison.locator('#comparison-scope').innerText(),/Google SwiftShader fallback/);
+  assert.match(await comparison.locator('#alpha-proof-title').innerText(),/20 \/ 20 alpha probes/);
+  assert.match(await comparison.locator('#ab-proof-title').innerText(),/4\.25× \/ 4\.89× faster completion/);
+  for(const section of [recipeSection,comparison]) {
+    const links=await section.locator('a').evaluateAll(nodes=>nodes.map(n=>({height:n.getBoundingClientRect().height,href:n.getAttribute('href')})));
+    assert(links.every(l=>l.height>=44),'Tutorial/evidence link target below 44 CSS pixels');
+  }
+  if(staticOnly) {
+    const disclosure=page.locator('[data-scene="physical-pbr-matrix"] .scene-guide');
+    await disclosure.locator('summary').focus();
+    await page.keyboard.press('Space');
+    assert(await disclosure.evaluate(el=>el.open));
+    assert(await disclosure.locator('.scene-source').isVisible());
+    assert(await disclosure.locator('.scene-recipe-link').isVisible());
+    return {sourceLinks:rows.length,recipes,tableRows,static:true,nativeDisclosure:true};
+  }
+  // Keyboard-only path through the native disclosure, then the local recipe anchor.
+  const pbr=page.locator('[data-scene="physical-pbr-matrix"] .scene-guide');
+  await pbr.locator('summary').focus();
+  await page.keyboard.press('Space');
+  assert(await pbr.evaluate(el=>el.open));
+  assert(await pbr.locator('.scene-source').evaluate(n=>n.getBoundingClientRect().height>=44));
+  assert(await pbr.locator('.scene-recipe-link').evaluate(n=>n.getBoundingClientRect().height>=44));
+  await page.keyboard.press('Tab');
+  assert(await pbr.locator('a').first().evaluate(el=>document.activeElement===el));
+  await page.keyboard.press('Tab');
+  assert(await pbr.locator('.scene-source').evaluate(el=>document.activeElement===el));
+  await page.keyboard.press('Tab');
+  assert(await pbr.locator('.scene-recipe-link').evaluate(el=>document.activeElement===el));
+  await page.keyboard.press('Enter');
+  assert.equal(new URL(page.url()).hash,'#recipe-physical-pbr-matrix');
+  const recipeTarget=page.locator('#recipe-physical-pbr-matrix pre');
+  await recipeTarget.focus();
+  assert(await recipeTarget.evaluate(el=>document.activeElement===el));
+  const dimensions=await widthCheck(page,width,label+' recipe/evidence');
+  await recipeSection.scrollIntoViewIfNeeded();
+  const recipeScreenshot=await screenshot(page,label+'-recipes');
+  await comparison.scrollIntoViewIfNeeded();
+  const comparisonScreenshot=await screenshot(page,label+'-comparison');
+  return {sourceLinks:rows.length,recipes,tableRows,dimensions,keyboard:true,recipeScreenshot,comparisonScreenshot};
 }
 
 async function galleryFilters(page,width,label) {
@@ -159,6 +236,7 @@ async function galleryFilters(page,width,label) {
   async function expectScenes(expected,selected) {
     const rows=await sceneInventory(page);
     assert.deepEqual(rows.map(r=>r.slug),SCENE_SLUGS,'Original scene inventory changed');
+    exactSceneSources(rows);
     assert(rows.every(r=>r.image==='studio/?scene='+r.slug&&r.live===r.image&&r.guide),'Missing exact original Studio link or exercise');
     assert.deepEqual(rows.filter(r=>r.visible).map(r=>r.slug),expected);
     assert.equal(await status.textContent(),`${expected.length} of 10 scenes`);
@@ -179,7 +257,7 @@ async function galleryFilters(page,width,label) {
   await guide.locator('summary').click();
   assert(await guide.evaluate(node=>node.open),'Practice guide did not open');
   assert.match(await guide.innerText(),/Drop a sphere, box or capsule/);
-  assert.equal(await guide.locator('a').getAttribute('href'),
+  assert.equal(await guide.locator('a').first().getAttribute('href'),
     'https://github.com/OnourImpram/tria-rs/blob/main/crates/tria-physics/src/lib.rs');
   await topic('materials').click();
   await expectScenes([],'materials');
@@ -238,6 +316,7 @@ async function landing(page,base,width,label) {
   const imageCount=await images.count();
   const desktopOrMobile=await screenshot(page,label+'-landing',{fullPage:true});
   const gallery=await galleryFilters(page,width,label);
+  const recipes=await recipeDiscovery(page,width,label);
   const tab=page.locator('#quickstart-tab-web');
   await tab.click();
   assert.equal(await tab.getAttribute('aria-selected'),'true');
@@ -274,7 +353,7 @@ async function landing(page,base,width,label) {
   const iframe=await cpuWitness(page,frame,0,'glTF PBR Gallery',label+'-preview');
   const status=await page.locator('#demo-status').innerText();
   const preview=await screenshot(page,label+'-preview');
-  return {label,dimensions,imageCount,gallery,quickstartTabs:['web','cli','rust'],deepLink:href,
+  return {label,dimensions,imageCount,gallery,recipes,quickstartTabs:['web','cli','rust'],deepLink:href,
     iframe:{...iframe,status,url:frame.url()},screenshots:[desktopOrMobile,preview]};
 }
 
@@ -321,7 +400,8 @@ async function landing(page,base,width,label) {
     assert.deepEqual(staticRows.map(r=>r.slug),SCENE_SLUGS);
     assert(staticRows.every(r=>r.visible&&r.image==='studio/?scene='+r.slug&&r.live===r.image&&r.guide));
     assert(!await staticPage.locator('#gallery-tools').isVisible());
-    report.noJavaScript={visibleScenes:staticRows.length,originalDeepLinks:true,toolsHidden:true};
+    report.noJavaScript={visibleScenes:staticRows.length,originalDeepLinks:true,toolsHidden:true,
+      recipes:await recipeDiscovery(staticPage,390,'no-js',{staticOnly:true})};
     await noJs.close();
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);

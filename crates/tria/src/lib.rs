@@ -53,9 +53,13 @@ pub mod serialize;
 #[cfg(feature = "assets")]
 mod import;
 #[cfg(feature = "assets")]
+mod imported_camera;
+#[cfg(feature = "assets")]
 mod motion;
 #[cfg(feature = "assets")]
 pub use import::{ImportError, Imported};
+#[cfg(feature = "assets")]
+pub use imported_camera::ImportedCamera;
 #[cfg(feature = "assets")]
 pub use motion::Motion;
 
@@ -87,7 +91,7 @@ pub mod prelude {
     #[cfg(feature = "text")]
     pub use crate::text::{TextError, TextOptions, extrude_text};
     #[cfg(feature = "assets")]
-    pub use crate::{Imported, Motion};
+    pub use crate::{Imported, ImportedCamera, Motion};
     pub use crate::{
         animation::{Clip, Mixer, Playback, Skin, Track},
         camera::{

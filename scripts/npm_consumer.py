@@ -25,24 +25,24 @@ def check_png(output, witness, width, height):
 
 def check_packed_types(stage, consumer):
     shutil.copy2(ROOT / "scripts/npm_consumer_types.ts", consumer / "type-smoke.ts")
-    primitive_types="r43-primitive-placement.types.ts"
-    shutil.copy2(stage / "test" / primitive_types, consumer / primitive_types)
+    fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts")
+    for name in fixtures:
+        shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
     for module, resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
         config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
                  "lib":["ES2022","DOM"],"strict":True,"skipLibCheck":False,"noEmit":True,"types":[]},
-                "files":["type-smoke.ts",primitive_types]}
+                "files":["type-smoke.ts",*fixtures]}
         (consumer / "tsconfig.json").write_text(json.dumps(config))
         subprocess.run(["node",str(compiler),"--project",str(consumer / "tsconfig.json")],cwd=consumer,check=True)
         print("Packed strict declarations passed:",resolution)
-    return {"fixtureSha256":hashlib.sha256((consumer / primitive_types).read_bytes()).hexdigest(),
-            "resolutions":["Bundler","NodeNext"]}
+    return {name:{"fixtureSha256":hashlib.sha256((consumer / name).read_bytes()).hexdigest(),
+                  "resolutions":["Bundler","NodeNext"]} for name in fixtures}
 
 
-def check_packed_primitive_placement(stage, consumer):
-    # Reuse the actual source regression unchanged except its four relative
-    # module/WASM imports. A package test must not resolve checkout source.
-    name="r43-primitive-placement.test.mjs"
+def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=()):
+    # Reuse each actual source regression with only its exact relative
+    # import/URL substitutions. A package test must not resolve checkout source.
     original=(stage / "test" / name).read_bytes()
     replacements=(
         (b'"../src/index.ts"',b'"@tria-rs/web"'),
@@ -51,7 +51,7 @@ def check_packed_primitive_placement(stage, consumer):
          b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))'),
         (b'new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)',
          b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))'),
-    )
+    )+extra_replacements
     installed=original
     for before,after in replacements:
         assert installed.count(before)==1 and installed.count(after)==0
@@ -67,21 +67,39 @@ def check_packed_primitive_placement(stage, consumer):
     print(result.stdout,end="",flush=True)
     result.check_returncode()
     lines=result.stdout.splitlines()
-    assert lines.count("TAP version 13")==lines.count("1..6")==1
-    for key,count in (("tests",6),("suites",0),("pass",6),("fail",0),
-                      ("cancelled",0),("skipped",0),("todo",0)):
-        assert [line for line in lines if line.startswith("# "+key+" ")]==[f"# {key} {count}"]
+    assert lines.count("TAP version 13")==lines.count(f"1..{count}")==1
+    for key,expected in (("tests",count),("suites",0),("pass",count),("fail",0),
+                         ("cancelled",0),("skipped",0),("todo",0)):
+        assert [line for line in lines if line.startswith("# "+key+" ")]==[f"# {key} {expected}"]
+    return {
+        "sourceFixtureSha256":hashlib.sha256(original).hexdigest(),
+        "installedFixtureSha256":hashlib.sha256(installed).hexdigest(),
+        "literalReplacements":len(replacements),"inverseExact":True,"tests":count,
+    },lines
+
+
+def check_packed_primitive_placement(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r43-primitive-placement.test.mjs",6)
     markers=[re.fullmatch(r"# R43_PRIMITIVE_PLACEMENT (CPU|GPU-capable CPU) ([0-9]+) ([0-9a-f]{64})",line)
              for line in lines if line.startswith("# R43_PRIMITIVE_PLACEMENT ")]
     assert len(markers)==2 and all(markers)
     assert [row[1] for row in markers]==["CPU","GPU-capable CPU"]
     assert all(100<int(row[2])<64*48 for row in markers)
-    return {
-        "sourceFixtureSha256":hashlib.sha256(original).hexdigest(),
-        "installedFixtureSha256":hashlib.sha256(installed).hexdigest(),
-        "literalReplacements":len(replacements),"inverseExact":True,"tests":6,
-        "entries":[{"entry":row[1],"redPixels":int(row[2]),"rgbaSha256":row[3]} for row in markers],
-    }
+    return {**witness,"entries":[{"entry":row[1],"redPixels":int(row[2]),"rgbaSha256":row[3]} for row in markers]}
+
+
+def check_packed_light_inspection(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r44-light-inspection.test.mjs",8,(
+        (b'"../wasm/tria_wasm.js"',b'"@tria-rs/web/wasm"'),
+        (b'"../wasm/tria_wasm_gpu.js"',b'"@tria-rs/web/wasm/tria_wasm_gpu.js"'),
+    ))
+    markers=[re.fullmatch(r"# R44_LIGHT_CONTROL (CPU|GPU-capable CPU) ([0-9]+) ([0-9a-f]{64}) ([0-9a-f]{64})",line)
+             for line in lines if line.startswith("# R44_LIGHT_CONTROL ")]
+    assert len(markers)==2 and all(markers)
+    assert [row[1] for row in markers]==["CPU","GPU-capable CPU"]
+    assert all(100<int(row[2])<=255 and row[3]!=row[4] for row in markers)
+    return {**witness,"entries":[{"entry":row[1],"litCenterRed":int(row[2]),
+                                "litRgbaSha256":row[3],"darkRgbaSha256":row[4]} for row in markers]}
 
 
 def main():
@@ -124,9 +142,11 @@ def main():
         (consumer/"package.json").write_text('{"name":"tria-tarball-test","private":true,"type":"module"}')
         subprocess.run([npm,"install","--offline","--ignore-scripts","--no-audit","--no-fund",str(archive)],
                        cwd=consumer,check=True)
-        primitive_types=check_packed_types(stage,consumer)
+        packed_types=check_packed_types(stage,consumer)
         package_report["primitivePlacementWitness"]=check_packed_primitive_placement(stage,consumer)
-        package_report["primitivePlacementWitness"]["types"]=primitive_types
+        package_report["primitivePlacementWitness"]["types"]=packed_types["r43-primitive-placement.types.ts"]
+        package_report["lightInspectionWitness"]=check_packed_light_inspection(stage,consumer)
+        package_report["lightInspectionWitness"]["types"]=packed_types["r44-light-inspection.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

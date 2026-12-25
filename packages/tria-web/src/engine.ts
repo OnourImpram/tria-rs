@@ -37,6 +37,7 @@ import type {
   ImageSource,
   LightId,
   LightShadowOptions,
+  LightValues,
   LineStyle,
   Mat4,
   MaterialId,
@@ -902,6 +903,32 @@ export class Lights {
   updateRect(id: LightId, options: Partial<RectLightOptions>): this {
     checkOptions("rect light", options, RECT_KEYS);
     return this.change("rect", id, options);
+  }
+
+  /**
+   * Copied current world-resolved values of one regular light, with no draw.
+   * Follows a node's current pose, including the native last-pose fallback for
+   * collapsed axes. Does not expose attachment, shadow or special sun settings.
+   */
+  get(id: LightId): LightValues {
+    assertEngineLive(this.raw);
+    const light = checkId("lightId", id);
+    const kind = this.raw.light_kind(light);
+    const v = this.raw.light_resolved_values(light);
+    switch (kind) {
+      case "directional":
+        return { kind, direction: vec3(v), color: vec3(v, 3), intensity: v[6] };
+      case "point":
+        return { kind, position: vec3(v), color: vec3(v, 3), intensity: v[6], range: v[7] };
+      case "spot":
+        return { kind, position: vec3(v), direction: vec3(v, 3), color: vec3(v, 6),
+          intensity: v[9], range: v[10], innerAngle: v[11], outerAngle: v[12] };
+      case "rect":
+        return { kind, position: vec3(v), rotation: [v[3], v[4], v[5], v[6]], color: vec3(v, 7),
+          intensity: v[10], width: v[11], height: v[12] };
+      default:
+        throw new Error("unknown light kind: " + kind);
+    }
   }
 
   /** Removes a directional, point, spot or rect light with its shadow. */
