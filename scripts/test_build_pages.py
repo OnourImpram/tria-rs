@@ -135,6 +135,74 @@ class PagesMaterialLabTests(unittest.TestCase):
         self.assertEqual(h.links["material-lab-open"]["href"], "studio/#cpu")
 
 
+class PagesSocialMetadataTests(unittest.TestCase):
+    def test_canonical_share_url_and_hero_description(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        base = "https://onourimpram.github.io/tria-rs/"
+
+        class ShareMetadata(HTMLParser):
+            def __init__(self):
+                super().__init__(convert_charrefs=True)
+                self.in_head = False
+                self.tags = {}
+                self.hero_alts = []
+
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "head":
+                    self.in_head = True
+                if tag == "meta" and a.get("property", "").startswith("og:"):
+                    self.tags.setdefault(a["property"], []).append(
+                        (self.in_head, a.get("content", ""))
+                    )
+                if tag == "img" and a.get("src") == "assets/hero.webp":
+                    self.hero_alts.append(a.get("alt", ""))
+
+            def handle_endtag(self, tag):
+                if tag == "head":
+                    self.in_head = False
+
+        def verify(html):
+            h = ShareMetadata()
+            h.feed(html)
+            h.close()
+            for key in ("og:title", "og:description", "og:type", "og:url",
+                        "og:image", "og:image:alt"):
+                entries = h.tags.get(key, [])
+                self.assertEqual(len(entries), 1, key + " must appear exactly once")
+                self.assertTrue(entries[0][0], key + " must be in the head")
+                self.assertTrue(entries[0][1].strip(), key + " must not be empty")
+            self.assertEqual(h.tags["og:type"][0][1], "website")
+            self.assertEqual(h.tags["og:url"][0][1], base)
+            self.assertEqual(h.tags["og:image"][0][1], base + "assets/hero.webp")
+            self.assertEqual(len(h.hero_alts), 1)
+            self.assertTrue(h.hero_alts[0].strip())
+            self.assertEqual(h.tags["og:image:alt"][0][1], h.hero_alts[0])
+
+        verify(page)
+        self.assertTrue((ROOT / "apps/site/assets/hero.webp").is_file())
+        url = '<meta property="og:url" content="' + base + '">'
+        alt = '<meta property="og:image:alt" content="'
+        mutations = (
+            page.replace(url, "", 1),
+            page.replace(url, url + url, 1),
+            page.replace(url, url.replace(base, base + "?developer-search=glTF"), 1),
+            page.replace(url, url.replace(base, "https://onourimpram.github.io/"), 1),
+            page.replace(url, "", 1).replace("<body>", "<body>" + url, 1),
+            page.replace(alt, alt + "Unrelated image: ", 1),
+            page.replace('content="' + base + 'assets/hero.webp"',
+                         'content="https://example.invalid/hero.webp"', 1),
+        )
+        for index, mutated in enumerate(mutations):
+            with self.subTest(mutation=index):
+                self.assertNotEqual(mutated, page)
+                with self.assertRaises(AssertionError):
+                    verify(mutated)
+
+
 class PagesAssemblyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="tria-pages-test-")

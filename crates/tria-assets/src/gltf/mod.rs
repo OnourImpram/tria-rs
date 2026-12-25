@@ -560,12 +560,94 @@ fn vec3([x, y, z]: [f32; 3]) -> Vec3 {
     Vec3::new(x, y, z)
 }
 
+// Complete only matrices whose rank loss comes from explicitly zero scale
+// columns. The missing directions are not recoverable from the file; choose
+// a deterministic right-handed orthonormal completion of the surviving
+// directions, keeping their lengths and signs in the resulting matrix.
+// This is local glTF admission, not a change to Transform::from_matrix.
+fn zero_scale_matrix(matrix: Mat4) -> Option<Transform> {
+    if !matrix.is_affine() {
+        return None;
+    }
+    let m = matrix.elements;
+    let columns = [
+        Vec3::new(m[0], m[1], m[2]),
+        Vec3::new(m[4], m[5], m[6]),
+        Vec3::new(m[8], m[9], m[10]),
+    ];
+    if !columns.contains(&Vec3::ZERO) {
+        return None;
+    }
+    let lengths = columns.map(Vec3::length);
+    let axes = columns.map(Vec3::try_normalize);
+    for i in 0..3 {
+        if !lengths[i].is_finite()
+            || (columns[i] != Vec3::ZERO && (lengths[i] == 0.0 || axes[i].is_none()))
+        {
+            return None;
+        }
+    }
+    // Start with the canonical direction least aligned with the known axis.
+    // The cyclic cross products below then give a proper rotation basis.
+    let perpendicular = |axis: Vec3| {
+        let [x, y, z] = axis.to_array().map(f32::abs);
+        let seed = if x <= y && x <= z {
+            Vec3::X
+        } else if y <= z {
+            Vec3::Y
+        } else {
+            Vec3::Z
+        };
+        axis.cross(seed).try_normalize()
+    };
+    let (x, y, z) = match axes {
+        [Some(x), Some(y), None] => (x, y, x.cross(y).try_normalize()?),
+        [Some(x), None, Some(z)] => (x, z.cross(x).try_normalize()?, z),
+        [None, Some(y), Some(z)] => (y.cross(z).try_normalize()?, y, z),
+        [Some(x), None, None] => {
+            let y = perpendicular(x)?;
+            (x, y, x.cross(y).try_normalize()?)
+        }
+        [None, Some(y), None] => {
+            let z = perpendicular(y)?;
+            (y.cross(z).try_normalize()?, y, z)
+        }
+        [None, None, Some(z)] => {
+            let x = perpendicular(z)?;
+            (x, z.cross(x).try_normalize()?, z)
+        }
+        [None, None, None] => (Vec3::X, Vec3::Y, Vec3::Z),
+        _ => return None,
+    };
+    // from_basis rejects dependent/sheared surviving columns. Check the
+    // actual reconstructed axes as well, relative to each original length,
+    // with a tolerance comparable to the existing full-rank decomposition.
+    let transform = Transform::new(
+        Vec3::new(m[12], m[13], m[14]),
+        Quat::from_basis(x, y, z)?,
+        Vec3::from_array(lengths),
+    );
+    let rebuilt = transform.matrix()?.elements;
+    for (axis, &length) in lengths.iter().enumerate() {
+        let tolerance = 2e-5_f64 * f64::from(length);
+        for k in 0..3 {
+            let i = axis * 4 + k;
+            if (f64::from(rebuilt[i]) - f64::from(m[i])).abs() > tolerance {
+                return None;
+            }
+        }
+    }
+    Some(transform)
+}
+
 fn transform(node: &raw::Node) -> Result<Transform> {
     if let Some(matrix) = node.matrix {
         if node.translation.is_some() || node.rotation.is_some() || node.scale.is_some() {
             return Err(AssetError::Invalid("matrix and TRS on one node"));
         }
-        return Transform::from_matrix(Mat4::from_cols(matrix))
+        let matrix = Mat4::from_cols(matrix);
+        return Transform::from_matrix(matrix)
+            .or_else(|| zero_scale_matrix(matrix))
             .ok_or(AssetError::Invalid("matrix cannot be represented as TRS"));
     }
     let [x, y, z, w] = node.rotation.unwrap_or([0., 0., 0., 1.]);
@@ -784,4 +866,54 @@ fn expand_instances(
     }
     motion::bind_instance_morph_aliases(&mut asset.animations, morph_aliases);
     Ok(())
+}
+
+#[cfg(test)]
+mod zero_scale_matrix_tests {
+    use super::*;
+
+    #[test]
+    fn exact_zero_columns_do_not_erase_nonzero_extreme_axes() {
+        // Both nonzero columns remain bit-exact for representable diagonal
+        // matrices, including a subnormal scale and the maximum finite scale.
+        for scale in [
+            Vec3::new(f32::from_bits(1), 0., 2.),
+            Vec3::new(0., f32::MAX, 1.),
+        ] {
+            let matrix = Mat4::from_scale(scale);
+            assert!(Transform::from_matrix(matrix).is_none());
+            let result = zero_scale_matrix(matrix).unwrap().matrix().unwrap();
+            assert_eq!(
+                matrix.elements.map(f32::to_bits),
+                result.elements.map(f32::to_bits)
+            );
+        }
+        // A surviving column whose Euclidean length cannot fit f32 must
+        // still be rejected, not reinterpreted as a missing direction.
+        let huge = Mat4::from_cols([
+            f32::MAX,
+            f32::MAX,
+            0.,
+            0.,
+            0.,
+            0.,
+            1.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            0.,
+            1.,
+        ]);
+        assert!(zero_scale_matrix(huge).is_none());
+        let tiny = f32::from_bits(1);
+        let dependent = Mat4::from_cols([
+            tiny, 0., 0., 0., tiny, 0., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.,
+        ]);
+        assert!(Transform::from_matrix(dependent).is_none());
+        assert!(zero_scale_matrix(dependent).is_none());
+    }
 }
