@@ -514,6 +514,9 @@ Light hierarchy/animation, imported cameras, ignored material-extension maps, un
 sampler filter pairs, original image codec/profile, arbitrary material shading models, environment,
 shadows, particles, splats, debug lines and image effects do not survive as equivalent authored
 glTF features. Lines and points export basic topology, not renderer-specific sizes or dash styles.
+World-space sun, directional and spot light axes are converted to local -Z rotations with
+stable half-angle arithmetic near the antipode. An exactly axial direction leaves the
+light's roll undetermined, and the original light node hierarchy and roll are not reconstructed.
 Normals, tangents and rotations are normalized, skin weights normalized, and some equivalent
 constant/terminal animation keys may be rewritten. Oversized or unrepresentable values return
 an error. Re-exported source bytes need not match the original container.

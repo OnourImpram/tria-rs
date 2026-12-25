@@ -571,7 +571,7 @@ window.addEventListener("pagehide", dispose, { once: true });</code></pre>
 
 <!-- SDK_TASK_FINDER_BEGIN -->
   <section class="section sdk-task-finder" id="sdk-task-finder" aria-labelledby="sdk-task-finder-title">
-    <div class="section-heading"><p class="eyebrow">Web SDK task finder</p><h2 id="sdk-task-finder-title">Find the next API task.</h2><p>Six small, runnable Node recipes for actual public Tria methods. Search by intention or method, read the source, copy a complete snippet, and verify its expected output.</p></div>
+    <div class="section-heading"><p class="eyebrow">Web SDK task finder</p><h2 id="sdk-task-finder-title">Find the next API task.</h2><p>Six small, runnable Node recipes for actual public Tria methods. Search by intention or method, read the source, download or copy a complete snippet, and verify its expected output.</p></div>
     <p class="sdk-task-intro">These are CPU recipes, not a complete API reference or a GPU benchmark. Five require no asset; one uses the repository's original ribbon fixture and asset-enabled module. The page does not run entered code or load models.</p>
     <details class="sdk-task-setup"><summary>Prepare a local consumer</summary>
       <p>Use Node 22.18 or later, a fresh project directory, and an available Tria package tarball. This is local package use, not a public npm registry availability claim.</p>
@@ -594,7 +594,7 @@ window.addEventListener("pagehide", dispose, { once: true });</code></pre>
         <h3>Render a first frame and pick an object</h3><p>Draw a generated red sphere on the CPU, then select its center pixel. No assets, canvas or GPU.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>TriaEngine</code></li><li><code>camera.lookAt</code></li><li><code>scene.addPrimitive</code></li><li><code>renderCpu</code></li><li><code>pickPixel</code></li></ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Save as <code>render-and-pick.mjs</code> in your local consumer project, then run:</p>
+          <p>Download or save as <code>render-and-pick.mjs</code> in your local consumer project, then run:</p>
           <p class="sdk-task-command"><code>node render-and-pick.mjs</code></p>
           <pre tabindex="0" aria-label="Render a first frame and pick an object code"><code>import assert from &quot;node:assert/strict&quot;;
 import { readFileSync } from &quot;node:fs&quot;;
@@ -626,7 +626,7 @@ try {
   engine.dispose();
 }
 </code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Render a first frame and pick an object snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Render a first frame and pick an object snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/render-and-pick.mjs" download="render-and-pick.mjs" aria-label="Download Render a first frame and pick an object as render-and-pick.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Ball selected; center pixel [255, 0, 0, 255], 96 × 72.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/first.mjs#L9-L39">Pinned example/test source <span aria-hidden="true">→</span></a></div>
@@ -636,7 +636,7 @@ try {
         <h3>Extract the hard edges of a box</h3><p>Derive an independent edge geometry from an existing triangle mesh. The original mesh remains unchanged.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>geometries.primitive</code></li><li><code>geometries.edges</code></li><li><code>geometries.info</code></li></ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Save as <code>derive-mesh-edges.mjs</code> in your local consumer project, then run:</p>
+          <p>Download or save as <code>derive-mesh-edges.mjs</code> in your local consumer project, then run:</p>
           <p class="sdk-task-command"><code>node derive-mesh-edges.mjs</code></p>
           <pre tabindex="0" aria-label="Extract the hard edges of a box code"><code>import assert from &quot;node:assert/strict&quot;;
 import { readFileSync } from &quot;node:fs&quot;;
@@ -663,7 +663,7 @@ try {
   engine.dispose();
 }
 </code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Extract the hard edges of a box snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Extract the hard edges of a box snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/derive-mesh-edges.mjs" download="derive-mesh-edges.mjs" aria-label="Download Extract the hard edges of a box as derive-mesh-edges.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> 24 edge vertices and indices; source geometry unchanged.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r41-geometry-edges.test.mjs#L130-L150">Pinned example/test source <span aria-hidden="true">→</span></a></div>
@@ -673,7 +673,7 @@ try {
         <h3>Place a primitive under a movable parent</h3><p>Use local NodeOptions for the child and move the parent. Observe world, not local, position.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addGroup</code></li><li><code>scene.addPrimitive</code></li><li><code>scene.getParent</code></li><li><code>scene.setPosition</code></li><li><code>scene.worldPosition</code></li></ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Save as <code>parent-and-place.mjs</code> in your local consumer project, then run:</p>
+          <p>Download or save as <code>parent-and-place.mjs</code> in your local consumer project, then run:</p>
           <p class="sdk-task-command"><code>node parent-and-place.mjs</code></p>
           <pre tabindex="0" aria-label="Place a primitive under a movable parent code"><code>import assert from &quot;node:assert/strict&quot;;
 import { readFileSync } from &quot;node:fs&quot;;
@@ -699,7 +699,7 @@ try {
   engine.dispose();
 }
 </code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Place a primitive under a movable parent snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Place a primitive under a movable parent snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/parent-and-place.mjs" download="parent-and-place.mjs" aria-label="Download Place a primitive under a movable parent as parent-and-place.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Child world position [6, 2, 3] after moving the group.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r43-primitive-placement.test.mjs#L24-L71">Pinned example/test source <span aria-hidden="true">→</span></a></div>
@@ -709,7 +709,7 @@ try {
         <h3>Move two nodes with a single batch</h3><p>Pack position, quaternion and scale into ten floats per node for a single update call.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addGroup</code></li><li><code>scene.updateTransformsBatch</code></li><li><code>scene.worldPosition</code></li></ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Save as <code>batch-node-transforms.mjs</code> in your local consumer project, then run:</p>
+          <p>Download or save as <code>batch-node-transforms.mjs</code> in your local consumer project, then run:</p>
           <p class="sdk-task-command"><code>node batch-node-transforms.mjs</code></p>
           <pre tabindex="0" aria-label="Move two nodes with a single batch code"><code>import assert from &quot;node:assert/strict&quot;;
 import { readFileSync } from &quot;node:fs&quot;;
@@ -736,7 +736,7 @@ try {
   engine.dispose();
 }
 </code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Move two nodes with a single batch snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Move two nodes with a single batch snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/batch-node-transforms.mjs" download="batch-node-transforms.mjs" aria-label="Download Move two nodes with a single batch as batch-node-transforms.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> 2 updates; world positions [-2, 1, 0] and [3, 2, 0].</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r8-batch.test.mjs#L112-L143">Pinned example/test source <span aria-hidden="true">→</span></a></div>
@@ -746,7 +746,7 @@ try {
         <h3>Reuse a mesh, then release it safely</h3><p>Share a geometry/material across two nodes, keep the last reference alive, and release both only after the nodes are removed.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addMesh</code></li><li><code>scene.remove</code></li><li><code>geometries.remove</code></li><li><code>materials.remove</code></li><li><code>dispose</code></li></ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Save as <code>share-and-release.mjs</code> in your local consumer project, then run:</p>
+          <p>Download or save as <code>share-and-release.mjs</code> in your local consumer project, then run:</p>
           <p class="sdk-task-command"><code>node share-and-release.mjs</code></p>
           <pre tabindex="0" aria-label="Reuse a mesh, then release it safely code"><code>import assert from &quot;node:assert/strict&quot;;
 import { readFileSync } from &quot;node:fs&quot;;
@@ -776,7 +776,7 @@ try {
   engine.dispose();
 }
 </code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Reuse a mesh, then release it safely snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Reuse a mesh, then release it safely snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/share-and-release.mjs" download="share-and-release.mjs" aria-label="Download Reuse a mesh, then release it safely as share-and-release.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Early removal denied while one node uses it; both resources released after the last user.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/readme.test.mjs#L182-L198">Pinned example/test source <span aria-hidden="true">→</span></a></div>
@@ -786,7 +786,7 @@ try {
         <h3>Load a GLB and sample an animation clip</h3><p>Use the GPU-capable SDK entry for GLB loading, but render on the CPU in Node. Requires the repository&#x27;s own ribbon.glb fixture.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>models.loadGlb</code></li><li><code>model.play</code></li><li><code>model.time</code></li><li><code>camera.fit</code></li><li><code>renderCpu</code></li></ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Save as <code>sample-a-model-clip.mjs</code> in your local consumer project, then run:</p>
+          <p>Download or save as <code>sample-a-model-clip.mjs</code> in your local consumer project, then run:</p>
           <p class="sdk-task-command"><code>node sample-a-model-clip.mjs /path/to/ribbon.glb</code></p>
           <pre tabindex="0" aria-label="Load a GLB and sample an animation clip code"><code>import assert from &quot;node:assert/strict&quot;;
 import { readFileSync } from &quot;node:fs&quot;;
@@ -818,7 +818,7 @@ try {
   engine.dispose();
 }
 </code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Load a GLB and sample an animation clip snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Load a GLB and sample an animation clip snippet">Copy snippet</button><a class="sdk-task-download" href="recipes/sample-a-model-clip.mjs" download="sample-a-model-clip.mjs" aria-label="Download Load a GLB and sample an animation clip as sample-a-model-clip.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Lift and billow clip: joint height 0 → 1 with distinct CPU images.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/ribbon.mjs#L16-L61">Pinned example/test source <span aria-hidden="true">→</span></a><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/crates/tria-assets/fixtures/ribbon.glb">Repository fixture <span aria-hidden="true">→</span></a></div>

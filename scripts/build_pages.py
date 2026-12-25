@@ -20,6 +20,7 @@ from artifact_inputs import verify_binding
 from package import ROOT, STUDIO, project, validate_studio
 from verify_bundle import safe, validate_inventory
 from pages_material_lab import PUBLIC_PATH, build_material_lab
+from pages_tasks import RECIPE_SOURCE_PREFIX, RECIPE_DOWNLOAD_PREFIX, RECIPE_IDS, check_section
 
 SITE_PREFIX = "apps/site/"
 LANDING = {"index.html", "landing.css", "landing.js"}
@@ -113,6 +114,42 @@ def collect_site(root, source_names):
             check_image(name, data)
         result[name] = data
     return result
+
+
+def collect_recipe_downloads(root, source_names, landing):
+    """Publish only the six existing tracked, exact inline learning snippets."""
+    root = lexical(root)
+    expected = {RECIPE_SOURCE_PREFIX + slug + ".mjs" for slug in RECIPE_IDS}
+    tracked = {name for name in source_names if name.startswith(RECIPE_SOURCE_PREFIX)}
+    if tracked != expected:
+        raise ValueError("Tracked recipe source inventory differs from the six canonical files")
+    catalog = "scripts/pages-tasks/catalog.json"
+    if catalog not in source_names:
+        raise ValueError("Missing tracked recipe catalog")
+    regular(root / catalog)
+    directory = lexical(root / RECIPE_SOURCE_PREFIX.rstrip("/"))
+    if not directory.is_dir():
+        raise ValueError("Missing recipe source directory")
+    actual = {regular(p).name for p in directory.iterdir()}
+    if actual != {slug + ".mjs" for slug in RECIPE_IDS}:
+        raise ValueError("Recipe source directory differs from the six canonical files")
+    downloads = {
+        RECIPE_DOWNLOAD_PREFIX + slug + ".mjs":
+            regular(root / (RECIPE_SOURCE_PREFIX + slug + ".mjs")).read_bytes()
+        for slug in RECIPE_IDS
+    }
+    # The deterministic landing generator reads these same files and requires
+    # the exact authored snippet, command and download link under each card.
+    check_section(landing.decode("utf8"), root=root)
+    return downloads
+
+
+def collect_pages_static(root, source_names):
+    files = collect_site(root, source_names)
+    downloads = collect_recipe_downloads(root, source_names, files["index.html"])
+    if files.keys() & downloads.keys():
+        raise ValueError("Generated recipe downloads overlap Pages source")
+    return {**files, **downloads}
 
 
 class LandingHTML(HTMLParser):
@@ -246,7 +283,7 @@ def build(output, report):
     sources = dict(project())
     names = set(sources)
     output, report = check_destinations(output, report, set(sources.values()))
-    files = collect_site(root, names)
+    files = collect_pages_static(root, names)
     expected = validate_landing(files)
     output.parent.mkdir(parents=True, exist_ok=True)
     report.parent.mkdir(parents=True, exist_ok=True)
@@ -265,7 +302,7 @@ def build(output, report):
         binding_bytes = regular(studio_report).read_bytes()
         binding = json.loads(binding_bytes)
         after = dict(project())
-        if set(after) != names or collect_site(root, set(after)) != files:
+        if set(after) != names or collect_pages_static(root, set(after)) != files:
             raise ValueError("Pages source inventory or static bytes changed during the build")
         verify_binding(root, set(after), "studio", binding, {STUDIO: studio})
         if binding.get("embedded_wasm_sha256") != embedded:
