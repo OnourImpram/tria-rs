@@ -59,6 +59,22 @@ An ordinary finite orientation-reversing active affine skin blend also reverses 
 
 `PointerControls` takes movements of a pointer and adds inertia, limits, panning and zoom to the cursor. `TrackballControls` and `ArcballControls` have no fixed up axis. The plainer `OrbitControls` accepts yaw and pitch deltas in radians, world-unit panning and a multiplicative distance factor. Apply the resulting pose to either camera. For a pointer measured from the viewport's top left, call `screen_to_ndc(x, y, width, height)` and pass the resulting coordinates to `ray_from_ndc`. Rays originate on the near plane and are unbounded. An application that requires an exact far clip must reject hits beyond its chosen range.
 
+Immutable camera regions are available in native Rust. Both mono camera types
+return their ordinary authored view with `snapshot()`. For example,
+`camera.snapshot()?.sub_view([1600, 900], [800, 0], [800, 450])?` selects
+the top-right image quadrant, keeping the eye, world-to-view matrix and
+near/far depth convention. Pass that snapshot's view, projection and eye to
+`Stage::extract_with_camera`, and use its `ray_from_ndc` for region-relative
+selection. The virtual full image uses the original camera projection and
+aspect; the region does not change the camera or allocate a render target.
+Cube and stereo snapshots can be cropped as well. Bounds must be nonzero and
+contained, and unrepresentable f32 crop edges are rejected. The camera check
+allows at most 1/1024 local NDC endpoint representation error; it is not a
+physical-pixel error guarantee. Matching sub-view camera geometry does not
+imply identical cross-tile shadow fitting, postprocessing, temporal effects,
+screen-space effects or arbitrary rendered images.
+
+
 | Query | Use |
 |---|---|
 | `MeshData::intersect` | One object-space query against the original triangle order. |

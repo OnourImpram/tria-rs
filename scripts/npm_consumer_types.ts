@@ -2,6 +2,7 @@
 // No source aliases, module stubs, skipLibCheck or runtime execution.
 // Reuse the exact R43 compile-only fixture copied beside this file.
 import type {} from "./r43-primitive-placement.types.js";
+import type {} from "./r44-light-inspection.types.js";
 import { TriaEngine, initTriaSync, type MaterialOptions } from "@tria-rs/web";
 import {
   GpuRenderer, TriaEngine as GpuEngine, type ModelOptions, type PixelPickResult,

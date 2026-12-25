@@ -1,0 +1,426 @@
+{
+  "fixture": {
+    "generatorCommit": "21b24a12c7299790993a1afe1ec1a069b91faa61",
+    "sampleCommit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+    "path": "Models/AlphaBlendModeTest/glTF-Binary/AlphaBlendModeTest.glb",
+    "bytes": 2978812,
+    "sha256": "37c3577d143071b42dd46e9d942b157837eb25c6340112171d7faecaa987b14e",
+    "gitBlob": "f2483d76fa9c97af61a1c2c5b4f7ce548afcf60b",
+    "attribution": "Alpha Blend Mode Test, Ed Mackey, © 2018 Analytical Graphics, Inc.",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/legalcode"
+  },
+  "scenario": {
+    "name": "khronos-AlphaBlendModeTest",
+    "css": [
+      1024,
+      512
+    ],
+    "dpr": 2,
+    "physical": [
+      2048,
+      1024
+    ],
+    "target": [
+      0,
+      1.1,
+      0
+    ],
+    "eye": [
+      0,
+      1.1,
+      6
+    ],
+    "theta": 0,
+    "phi": 90,
+    "radius": 6,
+    "verticalFoVDeg": 45,
+    "near": 0.012,
+    "far": 12,
+    "skybox": false,
+    "upstreamLighting": "environments/lightroom_14b.hdr",
+    "renderLighting": "Tria procedural studio IBL intensity 1",
+    "toneMap": "aces",
+    "exposure": 1
+  },
+  "geometry": {
+    "nodes": 9,
+    "meshes": 9,
+    "materials": 6,
+    "vertices": 137,
+    "indices": 183,
+    "triangles": 61,
+    "images": 4
+  },
+  "alphaTexture": {
+    "bytes": 58424,
+    "width": 1024,
+    "height": 1024,
+    "rgbaSha256": "f472d6ed8de13d4b9b6a147aadcb0e218b7077169397da773eece5ed6fb56758",
+    "probes": [
+      {
+        "u": 0.4,
+        "v": 0.2,
+        "alpha": 29,
+        "xy": [
+          409,
+          204
+        ],
+        "color": [
+          223,
+          229,
+          71,
+          29
+        ]
+      },
+      {
+        "u": 0.4,
+        "v": 0.4,
+        "alpha": 95,
+        "xy": [
+          409,
+          409
+        ],
+        "color": [
+          71,
+          190,
+          229,
+          95
+        ]
+      },
+      {
+        "u": 0.4,
+        "v": 0.6,
+        "alpha": 161,
+        "xy": [
+          409,
+          614
+        ],
+        "color": [
+          71,
+          190,
+          229,
+          161
+        ]
+      },
+      {
+        "u": 0.4,
+        "v": 0.8,
+        "alpha": 227,
+        "xy": [
+          409,
+          819
+        ],
+        "color": [
+          223,
+          229,
+          71,
+          227
+        ]
+      }
+    ]
+  },
+  "expected": [
+    {
+      "name": "TestOpaque",
+      "material": "MatOpaque",
+      "mode": "OPAQUE",
+      "cutoff": null,
+      "tests": [
+        {
+          "v": 0.2,
+          "world": [
+            -3.0000002354384425,
+            1.6699998618447167,
+            0
+          ],
+          "screen": [
+            405,
+            394
+          ],
+          "alpha": 255
+        },
+        {
+          "v": 0.4,
+          "world": [
+            -3.0000002354384425,
+            1.2699999255929997,
+            0
+          ],
+          "screen": [
+            405,
+            476
+          ],
+          "alpha": 255
+        },
+        {
+          "v": 0.6,
+          "world": [
+            -3.0000002354384425,
+            0.8699999893412829,
+            0
+          ],
+          "screen": [
+            405,
+            559
+          ],
+          "alpha": 255
+        },
+        {
+          "v": 0.8,
+          "world": [
+            -3.0000002354384425,
+            0.4700000530895656,
+            0
+          ],
+          "screen": [
+            405,
+            641
+          ],
+          "alpha": 255
+        }
+      ]
+    },
+    {
+      "name": "TestBlend",
+      "material": "MatBlend",
+      "mode": "BLEND",
+      "cutoff": null,
+      "tests": [
+        {
+          "v": 0.2,
+          "world": [
+            -1.5000002354384425,
+            1.6699998618447167,
+            0
+          ],
+          "screen": [
+            714,
+            394
+          ],
+          "alpha": 29
+        },
+        {
+          "v": 0.4,
+          "world": [
+            -1.5000002354384425,
+            1.2699999255929997,
+            0
+          ],
+          "screen": [
+            714,
+            476
+          ],
+          "alpha": 95
+        },
+        {
+          "v": 0.6,
+          "world": [
+            -1.5000002354384425,
+            0.8699999893412829,
+            0
+          ],
+          "screen": [
+            714,
+            559
+          ],
+          "alpha": 161
+        },
+        {
+          "v": 0.8,
+          "world": [
+            -1.5000002354384425,
+            0.4700000530895656,
+            0
+          ],
+          "screen": [
+            714,
+            641
+          ],
+          "alpha": 227
+        }
+      ]
+    },
+    {
+      "name": "TestCutoff25",
+      "material": "MatCutoff25",
+      "mode": "MASK",
+      "cutoff": 0.25,
+      "tests": [
+        {
+          "v": 0.2,
+          "world": [
+            -2.3543844251960877e-7,
+            1.6699998618447167,
+            0
+          ],
+          "screen": [
+            1023,
+            394
+          ],
+          "alpha": 0
+        },
+        {
+          "v": 0.4,
+          "world": [
+            -2.3543844251960877e-7,
+            1.2699999255929997,
+            0
+          ],
+          "screen": [
+            1023,
+            476
+          ],
+          "alpha": 255
+        },
+        {
+          "v": 0.6,
+          "world": [
+            -2.3543844251960877e-7,
+            0.8699999893412829,
+            0
+          ],
+          "screen": [
+            1023,
+            559
+          ],
+          "alpha": 255
+        },
+        {
+          "v": 0.8,
+          "world": [
+            -2.3543844251960877e-7,
+            0.4700000530895656,
+            0
+          ],
+          "screen": [
+            1023,
+            641
+          ],
+          "alpha": 255
+        }
+      ]
+    },
+    {
+      "name": "TestCutoffDefault",
+      "material": "MatCutoffDefault",
+      "mode": "MASK",
+      "cutoff": 0.5,
+      "tests": [
+        {
+          "v": 0.2,
+          "world": [
+            1.4999997645615575,
+            1.6699998618447167,
+            0
+          ],
+          "screen": [
+            1333,
+            394
+          ],
+          "alpha": 0
+        },
+        {
+          "v": 0.4,
+          "world": [
+            1.4999997645615575,
+            1.2699999255929997,
+            0
+          ],
+          "screen": [
+            1333,
+            476
+          ],
+          "alpha": 0
+        },
+        {
+          "v": 0.6,
+          "world": [
+            1.4999997645615575,
+            0.8699999893412829,
+            0
+          ],
+          "screen": [
+            1333,
+            559
+          ],
+          "alpha": 255
+        },
+        {
+          "v": 0.8,
+          "world": [
+            1.4999997645615575,
+            0.4700000530895656,
+            0
+          ],
+          "screen": [
+            1333,
+            641
+          ],
+          "alpha": 255
+        }
+      ]
+    },
+    {
+      "name": "TestCutoff75",
+      "material": "MatCutoff75",
+      "mode": "MASK",
+      "cutoff": 0.75,
+      "tests": [
+        {
+          "v": 0.2,
+          "world": [
+            2.9999997645615575,
+            1.6699998618447167,
+            0
+          ],
+          "screen": [
+            1642,
+            394
+          ],
+          "alpha": 0
+        },
+        {
+          "v": 0.4,
+          "world": [
+            2.9999997645615575,
+            1.2699999255929997,
+            0
+          ],
+          "screen": [
+            1642,
+            476
+          ],
+          "alpha": 0
+        },
+        {
+          "v": 0.6,
+          "world": [
+            2.9999997645615575,
+            0.8699999893412829,
+            0
+          ],
+          "screen": [
+            1642,
+            559
+          ],
+          "alpha": 0
+        },
+        {
+          "v": 0.8,
+          "world": [
+            2.9999997645615575,
+            0.4700000530895656,
+            0
+          ],
+          "screen": [
+            1642,
+            641
+          ],
+          "alpha": 255
+        }
+      ]
+    }
+  ],
+  "officialComparison": false
+}

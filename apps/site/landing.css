@@ -1277,3 +1277,30 @@ details.section-note p { max-width: 72ch; margin-top: 11px; }
 @media (forced-colors: active) {
   .gallery-filter-row button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
+
+/* R44: exact scene sources, executable recipes and scoped measured comparison. */
+.scene-guide .scene-source, .scene-guide .scene-recipe-link { display: flex; align-items: center; }
+.scoped-comparison table { width: 100%; border-collapse: collapse; font-size: clamp(.83rem, 1.4vw, 1rem); table-layout: fixed; }
+.scoped-comparison caption { text-align: left; color: var(--muted); margin-bottom: 10px; font-size: .86rem; }
+.scoped-comparison th, .scoped-comparison td { padding: 16px 8px; border-block-end: 1px solid var(--rule-dark); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.scoped-comparison thead th { color: var(--muted); font-size: .82rem; border-block-start: 1px solid var(--rule-dark); }
+.scoped-comparison tbody th { font-weight: 650; }
+.scoped-comparison td { font-variant-numeric: tabular-nums; }
+.scoped-comparison small { display: block; color: var(--muted); font-size: .78rem; font-weight: 400; margin-top: 4px; }
+.comparison-links, .recipe-links { display: flex; flex-wrap: wrap; column-gap: 24px; }
+.comparison-links a, .recipe-links a, .asset-proof a, .scene-recipes > .section-note a { min-height: 44px; display: inline-flex; align-items: center; color: var(--copper-dark); text-decoration: underline; font-size: .89rem; }
+.asset-proof { border-block-start: 1px solid var(--rule-dark); margin-top: 30px; padding-top: 22px; max-width: 72ch; }
+.asset-proof h3 { font-size: 1.35rem; margin: 5px 0 8px; }
+.asset-proof p:not(.eyebrow) { color: var(--muted); }
+.recipe-intro { color: var(--muted); max-width: 76ch; margin-bottom: 24px; }
+.recipe-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: clamp(22px,4vw,46px); }
+.recipe-card { min-width: 0; border-block-start: 1px solid var(--rule-dark); padding-top: 20px; scroll-margin-top: 95px; }
+.recipe-card h3 { font-size: 1.40rem; margin: 7px 0 10px; }
+.recipe-card p:not(.eyebrow) { color: var(--muted); }
+.recipe-card pre { margin: 16px 0; padding: 14px; background: var(--ink); color: #fff; white-space: pre-wrap; overflow-wrap: anywhere; font: .86rem/1.55 var(--mono); border-radius: 3px; }
+.recipe-card pre:focus-visible, .recipe-links a:focus-visible, .comparison-links a:focus-visible, .asset-proof a:focus-visible, .scene-recipes > .section-note a:focus-visible { outline: 2px solid var(--copper-dark); outline-offset: 3px; }
+.recipe-result { font-size: .9rem; }
+@media (max-width: 720px) {
+  .recipe-grid { grid-template-columns: minmax(0,1fr); }
+  .scoped-comparison th, .scoped-comparison td { padding: 12px 4px; }
+}

@@ -1,0 +1,103 @@
+name: Tria untextured opaque unlit A/B
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/tria-specialization-ab.yml'
+      - 'scripts/benchmark-tria-ab.mjs'
+      - 'scripts/tria-ab-gate.mjs'
+      - 'scripts/test_tria_ab_gate.mjs'
+      - 'scripts/verify-tria-ab.py'
+permissions:
+  contents: read
+jobs:
+  software-webgpu-ab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 5eb7081541b8d589fe745fd1b38f6885406d786a
+          path: baseline
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact source and bound WASM checks
+        working-directory: candidate
+        env:
+          EXPECTED_CANDIDATE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/tria-ab
+          git rev-parse HEAD HEAD^{tree} | tee dist/tria-ab/candidate.txt
+          git -C ../baseline rev-parse HEAD HEAD^{tree} | tee dist/tria-ab/baseline.txt
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CANDIDATE"
+          test "$(git -C ../baseline rev-parse HEAD)" = 5eb7081541b8d589fe745fd1b38f6885406d786a
+          # Bring in the exact already checked-out baseline object locally;
+          # no second remote checkout or dependency. Retain the full reviewable
+          # revision delta independently of the timed browser process.
+          git fetch --no-tags --depth=1 ../baseline 5eb7081541b8d589fe745fd1b38f6885406d786a
+          test "$(git rev-parse FETCH_HEAD)" = 5eb7081541b8d589fe745fd1b38f6885406d786a
+          git diff --no-renames --no-ext-diff --no-textconv --name-status FETCH_HEAD HEAD -- > dist/tria-ab/source-delta.txt
+          python3 scripts/web_sources.py
+          node packages/tria-web/check-wasm-binding.mjs
+          (cd ../baseline && python3 scripts/web_sources.py && node packages/tria-web/check-wasm-binding.mjs)
+          node --test scripts/test_tria_ab_gate.mjs scripts/test_same_scene_gate.mjs scripts/test_same_scene_official_release.mjs | tee dist/tria-ab/pure.log
+      - name: Exact browser and TypeScript compiler
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1 typescript@6.0.2
+          npx playwright install --with-deps chromium
+      - name: Actual native compositor control and strict balanced A/B
+        working-directory: candidate
+        env:
+          TRIA_EXPECT_BACKEND: WebGPU
+          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
+        run: |
+          set -euo pipefail
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print)
+          test "${#icds[@]}" -eq 1
+          export TRIA_VULKAN_ICD="${icds[0]}" VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-ab-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          unset CHROME_BIN
+          raw=0
+          xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/verify-webgpu-compositor.cjs dist/tria-ab/raw-compositor 2>&1 | tee dist/tria-ab/raw.log || raw=$?
+          result=0
+          if test "$raw" -eq 0; then
+            xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/benchmark-tria-ab.mjs --baseline-root ../baseline --candidate-root . --candidate-sha "$(git rev-parse HEAD)" --out dist/tria-ab/paired 2>&1 | tee dist/tria-ab/paired.log || result=$?
+          else
+            result=125
+          fi
+          printf '{"raw_exit":%d,"paired_exit":%d}\n' "$raw" "$result" > dist/tria-ab/status.json
+          test "$raw" -eq 0 && test "$result" -eq 0
+      - name: Independent retained exact evidence check
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          python3 -B scripts/verify-tria-ab.py dist/tria-ab/paired ../baseline . "$(git rev-parse HEAD)" dist/tria-ab/independent-receipt.json
+      - name: Hash every evidence file
+        if: always()
+        working-directory: candidate
+        run: |
+          if test -d dist/tria-ab; then
+            (cd dist/tria-ab && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-unlit-specialization-ab
+          path: candidate/dist/tria-ab/
+          if-no-files-found: error

@@ -1,6 +1,6 @@
 //! Multi-view camera rigs without dependencies on rendering or device APIs.
 
-use crate::{CameraError, PerspectiveCamera, compose, unproject_ray};
+use crate::{CameraError, OrthographicCamera, PerspectiveCamera, compose, unproject_ray};
 use tria_geometry::Ray;
 use tria_math::{Mat4, Vec3};
 
@@ -59,6 +59,158 @@ impl CameraView {
     /// Coordinates outside the viewport are allowed.
     pub fn ray_from_ndc(self, x: f32, y: f32) -> Result<Ray, CameraError> {
         unproject_ray(self.view, self.projection, x, y)
+    }
+
+    /// Crop this immutable camera view to a contained, top-left-origin pixel
+    /// rectangle in a virtual full viewport. The original authored projection
+    /// (including aspect, off-axis shifts or reversed orthographic bounds)
+    /// supplies the full image; the eye, view and clip-depth rows never change.
+    ///
+    /// All dimensions must be nonzero. Integer bounds are checked without
+    /// overflow, and the original full rectangle returns this view unchanged.
+    /// Regions whose source NDC edges collapse in f32, or whose represented
+    /// endpoint error amplified by the crop exceeds 1/1024 of local NDC, return
+    /// [`CameraError::InvalidViewport`]. A nonfinite, noninvertible or
+    /// insufficiently representable cropped projection returns
+    /// [`CameraError::InvalidProjection`]. The same 1/1024 local NDC tolerance
+    /// checks its represented projection edges. This is a representation check,
+    /// not a general guarantee of exact cross-tile pixel results.
+    ///
+    /// The resulting view works with the usual camera-aware frame extraction
+    /// and [`Self::ray_from_ndc`] (now relative to the sub-viewport). Cropping
+    /// cube or stereo views and cropping an already cropped view are supported.
+    /// No render targets, image stitching, per-tile effect history or
+    /// display/device configuration are managed by this mathematical API.
+    pub fn sub_view(
+        self,
+        full: [u32; 2],
+        offset: [u32; 2],
+        size: [u32; 2],
+    ) -> Result<Self, CameraError> {
+        let axes = [
+            SubViewAxis::new(full[0], offset[0], size[0], false)?,
+            SubViewAxis::new(full[1], offset[1], size[1], true)?,
+        ];
+        if offset == [0, 0] && size == full {
+            return Ok(self);
+        }
+
+        let source = self.projection.elements;
+        let mut projection = self.projection;
+        // NDC x/y crop is an affine transform of clip coordinates. Operate
+        // directly on only projection rows 0 and 1, leaving Z and W exact;
+        // composing with the existing eye/view after this also retains shear.
+        for (axis, crop) in axes.iter().enumerate() {
+            if crop.scale == 1.0 && crop.shift == 0.0 {
+                continue;
+            }
+            for col in 0..4 {
+                let i = 4 * col + axis;
+                projection.elements[i] = (crop.scale * f64::from(source[i])
+                    + crop.shift * f64::from(source[4 * col + 3]))
+                    as f32;
+            }
+        }
+        // CameraView currently represents the canonical perspective and
+        // orthographic native forms (including stereo/cube and earlier crops).
+        // Evaluate their actual represented diagonal/intercept on the two
+        // exact source edges, rather than just trusting finite casts.
+        let (offset_index, offset_sign) = match (source[11], source[15]) {
+            (-1.0, 0.0) => (8, -1.0_f64),
+            (0.0, 1.0) => (12, 1.0_f64),
+            _ => return Err(CameraError::InvalidProjection),
+        };
+        let cropped = projection.elements;
+        for (axis, crop) in axes.iter().enumerate() {
+            let before = [
+                f64::from(source[5 * axis]),
+                offset_sign * f64::from(source[offset_index + axis]),
+            ];
+            let after = [
+                f64::from(cropped[5 * axis]),
+                offset_sign * f64::from(cropped[offset_index + axis]),
+            ];
+            if !crop.representable(before, after) {
+                return Err(CameraError::InvalidProjection);
+            }
+        }
+        projection.inverse().ok_or(CameraError::InvalidProjection)?;
+        Self::new(self.eye, self.view, projection)
+    }
+}
+
+// Bound representability in local NDC, not in pixels of an arbitrary target.
+const SUB_VIEW_EDGE_ERROR: f64 = 1.0 / 1024.0;
+
+struct SubViewAxis {
+    scale: f64,
+    shift: f64,
+    source_edges: [f64; 2],
+    local_edges: [f64; 2],
+}
+
+impl SubViewAxis {
+    fn new(full: u32, offset: u32, size: u32, y_down: bool) -> Result<Self, CameraError> {
+        let end = offset
+            .checked_add(size)
+            .filter(|&end| full != 0 && size != 0 && end <= full)
+            .ok_or(CameraError::InvalidViewport)?;
+        let [full, offset, size, end] = [full, offset, size, end].map(f64::from);
+        let sign = if y_down { -1.0 } else { 1.0 };
+        let scale = full / size;
+        let shift = sign * (full - 2.0 * offset - size) / size;
+        let source_edges = [offset, end].map(|pixel| sign * (2.0 * pixel / full - 1.0));
+        let rounded = source_edges.map(|edge| edge as f32);
+        if rounded[0] == rounded[1]
+            || source_edges
+                .into_iter()
+                .zip(rounded)
+                .any(|(edge, rounded)| {
+                    (f64::from(rounded) - edge).abs() * scale > SUB_VIEW_EDGE_ERROR
+                })
+        {
+            return Err(CameraError::InvalidViewport);
+        }
+        Ok(Self {
+            scale,
+            shift,
+            source_edges,
+            local_edges: [-sign, sign],
+        })
+    }
+
+    fn representable(&self, [a, b]: [f64; 2], [c, d]: [f64; 2]) -> bool {
+        a.is_finite()
+            && a != 0.0
+            && c.is_finite()
+            && c != 0.0
+            && self
+                .source_edges
+                .into_iter()
+                .zip(self.local_edges)
+                .all(|(source, local)| {
+                    let coordinate = (source - b) / a;
+                    let actual = c * coordinate + d;
+                    actual.is_finite() && (actual - local).abs() <= SUB_VIEW_EDGE_ERROR
+                })
+    }
+}
+
+impl PerspectiveCamera {
+    /// Capture this perspective camera as an immutable render/pick view.
+    /// Its projection is the ordinary authored full-viewport projection;
+    /// use [`CameraView::sub_view`] to crop it without changing the camera.
+    pub fn snapshot(self) -> Result<CameraView, CameraError> {
+        CameraView::new(self.eye(), self.view_matrix()?, self.projection_matrix()?)
+    }
+}
+
+impl OrthographicCamera {
+    /// Capture this orthographic camera as an immutable render/pick view.
+    /// Use [`CameraView::sub_view`] to select a region of its authored bounds
+    /// without changing the camera.
+    pub fn snapshot(self) -> Result<CameraView, CameraError> {
+        CameraView::new(self.eye(), self.view_matrix()?, self.projection_matrix()?)
     }
 }
 

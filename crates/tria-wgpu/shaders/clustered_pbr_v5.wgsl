@@ -104,6 +104,7 @@ struct PhysicalMaterial {
 
 fn fetch_draw_record(idx: u32) -> DrawRecord { return draw_records[idx]; }
 fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
+fn fetch_material_base_color(idx: u32) -> vec4<f32> { return materials[idx].base_color; }
 fn fetch_skin_matrix(idx: u32) -> mat4x4<f32> { return skin_matrices[idx]; }
 fn fetch_morph_weight(idx: u32) -> f32 { return morph_weights[idx]; }
 fn fetch_morph_delta(idx: u32) -> vec4<f32> { return morph_deltas[idx]; }
@@ -942,6 +943,23 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     // not create a surface where coverage says there is none.
     let out_alpha = select(final_alpha, clamp(final_alpha * (1.0 - transmission * 0.85), 0.0, 1.0), transmission > 0.0 && cutoff < 0.0);
     return vec4<f32>(linear, out_alpha);
+}
+
+// Only the host-proven original all-untextured opaque unlit batch uses
+// this entry point. The fallback base texture is exactly white. Keep the
+// generic Opaque(0) discard for finite signed vertex alpha (validated mesh
+// colors need not be in [0,1]), and the same final alpha of one. Reuse the
+// original vertex stage and its interpolation; no lighting or map access.
+@fragment
+fn fs_unlit_opaque_untextured(
+    @location(4) vertex_color: vec4<f32>,
+    @location(6) @interpolate(flat) mat_index: u32,
+) -> @location(0) vec4<f32> {
+    let base = fetch_material_base_color(mat_index) * vertex_color;
+    if (base.a < 0.0) {
+        discard;
+    }
+    return vec4<f32>(base.rgb, 1.0);
 }
 
 // Marks the pixels of a selected object for its outline.

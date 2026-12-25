@@ -1,0 +1,101 @@
+{
+  "artifact": {
+    "id": 17835914286,
+    "name": "r43-fresh-web",
+    "size_in_bytes": 4782365,
+    "url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17835914286",
+    "archive_download_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17835914286/zip",
+    "expired": false,
+    "created_at": "2026-12-25T08:28:50Z",
+    "expires_at": "2027-03-25T08:23:42Z",
+    "updated_at": "2026-12-25T08:28:50Z",
+    "digest": "sha256:0e8d314bc40fa1f20ef161a248418ae37b2449afd8582cbdc9678b8d0864f513",
+    "workflow_run": {
+      "id": 51754729057,
+      "repository_id": 1506126806,
+      "head_repository_id": 1506126806,
+      "head_branch": "work/r43-web-build",
+      "head_sha": "c4ebebed0e3bc7630bcf44eb72c6e53a69d2954e"
+    }
+  },
+  "job": {
+    "id": 159995603257,
+    "name": "fresh-web",
+    "status": "completed",
+    "conclusion": "success",
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Run actions/setup-python@v5",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Run actions/setup-node@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4
+      },
+      {
+        "name": "Install locked build tools",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 5
+      },
+      {
+        "name": "Fresh source-bound CPU and GPU WASM",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Strict SDK and installed package tests",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 7
+      },
+      {
+        "name": "Run actions/upload-artifact@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 8
+      },
+      {
+        "name": "Post Run actions/setup-node@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 14
+      },
+      {
+        "name": "Post Run actions/setup-python@v5",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 15
+      },
+      {
+        "name": "Post Run actions/checkout@v4",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 16
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 17
+      }
+    ]
+  }
+}

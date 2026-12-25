@@ -1,4 +1,6 @@
 mod access;
+mod camera;
+pub use camera::{GltfCamera, GltfCameraBinding, GltfCameraProjection};
 #[cfg(feature = "draco")]
 mod draco;
 mod geometry;
@@ -48,7 +50,7 @@ pub enum GltfTextureFilter {
     Nearest,
 }
 
-/// A parsed glTF asset with renderer-compatible filter information for each texture.
+/// A parsed glTF asset with renderer-compatible filter information and authored cameras.
 ///
 /// The public wrapping-only `Asset` and `Texture` literal APIs remain unchanged.
 /// Use the accompanying filter slice by source texture index when creating sampling
@@ -57,6 +59,8 @@ pub enum GltfTextureFilter {
 pub struct ParsedGltf {
     asset: Asset,
     texture_filters: Vec<GltfTextureFilter>,
+    cameras: Vec<GltfCamera>,
+    camera_bindings: Vec<GltfCameraBinding>,
 }
 
 impl ParsedGltf {
@@ -69,6 +73,18 @@ impl ParsedGltf {
     /// One filter interpretation per `asset().textures` entry, in source order.
     pub fn texture_filters(&self) -> &[GltfTextureFilter] {
         &self.texture_filters
+    }
+
+    /// All camera definitions in source order, including unused definitions.
+    pub fn cameras(&self) -> &[GltfCamera] {
+        &self.cameras
+    }
+
+    /// Camera references by original source node ordinal, independent of scene selection.
+    /// Resolve the node through the selected instance's node mapping; an excluded
+    /// node has no live ID. Generated mesh-instance children do not inherit cameras.
+    pub fn camera_bindings(&self) -> &[GltfCameraBinding] {
+        &self.camera_bindings
     }
 }
 
@@ -123,12 +139,13 @@ pub fn load_gltf_from<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Asset> {
-    load_gltf_impl(bytes, limits, resolve, None)
+    load_gltf_impl(bytes, limits, resolve, false).map(|parsed| parsed.asset)
 }
 
 /// Parse JSON glTF or GLB with the same resource and metadata budgets as
 /// [`load_gltf_from`], retaining explicit NEAREST/NEAREST sampling for a
-/// filter-aware renderer. Other non-default or mixed filter pairs still
+/// filter-aware renderer, and retaining authored camera definitions and source-node
+/// references. Other non-default or mixed filter pairs still
 /// warn and use the existing linear sampling policy. No resources are fetched
 /// except through the caller's resolver; the document is parsed only once.
 pub fn load_gltf_with_sampler_filters<'a>(
@@ -136,21 +153,18 @@ pub fn load_gltf_with_sampler_filters<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<ParsedGltf> {
-    let mut texture_filters = Vec::new();
-    let asset = load_gltf_impl(bytes, limits, resolve, Some(&mut texture_filters))?;
-    Ok(ParsedGltf {
-        asset,
-        texture_filters,
-    })
+    load_gltf_impl(bytes, limits, resolve, true)
 }
 
 fn load_gltf_impl<'a>(
     bytes: &'a [u8],
     mut limits: Limits,
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
-    texture_filters: Option<&mut Vec<GltfTextureFilter>>,
-) -> Result<Asset> {
+    retain_filters: bool,
+) -> Result<ParsedGltf> {
     let (doc, bin) = parse_document(bytes, &mut limits)?;
+    let (cameras, camera_bindings) = camera::load(&doc, &mut limits)?;
+    let mut texture_filters = Vec::new();
     let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
     let mut asset = Asset::default();
     for ext in &doc.extensions_used {
@@ -168,7 +182,7 @@ fn load_gltf_impl<'a>(
         &mut asset,
         &mut limits,
         &mut resolve,
-        texture_filters,
+        retain_filters.then_some(&mut texture_filters),
     )?;
     geometry::load(&doc, &reader, &mut asset, &mut limits)?;
     // Resolve the format's implicit material after all authored references were checked.
@@ -189,7 +203,12 @@ fn load_gltf_impl<'a>(
     hierarchy(&doc, &mut asset)?;
     motion::load(&doc, &reader, &mut asset, &mut limits)?;
     expand_instances(&doc, &reader, &mut asset, &mut limits)?;
-    Ok(asset)
+    Ok(ParsedGltf {
+        asset,
+        texture_filters,
+        cameras,
+        camera_bindings,
+    })
 }
 
 /// Inspect JSON glTF or a GLB for its external resource URI strings before resolving them.
