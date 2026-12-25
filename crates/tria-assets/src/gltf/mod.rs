@@ -51,7 +51,7 @@ pub enum GltfTextureFilter {
     Nearest,
 }
 
-/// A parsed glTF asset with renderer-compatible filter information and authored cameras.
+/// A parsed glTF asset with renderer-oriented sampling, instance colors and authored cameras.
 ///
 /// The public wrapping-only `Asset` and `Texture` literal APIs remain unchanged.
 /// Use the accompanying filter slice by source texture index when creating sampling
@@ -61,13 +61,15 @@ pub struct ParsedGltf {
     asset: Asset,
     texture_filters: Vec<GltfTextureFilter>,
     texture_linear_level_zero: Vec<bool>,
+    // Sparse generated child ordinals, appended in ascending order.
+    instance_colors: Vec<(usize, [f32; 3])>,
     cameras: Vec<GltfCamera>,
     camera_bindings: Vec<GltfCameraBinding>,
 }
 
 impl ParsedGltf {
     /// Parsed asset. Warnings omit supported exact nearest and level-zero linear
-    /// pairs because their policies are retained; other warnings are unchanged.
+    /// pairs and admitted instance RGB attributes because their policies are retained.
     pub fn asset(&self) -> &Asset {
         &self.asset
     }
@@ -82,6 +84,16 @@ impl ParsedGltf {
     /// linear policy without changing the existing filter enum.
     pub fn texture_linear_level_zero(&self) -> &[bool] {
         &self.texture_linear_level_zero
+    }
+
+    /// Linear RGB tint on a generated instance child in `asset().nodes`.
+    /// The bounded Three.js exporter convention uses FLOAT VEC3 `_COLOR_0`.
+    /// Missing and identity-white tints are represented by `None`.
+    pub fn instance_color(&self, node: usize) -> Option<[f32; 3]> {
+        self.instance_colors
+            .binary_search_by_key(&node, |(id, _)| *id)
+            .ok()
+            .map(|i| self.instance_colors[i].1)
     }
 
     /// All camera definitions in source order, including unused definitions.
@@ -154,8 +166,8 @@ pub fn load_gltf_from<'a>(
 /// Parse JSON glTF or GLB with the same resource and metadata budgets as
 /// [`load_gltf_from`], retaining explicitly authored NEAREST/NEAREST and
 /// LINEAR/LINEAR level-zero sampling for a filter-aware renderer, and retaining
-/// authored camera definitions and source-node
-/// references. Other non-default or mixed filter pairs still
+/// authored camera definitions, source-node references and the bounded instance RGB
+/// convention. Other non-default or mixed filter pairs still
 /// warn and use the existing linear sampling policy. No resources are fetched
 /// except through the caller's resolver; the document is parsed only once.
 pub fn load_gltf_with_sampler_filters<'a>(
@@ -170,12 +182,13 @@ fn load_gltf_impl<'a>(
     bytes: &'a [u8],
     mut limits: Limits,
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
-    retain_filters: bool,
+    retain_renderer_metadata: bool,
 ) -> Result<ParsedGltf> {
     let (doc, bin) = parse_document(bytes, &mut limits)?;
     let (cameras, camera_bindings) = camera::load(&doc, &mut limits)?;
     let mut texture_filters = Vec::new();
     let mut texture_linear_level_zero = Vec::new();
+    let mut instance_colors = Vec::new();
     let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
     let mut asset = Asset::default();
     for ext in &doc.extensions_used {
@@ -193,7 +206,7 @@ fn load_gltf_impl<'a>(
         &mut asset,
         &mut limits,
         &mut resolve,
-        retain_filters.then_some((&mut texture_filters, &mut texture_linear_level_zero)),
+        retain_renderer_metadata.then_some((&mut texture_filters, &mut texture_linear_level_zero)),
     )?;
     geometry::load(&doc, &reader, &mut asset, &mut limits)?;
     // Resolve the format's implicit material after all authored references were checked.
@@ -213,11 +226,18 @@ fn load_gltf_impl<'a>(
     }
     hierarchy(&doc, &mut asset)?;
     motion::load(&doc, &reader, &mut asset, &mut limits)?;
-    expand_instances(&doc, &reader, &mut asset, &mut limits)?;
+    expand_instances(
+        &doc,
+        &reader,
+        &mut asset,
+        &mut limits,
+        retain_renderer_metadata.then_some(&mut instance_colors),
+    )?;
     Ok(ParsedGltf {
         asset,
         texture_filters,
         texture_linear_level_zero,
+        instance_colors,
         cameras,
         camera_bindings,
     })
@@ -646,8 +666,9 @@ fn expand_instances(
     reader: &Reader<'_>,
     asset: &mut Asset,
     limits: &mut Limits,
+    mut instance_colors: Option<&mut Vec<(usize, [f32; 3])>>,
 ) -> Result<()> {
-    use access::Usage;
+    use access::{FLOAT, Usage};
     let mut morph_aliases = Vec::new();
     for (parent, raw) in doc.nodes.iter().enumerate() {
         let Some(group) = &raw.extensions.instances else {
@@ -687,10 +708,45 @@ fn expand_instances(
             .get("ROTATION")
             .map(|&i| reader.values::<4>(i, Usage::InstanceRotation, count))
             .transpose()?;
-        if attr.keys().any(|key| key.starts_with('_')) {
+        // _COLOR_0 is an optional custom convention emitted as FLOAT VEC3 by
+        // the Three.js exporter, not a standardized EXT instance attribute.
+        // Admit the representable linear RGB subset only for triangle groups
+        // and the renderer-aware wrapper. The legacy Asset API still warns.
+        let mut colors = None;
+        if instance_colors.is_some()
+            && let Some(&index) = attr.get("_COLOR_0")
+            && !asset.meshes[mesh].primitives.is_empty()
+            && asset.meshes[mesh]
+                .primitives
+                .iter()
+                .all(|p| p.mesh.topology() == tria_geometry::Topology::TriangleList)
+        {
+            let a = reader.at(index)?;
+            if a.shape == "VEC3" && a.component_type == FLOAT && !a.normalized {
+                charge(&mut limits.max_samples, count, "instance color samples")?;
+                let values = reader.values::<3>(index, Usage::InstanceVector, count)?;
+                if values.iter().flatten().all(|c| (0.0..=1.0).contains(c)) {
+                    colors = Some(values);
+                }
+                // Other finite ranges are legal application-specific data but
+                // not this bounded RGB convention: retain the omission warning.
+            }
+        }
+        if attr
+            .keys()
+            .any(|key| key.starts_with('_') && !(key == "_COLOR_0" && colors.is_some()))
+        {
             asset
                 .warnings
                 .push("custom instance attributes ignored".into());
+        }
+        if let (Some(tints), Some(values)) = (instance_colors.as_mut(), colors.as_ref()) {
+            // The declared sample and node budgets have already been charged;
+            // only the nonwhite entries need additional retained metadata.
+            let nonwhite = values.iter().filter(|rgb| **rgb != [1.; 3]).count();
+            tints
+                .try_reserve(nonwhite)
+                .map_err(|_| AssetError::Limit("instance color samples"))?;
         }
         let first_child = asset.nodes.len();
         for i in 0..count {
@@ -701,6 +757,13 @@ fn expand_instances(
                 .try_normalize()
                 .ok_or(AssetError::Invalid("instance rotation"))?;
             let id = asset.nodes.len();
+            if let (Some(tints), Some(values)) = (instance_colors.as_mut(), colors.as_ref())
+                && values[i] != [1.; 3]
+            {
+                // Canonical zero makes identical color keys share variants.
+                let rgb = values[i].map(|v| if v == 0. { 0. } else { v });
+                tints.push((id, rgb));
+            }
             asset.nodes[parent].children.push(id);
             asset.nodes.push(AssetNode {
                 name: format!("instance {i}"),

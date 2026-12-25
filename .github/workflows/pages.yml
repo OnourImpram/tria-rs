@@ -12,6 +12,7 @@ on:
       - 'scripts/test_pages_browser.cjs'
       - 'scripts/pages-backend-guide-browser.cjs'
       - 'scripts/pages-developer-index-browser.cjs'
+      - 'scripts/pages-studio-preset-browser.cjs'
       - 'scripts/pages_tasks.py'
       - 'scripts/pages-tasks/**'
       - 'scripts/studio.py'

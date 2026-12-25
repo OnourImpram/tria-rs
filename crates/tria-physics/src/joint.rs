@@ -706,6 +706,49 @@ fn collapsed_distance_axis(centers: [Vec3; 2], arms: [Vec3; 2]) -> Option<Vec3> 
     (centers[1] - centers[0]).try_normalize()
 }
 
+// The legacy position row can vanish when two rounded world-space anchors
+// coincide. Recover a decisive represented relative gap only for the ball
+// position solver. Exact equal anchor expansions are genuinely zero. If
+// either subtraction is numerically ambiguous (or cannot be narrowed),
+// leave the old zero row rather than invent a direction at extreme scales.
+fn hidden_ball_gap(centers: [Vec3; 2], arms: [Vec3; 2]) -> Option<Vec3> {
+    if !centers.iter().chain(&arms).all(|v| v.is_finite()) {
+        return None;
+    }
+    let [a, b] = centers.map(Vec3::to_array);
+    let [ra, rb] = arms.map(Vec3::to_array);
+    let mut relative = [0.0; 3];
+    for i in 0..3 {
+        let (ah, al) = exact_anchor_sum(a[i], ra[i]);
+        let (bh, bl) = exact_anchor_sum(b[i], rb[i]);
+        if (ah, al) == (bh, bl) {
+            continue;
+        }
+        let gap = (bh - ah) + (bl - al);
+        let uncertainty = 8.0 * f64::EPSILON * (ah.abs() + bh.abs() + al.abs() + bl.abs());
+        if !gap.is_finite() || gap.abs() <= uncertainty {
+            return None;
+        }
+        relative[i] = gap;
+    }
+    let gap = Wide(relative);
+    if gap.0 == [0.0; 3] {
+        return None;
+    }
+    // The arms themselves were rotated in f32. Do not introduce another
+    // position response for residuals on the scale of their arithmetic
+    // noise. The allowance is relative to the local lever arms and center
+    // separation, not the absolute world translation.
+    let local_scale = (Wide::from(centers[1]) - Wide::from(centers[0])).length()
+        + Wide::from(arms[0]).length()
+        + Wide::from(arms[1]).length();
+    if !local_scale.is_finite() || gap.length() <= 8.0 * f64::from(f32::EPSILON) * local_scale {
+        return None;
+    }
+    let narrowed = gap.narrow();
+    (narrowed.is_finite() && narrowed != Vec3::ZERO).then_some(narrowed)
+}
+
 /// Moves the bodies back to where the joint holds, without a change of velocity.
 pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ease]) {
     let Some(mut pair) = Pair::new(bodies, joint, ease) else {
@@ -723,7 +766,15 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
         };
         pair = turned;
     }
-    let gap = pair.gap();
+    let mut gap = pair.gap();
+    if gap == Vec3::ZERO
+        && matches!(joint.kind, JointKind::Ball { .. })
+        && let Some(relative) = hidden_ball_gap([pair.a.position, pair.b.position], pair.arms)
+        && pair.a.rotation.try_normalize().is_some()
+        && pair.b.rotation.try_normalize().is_some()
+    {
+        gap = relative;
+    }
     let push = if let JointKind::Distance { length, .. } = joint.kind {
         let along = if gap == Vec3::ZERO {
             collapsed_distance_axis([pair.a.position, pair.b.position], pair.arms)
@@ -742,6 +793,35 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
 #[cfg(test)]
 mod numerical_tests {
     use super::*;
+
+    #[test]
+    fn hidden_ball_gap_rejects_exact_zero_local_noise_and_uncertainty() {
+        let base = Vec3::X * 65_536.0;
+        let centers = [base; 2];
+        let arms = [Vec3::Y, Vec3::new(1.0 / 1024.0, 1.0, 0.0)];
+        assert_eq!(centers[0] + arms[0], centers[1] + arms[1]);
+        assert_eq!(hidden_ball_gap(centers, arms), Some(Vec3::X / 1024.0));
+        assert_eq!(
+            hidden_ball_gap([centers[1], centers[0]], [arms[1], arms[0]]),
+            Some(-Vec3::X / 1024.0)
+        );
+        assert!(hidden_ball_gap(centers, [Vec3::Y; 2]).is_none());
+
+        // A tiny locally rounded residual at ordinary coordinates is not
+        // a decisive missing position row.
+        let centers = [Vec3::X; 2];
+        let noise = [Vec3::Y, Vec3::new(2.0_f32.powi(-27), 1.0, 0.0)];
+        assert_eq!(centers[0] + noise[0], centers[1] + noise[1]);
+        assert!(hidden_ball_gap(centers, noise).is_none());
+
+        let huge = Vec3::X * 2.0_f32.powi(56);
+        let centers = [huge; 2];
+        let small = [Vec3::X, Vec3::X * 2.0];
+        assert_eq!(centers[0] + small[0], centers[1] + small[1]);
+        assert!(hidden_ball_gap(centers, small).is_none());
+        let invalid = Vec3::new(f32::NAN, 0.0, 0.0);
+        assert!(hidden_ball_gap([invalid, base], arms).is_none());
+    }
 
     #[test]
     fn collapsed_distance_axis_uses_ordered_distinct_centers() {

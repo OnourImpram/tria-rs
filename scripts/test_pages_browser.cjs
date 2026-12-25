@@ -10,6 +10,7 @@ const {score, assertPicture} = require('./browser-evidence.cjs');
 const {verifySdkTaskFinder} = require('./pages-tasks/browser.cjs');
 const {verifyBackendGuide} = require('./pages-backend-guide-browser.cjs');
 const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
+const {verifyStudioPreset} = require('./pages-studio-preset-browser.cjs');
 
 const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
 const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
@@ -419,6 +420,7 @@ async function landing(page,base,width,label) {
     report.sdkTaskFinder = await verifySdkTaskFinder({browser,base,origin,captureSignals,screenshot});
     report.backendGuide = await verifyBackendGuide({browser,base,origin,captureSignals,evidence});
     report.developerIndex = await verifyDeveloperIndex({browser,base,origin,captureSignals,screenshot});
+    report.studioPreset = await verifyStudioPreset({browser,base,origin,captureSignals,screenshot,root});
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);
