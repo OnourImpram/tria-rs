@@ -1478,6 +1478,10 @@ details.section-note p { max-width: 72ch; margin-top: 11px; }
 .material-lab-source a { display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; }
 .material-lab ol { margin:0 0 14px; padding-inline-start:1.4em; }
 .material-lab li { color:var(--body); font-size:.92rem; padding-inline-start:4px; margin-bottom:10px; }
+.material-variant-lesson { grid-column:1/-1; border-top:1px solid var(--rule-dark); padding-top:18px; min-width:0; }
+.material-variant-lesson h4 { font-size:1.1rem; margin:7px 0 10px; }
+.material-variant-actions { display:flex; flex-wrap:wrap; gap:8px; margin-block:16px 8px; }
+.material-variant-lesson p { overflow-wrap:anywhere; }
 .material-lab .material-lab-scope { color:var(--muted); font-size:.85rem; }
 @media(max-width:680px) { .material-lab { grid-template-columns:minmax(0,1fr); } }
 

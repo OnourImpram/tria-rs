@@ -66,6 +66,16 @@ single-node API remains unchanged. On any returned batch error, all
 authoring transforms, links, IDs, order and the scene revision remain
 unchanged.
 
+The same transaction is available to both Web SDK entries as
+`engine.scene.reparentManyPreservingWorld(ids, parent)`, accepting a genuine
+Uint32Array or readonly NodeId array and an explicit parent ID or null. Public
+numbers are resolved against that engine's live native registry before a
+single transaction; no JavaScript loop or new resource ownership is involved.
+The Web method rejects invalid ID shapes before conversion, and rejects a
+disposed owner even if a custom array accessor disposes it while the IDs
+are being read. A numerically valid retired destination is ignored on an
+empty selection, matching the native no-op.
+
 This does not create the group, clone resources, provide an undo stack,
 or adapt external local animation keys, skins, physics or asset bindings.
 The existing authored node identities and internal descendant locals

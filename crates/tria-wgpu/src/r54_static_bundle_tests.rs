@@ -1189,7 +1189,7 @@ fn r56_background_bundle_source_cache_depth_and_lifecycle() {
 }
 
 #[test]
-#[ignore = "requires genuine Full4 and downlevel1 software Vulkan fallback"]
+#[ignore = "requires genuine invalid Full4 profile and downlevel1 software Vulkan fallback"]
 fn r56_background_modes_allocate_no_private_source() {
     use crate::{GpuEnvironmentBackgroundFallback as F, GpuEnvironmentBackgroundStatus as S};
     let frame = r56_camera();
@@ -1198,9 +1198,14 @@ fn r56_background_modes_allocate_no_private_source() {
         height: 1,
         data: vec![1., 0., 0.].into(),
     };
-    for (force_tier1, sample_count, reason) in [
-        (false, 4, F::UnsupportedSamples),
-        (true, 1, F::UnsupportedTier),
+    for (force_tier1, sample_count, intensity, reason) in [
+        (
+            false,
+            4,
+            -1.,
+            F::Profile(tria_render::EnvironmentBackgroundFallback::InvalidIntensity),
+        ),
+        (true, 1, 1., F::UnsupportedTier),
     ] {
         let mut gpu = pollster::block_on(Renderer::headless(Options {
             force_fallback_adapter: true,
@@ -1214,7 +1219,7 @@ fn r56_background_modes_allocate_no_private_source() {
         assert_eq!(gpu.sample_count(), sample_count);
         let old = gpu.render_to_rgba(&frame, W, H).unwrap();
         let (actual, status) = gpu
-            .render_to_rgba_with_profile(&frame, W, H, r56_profile(&map, 1.))
+            .render_to_rgba_with_profile(&frame, W, H, r56_profile(&map, intensity))
             .unwrap();
         assert_eq!(
             status.environment_background,
@@ -1355,5 +1360,281 @@ fn r57_background_exposure_reuses_source_and_independent_graph() {
     assert!(plan.pass_screen_snapshot.is_none() && plan.pass_screen_glass.is_none());
     println!(
         "R57_GPU_TONE_LIFECYCLE uploads=1,0,0,0 repeated_linear_exact=true unsupported_retires=true reapply_upload=1 non_linear_glass_copies=0 glass_draws=0 snapshot_resources=0 background_exact=true"
+    );
+}
+
+// Exact existing graph, not a second background render target or optical
+// snapshot. Resource identities below are only compared within one device.
+fn r58_full4_graph(gpu: &Renderer) -> (GraphKey, Vec<wgpu::Texture>) {
+    let pool = gpu.pool.as_ref().unwrap();
+    let plan = &pool.plan;
+    assert_eq!(plan.key.sample_count, 4);
+    assert_eq!(plan.key.hdr_format, wgpu::TextureFormat::Rgba16Float);
+    let hdr_msaa = pool.slot(plan.res_hdr_msaa.unwrap());
+    let depth = pool.slot(plan.res_depth);
+    let resolved = pool.slot(plan.res_hdr_color);
+    for slot in [hdr_msaa, depth] {
+        assert_eq!(slot.desc.sample_count, 4);
+        assert_eq!(slot._texture.sample_count(), 4);
+    }
+    assert_eq!(resolved.desc.sample_count, 1);
+    assert_eq!(resolved._texture.sample_count(), 1);
+    assert_ne!(hdr_msaa._texture, resolved._texture);
+    assert_ne!(depth._texture, resolved._texture);
+    assert!(!plan.key.screen_refraction);
+    assert!(plan.res_screen_color.is_none() && plan.res_screen_depth.is_none());
+    assert!(plan.pass_screen_snapshot.is_none() && plan.pass_screen_glass.is_none());
+    (
+        plan.key,
+        pool.slots
+            .iter()
+            .map(|slot| slot._texture.clone())
+            .collect(),
+    )
+}
+
+#[test]
+#[ignore = "requires real native Full4 Vulkan background resource and bundle lifetime"]
+fn r58_background_full4_cache_and_graph_lifecycle() {
+    use crate::{
+        GpuEnvironmentBackgroundFallback as F, GpuEnvironmentBackgroundStatus as S,
+        GpuScreenRefractionFallback, GpuScreenRefractionStatus,
+    };
+    use tria_render::{EnvironmentBackgroundFallback, EnvironmentMap};
+    let mut p = Pair::new(1);
+    let mut frame = r56_camera();
+    frame.draws = grid(128, false).draws;
+    let ordinary = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    let warmed = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(ordinary.rgba, warmed.rgba);
+    assert_eq!(p.gpu.r54_trace.executed, 1);
+    let bundle_token = p.gpu.r54_trace.serial;
+    let graph = r58_full4_graph(&p.gpu);
+
+    let old = EnvironmentMap::EquirectangularHdr {
+        width: 2,
+        height: 2,
+        data: [1., 0., 0.].repeat(4).into(),
+    };
+    let mut changed = old.clone();
+    let EnvironmentMap::EquirectangularHdr { data, .. } = &mut changed else {
+        unreachable!();
+    };
+    for rgb in data.to_mut().as_chunks_mut::<3>().0 {
+        *rgb = [0., 0., 1.];
+    }
+    let mut previous: Option<(wgpu::RenderPipeline, wgpu::Texture)> = None;
+    let mut uploads = 0;
+    for (map, intensity, expected_upload) in [
+        (&old, 1., 1),
+        (&old, 0.5, 0),
+        (&old, 1., 0),
+        (&changed, 1., 1),
+        (&old, 1., 1),
+    ] {
+        let mut solid = frame.clone();
+        let [r, g, b, _] = r56_color(map);
+        solid.clear = [r * intensity, g * intensity, b * intensity, 1.];
+        let reference = p.direct.render_to_rgba(&solid, W, H).unwrap();
+        let (actual, status) = p
+            .gpu
+            .render_to_rgba_with_profile(&frame, W, H, r56_profile(map, intensity))
+            .unwrap();
+        assert_eq!(
+            status.environment_background,
+            Some(S::Applied { texture_bytes: 32 })
+        );
+        assert_eq!(status.screen_refraction, None);
+        assert_eq!(actual.rgba, reference.rgba);
+        assert_eq!(
+            (
+                actual.stats.color_draws,
+                actual.stats.instances,
+                actual.stats.triangles
+            ),
+            (
+                ordinary.stats.color_draws,
+                ordinary.stats.instances,
+                ordinary.stats.triangles
+            )
+        );
+        assert_eq!(p.gpu.r56_background_trace, (expected_upload, 1));
+        assert_eq!(p.gpu.r54_trace.executed, 0);
+        assert!(!p.gpu.r54_cache_state().1);
+        assert_eq!(r58_full4_graph(&p.gpu), graph);
+        let (pipe, source) = p.gpu.background_pipeline.as_ref().unwrap().r58_handles();
+        assert_eq!(source.sample_count(), 1);
+        assert_eq!(source.format(), wgpu::TextureFormat::Rgba16Float);
+        if let Some((old_pipe, old_source)) = &previous {
+            assert_eq!(pipe, old_pipe);
+            assert_eq!(source == old_source, expected_upload == 0);
+        }
+        previous = Some((pipe.clone(), source.clone()));
+        uploads += expected_upload;
+    }
+    assert_eq!(uploads, 3);
+    let handles = previous.unwrap();
+
+    // Changing only post/tone or extent keeps the original immutable source
+    // and exact sample-specific pipeline, while resize alone rebuilds the
+    // ordinary graph as before.
+    for (mode, exposure) in [(ToneMapMode::Aces, 2.), (ToneMapMode::Linear, 1.)] {
+        frame.post_process.tone_map = mode;
+        frame.post_process.exposure = exposure;
+        let mut solid = frame.clone();
+        solid.clear = r56_color(&old);
+        let reference = p.direct.render_to_rgba(&solid, W, H).unwrap();
+        let (actual, status) = p
+            .gpu
+            .render_to_rgba_with_profile(&frame, W, H, r56_profile(&old, 1.))
+            .unwrap();
+        assert_eq!(
+            status.environment_background,
+            Some(S::Applied { texture_bytes: 32 })
+        );
+        assert_eq!(actual.rgba, reference.rgba);
+        assert_eq!(p.gpu.r56_background_trace, (0, 1));
+        assert_eq!(r58_full4_graph(&p.gpu), graph);
+        assert_eq!(
+            p.gpu.background_pipeline.as_ref().unwrap().r58_handles(),
+            (&handles.0, &handles.1)
+        );
+    }
+    let mut solid = frame.clone();
+    solid.clear = r56_color(&old);
+    let reference = p.direct.render_to_rgba(&solid, W + 7, H + 5).unwrap();
+    let (actual, status) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W + 7, H + 5, r56_profile(&old, 1.))
+        .unwrap();
+    assert_eq!(
+        status.environment_background,
+        Some(S::Applied { texture_bytes: 32 })
+    );
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (0, 1));
+    assert_eq!(
+        p.gpu.background_pipeline.as_ref().unwrap().r58_handles(),
+        (&handles.0, &handles.1)
+    );
+    let resized = r58_full4_graph(&p.gpu);
+    assert_ne!(graph.0, resized.0);
+    assert_eq!(graph.1.len(), resized.1.len());
+    assert!(graph.1.iter().zip(&resized.1).all(|(a, b)| a != b));
+
+    // An invalid explicitly requested Full4 background retires the optional
+    // resources. The normal graph and selected sample count are untouched.
+    let legacy = p.direct.render_to_rgba(&frame, W + 7, H + 5).unwrap();
+    let (actual, status) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W + 7, H + 5, r56_profile(&old, -1.))
+        .unwrap();
+    assert_eq!(actual.rgba, legacy.rgba);
+    assert_eq!(
+        status.environment_background,
+        Some(S::LegacyFallback(F::Profile(
+            EnvironmentBackgroundFallback::InvalidIntensity
+        )))
+    );
+    assert!(p.gpu.background_pipeline.is_none());
+    assert_eq!(p.gpu.r56_background_trace, (0, 0));
+    assert_eq!(r58_full4_graph(&p.gpu), resized);
+    let (actual, _) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W + 7, H + 5, r56_profile(&old, 1.))
+        .unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (1, 1));
+    let recreated = p.gpu.background_pipeline.as_ref().unwrap().r58_handles();
+    assert_ne!(recreated.0, &handles.0);
+    assert_ne!(recreated.1, &handles.1);
+    let recreated = (recreated.0.clone(), recreated.1.clone());
+
+    // Existing consumed-error marker demonstrates lifetime retirement, not
+    // an injected hardware device-loss claim.
+    p.gpu.faults.lock().unwrap().temporal_backend_fault = true;
+    let (actual, _) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W + 7, H + 5, r56_profile(&old, 1.))
+        .unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (1, 1));
+    let fault_recreated = p.gpu.background_pipeline.as_ref().unwrap().r58_handles();
+    assert_ne!(fault_recreated.0, &recreated.0);
+    assert_ne!(fault_recreated.1, &recreated.1);
+    let fault_recreated = (fault_recreated.0.clone(), fault_recreated.1.clone());
+    p.gpu.clear_cache();
+    assert!(p.gpu.background_pipeline.is_none());
+    let (actual, _) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W, H, r56_profile(&old, 1.))
+        .unwrap();
+    let reference = p.direct.render_to_rgba(&solid, W, H).unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (1, 1));
+    let clear_recreated = p.gpu.background_pipeline.as_ref().unwrap().r58_handles();
+    assert_ne!(clear_recreated.0, &fault_recreated.0);
+    assert_ne!(clear_recreated.1, &fault_recreated.1);
+    assert_eq!(clear_recreated.1.sample_count(), 1);
+
+    // The valid HDR panorama and valid R55 optical request are independent.
+    // Full4 retains the optical approximation and never allocates/copies the
+    // single-sample screen-space snapshot.
+    let mut optical = r56_camera();
+    optical.draws.push(r55_sheet(
+        [-0.65, 0.65],
+        [-0.65, 0.65],
+        0.,
+        0.75,
+        r55_glass([1.; 4]),
+    ));
+    let mut optical_solid = optical.clone();
+    optical_solid.clear = r56_color(&old);
+    let reference = p.direct.render_to_rgba(&optical_solid, W, H).unwrap();
+    let (actual, status) = p
+        .gpu
+        .render_to_rgba_with_profile(
+            &optical,
+            W,
+            H,
+            tria_render::NativeRenderProfile {
+                screen_refraction: Some(tria_render::ScreenRefractionSettings { ray_length: 2. }),
+                ..r56_profile(&old, 1.)
+            },
+        )
+        .unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(
+        status.environment_background,
+        Some(S::Applied { texture_bytes: 32 })
+    );
+    assert_eq!(
+        status.screen_refraction,
+        Some(GpuScreenRefractionStatus::LegacyFallback(
+            GpuScreenRefractionFallback::UnsupportedSamples
+        ))
+    );
+    assert_eq!(p.gpu.r55_trace, (0, 0));
+    assert_eq!(p.gpu.r56_background_trace, (0, 1));
+    assert!(p.gpu.screen_refraction_pipeline.is_none());
+    let _ = r58_full4_graph(&p.gpu);
+
+    // An ordinary return drops the optional resources; static bundle
+    // recording/replay remains eligible and renders exactly the old scene.
+    let cold = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(cold.rgba, ordinary.rgba);
+    assert!(p.gpu.background_pipeline.is_none());
+    assert_eq!(p.gpu.r56_background_trace, (0, 0));
+    assert_eq!(p.gpu.r54_trace.executed, 0);
+    let record = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(record.rgba, ordinary.rgba);
+    assert_eq!(p.gpu.r54_trace.executed, 1);
+    let new_bundle = p.gpu.r54_trace.serial;
+    assert!(new_bundle > bundle_token);
+    let replay = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(replay.rgba, ordinary.rgba);
+    assert_eq!(p.gpu.r54_trace.serial, new_bundle);
+    println!(
+        "R58_GPU_FULL4_LIFECYCLE source_uploads=1,0,0,1,1 source_samples=1 scene_samples=4 resolved_samples=1 graph_exact=true source_identity_exact=true tone_reuse=true resize_reuse=true invalid_retires=true fault_recreated=true clear_recreated=true glass_copies=0 glass_draws=0 snapshot_resources=0 bundle_retired_recreated=true old_bundle={bundle_token} new_bundle={new_bundle} rgba_exact=true"
     );
 }

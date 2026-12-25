@@ -78,7 +78,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 
 | Input | What is preserved | Boundary |
 |---|---|---|
-| Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Generated smoothing spans UV seams and material batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. No continuation lines or free-form geometry. |
+| Wavefront OBJ | Polygon faces and explicit polylines, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. No point statements, continuation lines or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
@@ -89,6 +89,28 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
 | Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear RGB `f32` pixels for `IblData::from_equirectangular_hdr` | HDR flat/adaptive-RLE scanlines; EXR first compatible flat RGB part only, no deep data or alpha output. |
 | Motion | TRS and morph weights with STEP, LINEAR or CUBICSPLINE. Position, normal and tangent morph offsets; conventional `extras.targetNames` names. Four joint indices and weights per vertex. Omitted inverse binds use identity; a longer accessor uses its joint prefix | Tangent morphs require base tangents and are held on `Primitive::mesh.morph_targets()` alongside target names. First influence set normalized; additional joint sets warn. CPU skinning needs an invertible palette. |
+
+### OBJ explicit polyline elements
+
+The native OBJ reader preserves `l` statements, including loose mesh edges
+written by modeling tools such as Blender. A statement has at least two
+position references, each optionally followed by a texture vertex (`v/vt`).
+For example, `l 1/1 2/2 3/3` emits exactly two adjacent line segments. A new
+statement does not implicitly connect to the previous one or close a loop.
+Relative indices use the source tables at that statement. Positions, optional
+UVs (with the existing top-left conversion), and optional vertex colors survive
+in a native `LineList`; line normals are zero. Mixed face/line objects retain
+separate topology/material primitive runs, and lines never contribute to the
+surrounding mesh's generated face normals.
+
+The existing aggregate index budget counts two output indices per segment;
+vertex and batch budgets apply across both topologies. Line assembly has no
+polygon triangulation or 256-face-corner cap, and malformed line references
+fail at their own source line. The native renderer uses its existing unstyled
+line path. Ordinary GLB export retains the line-list geometry and supported
+attributes. This does not add OBJ line export, automatically extract face
+edges, support point/free-form statements, or change line-specific rendering,
+texture, width, join or picking behavior.
 
 ### OBJ diffuse-map scale and offset
 

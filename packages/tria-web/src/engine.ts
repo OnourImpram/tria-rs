@@ -1495,6 +1495,38 @@ export class Scene {
     return this;
   }
 
+  /**
+   * Moves disjoint selected subtrees beneath one existing parent (or to roots
+   * with null), preserving their current world transforms within the native
+   * represented-matrix tolerance. Changed roots append in selection order;
+   * same-parent selections and empty selections are no-ops.
+   * Rejects duplicate, nested, stale, cyclic or unrepresentable moves atomically.
+   * Node identities, descendant locals and resources are retained. External
+   * animation keys, skins and physics state are not automatically adapted.
+   */
+  reparentManyPreservingWorld(ids: Uint32Array | readonly NodeId[], parent: NodeId | null): this {
+    assertEngineLive(this.raw);
+    const view = localTypedView(ids, "Uint32Array");
+    if (!view && !Array.isArray(ids)) {
+      throw new TypeError("`ids` must be a Uint32Array or an array of node ids");
+    }
+    let packed: Uint32Array;
+    if (view) packed = view;
+    else {
+      const count = ids.length;
+      if (!Number.isInteger(count) || count < 0 || count > 0xffffffff) {
+        throw new TypeError("`ids` length must be an unsigned integer");
+      }
+      packed = new Uint32Array(count);
+      for (let i = 0; i < count; i++) packed[i] = checkId(`ids[${i}]`, ids[i]);
+    }
+    const destination = parent === null ? undefined : checkId("parent", parent);
+    // An array accessor can dispose the owner while materializing the IDs.
+    assertEngineLive(this.raw);
+    if (packed.length !== 0) this.raw.reparent_many_preserving_world(packed, destination);
+    return this;
+  }
+
   /** Nodes directly below, or at the top of the scene. */
   children(nodeId?: NodeId): NodeId[] {
     return [...this.raw.node_children(nodeId === undefined ? undefined : checkId("nodeId", nodeId))];
