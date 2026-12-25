@@ -231,6 +231,12 @@ pub struct Renderer {
     pbr_global_group: Option<wgpu::BindGroup>,
     pbr_draw_group: Option<wgpu::BindGroup>,
     faults: Arc<Mutex<Faults>>,
+    // Native test-only observer/selector: never part of the public SDK or
+    // production renderer state. The baseline has no specialized pipeline.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r44_force_general_unlit: bool,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r44_unlit_draws: u32,
     // Retain the platform roots for the complete graphics-device lifetime.
     _adapter: wgpu::Adapter,
     _instance: wgpu::Instance,
@@ -459,6 +465,10 @@ impl Renderer {
             pbr_global_group: None,
             pbr_draw_group: None,
             faults,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r44_force_general_unlit: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r44_unlit_draws: 0,
         };
         renderer.check_errors()?;
         Ok(renderer)
@@ -682,6 +692,10 @@ impl Renderer {
         reuse_previous_history: bool,
     ) -> Result<Stats, GpuError> {
         self.check_frame_errors()?;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        {
+            self.r44_unlit_draws = 0;
+        }
         check_extent(&self.device, width, height)?;
 
         let full_tier = self.tier == RenderTier::WebGpuFull;
@@ -1110,12 +1124,20 @@ impl Renderer {
                     if batch.transparent {
                         break;
                     }
-                    let state = (false, batch.key.double_sided);
+                    let specialized = batch.untextured_unlit_opaque;
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    let specialized = specialized && !self.r44_force_general_unlit;
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    {
+                        self.r44_unlit_draws += u32::from(specialized);
+                    }
+                    let state = (specialized, batch.key.double_sided);
                     if cur_pbr_state != Some(state) {
-                        pass.set_pipeline(if batch.key.double_sided {
-                            &pipe.pbr_opaque_double
-                        } else {
-                            &pipe.pbr_opaque_cull
+                        pass.set_pipeline(match state {
+                            (false, false) => &pipe.pbr_opaque_cull,
+                            (false, true) => &pipe.pbr_opaque_double,
+                            (true, false) => &pipe.untextured_unlit_opaque_cull,
+                            (true, true) => &pipe.untextured_unlit_opaque_double,
                         });
                         cur_pbr_state = Some(state);
                     }
@@ -4115,3 +4137,7 @@ mod r42_hiz_tests {
         );
     }
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r44_unlit_tests.rs"]
+mod r44_unlit_tests;

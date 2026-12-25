@@ -67,8 +67,27 @@ pub(crate) struct Batch {
     pub key: BatchKey,
     pub range: Range<u32>,
     pub transparent: bool,
+    /// Every row of this original opaque triangle group is untextured and
+    /// unlit. This is not a grouping key and never splits/reorders a batch.
+    pub untextured_unlit_opaque: bool,
     /// The range counts vertices of [`Prepared::flat_vertices`], not instances of a mesh.
     pub flat: bool,
+}
+
+// Nonnegative packed cutoff zero is also used by explicit MASK(0).
+// Eligibility must therefore consult the authored material before packing,
+// and the exact packed flags which actually select the generic unlit branch.
+fn untextured_opaque_unlit(draw: &Draw, key: BatchKey, mat: &PhysicalMaterialUniformV5) -> bool {
+    key.topology == Topology::TriangleList
+        && key.textures == [0; 5]
+        && draw.material.alpha_cutoff.is_none()
+        && !draw.material.transparent()
+        && draw.material.effective_shading_model() == ShadingModel::Unlit
+        && mat.base_color[3] == 1.0
+        && mat.emissive_cutoff[3] == 0.0
+        && mat.flags[0] & 1 != 0
+        && mat.flags[0] & !(1 | 16 | 512) == 0
+        && mat.flags[1..] == [0; 3]
 }
 
 impl Batch {
@@ -406,8 +425,11 @@ impl Prepared {
         let mut morph_weights = Vec::<f32>::new();
 
         // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
-        let mut opaque_groups =
-            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut opaque_groups = Vec::<(
+            BatchKey,
+            Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>,
+            bool,
+        )>::new();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
         let mut blended = Vec::<Blended>::new();
         let mut flat_batches = Vec::<Batch>::new();
@@ -611,6 +633,7 @@ impl Prepared {
                         key,
                         range,
                         transparent: false,
+                        untextured_unlit_opaque: false,
                         flat: true,
                     }),
                 }
@@ -635,10 +658,12 @@ impl Prepared {
                         });
                     } else {
                         let g = opaque_map.entry(key).or_insert_with(|| {
-                            opaque_groups.push((key, Vec::new()));
+                            opaque_groups.push((key, Vec::new(), true));
                             opaque_groups.len() - 1
                         });
-                        opaque_groups[*g].1.push((rec, mat_gpu));
+                        let group = &mut opaque_groups[*g];
+                        group.2 = group.2 && untextured_opaque_unlit(draw, key, &mat_gpu);
+                        group.1.push((rec, mat_gpu));
                     }
                 }
                 Topology::LineList | Topology::PointList if draw.material.alpha_blended() => {
@@ -722,7 +747,7 @@ impl Prepared {
             draw_records.push(rec);
         };
 
-        for (key, items) in opaque_groups {
+        for (key, items, untextured_unlit_opaque) in opaque_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
                 push_item(&mut draw_records, rec, mat, key.textures);
@@ -731,6 +756,7 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                untextured_unlit_opaque,
                 flat: false,
             });
         }
@@ -754,6 +780,7 @@ impl Prepared {
                 key: item.key,
                 range,
                 transparent: true,
+                untextured_unlit_opaque: false,
                 flat,
             });
         }
@@ -773,6 +800,7 @@ impl Prepared {
                         key,
                         range: start..end,
                         transparent: false,
+                        untextured_unlit_opaque: false,
                         flat: false,
                     });
                     start = end;
@@ -786,6 +814,7 @@ impl Prepared {
                     key,
                     range: start..end,
                     transparent: false,
+                    untextured_unlit_opaque: false,
                     flat: false,
                 });
             }
@@ -801,6 +830,7 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                untextured_unlit_opaque: false,
                 flat: false,
             });
         }
@@ -815,6 +845,7 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                untextured_unlit_opaque: false,
                 flat: false,
             });
         }
@@ -828,6 +859,7 @@ impl Prepared {
                     key,
                     range: start..start + 1,
                     transparent: false,
+                    untextured_unlit_opaque: false,
                     flat: false,
                 }
             })
