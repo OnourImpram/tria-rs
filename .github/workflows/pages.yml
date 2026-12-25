@@ -4,9 +4,19 @@ on:
   push:
     branches: [main]
   pull_request:
+    # Include shared engine inputs and the SDK consumed by Pages evidence.
     paths:
       - 'apps/site/**'
       - 'apps/studio/**'
+      - 'crates/**'
+      - 'packages/tria-web/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - '.gitattributes'
+      - 'AGENTS.md'
+      - 'README.md'
+      - '.cargo/**'
       - 'scripts/build_pages.py'
       - 'scripts/test_build_pages.py'
       - 'scripts/test_pages_browser.cjs'

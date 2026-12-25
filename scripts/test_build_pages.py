@@ -18,6 +18,28 @@ HTML = b"""<!doctype html><html lang="en"><head><link rel="stylesheet" href="./l
 <img src="assets/one.png" alt="synthetic test pixel"></body></html>"""
 
 
+class PagesWorkflowCoverageTests(unittest.TestCase):
+    def test_pull_request_covers_fresh_studio_input_closure(self):
+        from fnmatch import fnmatchcase
+        from artifact_inputs import input_snapshot
+        from package import ROOT, project
+        import re
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        paths = re.search(r"(?m)^  pull_request:\n(?:    #[^\n]*\n)*    paths:\n((?:      - '[^'\n]+'\n)+)", workflow)
+        self.assertIsNotNone(paths, "Pages PR paths block must be explicit")
+        patterns = re.findall(r"(?m)^      - '([^']+)'$", paths.group(1))
+        names = {name for name, _ in project()}
+        required = set(input_snapshot(ROOT, names, "studio")["files"])
+        required.update({"apps/site/index.html", "scripts/pages-tasks/catalog.json",
+                         "packages/tria-web/src/engine.ts", "packages/tria-web/package.json",
+                         "scripts/build_pages.py", "scripts/test_pages_browser.cjs",
+                         "README.md", "Cargo.lock", ".cargo/config.toml"})
+        missing = sorted(name for name in required
+                         if not any(fnmatchcase(name, pattern) for pattern in patterns))
+        self.assertEqual(missing, [], "Fresh Pages preview would not run for changed inputs")
+
+
 class PagesTaskCatalogTests(unittest.TestCase):
     def test_exact_task_cards_and_mutation_denials(self):
         from pages_tasks import ROOT, START, check_section
