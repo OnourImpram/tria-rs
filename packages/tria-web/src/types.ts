@@ -498,6 +498,29 @@ export interface RectLightOptions {
   node?: NodeId | null;
 }
 
+/**
+ * Current world-resolved values of a regular light. These are copied snapshots,
+ * not attachment, shadow ownership or special sun settings. A node with a
+ * collapsed basis retains the last pose under the existing native rules.
+ */
+export type LightValues =
+  | Readonly<{
+    /** Directional light. */
+    kind: "directional";
+  } & Required<Omit<DirectionalLightOptions, "node">>>
+  | Readonly<{
+    /** Point light. */
+    kind: "point";
+  } & Required<Omit<PointLightOptions, "node" | "castShadow">>>
+  | Readonly<{
+    /** Spot light. */
+    kind: "spot";
+  } & Required<Omit<SpotLightOptions, "node" | "castShadow">>>
+  | Readonly<{
+    /** Rectangular area light. */
+    kind: "rect";
+  } & Required<Omit<RectLightOptions, "node">>>;
+
 /** Light from sky and ground. Image based lighting replaces it. */
 export interface HemisphereLightOptions {
   /** Linear color from above. */

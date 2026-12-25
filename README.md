@@ -40,6 +40,8 @@ renderer.render(engine);
 
 **Same scene, two paths.** [Run the deterministic CPU/WebGPU example](docs/SAME_SCENE.md) to render shared cubes at the same physical resolution, with actual image controls and queue-fenced browser measurement. A pinned Three.js comparator is optional and explicitly unmeasured unless supplied and verified.
 
+**Compare and learn.** [Measured Three.js r188 comparison](docs/R44_SCOPED_COMPARISON.md) reports the accepted software-WebGPU workload, including where the reference is faster. [Two executable CPU Studio recipes](docs/STUDIO_SCENE_RECIPES.md) show how to reproduce material and physics examples.
+
 **By an AI agent.** `tria mcp` serves the scene tools over the Model Context Protocol: read the schema, check a scene, render it to a PNG, export a GLB. [AGENTS.md](AGENTS.md) is the guide for agents, and its examples are tests.
 
 ## Use it from Rust

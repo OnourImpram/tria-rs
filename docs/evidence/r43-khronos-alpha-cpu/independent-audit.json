@@ -1,0 +1,141 @@
+{
+  "actual_render_exit": 0,
+  "backend": "cpu",
+  "actual_model_provenance": {
+    "source": "KhronosGroup/glTF-Sample-Assets",
+    "commit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+    "source_path": "Models/AlphaBlendModeTest/glTF-Binary/AlphaBlendModeTest.glb",
+    "bytes": 2978812,
+    "sha256": "37c3577d143071b42dd46e9d942b157837eb25c6340112171d7faecaa987b14e",
+    "git_blob": "f2483d76fa9c97af61a1c2c5b4f7ce548afcf60b",
+    "attribution": "Alpha Blend Mode Test, Ed Mackey, \u00a9 2018 Analytical Graphics, Inc.",
+    "license": "CC-BY-4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/legalcode"
+  },
+  "producer": {
+    "artifact_id": 17835914286,
+    "run_id": 51754729057,
+    "job_id": 159995603257,
+    "helper_head": "c4ebebed0e3bc7630bcf44eb72c6e53a69d2954e",
+    "archive_sha256": "0e8d314bc40fa1f20ef161a248418ae37b2449afd8582cbdc9678b8d0864f513",
+    "archive_bytes": 4782365,
+    "tar_bytes": 2449685,
+    "tar_sha256": "aac5ba24ad32fdd01096f6f0a9f869f0d2d37dc86e37e8c4a92d4c03a9e11eb6",
+    "tar_members": 65,
+    "installed_member_checks_after_render": 65,
+    "binding_inputs": 209,
+    "binding_outputs": 11,
+    "binding_blob_matching_exact_final_ref": "ff677cfbc4a617eaf1cc9294420cb27b6321838d",
+    "stamp_blob_matching_exact_final_ref": "428e2ed203f4595c4cc99e75b13ca9f6160f6ce7",
+    "wasm_sha256": "bd82a18ca4cbc6a26c75b119b622b4fd117426fb8207cab2cdc6d6af9d66d13a"
+  },
+  "script": {
+    "sha256": "ab4522dd8eac6f2a88fe5e5068d7eecbf78626ad754a5b5c012b92afaf7dcf74",
+    "git_blob_matching_exact_final_ref": "8e7f4924a032397afd5b26bd6e94c7802872b378",
+    "final_pr_head": "01e47decb4f505a3e5c40ff84133adad204ec5b2"
+  },
+  "receipt_sha256": "5179ba2de7a5e7b475f99fe1cb84f10d5d9e45211b4a3cc5d988d1f411466b45",
+  "inspect_only_sha256": "bbcda7298b5b1d299c3b3318f6afd4143cd44707c2c1ec56cb81e3e1a052d8ac",
+  "full_coverage": 821680,
+  "isolated_alpha_probes": {
+    "TestOpaque": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "TestBlend": [
+      29,
+      94,
+      161,
+      226
+    ],
+    "TestCutoff25": [
+      0,
+      255,
+      255,
+      255
+    ],
+    "TestCutoffDefault": [
+      0,
+      0,
+      255,
+      255
+    ],
+    "TestCutoff75": [
+      0,
+      0,
+      0,
+      255
+    ]
+  },
+  "max_blend_alpha_deviation": 1,
+  "opaque_rgb_probes": [
+    {
+      "v": 0.2,
+      "xy": [
+        405,
+        394
+      ],
+      "rgba": [
+        223,
+        229,
+        71,
+        255
+      ]
+    },
+    {
+      "v": 0.8,
+      "xy": [
+        405,
+        641
+      ],
+      "rgba": [
+        223,
+        229,
+        71,
+        255
+      ]
+    }
+  ],
+  "images": {
+    "full": {
+      "filename": "tria-studio-cpu.png",
+      "bytes": 1468308,
+      "sha256": "87aae28d7124b514b720feb12bbb6aa138ebfe5b9e87f44c6ab3919db2f28316",
+      "rgbaSha256": "3e2de968faa2571a82adb35c14454f5e5fda2fc36662d765bcbfd34fe0ae4e40",
+      "coveredPixels": 821680,
+      "size": [
+        2048,
+        1024
+      ],
+      "corner": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "git_blob": "1937b26da9b8fe605e8c7336af1dadb9ff6cb8e7"
+    },
+    "unlitOpaque": {
+      "filename": "tria-opaque-unlit-control.png",
+      "bytes": 121842,
+      "sha256": "9a7406ad09d14b0509617dd00eb6a5f7ceb2cc3b5b6aaf0525011be1e94c08cb",
+      "rgbaSha256": "e01250254dab4368cd412ee6bc9034a84ae7d5374aed2a4455f9dd361ea155de",
+      "coveredPixels": 87010,
+      "size": [
+        2048,
+        1024
+      ],
+      "corner": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "git_blob": "a0629ce4efe0fd5950d7e4e1847b15d59d55ed0c"
+    }
+  },
+  "no_official_hdr_comparison": true,
+  "no_hardware_or_browser_claim": true
+}

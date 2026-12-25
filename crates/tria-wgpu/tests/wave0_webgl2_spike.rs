@@ -271,9 +271,15 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
     let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
     let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
 
-    let cases: [(&str, &str, &str, naga::ShaderStage); 19] = [
+    let cases: [(&str, &str, &str, naga::ShaderStage); 20] = [
         ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
         ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
+        (
+            "pbr_tier1",
+            &pbr_t1,
+            "fs_unlit_opaque_untextured",
+            naga::ShaderStage::Fragment,
+        ),
         (
             "pbr_tier1",
             &pbr_t1,
@@ -532,4 +538,167 @@ fn static_source_tangent_private_interface_lowers_to_es300() {
     let glsl = compile_wgsl_to_glsl_es300(&source, "vs_main", naga::ShaderStage::Vertex).unwrap();
     assert!(glsl.contains("#version 300 es"));
     println!("R38_TANGENT_INTERFACE locations=9 components=25 perspective_center=true es300=4");
+}
+
+// Naga's GLSL backend can emit unused helper definitions; inspect the
+// selected IR entry and every transitive call instead of substring-checking
+// the whole emitted module. Visit nested blocks, branches, switches and loops.
+fn r44_reachable_texture_ops(module: &naga::Module, entry: &naga::Function) -> [usize; 3] {
+    use naga::{Expression, Function, Handle, Statement};
+    fn calls(block: &naga::Block, handles: &mut Vec<Handle<Function>>) {
+        for statement in block.iter() {
+            match statement {
+                Statement::Block(inner) => calls(inner, handles),
+                Statement::If { accept, reject, .. } => {
+                    calls(accept, handles);
+                    calls(reject, handles);
+                }
+                Statement::Switch { cases, .. } => {
+                    for case in cases {
+                        calls(&case.body, handles);
+                    }
+                }
+                Statement::Loop {
+                    body, continuing, ..
+                } => {
+                    calls(body, handles);
+                    calls(continuing, handles);
+                }
+                Statement::Call { function, .. } => handles.push(*function),
+                _ => {}
+            }
+        }
+    }
+    let mut ops = [0; 3];
+    let mut pending = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut function = entry;
+    loop {
+        for (_, expr) in function.expressions.iter() {
+            match expr {
+                Expression::Derivative { .. } => ops[0] += 1,
+                Expression::ImageSample { .. } => ops[1] += 1,
+                Expression::ImageLoad { .. } => ops[2] += 1,
+                _ => {}
+            }
+        }
+        calls(&function.body, &mut pending);
+        let Some(next) = std::iter::from_fn(|| pending.pop()).find(|h| seen.insert(*h)) else {
+            break;
+        };
+        function = &module.functions[next];
+    }
+    ops
+}
+
+#[test]
+fn r44_untextured_opaque_unlit_fragment_has_only_base_color_resource() {
+    use tria_wgpu::{RenderTier, compose_pbr_wgsl};
+    // Independent nested-call probe: the selected entry reaches one
+    // derivative and one sample through loop/if/switch/block; the other
+    // helper is deliberately unreachable and must not count.
+    let probe = wgsl::parse_str(
+        r#"
+@group(0) @binding(0) var image: texture_2d<f32>;
+@group(0) @binding(1) var sampler0: sampler;
+fn inner(uv: vec2<f32>) -> f32 {
+    return dpdx(uv.x) + textureSampleLevel(image, sampler0, uv, 0.0).x;
+}
+fn unreachable(uv: vec2<f32>) -> f32 {
+    return dpdy(uv.y) + textureSampleLevel(image, sampler0, uv, 0.0).y;
+}
+fn outer(uv: vec2<f32>) -> f32 {
+    var result: f32 = 0.0;
+    loop {
+        if true { switch 0u { case 0u: { { result = inner(uv); } } default: {} } }
+        break;
+    }
+    return result;
+}
+@fragment fn main(@location(0) uv: vec2<f32>) -> @location(0) vec4<f32> {
+    return vec4<f32>(outer(uv));
+}
+"#,
+    )
+    .unwrap();
+    Validator::new(ValidationFlags::all(), Capabilities::empty())
+        .validate(&probe)
+        .unwrap();
+    assert_eq!(
+        r44_reachable_texture_ops(&probe, &probe.entry_points[0].function),
+        [1, 1, 0]
+    );
+    let mut differences = 0;
+    for (tier, base_resource) in [
+        (RenderTier::WebGpuFull, "materials"),
+        (RenderTier::WebGl2Downlevel, "t_materials"),
+    ] {
+        let source = compose_pbr_wgsl(tier);
+        let module = wgsl::parse_str(&source).unwrap();
+        let info = Validator::new(ValidationFlags::all(), Capabilities::empty())
+            .validate(&module)
+            .unwrap();
+        let active = |entry: &str| {
+            let index = module
+                .entry_points
+                .iter()
+                .position(|e| e.name == entry && e.stage == naga::ShaderStage::Fragment)
+                .unwrap();
+            let ep = info.get_entry_point(index);
+            let mut names: Vec<_> = module
+                .global_variables
+                .iter()
+                .filter_map(|(handle, variable)| {
+                    (!ep[handle].is_empty()).then_some(variable.name.as_deref().unwrap())
+                })
+                .collect();
+            names.sort_unstable();
+            names
+        };
+        let old = active("fs_main");
+        for required in [
+            base_resource,
+            "t_base_color",
+            "t_normal",
+            "t_mr",
+            "t_occlusion",
+            "t_emissive",
+        ] {
+            assert!(old.contains(&required));
+        }
+        let fast = "fs_unlit_opaque_untextured";
+        let selected = if module.entry_points.iter().any(|e| e.name == fast) {
+            fast
+        } else {
+            "fs_main"
+        };
+        let resources = active(selected);
+        let ops = |name: &str| {
+            let ep = module.entry_points.iter().find(|e| e.name == name).unwrap();
+            r44_reachable_texture_ops(&module, &ep.function)
+        };
+        let legacy_ops = ops("fs_main");
+        // Four direct derivatives plus constant_uv's nested two.
+        assert!(legacy_ops[0] >= 6 && legacy_ops[1] >= 5);
+        let selected_ops = ops(selected);
+        let downlevel = tier == RenderTier::WebGl2Downlevel;
+        let exact = resources == [base_resource] && selected_ops == [0, 0, usize::from(downlevel)];
+        if downlevel {
+            let glsl =
+                compile_wgsl_to_glsl_es300(&source, selected, naga::ShaderStage::Fragment).unwrap();
+            assert!(glsl.contains("texelFetch"));
+        }
+        println!(
+            "R44_UNLIT_SHADER {tier:?} selected={selected} legacy_resources={} selected_resources={} legacy_ops={legacy_ops:?} selected_ops={selected_ops:?} exact={exact}",
+            old.len(),
+            resources.len()
+        );
+        if !exact {
+            differences += 1;
+        }
+    }
+    assert_eq!(
+        differences, 0,
+        "R44 no dedicated opaque untextured unlit fragment resource closure"
+    );
 }

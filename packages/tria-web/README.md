@@ -141,7 +141,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
-| `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
+| `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
@@ -245,6 +245,23 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   Asset-enabled glTF model imports preserve the explicit NEAREST/NEAREST pair;
   other unsupported filter pairs retain the existing linear fallback and warning.
 - Up to 4 spot and 2 point lights can have `castShadow`. A light with `node` follows that node.
+- Inspect a regular light with `engine.lights.get(id)`, which returns a
+  copied, discriminated `LightValues` snapshot of the current world-resolved
+  numeric settings without drawing. For example:
+
+  ```ts
+  const id = engine.lights.addPoint({
+    position: [0, 2, 3], color: [1, 1, 1], intensity: 4, range: 8,
+  });
+  const light = engine.lights.get(id);
+  if (light.kind === "point") console.log(light.position, light.range);
+  ```
+
+  For attached lights the getter follows the selected node's current pose,
+  even before the next draw. A collapsed basis retains the last native pose;
+  an invalid composed transform may throw. Inspecting one light does not
+  resolve other lights. The snapshot does not include attachment IDs, shadow
+  ownership or special sun/hemisphere/ambient settings.
 - While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.

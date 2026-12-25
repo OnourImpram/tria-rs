@@ -42,10 +42,10 @@ async function serve(root,reference,officialReference){const server=createServer
  }if(/^\/packages\/tria-web\/examples\/same-scene(?:-page)?\.(?:html|mjs)$/.test(path)||/^\/packages\/tria-web\/dist\/[\w.-]+\.js$/.test(path)||/^\/packages\/tria-web\/wasm\/[\w.-]+\.(?:js|wasm)$/.test(path))local=join(root,path);else if(reference&&/^\/reference\/[\w.-]+\.js$/.test(path))local=join(reference,path.slice(11));if(!local||!statSync(local).isFile())throw Error('route unavailable');res.writeHead(200,{'Content-Type':local.endsWith('.wasm')?'application/wasm':local.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(readFileSync(local));}catch{if(officialPath)officialReference.served.push({path:officialPath,status:404});res.writeHead(404);res.end('Not found');}});await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});return {server,url:`http://127.0.0.1:${server.address().port}`};}
 // RAF turnover is not in the timed interval. Queue completion timestamp is
 // taken immediately after the native promise, before metadata/diagnostic reads.
-async function sample(page,route,passes,profile){
-  const state=await page.evaluate(async({route,passes})=>{
+export async function sample(page,route,passes,profile,collectStats=false){
+  const state=await page.evaluate(async({route,passes,collectStats})=>{
     const render=route==='gpu'?sameSceneBenchmark.renderTria:sameSceneBenchmark.renderThree;
-    const submission=[],fenceWait=[],completion=[],devices=[],referenceDeltas=[];let stats;
+    const submission=[],fenceWait=[],completion=[],devices=[],referenceDeltas=[],frameStats=[];let stats;
     for(let i=0;i<passes;i++){
       let timer;try{
         await Promise.race([new Promise(requestAnimationFrame),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('presentation turnover timed out')),30000);})]);
@@ -58,27 +58,28 @@ async function sample(page,route,passes,profile){
       completion.push(fenced.completedAt-start);
       devices.push({...fenced.device,physicalBefore,dprBefore});
       if(stats.referenceCounters)referenceDeltas.push(stats.referenceCounters.delta);
+      if(collectStats)frameStats.push(stats);
     }
-    return {submission,fenceWait,completion,stats,devices,referenceDeltas};
-  },{route,passes});
+    return {submission,fenceWait,completion,stats,devices,referenceDeltas,...(collectStats?{frameStats}:{})};
+  },{route,passes,collectStats});
   return {...state,devices:state.devices.map(device=>({...device,profile}))};
 }
 // Actual fresh, fenced, composited image. Untimed; pipeline-use hook is removed
 // in finally, even if rendering/fencing fails. No alternate GPU readback oracle.
-async function capture(page,route,outPath,profile,officialDraws=false){
-  const state=await page.evaluate(async ({route,officialDraws})=>{
+export async function capture(page,route,outPath,profile,officialDraws=false,observeEntries=false){
+  const state=await page.evaluate(async ({route,officialDraws,observeEntries})=>{
     const render=route==='gpu'?sameSceneBenchmark.renderTria:sameSceneBenchmark.renderThree;
     const turnover=async()=>{let timer;try{
       await Promise.race([new Promise(requestAnimationFrame),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('presentation turnover timed out')),30000);})]);
     }finally{clearTimeout(timer);}};
-    sameSceneBeginSamples(route,officialDraws);
+    sameSceneBeginSamples(route,officialDraws,observeEntries);
     let fenced,stats,sampleEvidence;
     try{
       await turnover();stats=render();fenced=await sameSceneFence(route);
       await turnover();await turnover();
     }finally{sampleEvidence=sameSceneEndSamples();}
     return {stats,device:fenced.device,sampleEvidence};
-  },{route,officialDraws});
+  },{route,officialDraws,observeEntries});
   const canvas=page.locator('#'+route),box=await canvas.boundingBox();
   if(!box||box.width!==WIDTH||box.height!==HEIGHT)return {png:null,rgba:null,screenshotPhysical:null,stats:state.stats,
     sampleEvidence:state.sampleEvidence,device:{...state.device,profile},screenshotNotCaptured:'canvas CSS bounding box is not the fixed viewport'};

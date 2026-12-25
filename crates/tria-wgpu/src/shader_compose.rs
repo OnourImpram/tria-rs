@@ -103,6 +103,10 @@ fn fetch_draw_record(idx: u32) -> DrawRecord {
     );
 }
 
+fn fetch_material_base_color(idx: u32) -> vec4<f32> {
+    return textureLoad(t_materials, tria_texel_coord(idx * 15u), 0);
+}
+
 fn fetch_material(idx: u32) -> PhysicalMaterial {
     let b = idx * 15u;
     let base_color = textureLoad(t_materials, tria_texel_coord(b + 0u), 0);

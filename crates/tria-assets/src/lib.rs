@@ -23,9 +23,9 @@ mod obj;
 use std::fmt;
 
 pub use gltf::{
-    Animation, AssetSkin, GltfTextureFilter, MorphWeightChannel, ParsedGltf,
-    inspect_gltf_dependencies, load_glb, load_gltf, load_gltf_from, load_gltf_with,
-    load_gltf_with_sampler_filters,
+    Animation, AssetSkin, GltfCamera, GltfCameraBinding, GltfCameraProjection, GltfTextureFilter,
+    MorphWeightChannel, ParsedGltf, inspect_gltf_dependencies, load_glb, load_gltf, load_gltf_from,
+    load_gltf_with, load_gltf_with_sampler_filters,
 };
 pub use gltf_extensions::{
     GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions, PunctualLightKind,
@@ -55,7 +55,7 @@ pub struct Limits {
     /// Combined animation input/output elements, declared inverse-bind matrices,
     /// morph vertex samples and additional UV vertex samples.
     pub max_samples: usize,
-    /// JSON structural tokens, instance expansion entries or OBJ metadata entries.
+    /// JSON structural tokens, camera metadata and instance expansion entries, or OBJ metadata entries.
     pub max_entries: usize,
     /// Maximum width or height of an image during explicit texture decoding.
     pub max_image_dimension: u32,

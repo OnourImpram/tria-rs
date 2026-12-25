@@ -28,6 +28,8 @@ pub(super) struct Document {
     #[serde(default)]
     pub nodes: Vec<Node>,
     #[serde(default)]
+    pub cameras: Vec<Camera>,
+    #[serde(default)]
     pub meshes: Vec<Mesh>,
     #[serde(default)]
     pub materials: Vec<Material>,
@@ -153,12 +155,39 @@ pub(super) struct Scene {
 }
 
 #[derive(Deserialize)]
+pub(super) struct Camera {
+    pub name: Option<String>,
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub perspective: Option<Perspective>,
+    pub orthographic: Option<Orthographic>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Perspective {
+    pub aspect_ratio: Option<f32>,
+    pub yfov: f32,
+    pub znear: f32,
+    pub zfar: Option<f32>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct Orthographic {
+    pub xmag: f32,
+    pub ymag: f32,
+    pub znear: f32,
+    pub zfar: f32,
+}
+
+#[derive(Deserialize)]
 pub(super) struct Node {
     #[serde(default)]
     pub extensions: NodeExtensions,
     #[serde(default)]
     pub name: String,
     pub mesh: Option<usize>,
+    pub camera: Option<usize>,
     pub skin: Option<usize>,
     #[serde(default)]
     pub children: Vec<usize>,

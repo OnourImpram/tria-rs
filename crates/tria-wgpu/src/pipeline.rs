@@ -141,6 +141,8 @@ pub(crate) struct Pipelines {
     pub csm_depth: wgpu::RenderPipeline,
     pub pbr_opaque_cull: wgpu::RenderPipeline,
     pub pbr_opaque_double: wgpu::RenderPipeline,
+    pub untextured_unlit_opaque_cull: wgpu::RenderPipeline,
+    pub untextured_unlit_opaque_double: wgpu::RenderPipeline,
     pub pbr_transparent_cull: wgpu::RenderPipeline,
     pub pbr_transparent_double: wgpu::RenderPipeline,
     pub pbr_lines: wgpu::RenderPipeline,
@@ -770,6 +772,20 @@ impl Pipelines {
             false,
             true,
             "fs_main",
+        );
+        let untextured_unlit_opaque_cull = make_pbr(
+            "Tria untextured opaque unlit cull",
+            wgpu::PrimitiveTopology::TriangleList,
+            false,
+            false,
+            "fs_unlit_opaque_untextured",
+        );
+        let untextured_unlit_opaque_double = make_pbr(
+            "Tria untextured opaque unlit double",
+            wgpu::PrimitiveTopology::TriangleList,
+            false,
+            true,
+            "fs_unlit_opaque_untextured",
         );
         let pbr_transparent_cull = make_pbr(
             "Tria PBR transparent cull",
@@ -1411,6 +1427,8 @@ impl Pipelines {
             csm_depth,
             pbr_opaque_cull,
             pbr_opaque_double,
+            untextured_unlit_opaque_cull,
+            untextured_unlit_opaque_double,
             pbr_transparent_cull,
             pbr_transparent_double,
             pbr_lines,

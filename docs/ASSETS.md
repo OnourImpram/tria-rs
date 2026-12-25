@@ -83,6 +83,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh; a shared authored node-wide morph animation is sampled on those children without duplicating key data. Per-instance skin or explicit instanced-node morph-weight override is unsupported; independent per-instance animation is not added; custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
+| Authored cameras | Native filter-aware glTF/GLB parse retains perspective and orthographic projection definitions, names and original node references (including shared/unbound resources) | Explicit finite native activation from a live selected scene node. No automatic camera selection, Web camera API, infinite native perspective, sheared/singular pose activation or general camera re-export. |
 | Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, bounded complementary UV0/UV1 sampling for triangle AO/emissive slots, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Filter-aware native and Web model imports preserve explicit NEAREST/NEAREST. Other unsupported non-default, mixed or mip filter pairs warn and fall back to the existing linear policy. The wrapping-only Asset route still uses linear. |
 | Textures | PNG, JPEG, WebP and supported TGA to RGBA8 on request. Opt-in `ktx2` supports RGBA8, LDR BasisLZ/ETC1S and UASTC. Low-level assets retain UV coordinates and encoded images | No AVIF decoder in the asset crate (optional supported core fallback works). No general color-profile or KTX orientation/alpha normalization guarantee. See the texture path table below. |
 | Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
@@ -101,7 +102,7 @@ The importer reads these extensions within the limits above:
 
 Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
 add a warning. A recognized extension can still be limited by the decoder or renderer.
-Source cameras, arbitrary custom attributes and arbitrary extras are not carried into the
+Arbitrary custom attributes and arbitrary extras are not carried into the
 stage; conventional `mesh.extras.targetNames` is a specific exception, not general extras support.
 Mesh extras may also be non-object JSON metadata (including arrays and scalars). The importer
 ignores those values instead of rejecting otherwise valid models or interpreting positional
@@ -110,6 +111,68 @@ arrays as morph names. Only the conventional object key supplies names; malforme
 same source, JSON parser and token/depth/resource budgets.
 The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
 validator for conformance auditing.
+
+## Authored glTF cameras (native)
+
+Use the filter-aware parser to retain camera definitions and their source-node
+references, independent of the legacy wrapping-only `Asset`:
+
+```rust
+use tria::{assets, Imported, ImportedCamera};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let document = br#"{
+      "asset":{"version":"2.0"},
+      "cameras":[{"type":"perspective","perspective":{"yfov":1,"znear":0.1,"zfar":100}}],
+      "nodes":[{"camera":0,"translation":[0,0,5]}],
+      "scenes":[{"nodes":[0]}]
+    }"#;
+    let parsed = assets::load_gltf_with_sampler_filters(document, Default::default(), |_| None)?;
+    let model = Imported::from_parsed_gltf(&parsed)?;
+    let binding = parsed.camera_bindings()[0];
+    let node = model.nodes[binding.source_node].expect("camera in selected scene");
+    let camera = ImportedCamera::from_gltf(
+        &parsed.cameras()[binding.camera_index], &model.stage.scene, node, 16.0 / 9.0,
+    )?;
+    let ImportedCamera::Perspective(camera) = camera else { unreachable!() };
+    let _frame = model.stage.extract_with_camera(
+        camera.view_matrix()?, camera.projection_matrix()?, camera.eye(), true,
+    )?;
+    Ok(())
+}
+```
+
+Camera resources and bindings are in original source order; shared resources are not
+duplicated and unbound definitions have no binding. A node excluded from the selected
+scene has no live ID. Camera-only nodes and their TRS animations use the normal scene
+mapping. Activation returns a native camera snapshot, so resolve it again after
+animation or reparenting. It does not replace a default stage camera.
+
+Perspective `aspectRatio` is retained exactly when authored; otherwise activation uses
+the supplied positive finite viewport aspect. Use a matching viewport or external
+letterboxing for a fixed authored aspect. Orthographic signed magnifications are
+retained without viewport rescaling. Both native cameras use the existing right-handed,
+[0, 1] depth matrices. Omitted perspective `zfar` remains absent (infinite metadata);
+the existing finite native camera cannot activate it, or a field of view at least
+π. No arbitrary far distance is substituted. The eye uses the full world translation
+and the orientation uses the global TRS rotation without scale, following the existing
+negative-X reflection convention. Sheared or singular world transforms, removed
+nodes and unrepresentable native look-at poses cannot be activated. In particular,
+the rounded unit target must preserve the forward unit vector within a Euclidean
+distance of 0.001, rather than silently rotating a camera at large world positions.
+Metadata can still be retained for valid source scenes. See the published
+[glTF camera definition](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#cameras).
+
+The importer now validates recognized camera projection metadata and references;
+malformed camera fields previously ignored can be rejected. Existing source bytes,
+JSON depth/token and expansion-entry budgets also bound camera data. Dependency
+inspection still does not guarantee semantic validity or activation. The legacy
+`load_gltf`/`load_glb` return type and public `Asset` literals remain unchanged and do
+not carry camera metadata. Direct `Imported::glb`/`gltf` and the Web SDK do not expose
+camera definitions; keep the `ParsedGltf` sidecar for native activation. Stage
+serialization/export does not automatically discover imported camera definitions or
+bindings. The existing explicit `GlbExport::camera` supports one finite perspective
+camera.
 
 ## Gaussian splat interchange
 

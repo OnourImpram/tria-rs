@@ -21,7 +21,7 @@ pub enum CameraError {
     InvalidProjection,
     /// Eye, target and up do not define a stable view frame.
     InvalidView,
-    /// Non-finite input or zero viewport dimensions.
+    /// Non-finite input, zero viewport dimensions or an invalid sub-viewport.
     InvalidViewport,
 }
 
