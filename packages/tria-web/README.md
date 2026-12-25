@@ -877,8 +877,12 @@ engine.postProcess.set({
 engine.scene.setSelected(mesh, true); // draws an outline around it
 ```
 
-`PostProcessOptions` lists all of them. Temporal smoothing, reflections and light shafts need
-WebGPU, the others also work with WebGL2 and on the CPU.
+`PostProcessOptions` lists all of them. `postProcess.set()` reads declared top-level
+settings once, including class accessors and nonenumerable properties.
+Omitted or `undefined` settings stay; invalid options leave the previous
+configuration unchanged. A disposed engine rejects the write before entering WASM.
+Temporal smoothing, reflections and light shafts need WebGPU, the others also
+work with WebGL2 and on the CPU.
 
 ## On the CPU
 
