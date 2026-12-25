@@ -172,14 +172,18 @@ export interface PixelSource {
   data: Uint8Array | Uint8ClampedArray;
 }
 
-/** An image that a browser can draw, or pixels. */
+/**
+ * An image that a browser can draw, or pixels.
+ * A caller-owned VideoFrame is read at its displayed size and is not closed by Tria.
+ */
 export type ImageSource =
   | PixelSource
   | ImageBitmap
   | HTMLImageElement
   | HTMLCanvasElement
   | OffscreenCanvas
-  | HTMLVideoElement;
+  | HTMLVideoElement
+  | VideoFrame;
 
 /** Moves, turns and scales the UVs before an image is read. */
 export interface UvTransform {

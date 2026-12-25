@@ -18,7 +18,22 @@ function isPixels(source: ImageSource): source is PixelSource {
 function sizeOf(source: Drawable): [number, number] {
   if ("videoWidth" in source) return [source.videoWidth, source.videoHeight];
   if ("naturalWidth" in source) return [source.naturalWidth, source.naturalHeight];
-  return [source.width, source.height];
+  if ("width" in source) return [source.width, source.height];
+  // VideoFrame's intrinsic displayed extent can differ from its coded extent.
+  // Use WebIDL accessors, not instanceof (which excludes foreign-realm frames)
+  // or a structural displayWidth/displayHeight pair on an arbitrary object.
+  if (typeof VideoFrame !== "undefined") {
+    const width = Object.getOwnPropertyDescriptor(VideoFrame.prototype, "displayWidth")?.get;
+    const height = Object.getOwnPropertyDescriptor(VideoFrame.prototype, "displayHeight")?.get;
+    if (width && height) {
+      try {
+        return [width.call(source), height.call(source)];
+      } catch {
+        // Not a genuine VideoFrame; retain the no-pixels error.
+      }
+    }
+  }
+  return [0, 0];
 }
 
 /** The same maximum as the native RGBA texture constructor, in pixels. */
