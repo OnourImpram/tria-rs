@@ -1,0 +1,339 @@
+name: R58 combined source fresh build evidence
+on:
+  push:
+    branches: ['work/r58-combined-build']
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      R58_EXPECTED_WEB_INPUT_SHA256: 'bbd39b87af16db05c3f6f02467256a6484949f29e1298afaf752df2241d789c0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install locked build tools
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          wasm-bindgen --version
+      - name: Strict direct Git source provenance preflight
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/r58-fresh-strict-gate.py" <<'PY'
+          #!/usr/bin/env python3
+          """Temporary R58 hosted evidence gate. Not a product file or a WASM producer."""
+          import hashlib, json, os, re, subprocess, sys, tarfile
+          from pathlib import Path
+          
+          ROOT = Path.cwd().resolve()
+          WASM = ROOT / "packages/tria-web/wasm"
+          OUT = ROOT / "dist/r58-combined-fresh-web"
+          BASE = "6d5cfba8742ee171bc100468593bcd35083c0aa8"
+          BASE_INPUT_NAMES = "a7700b47c3b21ea172968fce69bbb14b3efcee209d5535d2272f6ac4cd59dd76"
+          BASE_OUTPUT_NAMES = "8ca08b3373dce1f3226610a05b6a00a4813893a3a86dba6fa9c240b96f1dccbc"
+          BASE_PACKAGE_NAMES = "d1021a6f8c69b255ed3763eed88130469af752e42cea6591a33648b144c1b415"
+          BASE_UNCHANGED_PACKAGE = "2a4e28ef8ee167e606fa27797ad4edbb45edb4f06d016250edd2a2c9ed7bc6aa"
+          BASE_CHANGED_PACKAGE = {
+              "README.md": "3722814661f2bee387a4bcd4647db7d5700ebe031eb8f1116b8bb61340db018f",
+              "dist/engine.d.ts": "8ffdcf91a638cf0d83e4304f82f1c9d931acaefd8673f994b6afa85d773ef06d",
+              "dist/engine.js": "cc269785461efbfbe042c3c14a2d3241d3cb54f87f70d46b8a6c1bbd20dce359",
+              "dist/engine.js.map": "25b3e3ea0f5c6fa8728f80c20cc7b70b1a2e5d3475d5df5b34e050457cf7ebfc",
+              "src/engine.ts": "ec5f0239ea57ff055887b30d333768be7a58061d5ccf3fe589c6c138f4048131",
+              "wasm/BUILD_BINDING.json": "745718f12b047df07f41c1265c87d140b36503dc37b46e350c3e8413863a067f",
+              "wasm/SOURCES.sha256": "15f412b08bd3d2c21a2a1f620aaa7711d94b2e5cd2029b0d753cc917b5ca6a3e",
+              "wasm/tria_wasm.d.ts": "38b107161d09417b55c23400b450ffa2f045ef50fb793fc799e6a435e90afbfe",
+              "wasm/tria_wasm.js": "303845ada82ff85c5bddc4a063f0ffd05375f328028cfd7e0ae171b01566740b",
+              "wasm/tria_wasm_bg.wasm": "4192ae121f385e47907303cc20f495364e9ce9117589ed89e699cab878d6d460",
+              "wasm/tria_wasm_bg.wasm.d.ts": "b1be4c3cd565bdcda7ac9b94561ab1dd5de8ab0456b70e5615973380c0eb65b9",
+              "wasm/tria_wasm_gpu.d.ts": "7ee3ff3f605078d621aab72237dffd8be5916ca439cc8559dd57c78a0fab70ed",
+              "wasm/tria_wasm_gpu.js": "31b35e80042134cc4809a2cc0eac20a35e1851b18948d8c44a8d5c57da24e909",
+              "wasm/tria_wasm_gpu_bg.wasm": "8e52641a2cd51734a3b0deef15262412876eabccd49a33bb9e72caf52b74e171",
+              "wasm/tria_wasm_gpu_bg.wasm.d.ts": "4f04ffe5a68e6daae9c9cb7f30e513c4e17941861e558dd53ca20ccae8613bb5"
+          }
+          BASE_WITNESSES = "003258db4add1b3e1d48437b256d1256ce6c3d720648a23643cb33cb0432e58e"
+          BASE_CPU = "4192ae121f385e47907303cc20f495364e9ce9117589ed89e699cab878d6d460"
+          BASE_GPU = "8e52641a2cd51734a3b0deef15262412876eabccd49a33bb9e72caf52b74e171"
+          TAP_COUNTS = [6,8,8,4,10,7,3,10,4,8,9,10,6,5,8,8,8,8,8]
+          TYPES = ["r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
+                   "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
+                   "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
+                   "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
+                   "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
+                   "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
+                   "r58-batch-reparent.types.ts"]
+          LESSONS = [
+              "six actual Node CPU learning recipes; separate from SDK unit-test totals",
+              "One separate actual installed Node CPU retained-animation export/reopen lesson",
+              "One separate actual installed Node CPU stored-mesh inspection/edit lesson",
+              "One separate actual installed Node CPU authored material variant lesson",
+          ]
+          BOUND_CHANGED = {
+              "crates/tria-render/src/frame.rs", "crates/tria-wasm/src/graph.rs",
+              "crates/tria-assets/src/obj/mod.rs", "crates/tria-wgpu/shaders/advanced_v6.wgsl",
+              "crates/tria-wgpu/src/gpu_types_v6.rs", "crates/tria-wgpu/src/scene.rs",
+              "crates/tria-wgpu/src/background.rs","crates/tria-wgpu/src/gpu.rs",
+              "crates/tria-wgpu/src/r54_static_bundle_tests.rs",
+          }
+          FIXTURE_SHA = "64abe4a87a3a6625e1dcbef48f899d050d22f4a09c692258dc5c52937f4bae2d"
+          INSTALLED_SHA = "1c837826ca1f4acd0ab6fb775421fd6eb8650b936442b72741a0c360f17354f4"
+          TYPE_SHA = "cf6981f4624160daa1b6b810471d095696fc1e1eae7c9b0541ab043362288535"
+          EXPECTED_TYPE_SCRIPT = "6.0.2"
+          
+          def h(data): return hashlib.sha256(data).hexdigest()
+          def canonical(obj): return json.dumps(obj,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
+          def ch(obj): return h(canonical(obj))
+          def git(*args): return subprocess.check_output(["git",*args],cwd=ROOT)
+          def sha_file(path): return h(path.read_bytes())
+          def req(condition,message):
+              if not condition: raise ValueError(message)
+          
+          def read_json(path): return json.loads(path.read_bytes())
+          def validate_source():
+              """Recompute tracked source closure and compare every file with direct Git."""
+              sys.path.insert(0,str(ROOT/"scripts"))
+              from artifact_inputs import input_snapshot
+              from package import project
+              pin = os.environ["R58_EXPECTED_WEB_INPUT_SHA256"]
+              req(re.fullmatch("[0-9a-f]{64}",pin) is not None,
+                  "Unresolved final R58 source closure pin")
+              snapshot = input_snapshot(ROOT,{name for name,_ in project(rebuilding_web=True)},"web")
+              files = snapshot["files"]
+              req(len(files)==234 and ch(sorted(files))==BASE_INPUT_NAMES,
+                  "R58 input membership changed")
+              req(snapshot["sha256"]==pin==ch(files),"R58 exact source closure pin mismatch")
+              for name,digest in files.items():
+                  req(h(git("cat-file","blob","HEAD:"+name))==digest,"Direct Git source differs: "+name)
+              return snapshot
+          
+          def parse_sdk(text, count):
+              lines=text.splitlines()
+              for key,value in (("tests",count),("suites",0),("pass",count),
+                                ("fail",0),("cancelled",0),("skipped",0),("todo",0)):
+                  prefix="ℹ "+key+" "
+                  req([s for s in lines if s.startswith(prefix)]==[prefix+str(value)],
+                      "Wrong source SDK test outcome: "+key)
+              return lines
+          
+          def parse_tap(text, counts):
+              lines=text.splitlines()
+              req(lines.count("TAP version 13")==len(counts),"Wrong canonical TAP block count")
+              for key in ("tests","pass","suites","fail","cancelled","skipped","todo"):
+                  expected=counts if key in ("tests","pass") else [0]*len(counts)
+                  prefix="# "+key+" "
+                  req([s for s in lines if s.startswith(prefix)]==[prefix+str(n) for n in expected],
+                      "Wrong canonical TAP outcome: "+key)
+              req([s for s in lines if re.fullmatch(r"1\.\.\d+",s)]==
+                  ["1.."+str(n) for n in counts],"Wrong canonical TAP plan")
+              req(lines.count("Packed strict declarations passed: Bundler")==
+                  lines.count("Packed strict declarations passed: NodeNext")==1,
+                  "Missing strict installed declaration mode")
+              return lines
+          
+          def markers(lines,prefix):
+              return [json.loads(line[len(prefix):]) for line in lines if line.startswith(prefix)]
+          
+          def parse_lessons(text, scopes):
+              out=[]
+              dec=json.JSONDecoder()
+              for match in re.finditer(r'(?m)^\{\n  "scope": ',text):
+                  obj,_=dec.raw_decode(text[match.start():])
+                  if obj.get("scope") in LESSONS: out.append(obj)
+              req([obj["scope"] for obj in out]==scopes,"Wrong canonical installed lesson coverage or order")
+              return out
+          
+          def reparent_expected():
+              shear="081c908e74e55c19f3081c603c2edc469cbcddbf630416274d37fbaf8130943e"
+              ordinary="a36d9e7d61cb62444065f06c49610d685cf9fb6adca3cca13efa66ad1366b9fd"
+              rows=[]
+              for entry in ("CPU","GPU-capable CPU"):
+                  rows.extend([
+                      {"entry":entry,"case":"legacy-control","results":[
+                          {"reverse":False,"partial":True,"normalizedShear":0.6,"rgba":shear,"worldAndPixelsStable":True},
+                          {"reverse":True,"partial":False,"normalizedShear":0.6,"rgba":shear,"worldAndPixelsStable":True}]},
+                      {"entry":entry,"case":"valid","prior":ordinary,"grouped":ordinary,"promoted":ordinary,
+                          "stableIds":12,"callerOrder":True,"noOpExact":True,"sharedResources":True},
+                      {"entry":entry,"case":"atomic","prior":shear,"after":shear,"failed":9,
+                          "emptyNoOp":True,"unchanged":True,"normalizedShear":0.6},
+                      {"entry":entry,"case":"raw","prior":ordinary,"deniedRaw":0,"healthyRaw":1,
+                          "invalidLists":11,"invalidParents":7,"actualCrossRealm":True,"rawAtomic":True,"rawPromotion":True},
+                  ])
+              return rows
+          
+          def validate_reports():
+              snapshot=validate_source()
+              binding=read_json(WASM/"BUILD_BINDING.json")
+              req(binding["mode"]=="fresh_build" and binding["kind"]=="web" and
+                  binding["inputs"]==snapshot,"Current actual fresh build binding mismatch")
+              req(len(binding["outputs"])==11 and ch(sorted(binding["outputs"]))==BASE_OUTPUT_NAMES,
+                  "Wrong 11-output inventory")
+              for name,digest in binding["outputs"].items():
+                  req(sha_file(ROOT/name)==digest,"Fresh generated or notice bytes differ: "+name)
+              old=json.loads(
+                  git("cat-file","blob","HEAD:packages/tria-web/wasm/BUILD_BINDING.json"))
+              req(old["inputs"]["sha256"]=="4eba8c9ee004104205e04d6ed65e1bbce6a9d367614eceb50eee9720c78245ba",
+                  "Unexpected pre-build accepted binding bytes in helper commit")
+              req(set(old["inputs"]["files"])==set(snapshot["files"]) and
+                  {n for n,v in snapshot["files"].items() if v!=old["inputs"]["files"][n]}==BOUND_CHANGED,
+                  "Unexpected direct source input changes versus accepted R57")
+              req(binding["tools"]["rustc"].splitlines()[0].startswith("rustc 1.101.0 ") and
+                  binding["tools"]["cargo"].startswith("cargo 1.101.0 ") and
+                  binding["tools"]["wasm-bindgen"]=="wasm-bindgen 0.2.105","Wrong actual native toolchain")
+              req(binding["options"]["contract"]==old["options"]["contract"],"Fresh module recipe changed")
+              stamp={p:d for d,p in (line.split("  ",1) for line in (WASM/"SOURCES.sha256").read_text().splitlines())}
+              req(stamp=={**snapshot["files"],**binding["outputs"]},"Wrong stamp inventory")
+              generated={p.relative_to(ROOT).as_posix() for p in WASM.iterdir()}
+              req(len(generated)==10 and set((OUT/"changed.txt").read_text().splitlines())==generated,
+                  "Expected precisely ten freshly changed generated wasm-directory paths")
+              observed={p:d for d,p in (line.split("  ",1) for line in (OUT/"wasm.sha256").read_text().splitlines())}
+              req(observed=={p.name:sha_file(p) for p in WASM.iterdir()},"WASM output digest file differs")
+              raw_symbol="triaengine_reparent_many_preserving_world"
+              for stem,prior in (("tria_wasm",BASE_CPU),("tria_wasm_gpu",BASE_GPU)):
+                  path=WASM/(stem+"_bg.wasm")
+                  req(sha_file(path)!=prior,"Reused previous WASM bytes")
+                  js=subprocess.check_output(["node","--input-type=module","-e",
+                      'import fs from "node:fs"; const m=new WebAssembly.Module(fs.readFileSync(process.argv[1])); console.log(JSON.stringify(WebAssembly.Module.exports(m).map(x=>x.name)));',str(path)],cwd=ROOT)
+                  req(raw_symbol in json.loads(js),"New native raw export absent: "+stem)
+                  for name in (stem+".js",stem+".d.ts",stem+"_bg.wasm.d.ts"):
+                      req(b"reparent_many_preserving_world" in (WASM/name).read_bytes(),
+                          "New raw binding surface absent: "+name)
+              src=(OUT/"sdk.log").read_text()
+              npm=(OUT/"npm-consumer.log").read_text()
+              for log in ("build.log","verify.log"):
+                  rows=(OUT/log).read_text().splitlines()
+                  req(rows.count("Fresh Web binding matches current sources and both module output inventories.")==1 and
+                      rows.count("Bound 234 source files and 11 generated files")==1,
+                      "Missing actual strict source-bound output proof: "+log)
+              source_lines=parse_sdk(src,506)
+              installed_lines=parse_tap(npm,TAP_COUNTS)
+              req(sum(TAP_COUNTS)==138,"Wrong installed count constant")
+              report=read_json(OUT/"npm/web-package-report.json")
+              package=OUT/"npm/tria-rs-web-1.0.0.tgz"
+              req(report["name"]=="@tria-rs/web" and report["archive"]==package.name and
+                  report["archiveBytes"]==package.stat().st_size and report["archiveSha256"]==sha_file(package),
+                  "Package report identity differs")
+              req(report["toolchain"]["typescript"]=="Version "+EXPECTED_TYPE_SCRIPT,
+                  "Wrong actual installed TypeScript compiler")
+              rows=report["files"]
+              req(len(rows)==70 and len({r["path"] for r in rows})==70 and
+                  ch(sorted(r["path"] for r in rows))==BASE_PACKAGE_NAMES,"Wrong tarball member inventory")
+              inventory={row["path"]:(row["bytes"],row["sha256"]) for row in rows}
+              packed={}
+              with tarfile.open(package,"r:gz") as tar:
+                  for member in tar:
+                      req(member.isfile() and member.name.startswith("package/"),"Unsafe or non-file tar entry")
+                      name=member.name.removeprefix("package/")
+                      req(name in inventory and name not in packed,"Duplicate or unexpected npm member: "+name)
+                      data=tar.extractfile(member).read()
+                      req((len(data),h(data))==inventory[name] and member.size==len(data),"Packed byte mismatch: "+name)
+                      source=ROOT/"packages/tria-web"/name
+                      req(data==source.read_bytes(),"Packed/clean source or local emitter mismatch: "+name)
+                      if not name.startswith(("dist/","wasm/")):
+                          req(data==git("cat-file","blob","HEAD:packages/tria-web/"+name),
+                              "Packed tracked source mismatch: "+name)
+                      packed[name]=h(data)
+              req(set(packed)==set(inventory) and report["unpackedBytes"]==sum(size for size,_ in inventory.values()),
+                  "Packed byte totals differ")
+              req(len(BASE_CHANGED_PACKAGE)==15 and all(packed[n]!=old for n,old in BASE_CHANGED_PACKAGE.items()) and
+                  ch({n:v for n,v in packed.items() if n not in BASE_CHANGED_PACKAGE})==BASE_UNCHANGED_PACKAGE,
+                  "Unexpected changed or unchanged package members versus actual accepted R57")
+              witnesses={n:v for n,v in report.items() if n.endswith("Witness")}
+              current=witnesses.pop("atomicReparentWitness")
+              req(len(witnesses)==20 and ch(witnesses)==BASE_WITNESSES,"Accepted 20 prior canonical witnesses changed")
+              types={name:v["types"] for name,v in {**witnesses,"atomicReparentWitness":current}.items() if "types" in v}
+              req(len(types)==13 and {v["fixtureSha256"] for v in types.values()}==
+                  {sha_file(ROOT/"packages/tria-web/test"/t) for t in TYPES} and
+                  all(v["resolutions"]==["Bundler","NodeNext"] for v in types.values()),"Strict fixture coverage differs")
+              req(current=={"sourceFixtureSha256":FIXTURE_SHA,"installedFixtureSha256":INSTALLED_SHA,
+                  "literalReplacements":6,"inverseExact":True,"tests":8,"cases":reparent_expected(),
+                  "transaction":True,"legacySingleMoveUnchanged":True,"invalidRawCalls":0,
+                  "preservedResources":True,"types":{"fixtureSha256":TYPE_SHA,"resolutions":["Bundler","NodeNext"]}},
+                  "New canonical atomic reparent witness differs")
+              req(markers(source_lines,"R58_ATOMIC_REPARENT ")==current["cases"]==
+                  markers(installed_lines,"# R58_ATOMIC_REPARENT "),"Actual source/installed raw reparent rows differ")
+              installed_inventory=h(json.dumps([[n,packed[n]] for n in sorted(packed)],separators=(",",":")).encode())
+              lessons=parse_lessons(npm,LESSONS)
+              for obj in lessons:
+                  req(obj["packageMembers"]==70 and obj["archiveSha256"]==report["archiveSha256"] and
+                      obj["inventoryBefore"]==obj["inventoryAfter"]==installed_inventory,
+                      "Separate learning lesson package identity or immutability mismatch")
+              req([v["id"] for v in lessons[0]["results"]]==["render-and-pick","derive-mesh-edges","parent-and-place",
+                  "batch-node-transforms","share-and-release","sample-a-model-clip"],"Wrong six original recipes")
+              req(ch(lessons[0]["results"])=="47d9a0c63055e60894ad29fc42726612505b72f7d4ab53cde39b98dbed581640",
+                  "Previous six actual analytic recipe witnesses differ")
+              for obj,size,digest in zip(lessons[1:],[6463,7098,7235],[
+                  "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b",
+                  "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1",
+                  "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369"]):
+                  req(obj["scriptBytes"]==size and obj["scriptSha256"]==digest and obj["repeatedOutputExact"] is True,
+                      "Separate lesson script or repeat witness mismatch")
+              req(lessons[2]["noOutputFiles"] is True and lessons[3]["noOutputFiles"] is True and
+                  lessons[2]["witness"]["wasmSha256"]==packed["wasm/tria_wasm_bg.wasm"] and
+                  lessons[3]["witness"]["wasmSha256"]==packed["wasm/tria_wasm_gpu_bg.wasm"],
+                  "Separate actual installed mesh or material lesson stale module")
+              req(ch(lessons[1]["witness"])=="7575aee66b9131968f468c28013066e7e8bdbd8a772a241a979fcadac918a733" and
+                  ch(lessons[1]["denials"])=="075ebcbdbcc2104f6ae54564bf81cf461e5aadeb93b5c2bb10eccb963d2d433a" and
+                  ch({n:v for n,v in lessons[2]["witness"].items() if n!="wasmSha256"})==
+                      "e595ec1adcf73eae1e2283f6c84fed1d8bc73445d8a63bc74ce663ce1ea38654",
+                  "Previous actual animation or stored-mesh lesson oracle differs")
+              req(lessons[3]["witness"]["names"]==["Finish","Finish",""] and
+                  len(lessons[3]["witness"]["captures"])==4 and len(lessons[3]["witness"]["denials"])==2,
+                  "Missing authored material choice controls")
+              receipt={"scope":"R58 actual single fresh build and unchanged canonical packed consumer gates",
+                  "checkout":git("rev-parse","HEAD").decode().strip(),"inputCount":234,"outputCount":11,
+                  "bindingSha256":sha_file(WASM/"BUILD_BINDING.json"),"inputSha256":snapshot["sha256"],
+                  "changedGenerated":sorted(generated),"sdkTests":506,"installedTests":138,"installedTapBlocks":19,
+                  "installedTypeFixtures":13,"resolutions":["Bundler","NodeNext"],"retainedWitnesses":20,
+                  "newReparentRows":8,"changedPackageMembers":sorted(BASE_CHANGED_PACKAGE),"archiveSha256":report["archiveSha256"],"archiveBytes":report["archiveBytes"],
+                  "reportSha256":sha_file(OUT/"npm/web-package-report.json"),"packageMembers":70,
+                  "installedInventorySha256":installed_inventory,"lessons":[{"scope":v["scope"],"canonicalSha256":ch(v)} for v in lessons],
+                  "allExact":True}
+              (OUT/"strict-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+              print("R58 strict actual join PASS:",json.dumps(receipt,sort_keys=True))
+          
+          if __name__=="__main__":
+              req(len(sys.argv)==2 and sys.argv[1] in ("pre","post"),"Usage: gate.py pre|post")
+              if sys.argv[1]=="pre":
+                  snapshot=validate_source()
+                  print("R58 exact direct Git Web input closure:",len(snapshot["files"]),snapshot["sha256"])
+              else: validate_reports()
+          PY
+          python3 "$RUNNER_TEMP/r58-fresh-strict-gate.py" pre
+      - name: Fresh source-bound CPU and GPU WASM
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r58-combined-fresh-web
+          git rev-parse HEAD > dist/r58-combined-fresh-web/checkout.txt
+          python3 scripts/web_sources.py --build | tee dist/r58-combined-fresh-web/build.log
+          python3 scripts/web_sources.py | tee dist/r58-combined-fresh-web/verify.log
+          node packages/tria-web/check-wasm-binding.mjs
+          python3 scripts/notices.py --web --check
+          git diff --name-only > dist/r58-combined-fresh-web/changed.txt
+          (cd packages/tria-web/wasm && sha256sum * > ../../../dist/r58-combined-fresh-web/wasm.sha256)
+      - name: Strict SDK and installed package tests
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/tria-web --ignore-scripts
+          packages/tria-web/node_modules/.bin/tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee dist/r58-combined-fresh-web/sdk.log
+          python3 scripts/npm_consumer.py --out dist/r58-combined-fresh-web/npm | tee dist/r58-combined-fresh-web/npm-consumer.log
+      - name: Strict actual SDK, installed package and learning lesson join
+        run: python3 "$RUNNER_TEMP/r58-fresh-strict-gate.py" post
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r58-combined-fresh-web
+          path: |
+            packages/tria-web/wasm/
+            dist/r58-combined-fresh-web/
+          if-no-files-found: error

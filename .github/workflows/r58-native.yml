@@ -1,0 +1,197 @@
+name: R58 exact combined native and strict evidence
+on:
+  push:
+    branches: ['work/r58-combined-build']
+permissions:
+  contents: read
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r58-native/r56-cpu-raw dist/r58-native/r57-cpu-raw
+          bash scripts/verify-r58-product-tree.sh | tee dist/r58-native/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r58-native/checkout.txt
+      - name: Actual locked native workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv | tee dist/r58-native/rustc.txt
+          cargo -V | tee dist/r58-native/cargo.txt
+          export TRIA_R56_CPU_EVIDENCE="$PWD/dist/r58-native/r56-cpu-raw"
+          export TRIA_R57_CPU_EVIDENCE="$PWD/dist/r58-native/r57-cpu-raw"
+          set +e
+          cargo test --locked --workspace --all-features -- --nocapture > dist/r58-native/actual.log 2>&1
+          rc=$?
+          echo "$rc" > dist/r58-native/actual.exit
+          tail -40 dist/r58-native/actual.log
+          exit "$rc"
+      - name: Strict retained and new named marker proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-r58-native-combined.py dist/r58-native/actual.log dist/r58-native/actual.exit | tee dist/r58-native/guard.json
+      - name: Actual retained CPU HDR raw inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find dist/r58-native/r56-cpu-raw -maxdepth 1 -type f -name '*.rgba' | wc -l)" -eq 61
+          (cd dist/r58-native/r56-cpu-raw && sha256sum *.rgba) > dist/r58-native/r56-cpu-raw.sha256
+          test "$(find dist/r58-native/r57-cpu-raw -maxdepth 1 -type f -name '*.rgba' | wc -l)" -eq 87
+          (cd dist/r58-native/r57-cpu-raw && sha256sum *.rgba) > dist/r58-native/r57-cpu-raw.sha256
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r58-native
+          (cd dist/r58-native && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r58-native/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r58-native-combined
+          path: dist/r58-native/
+          if-no-files-found: error
+  strict-wasm-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r58-strict
+          bash scripts/verify-r58-product-tree.sh | tee dist/r58-strict/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r58-strict/checkout.txt
+      - name: Exact strict toolchain and required system packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv | tee dist/r58-strict/rustc.txt
+          cargo -V | tee dist/r58-strict/cargo.txt
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Combined strict host and WASM profiles
+        shell: bash
+        run: |
+          set -uo pipefail
+          result=0
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r58-strict/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r58-strict/exit.tsv
+            if ((rc != 0)); then result=1; tail -60 "dist/r58-strict/$name.log"; fi
+          }
+          record studio-host cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features
+          record core-wasm cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-wasm cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-webgl cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-all cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record studio-wasm cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-base cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-assets cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets --lib --target wasm32-unknown-unknown -- -D warnings
+          record core-native cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings
+          record core-fmt cargo fmt --all --check
+          record wasm-host-assets cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets -- --nocapture
+          record wasm-host-base cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features -- --nocapture
+          record wasm-native-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --all-features --all-targets -- -D warnings
+          record wasm-native-base-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --all-targets -- -D warnings
+          record wasm-fmt cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all --check
+          test "$(wc -l < dist/r58-strict/exit.tsv)" -eq 15 || result=1
+          exit "$result"
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r58-strict
+          (cd dist/r58-strict && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r58-strict/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r58-strict-combined
+          path: dist/r58-strict/
+          if-no-files-found: error
+  gpu-actual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact product source, install native software Vulkan
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r58-native-gpu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash scripts/verify-r58-product-tree.sh | tee dist/r58-native-gpu/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+          dpkg-query -W mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > dist/r58-native-gpu/mesa-packages.txt
+          printf '%s  %s\n' '80adc1594a7d7eee903ecdfec9ca8b13391a03d327ca4b08e10ffc1b652581aa' scripts/verify-r58-full4-native-v2.py '8e8937b4c10d25f1f8325cd5d3b2ca33f150c390e8be4c5b4c4e244bc783a8fb' scripts/verify-r58-orthographic-ssr.py | sha256sum -c -
+          git status --porcelain --untracked-files=no | tee dist/r58-native-gpu/checkout-status-before.txt
+          test ! -s dist/r58-native-gpu/checkout-status-before.txt
+      - name: Actual Full1/Full4/downlevel Vulkan and strict raw receipts
+        run: bash scripts/run-r58-combined-gpu.sh dist/r58-native-gpu
+      - name: Preserve exact complete or partial actual evidence manifest
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r58-native-gpu
+          git status --porcelain --untracked-files=no > dist/r58-native-gpu/checkout-status-after.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('dist/r58-native-gpu');out=root/'manifest.json'
+          assert not out.exists()
+          rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes();rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':rows,'scope':'complete or partial exact current native GPU evidence'},indent=2,sort_keys=True)+'\n')
+          print('R58_GPU_ARTIFACT_FILES',len(rows)+1)
+          PY
+          test ! -s dist/r58-native-gpu/checkout-status-after.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r58-native-gpu-combined
+          path: dist/r58-native-gpu/
+          if-no-files-found: error
