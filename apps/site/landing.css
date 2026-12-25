@@ -1462,3 +1462,16 @@ details.section-note p { max-width: 72ch; margin-top: 11px; }
   .developer-index-intro, #developer-index-form, #developer-index-results { grid-template-columns:minmax(0,1fr); }
   .developer-index-browse { gap:0 16px; }
 }
+
+/* R49 local asset exercise: one small original file, no automatic loading. */
+.material-lab { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(22px,4vw,48px); padding-block:24px; margin-top:30px; border-block:1px solid var(--rule-dark); }
+.material-lab h3 { font-size:clamp(1.25rem,2.4vw,1.75rem); margin-block:7px 10px; }
+.material-lab p:not(.eyebrow) { color:var(--body); font-size:.92rem; }
+.material-lab-actions { display:flex; flex-wrap:wrap; gap:8px; margin-block:16px 8px; }
+.material-lab-actions a { min-height:44px; }
+.material-lab-source a { display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; }
+.material-lab ol { margin:0 0 14px; padding-inline-start:1.4em; }
+.material-lab li { color:var(--body); font-size:.92rem; padding-inline-start:4px; margin-bottom:10px; }
+.material-lab .material-lab-scope { color:var(--muted); font-size:.85rem; }
+@media(max-width:680px) { .material-lab { grid-template-columns:minmax(0,1fr); } }

@@ -27,7 +27,7 @@ def check_packed_types(stage, consumer):
     shutil.copy2(ROOT / "scripts/npm_consumer_types.ts", consumer / "type-smoke.ts")
     fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
               "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
-              "r47-material-attachment.types.ts")
+              "r47-material-attachment.types.ts","r49-structural-material-options.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -232,6 +232,71 @@ def check_packed_model_owner(stage, consumer):
     return model_owner_witness(witness,lines)
 
 
+def structural_material_witness(witness, lines):
+    rows=[json.loads(line.removeprefix("# R49_MATERIAL "))
+          for line in lines if line.startswith("# R49_MATERIAL ")]
+    assert len(rows)==10
+    hexhash=lambda value:isinstance(value,str) and re.fullmatch(r"[0-9a-f]{64}",value)
+    unknown="unknown material option `metalness`, did you mean `metallic`?"
+    invalid="invalid material: `roughness` is -0.25, expected a number from 0 to 1"
+    in_use="texture 0 is still used by 1 material, so remove or change those first"
+    for start,entry in ((0,"CPU"),(5,"GPU-capable CPU")):
+        literal,create,update,layered,rejected=rows[start:start+5]
+        red,blue=literal["before"],literal["after"]
+        old_default=create["oldImage"]
+        physical,old_physical=layered["desiredImage"],layered["oldImage"]
+        assert all(hexhash(v) for v in (red,blue,old_default,physical,old_physical))
+        assert red!=blue and red!=old_default and physical!=old_physical
+        assert literal=={"entry":entry,"kind":"literal","before":red,"after":blue,
+                         "unknown":unknown,"invalid":invalid,"inUse":in_use}
+        assert create=={"entry":entry,"kind":"create","desired":True,"old":False,
+                        "reads":{"baseColor":1,"unlit":1,"texture":1,"roughness":1},
+                        "retained":True,"image":red,"desiredImage":red,"oldImage":old_default}
+        assert update=={"entry":entry,"kind":"update","desired":True,"old":False,
+                        "reads":{"baseColor":1,"texture":1,"roughness":1},
+                        "released":True,"image":blue,"desiredImage":blue,"oldImage":red}
+        assert layered=={"entry":entry,"kind":"layered","desired":True,"old":False,
+                         "reads":{"baseColor":1,"metallic":1,"roughness":1,"clearcoat":1,
+                                  "iridescence":1,"shadingModel":1},
+                         "model":"physical","clearcoat":.5,"iridescence":.25,
+                         "image":physical,"desiredImage":physical,"oldImage":old_physical}
+        assert rejected=={"entry":entry,"kind":"invalid","createRejected":True,
+                          "updateRejected":True,"createError":invalid,"updateError":invalid,
+                          "expectedError":invalid,"createReads":{"baseColor":1,"roughness":1},
+                          "updateReads":{"baseColor":1,"roughness":1},"sceneExact":True,
+                          "nextDelta":1,"image":red}
+    return {**witness,"cases":rows}
+
+
+def check_packed_structural_material(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,
+                                           "r49-structural-material-options.test.mjs",10)
+    return structural_material_witness(witness,lines)
+
+
+def material_owner_witness(witness, lines):
+    rows=[json.loads(line.removeprefix("# R49_MATERIAL_OWNER "))
+          for line in lines if line.startswith("# R49_MATERIAL_OWNER ")]
+    assert len(rows)==4
+    for start,entry in ((0,"CPU"),(2,"GPU-capable CPU")):
+        unknown,lifetime=rows[start:start+2]
+        image=unknown["image"]
+        assert re.fullmatch(r"[0-9a-f]{64}",image)
+        assert unknown=={"entry":entry,"kind":"unknown","unknownReads":0,"colorReads":1,
+                         "forbiddenReads":0,"image":image}
+        labels=["disposedCreate","disposedUpdate","reentrantCreate","reentrantUpdate"]
+        assert lifetime=={"entry":entry,"kind":"lifetime","image":image,"rows":[
+            {"label":label,"reads":0 if label.startswith("disposed") else 1,
+             "calls":0,"message":"TriaEngine has been disposed"} for label in labels]}
+    return {**witness,"cases":rows,"staleNativeCalls":0}
+
+
+def check_packed_material_owner(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r49-material-owner-boundary.test.mjs",
+                                           4,PACKED_RAW_IMPORTS)
+    return material_owner_witness(witness,lines)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -285,6 +350,9 @@ def main():
         package_report["materialAttachmentWitness"]=check_packed_material_attachment(stage,consumer)
         package_report["materialAttachmentWitness"]["types"]=packed_types["r47-material-attachment.types.ts"]
         package_report["modelOwnerWitness"]=check_packed_model_owner(stage,consumer)
+        package_report["structuralMaterialWitness"]=check_packed_structural_material(stage,consumer)
+        package_report["structuralMaterialWitness"]["types"]=packed_types["r49-structural-material-options.types.ts"]
+        package_report["materialOwnerWitness"]=check_packed_material_owner(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

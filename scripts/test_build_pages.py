@@ -109,6 +109,32 @@ class PagesDeveloperIndexTests(unittest.TestCase):
             self.assertIn(value, page)
 
 
+class PagesMaterialLabTests(unittest.TestCase):
+    def test_authored_sample_and_static_download_link(self):
+        from hashlib import sha256
+        from html.parser import HTMLParser
+        from pages_material_lab import PUBLIC_PATH, build_material_lab
+        from pages_tasks import ROOT
+        source = (ROOT / "apps/site" / PUBLIC_PATH).read_bytes()
+        self.assertEqual(source, build_material_lab())
+        self.assertEqual(sha256(source).hexdigest(),
+                         "4110ce226208c90738ab17a949c8bc3d497defed20c42959efbd2a055cabd3f9")
+
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.links = {}
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "a" and a.get("id", "").startswith("material-lab-"):
+                    self.links[a["id"]] = a
+        h = Links()
+        h.feed((ROOT / "apps/site/index.html").read_text(encoding="utf8"))
+        self.assertEqual(h.links["material-lab-download"]["href"], PUBLIC_PATH)
+        self.assertEqual(h.links["material-lab-download"]["download"], "material-study.glb")
+        self.assertEqual(h.links["material-lab-open"]["href"], "studio/#cpu")
+
+
 class PagesAssemblyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="tria-pages-test-")
@@ -141,6 +167,35 @@ class PagesAssemblyTests(unittest.TestCase):
         verify_output(got, output, expected)
         self.assertEqual((output / ".nojekyll").read_bytes(), b"")
         self.assertEqual((output / "assets/one.png").read_bytes(), PIXEL)
+
+    def test_exact_material_lab_admission_and_rejections(self):
+        from pages_material_lab import PUBLIC_PATH, build_material_lab
+        fixture = self.site / PUBLIC_PATH
+        fixture.parent.mkdir()
+        raw = build_material_lab()
+        fixture.write_bytes(raw)
+        names = self.names | {SITE_PREFIX + PUBLIC_PATH}
+        # Specific authored sample, not a general executable or model allowlist.
+        self.assertEqual(collect_site(self.root, names)[PUBLIC_PATH], raw)
+        changed = raw[:-1] + bytes([raw[-1] ^ 1])
+        fixture.write_bytes(changed)
+        with self.assertRaisesRegex(ValueError, "material lab differs"):
+            collect_site(self.root, names)
+        fixture.unlink()
+        outside = self.root / "sentinel.glb"
+        outside.write_bytes(raw)
+        fixture.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "Symlinked"):
+            collect_site(self.root, names)
+        self.assertEqual(outside.read_bytes(), raw)
+        fixture.unlink()
+        fixture.write_bytes(raw)
+        other = self.site / "examples/other.glb"
+        other.write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "only.*exact authored example"):
+            collect_site(self.root, names | {SITE_PREFIX + "examples/other.glb"})
+        with self.assertRaisesRegex(ValueError, "inventory differs"):
+            collect_site(self.root, names)
 
     def test_missing_tracked_landing(self):
         with self.assertRaisesRegex(ValueError, "Missing tracked landing"):

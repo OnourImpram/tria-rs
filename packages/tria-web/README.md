@@ -231,6 +231,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   limits are not decoded image dimensions or total process-memory limits.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
+- Material creation and updates read the declared top-level option properties once,
+  including class accessors. An omitted or `undefined` value keeps the default on
+  creation and the existing setting on update; `null` clears nullable settings such
+  as a texture slot. A disposed engine rejects the write before entering WASM.
 - Inspect a scene node with `engine.scene.get(id)`. The copied `NodeValues`
   snapshot contains its name, parent/children, local transform, column-major
   world matrix, visibility switches, shadow settings and geometry/material IDs.

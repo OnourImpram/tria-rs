@@ -11,6 +11,7 @@ const {verifySdkTaskFinder} = require('./pages-tasks/browser.cjs');
 const {verifyBackendGuide} = require('./pages-backend-guide-browser.cjs');
 const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
 const {verifyStudioPreset} = require('./pages-studio-preset-browser.cjs');
+const {verifyMaterialLab} = require('./pages-material-lab-browser.cjs');
 
 const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
 const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
@@ -18,7 +19,7 @@ fs.mkdirSync(evidence, {recursive:true});
 const prefix = '/tria-rs/';
 const MIME = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg',
-  '.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.svg':'image/svg+xml'};
+  '.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.svg':'image/svg+xml','.glb':'model/gltf-binary'};
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const report = {scope:'Actual local HTTP built Pages preview and CPU/WASM canvas; not a live GPU or deployed-site claim',
   status:'running',views:[],errors:[],externalRequests:[],httpFailures:[]};
@@ -421,6 +422,7 @@ async function landing(page,base,width,label) {
     report.backendGuide = await verifyBackendGuide({browser,base,origin,captureSignals,evidence});
     report.developerIndex = await verifyDeveloperIndex({browser,base,origin,captureSignals,screenshot});
     report.studioPreset = await verifyStudioPreset({browser,base,origin,captureSignals,screenshot,root});
+    report.materialLab = await verifyMaterialLab({browser,base,origin,captureSignals,screenshot,evidence});
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);

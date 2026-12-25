@@ -553,6 +553,17 @@ window.addEventListener("pagehide", dispose, { once: true });</code></pre>
         <div class="recipe-links"><a href="studio/?scene=physics-sandbox">Open scene in Studio →</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/apps/studio/examples/scene_recipe.rs">Read runnable Rust →</a></div>
       </article>
     </div>
+    <section class="material-lab" id="local-material-lab" aria-labelledby="material-lab-title">
+      <div><p class="eyebrow">Local exercise / GLB</p><h3 id="material-lab-title">Same geometry, different material samples.</h3><p>Download one original, self-contained 2.8 KiB model: four upper swatches use the same quad, and two lower swatches sample the same red/blue image. The model has no external files.</p>
+        <div class="material-lab-actions"><a id="material-lab-download" class="button button-primary" href="examples/material-study.glb" download="material-study.glb">Download GLB ↓</a><a id="material-lab-open" class="button button-secondary" href="studio/#cpu">Open Studio (CPU) →</a></div>
+        <p class="material-lab-source"><a href="https://github.com/OnourImpram/tria-rs/blob/main/scripts/pages_material_lab.py">Original generator and analytic references →</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ASSETS.md#instance-rgb-color-convention">Import scope and limits →</a></p>
+      </div>
+      <div><ol>
+        <li>Download the GLB, open Studio, then choose <strong>Open Asset</strong> and select the file. Studio does not fetch or upload your model for you.</li>
+        <li>Compare the upper row: red, green, base color, then an ordinary peer with the same base color. The first three use linear RGB instance tints; the fourth is not instanced.</li>
+        <li>Compare the lower row: nearest sampling chooses red; linear level-zero sampling blends red and blue at the same authored UV. Observe them on the actual CPU path and inspect the Hierarchy.</li>
+      </ol><p class="material-lab-scope">This is a bounded FLOAT VEC3 <code>_COLOR_0</code> import and explicit level-zero sampler exercise. It does not demonstrate arbitrary instance attributes, GPU LOD behavior, general draw-call batching or original instancing re-export.</p></div>
+    </section>
     <p class="section-note"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/STUDIO_SCENE_RECIPES.md">Read the full recipe guide, exact scene source index and test commands →</a> · CPU-only tutorial images do not claim identical GPU output. <a href="#sdk-task-finder">Find a Web SDK task →</a></p>
   </section>
 

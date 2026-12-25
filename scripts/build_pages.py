@@ -19,6 +19,7 @@ from urllib.parse import unquote, urlsplit
 from artifact_inputs import verify_binding
 from package import ROOT, STUDIO, project, validate_studio
 from verify_bundle import safe, validate_inventory
+from pages_material_lab import PUBLIC_PATH, build_material_lab
 
 SITE_PREFIX = "apps/site/"
 LANDING = {"index.html", "landing.css", "landing.js"}
@@ -84,10 +85,10 @@ def collect_site(root, source_names):
     validate_inventory(names)
     if not LANDING <= names:
         raise ValueError("Missing tracked landing files: " + ", ".join(sorted(LANDING - names)))
-    assets = names - LANDING
+    assets = names - LANDING - {PUBLIC_PATH}
     if not assets or any(not n.startswith("assets/") or Path(n).suffix.lower() not in IMAGE_EXTENSIONS
                          for n in assets):
-        raise ValueError("Pages source must include images and only the three landing files plus assets/")
+        raise ValueError("Pages source must include images and only the three landing files plus assets/ and the exact authored example")
     actual = set()
     for path in source.rglob("*"):
         path = lexical(path)
@@ -105,6 +106,9 @@ def collect_site(root, source_names):
             raise ValueError("Empty Pages source file: " + name)
         if name in LANDING:
             data.decode("utf8")
+        elif name == PUBLIC_PATH:
+            if data != build_material_lab():
+                raise ValueError("Pages material lab differs from its exact generated GLB")
         else:
             check_image(name, data)
         result[name] = data
