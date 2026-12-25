@@ -47,6 +47,7 @@ import type {
   NodeOptions,
   NodeShadowOptions,
   NodeTransform,
+  NodeValues,
   OrbitOptions,
   ParticlePreset,
   PickResult,
@@ -1175,6 +1176,28 @@ export class Scene {
   getTransform(nodeId: NodeId): NodeTransform {
     const v = this.raw.node_values(checkId("nodeId", nodeId));
     return { position: vec3(v), rotation: [v[3], v[4], v[5], v[6]], scale: vec3(v, 7) };
+  }
+
+  /**
+   * A copied snapshot of a node, without drawing or changing the scene.
+   * visibleInHierarchy tests only the node's and ancestors' switches.
+   * Like worldMatrix(), an invalid current world transform can throw.
+   */
+  get(nodeId: NodeId): NodeValues {
+    assertEngineLive(this.raw);
+    const id = checkId("nodeId", nodeId);
+    const parent = this.getParent(id);
+    const visible = this.isVisible(id);
+    let visibleInHierarchy = visible;
+    for (let ancestor = parent; visibleInHierarchy && ancestor !== null; ancestor = this.getParent(ancestor)) {
+      visibleInHierarchy = this.isVisible(ancestor);
+    }
+    return {
+      id, name: this.getName(id), parent, children: this.children(id),
+      transform: this.getTransform(id), worldMatrix: this.worldMatrix(id),
+      visible, visibleInHierarchy, shadows: this.getShadows(id),
+      geometries: this.getGeometries(id), materials: this.getMaterials(id),
+    };
   }
 
   /** Moves a node within its parent. */

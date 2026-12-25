@@ -1,0 +1,73 @@
+# Find a Web SDK task
+
+The landing page's task finder is a small, task-oriented guide to six tested
+public method sequences. It is not a complete API reference or equivalent to
+the extensive Three.js documentation. It supplements the ten Studio scenes,
+the two [native scene recipes](STUDIO_SCENE_RECIPES.md), and the
+[full Web SDK README](../packages/tria-web/README.md). Use the task finder to
+search by intention (e.g. *ownership*, *hierarchy* or *outline*) or public
+method name (e.g. `pickPixel` or `geometries.edges`).
+
+Each expanded card has the complete Node ESM snippet, a concrete expected
+result, and a pinned example/test source hyperlink. The page neither executes
+user-entered code nor imports external models or dependencies. Without
+JavaScript the code disclosures remain visible and usable; text search and
+clipboard enhancement require JavaScript. Copy-denial displays a visible
+readonly field containing the exact snippet for manual copy.
+
+## Prepare and run
+
+From a fresh local Node 22.18+ project, install an available local Tria
+package tarball (this is not a claim that public npm registry installation
+is available).
+
+```sh
+npm install /path/to/tria-rs-web-1.0.0.tgz
+```
+
+Copy a complete card into its suggested `.mjs` file and run it in that local
+consumer. Five tasks require no asset. The model clip task requires the
+repository's original 2,664-byte [ribbon.glb](../crates/tria-assets/fixtures/ribbon.glb)
+fixture. The asset-capable `@tria-rs/web/gpu` module is needed for GLB parsing,
+but that snippet renders on the CPU in Node. No GPU adapter or renderer is
+created.
+
+| Task | Expected bounded witness |
+|---|---|
+| [render-and-pick](../scripts/pages-tasks/snippets/render-and-pick.mjs) | Red generated sphere, center pixel [255,0,0,255], correct selected node |
+| [derive-mesh-edges](../scripts/pages-tasks/snippets/derive-mesh-edges.mjs) | 24 edge vertices/indices, source geometry unchanged |
+| [parent-and-place](../scripts/pages-tasks/snippets/parent-and-place.mjs) | Child world position [6,2,3] after moving parent |
+| [batch-node-transforms](../scripts/pages-tasks/snippets/batch-node-transforms.mjs) | Two updates with exact world positions [−2,1,0] and [3,2,0] |
+| [share-and-release](../scripts/pages-tasks/snippets/share-and-release.mjs) | Referenced geometry denied, both geometry and material released after last node |
+| [sample-a-model-clip](../scripts/pages-tasks/snippets/sample-a-model-clip.mjs) | Lift and billow fixture joint height 0→1 and different CPU render bytes |
+
+## Maintenance and verification
+
+The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
+published package. `python3 scripts/pages_tasks.py` prints the deterministic
+escaped landing fragment, and `--check` verifies its exact embedded bytes.
+Keep the existing Pages file inventory (three landing files and images), and
+retain the exact source links when the examples remain unchanged. Re-pin only
+after checking the intended source revision and line ranges.
+
+The actual installed package runner accepts an already provisioned isolated
+consumer and the corresponding real package report. It checks every installed
+member against the report before and after, runs each exact complete snippet,
+and verifies the named results independently:
+
+```sh
+python3 scripts/pages_tasks.py --check
+node scripts/pages-tasks/run-snippets.mjs /path/to/consumer /path/to/web-package-report.json
+```
+
+These are six checked learning recipes, **separate from** the SDK unit-test
+totals. They were exercised against the exact local R44 fresh package tar
+(2,457,395 bytes, SHA-256
+`ae292b469ea0a9a95f38405eeccbf7b851f7988e1a84f4b0b6863bf12b46c173`),
+all 65 members. The fresh package's 212 input / 11 output binding matched
+the referenced R44 commit. Browser checks independently compare every
+displayed code byte and actual clipboard contents with these same canonical
+snippet files on desktop and mobile. They also check method/topic search,
+shareable state, no-JavaScript disclosure, keyboard navigation, reduced motion
+and a separate injected clipboard-denial scenario. These controls do not
+measure GPU performance, cross-device pixel parity, or full API coverage.

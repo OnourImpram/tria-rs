@@ -18,6 +18,19 @@ HTML = b"""<!doctype html><html lang="en"><head><link rel="stylesheet" href="./l
 <img src="assets/one.png" alt="synthetic test pixel"></body></html>"""
 
 
+class PagesTaskCatalogTests(unittest.TestCase):
+    def test_exact_task_cards_and_mutation_denials(self):
+        from pages_tasks import ROOT, START, check_section
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        self.assertTrue(check_section(page))
+        code = "engine.scene.addPrimitive(&quot;Ball&quot;, &quot;sphere&quot;, red)"
+        self.assertEqual(page.count(code), 1)
+        with self.assertRaisesRegex(ValueError, "differs from exact"):
+            check_section(page.replace(code, code.replace("sphere", "box"), 1))
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            check_section(page + START)
+
+
 class PagesAssemblyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="tria-pages-test-")

@@ -584,6 +584,35 @@ export interface NodeTransform {
   scale: Vec3Tuple;
 }
 
+/**
+ * Current copied node values. IDs belong to the engine and resource kind;
+ * the returned arrays/matrix do not borrow its scene.
+ */
+export interface NodeValues {
+  /** This node's ID. */
+  readonly id: NodeId;
+  /** Node name, which need not be unique. */
+  readonly name: string;
+  /** Parent ID, or null for a root. */
+  readonly parent: NodeId | null;
+  /** Direct children in scene order. */
+  readonly children: readonly NodeId[];
+  /** Local position, rotation and scale. */
+  readonly transform: Readonly<NodeTransform>;
+  /** Copied column-major node-to-world matrix. */
+  readonly worldMatrix: Mat4;
+  /** This node's own visibility switch. */
+  readonly visible: boolean;
+  /** This node and all its ancestors have their visibility switches on; not camera or material visibility. */
+  readonly visibleInHierarchy: boolean;
+  /** Native cast and receive shadow switches. */
+  readonly shadows: Readonly<Required<NodeShadowOptions>>;
+  /** Geometry IDs, one for each part of the mesh; empty for a group. */
+  readonly geometries: readonly GeometryId[];
+  /** Material IDs, one for each part of the mesh; empty for a group. */
+  readonly materials: readonly MaterialId[];
+}
+
 /** Place and choices of a loaded model. The node options go to its root. */
 export interface ModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`, or the file name after `load()`. */

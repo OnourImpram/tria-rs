@@ -162,6 +162,7 @@ pub(crate) struct Pipelines {
     pub bloom_down: wgpu::RenderPipeline,
     pub bloom_up: wgpu::RenderPipeline,
     pub post_to_target: wgpu::RenderPipeline,
+    pub plain_post_to_target: wgpu::RenderPipeline,
     pub post_to_hdr: wgpu::RenderPipeline,
     pub fxaa_to_target: wgpu::RenderPipeline,
     pub advanced: Option<AdvancedPipelines>,
@@ -1146,6 +1147,17 @@ impl Pipelines {
             output_format,
             None,
         );
+        let plain_post_to_target = make_fullscreen(
+            "Tria Post plain linear -> target",
+            &post_layout,
+            if output_format.is_srgb() {
+                "fs_post_linear_plain"
+            } else {
+                "fs_post_linear_plain_encode"
+            },
+            output_format,
+            None,
+        );
         let post_to_hdr = make_fullscreen(
             "Tria Post -> LDR pre-FXAA",
             &post_layout,
@@ -1448,6 +1460,7 @@ impl Pipelines {
             bloom_down,
             bloom_up,
             post_to_target,
+            plain_post_to_target,
             post_to_hdr,
             fxaa_to_target,
             advanced,

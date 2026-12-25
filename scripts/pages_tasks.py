@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Canonical static Web SDK task cards; no runtime requests or page dependencies."""
+from pathlib import Path
+import argparse
+import html
+import json
+
+ROOT = Path(__file__).resolve().parent.parent
+TASKS = ROOT / "scripts/pages-tasks"
+REVISION = "4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799"
+SOURCE = f"https://github.com/OnourImpram/tria-rs/blob/{REVISION}/"
+START = "<!-- SDK_TASK_FINDER_BEGIN -->"
+END = "<!-- SDK_TASK_FINDER_END -->"
+
+
+def render_section():
+    """Render exact author-controlled snippets, escaped as text, into the landing."""
+    cards = json.loads((TASKS / "catalog.json").read_text(encoding="utf8"))
+    e = html.escape
+    rows = []
+    for card in cards:
+        slug = card["id"]
+        code = (TASKS / "snippets" / f"{slug}.mjs").read_text(encoding="utf8")
+        command = f"node {slug}.mjs" + (" /path/to/ribbon.glb" if "fixture" in card else "")
+        tags = "".join(f"<li><code>{e(method)}</code></li>" for method in card["methods"])
+        fixture = (
+            f'<a href="{SOURCE}{card["fixture"]}">Repository fixture <span aria-hidden="true">→</span></a>'
+            if "fixture" in card else ""
+        )
+        rows.append(f'''      <article class="sdk-task" data-sdk-task="{slug}" data-sdk-topic="{card['topic']}" data-sdk-terms="{e(card['aliases'], quote=True)}" id="sdk-task-{slug}">
+        <p class="eyebrow">{e(card['label'])} · Node CPU</p>
+        <h3>{e(card['title'])}</h3><p>{e(card['description'])}</p>
+        <ul class="sdk-task-methods" aria-label="Public methods">{tags}</ul>
+        <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
+          <p>Save as <code>{slug}.mjs</code> in your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>{e(command)}</code></p>
+          <pre tabindex="0" aria-label="{e(card['title'], quote=True)} code"><code>{e(code)}</code></pre>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy {e(card['title'], quote=True)} snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+        </details>
+        <p class="sdk-task-expected"><strong>Expected:</strong> {e(card['expected'])}</p>
+        <div class="sdk-task-links"><a href="{SOURCE}{card['source']}">Pinned example/test source <span aria-hidden="true">→</span></a>{fixture}</div>
+      </article>''')
+    header = '''  <section class="section sdk-task-finder" id="sdk-task-finder" aria-labelledby="sdk-task-finder-title">
+    <div class="section-heading"><p class="eyebrow">Web SDK task finder</p><h2 id="sdk-task-finder-title">Find the next API task.</h2><p>Six small, runnable Node recipes for actual public Tria methods. Search by intention or method, read the source, copy a complete snippet, and verify its expected output.</p></div>
+    <p class="sdk-task-intro">These are CPU recipes, not a complete API reference or a GPU benchmark. Five require no asset; one uses the repository's original ribbon fixture and asset-enabled module. The page does not run entered code or load models.</p>
+    <details class="sdk-task-setup"><summary>Prepare a local consumer</summary>
+      <p>Use Node 22.18 or later, a fresh project directory, and an available Tria package tarball. This is local package use, not a public npm registry availability claim.</p>
+      <pre tabindex="0" aria-label="Local tarball installation command"><code>npm install /path/to/tria-rs-web-1.0.0.tgz</code></pre>
+      <p>Both module variants are included in the tarball. Use the entry point specified by each complete snippet.</p>
+    </details>
+    <div class="sdk-task-tools" id="sdk-task-tools" hidden>
+      <form role="search" aria-label="Find a Web SDK task" id="sdk-task-search-form"><label for="sdk-task-search">Search tasks or methods</label><input type="search" id="sdk-task-search" maxlength="120" autocomplete="off" placeholder="Try pickPixel, hierarchy or ownership" aria-controls="sdk-task-grid" aria-describedby="sdk-task-status"></form>
+      <div class="sdk-task-topics" role="group" aria-label="Filter tasks by topic">
+        <button type="button" aria-pressed="true" data-sdk-topic="all" aria-controls="sdk-task-grid">All tasks</button>
+        <button type="button" aria-pressed="false" data-sdk-topic="render" aria-controls="sdk-task-grid">Render &amp; geometry</button>
+        <button type="button" aria-pressed="false" data-sdk-topic="scene" aria-controls="sdk-task-grid">Scene &amp; resources</button>
+        <button type="button" aria-pressed="false" data-sdk-topic="assets" aria-controls="sdk-task-grid">Assets &amp; animation</button>
+      </div>
+      <div class="sdk-task-tools-foot"><p id="sdk-task-status" role="status">6 of 6 tasks</p><button type="button" id="sdk-task-reset" aria-controls="sdk-task-grid">Reset filters</button></div>
+    </div><p class="sdk-task-empty" id="sdk-task-empty" hidden>No matching task. Try another method or clear the filters.</p>
+    <div class="sdk-task-grid" id="sdk-task-grid">
+'''
+    footer = '''
+    </div>
+    <p class="section-note">These source hyperlinks are pinned to the R44 source revision. <a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/WEB_SDK_TASK_RECIPES.md">Full recipe and verification guide →</a>.</p>
+  </section>'''
+    return START + "\n" + header + "\n".join(rows) + footer + "\n" + END
+
+
+def check_section(text=None):
+    if text is None:
+        text = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+    if text.count(START) != 1 or text.count(END) != 1:
+        raise ValueError("Expected exactly one SDK task finder block")
+    actual = text[text.index(START):text.index(END) + len(END)]
+    if actual != render_section():
+        raise ValueError("Landing SDK task finder differs from exact canonical snippets")
+    return True
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    if args.check:
+        check_section()
+        print("Exact six SDK task cards and snippets match the landing")
+    else:
+        print(render_section())
