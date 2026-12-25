@@ -414,6 +414,33 @@ after engine disposal, but its scene and playback operations throw before
 accessing WASM. This also protects a model operation if an options getter
 disposes its owner during that operation.
 
+### Atomic world-preserving scene grouping
+
+Move an existing selection into an existing group with one transaction, instead
+of looping over the single-node `setParent(id, parent, true)`:
+
+```ts
+const selectedA = engine.scene.addGroup("part A", { position: [-1, 0, 0] });
+const selectedB = engine.scene.addGroup("part B", { position: [1, 0, 0] });
+const group = engine.scene.addGroup("selection group", { position: [0, 1, 0] });
+engine.scene.reparentManyPreservingWorld([selectedA, selectedB], group);
+// Move both to roots again without changing their represented world poses.
+engine.scene.reparentManyPreservingWorld([selectedA, selectedB], null);
+```
+
+The same method accepts genuine `Uint32Array` IDs. Duplicate, overlapping,
+stale or cyclic selections, singular destinations and unrepresentable world
+poses reject the entire edit. Changed roots append in caller order; existing
+same-parent selections keep their local transforms and sibling positions.
+Empty selections do nothing (including with a retired numeric destination).
+The method preserves node identities, resources, descendant local transforms
+and local visibility switches; effective visibility can change under new
+ancestors. Use IDs returned by the same engine. It preserves the current
+represented world matrices within the [native tolerance](../../docs/SCENE_AND_ANIMATION.md#group-an-existing-selection-transactionally),
+not exact real-arithmetic positions at arbitrary scales, and does not
+retarget existing animation keys, skin or physics state. The existing
+single-node `setParent` retains its semantics.
+
 ### Atomic local transform batches
 
 For an animation or a scene editor, update many local transforms without a

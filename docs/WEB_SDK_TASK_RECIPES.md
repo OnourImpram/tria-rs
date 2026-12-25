@@ -111,6 +111,28 @@ for the API contract. Three.js r188's
 are useful conceptual references for arrays and editing, not evidence of
 identical API or implementation behavior.
 
+## Follow-on: choose an authored material ordinal
+
+The Local material lab has a separate Node CPU exercise. Download
+`select-material-variant.mjs` and run `node select-material-variant.mjs`
+in the installed asset-capable package consumer. The original self-contained
+GLB is constructed entirely in memory; no model download, network access
+or output file is required. Ordered names are `["Finish","Finish",""]`,
+so select by ordinal, not by matching names. Default/ordinal 2 preserves
+the core red, ordinal 0 selects green and ordinal 1 blue; an unmapped
+yellow triangle remains unchanged. The four CPU frames are compared
+byte-for-byte with independently authored ordinary-material references.
+The lesson also checks metadata inspection does not adopt a model and
+invalid fractional/out-of-range choices leave the existing scene and pixels
+unchanged.
+
+The [pinned r188 Three.js material-variant example](https://github.com/mrdoob/three.js/blob/r188/examples/webgl_loader_gltf_variants.html)
+illustrates runtime material replacement. Tria's bounded
+[authored variant import contract](ASSETS.md#authored-material-variants-load-time-selection)
+is a distinct load-time choice, not a Studio selector, runtime switch,
+configuration authoring or variant-table re-export. The example is original
+and does not use the Three.js model or HDR assets.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -128,6 +150,8 @@ and digest, and emitted to `recipes/export-model-clip.mjs`. No other
 fixture or advanced file is included. The independent geometry follow-on admits
 exactly one digest-pinned tracked regular file from
 `scripts/pages-tasks/geometry/`, emitted as `recipes/inspect-and-edit-mesh.mjs`.
+The material choice follow-on admits exactly one digest-pinned tracked regular
+file under `scripts/pages-tasks/materials/` as `recipes/select-material-variant.mjs`.
 Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
@@ -144,6 +168,7 @@ python3 scripts/pages_tasks.py --check
 node scripts/pages-tasks/run-snippets.mjs /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-animation-export.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-mesh-snapshot.py /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-material-variant-lesson.py /path/to/consumer /path/to/web-package-report.json
 ```
 
 These are six checked learning recipes, **separate from** the SDK unit-test

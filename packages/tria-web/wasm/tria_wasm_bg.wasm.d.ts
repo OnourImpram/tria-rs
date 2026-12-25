@@ -85,6 +85,7 @@ export const triaengine_remove_physics_joint: (a: number, b: number) => [number,
 export const triaengine_remove_texture: (a: number, b: number) => [number, number];
 export const triaengine_render_cpu: (a: number) => [number, number, number, number];
 export const triaengine_render_cpu_ptr: (a: number) => [number, number, number];
+export const triaengine_reparent_many_preserving_world: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_resize: (a: number, b: number, c: number) => [number, number];
 export const triaengine_rotate_controls: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_ambient: (a: number, b: number, c: number, d: number) => [number, number];

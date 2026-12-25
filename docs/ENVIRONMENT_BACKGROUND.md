@@ -1,8 +1,9 @@
 # Independent native HDR panorama background
 
 An image-based lighting (IBL) environment lights surfaces; it need not be
-visible behind the scene. Native CPU and Full single-sample GPU callers can
-now explicitly display an independent original equirectangular HDR map,
+visible behind the scene. Native CPU and native Full single-sample or
+four-sample GPU callers can now explicitly display an independent original
+equirectangular HDR map,
 with its own intensity. Existing render calls still use the authored solid
 clear. This is a bounded opt-in profile, not a general skybox, Three.js
 background parity, or browser Studio / JavaScript SDK feature.
@@ -71,32 +72,43 @@ R54/R55 screen-refraction methods retain their previous behavior.
   Ordinary mesh, MASK, BLEND, particles/splats and debug geometry retain
   their existing order and tests. This profile does not add authored
   panorama rotation, blur, cube faces, image formats or serialization fields.
-- Each pixel uses its center and the current camera view basis, independent
-  of translation. Longitude is atan2(+Z,+X)/(2π) with repeat addressing;
+- The sky ray uses the current camera view basis, independent of translation.
+  CPU and Full1 use pixel centers; Full4 retains the native fragment location
+  and ordinary multisample resolve, not an explicit per-sample sky shader.
+  Longitude is atan2(+Z,+X)/(2π) with repeat addressing;
   latitude is acos(+Y)/π with pole clamping. At the exact pole, where
   longitude is arbitrary, the backdrop uses u=0 independently of signed
   horizontal zeros and camera roll. Legacy lighting-map sampling is not
   changed. CPU samples original f32 RGB directly; GPU uses a separate
   filterable half-float 2D source at LOD 0,
   not the prefiltered IBL cube. The actual device format/binding/dimension
-  limits must admit the upload. Full4/MSAA and downlevel modes explicitly
-  retain the old path. No hidden device or sample-count switch.
+  limits must admit the upload. Full4 additionally requires the existing
+  HDR16 four-sample and resolve capabilities plus four-sample depth. Other
+  effective sample counts and downlevel modes retain the old path. No
+  hidden device or sample-count switch.
 - CPU fills the already existing linear scene color; it does not allocate a
   second background image. GPU allows only one cached original panorama
   keyed by exact dimensions and copy-on-write revision; it reuses the upload
   for camera/intensity/tone/exposure changes. Temporary upload staging is separately
   bounded by the same logical byte cap. It draws one native fullscreen
   triangle inside the existing HDR scene pass, before ordinary geometry,
-  without a synthetic Frame draw, blending or any depth writes. Dedicated
-  resources are retired at default/fallback, cache clear or observed fault.
+  without a synthetic Frame draw, blending or any depth writes. Its private
+  pipeline matches the scene's effective sample count (one or four), while
+  the original panorama texture stays single-sample. Full4 uses the existing
+  multisampled HDR and depth attachments and the ordinary HDR resolve; no
+  new graph attachment, extra scene pass or depth resolve is introduced.
+  Dedicated resources are retired at default/fallback, cache clear or
+  observed fault.
   An active background is not eligible for an exclusive ordinary render
   bundle or a direct-output fast path. No new public geometry Stats row
   represents this internal background draw.
-- With both native options admitted, R55's existing immutable opaque-scene
-  snapshot sees the displayed sky at clear depth 1. It does not treat the
+- With both native options admitted on CPU or Full1 GPU, R55's existing
+  immutable opaque-scene snapshot sees the displayed sky at clear depth 1. It does not treat the
   display panorama as lighting or reflection IBL. Existing foreground,
   exit-depth and optical fallback guards remain applicable. The separate
-  R55 optical profile itself is still exactly Linear/exposure 1. An
+  R55 optical profile itself is still exactly Linear/exposure 1. Full4 GPU
+  retains the old optical approximation and reports its independent
+  UnsupportedSamples fallback even when the panorama is applied. An
   admitted non-linear or nonunit-exposure sky can coexist with an optical
   request that explicitly returns its old UnsupportedPost fallback.
 
@@ -127,8 +139,30 @@ comparison is exact, not tolerant. The seven nonuniform pole witnesses
 also expose two real CPU rolled-pole signed-zero errors, each fixed only at
 the one exact center pixel; all seven GPU pole references already passed
 and remain unchanged. All native CPU one/four-worker and depth controls
-passed, as did native GPU scene Stats controls. No claim is made for
-arbitrary post effects, browser output, MSAA, downlevel or hardware parity.
+passed, as did native GPU scene Stats controls. Those R57 results were
+single-sample GPU only. Neither arbitrary post effects, browser output,
+downlevel nor hardware parity was established.
+
+R58 admits the same explicit profile on native Full4 without changing the
+background shader or the existing optical fallback. On the accepted R57
+source, all 40 new Full4 visual requests returned UnsupportedSamples and
+matched the actual old clear-based renderer, while all 40 separate Full1
+controls were healthy. On the extended path, all 40 Full4 requests match
+the independent same-sample references (30 complete RGBA images and 10
+footprint-safe directional probes). Of the 240 baseline/corrected raw
+arrays, all 200 old/reference/Full1 controls are byte-identical in these
+runs; only the 40 intended Full4 target arrays changed. Opaque and passing
+MASK each resolve 81 genuinely partially covered edge pixels on Full4 in
+the reference; Full1 resolves none. The corrected target preserves every
+one of those edge pixels, and its ordinary depth ordering and BLEND cases
+match the complete reference. These are actual software Vulkan results
+on llvmpipe, not hardware certification. All 61 retained R56 and 87
+retained R57 GPU raw arrays also match their prior isolated software
+Vulkan evidence in these runs, as do all 72 retained R55 glass raw
+arrays. The Full4 cache fixture checks one single-sample source, existing
+four-sample scene and single-sample resolve,
+stable source and graph handles, and zero R55 optical snapshot resources.
+No cross-host byte invariance or physical GPU claim is made.
 
 ```sh
 cargo test --locked -p tria-render --test r56_environment_background -- --nocapture
@@ -139,6 +173,8 @@ WGPU_BACKEND=vulkan cargo test --locked --manifest-path crates/tria-wgpu/Cargo.t
   --lib r56_background -- --ignored --nocapture --test-threads=1
 WGPU_BACKEND=vulkan cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml \
   --lib r57_background -- --ignored --nocapture --test-threads=1
+WGPU_BACKEND=vulkan cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml \
+  --lib r58_background_full4_cache_and_graph_lifecycle -- --ignored --nocapture --test-threads=1
 ```
 
 Optional fixture environment variables `TRIA_R56_CPU_EVIDENCE` and
@@ -153,3 +189,12 @@ The new admission fixtures verify the conservative pre-/post-exposure and
 near-Reinhard fallbacks, zero source, and independent R55 optical fallback;
 the private GPU cache fixture checks tone/exposure-only uniform changes
 without reuploading the immutable source.
+
+For the R58 native Full4 test, `TRIA_R58_GPU_EVIDENCE` separately captures
+240 raw RGBA8 arrays: 40 cases, each rendered with legacy clear, independent
+reference and explicit panorama on Full4 and a separate healthy Full1
+context. Full4 opaque and passing MASK silhouettes must actually resolve
+partially covered edge pixels; Full1 has only opaque endpoints. The target
+must match the same-sample reference exactly (whole image for uniform
+source/foreground cases, independent footprint-safe probes for nonuniform
+sky). These tests do not assert whole cross-sample or cross-host byte parity.

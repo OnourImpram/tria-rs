@@ -1233,6 +1233,7 @@ impl Renderer {
                 &self.device,
                 &self.queue,
                 active,
+                self.effective_samples,
                 width,
                 height,
             ) {

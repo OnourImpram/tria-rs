@@ -2,7 +2,7 @@ mod mtl;
 mod polygon;
 
 use std::collections::HashMap;
-use tria_geometry::{MeshData, Vertex};
+use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Color, Vec3};
 use tria_scene::Transform;
 
@@ -48,6 +48,7 @@ enum Normal {
     Authored(usize),
     Flat(usize),
     Smooth(u32),
+    Absent,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -136,22 +137,42 @@ impl Tables {
             normal,
         })
     }
+
+    // Polygonal line elements may reference a texture vertex but never a
+    // surface normal. Retain their independent position/UV corner key.
+    fn line_corner(&self, text: &str, line: usize) -> Result<Corner> {
+        let (position, uv) = text
+            .split_once('/')
+            .map_or((text, None), |(p, t)| (p, Some(t)));
+        if uv.is_some_and(|t| t.is_empty() || t.contains('/')) {
+            return Err(malformed(line, "malformed line corner"));
+        }
+        let position = index(position, self.positions.len(), line)?;
+        let uv = uv.map(|t| index(t, self.uv.len(), line)).transpose()?;
+        Ok(Corner {
+            position,
+            uv,
+            normal: Normal::Absent,
+        })
+    }
 }
 
 type SmoothSums = HashMap<(usize, u32), Vec3>;
 
 #[derive(Default)]
 struct Batch {
+    topology: Topology,
     ids: HashMap<Corner, u32>,
     vertices: Vec<Vertex>,
     colors: Option<Vec<[f32; 4]>>,
     indices: Vec<u32>,
 }
 
-// Material changes retire the corner deduplication table, but not the
-// surrounding object's smoothing group. Keep only the smooth output vertices'
-// source keys until all faces of this mesh have contributed their areas.
+// Material and topology changes retire the corner deduplication table, but
+// not the surrounding object's smoothing group. Keep only the smooth output
+// vertices' source keys until all faces of this mesh contribute their areas.
 struct PendingBatch {
+    topology: Topology,
     vertices: Vec<Vertex>,
     colors: Option<Vec<[f32; 4]>>,
     indices: Vec<u32>,
@@ -160,6 +181,55 @@ struct PendingBatch {
 }
 
 impl Batch {
+    fn vertex_id(
+        &mut self,
+        corner: Corner,
+        src: &Tables,
+        area: Vec3,
+        limits: &mut Limits,
+    ) -> Result<u32> {
+        if let Some(&id) = self.ids.get(&corner) {
+            return Ok(id);
+        }
+        charge(&mut limits.max_vertices, 1, "vertices")?;
+        let id =
+            u32::try_from(self.vertices.len()).map_err(|_| AssetError::Limit("vertex index"))?;
+        let (position, color) = src.positions[corner.position];
+        if color.is_some() && self.colors.is_none() {
+            self.colors = Some(vec![[1.; 4]; self.vertices.len()]);
+        }
+        if let Some(colors) = &mut self.colors {
+            colors.push(color.unwrap_or([1.; 4]));
+        }
+        let normal = match corner.normal {
+            Normal::Authored(i) => src.normals[i],
+            Normal::Flat(_) => area.try_normalize().unwrap_or(Vec3::ZERO),
+            Normal::Smooth(_) | Normal::Absent => Vec3::ZERO,
+        };
+        let uv = corner.uv.map_or([0.; 2], |i| src.uv[i]);
+        self.vertices.push(Vertex {
+            position,
+            normal,
+            uv,
+        });
+        self.ids.insert(corner, id);
+        Ok(id)
+    }
+
+    fn switch_topology(
+        &mut self,
+        topology: Topology,
+        pending: &mut Vec<PendingBatch>,
+        material: Option<usize>,
+        limits: &mut Limits,
+    ) -> Result<()> {
+        if self.topology != topology {
+            self.flush(pending, material, limits)?;
+            self.topology = topology;
+        }
+        Ok(())
+    }
+
     fn push(
         &mut self,
         face: &[Corner],
@@ -183,36 +253,44 @@ impl Batch {
             if let Normal::Smooth(group) = corner.normal {
                 *smooth.entry((corner.position, group)).or_default() += area;
             }
-            if let Some(&id) = self.ids.get(&corner) {
-                ids.push(id);
-                continue;
-            }
-            charge(&mut limits.max_vertices, 1, "vertices")?;
-            let id = u32::try_from(self.vertices.len())
-                .map_err(|_| AssetError::Limit("vertex index"))?;
-            let (position, color) = src.positions[corner.position];
-            if color.is_some() && self.colors.is_none() {
-                self.colors = Some(vec![[1.; 4]; self.vertices.len()]);
-            }
-            if let Some(colors) = &mut self.colors {
-                colors.push(color.unwrap_or([1.; 4]));
-            }
-            let normal = match corner.normal {
-                Normal::Authored(i) => src.normals[i],
-                Normal::Flat(_) => area.try_normalize().unwrap_or(Vec3::ZERO),
-                Normal::Smooth(_) => Vec3::ZERO,
-            };
-            let uv = corner.uv.map_or([0.; 2], |i| src.uv[i]);
-            self.vertices.push(Vertex {
-                position,
-                normal,
-                uv,
-            });
-            self.ids.insert(corner, id);
-            ids.push(id);
+            ids.push(self.vertex_id(corner, src, area, limits)?);
         }
         for tri in tris {
             self.indices.extend(tri.map(|i| ids[i]));
+        }
+        Ok(())
+    }
+
+    fn push_line(
+        &mut self,
+        args: &str,
+        src: &Tables,
+        line: usize,
+        limits: &mut Limits,
+    ) -> Result<()> {
+        let count = args.split_whitespace().count();
+        if count < 2 {
+            return Err(malformed(line, "line needs at least two corners"));
+        }
+        let expanded = (count - 1)
+            .checked_mul(2)
+            .ok_or(AssetError::Limit("line indices"))?;
+        charge(&mut limits.max_indices, expanded, "line indices")?;
+        self.indices
+            .try_reserve(expanded)
+            .map_err(|_| AssetError::Limit("line indices"))?;
+        // A line is an open sequence of consecutive pairs. Stream its
+        // corners rather than allocating a polygon-sized temporary list.
+        // Reset the predecessor for each statement, so unrelated polylines
+        // never gain an implicit bridge. Lines do not contribute face areas.
+        let mut previous = None;
+        for token in args.split_whitespace() {
+            let corner = src.line_corner(token, line)?;
+            let id = self.vertex_id(corner, src, Vec3::ZERO, limits)?;
+            if let Some(prev) = previous {
+                self.indices.extend([prev, id]);
+            }
+            previous = Some(id);
         }
         Ok(())
     }
@@ -237,6 +315,7 @@ impl Batch {
             })
             .collect();
         pending.push(PendingBatch {
+            topology: data.topology,
             vertices: data.vertices,
             colors: data.colors,
             indices: data.indices,
@@ -256,8 +335,9 @@ impl PendingBatch {
             }
             self.vertices[id as usize].normal = sum.try_normalize().unwrap_or(Vec3::ZERO);
         }
-        let mut geometry = MeshData::from_vertices(self.vertices, self.indices)
-            .map_err(|_| AssetError::Invalid("OBJ mesh"))?;
+        let mut geometry =
+            MeshData::from_vertices_with_topology(self.vertices, self.indices, self.topology)
+                .map_err(|_| AssetError::Invalid("OBJ mesh"))?;
         // Keep the legacy asset sidecar and the native render mesh aligned.
         geometry
             .set_colors(self.colors.clone())
@@ -299,7 +379,7 @@ fn finish_mesh(
     Ok(())
 }
 
-/// Import a Wavefront OBJ polygon mesh with default limits. Missing material
+/// Import Wavefront OBJ polygon faces and explicit line elements with default limits. Missing material
 /// libraries retain named material slots and produce warnings. Vertex colors are
 /// taken as sRGB from 0 to 1, as other tools write them, and become linear.
 pub fn load_obj(text: &str) -> Result<Asset> {
@@ -366,6 +446,12 @@ pub fn load_obj_with<'a>(
                 mesh = empty(args);
             }
             "f" => {
+                batch.switch_topology(
+                    Topology::TriangleList,
+                    &mut pending,
+                    material,
+                    &mut limits,
+                )?;
                 face.clear();
                 for token in args.split_whitespace() {
                     if face.len() >= 256 {
@@ -374,6 +460,10 @@ pub fn load_obj_with<'a>(
                     face.push(src.corner(token, smoothing, line)?);
                 }
                 batch.push(&face, &src, line, &mut limits, &mut work, &mut smooth)?;
+            }
+            "l" => {
+                batch.switch_topology(Topology::LineList, &mut pending, material, &mut limits)?;
+                batch.push_line(args, &src, line, &mut limits)?;
             }
             _ => (),
         }

@@ -565,6 +565,15 @@ window.addEventListener("pagehide", dispose, { once: true });</code></pre>
         <li>Compare the upper row: red, green, base color, then an ordinary peer with the same base color. The first three use linear RGB instance tints; the fourth is not instanced.</li>
         <li>Compare the lower row: nearest sampling chooses red; linear level-zero sampling blends red and blue at the same authored UV. Observe them on the actual CPU path and inspect the Hierarchy.</li>
       </ol><p class="material-lab-scope">This is a bounded FLOAT VEC3 <code>_COLOR_0</code> import and explicit level-zero sampler exercise. It does not demonstrate arbitrary instance attributes, GPU LOD behavior, general draw-call batching or original instancing re-export.</p></div>
+      <section class="material-variant-lesson" id="material-variant-lesson" aria-labelledby="material-variant-title">
+        <p class="eyebrow">Follow-on / Node CPU</p><h4 id="material-variant-title">Choose an authored material before import.</h4>
+        <p><code>models.inspectMaterialVariants</code> reads ordered names without adopting a model. Select by zero-based ordinal through <code>materialVariant</code>, not by name: this original in-memory GLB deliberately has duplicate and empty names.</p>
+        <p>Run the complete self-contained lesson in your local consumer with the asset-capable Tria package entry installed. It compares default red, ordinal 0 green, ordinal 1 blue, and the unmapped ordinal 2 core fallback against independently authored ordinary CPU references. A second yellow triangle never changes.</p>
+        <p class="sdk-task-command" id="material-variant-command"><code>node select-material-variant.mjs</code></p>
+        <div class="material-variant-actions"><a id="material-variant-download" class="sdk-task-export-download" href="recipes/select-material-variant.mjs" download="select-material-variant.mjs">Download material choice .mjs</a></div>
+        <p class="material-lab-source"><a href="https://github.com/OnourImpram/tria-rs/blob/e0b6348449c268d9cb9b59506985b8cbd30bc0f1/packages/tria-web/README.md#L256-L276">Read the Web SDK guide →</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/e0b6348449c268d9cb9b59506985b8cbd30bc0f1/docs/ASSETS.md#authored-material-variants-load-time-selection">Exact authored variant contract →</a></p>
+        <p class="material-lab-scope">Load-time Node CPU only, not a Studio variant selector or runtime material switch. No external model, network access, output files, or variant-table re-export claim.</p>
+      </section>
     </section>
     <section class="migration-lab" id="threejs-bridge" aria-labelledby="migration-title">
       <div><p class="eyebrow">Asset interchange / Three.js r188</p><h3 id="migration-title">Inspect a Three.js GLB with Tria.</h3><p>Start with the original 1,228-byte binary exported by the official r188 GLTFExporter: one named blue triangle under a translated parent, with no external assets. The import exercise uses the local Tria package and runs on the Node CPU path.</p>

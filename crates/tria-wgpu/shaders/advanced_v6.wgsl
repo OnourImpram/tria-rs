@@ -17,7 +17,7 @@ struct AdvancedPassUniform {
     sun_color_density: vec4<f32>, // rgb = sun radiance, w = volumetric density
     fog_color_aniso: vec4<f32>,   // rgb = scatter albedo, w = HG anisotropy g
     screen_params: vec4<f32>,     // w, h, inv_w, inv_h
-    pass_params: vec4<f32>,       // taa_blend, ssr_intensity, ssr_max_distance, unused
+    pass_params: vec4<f32>,       // taa_blend, ssr_intensity, ssr_max_distance, ssr_parallel_view
     froxel_dims: vec4<u32>,       // fx, fy, fz, hiz_mip_count
     history_flags: vec4<u32>,     // x = taa_valid (0/1), y = froxel_valid (0/1), z = 0, w = 0
 };
@@ -196,7 +196,12 @@ fn fs_ssr(in: FsIn) -> @location(0) vec4<f32> {
         return base_col;
     }
     var view_n = raw_n * inverseSqrt(n_len_sq);
-    let view_v = normalize(-p0);
+    // Canonical orthographic camera rays are parallel in view space. For
+    // perspective or unknown camera matrices retain the eye-relative ray.
+    var view_v = vec3<f32>(0.0, 0.0, 1.0);
+    if (u_adv.pass_params.w == 0.0) {
+        view_v = normalize(-p0);
+    }
     if (dot(view_n, view_v) < 0.0) {
         view_n = -view_n;
     }
