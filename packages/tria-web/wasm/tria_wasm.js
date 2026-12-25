@@ -925,6 +925,20 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Derives independent local-space border and crease lines from a triangle mesh.
+     * Uses its stored base positions, not a posed instance. The angle is in radians.
+     * @param {number} id
+     * @param {number} angle_radians
+     * @returns {number}
+     */
+    geometry_edges(id, angle_radians) {
+        const ret = wasm.triaengine_geometry_edges(this.__wbg_ptr, id, angle_radians);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Adds a mesh from flat lists and returns its id. Missing normals of triangles are
      * computed, missing indices count up from 0.
      * @param {Float32Array} positions

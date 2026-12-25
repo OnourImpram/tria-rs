@@ -1,0 +1,36 @@
+TAP version 13
+# R38 raw default material witness {"route":"JSON","actual":[1,1],"reference":[1,1]}
+# R38 raw default material witness {"route":"GLB","actual":[1,1],"reference":[1,1]}
+# Subtest: R38 base CPU raw entry still has no asset-model ABI
+ok 1 - R38 base CPU raw entry still has no asset-model ABI
+  ---
+  duration_ms: 5.442888
+  type: 'test'
+  ...
+# Subtest: R38 raw asset entry explicit empty and nondefault material controls
+ok 2 - R38 raw asset entry explicit empty and nondefault material controls
+  ---
+  duration_ms: 21.062918
+  type: 'test'
+  ...
+# Subtest: R38 raw asset entry JSON omitted material matches explicit empty
+ok 3 - R38 raw asset entry JSON omitted material matches explicit empty
+  ---
+  duration_ms: 1.851093
+  type: 'test'
+  ...
+# Subtest: R38 raw asset entry GLB omitted material matches explicit empty
+ok 4 - R38 raw asset entry GLB omitted material matches explicit empty
+  ---
+  duration_ms: 1.102132
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 121.429034

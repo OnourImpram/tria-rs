@@ -1,0 +1,41 @@
+{
+  "archiveSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+  "installedMembers": 65,
+  "test": {
+    "name": "resolver-buffer",
+    "path": "packages/tria-web/test/r39-custom-resolver-buffer-ownership.test.mjs",
+    "mode": "100644",
+    "blob": "22eaf6b688f9a933f2bf72ea06e9b2118dcfb5be",
+    "tests": 4,
+    "sourceBytes": 11013,
+    "sourceSha256": "fb80146ea4513332d4b4163c0a46217ba6f6a1964b2c775ccf25d8ec30e1e39f",
+    "adaptedBytes": 11040,
+    "adaptedSha256": "c42db62edb615731baec157d988ee8b6c557ee72864ade04282d6e277984c063",
+    "changedLines": [
+      8,
+      9,
+      13
+    ],
+    "pairs": [
+      [
+        "\"../src/gpu.ts\"",
+        "\"@tria-rs/web/gpu\""
+      ],
+      [
+        "\"../wasm/tria_wasm_gpu.js\"",
+        "\"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+      ],
+      [
+        "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+        "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+      ]
+    ],
+    "inverseExact": true,
+    "inputHashes": [
+      "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+      "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+    ],
+    "adapted": "installed-r39-custom-resolver-buffer-ownership.test.mjs"
+  },
+  "scope": "exact literal public package/raw imports and URLs; all other bytes inverse unchanged"
+}

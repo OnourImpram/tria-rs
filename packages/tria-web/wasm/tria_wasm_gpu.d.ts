@@ -291,6 +291,11 @@ export class TriaEngine {
    */
   geometry_info(id: number): Float64Array;
   /**
+   * Derives independent local-space border and crease lines from a triangle mesh.
+   * Uses its stored base positions, not a posed instance. The angle is in radians.
+   */
+  geometry_edges(id: number, angle_radians: number): number;
+  /**
    * Adds a mesh from flat lists and returns its id. Missing normals of triangles are
    * computed, missing indices count up from 0.
    */
@@ -749,6 +754,7 @@ export interface InitOutput {
   readonly triaengine_export_scene_json: (a: number, b: number) => void;
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_fit_camera: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_geometry_edges: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_geometry_info: (a: number, b: number, c: number) => void;
   readonly triaengine_get_shader_wgsl: (a: number, b: number, c: number) => void;
   readonly triaengine_glb_dependency_names: (a: number, b: number, c: number, d: number) => void;
@@ -851,13 +857,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2871: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2862: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1996: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1910: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1662: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1569: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8360: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2873: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2864: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1664: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1571: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1998: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1912: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8362: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

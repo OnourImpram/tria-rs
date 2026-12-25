@@ -255,6 +255,11 @@ export class TriaEngine {
    */
   geometry_info(id: number): Float64Array;
   /**
+   * Derives independent local-space border and crease lines from a triangle mesh.
+   * Uses its stored base positions, not a posed instance. The angle is in radians.
+   */
+  geometry_edges(id: number, angle_radians: number): number;
+  /**
    * Adds a mesh from flat lists and returns its id. Missing normals of triangles are
    * computed, missing indices count up from 0.
    */
@@ -634,6 +639,7 @@ export interface InitOutput {
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;

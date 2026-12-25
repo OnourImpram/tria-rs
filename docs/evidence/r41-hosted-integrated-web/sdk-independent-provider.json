@@ -1,0 +1,15 @@
+{
+  "run": 51727724871,
+  "job": 159909222473,
+  "attempt": 1,
+  "conclusion": "success",
+  "artifactId": 17825753237,
+  "artifactName": "tria-r41-clippy-first-fresh-web-v3",
+  "bytes": 5069148,
+  "sha256": "6e1efb0207f045ab00dc81b7cf960f6eb3b86e449cab4440865c484fd578ae2d",
+  "head": "7a2d91c00746c7471f858328d9e3854d829cbd0f",
+  "helperTree": "6080cfdb6ce30d2eac663e0e4fa9d68346ff3606",
+  "source": "695afb75262afed5602b714bb01743a6a91108cf",
+  "sourceTree": "5ba9ce3fabbf25716f429e272d101bc98dfa3422",
+  "workflow": ".github/workflows/r41-clippy-first-web.yml"
+}

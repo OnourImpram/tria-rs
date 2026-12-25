@@ -1,0 +1,14 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Checking bytemuck v1.25.2
+    Checking serde v1.0.230
+    Checking image v0.25.10
+    Checking tria-assets v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-assets)
+    Finished `dev` profile [unoptimized] target(s) in 2.12s

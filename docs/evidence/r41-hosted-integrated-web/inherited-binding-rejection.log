@@ -1,0 +1,1 @@
+web build inputs changed; regenerate artifacts: crates/tria-physics/src/contact_impulse.rs, crates/tria-physics/src/lib.rs, crates/tria-render/src/raster.rs, crates/tria-splats/Cargo.toml, crates/tria-splats/src/lib.rs, crates/tria-splats/src/spz.rs, crates/tria-wasm/Cargo.lock, crates/tria-wasm/src/geometry.rs

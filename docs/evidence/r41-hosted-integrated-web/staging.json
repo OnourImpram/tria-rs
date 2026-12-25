@@ -1,0 +1,684 @@
+{
+  "staged_crate_inventories_passed": 19,
+  "shared_destinations": 13,
+  "canonical_bytes": {
+    "crates/tria-wasm/fixtures/gallery.glb": {
+      "source": "crates/tria-assets/fixtures/gallery.glb",
+      "bytes": 1075720,
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365"
+    },
+    "crates/tria-wasm/fixtures/ribbon.glb": {
+      "source": "crates/tria-assets/fixtures/ribbon.glb",
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+    },
+    "crates/tria-wgpu/fixtures/gallery.glb": {
+      "source": "crates/tria-assets/fixtures/gallery.glb",
+      "bytes": 1075720,
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365"
+    },
+    "crates/tria-wgpu/fixtures/ribbon.glb": {
+      "source": "crates/tria-assets/fixtures/ribbon.glb",
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+    },
+    "crates/tria-wgpu/tests/support/r28_point_shadow_seam.rs": {
+      "source": "crates/tria-render/tests/support/r28_point_shadow_seam.rs",
+      "bytes": 4677,
+      "sha256": "9eeeee8d6e51530c46b57e978a3510cd631287ea2723f144273ed39ba1459824"
+    },
+    "crates/tria-wgpu/tests/support/r29_raw_mask.rs": {
+      "source": "crates/tria-render/tests/support/r29_raw_mask.rs",
+      "bytes": 6268,
+      "sha256": "6df2317549fd7b4aebc2f558d39dcf78b9cca71c870ec116daee0e98bf27216c"
+    },
+    "crates/tria/AGENTS.md": {
+      "source": "AGENTS.md",
+      "bytes": 10605,
+      "sha256": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af"
+    },
+    "crates/tria/fixtures/blender_shape_keys.glb": {
+      "source": "crates/tria-assets/fixtures/blender_shape_keys.glb",
+      "bytes": 2524,
+      "sha256": "f3d7579f935788bd5deaa59f1a592ce9eb924d76a9416c25eb758948ef62ae24"
+    },
+    "crates/tria/fixtures/draco_mixed_uv_color.glb": {
+      "source": "crates/tria-assets/fixtures/draco_mixed_uv_color.glb",
+      "bytes": 1620,
+      "sha256": "5c23bc8cfa3f5465ac2d68b88c88a2873af588fe96becd519d056b8423fd7dca"
+    },
+    "crates/tria/fixtures/gallery.glb": {
+      "source": "crates/tria-assets/fixtures/gallery.glb",
+      "bytes": 1075720,
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365"
+    },
+    "crates/tria/fixtures/r13_basis_mixed.glb": {
+      "source": "crates/tria-assets/fixtures/r13_basis_mixed.glb",
+      "bytes": 2232,
+      "sha256": "f74ae4c7b4e0d1595ec2845814f0f28797cee2ef94d70f4bf73a69ef805b1d0f"
+    },
+    "crates/tria/fixtures/ribbon.glb": {
+      "source": "crates/tria-assets/fixtures/ribbon.glb",
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+    },
+    "crates/tria/fixtures/scene.schema.json": {
+      "source": "docs/scene.schema.json",
+      "bytes": 25430,
+      "sha256": "84a701f0fc728a8d549a3bc3a72c46aac0c8dfccf0844075b6dba39fc0f1ca81"
+    }
+  },
+  "checkout_unchanged": true,
+  "shared_rewrites": {
+    "tria": [
+      {
+        "file": "examples/atlas.rs",
+        "source": "crates/tria-assets/fixtures/gallery.glb",
+        "local": "fixtures/gallery.glb"
+      },
+      {
+        "file": "src/lib.rs",
+        "source": "AGENTS.md",
+        "local": "AGENTS.md"
+      },
+      {
+        "file": "tests/cli.rs",
+        "source": "docs/scene.schema.json",
+        "local": "fixtures/scene.schema.json"
+      },
+      {
+        "file": "tests/cli.rs",
+        "source": "AGENTS.md",
+        "local": "AGENTS.md"
+      },
+      {
+        "file": "tests/draco_mixed_roundtrip.rs",
+        "source": "crates/tria-assets/fixtures/draco_mixed_uv_color.glb",
+        "local": "fixtures/draco_mixed_uv_color.glb"
+      },
+      {
+        "file": "tests/motion.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "tests/r13_asset_interchange_soak.rs",
+        "source": "crates/tria-assets/fixtures/r13_basis_mixed.glb",
+        "local": "fixtures/r13_basis_mixed.glb"
+      },
+      {
+        "file": "tests/red_assets_r4.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "tests/red_shape_authoring_r7.rs",
+        "source": "crates/tria-assets/fixtures/blender_shape_keys.glb",
+        "local": "fixtures/blender_shape_keys.glb"
+      },
+      {
+        "file": "tests/red_shape_authoring_r7.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "tests/scene_to_pixels.rs",
+        "source": "crates/tria-assets/fixtures/gallery.glb",
+        "local": "fixtures/gallery.glb"
+      },
+      {
+        "file": "tests/v1_assets_motion.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      }
+    ],
+    "tria-animation": [],
+    "tria-assets": [],
+    "tria-audio": [],
+    "tria-camera": [],
+    "tria-extras": [],
+    "tria-geometry": [],
+    "tria-lod": [],
+    "tria-math": [],
+    "tria-particles": [],
+    "tria-physics": [],
+    "tria-render": [],
+    "tria-scene": [],
+    "tria-shader": [],
+    "tria-shadows": [],
+    "tria-splats": [],
+    "tria-text": [],
+    "tria-wasm": [
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/gallery.glb",
+        "local": "fixtures/gallery.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/gallery.glb",
+        "local": "fixtures/gallery.glb"
+      },
+      {
+        "file": "src/engine_tests.rs",
+        "source": "crates/tria-assets/fixtures/gallery.glb",
+        "local": "fixtures/gallery.glb"
+      }
+    ],
+    "tria-wgpu": [
+      {
+        "file": "examples/viewer.rs",
+        "source": "crates/tria-assets/fixtures/gallery.glb",
+        "local": "fixtures/gallery.glb"
+      },
+      {
+        "file": "examples/viewer.rs",
+        "source": "crates/tria-assets/fixtures/ribbon.glb",
+        "local": "fixtures/ribbon.glb"
+      },
+      {
+        "file": "tests/r28_point_shadow_seam_gpu.rs",
+        "source": "crates/tria-render/tests/support/r28_point_shadow_seam.rs",
+        "local": "tests/support/r28_point_shadow_seam.rs"
+      },
+      {
+        "file": "tests/r29_raw_mask_gpu.rs",
+        "source": "crates/tria-render/tests/support/r29_raw_mask.rs",
+        "local": "tests/support/r29_raw_mask.rs"
+      }
+    ]
+  },
+  "exactSharedOccurrenceReceipt": true,
+  "sharedOccurrences": 26,
+  "exactOrdinaryAndRewrittenStageRows": 393,
+  "rewrittenConsumerFiles": 14,
+  "expectedGeneratedMemberRows": 75,
+  "sourceDerivedGeneratedInventory": [
+    {
+      "archive": "dist/crates/tria-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 2275,
+      "sha256": "88bec1ad2e9bf3eab704ac7052b93abe2f520999d717c64650810fa7f9a91bf1"
+    },
+    {
+      "archive": "dist/crates/tria-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 239,
+      "sha256": "7e12ced05bb2ba7939afb93bc0a7ed497b1b98430fc155ab3628143bf225fdf4"
+    },
+    {
+      "archive": "dist/crates/tria-animation-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 451,
+      "sha256": "4ff4947e639f025531fcea2f56c108c08502c66bd59d9cd2d743f732c96daaac"
+    },
+    {
+      "archive": "dist/crates/tria-animation-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-animation-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-animation-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 186,
+      "sha256": "01b3e3fedc7d74cfa709f0f72f60c4c4736f4a0562dd2c84470803570701828e"
+    },
+    {
+      "archive": "dist/crates/tria-assets-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 1083,
+      "sha256": "49a570ecce4b9cc9fea46c93dbeeb49ccbe32f9095d88f089b98f79b75a45703"
+    },
+    {
+      "archive": "dist/crates/tria-assets-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-assets-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-assets-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 180,
+      "sha256": "ae6cb5775062f90c94d93d44997526aa04e9cf2d2b5a7463aae94868115fe409"
+    },
+    {
+      "archive": "dist/crates/tria-audio-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 395,
+      "sha256": "eabae7b064db9dc4c1af99c98be2e965c04a8e5ba6203052ea355297f60be056"
+    },
+    {
+      "archive": "dist/crates/tria-audio-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-audio-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-audio-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 196,
+      "sha256": "fa08f5192e50776428a69de33da7f5e1da33612844541d42c8626899c2394369"
+    },
+    {
+      "archive": "dist/crates/tria-camera-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 447,
+      "sha256": "f03d1e782804a04fda50045012f79820b5965ada6f5a32b9a11298e21d2dfd4c"
+    },
+    {
+      "archive": "dist/crates/tria-camera-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-camera-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-camera-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 164,
+      "sha256": "9865860cd83bc958c3964220f7833f8f164bc560fd337f3185132fb4c372215b"
+    },
+    {
+      "archive": "dist/crates/tria-extras-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 898,
+      "sha256": "d9600b8e39042a8462685443c220d1c6bc0278b9b0f50229a892f6fe6df48fa9"
+    },
+    {
+      "archive": "dist/crates/tria-extras-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-extras-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-extras-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 199,
+      "sha256": "b1158b8f63f41545eb8fe44d68fc4144b2dd00fee1e01f73983591aef5ea9bcf"
+    },
+    {
+      "archive": "dist/crates/tria-geometry-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 301,
+      "sha256": "a7f58ff23bd1de65a179e895fa7564360329037e2f45d16072d9d42221b8a800"
+    },
+    {
+      "archive": "dist/crates/tria-geometry-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-geometry-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-geometry-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 164,
+      "sha256": "0fd5818bee5fc01ef00aca3493b1984af2e3e1bc35b57c8d74547b9ff66ba428"
+    },
+    {
+      "archive": "dist/crates/tria-lod-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 440,
+      "sha256": "14ec3f1f2f26b6aff426ed2cc16281930fe93359a9ab31c6a5c0a1308d1e491d"
+    },
+    {
+      "archive": "dist/crates/tria-lod-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-lod-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-lod-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 235,
+      "sha256": "41f91b2962efaf77a8ffc5a7312554e14875dc112bff69d96457784c42946d68"
+    },
+    {
+      "archive": "dist/crates/tria-math-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 255,
+      "sha256": "38b07a40611629fc875c3e53b7d4fb61ed56587960a070bf873d2b6968bda8ac"
+    },
+    {
+      "archive": "dist/crates/tria-math-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-math-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-math-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 163,
+      "sha256": "2c34c69915e5f5f05ff70a9d4335653938bacb77f522c38d00a9d502cf375341"
+    },
+    {
+      "archive": "dist/crates/tria-particles-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 331,
+      "sha256": "2ab092d7781e656cd25eb597e17a77c619ceb41174148be6d106fdf040f567b8"
+    },
+    {
+      "archive": "dist/crates/tria-particles-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-particles-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-particles-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 192,
+      "sha256": "c09753ae01e6a0546ff8a007123fcfbdfb95b6b7bdd4b96c4363055ea960b408"
+    },
+    {
+      "archive": "dist/crates/tria-physics-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 466,
+      "sha256": "7161d2244abc2fbdc625f718198cd9ecd014f086457ab51d29480ac04e4641c5"
+    },
+    {
+      "archive": "dist/crates/tria-physics-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-physics-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-physics-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 201,
+      "sha256": "f378a305d0a3415bafc63d5974c3f18761ab3ffdb174e53c36cd6c91e01dda38"
+    },
+    {
+      "archive": "dist/crates/tria-render-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 514,
+      "sha256": "b9f0285758daddde8690d7ad514ccefd891afa9653c3672625a6603b0d2073b7"
+    },
+    {
+      "archive": "dist/crates/tria-render-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-render-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-render-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 188,
+      "sha256": "619bf627c35ceefb44c376cf92e2ea1fdb9aa949af744c8948e73a586e114865"
+    },
+    {
+      "archive": "dist/crates/tria-scene-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 295,
+      "sha256": "133619c39f79ffdde8fccc29aabcd0e8651001bae4a8e11efb7ed60b13f58e85"
+    },
+    {
+      "archive": "dist/crates/tria-scene-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-scene-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-scene-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 156,
+      "sha256": "5db0ad6e481d596a5239b0f8dbefeae50102070ed527354bdbe5aea5e74a1093"
+    },
+    {
+      "archive": "dist/crates/tria-shader-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 245,
+      "sha256": "c6e5be8a533a814c154d61f6b4a172e726dddd61a638fcb346d3cb46489dd6c8"
+    },
+    {
+      "archive": "dist/crates/tria-shader-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-shader-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-shader-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 180,
+      "sha256": "c369fd73446b3632e916b958fd0ce8ece2ac7722d1018ef98952c93e002230d3"
+    },
+    {
+      "archive": "dist/crates/tria-shadows-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 414,
+      "sha256": "c03be76502618177dd8b7a67c6226eeb3ed1b916a0354c93765830f49a87185d"
+    },
+    {
+      "archive": "dist/crates/tria-shadows-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-shadows-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-shadows-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 209,
+      "sha256": "f9bf4b871ee6a80439fd59fbc8275fe6d3fd06bbb6a31dec3a8a13fb029dd6cf"
+    },
+    {
+      "archive": "dist/crates/tria-splats-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 543,
+      "sha256": "b52e9f2c7a8f4ad9e093b10aca920c677fa764f2bfb8ee2fa244a2cbcdde3aba"
+    },
+    {
+      "archive": "dist/crates/tria-splats-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-splats-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-splats-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 251,
+      "sha256": "11a9867ff1539eb9e23128eb9a53f8b9fabe4ad00a824c3e2a6b6626c73eae4c"
+    },
+    {
+      "archive": "dist/crates/tria-text-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 465,
+      "sha256": "4321b56137db616308dab327765f111a481c613e6ea5ce861b7b444af8fe6594"
+    },
+    {
+      "archive": "dist/crates/tria-text-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-text-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-text-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 182,
+      "sha256": "a22022099cb8a4748818cc87a0ab10dd6cd4dda428f94302e230a8869a9e742c"
+    },
+    {
+      "archive": "dist/crates/tria-wasm-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 1470,
+      "sha256": "8b3abafcb4dc798aef2b13ad8a1699a8c75b3786a1e8717efa6613380917eabf"
+    },
+    {
+      "archive": "dist/crates/tria-wasm-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-wasm-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "archive": "dist/crates/tria-wasm-1.0.0.crate",
+      "member": "README.md",
+      "bytes": 159,
+      "sha256": "6283933717ec9ed8099ef5e7966f8a7b068be62ba364f69623076e0f6eed26b1"
+    },
+    {
+      "archive": "dist/crates/tria-wgpu-1.0.0.crate",
+      "member": "Cargo.toml.orig",
+      "bytes": 1732,
+      "sha256": "47c36e3132387de863f9e3940c8833197540f4f03ce1540916de08ef1c1d2c4a"
+    },
+    {
+      "archive": "dist/crates/tria-wgpu-1.0.0.crate",
+      "member": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "archive": "dist/crates/tria-wgpu-1.0.0.crate",
+      "member": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    }
+  ],
+  "generatedInventoryScope": "expected source-derived bytes; actual crate tar validation separate"
+}

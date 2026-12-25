@@ -1,0 +1,42 @@
+{
+  "name": "@tria-rs/web",
+  "version": "1.0.0",
+  "members": 65,
+  "archiveBytes": 2439274,
+  "unpackedBytes": 7562309,
+  "exactTsDistChangedMembers": [
+    "dist/engine.d.ts",
+    "dist/engine.js",
+    "dist/engine.js.map",
+    "dist/types.d.ts"
+  ],
+  "priorR40ReportSha256": "0cbbeba174c06bb76796952fa8bed9a0204e7ddd70d2b644ca0c3329e4c7b365",
+  "retainedR40VideoFrameDist": {
+    "dist/images.js": [
+      5767,
+      "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47"
+    ],
+    "dist/images.js.map": [
+      4888,
+      "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b"
+    ]
+  },
+  "actualTsDistOutputs": {
+    "dist/engine.d.ts": [
+      26473,
+      "1c6b9196506da0995ff12ba6ee47c23985572c75a9ca4266b352fbc917c9b4b6"
+    ],
+    "dist/engine.js": [
+      65437,
+      "3aa8ffd82cd5588629ab6be3575c9063e3d680b8bbcd1ce187335b656ff8ca1b"
+    ],
+    "dist/engine.js.map": [
+      57755,
+      "20cc941e4e813a744072f9375c5e88190d19302097b0ca6be573bc26196ae43c"
+    ],
+    "dist/types.d.ts": [
+      30485,
+      "e3eb1b127741d55fbad107c786a94995f0d3f1bfdb266f31aa91c0fc2bc1e28e"
+    ]
+  }
+}
