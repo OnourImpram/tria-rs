@@ -89,6 +89,28 @@ The package-consumer gate runs the separate verifier on the same
 verified installed package and rechecks every package member before and
 after, without building or packing again.
 
+## Follow-on: inspect and explicitly edit a stored mesh
+
+In the existing edge task, download `inspect-and-edit-mesh.mjs` into the
+same local consumer with `@tria-rs/web` installed. Run
+`node inspect-and-edit-mesh.mjs`. No asset, browser, GPU or output file is
+needed. The example measures local triangle area 2, edits an independent
+owned snapshot to area 4, confirms the original engine's bounds and CPU
+pixels/picks are unchanged, then explicitly updates the stored geometry.
+The updated frame matches an independently authored wider rectangle,
+while an earlier snapshot retains its area 2.
+
+This is stored local xyz/index/topology only, not a live GPU/WASM view,
+world-space or currently skinned/morphed positions, or any other attributes.
+The 72-byte budget covers 48 bytes of positions and 24 bytes of indices;
+71 bytes is rejected. Temporary transport memory is additional. Updating
+a shared geometry affects every node using it. See the package README
+for the API contract. Three.js r188's
+[BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html) and
+[BufferAttribute](https://threejs.org/docs/pages/BufferAttribute.html)
+are useful conceptual references for arrays and editing, not evidence of
+identical API or implementation behavior.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -103,7 +125,10 @@ output-only `recipes/ribbon.glb` path, requiring 2,664 bytes and SHA-256
 The additional advanced verifier is admitted from exactly one tracked
 regular source under `scripts/pages-tasks/advanced/`, with a pinned length
 and digest, and emitted to `recipes/export-model-clip.mjs`. No other
-fixture or advanced file is included. Neither the scripts nor the fixture are
+fixture or advanced file is included. The independent geometry follow-on admits
+exactly one digest-pinned tracked regular file from
+`scripts/pages-tasks/geometry/`, emitted as `recipes/inspect-and-edit-mesh.mjs`.
+Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
 `apps/site`. Retain the exact source links when the examples remain unchanged. Re-pin only
@@ -118,6 +143,7 @@ and verifies the named results independently:
 python3 scripts/pages_tasks.py --check
 node scripts/pages-tasks/run-snippets.mjs /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-animation-export.py /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-mesh-snapshot.py /path/to/consumer /path/to/web-package-report.json
 ```
 
 These are six checked learning recipes, **separate from** the SDK unit-test

@@ -642,7 +642,7 @@ try {
         <p class="sdk-task-expected"><strong>Expected:</strong> Ball selected; center pixel [255, 0, 0, 255], 96 × 72.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/first.mjs#L9-L39">Pinned example/test source <span aria-hidden="true">→</span></a></div>
       </article>
-      <article class="sdk-task" data-sdk-task="derive-mesh-edges" data-sdk-topic="render" data-sdk-terms="wireframe outline line segments crease normals cube shape geometry debug" id="sdk-task-derive-mesh-edges">
+      <article class="sdk-task" data-sdk-task="derive-mesh-edges" data-sdk-topic="render" data-sdk-terms="wireframe outline line segments crease normals cube shape geometry debug readMesh geometry snapshot stored mesh explicit update" id="sdk-task-derive-mesh-edges">
         <p class="eyebrow">Render &amp; geometry · Node CPU</p>
         <h3>Extract the hard edges of a box</h3><p>Derive an independent edge geometry from an existing triangle mesh. The original mesh remains unchanged.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>geometries.primitive</code></li><li><code>geometries.edges</code></li><li><code>geometries.info</code></li></ul>
@@ -678,6 +678,14 @@ try {
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> 24 edge vertices and indices; source geometry unchanged.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r41-geometry-edges.test.mjs#L130-L150">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+        <section id="mesh-snapshot-lesson" aria-labelledby="mesh-snapshot-title">
+          <h4 id="mesh-snapshot-title">Next: inspect, then edit a stored mesh</h4>
+          <p><code>geometries.readMesh</code> returns owned local xyz positions, indices and topology, not world-space or currently posed skin/morph data, other attributes, or a live GPU/WASM view.</p>
+          <p>Download the asset-free CPU lesson. It measures rectangle area 2 → 4, shows why an edited copy does not change the engine, then uses an explicit <code>geometries.update</code> to change the stored geometry and all nodes sharing it.</p>
+          <p class="sdk-task-command" id="mesh-snapshot-command"><code>node inspect-and-edit-mesh.mjs</code></p>
+          <a id="mesh-snapshot-download" class="sdk-task-export-download" href="recipes/inspect-and-edit-mesh.mjs" download="inspect-and-edit-mesh.mjs">Download mesh inspector .mjs</a>
+          <p>The lesson checks a 72-byte combined array budget, unchanged pixels before the update, an independent CPU reference after it, and a retained original snapshot. No assets or output files.</p>
+        </section>
       </article>
       <article class="sdk-task" data-sdk-task="parent-and-place" data-sdk-topic="scene" data-sdk-terms="hierarchy group nodeoptions transform position scale parent child tree translation" id="sdk-task-parent-and-place">
         <p class="eyebrow">Scene &amp; resources · Node CPU</p>

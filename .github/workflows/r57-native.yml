@@ -1,0 +1,182 @@
+name: R57 exact combined native and strict evidence
+on:
+  push:
+    branches: ['work/r57-combined-build']
+permissions:
+  contents: read
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv
+          mkdir -p dist/r57-native/r56-cpu-raw dist/r57-native/r57-cpu-raw
+          export TRIA_R56_CPU_EVIDENCE="$PWD/dist/r57-native/r56-cpu-raw"
+          export TRIA_R57_CPU_EVIDENCE="$PWD/dist/r57-native/r57-cpu-raw"
+          git rev-parse HEAD > dist/r57-native/checkout.txt
+          set +e
+          cargo test --locked --workspace --all-features -- --nocapture > dist/r57-native/actual.log 2>&1
+          rc=$?
+          echo "$rc" > dist/r57-native/actual.exit
+          tail -40 dist/r57-native/actual.log
+          exit "$rc"
+      - name: Strict retained and new marker proof
+        run: python3 scripts/verify-r57-native-combined.py dist/r57-native/actual.log dist/r57-native/actual.exit | tee dist/r57-native/guard.json
+      - name: Actual CPU HDR raw inventory
+        run: |
+          test "$(find dist/r57-native/r56-cpu-raw -maxdepth 1 -name '*.rgba' | wc -l)" -eq 61
+          (cd dist/r57-native/r56-cpu-raw && sha256sum *.rgba) > dist/r57-native/r56-cpu-raw.sha256
+          test "$(find dist/r57-native/r57-cpu-raw -maxdepth 1 -name '*.rgba' | wc -l)" -eq 87
+          (cd dist/r57-native/r57-cpu-raw && sha256sum *.rgba) > dist/r57-native/r57-cpu-raw.sha256
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r57-native-combined
+          path: dist/r57-native/
+          if-no-files-found: error
+  strict-wasm-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          mkdir -p dist/r57-strict
+          git rev-parse HEAD > dist/r57-strict/checkout.txt
+          rustc -Vv
+      - name: Combined strict host and WASM profiles
+        shell: bash
+        run: |
+          set +e
+          result=0
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r57-strict/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r57-strict/exit.tsv
+            if ((rc != 0)); then result=1; tail -60 "dist/r57-strict/$name.log"; fi
+          }
+          record studio-host cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features
+          record core-wasm cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-wasm cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-webgl cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-all cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record studio-wasm cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-base cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-assets cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets --lib --target wasm32-unknown-unknown -- -D warnings
+          record core-native cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings
+          record core-fmt cargo fmt --all --check
+          record wasm-host-assets cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets -- --nocapture
+          record wasm-host-base cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features -- --nocapture
+          record wasm-native-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --all-features --all-targets -- -D warnings
+          record wasm-native-base-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --all-targets -- -D warnings
+          record wasm-fmt cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all --check
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r57-strict-combined
+          path: dist/r57-strict/
+          if-no-files-found: error
+  native-gpu-background:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      RUST_TEST_THREADS: 1
+      WGPU_BACKEND: vulkan
+      MESA_SHADER_CACHE_DISABLE: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt
+          rustup default 1.101.0
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          mkdir -p dist/r57-native-gpu/r56-raw dist/r57-native-gpu/r57-raw dist/r57-native-gpu/r55-raw
+          git rev-parse HEAD > dist/r57-native-gpu/checkout.txt
+      - name: Actual native Vulkan, exact HDR background and retained refraction controls
+        shell: bash
+        run: |
+          set -uo pipefail
+          result=0
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd" || exit 1
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-r56-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          export TRIA_R56_GPU_EVIDENCE="$PWD/dist/r57-native-gpu/r56-raw"
+          export TRIA_R57_GPU_EVIDENCE="$PWD/dist/r57-native-gpu/r57-raw"
+          export TRIA_R55_GLASS_EVIDENCE="$PWD/dist/r57-native-gpu/r55-raw"
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r57-native-gpu/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r57-native-gpu/exit.tsv
+            tail -20 "dist/r57-native-gpu/$name.log"
+            if ((rc != 0)); then result=1; fi
+          }
+          record primary cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r56_environment_background_gpu -- --ignored --nocapture --test-threads=1
+          record r57-supplemental cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib r57_background -- --ignored --nocapture --test-threads=1
+          record supplemental cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib r56_background -- --ignored --nocapture --test-threads=1
+          record shader cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib r56_background_private_wgsl_validates -- --nocapture
+          record retained-primary cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r55_screen_refraction_gpu -- --ignored --nocapture --test-threads=1
+          record retained-supplemental cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib r55_screen_refraction -- --ignored --nocapture --test-threads=1
+          record pure cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib screen_refraction -- --nocapture
+          record regular cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml
+          record clippy cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-targets -- -D warnings
+          record fmt cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --all --check
+          (cd dist/r57-native-gpu/r56-raw && sha256sum *.rgba) > dist/r57-native-gpu/raw.sha256 || result=1
+          test "$(find dist/r57-native-gpu/r56-raw -maxdepth 1 -name '*.rgba' | wc -l)" -eq 61 || result=1
+          test "$(grep -c 'R56_GPU_SKY name=' dist/r57-native-gpu/primary.log)" -eq 16 || result=1
+          test "$(grep -c 'R56_GPU_FOREGROUND name=' dist/r57-native-gpu/primary.log)" -eq 3 || result=1
+          test "$(grep -c 'R56_GPU_GLASS name=' dist/r57-native-gpu/primary.log)" -eq 2 || result=1
+          test "$(grep -c 'R56_GPU_FALLBACK name=' dist/r57-native-gpu/primary.log)" -eq 11 || result=1
+          test "$(grep -c 'R56_GPU_MODE_FALLBACK' dist/r57-native-gpu/primary.log)" -eq 2 || result=1
+          grep -q 'R56_GPU_INDEPENDENT_STATUS background_fallback_exact=true glass_fallback_exact=true zero_intensity_exact=true limit_fallback_exact=true' dist/r57-native-gpu/primary.log || result=1
+          grep -q 'R56_GPU_LIFECYCLE source_sequence_uploads=3 reuse_and_resize_exact=true fault_recreated=true clear_recreated=true ordinary_bundle_retired_recreated=true' dist/r57-native-gpu/supplemental.log || result=1
+          test "$(grep -c 'R56_GPU_ZERO_ALLOC' dist/r57-native-gpu/supplemental.log)" -eq 2 || result=1
+          test "$(find dist/r57-native-gpu/r57-raw -maxdepth 1 -name '*.rgba' | wc -l)" -eq 87 || result=1
+          test "$(find dist/r57-native-gpu/r55-raw -maxdepth 1 -name '*.rgba' | wc -l)" -eq 72 || result=1
+          (cd dist/r57-native-gpu/r57-raw && sha256sum *.rgba) > dist/r57-native-gpu/r57-raw.sha256 || result=1
+          (cd dist/r57-native-gpu/r55-raw && sha256sum *.rgba) > dist/r57-native-gpu/r55-raw.sha256 || result=1
+          test "$(grep -c 'R57_GPU_POLE name=' dist/r57-native-gpu/primary.log)" -eq 7 || result=1
+          test "$(grep -c 'R57_GPU_TONE name=' dist/r57-native-gpu/primary.log)" -eq 22 || result=1
+          test "$(grep -c 'R57_GPU_GUARD name=' dist/r57-native-gpu/primary.log)" -eq 5 || result=1
+          grep -q 'R57_GPU_INDEPENDENT' dist/r57-native-gpu/primary.log || result=1
+          grep -q 'R57_GPU_TONE_LIFECYCLE uploads=1,0,0,0' dist/r57-native-gpu/r57-supplemental.log || result=1
+          grep -q 'R55_RESULT scene=12 reflection=2 energy=3 failures=0' dist/r57-native-gpu/retained-primary.log || result=1
+          grep -q 'R55_LIFECYCLE' dist/r57-native-gpu/retained-supplemental.log || result=1
+          grep -q 'R55_SHADOW' dist/r57-native-gpu/retained-supplemental.log || result=1
+          test "$(grep -c 'R55_ZERO_ALLOC' dist/r57-native-gpu/retained-supplemental.log)" -eq 2 || result=1
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r57-native-gpu-background
+          path: dist/r57-native-gpu/
+          if-no-files-found: error

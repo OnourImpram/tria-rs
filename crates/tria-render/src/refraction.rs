@@ -135,9 +135,14 @@ pub(crate) fn canonical_camera(frame: &Frame) -> bool {
 
 pub(crate) fn supported_post(frame: &Frame) -> bool {
     let p = &frame.post_process;
-    p.tone_map == ToneMapMode::Linear
-        && p.exposure == 1.
-        && p.vignette == 0.
+    p.tone_map == ToneMapMode::Linear && p.exposure == 1. && no_image_effects(frame)
+}
+
+// Shared strict image-effect and fog exclusions. Screen refraction retains
+// its exact Linear/unit-exposure check; the panorama admits more tone curves.
+pub(crate) fn no_image_effects(frame: &Frame) -> bool {
+    let p = &frame.post_process;
+    p.vignette == 0.
         && p.chromatic_aberration == 0.
         && p.film_grain == 0.
         && !p.bloom_enabled

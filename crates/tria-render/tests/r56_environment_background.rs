@@ -537,7 +537,7 @@ fn r56_cpu_profile_fallbacks_and_independent_statuses() {
     let mut jitter = base.clone();
     jitter.apply_subpixel_jitter([0.01, 0.]).unwrap();
     let mut post = base.clone();
-    post.post_process.tone_map = ToneMapMode::Aces;
+    post.post_process.bloom_enabled = true;
     let mut translucent = base.clone();
     translucent.clear[3] = 0.5;
     let mut combined = Frame::new(base.view_projection, base.eye);
@@ -642,5 +642,525 @@ fn r56_cpu_profile_fallbacks_and_independent_statuses() {
     );
     println!(
         "R56_CPU_INDEPENDENT_STATUS background_fallback_exact=true glass_fallback_exact=true zero_intensity_exact=true"
+    );
+}
+
+// R57 test-first profile coverage. Retain the complete preceding R56 fixtures.
+struct R57ToneWitness {
+    name: &'static str,
+    mode: ToneMapMode,
+    exposure: f32,
+    hdr: [f32; 3],
+    intensity: f32,
+    ideal: [u8; 4],
+    foreground: Option<&'static str>,
+    center_ideal: [u8; 4],
+}
+
+fn r57_tone_witnesses() -> Vec<R57ToneWitness> {
+    // Independently evaluated f64 operator + sRGB, with an HDR source
+    // (4,2,.5) scaled to (2,1,.25) before exposure. The exact target
+    // remains the whole same-backend emissive reference, not these
+    // interior quantization diagnostics.
+    let mut cases = Vec::new();
+    for (mode, names, ideal) in [
+        (
+            ToneMapMode::Linear,
+            ["linear-half", "linear-unit", "linear-double"],
+            [
+                [255, 188, 99, 255],
+                [255, 255, 137, 255],
+                [255, 255, 188, 255],
+            ],
+        ),
+        (
+            ToneMapMode::Reinhard,
+            ["reinhard-half", "reinhard-unit", "reinhard-double"],
+            [
+                [188, 156, 94, 255],
+                [213, 188, 124, 255],
+                [231, 213, 156, 255],
+            ],
+        ),
+        (
+            ToneMapMode::Aces,
+            ["aces-half", "aces-unit", "aces-double"],
+            [
+                [232, 206, 115, 255],
+                [245, 232, 165, 255],
+                [252, 245, 206, 255],
+            ],
+        ),
+        (
+            ToneMapMode::Cineon,
+            ["cineon-half", "cineon-unit", "cineon-double"],
+            [
+                [216, 188, 109, 255],
+                [233, 216, 150, 255],
+                [244, 233, 188, 255],
+            ],
+        ),
+        (
+            ToneMapMode::Neutral,
+            ["neutral-half", "neutral-unit", "neutral-double"],
+            [
+                [240, 174, 84, 255],
+                [250, 193, 128, 255],
+                [253, 209, 166, 255],
+            ],
+        ),
+    ] {
+        for ((name, exposure), expected) in names.into_iter().zip([0.5, 1., 2.]).zip(ideal) {
+            cases.push(R57ToneWitness {
+                name,
+                mode,
+                exposure,
+                hdr: [4., 2., 0.5],
+                intensity: 0.5,
+                ideal: expected,
+                foreground: None,
+                center_ideal: expected,
+            });
+        }
+    }
+    // Existing independent AgX (4,.5,.01) reference is [.990849,.522830,.313858]
+    // in linear sRGB; its display bytes are 254,191,152 (not double encoded).
+    cases.push(R57ToneWitness {
+        name: "agx-unit",
+        mode: ToneMapMode::AgX,
+        exposure: 1.,
+        hdr: [4., 0.5, 0.01],
+        intensity: 1.,
+        ideal: [254, 191, 152, 255],
+        foreground: None,
+        center_ideal: [254, 191, 152, 255],
+    });
+    // Legacy unit Reinhard tones lit PBR before blending but not unlit.
+    // Its background (.666...,.5,.2) blends with raw green at alpha .5
+    // to (1/3,.75,.1). ACES2 instead blends HDR (2,1,.25) and green first,
+    // exposes the result to (2,2,.25) and maps as [245,245,165].
+    for (mode, exposure, ideal, names, centers) in [
+        (
+            ToneMapMode::Reinhard,
+            1.,
+            [213, 188, 124, 255],
+            ["reinhard-opaque", "reinhard-mask", "reinhard-blend"],
+            [[0, 255, 0, 255], [213, 188, 124, 255], [156, 225, 89, 255]],
+        ),
+        (
+            ToneMapMode::Aces,
+            2.,
+            [252, 245, 206, 255],
+            ["aces-opaque", "aces-mask", "aces-blend"],
+            [[0, 245, 0, 255], [252, 245, 206, 255], [245, 245, 165, 255]],
+        ),
+    ] {
+        for ((name, foreground), center_ideal) in names
+            .into_iter()
+            .zip(["opaque", "mask", "blend"])
+            .zip(centers)
+        {
+            cases.push(R57ToneWitness {
+                name,
+                mode,
+                exposure,
+                hdr: [4., 2., 0.5],
+                intensity: 0.5,
+                ideal,
+                foreground: Some(foreground),
+                center_ideal,
+            });
+        }
+    }
+    cases
+}
+
+fn r57_tone_frames(w: &R57ToneWitness) -> (Frame, Frame) {
+    let mut frame = default_camera(-Vec3::Z, Vec3::Y);
+    frame.sun.color = [0.; 3];
+    frame.post_process.tone_map = w.mode;
+    frame.post_process.exposure = w.exposure;
+    let mut reference = frame.clone();
+    // The independent reference is ordinary opaque emissive geometry drawn
+    // by the old renderer; the raw HDR map and background feature are unused.
+    // At z=-4, these bounds cover every pixel in the 129x97 perspective.
+    draw(
+        &mut reference,
+        sheet([-8., 8.], [-8., 8.], -4., 0.),
+        Material {
+            base_color: [0., 0., 0., 1.],
+            emissive: w.hdr,
+            emissive_strength: w.intensity,
+            specular: 0.,
+            ..Default::default()
+        },
+    );
+    if let Some(name) = w.foreground {
+        let (_, material, _) = foreground_cases()
+            .into_iter()
+            .find(|(n, _, _)| *n == name)
+            .unwrap();
+        draw(
+            &mut frame,
+            sheet([-0.5, 0.5], [-0.5, 0.5], -2., 0.),
+            material.clone(),
+        );
+        draw(
+            &mut reference,
+            sheet([-0.5, 0.5], [-0.5, 0.5], -2., 0.),
+            material,
+        );
+    }
+    (frame, reference)
+}
+
+fn r57_pole_source() -> EnvironmentMap {
+    // At exactly v=0 or v=1 latitude clamps to row 0 or 5. Longitude
+    // u=0 mixes x7/x0: red north, blue south. The incorrect u=.5
+    // mixes x3/x4: green north, yellow south. Other rows are nonpole.
+    source(8, 6, |x, y| match (y, x) {
+        (0, 0 | 7) => [1., 0., 0.],
+        (0, 3 | 4) => [0., 1., 0.],
+        (5, 0 | 7) => [0., 0., 1.],
+        (5, 3 | 4) => [1., 1., 0.],
+        (0 | 5, _) => [0., 1., 1.],
+        _ => [1., 0., 1.],
+    })
+}
+
+fn r57_rolled_pole(north: bool, negative_x: bool) -> Frame {
+    let a = std::f32::consts::FRAC_1_SQRT_2;
+    let ry = if north { -1. } else { 1. };
+    let parity = if negative_x { 1. } else { -1. };
+    let right = Vec3::new(-a * parity, 0., -a * ry * parity);
+    let up = Vec3::new(-a * parity, 0., a * ry * parity);
+    let back = Vec3::new(0., ry, 0.);
+    assert!(right.cross(up).dot(back) > 0.9999);
+    // Avoid look_at canonicalizing an authored signed zero in the view's back
+    // vector. This is still an ordinary finite rigid RH view at the origin.
+    let view = Mat4::from_cols([
+        right.x, up.x, back.x, 0., right.y, up.y, back.y, 0., right.z, up.z, back.z, 0., 0., 0.,
+        0., 1.,
+    ]);
+    let projection = Mat4::perspective_rh_zo(
+        std::f32::consts::FRAC_PI_2,
+        SIZE[0] as f32 / SIZE[1] as f32,
+        0.1,
+        20.,
+    )
+    .unwrap();
+    let mut frame = Frame::new_with_camera(view, projection, Vec3::ZERO);
+    frame.clear = [0., 0., 0., 1.];
+    frame.post_process.tone_map = ToneMapMode::Linear;
+    // Independent represented pixel-center ray sign check. Not a sampler
+    // result, and no claim about runtime until render targets execute.
+    let nx = 2. * (CENTER[0] as f32 + 0.5) / SIZE[0] as f32 - 1.;
+    let ny = 1. - 2. * (CENTER[1] as f32 + 0.5) / SIZE[1] as f32;
+    let d = right * (nx / projection.elements[0]) + up * (ny / projection.elements[5]) - back;
+    assert_eq!(
+        d.x.to_bits(),
+        if negative_x { (-0_f32).to_bits() } else { 0 }
+    );
+    assert_eq!(d.z, 0.);
+    assert_eq!(d.y, -ry);
+    frame
+}
+
+fn r57_pole_witnesses() -> [(&'static str, Frame, [f32; 3]); 7] {
+    [
+        (
+            "north-rolled-negative-x",
+            r57_rolled_pole(true, true),
+            [1., 0., 0.],
+        ),
+        (
+            "south-rolled-negative-x",
+            r57_rolled_pole(false, true),
+            [0., 0., 1.],
+        ),
+        (
+            "north-rolled-positive-x",
+            r57_rolled_pole(true, false),
+            [1., 0., 0.],
+        ),
+        (
+            "south-rolled-positive-x",
+            r57_rolled_pole(false, false),
+            [0., 0., 1.],
+        ),
+        (
+            "north-ordinary",
+            default_camera(Vec3::Y, Vec3::Z),
+            [1., 0., 0.],
+        ),
+        (
+            "south-ordinary",
+            default_camera(-Vec3::Y, Vec3::Z),
+            [0., 0., 1.],
+        ),
+        (
+            "equator-nonpole",
+            default_camera(Vec3::X, Vec3::Y),
+            [1., 0., 1.],
+        ),
+    ]
+}
+
+fn r57_cpu_record(name: &str, image: &SoftwareFramebuffer) {
+    if let Some(dir) = std::env::var_os("TRIA_R57_CPU_EVIDENCE") {
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            std::path::PathBuf::from(dir).join(format!("{name}.rgba")),
+            image.rgba8(),
+        )
+        .unwrap();
+    }
+}
+
+fn r57_cpu_transfer(actual: [u8; 4], ideal: [u8; 4]) {
+    for (a, i) in actual.into_iter().zip(ideal) {
+        if i == 0 || i == 255 {
+            assert_eq!(a, i, "exact transfer endpoint");
+        } else {
+            assert!(
+                a.abs_diff(i) <= 1,
+                "interior transfer diagnostic {a} vs {i}"
+            );
+        }
+    }
+}
+
+#[test]
+fn r57_cpu_exact_pole_longitude() {
+    let map = r57_pole_source();
+    let mut failed = 0;
+    for (name, frame, rgb) in r57_pole_witnesses() {
+        let old = legacy(&frame, SIZE, 1);
+        assert!(old.pixels().iter().all(|&p| p == BLACK));
+        let mut control = frame.clone();
+        control.clear = [rgb[0], rgb[1], rgb[2], 1.];
+        let reference = legacy(&control, SIZE, 1);
+        let expected = srgb(rgb);
+        assert!(reference.pixels().iter().all(|&p| p == expected));
+        let current = opted(&frame, &map, 1., SIZE, 1, None);
+        let parallel = opted(&frame, &map, 1., SIZE, 4, None);
+        assert_eq!(current, parallel);
+        assert!(current.depth().iter().all(|&d| d == 1.));
+        assert!(frame.pick_pixel(CENTER, SIZE).unwrap().is_none());
+        let actual = pixel(&current, CENTER);
+        println!(
+            "R57_CPU_POLE name={name} expected={expected:?} actual={actual:?} workers_exact=true depth_one=true"
+        );
+        failed += usize::from(actual != expected);
+        r57_cpu_record(&format!("pole-{name}-old"), &old);
+        r57_cpu_record(&format!("pole-{name}-reference"), &reference);
+        r57_cpu_record(&format!("pole-{name}-target"), &current);
+    }
+    assert_eq!(failed, 0, "R57 CPU exact-pole longitude visual witnesses");
+}
+
+#[test]
+fn r57_cpu_neutral_tonemap_background() {
+    use tria_render::EnvironmentBackgroundFallback as F;
+    let mut failed = 0;
+    for w in r57_tone_witnesses() {
+        let (frame, reference_frame) = r57_tone_frames(&w);
+        let map = source(2, 2, |_, _| w.hdr);
+        let old = legacy(&frame, SIZE, 1);
+        let reference = legacy(&reference_frame, SIZE, 1);
+        let corner = pixel(&reference, [0, 0]);
+        let center = pixel(&reference, CENTER);
+        r57_cpu_transfer(corner, w.ideal);
+        r57_cpu_transfer(center, w.center_ideal);
+        if w.foreground.is_none() {
+            assert!(reference.pixels().iter().all(|&p| p == corner));
+            assert!(reference.depth().iter().all(|&d| d < 1.));
+        }
+        assert_ne!(old.rgba8(), reference.rgba8());
+        let render = |workers| {
+            let mut image = SoftwareFramebuffer::new(SIZE[0], SIZE[1]).unwrap();
+            let status = image
+                .render_with_profile(
+                    &frame,
+                    NativeRenderProfile {
+                        environment_background: Some(EnvironmentBackground {
+                            source: &map,
+                            intensity: w.intensity,
+                        }),
+                        ..Default::default()
+                    },
+                    workers,
+                )
+                .unwrap();
+            (image, status)
+        };
+        let (current, status) = render(1);
+        let (parallel, parallel_status) = render(4);
+        assert_eq!(current, parallel);
+        assert_eq!(status, parallel_status);
+        assert_eq!(status.screen_refraction, None);
+        let applied = match status.environment_background {
+            Some(EnvironmentBackgroundStatus::Applied { source_texels: 4 }) => true,
+            Some(EnvironmentBackgroundStatus::LegacyFallback(F::UnsupportedPost)) => {
+                assert_eq!(current, old);
+                false
+            }
+            other => panic!("unexpected R57 background status {other:?}"),
+        };
+        assert_eq!(current.depth(), old.depth());
+        assert!(frame.pick_pixel([0, 0], SIZE).unwrap().is_none());
+        if w.foreground.is_none() {
+            assert!(current.depth().iter().all(|&d| d == 1.));
+            assert!(frame.pick_pixel(CENTER, SIZE).unwrap().is_none());
+        }
+        let diff = current
+            .pixels()
+            .iter()
+            .zip(reference.pixels())
+            .filter(|(a, b)| a != b)
+            .count();
+        println!(
+            "R57_CPU_TONE name={} mode={:?} exposure={} applied={applied} diff={diff} corner={:?} reference={corner:?} center={:?} center_reference={center:?} workers_exact=true depth_exact=true",
+            w.name,
+            w.mode,
+            w.exposure,
+            pixel(&current, [0, 0]),
+            pixel(&current, CENTER)
+        );
+        failed += usize::from(!applied || diff != 0);
+        for (label, image) in [
+            ("old", &old),
+            ("reference", &reference),
+            ("target", &current),
+        ] {
+            r57_cpu_record(&format!("tone-{}-{label}", w.name), image);
+        }
+    }
+    assert_eq!(
+        failed, 0,
+        "R57 CPU neutral tone-map background visual witnesses"
+    );
+}
+
+// R57 bounded admission rows: preserve the pre-exposure limit, also check
+// exposed radiance after storage rounding, and reject ambiguous Reinhard.
+fn r57_guard_frames() -> Vec<(
+    &'static str,
+    Frame,
+    EnvironmentMap,
+    f32,
+    tria_render::EnvironmentBackgroundFallback,
+)> {
+    use tria_render::EnvironmentBackgroundFallback as F;
+    let base = default_camera(-Vec3::Z, Vec3::Y);
+    let mut cases = Vec::new();
+    for (name, bits) in [
+        ("reinhard-near-below", 1_f32.to_bits() - 1),
+        ("reinhard-near-above", 1_f32.to_bits() + 1),
+    ] {
+        let mut frame = base.clone();
+        frame.post_process.tone_map = ToneMapMode::Reinhard;
+        frame.post_process.exposure = f32::from_bits(bits);
+        cases.push((
+            name,
+            frame,
+            source(2, 2, |_, _| [4., 2., 0.5]),
+            0.5,
+            F::UnsupportedPost,
+        ));
+    }
+    for (name, max, intensity, exposure) in [
+        ("before-exposure-overflow", 65504., 2., 0.25),
+        ("after-exposure-overflow", 65504., 1., 2.),
+        // First half-round upper * exposure still fits, but a second
+        // conservative scene-target half step does not. A conservative
+        // refusal, not a claim that this exact source physically overflows.
+        ("second-half-bound", 32752., 1., 1.997),
+    ] {
+        let mut frame = base.clone();
+        frame.post_process.tone_map = ToneMapMode::Aces;
+        frame.post_process.exposure = exposure;
+        cases.push((
+            name,
+            frame,
+            source(1, 1, |_, _| [max, 0., 0.]),
+            intensity,
+            F::RadianceRange,
+        ));
+    }
+    cases
+}
+
+#[test]
+fn r57_cpu_exposure_guards_and_independent_glass() {
+    for (name, frame, map, intensity, reason) in r57_guard_frames() {
+        let old = legacy(&frame, SIZE, 1);
+        let mut actual = SoftwareFramebuffer::new(SIZE[0], SIZE[1]).unwrap();
+        let status = actual
+            .render_with_profile(
+                &frame,
+                NativeRenderProfile {
+                    environment_background: Some(EnvironmentBackground {
+                        source: &map,
+                        intensity,
+                    }),
+                    ..Default::default()
+                },
+                4,
+            )
+            .unwrap();
+        assert_eq!(
+            status.environment_background,
+            Some(EnvironmentBackgroundStatus::LegacyFallback(reason))
+        );
+        assert_eq!(status.screen_refraction, None);
+        assert_eq!(actual, old);
+        println!("R57_CPU_GUARD name={name} reason={reason:?} exact=true");
+    }
+    let mut frame = default_camera(-Vec3::Z, Vec3::Y);
+    frame.post_process.exposure = 2.;
+    let black = source(1, 1, |_, _| [0.; 3]);
+    assert_eq!(
+        opted(&frame, &black, f32::MAX, SIZE, 1, None),
+        legacy(&frame, SIZE, 1)
+    );
+    // Confirm the preexisting EnvironmentMap::sample behavior itself was not
+    // changed to repair the separate native background at signed-zero poles.
+    let poles = r57_pole_source();
+    assert_eq!(poles.sample(Vec3::new(-0., 1., 0.)), [0., 1., 0.]);
+    assert_eq!(poles.sample(Vec3::new(-0., -1., 0.)), [1., 1., 0.]);
+    let (mut frame, map, size, _) = glass_case(1.5);
+    frame.post_process.tone_map = ToneMapMode::Aces;
+    frame.post_process.exposure = 2.;
+    let background_only = opted(&frame, &map, 1., size, 1, None);
+    let mut both = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
+    let status = both
+        .render_with_profile(
+            &frame,
+            NativeRenderProfile {
+                environment_background: Some(EnvironmentBackground {
+                    source: &map,
+                    intensity: 1.,
+                }),
+                screen_refraction: Some(ScreenRefractionSettings { ray_length: 2. }),
+            },
+            4,
+        )
+        .unwrap();
+    assert_eq!(
+        status.environment_background,
+        Some(EnvironmentBackgroundStatus::Applied {
+            source_texels: 8192
+        })
+    );
+    assert_eq!(
+        status.screen_refraction,
+        Some(ScreenRefractionStatus::LegacyFallback(
+            tria_render::ScreenRefractionFallback::UnsupportedPost
+        ))
+    );
+    assert_eq!(both, background_only);
+    println!(
+        "R57_CPU_INDEPENDENT zero_hdr_exact=true legacy_ibl_signed_zero_exact=true background_applied=true glass_unsupported_post_exact=true"
     );
 }

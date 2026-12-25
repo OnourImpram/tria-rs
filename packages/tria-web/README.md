@@ -142,7 +142,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGltf`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
@@ -253,6 +253,27 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   decoded texture option reads or pixel readback. Bitmap decoding itself cannot
   be aborted; late bitmaps are closed once and never uploaded. These source-byte
   limits are not decoded image dimensions or total process-memory limits.
+- The asset-capable entry can choose an authored `KHR_materials_variants` colorway
+  when loading JSON glTF or GLB. Inspect ordered names from bounded source bytes
+  without fetching sidecars or changing the scene; select by zero-based ordinal,
+  not spelling (duplicate and empty names are legal). For a standalone GLB:
+
+  ```ts
+  const response = await fetch("/models/chair.glb");
+  if (!response.ok) throw new Error("Model download failed");
+  const variantBytes = await response.arrayBuffer();
+  const names = engine.models.inspectMaterialVariants(variantBytes);
+  const chair = engine.models.loadGlb(variantBytes, names.length ? { materialVariant: 0 } : {});
+  console.log(names, chair.root);
+  ```
+
+  The same `materialVariant` option works with `loadGltf` and `load`, and its
+  ordinal and mapping metadata are validated before external resource reads.
+  Omit it (or set it to undefined) for the original core materials. Unmapped
+  primitives keep their core material. Inspection is metadata-only, not a
+  complete image/buffer/accessor validation; importer limits and resource
+  ownership are unchanged. This is a load-time choice, not runtime switching,
+  and scene GLB export flattens the current ordinary materials, not the variant table.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
 - Material creation and updates read the declared top-level option properties once,

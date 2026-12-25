@@ -9,6 +9,7 @@ const {chromium} = require('playwright');
 const {score, assertPicture} = require('./browser-evidence.cjs');
 const {verifySdkTaskFinder} = require('./pages-tasks/browser.cjs');
 const {verifyAnimationExport} = require('./pages-tasks/animation-export-browser.cjs');
+const {verifyMeshSnapshot} = require('./pages-tasks/mesh-snapshot-browser.cjs');
 const {verifyBackendGuide} = require('./pages-backend-guide-browser.cjs');
 const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
 const {verifyStudioPreset,verifyStudioSource} = require('./pages-studio-preset-browser.cjs');
@@ -422,6 +423,7 @@ async function landing(page,base,width,label) {
     await noJs.close();
     report.sdkTaskFinder = await verifySdkTaskFinder({browser,base,origin,captureSignals,screenshot});
     report.animationExport = await verifyAnimationExport({browser,base,origin,captureSignals});
+    report.meshSnapshot = await verifyMeshSnapshot({browser,base,origin,captureSignals});
     report.backendGuide = await verifyBackendGuide({browser,base,origin,captureSignals,evidence});
     report.developerIndex = await verifyDeveloperIndex({browser,base,origin,captureSignals,screenshot});
     report.studioPreset = await verifyStudioPreset({browser,base,origin,captureSignals,screenshot,root});
