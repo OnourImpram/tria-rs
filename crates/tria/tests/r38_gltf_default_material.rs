@@ -50,12 +50,8 @@ fn document(kind: Authored, external: bool) -> String {
 
 fn geometry() -> Vec<u8> {
     [
-        -0.75_f32, -0.75, 0.25,
-        0.75, -0.75, 0.25,
-        0., 0.75, 0.25,
-        0., 0., 1.,
-        0., 0., 1.,
-        0., 0., 1.,
+        -0.75_f32, -0.75, 0.25, 0.75, -0.75, 0.25, 0., 0.75, 0.25, 0., 0., 1., 0., 0., 1., 0., 0.,
+        1.,
     ]
     .into_iter()
     .flat_map(f32::to_le_bytes)
@@ -86,7 +82,8 @@ fn json_import(kind: Authored) -> Imported {
     let model = Imported::gltf(&json, |uri| {
         called.push(uri.to_owned());
         (uri == "mesh.bin").then(|| wire.clone())
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(called, ["mesh.bin"]);
     model
 }
@@ -95,7 +92,8 @@ fn parsed_glb(kind: Authored) -> ParsedGltf {
     let bytes = glb(kind);
     let parsed = assets::load_gltf_with_sampler_filters(&bytes, Limits::default(), |uri| {
         panic!("standalone GLB unexpectedly resolved {uri}")
-    }).unwrap();
+    })
+    .unwrap();
     assert!(parsed.texture_filters().is_empty());
     parsed
 }
@@ -107,7 +105,8 @@ fn source_json(kind: Authored) -> Asset {
     let source = assets::load_gltf_with(json.as_bytes(), Limits::default(), |uri| {
         called.push(uri.to_owned());
         (uri == "mesh.bin").then_some(wire.as_slice())
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(called, ["mesh.bin"]);
     source
 }
@@ -147,7 +146,10 @@ fn frame(model: &Imported) -> Frame {
     assert_eq!(frame.draws[0].mesh.vertices().len(), 3);
     assert_eq!(frame.draws[0].mesh.triangle_count(), 1);
     assert_eq!(
-        frame.pick(Ray::new(Vec3::Z * 2., -Vec3::Z).unwrap()).unwrap().node,
+        frame
+            .pick(Ray::new(Vec3::Z * 2., -Vec3::Z).unwrap())
+            .unwrap()
+            .node,
         frame.draws[0].node
     );
     assert_eq!(
@@ -206,7 +208,10 @@ fn r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged() {
     assert_source_geometry(&obj_source);
     assert!(obj_source.materials.is_empty());
     assert!(obj_source.meshes[0].primitives[0].material.is_none());
-    assert_eq!(pair(&Imported::from_asset(&obj_source).unwrap()), NATIVE_DEFAULT);
+    assert_eq!(
+        pair(&Imported::from_asset(&obj_source).unwrap()),
+        NATIVE_DEFAULT
+    );
     assert_eq!(pair(&Imported::obj(OBJ).unwrap()), NATIVE_DEFAULT);
 }
 
@@ -223,7 +228,11 @@ fn r38_gltf_default_material_explicit_empty_and_nondefault_controls() {
         assert_eq!(source_pair(&source), want, "{kind:?}");
         assert_eq!(pair(&json_import(kind)), want, "{kind:?}");
         assert_eq!(pair(&Imported::glb(&glb(kind)).unwrap()), want, "{kind:?}");
-        assert_eq!(pair(&Imported::from_parsed_gltf(&parsed_glb(kind)).unwrap()), want, "{kind:?}");
+        assert_eq!(
+            pair(&Imported::from_parsed_gltf(&parsed_glb(kind)).unwrap()),
+            want,
+            "{kind:?}"
+        );
     }
 }
 
@@ -234,7 +243,11 @@ fn r38_gltf_default_material_explicit_pbr_frame_and_export_control() {
     let legacy_like = json_import(Authored::NativeLike);
     let reference = picture(&explicit);
     assert_eq!(reference.pixels(), picture(&numeric).pixels());
-    assert_ne!(reference.pixels(), picture(&legacy_like).pixels(), "actual PBR witness must distinguish the two factor pairs");
+    assert_ne!(
+        reference.pixels(),
+        picture(&legacy_like).pixels(),
+        "actual PBR witness must distinguish the two factor pairs"
+    );
     let back = exported(&explicit);
     assert_eq!(source_pair(&back), GLTF_DEFAULT);
     let reimport = Imported::from_asset(&back).unwrap();
@@ -246,7 +259,11 @@ fn r38_gltf_default_material_json_omission_matches_empty() {
     let actual = json_import(Authored::Omitted);
     let reference = json_import(Authored::Empty);
     assert_eq!(pair(&reference), GLTF_DEFAULT);
-    assert_eq!(pair(&actual), pair(&reference), "JSON glTF omitted material used native defaults");
+    assert_eq!(
+        pair(&actual),
+        pair(&reference),
+        "JSON glTF omitted material used native defaults"
+    );
 }
 
 #[test]
@@ -254,7 +271,11 @@ fn r38_gltf_default_material_glb_omission_matches_empty() {
     let actual = Imported::glb(&glb(Authored::Omitted)).unwrap();
     let reference = Imported::glb(&glb(Authored::Empty)).unwrap();
     assert_eq!(pair(&reference), GLTF_DEFAULT);
-    assert_eq!(pair(&actual), pair(&reference), "GLB omitted material used native defaults");
+    assert_eq!(
+        pair(&actual),
+        pair(&reference),
+        "GLB omitted material used native defaults"
+    );
 }
 
 #[test]
@@ -262,20 +283,39 @@ fn r38_gltf_default_material_parsed_omission_matches_empty() {
     let actual = Imported::from_parsed_gltf(&parsed_glb(Authored::Omitted)).unwrap();
     let reference = Imported::from_parsed_gltf(&parsed_glb(Authored::Empty)).unwrap();
     assert_eq!(pair(&reference), GLTF_DEFAULT);
-    assert_eq!(pair(&actual), pair(&reference), "filter-aware parsed glTF omitted material used native defaults");
+    assert_eq!(
+        pair(&actual),
+        pair(&reference),
+        "filter-aware parsed glTF omitted material used native defaults"
+    );
 }
 
 #[test]
 fn r38_gltf_default_material_omitted_pbr_frame_matches_empty() {
     let actual = picture(&json_import(Authored::Omitted));
     let reference = picture(&json_import(Authored::Empty));
-    assert_eq!(actual.depth(), reference.depth(), "same geometry depth control");
-    if let Some(i) = actual.pixels().iter().zip(reference.pixels()).position(|(a, b)| a != b) {
-        assert!(actual.depth()[i] < 1. && reference.depth()[i] < 1., "differing pixel must cover the same geometry");
+    assert_eq!(
+        actual.depth(),
+        reference.depth(),
+        "same geometry depth control"
+    );
+    if let Some(i) = actual
+        .pixels()
+        .iter()
+        .zip(reference.pixels())
+        .position(|(a, b)| a != b)
+    {
+        assert!(
+            actual.depth()[i] < 1. && reference.depth()[i] < 1.,
+            "differing pixel must cover the same geometry"
+        );
         assert_eq!(actual.pixels()[i][3], 255);
         assert_eq!(reference.pixels()[i][3], 255);
-        panic!("glTF implicit material changed covered CPU PBR frame at pixel {i}; omitted {:?}; empty {:?}",
-            actual.pixels()[i], reference.pixels()[i]);
+        panic!(
+            "glTF implicit material changed covered CPU PBR frame at pixel {i}; omitted {:?}; empty {:?}",
+            actual.pixels()[i],
+            reference.pixels()[i]
+        );
     }
 }
 
@@ -284,8 +324,13 @@ fn r38_gltf_default_material_omitted_export_matches_empty() {
     let actual = exported(&json_import(Authored::Omitted));
     let reference = exported(&json_import(Authored::Empty));
     assert_eq!(source_pair(&reference), GLTF_DEFAULT);
-    assert_eq!(source_pair(&actual), source_pair(&reference),
-        "glTF implicit material became incorrect authored GLB factors");
-    assert_eq!(picture(&Imported::from_asset(&actual).unwrap()).pixels(),
-        picture(&Imported::from_asset(&reference).unwrap()).pixels());
+    assert_eq!(
+        source_pair(&actual),
+        source_pair(&reference),
+        "glTF implicit material became incorrect authored GLB factors"
+    );
+    assert_eq!(
+        picture(&Imported::from_asset(&actual).unwrap()).pixels(),
+        picture(&Imported::from_asset(&reference).unwrap()).pixels()
+    );
 }
