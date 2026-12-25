@@ -1,0 +1,185 @@
+{
+  "scope": "independent offline actual original archive and raw guard replay; no runtime",
+  "outerBytes": 4948876,
+  "outerSha256": "9e89646818cfc176154f9df75863dd8f21bd68958161175456143d3934f63717",
+  "uniqueMembers": 215,
+  "digests": 214,
+  "crc": true,
+  "source": "d55de736fbfe953dd08545937e8ac6243c4eaf86",
+  "helper": "79d73e9170681838342026eaca3f111929c739b1",
+  "sourcePinBytesCompared": 162,
+  "formatEmpty": 5,
+  "facade": {
+    "minimal": {
+      "total": 205,
+      "harnesses": 34,
+      "named": 35,
+      "r38": "observed_no_gap",
+      "r38Named": 8,
+      "strictClippyFinished": true
+    },
+    "default": {
+      "total": 214,
+      "harnesses": 34,
+      "named": 35,
+      "r38": "observed_no_gap",
+      "r38Named": 8,
+      "strictClippyFinished": true
+    }
+  },
+  "assets": {
+    "default": {
+      "total": 103,
+      "harnesses": 17,
+      "named": 19
+    },
+    "no-default": {
+      "total": 97,
+      "harnesses": 17,
+      "named": 19
+    },
+    "all-features": {
+      "total": 112,
+      "harnesses": 17,
+      "named": 19
+    }
+  },
+  "noAssetsFixtures": 4,
+  "hostRawNearest": {
+    "passed": 1,
+    "filtered": 66
+  },
+  "raw": {
+    "focused": {
+      "status": "observed_no_gap",
+      "rows": [
+        [
+          "R38 base CPU raw entry still has no asset-model ABI",
+          "ok",
+          1
+        ],
+        [
+          "R38 raw asset entry explicit empty and nondefault material controls",
+          "ok",
+          2
+        ],
+        [
+          "R38 raw asset entry JSON omitted material matches explicit empty",
+          "ok",
+          3
+        ],
+        [
+          "R38 raw asset entry GLB omitted material matches explicit empty",
+          "ok",
+          4
+        ]
+      ],
+      "witnesses": [
+        {
+          "route": "JSON",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        },
+        {
+          "route": "GLB",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        }
+      ],
+      "logSha256": "96460964d45b5079b3a398d3ecce053be50ad66606923afefd160a880471dae1",
+      "receiptSha256": "8388a40ae9a11833b1f8479c61267b0a3d68a74053d660cef6087d77b05a29f8"
+    },
+    "installed": {
+      "status": "observed_no_gap",
+      "rows": [
+        [
+          "R38 base CPU raw entry still has no asset-model ABI",
+          "ok",
+          1
+        ],
+        [
+          "R38 raw asset entry explicit empty and nondefault material controls",
+          "ok",
+          2
+        ],
+        [
+          "R38 raw asset entry JSON omitted material matches explicit empty",
+          "ok",
+          3
+        ],
+        [
+          "R38 raw asset entry GLB omitted material matches explicit empty",
+          "ok",
+          4
+        ]
+      ],
+      "witnesses": [
+        {
+          "route": "JSON",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        },
+        {
+          "route": "GLB",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        }
+      ],
+      "logSha256": "71e77a905e6dd554bbccc73bbdfb04c70c2968ad0a2d30d142de4c8741c93e57",
+      "receiptSha256": "19067bb1a0a7d0e1abbdad8b024697a097b8740dbb20080dc64312dddc700553"
+    }
+  },
+  "installedAdapted": {
+    "bytes": 5298,
+    "sixLiteralLines": [
+      6,
+      7,
+      8,
+      9,
+      67,
+      68
+    ],
+    "inverseExact": true
+  },
+  "binding": {
+    "inputsComparedToPinnedGit": 208,
+    "outputsComparedToArchive": 11,
+    "sha": "47ec9dcb6d391851d61045ad5f1c570b7940813def47ac6318d985382c7c4dbf",
+    "cpu": "577befb04d307b1da0beec97ea13bab7d82e21f66925e2615eed71316f48b389",
+    "gpu": "576380640aebba194e2e91d8526268d26ec850b5d947a7d40fccf9e93e421905"
+  },
+  "tar": {
+    "bytes": 2426319,
+    "sha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+    "exactMembers": 65,
+    "postInstalledByteReceipt": {
+      "installedMembers": 65,
+      "sameAllBytesAfterAll84NodeCasesAndSixTypeCompilerCases": true,
+      "archiveSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e"
+    }
+  }
+}

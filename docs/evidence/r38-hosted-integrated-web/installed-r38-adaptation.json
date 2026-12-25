@@ -1,0 +1,133 @@
+{
+  "archiveSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+  "installedMembers": 65,
+  "tests": [
+    {
+      "name": "legacy-owner",
+      "path": "packages/tria-web/test/r38-legacy-texture-owner.test.mjs",
+      "mode": "100644",
+      "blob": "9710d68872b43877c567a8880acd5509593116f3",
+      "tests": 8,
+      "sourceBytes": 12961,
+      "sourceSha256": "b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d",
+      "adaptedBytes": 12996,
+      "adaptedSha256": "35a16a54f8fc89343761bfc5704a3207b3ad3e73d713fc4783e6786ba1d319f3",
+      "changedLines": [
+        9,
+        10,
+        11,
+        12,
+        15,
+        16
+      ],
+      "pairs": [
+        [
+          "\"../src/index.ts\"",
+          "\"@tria-rs/web\""
+        ],
+        [
+          "\"../src/gpu.ts\"",
+          "\"@tria-rs/web/gpu\""
+        ],
+        [
+          "\"../wasm/tria_wasm.js\"",
+          "\"@tria-rs/web/wasm\""
+        ],
+        [
+          "\"../wasm/tria_wasm_gpu.js\"",
+          "\"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_bg.wasm\"))"
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+        ]
+      ],
+      "adapted": "installed-r38-legacy-texture-owner.test.mjs",
+      "inverseExact": true
+    },
+    {
+      "name": "default-material",
+      "path": "packages/tria-web/test/r38-default-material-raw.test.mjs",
+      "mode": "100644",
+      "blob": "50824e504116176e40671d3db644707b0a57d472",
+      "tests": 4,
+      "sourceBytes": 5263,
+      "sourceSha256": "144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d",
+      "adaptedBytes": 5298,
+      "adaptedSha256": "c2f2311f024a89ecbfeeafa95a3d5e7daae0240e1343ba945a81a6f6e0891a5f",
+      "changedLines": [
+        6,
+        7,
+        8,
+        9,
+        67,
+        68
+      ],
+      "pairs": [
+        [
+          "\"../src/index.ts\"",
+          "\"@tria-rs/web\""
+        ],
+        [
+          "\"../src/gpu.ts\"",
+          "\"@tria-rs/web/gpu\""
+        ],
+        [
+          "\"../wasm/tria_wasm.js\"",
+          "\"@tria-rs/web/wasm\""
+        ],
+        [
+          "\"../wasm/tria_wasm_gpu.js\"",
+          "\"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_bg.wasm\"))"
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+        ]
+      ],
+      "adapted": "installed-r38-default-material-raw.test.mjs",
+      "inverseExact": true
+    },
+    {
+      "name": "reentrant-loss-resize",
+      "path": "packages/tria-web/test/r38-reentrant-loss-resize.test.mjs",
+      "mode": "100644",
+      "blob": "00da45950ca57cb1cec64937f86c85a1d0fe784c",
+      "tests": 2,
+      "sourceBytes": 6814,
+      "sourceSha256": "7ef781313ae5727e53d344763fdaaebccbdddfba69308b55760cb3456fda68f8",
+      "adaptedBytes": 6841,
+      "adaptedSha256": "c11f8b3203df984cec9ed3c13533101783c1aabcd369b541c304d35521f07f61",
+      "changedLines": [
+        7,
+        8,
+        10
+      ],
+      "inverseExact": true,
+      "pairs": [
+        [
+          "\"../src/gpu.ts\"",
+          "\"@tria-rs/web/gpu\""
+        ],
+        [
+          "\"../wasm/tria_wasm_gpu.js\"",
+          "\"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+        ]
+      ],
+      "adapted": "installed-r38-reentrant-loss-resize.test.mjs"
+    }
+  ],
+  "scope": "exact three original source tests, literal public package/raw imports and URLs only; inverse verified"
+}

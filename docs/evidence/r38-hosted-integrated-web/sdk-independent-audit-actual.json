@@ -1,0 +1,705 @@
+{
+  "schema": 1,
+  "verified": true,
+  "scope": "Independent exact R38 integrated fresh Web archive-only SDK/installed legacy correction, retained asset no-gap, prior installed fixture and type controls audit. No new product runtime or actual browser claim.",
+  "sourceCommit": "d55de736fbfe953dd08545937e8ac6243c4eaf86",
+  "sourceTree": "93c43269c3bad391630c75f351c78b0f9f8d1b44",
+  "workflowRun": 51693804300,
+  "job": 159798443814,
+  "artifact": 17813265103,
+  "archiveBytes": 4948876,
+  "archiveSha256": "9e89646818cfc176154f9df75863dd8f21bd68958161175456143d3934f63717",
+  "archiveEntries": 215,
+  "manifestRows": 214,
+  "npmMembers": 65,
+  "npmArchiveSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+  "npmArchiveBytes": 2426319,
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "nativeFreshModules": {
+    "wasm/tria_wasm_bg.wasm": [
+      1538377,
+      "577befb04d307b1da0beec97ea13bab7d82e21f66925e2615eed71316f48b389"
+    ],
+    "wasm/tria_wasm_gpu_bg.wasm": [
+      4696459,
+      "576380640aebba194e2e91d8526268d26ec850b5d947a7d40fccf9e93e421905"
+    ]
+  },
+  "freshEngineJs": [
+    64629,
+    "737384f728004f7773343328be99a8cbdd5a570b3e5c2e087a45b086559b9b7a"
+  ],
+  "sdk350": true,
+  "retained70PlusNew14Installed84": {
+    "transport": 14,
+    "r32-disposed": 2,
+    "r32-glb": 7,
+    "r32-glb-abi": 2,
+    "r33-texture": 14,
+    "r34-canvas": 2,
+    "r34-orbit": 2,
+    "r35-gl2-late": 3,
+    "r35-nearest": 3,
+    "r36-css": 2,
+    "r36-gpu": 2,
+    "r37-animation": 7,
+    "r37-sun-shadow": 10,
+    "r38-legacy-owner": 8,
+    "r38-default-material": 4,
+    "r38-reentrant-loss-resize": 2
+  },
+  "priorInstalledFixtureBytesRetained": {
+    "installed-asset-transport.test.mjs": "3d7e1a67769f3d5f3e111e1dcd312fa89fc741b5371ee736aacac936a401a87e",
+    "installed-r32-glb-external-sidecars.test.mjs": "6095d6088247fd1f8929ad56a5e6aded9e6205b3cf4cae164a3edb43823988fc",
+    "installed-r32-glb-manifest-abi.test.mjs": "7a366c61783b4ca908e7a94b9858484014b83a07e10055b6a078f22375efeb6b",
+    "installed-r32-render-disposed-engine.test.mjs": "0b2f8f6a7e3a27a550584097c469a909d183352d4ff96cfb5b125792de9a8e64",
+    "installed-r33-texture-transport.test.mjs": "d11d17f2b4f13969430a35451fbd15333d25152c3456aa4106195564a74ed74d",
+    "installed-r34-cpu-canvas-admission.test.mjs": "420ce3129f1494104260f8512e714ca896c2478394e909c503a867e1f7718d04",
+    "installed-r34-orbit-capture-cleanup.test.mjs": "4cec7fc69a5f1977e1724bffcf4d235b0ab637c923bf5fabdc688c05a08e9c4b",
+    "installed-r34-shared.mjs": "2a47f948998c2c0eab993068c21dd2b86dac47cfdb089edc58e1f7711049e8df",
+    "installed-r35-exact-nearest-sampler.test.mjs": "34eb3e3c9e090bfb9d2784ffd88147e6ad4c4b19e3bd008732f3251c21193492",
+    "installed-r35-gl2-late-restore-resize.test.mjs": "73fe2d197731e7ff7bdc8f0e82b3dd808e45ef8a932396ee8d4c629c1d27b214",
+    "installed-r36-content-box-queries.test.mjs": "25f38a8222abb4e9bc763f4668df593fecf2eba565a57e888503c24dd911de7a",
+    "installed-r36-renderer-options-snapshot.test.mjs": "cfc0288fad3fd315e84b17fa163a5d4f210cc1b2c7c89b1a04e52c206042eaac",
+    "installed-r37-animation-admission.test.mjs": "f2812c17efe1afab8dec0bd077ba55b69113baff9e7247ec61cae8bd21c0492f",
+    "installed-r37-sun-shadow-integers.test.mjs": "2280d37edec95c2f833e15638980003af878abf7b30d09bc06c6835a5517c7b7"
+  },
+  "newExactAdaptations": {
+    "installed-r38-legacy-texture-owner.test.mjs": {
+      "name": "legacy-owner",
+      "path": "packages/tria-web/test/r38-legacy-texture-owner.test.mjs",
+      "mode": "100644",
+      "blob": "9710d68872b43877c567a8880acd5509593116f3",
+      "tests": 8,
+      "sourceBytes": 12961,
+      "sourceSha256": "b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d",
+      "adaptedBytes": 12996,
+      "adaptedSha256": "35a16a54f8fc89343761bfc5704a3207b3ad3e73d713fc4783e6786ba1d319f3",
+      "changedLines": [
+        9,
+        10,
+        11,
+        12,
+        15,
+        16
+      ],
+      "pairs": [
+        [
+          "\"../src/index.ts\"",
+          "\"@tria-rs/web\""
+        ],
+        [
+          "\"../src/gpu.ts\"",
+          "\"@tria-rs/web/gpu\""
+        ],
+        [
+          "\"../wasm/tria_wasm.js\"",
+          "\"@tria-rs/web/wasm\""
+        ],
+        [
+          "\"../wasm/tria_wasm_gpu.js\"",
+          "\"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_bg.wasm\"))"
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+        ]
+      ],
+      "adapted": "installed-r38-legacy-texture-owner.test.mjs",
+      "inverseExact": true
+    },
+    "installed-r38-default-material-raw.test.mjs": {
+      "name": "default-material",
+      "path": "packages/tria-web/test/r38-default-material-raw.test.mjs",
+      "mode": "100644",
+      "blob": "50824e504116176e40671d3db644707b0a57d472",
+      "tests": 4,
+      "sourceBytes": 5263,
+      "sourceSha256": "144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d",
+      "adaptedBytes": 5298,
+      "adaptedSha256": "c2f2311f024a89ecbfeeafa95a3d5e7daae0240e1343ba945a81a6f6e0891a5f",
+      "changedLines": [
+        6,
+        7,
+        8,
+        9,
+        67,
+        68
+      ],
+      "pairs": [
+        [
+          "\"../src/index.ts\"",
+          "\"@tria-rs/web\""
+        ],
+        [
+          "\"../src/gpu.ts\"",
+          "\"@tria-rs/web/gpu\""
+        ],
+        [
+          "\"../wasm/tria_wasm.js\"",
+          "\"@tria-rs/web/wasm\""
+        ],
+        [
+          "\"../wasm/tria_wasm_gpu.js\"",
+          "\"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_bg.wasm\"))"
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+        ]
+      ],
+      "adapted": "installed-r38-default-material-raw.test.mjs",
+      "inverseExact": true
+    },
+    "installed-r38-reentrant-loss-resize.test.mjs": {
+      "name": "reentrant-loss-resize",
+      "path": "packages/tria-web/test/r38-reentrant-loss-resize.test.mjs",
+      "mode": "100644",
+      "blob": "00da45950ca57cb1cec64937f86c85a1d0fe784c",
+      "tests": 2,
+      "sourceBytes": 6814,
+      "sourceSha256": "7ef781313ae5727e53d344763fdaaebccbdddfba69308b55760cb3456fda68f8",
+      "adaptedBytes": 6841,
+      "adaptedSha256": "c11f8b3203df984cec9ed3c13533101783c1aabcd369b541c304d35521f07f61",
+      "changedLines": [
+        7,
+        8,
+        10
+      ],
+      "inverseExact": true,
+      "pairs": [
+        [
+          "\"../src/gpu.ts\"",
+          "\"@tria-rs/web/gpu\""
+        ],
+        [
+          "\"../wasm/tria_wasm_gpu.js\"",
+          "\"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+        ],
+        [
+          "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+          "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+        ]
+      ],
+      "adapted": "installed-r38-reentrant-loss-resize.test.mjs"
+    }
+  },
+  "actualLegacyOwnerSource8": true,
+  "actualLegacyOwnerInstalled8": true,
+  "legacyBaselineSixInterceptedRedNowSixTypedBeforeRawRejection": true,
+  "legacyActualWitnesses": [
+    {
+      "entry": "base",
+      "phase": "already-disposed",
+      "resultOk": false,
+      "errorName": "Error",
+      "errorMessage": "TriaEngine has been disposed",
+      "interceptedSentinel": false,
+      "counts": {
+        "fetches": 0,
+        "bodyReads": 0,
+        "decodes": 0,
+        "dataReads": 0,
+        "rawAttempts": 0,
+        "closes": 0
+      },
+      "fetchArgs": [],
+      "events": [
+        "owner-dispose"
+      ],
+      "nativeForwarded": 0,
+      "targetInitialPixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthyFrames": [
+        1,
+        2
+      ],
+      "healthyPickBefore": 0,
+      "healthyPickAfter": 0,
+      "liveUploadControl": true
+    },
+    {
+      "entry": "base",
+      "phase": "during-fetch",
+      "resultOk": false,
+      "errorName": "Error",
+      "errorMessage": "TriaEngine has been disposed",
+      "interceptedSentinel": false,
+      "counts": {
+        "fetches": 1,
+        "bodyReads": 1,
+        "decodes": 0,
+        "dataReads": 0,
+        "rawAttempts": 0,
+        "closes": 0
+      },
+      "fetchArgs": [
+        {
+          "argc": 1,
+          "initUndefined": true
+        }
+      ],
+      "events": [
+        "fetch",
+        "owner-dispose",
+        "body-read"
+      ],
+      "nativeForwarded": 0,
+      "targetInitialPixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthyFrames": [
+        1,
+        2
+      ],
+      "healthyPickBefore": 0,
+      "healthyPickAfter": 0,
+      "liveUploadControl": true
+    },
+    {
+      "entry": "base",
+      "phase": "during-decode",
+      "resultOk": false,
+      "errorName": "Error",
+      "errorMessage": "TriaEngine has been disposed",
+      "interceptedSentinel": false,
+      "counts": {
+        "fetches": 1,
+        "bodyReads": 1,
+        "decodes": 1,
+        "dataReads": 0,
+        "rawAttempts": 0,
+        "closes": 1
+      },
+      "fetchArgs": [
+        {
+          "argc": 1,
+          "initUndefined": true
+        }
+      ],
+      "events": [
+        "fetch",
+        "body-read",
+        "decode-enter",
+        "owner-dispose",
+        "bitmap-deliver",
+        "bitmap-close"
+      ],
+      "nativeForwarded": 0,
+      "targetInitialPixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthyFrames": [
+        1,
+        2
+      ],
+      "healthyPickBefore": 0,
+      "healthyPickAfter": 0,
+      "liveUploadControl": true
+    },
+    {
+      "entry": "asset-module",
+      "phase": "already-disposed",
+      "resultOk": false,
+      "errorName": "Error",
+      "errorMessage": "TriaEngine has been disposed",
+      "interceptedSentinel": false,
+      "counts": {
+        "fetches": 0,
+        "bodyReads": 0,
+        "decodes": 0,
+        "dataReads": 0,
+        "rawAttempts": 0,
+        "closes": 0
+      },
+      "fetchArgs": [],
+      "events": [
+        "owner-dispose"
+      ],
+      "nativeForwarded": 0,
+      "targetInitialPixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthyFrames": [
+        1,
+        2
+      ],
+      "healthyPickBefore": 0,
+      "healthyPickAfter": 0,
+      "liveUploadControl": true
+    },
+    {
+      "entry": "asset-module",
+      "phase": "during-fetch",
+      "resultOk": false,
+      "errorName": "Error",
+      "errorMessage": "TriaEngine has been disposed",
+      "interceptedSentinel": false,
+      "counts": {
+        "fetches": 1,
+        "bodyReads": 1,
+        "decodes": 0,
+        "dataReads": 0,
+        "rawAttempts": 0,
+        "closes": 0
+      },
+      "fetchArgs": [
+        {
+          "argc": 1,
+          "initUndefined": true
+        }
+      ],
+      "events": [
+        "fetch",
+        "owner-dispose",
+        "body-read"
+      ],
+      "nativeForwarded": 0,
+      "targetInitialPixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthyFrames": [
+        1,
+        2
+      ],
+      "healthyPickBefore": 0,
+      "healthyPickAfter": 0,
+      "liveUploadControl": true
+    },
+    {
+      "entry": "asset-module",
+      "phase": "during-decode",
+      "resultOk": false,
+      "errorName": "Error",
+      "errorMessage": "TriaEngine has been disposed",
+      "interceptedSentinel": false,
+      "counts": {
+        "fetches": 1,
+        "bodyReads": 1,
+        "decodes": 1,
+        "dataReads": 0,
+        "rawAttempts": 0,
+        "closes": 1
+      },
+      "fetchArgs": [
+        {
+          "argc": 1,
+          "initUndefined": true
+        }
+      ],
+      "events": [
+        "fetch",
+        "body-read",
+        "decode-enter",
+        "owner-dispose",
+        "bitmap-deliver",
+        "bitmap-close"
+      ],
+      "nativeForwarded": 0,
+      "targetInitialPixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+      "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+      "healthyFrames": [
+        1,
+        2
+      ],
+      "healthyPickBefore": 0,
+      "healthyPickAfter": 0,
+      "liveUploadControl": true
+    }
+  ],
+  "actualAssetNoGapSource4AndInstalled4": [
+    {
+      "status": "observed_no_gap",
+      "exit": 0,
+      "rows": [
+        [
+          "R38 base CPU raw entry still has no asset-model ABI",
+          "ok",
+          1
+        ],
+        [
+          "R38 raw asset entry explicit empty and nondefault material controls",
+          "ok",
+          2
+        ],
+        [
+          "R38 raw asset entry JSON omitted material matches explicit empty",
+          "ok",
+          3
+        ],
+        [
+          "R38 raw asset entry GLB omitted material matches explicit empty",
+          "ok",
+          4
+        ]
+      ],
+      "witness": [
+        {
+          "route": "JSON",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        },
+        {
+          "route": "GLB",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "status": "observed_no_gap",
+      "exit": 0,
+      "rows": [
+        [
+          "R38 base CPU raw entry still has no asset-model ABI",
+          "ok",
+          1
+        ],
+        [
+          "R38 raw asset entry explicit empty and nondefault material controls",
+          "ok",
+          2
+        ],
+        [
+          "R38 raw asset entry JSON omitted material matches explicit empty",
+          "ok",
+          3
+        ],
+        [
+          "R38 raw asset entry GLB omitted material matches explicit empty",
+          "ok",
+          4
+        ]
+      ],
+      "witness": [
+        {
+          "route": "JSON",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        },
+        {
+          "route": "GLB",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        }
+      ]
+    }
+  ],
+  "actualControlledGPU2SourceAndInstalled": true,
+  "enhancedGenericTypes": {
+    "actualModes": [
+      "Bundler",
+      "NodeNext"
+    ],
+    "sourceSha256": "ab85d598d66a8068875ad1ec3980154b1ddff40eb02c290221d93c7001fc7f55",
+    "consumerSourceSha256": "8d54ec0e293ba5ed549eaf4274dea991c473adcdc768dc4a1a6f63f85bce0ff7",
+    "logSha256": "c5b811e0757e5a2dc04c99192f59abda63dd10312be7bbf35aee4ad8dd0f48b9",
+    "scope": "actual strict packed compile only, not a repeat of prior mutation suite"
+  },
+  "sixStrictPublicTypeCases": [
+    {
+      "mode": "bundler",
+      "kind": "html",
+      "exit": 0,
+      "publicResolutionRows": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "bundler",
+      "kind": "offscreen",
+      "exit": 0,
+      "publicResolutionRows": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "bundler",
+      "kind": "invalid",
+      "exit": 2,
+      "publicResolutionRows": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "html",
+      "exit": 0,
+      "publicResolutionRows": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "nodenext",
+      "kind": "offscreen",
+      "exit": 0,
+      "publicResolutionRows": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "nodenext",
+      "kind": "invalid",
+      "exit": 2,
+      "publicResolutionRows": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ]
+    }
+  ],
+  "postInventoryExact65": true
+}

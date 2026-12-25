@@ -1,0 +1,16 @@
+{
+  "archiveSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+  "sourceSha256": "e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1",
+  "adaptedSha256": "d11d17f2b4f13969430a35451fbd15333d25152c3456aa4106195564a74ed74d",
+  "changedLines": [
+    9,
+    10,
+    11,
+    12,
+    15,
+    16
+  ],
+  "declaredTests": 14,
+  "literalImportAndWasmUrlChangesOnly": true,
+  "scope": "same synthetic standalone texture tests from clean installed published CPU/GPU and raw WASM; no decoder/device/browser/network"
+}

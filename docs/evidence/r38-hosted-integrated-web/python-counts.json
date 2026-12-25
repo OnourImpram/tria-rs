@@ -1,0 +1,12 @@
+{
+  "suites": {
+    "release_quality": 24,
+    "package_inventory": 14,
+    "web_sources": 9,
+    "dependency_inventory": 6,
+    "native_readback_evidence": 4,
+    "offline_gate": 1,
+    "npm_package_inventory": 4
+  },
+  "total": 62
+}

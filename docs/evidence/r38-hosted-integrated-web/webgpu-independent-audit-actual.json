@@ -1,0 +1,132 @@
+{
+  "scope": "Actual fresh original archive-only independent verification; no new runtime/compiler/physical or browser device claim. Controlled Node fake native renderer factory and actual WASM engine owner.",
+  "pinsWithoutBoundIdentity": {
+    "BUILD_ARTIFACT_BYTES": "4948876",
+    "BUILD_ARTIFACT_SHA256": "9e89646818cfc176154f9df75863dd8f21bd68958161175456143d3934f63717",
+    "NPM_ARCHIVE_SHA256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+    "NPM_ARCHIVE_BYTES": "2426319",
+    "BINDING_SHA256": "085b32975d3772aed7dd4a85f03a1f1c788c226fc32ee7af1ffe9f58fa2257e0",
+    "BINDING_INPUT_SHA256": "47ec9dcb6d391851d61045ad5f1c570b7940813def47ac6318d985382c7c4dbf",
+    "CPU_WASM_SHA256": "577befb04d307b1da0beec97ea13bab7d82e21f66925e2615eed71316f48b389",
+    "CPU_WASM_BYTES": "1538377",
+    "GPU_WASM_SHA256": "576380640aebba194e2e91d8526268d26ec850b5d947a7d40fccf9e93e421905",
+    "GPU_WASM_BYTES": "4696459",
+    "BUILD_SOURCE_COMMIT": "d55de736fbfe953dd08545937e8ac6243c4eaf86",
+    "BUILD_SOURCE_TREE": "93c43269c3bad391630c75f351c78b0f9f8d1b44",
+    "BUILD_RUN_HEAD": "79d73e9170681838342026eaca3f111929c739b1",
+    "BUILD_HELPER_TREE": "f7bd95f72b77faf20d419b7a49da14e8e32a1341",
+    "BUILD_RUN_ID": "51693804300",
+    "BUILD_JOB_ID": "159798443814",
+    "BUILD_RUN_ATTEMPT": "1",
+    "BUILD_ARTIFACT_ID": "17813265103",
+    "BUILD_ARTIFACT_NAME": "tria-r38-clippy-first-fresh-web-v2",
+    "INHERITED_BINDING_INPUT_SHA256": "b6e4fcd16123fee4e7b167b13b4fd8394f09a17f8c87544efb7fe50272f191e3",
+    "BUILD_ARCHIVE_MANIFEST_SHA256": "b13a6faff4f9437fd5269fb048833e66ff9b7e7a7428d86a9cb57218cd6c8ac7",
+    "ARCHIVE_FILE_COUNT": "215",
+    "ARCHIVE_MANIFEST_COUNT": "214",
+    "ARCHIVE_PATHS_SHA256": "1c3895f77b38312b29f11e518e580a02694587ae44fd3f69fc824227376130bd",
+    "NPM_FILE_COUNT": "65",
+    "NPM_PATHS_SHA256": "5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0",
+    "BINDING_INPUT_COUNT": "208",
+    "BINDING_OUTPUT_COUNT": "11",
+    "BUILD_HELPER_PATHS_SHA256": "530bbdacf660119572b97ba6059a18e7da3cb6a9a0e01bdc26703fad52f45c3a"
+  },
+  "freshZipMembers": 215,
+  "freshManifestMembers": 214,
+  "npmMembers": 65,
+  "npmSourceFilesGitExact": {
+    "package.json": {
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840",
+      "blob": "87fd667585a12b1ff60fd931ca4e051a5e1b3fe0",
+      "bytes": 1455
+    },
+    "src/asset-transport.ts": {
+      "sha256": "54eb609288548bede97bd1261a6b4c8072d3490392ec76c62c2078952cc9df8f",
+      "blob": "f795347482a6d43af4bc4cd0b3418a5219e34e6e",
+      "bytes": 15905
+    },
+    "src/controls.ts": {
+      "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d",
+      "blob": "0b4cc19433382ba47baa682c47049a60c1f15dce",
+      "bytes": 11997
+    },
+    "src/engine.ts": {
+      "sha256": "e6f63a63b12069b8f36db59d3830f82e0eb1d3545785b3ca3e3fcdd605ca9ea7",
+      "blob": "968f7950e4753c96322593e6b04e1ae0a64d300b",
+      "bytes": 68479
+    },
+    "src/gpu.ts": {
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c",
+      "blob": "40ffb8dccc9ede33c123fb400dec0a1e4957dfe4",
+      "bytes": 17426
+    },
+    "src/images.ts": {
+      "sha256": "966cac52799ae701735a1b6b679efebe99f6c807ef2561ada7a273f615076c43",
+      "blob": "8bdfbd8c2221a47d8bac744d15f50b6eab0e02e1",
+      "bytes": 5243
+    },
+    "src/index.ts": {
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551",
+      "blob": "fe284e1cb454eef97adad286055634a2a970a80b",
+      "bytes": 6652
+    },
+    "src/models.ts": {
+      "sha256": "b45f80d4e4496fb2c0e82e4094ff6a3219ac58f772695f523a2e55d0b4c0e05a",
+      "blob": "6b66e654724db209d51e2d88c792301693bfa1ec",
+      "bytes": 10516
+    },
+    "src/options.ts": {
+      "sha256": "365dcd21915d1e73d310556167be6a6ca8d1c781cda295a1ab82b7efd9c41772",
+      "blob": "83b9e93b2d16d618b7648ded17a81f8c169ec50e",
+      "bytes": 7157
+    },
+    "src/types.ts": {
+      "sha256": "0d7f68ba8269c3dbe103c504b908f70016ee7a2e20de1eb6386f2d63a31a9a1e",
+      "blob": "c4b37b75b269eaaa9974dbce2ddeb2bccfcea948",
+      "bytes": 29279
+    },
+    "src/views.ts": {
+      "sha256": "1514ee009f63c9411de32be47012679f3bd399ea9c6491b679e2fb7d4010652f",
+      "blob": "124bd8b41d56d89d782fb189207547c099a50a28",
+      "bytes": 2510
+    }
+  },
+  "npmReportSha256": "7ad3ff60fc2a33ea046de2eff1446a620a0ee55936b07541eb49a1cc7988b852",
+  "bindingInputGitExact": 208,
+  "bindingOutputsExact": 11,
+  "stampSha256": "611bfff8310085a4395ffc43dd6a26fcac78edd76622e6e67fe2924e1c754304",
+  "npmUnpackedBytes": 7519416,
+  "runtimeGpuJs": {
+    "bytes": 17247,
+    "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+  },
+  "controlledGPU": {
+    "focused-r38-reentrant-loss-resize": {
+      "sha256": "da44d267a2d2436c7c1a2f11cc080f540c18b06f4c7e07b901303dc3190ef315",
+      "count": 2,
+      "exactTests": [
+        "WebGPU typed loss resize keeps newer onLost resize during manual recovery",
+        "WebGPU typed loss resize keeps newer onLost resize during automatic recovery"
+      ]
+    },
+    "installed-r38-reentrant-loss-resize": {
+      "sha256": "a07a024804a1ac0883c57799a17780340063d6f066a96cbfe0af6c6febdc212d",
+      "count": 2,
+      "exactTests": [
+        "WebGPU typed loss resize keeps newer onLost resize during manual recovery",
+        "WebGPU typed loss resize keeps newer onLost resize during automatic recovery"
+      ]
+    },
+    "sdk": {
+      "sha256": "3ad5a3d5b54351471f9b4a1306c0377e7480e910f8c2bd5cf55af7eee1861ceb",
+      "count": 350,
+      "exactTests": [
+        "WebGPU typed loss resize keeps newer onLost resize during manual recovery",
+        "WebGPU typed loss resize keeps newer onLost resize during automatic recovery"
+      ]
+    }
+  },
+  "installedAdaptedSourceSha256": "c11f8b3203df984cec9ed3c13533101783c1aabcd369b541c304d35521f07f61",
+  "installedAdaptationInverseExact": true,
+  "postAll65UnchangedReceiptSha256": "0cffdd5fa05ef53fa754cba762abb31cf34a5a7fe0dc5a31511c2d5df01bc969"
+}
