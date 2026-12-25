@@ -1,0 +1,157 @@
+{
+  "scope": "Independent offline replay of existing hosted native test/strict receipts only; no new native runtime, browser/GPU, or feature-wide release claim.",
+  "run": 51702579837,
+  "job": 159827281800,
+  "artifact": 17815429231,
+  "archive": {
+    "bytes": 19124,
+    "sha256": "450928bcb20764cb5b471c40346423896c07f997e971815f8cc17cf93fdd7906",
+    "members": 20,
+    "verified_member_digests": 19,
+    "crc": "all pass"
+  },
+  "source": "6da82cb4b7cbe37b0f95c8675deaa59a9547136a",
+  "source_tree": "6b65afd1acd86bbd6754f8f2c233e10686e96edd",
+  "source_parent": "f505b7ee95f26e082081f240523f6bf0576edef2",
+  "helper": "0ce05d08ad512f787b5fac94df902501d4f68327",
+  "helper_tree": "b7c7d4974dfff02f3be763b29268fd5e0b3d1099",
+  "helper_sha256": "28fc8f9d7478a16c08878d5c5078752e6469d19947823ddce9b7e6460a1fbd9c",
+  "source_pins_actual_exact": 98,
+  "normalized_fixture": {
+    "mode": "100644",
+    "blob": "7a1af353bdcbea6072e47bb783a079d068152def",
+    "sha256": "859ee6aaaa211160edc85e0d197a885c28ddf57c7f999a78299eca4a3b8987ed",
+    "bytes": 12202
+  },
+  "normalized_supplemental": {
+    "mode": "100644",
+    "blob": "6a238f56931e6bfc3e91a7c967855f10a164c589",
+    "sha256": "17ce3b1033f9271ce65e76ad4af88406519bfc9c7a74803bb70cdabc46afda4b",
+    "bytes": 2778
+  },
+  "guard_sha256": "063ba24557d53f0ab1abd55f16c23c2b87b500ffaec584aeaaa26027c83603bc",
+  "guard_synthetic": {
+    "scope": "pure synthetic classifier controls only; no native test runtime",
+    "passed": 12,
+    "cases": [
+      "expected guarded red",
+      "expected no gap",
+      "wrong exit",
+      "positive failure",
+      "unknown error",
+      "wrong route",
+      "wrong actual",
+      "wrong analytic reference",
+      "wrong panic path",
+      "duplicate row",
+      "unexpected failed no-gap",
+      "compile output"
+    ]
+  },
+  "exact_hosted_receipt_replay_sha256": "68ff1da05b2efe1cffee90dc506be9677a166ac2a9cce7bdfd231f35ef4e65fc",
+  "classification": {
+    "status": "observed_no_gap",
+    "exit": 0,
+    "rows": [
+      [
+        "r39_control_obj_authored_normals_and_mesh_boundaries",
+        "ok"
+      ],
+      [
+        "r39_control_obj_authored_smooth_stage_and_glb_reference",
+        "ok"
+      ],
+      [
+        "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+        "ok"
+      ],
+      [
+        "r39_control_obj_same_batch_smoothing_and_material_source",
+        "ok"
+      ],
+      [
+        "r39_control_obj_uv_color_and_exact_budget",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_across_material_switch",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_across_repeated_material",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_across_uv_color_material_seam",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_exported_glb",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_facade_stage",
+        "ok"
+      ]
+    ]
+  },
+  "exits": {
+    "assets": 0,
+    "facade-glb": 0,
+    "facade-obj": 0,
+    "fmt-assets": 0,
+    "strict-assets": 0,
+    "supplemental-area": 0
+  },
+  "retained_named_passes": {
+    "supplemental-area": [
+      "r39_obj_unequal_area_nonadjacent_smoothing_groups"
+    ],
+    "facade-obj": [
+      "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+      "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+      "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+      "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+      "r37_obj_color_late_first_color_and_next_material_batch_reset",
+      "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+      "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+      "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+      "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference"
+    ],
+    "facade-glb": [
+      "a_bad_value_is_either_named_or_written_in_a_valid_form",
+      "a_hard_spot_edge_and_a_right_angle_stay_within_the_rules",
+      "a_mesh_without_normals_opens_at_any_size",
+      "a_node_that_cannot_be_placed_is_named",
+      "a_texture_transform_moves_its_own_map_and_no_other",
+      "images_are_written_in_the_color_space_of_their_slot",
+      "joints_of_a_skin_share_a_root",
+      "light_errors_name_the_light_the_field_and_the_limit",
+      "varied_stages_come_back_the_same"
+    ]
+  },
+  "fmt_stdout_bytes": 0,
+  "strict_clippy_log_sha256": "8b2bd214d0d9d467d3d7851298a616fded7e89a98e579ab292bc53266f05ffc7",
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+  "member_sha256": {
+    "assets-classification.json": "68ff1da05b2efe1cffee90dc506be9677a166ac2a9cce7bdfd231f35ef4e65fc",
+    "assets-guard.py": "063ba24557d53f0ab1abd55f16c23c2b87b500ffaec584aeaaa26027c83603bc",
+    "assets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "assets.log": "a8a71f7eab1f83d21a1068fa0e8eff0f7a21ed10a4f35985985c433e386fff77",
+    "facade-glb.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "facade-glb.log": "b1291117265db12f37efbc491a3c8d3badf8fa4097fbf9ebd81219286f0fdc6a",
+    "facade-obj.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "facade-obj.log": "884e13a6fbdcb5ba1a5aefe9fced615970633aad4468498f361774de3a7c5002",
+    "fmt-assets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "fmt-assets.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "helper-paths.txt": "b85fc9adcd1b4cf09ee583b5b021def494a3508bfe2dce86fe85c6c3412b65da",
+    "source-paths.txt": "a1f4ca9d6f9faae6dc2bad338884b396b7f3ba4e4ce0b1a767c732e20e2dfc3c",
+    "source-pins.tsv": "461debe8b87377132af30386cffac49d1f4850415968af1ff9fe3f0d3bf7a066",
+    "source.txt": "bbc23c08edf3d5a98816d657b60c530e39d667ad7b4da0c38f9f505cbf820db4",
+    "strict-assets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "strict-assets.log": "8b2bd214d0d9d467d3d7851298a616fded7e89a98e579ab292bc53266f05ffc7",
+    "supplemental-area.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "supplemental-area.log": "daae08270017590516011636a994c906ddeae78c6b01fc99ec23f80a7ecf7288",
+    "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+  }
+}
