@@ -91,7 +91,7 @@ fn r41_spz_v3_exact_alpha_endpoints_and_signed_24bit_extrema() {
     let extrema = SplatCloud::parse_spz_v3(&gzip_stored(&extreme), 2).unwrap();
     assert_eq!(
         extrema.cloud().splats()[0].position,
-        Vec3::new(-2048., 2047.999_8, -1. / 4096.)
+        Vec3::new(-2048., 2_047.999_8, -1. / 4096.)
     );
     println!("R41_SPZ_ENDPOINTS alpha=0,1 signed24_extrema=exact");
 }

@@ -217,7 +217,7 @@ pub(super) fn assert_numeric(cloud: &SplatCloud, degree: u8, transparent_first: 
         return;
     }
     assert_eq!(cloud.sh_rest().unwrap(), &expected_rest(degree));
-    let red = 0.122_150_625;
+    let red = 0.122_150_62;
     let green = if degree == 3 { 0.093_294_084 } else { 0. };
     let blue = if degree >= 2 { 0.581_992_6 } else { base0[2] };
     close_array(
