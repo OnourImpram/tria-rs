@@ -1,0 +1,1546 @@
+TAP version 13
+# Subtest: CPU: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+ok 1 - CPU: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+  ---
+  duration_ms: 15.785256
+  type: 'test'
+  ...
+# Subtest: CPU: constrain bodies, remove joints and collide with fixed geometry
+ok 2 - CPU: constrain bodies, remove joints and collide with fixed geometry
+  ---
+  duration_ms: 25.728004
+  type: 'test'
+  ...
+# Subtest: CPU: own geometry is shown, changed and freed
+ok 3 - CPU: own geometry is shown, changed and freed
+  ---
+  duration_ms: 19.034214
+  type: 'test'
+  ...
+# Subtest: CPU: creating and removing takes no memory in the long run
+ok 4 - CPU: creating and removing takes no memory in the long run
+  ---
+  duration_ms: 672.902698
+  type: 'test'
+  ...
+# Subtest: CPU: textures come from bytes, change and wrap
+ok 5 - CPU: textures come from bytes, change and wrap
+  ---
+  duration_ms: 3.99291
+  type: 'test'
+  ...
+# Subtest: CPU: images, canvases, videos and addresses become textures
+ok 6 - CPU: images, canvases, videos and addresses become textures
+  ---
+  duration_ms: 27.742622
+  type: 'test'
+  ...
+# Subtest: CPU: lines have a width and sprites a size
+ok 7 - CPU: lines have a width and sprites a size
+  ---
+  duration_ms: 8.114703
+  type: 'test'
+  ...
+# Subtest: CPU: every material option is read back as it was set
+ok 8 - CPU: every material option is read back as it was set
+  ---
+  duration_ms: 10.066825
+  type: 'test'
+  ...
+# Subtest: CPU: signed normal scale reads back exactly and rejects nonfinite updates atomically
+ok 9 - CPU: signed normal scale reads back exactly and rejects nonfinite updates atomically
+  ---
+  duration_ms: 1.852783
+  type: 'test'
+  ...
+# Subtest: CPU: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+ok 10 - CPU: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+  ---
+  duration_ms: 5.869287
+  type: 'test'
+  ...
+# Subtest: CPU: a wrong material option names the right one
+ok 11 - CPU: a wrong material option names the right one
+  ---
+  duration_ms: 3.354436
+  type: 'test'
+  ...
+# Subtest: CPU: lights are added, changed, shadowed and removed
+ok 12 - CPU: lights are added, changed, shadowed and removed
+  ---
+  duration_ms: 102.182328
+  type: 'test'
+  ...
+# Subtest: CPU: groups, names, parents, transforms and bounds
+ok 13 - CPU: groups, names, parents, transforms and bounds
+  ---
+  duration_ms: 4.701377
+  type: 'test'
+  ...
+# Subtest: CPU: pixels to nodes and points to pixels
+ok 14 - CPU: pixels to nodes and points to pixels
+  ---
+  duration_ms: 2.33479
+  type: 'test'
+  ...
+# Subtest: CPU: pointer, wheel and touch move the camera until dispose()
+ok 15 - CPU: pointer, wheel and touch move the camera until dispose()
+  ---
+  duration_ms: 3.425534
+  type: 'test'
+  ...
+# Subtest: CPU: the loop counts time, rests while hidden and ends
+ok 16 - CPU: the loop counts time, rests while hidden and ends
+  ---
+  duration_ms: 1.540202
+  type: 'test'
+  ...
+# Subtest: CPU: image effects are set, read back and drawn
+ok 17 - CPU: image effects are set, read back and drawn
+  ---
+  duration_ms: 9.024824
+  type: 'test'
+  ...
+# Subtest: CPU: an imported scene has ids that work
+ok 18 - CPU: an imported scene has ids that work
+  ---
+  duration_ms: 6.754372
+  type: 'test'
+  ...
+# Subtest: CPU: colors from CSS
+ok 19 - CPU: colors from CSS
+  ---
+  duration_ms: 0.655889
+  type: 'test'
+  ...
+# Subtest: draws, picks, exports and imports on the CPU
+ok 20 - draws, picks, exports and imports on the CPU
+  ---
+  duration_ms: 2.304053
+  type: 'test'
+  ...
+# Subtest: a wrong value fails at the call, as an Error that names it
+ok 21 - a wrong value fails at the call, as an Error that names it
+  ---
+  duration_ms: 2.251053
+  type: 'test'
+  ...
+# Subtest: a failed batch moves nothing
+ok 22 - a failed batch moves nothing
+  ---
+  duration_ms: 0.439613
+  type: 'test'
+  ...
+# Subtest: create() before initTria() says so
+ok 23 - create() before initTria() says so
+  ---
+  duration_ms: 1.747394
+  type: 'test'
+  ...
+# Subtest: with the module loaded
+    # Subtest: the engine of the GPU module also draws on the CPU
+    ok 1 - the engine of the GPU module also draws on the CPU
+      ---
+      duration_ms: 6.449753
+      type: 'test'
+      ...
+    # Subtest: arguments are checked
+    ok 2 - arguments are checked
+      ---
+      duration_ms: 0.755779
+      type: 'test'
+      ...
+    # Subtest: no browser is a clear error for every backend
+    ok 3 - no browser is a clear error for every backend
+      ---
+      duration_ms: 5.570037
+      type: 'test'
+      ...
+    # Subtest: a WebGPU browser without an adapter or device leaves the canvas to WebGL2
+    ok 4 - a WebGPU browser without an adapter or device leaves the canvas to WebGL2
+      ---
+      duration_ms: 7.609972
+      type: 'test'
+      ...
+    # Subtest: draws through a stand-in for WebGPU that takes every call
+    ok 5 - draws through a stand-in for WebGPU that takes every call
+      ---
+      duration_ms: 211.711416
+      type: 'test'
+      ...
+    # Subtest: life cycle around a lost device
+        # Subtest: WebGPU comes back by itself
+        ok 1 - WebGPU comes back by itself
+          ---
+          duration_ms: 3.377712
+          type: 'test'
+          ...
+        # Subtest: one canvas has a single pending or live owner
+        ok 2 - one canvas has a single pending or live owner
+          ---
+          duration_ms: 0.884133
+          type: 'test'
+          ...
+        # Subtest: sizes that wrap to smaller wasm u32 values are rejected
+        ok 3 - sizes that wrap to smaller wasm u32 values are rejected
+          ---
+          duration_ms: 0.417389
+          type: 'test'
+          ...
+        # Subtest: canceled WebGL2 restore holds ownership until it drains
+        ok 4 - canceled WebGL2 restore holds ownership until it drains
+          ---
+          duration_ms: 0.624441
+          type: 'test'
+          ...
+        # Subtest: a late WebGPU restore cannot rebind a freed canvas
+        ok 5 - a late WebGPU restore cannot rebind a freed canvas
+          ---
+          duration_ms: 0.644511
+          type: 'test'
+          ...
+        # Subtest: a device that keeps dying is given up
+        ok 6 - a device that keeps dying is given up
+          ---
+          duration_ms: 10.966061
+          type: 'test'
+          ...
+        # Subtest: a failed restore is thrown by the next render
+        ok 7 - a failed restore is thrown by the next render
+          ---
+          duration_ms: 0.788579
+          type: 'test'
+          ...
+        # Subtest: WebGL2 waits for the browser to give the context back
+        ok 8 - WebGL2 waits for the browser to give the context back
+          ---
+          duration_ms: 5.080239
+          type: 'test'
+          ...
+        # Subtest: without autoRestore the loss is thrown until restore()
+        ok 9 - without autoRestore the loss is thrown until restore()
+          ---
+          duration_ms: 0.491832
+          type: 'test'
+          ...
+        # Subtest: an engine of the CPU module is refused by name
+        ok 10 - an engine of the CPU module is refused by name
+          ---
+          duration_ms: 15.322704
+          type: 'test'
+          ...
+        1..10
+    ok 6 - life cycle around a lost device
+      ---
+      duration_ms: 42.296957
+      type: 'test'
+      ...
+    1..6
+ok 24 - with the module loaded
+  ---
+  duration_ms: 318.945104
+  type: 'test'
+  ...
+# Subtest: GPU module: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+ok 25 - GPU module: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+  ---
+  duration_ms: 8.880637
+  type: 'test'
+  ...
+# Subtest: GPU module: constrain bodies, remove joints and collide with fixed geometry
+ok 26 - GPU module: constrain bodies, remove joints and collide with fixed geometry
+  ---
+  duration_ms: 13.316128
+  type: 'test'
+  ...
+# Subtest: GPU module: own geometry is shown, changed and freed
+ok 27 - GPU module: own geometry is shown, changed and freed
+  ---
+  duration_ms: 7.151741
+  type: 'test'
+  ...
+# Subtest: GPU module: creating and removing takes no memory in the long run
+ok 28 - GPU module: creating and removing takes no memory in the long run
+  ---
+  duration_ms: 1167.150452
+  type: 'test'
+  ...
+# Subtest: GPU module: textures come from bytes, change and wrap
+ok 29 - GPU module: textures come from bytes, change and wrap
+  ---
+  duration_ms: 3.100173
+  type: 'test'
+  ...
+# Subtest: GPU module: images, canvases, videos and addresses become textures
+ok 30 - GPU module: images, canvases, videos and addresses become textures
+  ---
+  duration_ms: 23.484623
+  type: 'test'
+  ...
+# Subtest: GPU module: lines have a width and sprites a size
+ok 31 - GPU module: lines have a width and sprites a size
+  ---
+  duration_ms: 5.3728
+  type: 'test'
+  ...
+# Subtest: GPU module: every material option is read back as it was set
+ok 32 - GPU module: every material option is read back as it was set
+  ---
+  duration_ms: 11.949834
+  type: 'test'
+  ...
+# Subtest: GPU module: signed normal scale reads back exactly and rejects nonfinite updates atomically
+ok 33 - GPU module: signed normal scale reads back exactly and rejects nonfinite updates atomically
+  ---
+  duration_ms: 1.367301
+  type: 'test'
+  ...
+# Subtest: GPU module: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+ok 34 - GPU module: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+  ---
+  duration_ms: 1.135962
+  type: 'test'
+  ...
+# Subtest: GPU module: a wrong material option names the right one
+ok 35 - GPU module: a wrong material option names the right one
+  ---
+  duration_ms: 2.358495
+  type: 'test'
+  ...
+# Subtest: GPU module: lights are added, changed, shadowed and removed
+ok 36 - GPU module: lights are added, changed, shadowed and removed
+  ---
+  duration_ms: 100.039258
+  type: 'test'
+  ...
+# Subtest: GPU module: groups, names, parents, transforms and bounds
+ok 37 - GPU module: groups, names, parents, transforms and bounds
+  ---
+  duration_ms: 5.595775
+  type: 'test'
+  ...
+# Subtest: GPU module: pixels to nodes and points to pixels
+ok 38 - GPU module: pixels to nodes and points to pixels
+  ---
+  duration_ms: 2.058553
+  type: 'test'
+  ...
+# Subtest: GPU module: pointer, wheel and touch move the camera until dispose()
+ok 39 - GPU module: pointer, wheel and touch move the camera until dispose()
+  ---
+  duration_ms: 3.768741
+  type: 'test'
+  ...
+# Subtest: GPU module: the loop counts time, rests while hidden and ends
+ok 40 - GPU module: the loop counts time, rests while hidden and ends
+  ---
+  duration_ms: 1.097505
+  type: 'test'
+  ...
+# Subtest: GPU module: image effects are set, read back and drawn
+ok 41 - GPU module: image effects are set, read back and drawn
+  ---
+  duration_ms: 9.212328
+  type: 'test'
+  ...
+# Subtest: GPU module: an imported scene has ids that work
+ok 42 - GPU module: an imported scene has ids that work
+  ---
+  duration_ms: 6.561482
+  type: 'test'
+  ...
+# Subtest: GPU module: colors from CSS
+ok 43 - GPU module: colors from CSS
+  ---
+  duration_ms: 0.681728
+  type: 'test'
+  ...
+# Subtest: index: initialization concurrent
+ok 44 - index: initialization concurrent
+  ---
+  duration_ms: 234.878024
+  type: 'test'
+  ...
+# Subtest: index: initialization sync-overlap
+ok 45 - index: initialization sync-overlap
+  ---
+  duration_ms: 182.410731
+  type: 'test'
+  ...
+# Subtest: index: initialization failure-retry
+ok 46 - index: initialization failure-retry
+  ---
+  duration_ms: 205.630885
+  type: 'test'
+  ...
+# Subtest: gpu: initialization concurrent
+ok 47 - gpu: initialization concurrent
+  ---
+  duration_ms: 212.369638
+  type: 'test'
+  ...
+# Subtest: gpu: initialization sync-overlap
+ok 48 - gpu: initialization sync-overlap
+  ---
+  duration_ms: 193.221127
+  type: 'test'
+  ...
+# Subtest: gpu: initialization failure-retry
+ok 49 - gpu: initialization failure-retry
+  ---
+  duration_ms: 222.344656
+  type: 'test'
+  ...
+# Subtest: a GLB brings nodes, bounds, materials and clips
+ok 50 - a GLB brings nodes, bounds, materials and clips
+  ---
+  duration_ms: 62.069444
+  type: 'test'
+  ...
+# Subtest: clips play, pause, seek, fade and stop
+ok 51 - clips play, pause, seek, fade and stop
+  ---
+  duration_ms: 5.876739
+  type: 'test'
+  ...
+# Subtest: a .gltf gets its files from a resolver
+ok 52 - a .gltf gets its files from a resolver
+  ---
+  duration_ms: 9.016883
+  type: 'test'
+  ...
+# Subtest: load() downloads a file and what is next to it
+ok 53 - load() downloads a file and what is next to it
+  ---
+  duration_ms: 36.559122
+  type: 'test'
+  ...
+# Subtest: loading and removing models takes no memory in the long run
+ok 54 - loading and removing models takes no memory in the long run
+  ---
+  duration_ms: 655.16307
+  type: 'test'
+  ...
+# Subtest: CPU: ordinary geometry still accepts an authored vertex-count change
+ok 55 - CPU: ordinary geometry still accepts an authored vertex-count change
+  ---
+  duration_ms: 8.619814
+  type: 'test'
+  ...
+# Subtest: GPU module: ordinary geometry still accepts an authored vertex-count change
+ok 56 - GPU module: ordinary geometry still accepts an authored vertex-count change
+  ---
+  duration_ms: 5.925423
+  type: 'test'
+  ...
+# Subtest: imported deformation streams survive same-count edits; impossible resizing is atomic
+ok 57 - imported deformation streams survive same-count edits; impossible resizing is atomic
+  ---
+  duration_ms: 17.953945
+  type: 'test'
+  ...
+# Subtest: mesh replacement detaches only old skin and morph bindings after validation
+ok 58 - mesh replacement detaches only old skin and morph bindings after validation
+  ---
+  duration_ms: 5.364326
+  type: 'test'
+  ...
+# Subtest: file material lookup keeps live name/id pairs, and returns undefined for retired materials
+ok 59 - file material lookup keeps live name/id pairs, and returns undefined for retired materials
+  ---
+  duration_ms: 31.023507
+  type: 'test'
+  ...
+# Subtest: CPU: successful scene import retires runtime emitters and splats, failed import does not
+ok 60 - CPU: successful scene import retires runtime emitters and splats, failed import does not
+  ---
+  duration_ms: 20.127181
+  type: 'test'
+  ...
+# Subtest: GPU module: successful scene import retires runtime emitters and splats, failed import does not
+ok 61 - GPU module: successful scene import retires runtime emitters and splats, failed import does not
+  ---
+  duration_ms: 20.666744
+  type: 'test'
+  ...
+# Subtest: CPU: viewport construction does not truncate or wrap JavaScript dimensions
+ok 62 - CPU: viewport construction does not truncate or wrap JavaScript dimensions
+  ---
+  duration_ms: 7.863765
+  type: 'test'
+  ...
+# Subtest: CPU: malformed resize leaves viewport, camera and rendered pixels intact
+ok 63 - CPU: malformed resize leaves viewport, camera and rendered pixels intact
+  ---
+  duration_ms: 23.810864
+  type: 'test'
+  ...
+# Subtest: CPU: invalid image dimensions cannot create or replace a live texture by wrapping
+ok 64 - CPU: invalid image dimensions cannot create or replace a live texture by wrapping
+  ---
+  duration_ms: 6.784007
+  type: 'test'
+  ...
+# Subtest: GPU module: viewport construction does not truncate or wrap JavaScript dimensions
+ok 65 - GPU module: viewport construction does not truncate or wrap JavaScript dimensions
+  ---
+  duration_ms: 1.977301
+  type: 'test'
+  ...
+# Subtest: GPU module: malformed resize leaves viewport, camera and rendered pixels intact
+ok 66 - GPU module: malformed resize leaves viewport, camera and rendered pixels intact
+  ---
+  duration_ms: 31.439675
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid image dimensions cannot create or replace a live texture by wrapping
+ok 67 - GPU module: invalid image dimensions cannot create or replace a live texture by wrapping
+  ---
+  duration_ms: 6.552838
+  type: 'test'
+  ...
+# Subtest: oversized browser drawable is rejected before scratch canvas allocation
+ok 68 - oversized browser drawable is rejected before scratch canvas allocation
+  ---
+  duration_ms: 0.544751
+  type: 'test'
+  ...
+# Subtest: CPU: deterministic mixed resource, import and disposal soak
+ok 69 - CPU: deterministic mixed resource, import and disposal soak
+  ---
+  duration_ms: 57.150964
+  type: 'test'
+  ...
+# 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1507328,1507328,1507328
+# Subtest: GPU module: deterministic mixed resource, import and disposal soak
+ok 70 - GPU module: deterministic mixed resource, import and disposal soak
+  ---
+  duration_ms: 74.826159
+  type: 'test'
+  ...
+# 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1966080,1966080,1966080
+# Subtest: asset GPU module: repeated cross-model mesh replacement and shared-resource retirement
+ok 71 - asset GPU module: repeated cross-model mesh replacement and shared-resource retirement
+  ---
+  duration_ms: 99.359122
+  type: 'test'
+  ...
+# 10 two-model lifetimes; original/replacement SHA256 dfc551990f6b46f3fb856d6ccbaa7fc6f72fd0b7df536744d91f265cfe2fe24f / 060038fe5a9a168bb9449519fddf905e909fbbb3af3f44d993a52cea519de85d; max WASM bytes 1966080
+# Subtest: CPU: mixed resource and effect cycles survive failed imports and scene replacement
+ok 72 - CPU: mixed resource and effect cycles survive failed imports and scene replacement
+  ---
+  duration_ms: 16.628507
+  type: 'test'
+  ...
+# 6 imports with live geometry, material, texture, particles and splats
+# Subtest: asset GPU module: all three R10–R12 lifecycle contracts across six live scene replacements
+ok 73 - asset GPU module: all three R10–R12 lifecycle contracts across six live scene replacements
+  ---
+  duration_ms: 26.796095
+  type: 'test'
+  ...
+# 6 live asset scenes replaced with no retained effects, resources or old pixels
+# Subtest: CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+ok 74 - CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+  ---
+  duration_ms: 31.435103
+  type: 'test'
+  ...
+# Subtest: CPU: a nonzero mass must not silently become static through f32 underflow
+ok 75 - CPU: a nonzero mass must not silently become static through f32 underflow
+  ---
+  duration_ms: 1.168342
+  type: 'test'
+  ...
+# Subtest: CPU: ordinary, static and representable extreme masses preserve valid motion
+ok 76 - CPU: ordinary, static and representable extreme masses preserve valid motion
+  ---
+  duration_ms: 0.864493
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+ok 77 - GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+  ---
+  duration_ms: 23.956634
+  type: 'test'
+  ...
+# Subtest: GPU module: a nonzero mass must not silently become static through f32 underflow
+ok 78 - GPU module: a nonzero mass must not silently become static through f32 underflow
+  ---
+  duration_ms: 0.934048
+  type: 'test'
+  ...
+# Subtest: GPU module: ordinary, static and representable extreme masses preserve valid motion
+ok 79 - GPU module: ordinary, static and representable extreme masses preserve valid motion
+  ---
+  duration_ms: 1.178777
+  type: 'test'
+  ...
+# Subtest: CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state
+ok 80 - CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state
+  ---
+  duration_ms: 6.722895
+  type: 'test'
+  ...
+# Subtest: CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+ok 81 - CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+  ---
+  duration_ms: 0.874047
+  type: 'test'
+  ...
+# Subtest: CPU: successful same-element orbit replacement transfers one listener/style owner
+ok 82 - CPU: successful same-element orbit replacement transfers one listener/style owner
+  ---
+  duration_ms: 0.748309
+  type: 'test'
+  ...
+# Subtest: CPU: direct orbit constructors respect ownership on independent raw engines
+ok 83 - CPU: direct orbit constructors respect ownership on independent raw engines
+  ---
+  duration_ms: 0.586263
+  type: 'test'
+  ...
+# Subtest: GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state
+ok 84 - GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state
+  ---
+  duration_ms: 4.061052
+  type: 'test'
+  ...
+# Subtest: GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+ok 85 - GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+  ---
+  duration_ms: 0.64358
+  type: 'test'
+  ...
+# Subtest: GPU module: successful same-element orbit replacement transfers one listener/style owner
+ok 86 - GPU module: successful same-element orbit replacement transfers one listener/style owner
+  ---
+  duration_ms: 0.378971
+  type: 'test'
+  ...
+# Subtest: GPU module: direct orbit constructors respect ownership on independent raw engines
+ok 87 - GPU module: direct orbit constructors respect ownership on independent raw engines
+  ---
+  duration_ms: 0.487786
+  type: 'test'
+  ...
+# Subtest: CPU: invalid line size is not the explicit null/removal sentinel
+ok 88 - CPU: invalid line size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 30.503714
+  type: 'test'
+  ...
+# Subtest: CPU: invalid point size is not the explicit null/removal sentinel
+ok 89 - CPU: invalid point size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 3.090929
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid line size is not the explicit null/removal sentinel
+ok 90 - GPU module: invalid line size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 16.727105
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid point size is not the explicit null/removal sentinel
+ok 91 - GPU module: invalid point size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 2.873952
+  type: 'test'
+  ...
+# Subtest: CPU: exact zero-height capsule matches spherical fixed-front mesh sweep
+ok 92 - CPU: exact zero-height capsule matches spherical fixed-front mesh sweep
+  ---
+  duration_ms: 21.135241
+  type: 'test'
+  ...
+# Subtest: GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep
+ok 93 - GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep
+  ---
+  duration_ms: 11.399946
+  type: 'test'
+  ...
+# Subtest: CPU: texture read failure releases the scratch image and preserves live pixels
+ok 94 - CPU: texture read failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 19.681755
+  type: 'test'
+  ...
+# Subtest: CPU: texture draw failure releases the scratch image and preserves live pixels
+ok 95 - CPU: texture draw failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 3.182247
+  type: 'test'
+  ...
+# Subtest: GPU module: texture read failure releases the scratch image and preserves live pixels
+ok 96 - GPU module: texture read failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 17.820704
+  type: 'test'
+  ...
+# Subtest: GPU module: texture draw failure releases the scratch image and preserves live pixels
+ok 97 - GPU module: texture draw failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 1.678801
+  type: 'test'
+  ...
+# Subtest: a scratch reset exception does not mask the image error and the cache is recreated
+ok 98 - a scratch reset exception does not mask the image error and the cache is recreated
+  ---
+  duration_ms: 0.72298
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8Array from another realm creates an exact RGBA subarray
+ok 99 - CPU: Uint8Array from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 21.540853
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8Array from another realm updates an exact RGBA subarray
+ok 100 - CPU: Uint8Array from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 6.993122
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray
+ok 101 - CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 4.608447
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray
+ok 102 - CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 2.209201
+  type: 'test'
+  ...
+# Subtest: CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+ok 103 - CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+  ---
+  duration_ms: 17.59891
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8Array from another realm creates an exact RGBA subarray
+ok 104 - GPU module: Uint8Array from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 19.386164
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8Array from another realm updates an exact RGBA subarray
+ok 105 - GPU module: Uint8Array from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 5.663217
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray
+ok 106 - GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 4.937012
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray
+ok 107 - GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 5.948738
+  type: 'test'
+  ...
+# Subtest: GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+ok 108 - GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+  ---
+  duration_ms: 19.553006
+  type: 'test'
+  ...
+# Subtest: CPU: attached lights export their current world pose without requiring a draw
+ok 109 - CPU: attached lights export their current world pose without requiring a draw
+  ---
+  duration_ms: 49.684494
+  type: 'test'
+  ...
+# Subtest: CPU: saving a moved attached light imports the exact current picture, not the preceding draw
+ok 110 - CPU: saving a moved attached light imports the exact current picture, not the preceding draw
+  ---
+  duration_ms: 19.18437
+  type: 'test'
+  ...
+# Subtest: CPU: invalid composed transform rejects export and leaves live lights and frame untouched
+ok 111 - CPU: invalid composed transform rejects export and leaves live lights and frame untouched
+  ---
+  duration_ms: 2.933231
+  type: 'test'
+  ...
+# Subtest: GPU module: attached lights export their current world pose without requiring a draw
+ok 112 - GPU module: attached lights export their current world pose without requiring a draw
+  ---
+  duration_ms: 45.83159
+  type: 'test'
+  ...
+# Subtest: GPU module: saving a moved attached light imports the exact current picture, not the preceding draw
+ok 113 - GPU module: saving a moved attached light imports the exact current picture, not the preceding draw
+  ---
+  duration_ms: 39.325983
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid composed transform rejects export and leaves live lights and frame untouched
+ok 114 - GPU module: invalid composed transform rejects export and leaves live lights and frame untouched
+  ---
+  duration_ms: 2.204678
+  type: 'test'
+  ...
+# Subtest: CPU: all four lights detach at the same current pose with or without an intervening draw
+ok 115 - CPU: all four lights detach at the same current pose with or without an intervening draw
+  ---
+  duration_ms: 23.372764
+  type: 'test'
+  ...
+# Subtest: CPU: moving then detaching before draw keeps the current full picture
+ok 116 - CPU: moving then detaching before draw keeps the current full picture
+  ---
+  duration_ms: 14.984164
+  type: 'test'
+  ...
+# Subtest: CPU: explicit detach fields override resolved pose while omitted ones follow it
+ok 117 - CPU: explicit detach fields override resolved pose while omitted ones follow it
+  ---
+  duration_ms: 0.86943
+  type: 'test'
+  ...
+# Subtest: CPU: rejected detachment preserves the prior settings, shadow and attachment
+ok 118 - CPU: rejected detachment preserves the prior settings, shadow and attachment
+  ---
+  duration_ms: 22.065033
+  type: 'test'
+  ...
+# Subtest: CPU: detachment with omitted pose rejects invalid world without retiring the attachment
+ok 119 - CPU: detachment with omitted pose rejects invalid world without retiring the attachment
+  ---
+  duration_ms: 1.467522
+  type: 'test'
+  ...
+# Subtest: CPU: fully explicit detach may recover from an invalid former node pose
+ok 120 - CPU: fully explicit detach may recover from an invalid former node pose
+  ---
+  duration_ms: 1.434552
+  type: 'test'
+  ...
+# Subtest: GPU module: all four lights detach at the same current pose with or without an intervening draw
+ok 121 - GPU module: all four lights detach at the same current pose with or without an intervening draw
+  ---
+  duration_ms: 13.954986
+  type: 'test'
+  ...
+# Subtest: GPU module: moving then detaching before draw keeps the current full picture
+ok 122 - GPU module: moving then detaching before draw keeps the current full picture
+  ---
+  duration_ms: 23.300295
+  type: 'test'
+  ...
+# Subtest: GPU module: explicit detach fields override resolved pose while omitted ones follow it
+ok 123 - GPU module: explicit detach fields override resolved pose while omitted ones follow it
+  ---
+  duration_ms: 0.906536
+  type: 'test'
+  ...
+# Subtest: GPU module: rejected detachment preserves the prior settings, shadow and attachment
+ok 124 - GPU module: rejected detachment preserves the prior settings, shadow and attachment
+  ---
+  duration_ms: 21.68526
+  type: 'test'
+  ...
+# Subtest: GPU module: detachment with omitted pose rejects invalid world without retiring the attachment
+ok 125 - GPU module: detachment with omitted pose rejects invalid world without retiring the attachment
+  ---
+  duration_ms: 1.140519
+  type: 'test'
+  ...
+# Subtest: GPU module: fully explicit detach may recover from an invalid former node pose
+ok 126 - GPU module: fully explicit detach may recover from an invalid former node pose
+  ---
+  duration_ms: 0.615097
+  type: 'test'
+  ...
+# Subtest: CPU: a visible body's center follows physics through a nonsingular sheared ancestor
+ok 127 - CPU: a visible body's center follows physics through a nonsingular sheared ancestor
+  ---
+  duration_ms: 17.518749
+  type: 'test'
+  ...
+# Subtest: CPU: a live body reparented into shear resynchronizes its center, without inventing local rotation
+ok 128 - CPU: a live body reparented into shear resynchronizes its center, without inventing local rotation
+  ---
+  duration_ms: 1.139778
+  type: 'test'
+  ...
+# Subtest: CPU: pure-TRS and singular parent synchronization controls retain their prior semantics
+ok 129 - CPU: pure-TRS and singular parent synchronization controls retain their prior semantics
+  ---
+  duration_ms: 0.896551
+  type: 'test'
+  ...
+# Subtest: GPU module: a visible body's center follows physics through a nonsingular sheared ancestor
+ok 130 - GPU module: a visible body's center follows physics through a nonsingular sheared ancestor
+  ---
+  duration_ms: 12.992275
+  type: 'test'
+  ...
+# Subtest: GPU module: a live body reparented into shear resynchronizes its center, without inventing local rotation
+ok 131 - GPU module: a live body reparented into shear resynchronizes its center, without inventing local rotation
+  ---
+  duration_ms: 3.786769
+  type: 'test'
+  ...
+# Subtest: GPU module: pure-TRS and singular parent synchronization controls retain their prior semantics
+ok 132 - GPU module: pure-TRS and singular parent synchronization controls retain their prior semantics
+  ---
+  duration_ms: 1.037113
+  type: 'test'
+  ...
+# Subtest: CPU: geometry positions use the actual typed subarray on create
+ok 133 - CPU: geometry positions use the actual typed subarray on create
+  ---
+  duration_ms: 6.867863
+  type: 'test'
+  ...
+# Subtest: CPU: editing geometry uses the actual typed subarray without adding vertices
+ok 134 - CPU: editing geometry uses the actual typed subarray without adding vertices
+  ---
+  duration_ms: 1.918612
+  type: 'test'
+  ...
+# Subtest: CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+ok 135 - CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+  ---
+  duration_ms: 1.94335
+  type: 'test'
+  ...
+# Subtest: CPU: texture create and update use actual unsigned byte-view layout
+ok 136 - CPU: texture create and update use actual unsigned byte-view layout
+  ---
+  duration_ms: 15.081295
+  type: 'test'
+  ...
+# Subtest: CPU: splat streams use true record count even for overreported views
+ok 137 - CPU: splat streams use true record count even for overreported views
+  ---
+  duration_ms: 1.191766
+  type: 'test'
+  ...
+# Subtest: CPU: shader parameters respect the real view including signed and zero values
+ok 138 - CPU: shader parameters respect the real view including signed and zero values
+  ---
+  duration_ms: 3.773308
+  type: 'test'
+  ...
+# Subtest: GPU module: geometry positions use the actual typed subarray on create
+ok 139 - GPU module: geometry positions use the actual typed subarray on create
+  ---
+  duration_ms: 4.337099
+  type: 'test'
+  ...
+# Subtest: GPU module: editing geometry uses the actual typed subarray without adding vertices
+ok 140 - GPU module: editing geometry uses the actual typed subarray without adding vertices
+  ---
+  duration_ms: 1.851911
+  type: 'test'
+  ...
+# Subtest: GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+ok 141 - GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+  ---
+  duration_ms: 2.132926
+  type: 'test'
+  ...
+# Subtest: GPU module: texture create and update use actual unsigned byte-view layout
+ok 142 - GPU module: texture create and update use actual unsigned byte-view layout
+  ---
+  duration_ms: 14.432035
+  type: 'test'
+  ...
+# Subtest: GPU module: splat streams use true record count even for overreported views
+ok 143 - GPU module: splat streams use true record count even for overreported views
+  ---
+  duration_ms: 0.813766
+  type: 'test'
+  ...
+# Subtest: GPU module: shader parameters respect the real view including signed and zero values
+ok 144 - GPU module: shader parameters respect the real view including signed and zero values
+  ---
+  duration_ms: 3.92719
+  type: 'test'
+  ...
+# Subtest: asset module: actual GLB bytes from another realm import exactly as local Uint8Array
+ok 145 - asset module: actual GLB bytes from another realm import exactly as local Uint8Array
+  ---
+  duration_ms: 17.752782
+  type: 'test'
+  ...
+# Subtest: asset module: external glTF resolver accepts genuine foreign Uint8Array
+ok 146 - asset module: external glTF resolver accepts genuine foreign Uint8Array
+  ---
+  duration_ms: 7.269759
+  type: 'test'
+  ...
+# Subtest: asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer
+ok 147 - asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer
+  ---
+  duration_ms: 3.342439
+  type: 'test'
+  ...
+# Subtest: asset module: external glTF resolver accepts genuine foreign ArrayBuffer
+ok 148 - asset module: external glTF resolver accepts genuine foreign ArrayBuffer
+  ---
+  duration_ms: 3.180455
+  type: 'test'
+  ...
+# Subtest: direct URL glTF uses its adjacent buffers and images
+ok 149 - direct URL glTF uses its adjacent buffers and images
+  ---
+  duration_ms: 74.498535
+  type: 'test'
+  ...
+# Subtest: one redirect uses the glTF's final URL and never missing original sidecars
+ok 150 - one redirect uses the glTF's final URL and never missing original sidecars
+  ---
+  duration_ms: 17.291327
+  type: 'test'
+  ...
+# Subtest: redirected glTF does not accidentally render stale original-folder resources
+ok 151 - redirected glTF does not accidentally render stale original-folder resources
+  ---
+  duration_ms: 20.02706
+  type: 'test'
+  ...
+# Subtest: multi-redirect uses the last URL but keeps original model display name
+ok 152 - multi-redirect uses the last URL but keeps original model display name
+  ---
+  duration_ms: 8.76975
+  type: 'test'
+  ...
+# Subtest: redirect to another loopback origin uses that final document's sidecars
+ok 153 - redirect to another loopback origin uses that final document's sidecars
+  ---
+  duration_ms: 14.151553
+  type: 'test'
+  ...
+# Subtest: redirected standalone GLB remains embedded and keeps original display name
+ok 154 - redirected standalone GLB remains embedded and keeps original display name
+  ---
+  duration_ms: 7.350621
+  type: 'test'
+  ...
+# Subtest: caller-provided glTF resolver receives exact relative strings unchanged
+ok 155 - caller-provided glTF resolver receives exact relative strings unchanged
+  ---
+  duration_ms: 1.87696
+  type: 'test'
+  ...
+# Subtest: missing redirected sidecar rejects without changing the prior model
+ok 156 - missing redirected sidecar rejects without changing the prior model
+  ---
+  duration_ms: 34.203902
+  type: 'test'
+  ...
+# Subtest: synthetic Response with no retrieval URL falls back to caller URL
+ok 157 - synthetic Response with no retrieval URL falls back to caller URL
+  ---
+  duration_ms: 4.556138
+  type: 'test'
+  ...
+# Subtest: CPU scratch: first CSS curve
+ok 158 - CPU scratch: first CSS curve
+  ---
+  duration_ms: 212.364346
+  type: 'test'
+  ...
+# Subtest: CPU scratch: first 3D curve
+ok 159 - CPU scratch: first 3D curve
+  ---
+  duration_ms: 185.103686
+  type: 'test'
+  ...
+# Subtest: CPU scratch: memory growth
+ok 160 - CPU scratch: memory growth
+  ---
+  duration_ms: 195.031005
+  type: 'test'
+  ...
+# Subtest: CPU scratch: scratch capacity and fallback
+ok 161 - CPU scratch: scratch capacity and fallback
+  ---
+  duration_ms: 211.003964
+  type: 'test'
+  ...
+# Subtest: freeing a hidden renderer immediately ends its paused loop and listener
+ok 162 - freeing a hidden renderer immediately ends its paused loop and listener
+  ---
+  duration_ms: 4.120411
+  type: 'test'
+  ...
+# Subtest: freeing a visible renderer cancels pending frames before any tick
+ok 163 - freeing a visible renderer cancels pending frames before any tick
+  ---
+  duration_ms: 0.896542
+  type: 'test'
+  ...
+# Subtest: one renderer ends only its own loops across engines and can be replaced
+ok 164 - one renderer ends only its own loops across engines and can be replaced
+  ---
+  duration_ms: 1.789478
+  type: 'test'
+  ...
+# Subtest: a callback can free its own renderer without another draw or frame
+ok 165 - a callback can free its own renderer without another draw or frame
+  ---
+  duration_ms: 0.769961
+  type: 'test'
+  ...
+# Subtest: structural custom renderers retain the existing next-frame state polling
+ok 166 - structural custom renderers retain the existing next-frame state polling
+  ---
+  duration_ms: 0.654607
+  type: 'test'
+  ...
+# Subtest: one subtree removal retires cross-referenced imported textures (siblings)
+ok 167 - one subtree removal retires cross-referenced imported textures (siblings)
+  ---
+  duration_ms: 70.083219
+  type: 'test'
+  ...
+# Subtest: one subtree removal retires cross-referenced imported textures (nested)
+ok 168 - one subtree removal retires cross-referenced imported textures (nested)
+  ---
+  duration_ms: 19.903394
+  type: 'test'
+  ...
+# Subtest: unshared co-retired imports still remove both textures
+ok 169 - unshared co-retired imports still remove both textures
+  ---
+  duration_ms: 12.10598
+  type: 'test'
+  ...
+# Subtest: an external material retains an imported texture even without a visible node
+ok 170 - an external material retains an imported texture even without a visible node
+  ---
+  duration_ms: 17.508714
+  type: 'test'
+  ...
+# Subtest: separate model removals keep the documented explicit shared-resource cleanup
+ok 171 - separate model removals keep the documented explicit shared-resource cleanup
+  ---
+  duration_ms: 15.484763
+  type: 'test'
+  ...
+# R30_SH_WITNESS {"module":"cpu","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":2,"positive":193,"reflected":158,"antipodal":193}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":2,"positive":193,"reflected":158,"antipodal":193}
+# Subtest: cpu: PLY preserves spherical harmonics across explicit camera projection
+ok 172 - cpu: PLY preserves spherical harmonics across explicit camera projection
+  ---
+  duration_ms: 48.48218
+  type: 'test'
+  ...
+# Subtest: cpu: degree-2 xy basis changes reflected view but not antipodal sign
+ok 173 - cpu: degree-2 xy basis changes reflected view but not antipodal sign
+  ---
+  duration_ms: 1.610097
+  type: 'test'
+  ...
+# Subtest: cpu: malformed PLY and invalid caps do not replace cloud or projected pixels
+ok 174 - cpu: malformed PLY and invalid caps do not replace cloud or projected pixels
+  ---
+  duration_ms: 31.22763
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection
+ok 175 - gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection
+  ---
+  duration_ms: 23.604062
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign
+ok 176 - gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign
+  ---
+  duration_ms: 1.810319
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels
+ok 177 - gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels
+  ---
+  duration_ms: 28.332962
+  type: 'test'
+  ...
+# Subtest: CPU: pixel query samples the coverage of wide and dashed lines without a rendered frame
+ok 178 - CPU: pixel query samples the coverage of wide and dashed lines without a rendered frame
+  ---
+  duration_ms: 23.847905
+  type: 'test'
+  ...
+# Subtest: CPU: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+ok 179 - CPU: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+  ---
+  duration_ms: 10.853301
+  type: 'test'
+  ...
+# Subtest: CPU: nearest and linear textures do not alias and filter survives byte/size updates
+ok 180 - CPU: nearest and linear textures do not alias and filter survives byte/size updates
+  ---
+  duration_ms: 16.032845
+  type: 'test'
+  ...
+# Subtest: CPU: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+ok 181 - CPU: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+  ---
+  duration_ms: 36.242339
+  type: 'test'
+  ...
+# Subtest: GPU-capable: pixel query samples the coverage of wide and dashed lines without a rendered frame
+ok 182 - GPU-capable: pixel query samples the coverage of wide and dashed lines without a rendered frame
+  ---
+  duration_ms: 21.598425
+  type: 'test'
+  ...
+# Subtest: GPU-capable: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+ok 183 - GPU-capable: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+  ---
+  duration_ms: 14.316732
+  type: 'test'
+  ...
+# Subtest: GPU-capable: nearest and linear textures do not alias and filter survives byte/size updates
+ok 184 - GPU-capable: nearest and linear textures do not alias and filter survives byte/size updates
+  ---
+  duration_ms: 10.354599
+  type: 'test'
+  ...
+# Subtest: GPU-capable: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+ok 185 - GPU-capable: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+  ---
+  duration_ms: 5.291581
+  type: 'test'
+  ...
+# Subtest: GPU-capable: pixel query follows the current skinned and morphed ribbon pose
+ok 186 - GPU-capable: pixel query follows the current skinned and morphed ribbon pose
+  ---
+  duration_ms: 26.428681
+  type: 'test'
+  ...
+# Subtest: CPU: explicit camera up enables a top-down plan and screen rays without replacing live handles
+ok 187 - CPU: explicit camera up enables a top-down plan and screen rays without replacing live handles
+  ---
+  duration_ms: 26.433578
+  type: 'test'
+  ...
+# Subtest: CPU: camera up and projection validation are transactional and rolled orientation is readable
+ok 188 - CPU: camera up and projection validation are transactional and rolled orientation is readable
+  ---
+  duration_ms: 10.730496
+  type: 'test'
+  ...
+# Subtest: CPU: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+ok 189 - CPU: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+  ---
+  duration_ms: 3.306425
+  type: 'test'
+  ...
+# Subtest: GPU-capable: explicit camera up enables a top-down plan and screen rays without replacing live handles
+ok 190 - GPU-capable: explicit camera up enables a top-down plan and screen rays without replacing live handles
+  ---
+  duration_ms: 21.124144
+  type: 'test'
+  ...
+# Subtest: GPU-capable: camera up and projection validation are transactional and rolled orientation is readable
+ok 191 - GPU-capable: camera up and projection validation are transactional and rolled orientation is readable
+  ---
+  duration_ms: 16.128433
+  type: 'test'
+  ...
+# Subtest: GPU-capable: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+ok 192 - GPU-capable: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+  ---
+  duration_ms: 6.982396
+  type: 'test'
+  ...
+# Subtest: CPU: matrix batches reject malformed ids and values before wasm conversion
+ok 193 - CPU: matrix batches reject malformed ids and values before wasm conversion
+  ---
+  duration_ms: 10.00953
+  type: 'test'
+  ...
+# Subtest: CPU: individual transform setters validate numeric tuples and scalars without coercion
+ok 194 - CPU: individual transform setters validate numeric tuples and scalars without coercion
+  ---
+  duration_ms: 1.567583
+  type: 'test'
+  ...
+# Subtest: CPU: packed TRS updates preserve exact authored components and local hierarchy semantics
+ok 195 - CPU: packed TRS updates preserve exact authored components and local hierarchy semantics
+  ---
+  duration_ms: 4.550039
+  type: 'test'
+  ...
+# Subtest: CPU: invalid later TRS records reject the whole batch, duplicates use the last record
+ok 196 - CPU: invalid later TRS records reject the whole batch, duplicates use the last record
+  ---
+  duration_ms: 7.029587
+  type: 'test'
+  ...
+# Subtest: CPU: 10000-record typed TRS batch updates every node with no truncation
+ok 197 - CPU: 10000-record typed TRS batch updates every node with no truncation
+  ---
+  duration_ms: 53.241847
+  type: 'test'
+  ...
+# Subtest: GPU-capable: matrix batches reject malformed ids and values before wasm conversion
+ok 198 - GPU-capable: matrix batches reject malformed ids and values before wasm conversion
+  ---
+  duration_ms: 7.490802
+  type: 'test'
+  ...
+# Subtest: GPU-capable: individual transform setters validate numeric tuples and scalars without coercion
+ok 199 - GPU-capable: individual transform setters validate numeric tuples and scalars without coercion
+  ---
+  duration_ms: 1.282504
+  type: 'test'
+  ...
+# Subtest: GPU-capable: packed TRS updates preserve exact authored components and local hierarchy semantics
+ok 200 - GPU-capable: packed TRS updates preserve exact authored components and local hierarchy semantics
+  ---
+  duration_ms: 4.921619
+  type: 'test'
+  ...
+# Subtest: GPU-capable: invalid later TRS records reject the whole batch, duplicates use the last record
+ok 201 - GPU-capable: invalid later TRS records reject the whole batch, duplicates use the last record
+  ---
+  duration_ms: 5.913454
+  type: 'test'
+  ...
+# Subtest: GPU-capable: 10000-record typed TRS batch updates every node with no truncation
+ok 202 - GPU-capable: 10000-record typed TRS batch updates every node with no truncation
+  ---
+  duration_ms: 58.506007
+  type: 'test'
+  ...
+# Subtest: model playback maps the precise clock before f32 sampling, and zero-duration clips stay still
+ok 203 - model playback maps the precise clock before f32 sampling, and zero-duration clips stay still
+  ---
+  duration_ms: 25.276603
+  type: 'test'
+  ...
+# Subtest: rejected playback options, times, speeds and fades leave the previous state intact
+ok 204 - rejected playback options, times, speeds and fades leave the previous state intact
+  ---
+  duration_ms: 3.93331
+  type: 'test'
+  ...
+# Subtest: a rejected sampled morph leaves the preceding model pose and clock, and a bad tick changes no other model
+ok 205 - a rejected sampled morph leaves the preceding model pose and clock, and a bad tick changes no other model
+  ---
+  duration_ms: 13.106398
+  type: 'test'
+  ...
+# (node:9764) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the README has eleven examples next to three.js
+ok 206 - the README has eleven examples next to three.js
+  ---
+  duration_ms: 1.199247
+  type: 'test'
+  ...
+# Subtest: every TypeScript block of the README compiles
+ok 207 - every TypeScript block of the README compiles
+  ---
+  duration_ms: 1938.733995
+  type: 'test'
+  ...
+# Subtest: the published types have a comment everywhere and no any
+ok 208 - the published types have a comment everywhere and no any
+  ---
+  duration_ms: 800.51402
+  type: 'test'
+  ...
+# Subtest: the examples of the table run in their order
+ok 209 - the examples of the table run in their order
+  ---
+  duration_ms: 65.365745
+  type: 'test'
+  ...
+# Subtest: the resource ownership example runs on both emitted engines
+ok 210 - the resource ownership example runs on both emitted engines
+  ---
+  duration_ms: 14.101255
+  type: 'test'
+  ...
+# Subtest: the standalone CPU page example renders, exports PNG and saves structural JSON
+ok 211 - the standalone CPU page example renders, exports PNG and saves structural JSON
+  ---
+  duration_ms: 113.390455
+  type: 'test'
+  ...
+# Subtest: the GPU error example handles no backend without hiding other errors
+ok 212 - the GPU error example handles no backend without hiding other errors
+  ---
+  duration_ms: 8.888394
+  type: 'test'
+  ...
+# Subtest: canonical JSON does not carry texture bindings or preserve the old resource IDs
+ok 213 - canonical JSON does not carry texture bindings or preserve the old resource IDs
+  ---
+  duration_ms: 20.541032
+  type: 'test'
+  ...
+# Subtest: model clocks require a playing clip and JSON is not an animation-session save
+ok 214 - model clocks require a playing clip and JSON is not an animation-session save
+  ---
+  duration_ms: 4.836194
+  type: 'test'
+  ...
+# Subtest: fixed mesh front sweep and two-sided ray semantics match the terrain documentation
+ok 215 - fixed mesh front sweep and two-sided ray semantics match the terrain documentation
+  ---
+  duration_ms: 17.387301
+  type: 'test'
+  ...
+# Subtest: CPU: older shader ID stays invalid after compiling a shader in replacement scene
+ok 216 - CPU: older shader ID stays invalid after compiling a shader in replacement scene
+  ---
+  duration_ms: 17.684349
+  type: 'test'
+  ...
+# Subtest: CPU: syncing a static child uses the new pose of its dynamic ancestor
+ok 217 - CPU: syncing a static child uses the new pose of its dynamic ancestor
+  ---
+  duration_ms: 11.348474
+  type: 'test'
+  ...
+# Subtest: CPU: capsule queries do not report an internal hemisphere seam or miss from inside
+ok 218 - CPU: capsule queries do not report an internal hemisphere seam or miss from inside
+  ---
+  duration_ms: 0.716941
+  type: 'test'
+  ...
+# Subtest: CPU: long ray parallel to but outside a sphere misses in representable coordinates
+ok 219 - CPU: long ray parallel to but outside a sphere misses in representable coordinates
+  ---
+  duration_ms: 1.043624
+  type: 'test'
+  ...
+# Subtest: CPU: rejected light edit leaves shadow state unchanged
+ok 220 - CPU: rejected light edit leaves shadow state unchanged
+  ---
+  duration_ms: 6.935239
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: older shader ID stays invalid after compiling a shader in replacement scene
+ok 221 - GPU-module CPU backend: older shader ID stays invalid after compiling a shader in replacement scene
+  ---
+  duration_ms: 11.958474
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: syncing a static child uses the new pose of its dynamic ancestor
+ok 222 - GPU-module CPU backend: syncing a static child uses the new pose of its dynamic ancestor
+  ---
+  duration_ms: 6.898173
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: capsule queries do not report an internal hemisphere seam or miss from inside
+ok 223 - GPU-module CPU backend: capsule queries do not report an internal hemisphere seam or miss from inside
+  ---
+  duration_ms: 1.10736
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: long ray parallel to but outside a sphere misses in representable coordinates
+ok 224 - GPU-module CPU backend: long ray parallel to but outside a sphere misses in representable coordinates
+  ---
+  duration_ms: 0.49733
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: rejected light edit leaves shadow state unchanged
+ok 225 - GPU-module CPU backend: rejected light edit leaves shadow state unchanged
+  ---
+  duration_ms: 5.376258
+  type: 'test'
+  ...
+# Subtest: rejected model placement preserves the incoming engine sun
+ok 226 - rejected model placement preserves the incoming engine sun
+  ---
+  duration_ms: 10.739515
+  type: 'test'
+  ...
+# Subtest: second model does not move the skinned mesh detached from a removed first model
+ok 227 - second model does not move the skinned mesh detached from a removed first model
+  ---
+  duration_ms: 25.322388
+  type: 'test'
+  ...
+# Subtest: positive controls: terrain snapshot stays live after geometry removal; import invalidates bodies
+ok 228 - positive controls: terrain snapshot stays live after geometry removal; import invalidates bodies
+  ---
+  duration_ms: 3.528741
+  type: 'test'
+  ...
+# Subtest: model suns follow their nodes, restore the previous live owner, and respect user overrides
+ok 229 - model suns follow their nodes, restore the previous live owner, and respect user overrides
+  ---
+  duration_ms: 6.552862
+  type: 'test'
+  ...
+# Subtest: retiring selected nodes plateaus in WASM memory just like retiring unselected nodes
+ok 230 - retiring selected nodes plateaus in WASM memory just like retiring unselected nodes
+  ---
+  duration_ms: 144.27115
+  type: 'test'
+  ...
+# Subtest: same-scene actual CPU controls reject invalid evidence
+ok 231 - same-scene actual CPU controls reject invalid evidence
+  ---
+  duration_ms: 253.027136
+  type: 'test'
+  ...
+# Subtest: flat frame and tiny multicolor label do not count as rendering
+ok 232 - flat frame and tiny multicolor label do not count as rendering
+  ---
+  duration_ms: 30.01554
+  type: 'test'
+  ...
+# Subtest: distributed scene colors pass the web package control
+ok 233 - distributed scene colors pass the web package control
+  ---
+  duration_ms: 4.057279
+  type: 'test'
+  ...
+# Subtest: a fallback on any scene is not a passing WebGPU or auto run
+ok 234 - a fallback on any scene is not a passing WebGPU or auto run
+  ---
+  duration_ms: 0.899857
+  type: 'test'
+  ...
+# Subtest: a 651px shader panel is not a 390px mobile layout
+ok 235 - a 651px shader panel is not a 390px mobile layout
+  ---
+  duration_ms: 0.787688
+  type: 'test'
+  ...
+# Subtest: Gaussian-splat showcase rejects a changed stale physics picture
+ok 236 - Gaussian-splat showcase rejects a changed stale physics picture
+  ---
+  duration_ms: 30.443666
+  type: 'test'
+  ...
+# GPU diagnostic controls: native delegation/fence unchanged, uncaptured default unconsumed, loss and JS lifecycle calls ordered, descriptor and thrown errors preserved, notice/first calls retained, bounded cascade, failed/unresponsive snapshot.
+# Subtest: scripts/test_studio_gpu_diagnostics.cjs
+ok 33 - scripts/test_studio_gpu_diagnostics.cjs
+  ---
+  duration_ms: 80.880012
+  type: 'test'
+  ...
+1..237
+# tests 253
+# suites 0
+# pass 253
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7686.094094

@@ -1,0 +1,1725 @@
+{
+  "scope": "Independent native guarded OBJ vertex-color regression and scoped correction, preserving original failed-format wrapper without modifying actual artifacts. No fresh Web/package/hardware or corrected-after-format runtime claim.",
+  "baseline": {
+    "run": 51681405217,
+    "job": 159757477394,
+    "artifact": 17806048674,
+    "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-assets-baseline.zip",
+    "bytes": 7524,
+    "sha256": "d962aa490e336a3a0b9b9b85c0b47e8c45e1760b0772c70d829f7e03a96203ff",
+    "classificationSha256": "136867f5711ccbbd21c94336e488e3f2cb92e72a0f213a1bfad2eab75ac96c35",
+    "source": "0452a76e5a617618cebd054131260fe559488fc9",
+    "sourceTree": "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663",
+    "helper": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+    "helperTree": "698b77db13df77abd13af5e9547eb2e3e7784d1a",
+    "exit": 101,
+    "status": "confirmed_guarded_red",
+    "passingControls": 3,
+    "expectedFailures": 5,
+    "actualImportedCenter": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "actualExplicitNativeReferenceCenter": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "independentAudit": "12 unique entries, 11 complete hashes, CRC clean, exact classifier replay with identical JSON."
+  },
+  "source": {
+    "base": "0452a76e5a617618cebd054131260fe559488fc9",
+    "baseTree": "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663",
+    "sha": "5be99514fb2b01ac3cb9aa0ab6aa8e5b22a17647",
+    "tree": "36f0469ea92642cbce9d0f0508f95f8e631bcb6a",
+    "paths": [
+      {
+        "path": "crates/tria-assets/src/obj/mod.rs",
+        "mode": "100644",
+        "old": {
+          "bytes": 11544,
+          "blob": "878d2c76b9da8c14365b009a07f764a54faa85f2",
+          "sha256": "92f08cb9d2c764d0067cf091bc0076e8f0841c6b4f770aa2c1052985794cf5ac",
+          "lines": 342
+        },
+        "new": {
+          "bytes": 11756,
+          "blob": "0cbb551a31f757299b05ab3750db88963b29bbf1",
+          "sha256": "5df05c50011d55085d9e2946eec021dd7e3fa57527a58dfac0d6bbb791ebe9df",
+          "lines": 346
+        }
+      },
+      {
+        "path": "crates/tria/tests/r37_obj_vertex_color_fidelity.rs",
+        "mode": "100644",
+        "old": {
+          "bytes": 10736,
+          "blob": "668d6006a55a96b512cf9f59a8e1295b99752777",
+          "sha256": "15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4",
+          "lines": 315
+        },
+        "new": {
+          "bytes": 11810,
+          "blob": "70ccb003ca9e128e07392faec4acdf337c6c0943",
+          "sha256": "3f2d837bf8c3c9a9814dd5f6443f65f2e1afb712bac3274f8123f7d081d5babf",
+          "lines": 346
+        }
+      },
+      {
+        "path": "docs/ASSETS.md",
+        "mode": "100644",
+        "old": {
+          "bytes": 44100,
+          "blob": "6f6c8bd1bab0283d78cfee667eef3860dc1b006c",
+          "sha256": "9be7f7ed616bf8280e4d1f873ce2a0a74b69768c3a254a31adf4f105333b9db2",
+          "lines": 587
+        },
+        "new": {
+          "bytes": 44643,
+          "blob": "a35b3e87c622264b0b4375ba2afeac7a3e828e4f",
+          "sha256": "f4a952c939f804b34117bacd9f869d8ae314d7c9f00f501ab251c167639cfd60",
+          "lines": 595
+        }
+      }
+    ]
+  },
+  "helper": {
+    "sha": "c5d61ea9e09e4a56dda76841c28de2057c4772ac",
+    "tree": "0fe8cdc0671ff614c0f7842f3c72800e6b2a8078",
+    "parent": "5be99514fb2b01ac3cb9aa0ab6aa8e5b22a17647",
+    "parentTree": "36f0469ea92642cbce9d0f0508f95f8e631bcb6a",
+    "entries": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "e669a632f61c7e96455edef953301e3fedf9fdb5"
+      },
+      {
+        "path": ".github/workflows/r37-native-obj-color-correction.yml",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "5231ef9141efddf4b0824599f510bf3c95bde329"
+      }
+    ],
+    "branch": "hezarfen/r37-native-obj-color-correction"
+  },
+  "corrected": {
+    "run": 51682266629,
+    "job": 159760342716,
+    "artifact": 17807144936,
+    "original": "original-run.zip",
+    "bytes": 44692,
+    "sha256": "94e6d199b16ba9fe3bf52183c951b444832a3002b79bb50a28f07d2dae8df9be",
+    "wrapperConclusion": "failure, formatting only; native runtime and strict Clippy passed",
+    "classificationSha256": "276f05672dda19178c6fda871739aa9750a33e8ed05dcf6890937926fc530323",
+    "classifierSha256": "ba6723bf77f686e6ee62ab519ab0e464bfa23cfdcbd99f12f5abd076daf478c8",
+    "originalEightPrefixSha256": "15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4",
+    "supplemental": "r37_obj_color_late_first_color_and_next_material_batch_reset",
+    "independentAudit": "53 unique ZIP entries, 52 complete member digests, CRC clean, source/helper/fixture pins matched, actual classification replay byte-identical."
+  },
+  "formatOnly": {
+    "sha": "d97e2590cb144c0b56002e9353cd3e13f1ed7ac2",
+    "tree": "8dd8c2e6089db1ee7295c71907c291d18f5155d5",
+    "parent": "5be99514fb2b01ac3cb9aa0ab6aa8e5b22a17647",
+    "parentTree": "36f0469ea92642cbce9d0f0508f95f8e631bcb6a",
+    "path": "crates/tria/tests/r37_obj_vertex_color_fidelity.rs",
+    "mode": "100644",
+    "blob": "71b4a930a6b21e6df8c888b05003115ff65be993",
+    "bytes": 12379,
+    "sha256": "4cfc0d2fb407aca698b256cbe73aec2e65a792685a286849e2fcff6bc811213b",
+    "lines": 393,
+    "hunks": [
+      {
+        "line": 128,
+        "oldLines": 8,
+        "newLines": 15,
+        "normalized": true
+      },
+      {
+        "line": 149,
+        "oldLines": 16,
+        "newLines": 8,
+        "normalized": true
+      },
+      {
+        "line": 166,
+        "oldLines": 7,
+        "newLines": 10,
+        "normalized": true
+      },
+      {
+        "line": 184,
+        "oldLines": 13,
+        "newLines": 40,
+        "normalized": true
+      },
+      {
+        "line": 203,
+        "oldLines": 7,
+        "newLines": 10,
+        "normalized": true
+      },
+      {
+        "line": 226,
+        "oldLines": 7,
+        "newLines": 12,
+        "normalized": true
+      },
+      {
+        "line": 243,
+        "oldLines": 7,
+        "newLines": 10,
+        "normalized": true
+      },
+      {
+        "line": 269,
+        "oldLines": 7,
+        "newLines": 10,
+        "normalized": true
+      },
+      {
+        "line": 276,
+        "oldLines": 6,
+        "newLines": 9,
+        "normalized": true
+      },
+      {
+        "line": 297,
+        "oldLines": 7,
+        "newLines": 8,
+        "normalized": true
+      }
+    ],
+    "originalFormatLogSha256": "bfa7499ad3cfb4ba50618d722029b177dd058ec79bddeb51aba5ca9fde8e8f43",
+    "originalFormatLogBytes": 6680,
+    "originalFormatExit": 1,
+    "normalization": "Each of 10 emitted rustfmt hunks matched exactly one old context; inserted replacement exactly. All raw literals and nine test names unchanged; normalized whitespace and trailing call comma equivalent. No production change. No scoped rerun after formatting; integrated strict formatting, native tests and Clippy must verify exact bytes."
+  },
+  "limitations": "Documented optional vertex RGB(A) extension, not a claim about the normative core Wavefront format or Blender alpha. No OBJ alpha writer/coverage, smoothing, additional format or memory/performance claims. Existing parser sidecar copied into MeshData; no broadened semantics.",
+  "actualReport": {
+    "status": "failed",
+    "scope": "native only; full feature suites and exact nine OBJ controls in both facade profiles, prior R33/R36 assets and R34/R35 facade controls. No fresh WASM/package.",
+    "tests": {
+      "assets-default": {
+        "exit": 0,
+        "passed": 103,
+        "failed": 0,
+        "ignored": 0,
+        "harnessCounts": [
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "harnesses": 17,
+        "namedRows": [
+          [
+            "r33_desired_meshopt_parent_buffer_index_is_checked",
+            "ok"
+          ],
+          [
+            "r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback",
+            "ok"
+          ],
+          [
+            "r33_desired_meshopt_declared_parent_span_is_checked",
+            "ok"
+          ],
+          [
+            "r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry",
+            "ok"
+          ],
+          [
+            "r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged",
+            "ok"
+          ],
+          [
+            "r32_controls_plain_tagged_meshopt_triangle_and_exact_budget",
+            "ok"
+          ],
+          [
+            "r33_desired_untagged_required_meshopt_json_matches_tagged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ]
+        ],
+        "namedPasses": 19
+      },
+      "assets-no-default": {
+        "exit": 0,
+        "passed": 97,
+        "failed": 0,
+        "ignored": 0,
+        "harnessCounts": [
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "harnesses": 17,
+        "namedRows": [
+          [
+            "r33_desired_meshopt_parent_buffer_index_is_checked",
+            "ok"
+          ],
+          [
+            "r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback",
+            "ok"
+          ],
+          [
+            "r33_desired_meshopt_declared_parent_span_is_checked",
+            "ok"
+          ],
+          [
+            "r32_controls_plain_tagged_meshopt_triangle_and_exact_budget",
+            "ok"
+          ],
+          [
+            "r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry",
+            "ok"
+          ],
+          [
+            "r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged",
+            "ok"
+          ],
+          [
+            "r33_desired_untagged_required_meshopt_json_matches_tagged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ]
+        ],
+        "namedPasses": 19
+      },
+      "assets-all-features": {
+        "exit": 0,
+        "passed": 112,
+        "failed": 0,
+        "ignored": 0,
+        "harnessCounts": [
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "harnesses": 17,
+        "namedRows": [
+          [
+            "r33_desired_meshopt_parent_buffer_index_is_checked",
+            "ok"
+          ],
+          [
+            "r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback",
+            "ok"
+          ],
+          [
+            "r33_desired_meshopt_declared_parent_span_is_checked",
+            "ok"
+          ],
+          [
+            "r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry",
+            "ok"
+          ],
+          [
+            "r32_controls_plain_tagged_meshopt_triangle_and_exact_budget",
+            "ok"
+          ],
+          [
+            "r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged",
+            "ok"
+          ],
+          [
+            "r33_desired_untagged_required_meshopt_json_matches_tagged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ]
+        ],
+        "namedPasses": 19
+      },
+      "facade-minimal": {
+        "exit": 0,
+        "passed": 197,
+        "failed": 0,
+        "ignored": 1,
+        "harnessCounts": [
+          [
+            35,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "harnesses": 33,
+        "namedRows": [
+          [
+            "r34_control_shared_morph_implicit_zero_mesh_defaults",
+            "ok"
+          ],
+          [
+            "r33_control_ordinary_node_weights_animation_does_not_animate_instances",
+            "ok"
+          ],
+          [
+            "r33_control_instanced_morph_fixture_graph_original_channel_and_rest",
+            "ok"
+          ],
+          [
+            "r33_control_shared_instance_morph_declared_budget_and_known_override_boundary",
+            "ok"
+          ],
+          [
+            "r34_desired_instanced_shared_morph_children_resolve_source_animation",
+            "ok"
+          ],
+          [
+            "r34_control_shared_morph_ranges_gaps_and_clip_switches",
+            "ok"
+          ],
+          [
+            "r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer",
+            "ok"
+          ],
+          [
+            "r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ],
+          [
+            "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+            "ok"
+          ],
+          [
+            "r37_obj_color_late_first_color_and_next_material_batch_reset",
+            "ok"
+          ],
+          [
+            "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+            "ok"
+          ],
+          [
+            "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+            "ok"
+          ],
+          [
+            "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+            "ok"
+          ],
+          [
+            "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+            "ok"
+          ],
+          [
+            "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+            "ok"
+          ],
+          [
+            "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+            "ok"
+          ],
+          [
+            "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference",
+            "ok"
+          ]
+        ],
+        "namedPasses": 27,
+        "r37ObjColorRows": [
+          [
+            "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+            "ok"
+          ],
+          [
+            "r37_obj_color_late_first_color_and_next_material_batch_reset",
+            "ok"
+          ],
+          [
+            "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+            "ok"
+          ],
+          [
+            "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+            "ok"
+          ],
+          [
+            "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+            "ok"
+          ],
+          [
+            "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+            "ok"
+          ],
+          [
+            "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+            "ok"
+          ],
+          [
+            "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+            "ok"
+          ],
+          [
+            "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference",
+            "ok"
+          ]
+        ]
+      },
+      "facade-default": {
+        "exit": 0,
+        "passed": 206,
+        "failed": 0,
+        "ignored": 1,
+        "harnessCounts": [
+          [
+            36,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "harnesses": 33,
+        "namedRows": [
+          [
+            "r34_control_shared_morph_implicit_zero_mesh_defaults",
+            "ok"
+          ],
+          [
+            "r33_control_ordinary_node_weights_animation_does_not_animate_instances",
+            "ok"
+          ],
+          [
+            "r33_control_instanced_morph_fixture_graph_original_channel_and_rest",
+            "ok"
+          ],
+          [
+            "r33_control_shared_instance_morph_declared_budget_and_known_override_boundary",
+            "ok"
+          ],
+          [
+            "r34_desired_instanced_shared_morph_children_resolve_source_animation",
+            "ok"
+          ],
+          [
+            "r34_control_shared_morph_ranges_gaps_and_clip_switches",
+            "ok"
+          ],
+          [
+            "r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer",
+            "ok"
+          ],
+          [
+            "r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ],
+          [
+            "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+            "ok"
+          ],
+          [
+            "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+            "ok"
+          ],
+          [
+            "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+            "ok"
+          ],
+          [
+            "r37_obj_color_late_first_color_and_next_material_batch_reset",
+            "ok"
+          ],
+          [
+            "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+            "ok"
+          ],
+          [
+            "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+            "ok"
+          ],
+          [
+            "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+            "ok"
+          ],
+          [
+            "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+            "ok"
+          ],
+          [
+            "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference",
+            "ok"
+          ]
+        ],
+        "namedPasses": 27,
+        "r37ObjColorRows": [
+          [
+            "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+            "ok"
+          ],
+          [
+            "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+            "ok"
+          ],
+          [
+            "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+            "ok"
+          ],
+          [
+            "r37_obj_color_late_first_color_and_next_material_batch_reset",
+            "ok"
+          ],
+          [
+            "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+            "ok"
+          ],
+          [
+            "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+            "ok"
+          ],
+          [
+            "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+            "ok"
+          ],
+          [
+            "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+            "ok"
+          ],
+          [
+            "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference",
+            "ok"
+          ]
+        ]
+      },
+      "facade-no-assets": {
+        "exit": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "harnessCounts": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "harnesses": 1,
+        "namedRows": [],
+        "namedPasses": 0,
+        "r37ObjColorRows": []
+      },
+      "clippy-assets-default": {
+        "exit": 0
+      },
+      "clippy-assets-no-default": {
+        "exit": 0
+      },
+      "clippy-assets-all-features": {
+        "exit": 0
+      },
+      "clippy-facade-minimal": {
+        "exit": 0
+      },
+      "clippy-facade-default": {
+        "exit": 0
+      },
+      "clippy-facade-no-assets": {
+        "exit": 0
+      },
+      "fmt-assets-facade": {
+        "exit": 1
+      },
+      "tree-clean": {
+        "exit": 0
+      }
+    },
+    "issues": [
+      "fmt-assets-facade: exit 1",
+      "fmt-assets-facade: nonempty output"
+    ]
+  },
+  "memberSha256": {
+    "assets-all-features.command": "83b638615ad76a936b4e742f5bfcaa0e218d257b3e42b04f09dd9c01d7ed485e",
+    "assets-all-features.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "assets-all-features.log": "491155349de95ebe3bb47ee356fa0e653e8379e50c28247c4745b84a728bdbff",
+    "assets-default.command": "a4916cd240dd6728421de00ebec45d1747a530799df359c306410718dca9a8be",
+    "assets-default.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "assets-default.log": "0b72819a1c801174dec67474f1d974fa25e942200fcec41b3edf116e75bc7702",
+    "assets-no-default.command": "7e3c14d1daf69756262e589064fd63dcf30c773191d74ff0bff6680c36ef2c06",
+    "assets-no-default.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "assets-no-default.log": "9359a1772e24081dcef141d54360cf022678336215d47a74ae50f04e95475692",
+    "classification.json": "276f05672dda19178c6fda871739aa9750a33e8ed05dcf6890937926fc530323",
+    "classify.py": "ba6723bf77f686e6ee62ab519ab0e464bfa23cfdcbd99f12f5abd076daf478c8",
+    "clippy-assets-all-features.command": "a1a926fc4f48080bac68d00ad7aaf02aac28cd6df648ec18d8586c1904a6c411",
+    "clippy-assets-all-features.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "clippy-assets-all-features.log": "0f83e07142f6ccb89e3a8df86d9ec49758c209646c5053cd6a287d05ad8076ad",
+    "clippy-assets-default.command": "ec96502fac3c1bc787aa52d3445d5f1456e195da9d9cae0cbc894c2787b0caca",
+    "clippy-assets-default.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "clippy-assets-default.log": "dabd34c1f2757f48fb3079fc87d41bd2a497bec59bf78647618ab09e14a41eff",
+    "clippy-assets-no-default.command": "762aa8280a669d988c69169e5e96e2cbb3ee69818696db1652101bb7364f541e",
+    "clippy-assets-no-default.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "clippy-assets-no-default.log": "748985ee9efdb637e8e81b66ae4d447142097e506bdfef65cd6e8ef347d83d7c",
+    "clippy-facade-default.command": "6d2f849bd7e2853e241fa387f6e68007e673e5f07a820796466b7af5fcbccb4f",
+    "clippy-facade-default.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "clippy-facade-default.log": "683b14a58372bea5d6cefb91825883693737d6acf21da81fd999686de562e556",
+    "clippy-facade-minimal.command": "c41eb8bd6a84e6147b68a13d436b530be871601ad985ad7d0d23f8dff9a382ce",
+    "clippy-facade-minimal.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "clippy-facade-minimal.log": "5a8aa46e76b5c4b61723607a0d2f683e23dcc157ba691134db339bf06c10ab9b",
+    "clippy-facade-no-assets.command": "32c5e614921a386b38bb083b80e0036ccb66b1e8cb51c32145c2d2aabacb3320",
+    "clippy-facade-no-assets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "clippy-facade-no-assets.log": "ce1b80e36b49c0c804dbd76e77af9b210e9e73ca034ca90e681d3a6b2b99c991",
+    "facade-default.command": "951d9da77479fc428c78b4148be1635f696a98d680bbcc91abf63dc91dd34534",
+    "facade-default.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "facade-default.log": "ffe26fc128b9751234ca6a7f55ca877374434ca2874d5b0ce6be743055b1d7cd",
+    "facade-minimal.command": "a6421f1b82bb35aaa9ed847b3febf5406a864d46f8d8ce3b30b3ba0e9d2392a4",
+    "facade-minimal.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "facade-minimal.log": "730315213ca68fdf756f58ff4d6b5ad097991d19614fffe63a2a620e37b38411",
+    "facade-no-assets.command": "78e80e5d8b11ed3ab6694f7027b22be4a63ab46e3584294f04674f56c0e98dd1",
+    "facade-no-assets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "facade-no-assets.log": "e77d833572946ce49913e4d86749ccc5e523219b2484fc0eb6c1e2446cccd969",
+    "fmt-assets-facade.command": "5ba1c6e206c569cd23ce891a91417a95498826335f434473180b34b6cbe7d7cc",
+    "fmt-assets-facade.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "fmt-assets-facade.log": "bfa7499ad3cfb4ba50618d722029b177dd058ec79bddeb51aba5ca9fde8e8f43",
+    "helper-paths.txt": "4af98cb798808fc7bf2f93bf76954e254d2ee587a0c86ef99889a8ebf1e5e856",
+    "original-eight-prefix.sha256": "84658efedde1379cff49ba91fd2c3d3682c85a3824f7243dc4387efbf5e865b1",
+    "scope.txt": "b17be78d8f51c69d6d0c3858a93207e62eb3147e300561a1ebc1714f0fad7f92",
+    "source-paths.txt": "e0eaf6788ef79cae5aa17ae913be1d3b9a74f2f1c4565b04e694371684552838",
+    "source.git-tree.txt": "be347a90ff94351acca7500d26581c065511df2ccdac9987c0045525ea20d674",
+    "source.sha256": "e1c4d1a420b659d790e66582867915cdda4d39c023a4cd74f1b63be6e196d52f",
+    "source.txt": "e54b8b97f0d98bc08c504ce86fdacafcdbb50a24c7e663042e395622e86f905c",
+    "toolchain.txt": "3cf869978a8b05409816a8565c005fc259dcc233de33d1a00421c26fd7ec06d9",
+    "tree-clean.command": "25d9616154aeb78166c4414524107f7993a2aa35afbbfa16d1ad32df431ca80e",
+    "tree-clean.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "tree-clean.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "actualCommands": {
+    "assets-all-features": "cargo test --locked -p tria-assets --all-features -- --color never",
+    "assets-default": "cargo test --locked -p tria-assets -- --color never",
+    "assets-no-default": "cargo test --locked -p tria-assets --no-default-features -- --color never",
+    "clippy-assets-all-features": "cargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings",
+    "clippy-assets-default": "cargo clippy --locked -p tria-assets --all-targets -- -D warnings",
+    "clippy-assets-no-default": "cargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings",
+    "clippy-facade-default": "cargo clippy --locked -p tria --all-targets -- -D warnings",
+    "clippy-facade-minimal": "cargo clippy --locked -p tria --no-default-features --features assets --all-targets -- -D warnings",
+    "clippy-facade-no-assets": "cargo clippy --locked -p tria --no-default-features --all-targets -- -D warnings",
+    "facade-default": "cargo test --locked -p tria -- --color never",
+    "facade-minimal": "cargo test --locked -p tria --no-default-features --features assets -- --color never",
+    "facade-no-assets": "cargo test --locked -p tria --no-default-features --test r37_obj_vertex_color_fidelity -- --color never",
+    "fmt-assets-facade": "cargo fmt -p tria-assets -p tria -- --check",
+    "tree-clean": "git status --porcelain"
+  }
+}

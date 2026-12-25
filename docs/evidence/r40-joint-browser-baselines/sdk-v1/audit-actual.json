@@ -1,0 +1,635 @@
+{
+  "verified": true,
+  "schema": 1,
+  "scope": "Actual initial R40 SDK diagnostic: browser fixture capability mismatch before SDK import, NOT runtime target red; separate actual installed compiler guarded additive type exclusion. No new product/runtime or compiler execution.",
+  "run": 51711557231,
+  "job": 159856692444,
+  "artifact": 17819850749,
+  "artifactBytes": 125992,
+  "artifactSha256": "2618c6e7d0a600f5a1bb1ccff57dd77c13652268aea1ad18c859443cfaada622",
+  "archiveEntries": 87,
+  "manifestRows": 86,
+  "manifestSha256": "364abf48404c5293b10aa48cd6465dbf7248d9dc9e246b1169ec46ae73d0c6b9",
+  "priorFreshSha256": "59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d",
+  "priorFreshEntries": 227,
+  "npmMembers": 65,
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "sdkSourcePins": [
+    {
+      "path": "scripts/r40-videoframe-package.cjs",
+      "mode": "100644",
+      "git": "b6a11a44a5e38a254d183b41c6c4e62088c4daac",
+      "sha256": "db89a0e379955e95ff041336df153ca0c398c6f2b857fa535ff3ada60f65c870",
+      "bytes": 4796
+    },
+    {
+      "path": "scripts/r40-videoframe-texture-fixture.mjs",
+      "mode": "100644",
+      "git": "4c6d8f57e77012fb7128199ecb184e878025567c",
+      "sha256": "992f286ac34fbfbdde143e543da872587c06fed8edda146ca727f0d8468cb625",
+      "bytes": 15402
+    },
+    {
+      "path": "scripts/verify-videoframe-textures.cjs",
+      "mode": "100644",
+      "git": "bdd69f0c51f896c3e74a6bc09e911656ef83483e",
+      "sha256": "c9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47",
+      "bytes": 9146
+    },
+    {
+      "path": "scripts/verify-videoframe-types.cjs",
+      "mode": "100644",
+      "git": "d5818efbe1e0157236b75810770644369ca1bf3a",
+      "sha256": "33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf",
+      "bytes": 7911
+    },
+    {
+      "path": "scripts/verify-r40-videoframe-receipt.py",
+      "mode": "100644",
+      "git": "0f3d1da5d301c4a237b340a5fc2feb5a6af61308",
+      "sha256": "511e4606923dcf6baf6ec63657b23d4140cd455b1c4e7097eabb22e7e407cfb5",
+      "bytes": 22626
+    },
+    {
+      "path": "docs/R40_VIDEOFRAME_TEXTURE_INTEROP.md",
+      "mode": "100644",
+      "git": "794f0348fddfe780f8bcb74fef2763c208492204",
+      "sha256": "6d6732d9bb82a683a31b157fecbe91c8291d20065161624b3282c2708dbc81d4",
+      "bytes": 8543
+    }
+  ],
+  "guardSourceSha256": "511e4606923dcf6baf6ec63657b23d4140cd455b1c4e7097eabb22e7e407cfb5",
+  "actual": {
+    "browser": {
+      "originalExit": 2,
+      "guardExit": 1,
+      "receiptSha256": "013ca10807290a8899c25d07165374cd6478330c0cab2ec7381eb164468d678a",
+      "exactOriginalGuardReplay": true,
+      "schema": 1,
+      "lane": "browser",
+      "classification": "inconclusive",
+      "classificationVerified": false,
+      "targetPass": false,
+      "error": "complete exact real fixture"
+    },
+    "types": {
+      "originalExit": 1,
+      "guardExit": 0,
+      "receiptSha256": "7fd40ec205ecbb9b6fcd5a6f3ec83d8a1ed79075dcbfaad1c462dc9e7e698f4d",
+      "exactOriginalGuardReplay": true,
+      "schema": 1,
+      "lane": "types",
+      "classification": "confirmed_guarded_red",
+      "classificationVerified": true,
+      "targetPass": false,
+      "actualCompilerCases": 6,
+      "actualTargetCalls": 8,
+      "actualExistingControls": 2,
+      "actualNegativeCases": 2,
+      "actualPublicResolutionRows": 12,
+      "cases": [
+        {
+          "mode": "bundler",
+          "kind": "existing",
+          "sourceSha256": "296fbc0030b9423fa1bab9196f9311410670f6624d2c0200bf5a1a650abe75db",
+          "configSha256": "a93b1ae6416b8b1cd5664d05318d9cb0e3478c70d9d9d9a291eda7aeffd04443",
+          "stdoutSha256": "eb644c3b956e880c6b83f105732cad9e3bc0487924781efbdd3be0d1961da7e6",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 0,
+          "diagnostics": [],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "bundler",
+          "kind": "target",
+          "sourceSha256": "fbefc9b457ec75b7b9f8af1fd3470a39f6d5221998a78ce0ba0addd9b2486ee7",
+          "configSha256": "f564857b361ab750bfc93e1aae7ed5aa2f58d28785507ee24189c93fd20a7203",
+          "stdoutSha256": "b682b321a1567ee5ff149b79096118f22d31906bb4411099cb2f1beca594f2b9",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 8,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 9,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 10,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 11,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "bundler",
+          "kind": "invalid",
+          "sourceSha256": "22e54e824a7ae0c96c22e243038f9c18238a9da0fd259853d721539ffc644a74",
+          "configSha256": "fb80831df916b746e6dcabf2cab90ab0d6e2b8d3a6fa871d14dd2e2f8a298cd4",
+          "stdoutSha256": "deb0c4e15f78922ce746b40b13a4e26f15d76ee026f1b04fe101f089f4e1ab9a",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 6,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 7,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 8,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 9,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "nodenext",
+          "kind": "existing",
+          "sourceSha256": "296fbc0030b9423fa1bab9196f9311410670f6624d2c0200bf5a1a650abe75db",
+          "configSha256": "76fd13982d2cf4cbed63896fc4dc66618525f84efa02e86e408b591ceb2ad9e0",
+          "stdoutSha256": "9537ff3c0b8488468bfaebd64fb4aeae3dbba06179d2837b27a6ce3db1433445",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 0,
+          "diagnostics": [],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "nodenext",
+          "kind": "target",
+          "sourceSha256": "fbefc9b457ec75b7b9f8af1fd3470a39f6d5221998a78ce0ba0addd9b2486ee7",
+          "configSha256": "6f404b68ffaef86ff5a8b7ac3e1956101aa08ad5c4ebba44c4b891d38af52a90",
+          "stdoutSha256": "c3b7f5003178322462c94416ec8c929784d2109bdb5f533fcc4d83d1d444d791",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 8,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 9,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 10,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 11,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "nodenext",
+          "kind": "invalid",
+          "sourceSha256": "22e54e824a7ae0c96c22e243038f9c18238a9da0fd259853d721539ffc644a74",
+          "configSha256": "2282e769096966cd17ba34d477db4dde70021d41d96533a0a56d98d9d37d9c2c",
+          "stdoutSha256": "39911400e639747c9b53db8346708199fea184e5d7522a083664cdecb7524588",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 6,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 7,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 8,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 9,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        }
+      ],
+      "logSha256": "46b4349b26c216ef11e33ca01c93951c4218cdff7832a91281ece3197679ca3f",
+      "reportSha256": "cad53e70ebedeeeed096b98e8455d58929476872c2e97c19fdcb7fc343ea98ad"
+    }
+  },
+  "genuineBrowserFirstBlocker": [
+    {
+      "lane": "window-cpu",
+      "phase": "capability",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "scope": {
+        "actualWorker": false,
+        "actualWindow": true,
+        "documentType": "object",
+        "windowType": "object",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      },
+      "error": {
+        "name": "Error",
+        "message": "actual cropped non-coded display extent"
+      },
+      "rawFiles": 0,
+      "sdkEntryNotReached": true
+    },
+    {
+      "lane": "window-asset-module",
+      "phase": "capability",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "scope": {
+        "actualWorker": false,
+        "actualWindow": true,
+        "documentType": "object",
+        "windowType": "object",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      },
+      "error": {
+        "name": "Error",
+        "message": "actual cropped non-coded display extent"
+      },
+      "rawFiles": 0,
+      "sdkEntryNotReached": true
+    },
+    {
+      "lane": "worker-cpu",
+      "phase": "capability",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "scope": {
+        "actualWorker": true,
+        "actualWindow": false,
+        "documentType": "undefined",
+        "windowType": "undefined",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      },
+      "error": {
+        "name": "Error",
+        "message": "actual cropped non-coded display extent"
+      },
+      "rawFiles": 0,
+      "sdkEntryNotReached": true
+    },
+    {
+      "lane": "worker-asset-module",
+      "phase": "capability",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "scope": {
+        "actualWorker": true,
+        "actualWindow": false,
+        "documentType": "undefined",
+        "windowType": "undefined",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      },
+      "error": {
+        "name": "Error",
+        "message": "actual cropped non-coded display extent"
+      },
+      "rawFiles": 0,
+      "sdkEntryNotReached": true
+    }
+  ],
+  "browserActualSdkReached": false,
+  "browserActualNativePixelControlsReached": false,
+  "requestsWithoutSdk": [
+    {
+      "method": "GET",
+      "path": "/",
+      "search": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/r40-videoframe-texture-fixture.mjs",
+      "search": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "search": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/r40-videoframe-texture-fixture.mjs",
+      "search": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "search": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/r40-videoframe-texture-fixture.mjs",
+      "search": "?entry=cpu",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/",
+      "search": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/r40-videoframe-texture-fixture.mjs",
+      "search": "?entry=asset-module",
+      "status": 200
+    }
+  ]
+}

@@ -1,0 +1,562 @@
+{
+  "scope": "Scoped native physics evidence only. Recover omitted strictly interior contact at an exposed single-incident mesh boundary edge for a positive-height capsule, only when all legacy contacts are absent. Relative represented endpoint f64 computation, finite radius/distance/narrow response, same front/adjacency and no extra BVH traversal. Legacy cap/corner/edge/plane manifolds retained exactly if any existing touch. No shared crease/seam expansion, general capsule mesh guarantee, CCD/box change, arbitrary finite state or performance claim. Final joined fresh and platform/distribution checks are separate.",
+  "base": {
+    "commit": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+    "tree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e"
+  },
+  "actual_guarded_baseline": {
+    "source": "b147f80f88aa0726df056dbc18d115a2f7241a69",
+    "tree": "16848431472b0d39741b9a8340ca558eb350b5b4",
+    "fixture_blob": "5cf8e6a1d14f51757017c7f26e3d8d652a5019a5",
+    "helper": "91f3bccc63b7a5ce9484da695ecd907fa1b50bbd",
+    "run": 51672376685,
+    "debug": {
+      "job": 159727659827,
+      "artifact": 17802434268,
+      "bytes": 16366,
+      "sha256": "84295c74be7091f66084f44d84cccf12e1486f3a8f70211f09d90e67a68f9780",
+      "canonical_path": "docs/evidence/r36-guarded-native-baselines/tria-r36-physics-debug-baseline.zip"
+    },
+    "release": {
+      "job": 159727659781,
+      "artifact": 17803886319,
+      "bytes": 16361,
+      "sha256": "7f426e0489b0de1d40573f7df2fddbc5651dce6bd80276ed46f76fc3edaa0ff2",
+      "canonical_path": "docs/evidence/r36-guarded-native-baselines/tria-r36-physics-release-baseline.zip"
+    },
+    "independent_raw_audit": [
+      {
+        "profile": "debug",
+        "archive_sha256": "84295c74be7091f66084f44d84cccf12e1486f3a8f70211f09d90e67a68f9780",
+        "bytes": 16366,
+        "entries": 13,
+        "verified_members": 12,
+        "verified_source_fixtures": 9,
+        "manifest_sha256": "4a83479e72c555f33f1fc60942e568cb20ad9900203bf0438aec5e22ed0ad513",
+        "log_sha256": "2383b6b487ce4c2ed15fa9da9315d0f3726f47e3bebb8fa6addd9970a1e3d878",
+        "report_sha256": "82e3799dbcebbab1f3e28350220a43a3b30ca96556af8490dadd4c564f3de3f1",
+        "verdict": "confirmed_guarded_red",
+        "rc": 101,
+        "rows": 72,
+        "controls": 56,
+        "faults": 16,
+        "replay_byte_exact": true
+      },
+      {
+        "profile": "release",
+        "archive_sha256": "7f426e0489b0de1d40573f7df2fddbc5651dce6bd80276ed46f76fc3edaa0ff2",
+        "bytes": 16361,
+        "entries": 13,
+        "verified_members": 12,
+        "verified_source_fixtures": 9,
+        "manifest_sha256": "11e3dba31cb6b9da0f2b57ec69cf80c69077dbeba0e7c54163aabde17cb9cf3b",
+        "log_sha256": "7206b82b0f06a4b83df62680f9b3d43ae0e89d2e4ea08dfc27919975ad4c7b6d",
+        "report_sha256": "82e3799dbcebbab1f3e28350220a43a3b30ca96556af8490dadd4c564f3de3f1",
+        "verdict": "confirmed_guarded_red",
+        "rc": 101,
+        "rows": 72,
+        "controls": 56,
+        "faults": 16,
+        "replay_byte_exact": true
+      }
+    ],
+    "actual_scope": "Both original profiles RC101 unique expected terminal with all72 public rows,56 controls,16 candidate faults; both original ZIPs 13/12 exact manifests + all9 fixture byte pins, archived guard replay canonical identical SHA82e3799dbcebbab1f3e28350220a43a3b30ca96556af8490dadd4c564f3de3f1. Common original evidence referenced, not duplicated."
+  },
+  "corrected_source": {
+    "behavior": "6c9e1055100f65febff77638e6ccce688d100596",
+    "behavior_tree": "b13c377cee69f9352f71a8cd5725915f0b33ffca",
+    "formatted": "c14187375b67df3238c90b1f2e34fdd881ca25c8",
+    "formatted_tree": "c75c8210c2317d1397a94d1fccd99c90d5e269af",
+    "paths": [
+      {
+        "path": "crates/tria-physics/src/mesh.rs",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "744eeabfe132e74a313b880cef4dd078fae7e8e5",
+        "sha256": "969af13c3a1077d6b2f3b223dc5ae65463bc15512058be00bbbf769fcd2b7887",
+        "bytes": 41492,
+        "old": "5915e49c7cdd0a5122a3bcce5c303d1ca2ea2e12"
+      },
+      {
+        "path": "crates/tria-physics/tests/r36_capsule_mesh_interior_edge.rs",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "7a4aea4b734ac9bbdecfcd1e4c08a770ec383aec",
+        "sha256": "38fcbb95e7ac17069faca488093b117138fb22c3b743fc1930e86bd6e6a2f8a9",
+        "bytes": 21730,
+        "old": "5cf8e6a1d14f51757017c7f26e3d8d652a5019a5"
+      }
+    ],
+    "production_prefix_sha256": "b5e2c4552c4e4409871ab5b6f4ef1bec235a9f51decf2cfe32b11a49fe999f34",
+    "formatter": "First corrected actual run full green and strict Clippy0, wrapper fmt1 only. Exact 12 observed test-only hunks applied: three private mesh test reflows including optional array trailing comma removal, nine public fixture whitespace-only; production bytes and all public test semantics unchanged. V2 fully rerun."
+  },
+  "corrected_artifacts": [
+    {
+      "path": "docs/evidence/r36-exposed-mesh-capsule-interior-edge/r36-physics-corrected-runtime-fmt-failure.zip",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "93cfa92724d8041d78ee9a7e94d9f1545482b6c1",
+      "sha256": "9d9ddf7984560a7228d99b3e59468c772aeb72f6b822e67f6c474e5dd4bbbe2a",
+      "bytes": 96034,
+      "artifact": 17804306648,
+      "run": 51673475735,
+      "job": 159731296284,
+      "helper": "65a696f5b5c59ada762b028623c6e94714ee2409",
+      "source": "6c9e1055100f65febff77638e6ccce688d100596",
+      "audit": {
+        "archive_sha256": "9d9ddf7984560a7228d99b3e59468c772aeb72f6b822e67f6c474e5dd4bbbe2a",
+        "entries": 20,
+        "verified_members": 19,
+        "manifest_sha256": "fe28849f32b8788a3892f99f70bbb9a63d53802a0a06301d6aedc2f191eab85c",
+        "classification_sha256": "20f8c444ae2f546050684117b49c2eea25fb527a2addeb564fc3681403e071dc",
+        "formatter_log_sha256": "97e4fe0eb8b1f3611fe9ccde3666e51279d0b04b72e5c53210bbb046499f9d29",
+        "source_before_matches": 20,
+        "classifier_replay_byte_exact": true,
+        "all_runtime_green": true,
+        "clippy": 0,
+        "fmt": 1,
+        "same_r36_rows": true
+      }
+    },
+    {
+      "path": "docs/evidence/r36-exposed-mesh-capsule-interior-edge/r36-physics-corrected-v2.zip",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f0c90393e548da6685e83e3ff75a4754f863e58",
+      "sha256": "6a593eedac5f43d68e5c0b616f44f9d1840055387c62c9038de3c7764097016e",
+      "bytes": 94677,
+      "artifact": 17804600635,
+      "run": 51674170880,
+      "job": 159733599508,
+      "helper": "c6c3df6a26092bf4ed689fe6fd0c86324a894e2b",
+      "source": "c14187375b67df3238c90b1f2e34fdd881ca25c8",
+      "audit": {
+        "archive_sha256": "6a593eedac5f43d68e5c0b616f44f9d1840055387c62c9038de3c7764097016e",
+        "entries": 21,
+        "verified_members": 20,
+        "manifest_sha256": "8353ec06ed2eb15ea8274784a787ef2bb831f6849e88d70043238498fe051155",
+        "classification_sha256": "206fc9d77c45cf515e67535db507824bdbc0b5ebec6182d8ec047f71e2442ce7",
+        "classifier_sha256": "56aa1fefaf0503c937cd29eb924571810fb2b04fd70e617a90d5dcca9419297f",
+        "source_before_matches": 20,
+        "classifier_replay_byte_exact": true,
+        "full_result_same_v1": true,
+        "standalone_logs_byte_identical_v1": true,
+        "all_runtime_green": true,
+        "clippy": 0,
+        "fmt": 0,
+        "same_r36_rows": true
+      }
+    }
+  ],
+  "actual_result": {
+    "full_passed_failed_ignored_each_profile": [
+      227,
+      0,
+      5
+    ],
+    "old_controls": "All named existing R31–35 and mesh, sleep, joints, seam and supported CCD tests passed both profiles; four private R36 helper and old manifold precedence tests passed.",
+    "guarded_rows_each_profile": 72,
+    "prior_control_rows_unchanged": 56,
+    "corrected_missing_candidate_rows": 16,
+    "stable_old_rows_canonical_sha256": "758adfbe153284a16074a798bbdb608410a69667a9901c73ed7ea9fc9b0fbd9c",
+    "old_controls_canonical_sha256": "aeb5ae2e3171d86e77b0406d56b63b5f2a12c9985200bb2ac75b4ec2c6c0d096",
+    "rustc": "1.101.0",
+    "strict_clippy_exit": 0,
+    "format_v1_exit": 1,
+    "format_v2_exit": 0,
+    "standalone_r35_r36_logs_v1_v2_byte_identical": true,
+    "full_classification_results_v1_v2_identical": true,
+    "private_controls": [
+      "precise_exposed_crossing_resolves_represented_near_parallel_interior",
+      "precise_exposed_crossing_handles_finite_wide_scale_arithmetic",
+      "precise_exposed_crossing_rejects_noninterior_parallel_and_invalid_inputs",
+      "precise_exposed_recovery_keeps_existing_cap_manifold"
+    ]
+  },
+  "measured_candidate_rows": [
+    {
+      "case": "near_skipped",
+      "translated": "false",
+      "reverse": "false",
+      "sensor": "false",
+      "oracle_distance": "0.028284269961566307",
+      "oracle_t": "0.5008601670455176",
+      "oracle_point": "[0.008601669, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[2.2204266e-14, 2.5770285e-5, 2.7978213e-5]",
+      "after_omega": "[-1.557637e-7, 0.00012802132, 0.00012807638]",
+      "after_witnesses": "[[1.256074e-13, 0.70725876, -0.7069547, 0.008601669, 0.0, 0.0, 0.00010572968, 4.5929482e-9]]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_skipped",
+      "translated": "false",
+      "reverse": "false",
+      "sensor": "true",
+      "oracle_distance": "0.028284269961566307",
+      "oracle_t": "0.5008601670455176",
+      "oracle_point": "[0.008601669, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_skipped",
+      "translated": "false",
+      "reverse": "true",
+      "sensor": "false",
+      "oracle_distance": "0.028284269961566307",
+      "oracle_t": "0.5008601670455176",
+      "oracle_point": "[0.008601669, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[2.2204266e-14, 2.5770285e-5, 2.7978213e-5]",
+      "after_omega": "[-1.557637e-7, 0.00012802132, 0.00012807638]",
+      "after_witnesses": "[[1.256074e-13, 0.70725876, -0.7069547, 0.008601669, 0.0, 0.0, 0.00010572968, 4.5929482e-9]]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_skipped",
+      "translated": "false",
+      "reverse": "true",
+      "sensor": "true",
+      "oracle_distance": "0.028284269961566307",
+      "oracle_t": "0.5008601670455176",
+      "oracle_point": "[0.008601669, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_skipped",
+      "translated": "true",
+      "reverse": "false",
+      "sensor": "false",
+      "oracle_distance": "0.02828424346924568",
+      "oracle_t": "0.5009540845768101",
+      "oracle_point": "[0.009540844, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, 2.8446317e-5, 3.117323e-5]",
+      "after_omega": "[-7.090857e-7, 0.00014199477, 0.00014206249]",
+      "after_witnesses": "[[0.0, 0.7072754, -0.70693815, 0.009540796, 0.0, 0.0, 0.000105756175, -1.8062565e-9]]",
+      "position": "[1.0, 2.02, 2.98]"
+    },
+    {
+      "case": "near_skipped",
+      "translated": "true",
+      "reverse": "false",
+      "sensor": "true",
+      "oracle_distance": "0.02828424346924568",
+      "oracle_t": "0.5009540845768101",
+      "oracle_point": "[0.009540844, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[1.0, 2.02, 2.98]"
+    },
+    {
+      "case": "near_skipped",
+      "translated": "true",
+      "reverse": "true",
+      "sensor": "false",
+      "oracle_distance": "0.02828424346924568",
+      "oracle_t": "0.5009540845768101",
+      "oracle_point": "[0.009540844, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, 2.8446317e-5, 3.117323e-5]",
+      "after_omega": "[-7.090857e-7, 0.00014199477, 0.00014206249]",
+      "after_witnesses": "[[0.0, 0.7072754, -0.70693815, 0.009540796, 0.0, 0.0, 0.000105756175, -1.8062565e-9]]",
+      "position": "[1.0, 2.02, 2.98]"
+    },
+    {
+      "case": "near_skipped",
+      "translated": "true",
+      "reverse": "true",
+      "sensor": "true",
+      "oracle_distance": "0.02828424346924568",
+      "oracle_t": "0.5009540845768101",
+      "oracle_point": "[0.009540844, 0.0, 0.0]",
+      "old_branch": "skip",
+      "old_distance": "-1.0",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[1.0, 2.02, 2.98]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "false",
+      "reverse": "false",
+      "sensor": "false",
+      "oracle_distance": "0.028284256363780274",
+      "oracle_t": "0.5010048694658745",
+      "oracle_point": "[0.010048655, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, 0.0001238541, 0.00012710383]",
+      "after_omega": "[-3.5343697e-7, 0.00014943916, 0.00014973948]",
+      "after_witnesses": "[[0.0, 0.70781624, -0.7063966, 0.010048655, 0.0, 0.0, 0.00010574328, 6.0535967e-9]]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "false",
+      "reverse": "false",
+      "sensor": "true",
+      "oracle_distance": "0.028284256363780274",
+      "oracle_t": "0.5010048694658745",
+      "oracle_point": "[0.010048655, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "false",
+      "reverse": "true",
+      "sensor": "false",
+      "oracle_distance": "0.028284256363780274",
+      "oracle_t": "0.5010048694658745",
+      "oracle_point": "[0.010048655, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, 0.0001238541, 0.00012710383]",
+      "after_omega": "[-3.5343697e-7, 0.00014943916, 0.00014973948]",
+      "after_witnesses": "[[0.0, 0.70781624, -0.7063966, 0.010048655, 0.0, 0.0, 0.00010574328, 6.0535967e-9]]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "false",
+      "reverse": "true",
+      "sensor": "true",
+      "oracle_distance": "0.028284256363780274",
+      "oracle_t": "0.5010048694658745",
+      "oracle_point": "[0.010048655, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[0.0, 0.02, -0.02]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "true",
+      "reverse": "false",
+      "sensor": "false",
+      "oracle_distance": "0.028284230064460947",
+      "oracle_t": "0.5010033664350003",
+      "oracle_point": "[0.010033624, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, 0.00012367964, 0.00012692064]",
+      "after_omega": "[-1.0919757e-6, 0.00014921412, 0.00014951355]",
+      "after_witnesses": "[[0.0, 0.70781523, -0.70639765, 0.0100336075, 0.0, 0.0, 0.00010576958, 5.347829e-9]]",
+      "position": "[1.0, 2.02, 2.98]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "true",
+      "reverse": "false",
+      "sensor": "true",
+      "oracle_distance": "0.028284230064460947",
+      "oracle_t": "0.5010033664350003",
+      "oracle_point": "[0.010033624, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[1.0, 2.02, 2.98]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "true",
+      "reverse": "true",
+      "sensor": "false",
+      "oracle_distance": "0.028284230064460947",
+      "oracle_t": "0.5010033664350003",
+      "oracle_point": "[0.010033624, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "1",
+        "0"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, 0.00012367964, 0.00012692064]",
+      "after_omega": "[-1.0919757e-6, 0.00014921412, 0.00014951355]",
+      "after_witnesses": "[[0.0, 0.70781523, -0.70639765, 0.0100336075, 0.0, 0.0, 0.00010576958, 5.347829e-9]]",
+      "position": "[1.0, 2.02, 2.98]"
+    },
+    {
+      "case": "near_cancelled",
+      "translated": "true",
+      "reverse": "true",
+      "sensor": "true",
+      "oracle_distance": "0.028284230064460947",
+      "oracle_t": "0.5010033664350003",
+      "oracle_point": "[0.010033624, 0.0, 0.0]",
+      "old_branch": "far",
+      "old_distance": "0.12816004",
+      "contact_trigger_before": [
+        "0",
+        "0"
+      ],
+      "contact_trigger_after": [
+        "0",
+        "1"
+      ],
+      "before_velocity": "[0.0, -0.125, 0.125]",
+      "after_velocity": "[0.0, -0.125, 0.125]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "after_witnesses": "[]",
+      "position": "[1.0, 2.02, 2.98]"
+    }
+  ]
+}

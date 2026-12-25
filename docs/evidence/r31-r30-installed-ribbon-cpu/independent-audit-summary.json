@@ -1,0 +1,329 @@
+{
+  "report_sha256": "52e7bade863990e6be2e8be9cf30338ee57458f22bda67c29f44f7fae01e0db9",
+  "report_bytes": 18156,
+  "status": "VERIFIED",
+  "host": {
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "release": "6.18.64",
+    "cpuModel": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 9,
+    "availableParallelism": 9
+  },
+  "wasm": {
+    "bytes": 4668438,
+    "sha256": "b6fd0c2c0ff9aca54b097cfe1b4d4b54cb61ca09758a1570db250d0414af4e5d"
+  },
+  "preflight": [
+    {
+      "time": 0,
+      "liftY": 0,
+      "bounds": [
+        2,
+        1,
+        0
+      ],
+      "changedPixels": 2450,
+      "pixelBounds": {
+        "min": [
+          61,
+          72
+        ],
+        "max": [
+          130,
+          106
+        ]
+      },
+      "pixel": [
+        78,
+        95
+      ],
+      "hit": {
+        "node": "Ribbon",
+        "primitive": {
+          "kind": "triangle",
+          "index": 0
+        }
+      },
+      "rgbaSha256": "01e1dc72b302dc53192710d716b2ce911ccec474e596d1c1758b61e5311c92fd"
+    },
+    {
+      "time": 0.5,
+      "liftY": 0.5,
+      "bounds": [
+        2,
+        1.5,
+        0.5
+      ],
+      "changedPixels": 2589,
+      "pixelBounds": {
+        "min": [
+          61,
+          55
+        ],
+        "max": [
+          130,
+          106
+        ]
+      },
+      "pixel": [
+        78,
+        78
+      ],
+      "hit": {
+        "node": "Ribbon",
+        "primitive": {
+          "kind": "triangle",
+          "index": 1
+        }
+      },
+      "rgbaSha256": "8db2edd52e41bac36c572e3ab3e15e99d0fb4bc948584169a408e6071419a923"
+    },
+    {
+      "time": 1,
+      "liftY": 1,
+      "bounds": [
+        2,
+        2,
+        1
+      ],
+      "changedPixels": 2796,
+      "pixelBounds": {
+        "min": [
+          61,
+          37
+        ],
+        "max": [
+          130,
+          106
+        ]
+      },
+      "pixel": [
+        108,
+        72
+      ],
+      "hit": {
+        "node": "Ribbon",
+        "primitive": {
+          "kind": "triangle",
+          "index": 2
+        }
+      },
+      "rgbaSha256": "a8421b042d47a97913c67a4308d8918e594404c435771ea819dcab6d068e8b0d"
+    }
+  ],
+  "phasesMs": {
+    "sdkImport": 24.080793,
+    "wasmRead": 9.582458000000003,
+    "wasmInit": 49.42016799999999,
+    "engineCreate": 2.260832999999991,
+    "initialCamera": 0.7633890000000179,
+    "emptyRender": 8.966679999999997,
+    "glbLoad": 16.59669500000001,
+    "clipAndFixedCamera": 1.7114029999999616,
+    "firstPoseSeek": 0.09919800000000123,
+    "firstAssetRender": 9.023315000000025
+  },
+  "steady": {
+    "poseSeekMedianMs": 0.011892499999987649,
+    "renderCpuMedianMs": 1.5688854999999933
+  },
+  "poseSeekStats": {
+    "min": 0.0074109999999905085,
+    "median": 0.011892499999987649,
+    "p95_nearest_rank": 0.04007000000001426,
+    "max": 0.1672900000000368
+  },
+  "renderCpuStats": {
+    "min": 0.9929619999999773,
+    "median": 1.5688854999999933,
+    "p95_nearest_rank": 3.7390890000000354,
+    "max": 4.183301999999969
+  },
+  "trialMedians": [
+    {
+      "trial": 1,
+      "poseSeek": 0.015593500000022686,
+      "renderCpu": 1.5789609999999925
+    },
+    {
+      "trial": 2,
+      "poseSeek": 0.01094600000001833,
+      "renderCpu": 1.3049869999999828
+    },
+    {
+      "trial": 3,
+      "poseSeek": 0.010840999999999212,
+      "renderCpu": 1.260901500000017
+    },
+    {
+      "trial": 4,
+      "poseSeek": 0.012428999999997359,
+      "renderCpu": 1.8224544999999353
+    },
+    {
+      "trial": 5,
+      "poseSeek": 0.011266999999975269,
+      "renderCpu": 1.6521654999999669
+    }
+  ],
+  "memory": [
+    {
+      "stage": "before-sdk-import",
+      "processBytes": {
+        "rss": 42946560,
+        "heapTotal": 12906496,
+        "heapUsed": 8863392,
+        "external": 6909450,
+        "arrayBuffers": 2907615
+      },
+      "wasmLinearBytes": null
+    },
+    {
+      "stage": "after-sdk-import",
+      "processBytes": {
+        "rss": 44355584,
+        "heapTotal": 13418496,
+        "heapUsed": 9936288,
+        "external": 7283535,
+        "arrayBuffers": 3281660
+      },
+      "wasmLinearBytes": null
+    },
+    {
+      "stage": "after-wasm-init",
+      "processBytes": {
+        "rss": 54861824,
+        "heapTotal": 13942784,
+        "heapUsed": 10263432,
+        "external": 10586692,
+        "arrayBuffers": 4946417
+      },
+      "wasmLinearBytes": 1638400
+    },
+    {
+      "stage": "after-engine-create",
+      "processBytes": {
+        "rss": 55255040,
+        "heapTotal": 14204928,
+        "heapUsed": 10296824,
+        "external": 10652228,
+        "arrayBuffers": 4946417
+      },
+      "wasmLinearBytes": 1703936
+    },
+    {
+      "stage": "after-glb-load",
+      "processBytes": {
+        "rss": 64561152,
+        "heapTotal": 19447808,
+        "heapUsed": 11158192,
+        "external": 11594308,
+        "arrayBuffers": 5167601
+      },
+      "wasmLinearBytes": 2424832
+    },
+    {
+      "stage": "after-first-asset-render",
+      "processBytes": {
+        "rss": 67575808,
+        "heapTotal": 19447808,
+        "heapUsed": 11197560,
+        "external": 12163652,
+        "arrayBuffers": 5278193
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-preflight",
+      "processBytes": {
+        "rss": 71639040,
+        "heapTotal": 19447808,
+        "heapUsed": 11431448,
+        "external": 12385052,
+        "arrayBuffers": 5499593
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-warmup",
+      "processBytes": {
+        "rss": 72425472,
+        "heapTotal": 19447808,
+        "heapUsed": 11453784,
+        "external": 13048604,
+        "arrayBuffers": 6163145
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-trial-1",
+      "processBytes": {
+        "rss": 71909376,
+        "heapTotal": 19447808,
+        "heapUsed": 11609280,
+        "external": 16366436,
+        "arrayBuffers": 9480977
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-trial-2",
+      "processBytes": {
+        "rss": 75317248,
+        "heapTotal": 19447808,
+        "heapUsed": 11715392,
+        "external": 19684268,
+        "arrayBuffers": 12798809
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-trial-3",
+      "processBytes": {
+        "rss": 78856192,
+        "heapTotal": 19447808,
+        "heapUsed": 11820992,
+        "external": 23002100,
+        "arrayBuffers": 16116641
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-trial-4",
+      "processBytes": {
+        "rss": 84099072,
+        "heapTotal": 19447808,
+        "heapUsed": 11964392,
+        "external": 26319932,
+        "arrayBuffers": 19434473
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-trial-5",
+      "processBytes": {
+        "rss": 87506944,
+        "heapTotal": 19447808,
+        "heapUsed": 12071696,
+        "external": 29637764,
+        "arrayBuffers": 22752305
+      },
+      "wasmLinearBytes": 2883584
+    },
+    {
+      "stage": "after-dispose",
+      "processBytes": {
+        "rss": 87506944,
+        "heapTotal": 19447808,
+        "heapUsed": 12076744,
+        "external": 29637764,
+        "arrayBuffers": 22752305
+      },
+      "wasmLinearBytes": 2883584
+    }
+  ],
+  "priorR30CompleteWitnessesMatch": 3,
+  "verifiedTimedFrames": 150
+}

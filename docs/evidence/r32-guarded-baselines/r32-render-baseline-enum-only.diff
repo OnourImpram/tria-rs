@@ -1,0 +1,26 @@
+--- original
++++ corrected
+@@ -8,9 +8,9 @@
+ def classify(kind):
+     log=(root/(kind+".log")).read_text(errors="replace")
+     rc=int((root/(kind+".exit")).read_text().strip())
+-    gpu=kind=="gpu"; modes=("GPU Full samples=1","GPU Full samples=4","GPU Tier1 samples=1") if gpu else ("CPU",)
++    gpu=kind=="gpu"; modes=("GPU WebGpuFull samples=1","GPU WebGpuFull samples=4","GPU WebGl2Downlevel samples=1") if gpu else ("CPU",)
+     shapes=("Line","Point"); alphas=("00000000","3f000000","3f7fbe77","3f800000")
+-    mode=r"(CPU|GPU (?:Full|Tier1) samples=[14])"
++    mode=r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+     controls=re.findall(r"R32_RAW_BLEND_CONTROL "+mode+r" kind=(Line|Point) overlap=(\d+) opaque_blocked=(\d+) mask_exact=true opaque_blocker_exact=true",log)
+     depth=re.findall(r"R32_RAW_BLEND_DEPTH "+mode+r" kind=(Line|Point) alpha_bits=([0-9a-f]{8}) colored=(\d+) debug_diff=(\d+) raw_depth=(\d+|na) tested_depth=(\d+|na) always_depth=(\d+|na)",log)
+     order=re.findall(r"R32_RAW_BLEND_ORDER "+mode+r" kind=(Line|Point) raw_near=(true|false) diff=(\d+) reversed_diff=(\d+) actual_depth=(\d+|na) reversed_depth=(\d+|na) center=\[([0-9, ]+)\] reference_center=\[([0-9, ]+)\]",log)
+@@ -25,9 +25,9 @@
+         ref=list(map(int,x[8].split(","))); actual=list(map(int,x[7].split(",")))
+         require(len(ref)==len(actual)==4 and all(0<=v<=255 for v in ref+actual) and ref[0]>0 and ref[2]>0 and ref[3]==255,"order overlap reference")
+         require(all(v=="na" for v in x[5:7]) if gpu else all(v.isdigit() for v in x[5:7]),"order depth telemetry")
+-    adapters=re.findall(r"R32_RAW_BLEND_ADAPTER (Full|Tier1) samples=([14]) hdr=(\S+) (.*)",log)
++    adapters=re.findall(r"R32_RAW_BLEND_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (.*)",log)
+     if gpu:
+-        inventory(adapters,{("Full","1"),("Full","4"),("Tier1","1")},"adapter",2)
++        inventory(adapters,{("WebGpuFull","1"),("WebGpuFull","4"),("WebGl2Downlevel","1")},"adapter",2)
+         require(log.count("R32_RAW_BLEND_ADAPTER ")==3 and all("device_type: Cpu" in x[3] and "backend: Vulkan" in x[3] and "llvmpipe" in x[3].lower() for x in adapters),"not strict software Vulkan")
+     else: require(not adapters,"unexpected CPU adapter")
+     marker="R32_RAW_BLEND_CONTRACT_RED"

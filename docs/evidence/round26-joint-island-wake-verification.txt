@@ -1,0 +1,137 @@
+Exact R25 native Cargo baseline (expected exit 101)
+===================================================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-math v1.0.0 (<workspace>/tria-r26-physics/crates/tria-math)
+   Compiling tria-scene v1.0.0 (<workspace>/tria-r26-physics/crates/tria-scene)
+   Compiling tria-geometry v1.0.0 (<workspace>/tria-r26-physics/crates/tria-geometry)
+   Compiling tria-physics v1.0.0 (<workspace>/tria-r26-physics/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 12.63s
+     Running tests/r26_joint_wake.rs (<workspace>/tria-target-root/release/build/tria-physics/050c0c02f61ddd12/out/r26_joint_wake-050c0c02f61ddd12)
+
+running 3 tests
+test commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps ... reverse=false chain=false: length=2.0333333, load vx=0
+
+thread 'commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps' (158) panicked at crates/tria-physics/tests/r26_joint_wake.rs:175:17:
+assertion failed: (length - 2.).abs() < 1e-5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations ... reverse=false: contact actual=[0.0, 0.0, 0.01171875], manual=[3.9999962, 3.9999962, 4.0000076], momentum=0.01171875
+
+thread 'energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations' (159) panicked at crates/tria-physics/tests/r26_joint_wake.rs:127:9:
+assertion failed: actual.iter().all(|v| (*v - 4.).abs() < 2e-4)
+FAILED
+test external_impulse_and_force_wake_free_joint_island_before_constraints ... reverse=false force=false stationary_kinematic=false: actual=[0.0, 0.0], manual=[0.5, 0.5], momentum=0
+
+thread 'external_impulse_and_force_wake_free_joint_island_before_constraints' (160) panicked at crates/tria-physics/tests/r26_joint_wake.rs:87:17:
+assertion failed: actual.iter().all(|v| (*v - 0.5).abs() < 1e-5)
+FAILED
+
+failures:
+
+failures:
+    commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps
+    energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations
+    external_impulse_and_force_wake_free_joint_island_before_constraints
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p tria-physics --test r26_joint_wake`
+
+R26 corrected native focused tests (exit 0)
+===========================================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-physics v1.0.0 (<workspace>/tria-r26-physics/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 7.49s
+     Running tests/r26_joint_wake.rs (<workspace>/tria-target-root/release/build/tria-physics/050c0c02f61ddd12/out/r26_joint_wake-050c0c02f61ddd12)
+
+running 3 tests
+test commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps ... reverse=false chain=false: length=2, load vx=-2
+reverse=false chain=true: length=2.0000083, load vx=-2
+reverse=true chain=false: length=2, load vx=-2
+reverse=true chain=true: length=2.0000083, load vx=-2
+ok
+test energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations ... reverse=false: contact actual=[3.9999962, 3.9999962, 4.0000076], manual=[3.9999962, 3.9999962, 4.0000076], momentum=12
+reverse=true: contact actual=[3.9999962, 3.9999962, 4.0000076], manual=[3.9999962, 3.9999962, 4.0000076], momentum=12
+ok
+test external_impulse_and_force_wake_free_joint_island_before_constraints ... reverse=false force=false stationary_kinematic=false: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+reverse=false force=false stationary_kinematic=true: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+reverse=false force=true stationary_kinematic=false: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+reverse=false force=true stationary_kinematic=true: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+reverse=true force=false stationary_kinematic=false: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+reverse=true force=false stationary_kinematic=true: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+reverse=true force=true stationary_kinematic=false: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+reverse=true force=true stationary_kinematic=true: actual=[0.5, 0.5], manual=[0.5, 0.5], momentum=1
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+R26 strict Clippy (exit 0)
+==========================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Checking tria-math v1.0.0 (<workspace>/tria-r26-physics/crates/tria-math)
+    Checking tria-scene v1.0.0 (<workspace>/tria-r26-physics/crates/tria-scene)
+    Checking tria-geometry v1.0.0 (<workspace>/tria-r26-physics/crates/tria-geometry)
+    Checking tria-physics v1.0.0 (<workspace>/tria-r26-physics/crates/tria-physics)
+    Finished `dev` profile [unoptimized] target(s) in 5.20s
+
+R26 full physics + geometry + scene release summaries (exit 0)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Aggregate: 270 passed; 5 ignored; 0 failed.
+Formatting and diff checks: exit 0.

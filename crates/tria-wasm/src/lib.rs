@@ -17,6 +17,7 @@ mod lights;
 mod materials;
 #[cfg(feature = "assets")]
 mod models;
+mod physics;
 mod post;
 mod textures;
 
@@ -30,7 +31,7 @@ use tria::app::custom_shader_source;
 use tria::camera::PerspectiveCamera;
 use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
-use tria::physics::{BodyId, PhysicsWorld, RigidBody};
+use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
     Fog, Frame, Handle, IblData, Material, ParticleBatch, ParticleInstance, PostProcessConfig,
     ShaderHandle, SharedBuffer, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun, Texture,
@@ -149,10 +150,36 @@ pub fn transform_point_identity(x: f32, y: f32, z: f32) -> Box<[f32]> {
     Box::new([p.x, p.y, p.z])
 }
 
+// A renderer's temporal textures belong to the engine that last submitted a
+// frame. Keep only a weak identity, not an engine/scene reference. A retired
+// allocation stays distinguishable from a newly created engine until replaced.
+#[cfg(any(test, all(target_arch = "wasm32", feature = "gpu")))]
+#[derive(Default)]
+struct SubmittedTemporalOwner {
+    last: Option<std::sync::Weak<()>>,
+}
+
+#[cfg(any(test, all(target_arch = "wasm32", feature = "gpu")))]
+impl SubmittedTemporalOwner {
+    fn reuses(&self, engine: &Arc<()>) -> bool {
+        self.last
+            .as_ref()
+            .is_some_and(|last| std::ptr::eq(last.as_ptr(), Arc::as_ptr(engine)))
+    }
+
+    fn submitted(&mut self, engine: &Arc<()>) {
+        if !self.reuses(engine) {
+            self.last = Some(Arc::downgrade(engine));
+        }
+    }
+}
+
 /// Stateful Rust/WASM 3D engine instance keeping all scene, physics, particle,
 /// splat, shader, and software rasterizer state inside WASM linear memory.
 #[wasm_bindgen]
 pub struct TriaEngine {
+    #[cfg(all(target_arch = "wasm32", feature = "gpu"))]
+    temporal_identity: Arc<()>,
     stage: Stage,
     camera: PerspectiveCamera,
     width: u32,
@@ -161,7 +188,9 @@ pub struct TriaEngine {
     framebuffer: Option<SoftwareFramebuffer>,
     clear_color: [f32; 4],
     physics: PhysicsWorld,
-    physics_links: Vec<(BodyId, NodeId)>,
+    body_ids: Ids<BodyId>,
+    joint_ids: Ids<JointId>,
+    physics_links: Vec<(u32, BodyId, NodeId)>,
     /// Bodies whose node is gone. New ones take their place.
     free_bodies: Vec<BodyId>,
     particles: Vec<ParticleSystem>,
@@ -180,7 +209,7 @@ pub struct TriaEngine {
     models: Ids<models::Model>,
     #[cfg(feature = "assets")]
     free_palettes: Vec<u32>,
-    shaders: Vec<ShaderHandle>,
+    shaders: Ids<ShaderHandle>,
     frame_count: u64,
     last_draw_count: u32,
     last_triangle_count: u32,
@@ -204,6 +233,8 @@ impl TriaEngine {
         )?;
 
         Ok(Self {
+            #[cfg(all(target_arch = "wasm32", feature = "gpu"))]
+            temporal_identity: Arc::new(()),
             stage: Stage::default(),
             camera,
             width,
@@ -211,6 +242,8 @@ impl TriaEngine {
             framebuffer: None,
             clear_color: [0.008, 0.014, 0.028, 1.0],
             physics: PhysicsWorld::default(),
+            body_ids: Ids::new("bodyId"),
+            joint_ids: Ids::new("jointId"),
             physics_links: Vec::new(),
             free_bodies: Vec::new(),
             particles: Vec::new(),
@@ -228,7 +261,7 @@ impl TriaEngine {
             models: Ids::new("modelId"),
             #[cfg(feature = "assets")]
             free_palettes: Vec::new(),
-            shaders: Vec::new(),
+            shaders: Ids::new("shaderId"),
             frame_count: 0,
             last_draw_count: 0,
             last_triangle_count: 0,
@@ -267,13 +300,40 @@ impl TriaEngine {
         near: f32,
         far: f32,
     ) -> Result<()> {
-        let aspect = self.width as f32 / self.height as f32;
-        let camera = PerspectiveCamera::new(
-            Vec3::new(eye_x, eye_y, eye_z),
-            Vec3::new(target_x, target_y, target_z),
-            Vec3::Y,
+        self.set_camera_with_up(
+            &[eye_x, eye_y, eye_z],
+            &[target_x, target_y, target_z],
+            &[0.0, 1.0, 0.0],
             fov_y,
-            aspect,
+            near,
+            far,
+        )
+    }
+
+    /// Updates the perspective camera with an explicit world-up vector.
+    /// Invalid poses or an incompatible active orbit leave the previous
+    /// camera and controls intact.
+    pub fn set_camera_with_up(
+        &mut self,
+        eye: &[f32],
+        target: &[f32],
+        up: &[f32],
+        fov_y: f32,
+        near: f32,
+        far: f32,
+    ) -> Result<()> {
+        let vector = |name: &str, v: &[f32]| -> Result<Vec3> {
+            let &[x, y, z] = v else {
+                return Err(Failure(format!("expected three `{name}` values")));
+            };
+            Ok(Vec3::new(x, y, z))
+        };
+        let camera = PerspectiveCamera::new(
+            vector("eye", eye)?,
+            vector("target", target)?,
+            vector("up", up)?,
+            fov_y,
+            self.width as f32 / self.height as f32,
             near,
             far,
         )?;
@@ -306,6 +366,8 @@ impl TriaEngine {
         let direction = direction("sun direction", dx, dy, dz)?;
         let color = [r, g, b];
         nonnegative("sun color", &color)?;
+        #[cfg(feature = "assets")]
+        self.lights.clear_model_suns();
         self.stage.lights.sun = Some(Sun { direction, color });
         Ok(())
     }
@@ -387,15 +449,13 @@ impl TriaEngine {
 
         let src = custom_shader_source(preset, &compiled, uniform_params);
         let h = self.stage.register_shader(src);
-        let idx = self.shaders.len() as u32;
-        self.shaders.push(h);
-        Ok(idx)
+        Ok(self.shaders.insert(h))
     }
 
     /// Returns the compiled WGSL text for a registered shader handle index.
     #[must_use]
     pub fn get_shader_wgsl(&self, shader_id: u32) -> Option<String> {
-        let h = *self.shaders.get(shader_id as usize)?;
+        let h = *self.shaders.get(shader_id).ok()?;
         self.stage.custom_shaders.get(h).map(|s| s.wgsl.clone())
     }
 
@@ -428,18 +488,55 @@ impl TriaEngine {
 
     /// Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
     /// An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+    /// Counts records; if a live id occurs more than once, its last record wins.
     pub fn update_instances_batch(&mut self, ids: &[u32], matrices: &[f32]) -> Result<u32> {
-        if matrices.len() != ids.len() * 16 {
+        let (records, trailing) = matrices.as_chunks::<16>();
+        if records.len() != ids.len() || !trailing.is_empty() {
             return Err(Failure("matrices length must equal ids.len() * 16".into()));
         }
         let mut updates = Vec::with_capacity(ids.len());
-        for (&node_idx, &elements) in ids.iter().zip(matrices.as_chunks::<16>().0) {
+        for (&node_idx, &elements) in ids.iter().zip(records) {
             let node_id = *self.nodes.get(node_idx)?;
             let trs = Transform::from_matrix(Mat4 { elements })
                 .ok_or_else(|| format!("singular matrix for node {node_idx}"))?;
             updates.push((node_id, trs));
         }
-        for &(node_id, trs) in &updates {
+        self.commit_transforms(updates)
+    }
+
+    /// Packed local TRS update. Each id receives 10 floats: position xyz,
+    /// rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+    /// authored components and supports zero scale. A bad record changes
+    /// nothing. Counts records; the last record for a duplicate live id wins.
+    pub fn update_transforms_batch(&mut self, ids: &[u32], transforms: &[f32]) -> Result<u32> {
+        let (records, trailing) = transforms.as_chunks::<10>();
+        if records.len() != ids.len() || !trailing.is_empty() {
+            return Err(Failure(
+                "transforms length must equal ids.len() * 10".into(),
+            ));
+        }
+        let mut updates = Vec::with_capacity(ids.len());
+        for (i, (&node_idx, record)) in ids.iter().zip(records).enumerate() {
+            let node_id = *self.nodes.get(node_idx)?;
+            let trs = graph::transform_from(record).map_err(|error| {
+                Failure(format!("transforms[{i}] for node {node_idx}: {}", error.0))
+            })?;
+            updates.push((node_id, trs));
+        }
+        self.commit_transforms(updates)
+    }
+
+    fn commit_transforms(&mut self, updates: Vec<(NodeId, Transform)>) -> Result<u32> {
+        let count = u32::try_from(updates.len()).map_err(|_| "too many transform records")?;
+        // Check the scene itself before committing, not only the public id
+        // table; no callbacks can invalidate these nodes during this borrow.
+        if updates
+            .iter()
+            .any(|(node, _)| self.stage.scene.node(*node).is_none())
+        {
+            return Err("missing node".into());
+        }
+        for (node_id, trs) in updates {
             *self
                 .stage
                 .scene
@@ -447,100 +544,7 @@ impl TriaEngine {
                 .ok_or("missing node")?
                 .transform_mut() = trs;
         }
-        Ok(updates.len() as u32)
-    }
-
-    /// Adds a static horizontal ground plane at `y` to the physics world.
-    pub fn add_physics_ground(&mut self, y: f32) -> Result<u32> {
-        finite("ground height", &[y])?;
-        let body = self.physics.add_body(RigidBody::static_plane(Vec3::Y, y));
-        Ok(body.0 as u32)
-    }
-
-    /// Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
-    pub fn add_physics_sphere(&mut self, node_idx: u32, radius: f32, mass: f32) -> Result<u32> {
-        positive("radius", &[radius])?;
-        nonnegative("mass", &[mass])?;
-        self.add_body(node_idx, |at| RigidBody::dynamic_sphere(at, radius, mass))
-    }
-
-    /// Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
-    pub fn add_physics_box(
-        &mut self,
-        node_idx: u32,
-        hx: f32,
-        hy: f32,
-        hz: f32,
-        mass: f32,
-    ) -> Result<u32> {
-        positive("half extents", &[hx, hy, hz])?;
-        nonnegative("mass", &[mass])?;
-        let half = Vec3::new(hx, hy, hz);
-        self.add_body(node_idx, |at| RigidBody::dynamic_box(at, half, mass))
-    }
-
-    /// Starts a body where the node is in the world.
-    fn add_body(&mut self, id: u32, make: impl FnOnce(Vec3) -> RigidBody) -> Result<u32> {
-        let node = *self.nodes.get(id)?;
-        let world = self.stage.scene.world_matrix(node)?;
-        let mut body = make(world.transform_point(Vec3::ZERO).ok_or("no position")?);
-        if let Some(world) = Transform::from_matrix(world) {
-            body.rotation = world.rotation();
-        }
-        let free = self.free_bodies.pop();
-        let id = match free.and_then(|id| Some((id, self.physics.body_mut(id)?))) {
-            Some((id, place)) => {
-                *place = body;
-                id
-            }
-            None => self.physics.add_body(body),
-        };
-        self.physics_links.push((id, node));
-        Ok(id.0 as u32)
-    }
-
-    /// Takes the bodies of removed nodes out of the simulation.
-    fn drop_bodies(&mut self) {
-        let scene = &self.stage.scene;
-        for (body, _) in self
-            .physics_links
-            .extract_if(.., |(_, node)| scene.node(*node).is_none())
-        {
-            // The world cannot remove a body, so an empty place takes part in nothing.
-            if let Some(place) = self.physics.body_mut(body) {
-                *place = RigidBody::sensor_sphere(Vec3::ONE * 1e9, 1.0);
-                self.free_bodies.push(body);
-            }
-        }
-    }
-
-    /// Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
-    pub fn step_physics(&mut self, dt: f32) -> Result<u32> {
-        nonnegative("dt", &[dt])?;
-        self.physics.step(dt);
-        for &(body, node) in &self.physics_links {
-            let (Some(body), Some(at)) = (self.physics.body(body), self.stage.scene.node(node))
-            else {
-                continue;
-            };
-            let (mut position, mut rotation) = (body.position, body.rotation);
-            // Bodies live in the world, nodes within their parent.
-            if let Some(parent) = at.parent() {
-                let parent = self.stage.scene.world_matrix(parent)?;
-                let inverse = parent.inverse().and_then(|m| m.transform_point(position));
-                let (Some(local), Some(parent)) = (inverse, Transform::from_matrix(parent)) else {
-                    continue;
-                };
-                let q = parent.rotation();
-                position = local;
-                rotation = Quat::new(q.w, -q.x, -q.y, -q.z) * rotation;
-            }
-            if let Some(mut node) = self.stage.scene.node_mut(node) {
-                node.transform_mut().set_translation(position);
-                node.transform_mut().set_rotation(rotation);
-            }
-        }
-        Ok((self.physics.bodies().len() - self.free_bodies.len()) as u32)
+        Ok(count)
     }
 
     /// Spawns a deterministic particle emitter preset (`"sparks"`, `"fire"`, `"smoke"`, `"snow"`, `"fountain"`).
@@ -617,6 +621,23 @@ impl TriaEngine {
         let count = cloud.len() as u32;
         self.splat_cloud = Some(cloud);
         Ok(count)
+    }
+
+    /// Loads one strict standard float32 3DGS PLY cloud, retaining spherical harmonics.
+    /// Failed input preserves the prior cloud and projected batches. Successful input
+    /// clears old batches; explicitly project with the desired camera before drawing.
+    pub fn load_splats_ply(&mut self, bytes: &[u8], max_splats: u32) -> Result<u32> {
+        let cloud = SplatCloud::parse_3dgs_ply(bytes, max_splats as usize)?;
+        let count = cloud.len() as u32;
+        self.splat_cloud = Some(cloud);
+        self.stage.splat_batches.clear();
+        Ok(count)
+    }
+
+    /// Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
+    #[must_use]
+    pub fn splat_sh_degree(&self) -> u8 {
+        self.splat_cloud.as_ref().map_or(0, SplatCloud::sh_degree)
     }
 
     /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
@@ -728,11 +749,21 @@ impl TriaEngine {
         let mut doc = SceneDocument::from_stage(&self.stage, self.camera)?;
         doc.clear = self.clear_color;
         doc.ambient = self.ambient.unwrap_or(doc.ambient);
+        // Resolve node-following lights in the document only. Export represents
+        // the current world positions even if no frame has been drawn yet.
+        self.resolve_document_lights(&mut doc)?;
+        // Model placement may have changed since the last draw. Serialize the
+        // current sun direction, not the previous frame's lighting.
+        #[cfg(feature = "assets")]
+        if let Some(sun) = self.current_model_sun() {
+            doc.sun = Some(sun.into());
+        }
         Ok(doc.to_json()?)
     }
 
     /// Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
-    /// The camera keeps the aspect ratio of this viewport.
+    /// The camera keeps the aspect ratio of this viewport. Runtime-only
+    /// particle emitters and splat clouds from the previous scene are discarded.
     pub fn import_scene_json(&mut self, json: &str) -> Result<u32> {
         let doc = SceneDocument::from_json(json)?;
         let (stage, mut camera) = doc.into_stage()?;
@@ -742,12 +773,20 @@ impl TriaEngine {
         self.ambient = Some(doc.ambient);
         self.stage = stage;
         self.camera = camera;
-        // Controls go on from the new view, unless they cannot, straight from above.
+        // Y-up orbit controls go on from the new view unless the imported
+        // orientation is incompatible. The SDK also releases DOM listeners.
         if self.restart_controls().is_err() {
             self.controls = None;
         }
+        // The serialized stage omits these runtime resources. Drop the
+        // authoritative emitter/cloud state as well as the old draw batches,
+        // or the next step/project call would resurrect the preceding scene.
+        self.particles = Vec::new();
+        self.splat_cloud = None;
         self.physics = PhysicsWorld::default();
         self.physics_links.clear();
+        self.body_ids.clear();
+        self.joint_ids.clear();
         self.free_bodies.clear();
         self.nodes.clear();
         self.node_numbers = NodeMap::default();
@@ -801,7 +840,7 @@ impl TriaEngine {
             self.nodes.len(),
             self.last_draw_count,
             self.last_triangle_count,
-            self.physics.bodies().len() - self.free_bodies.len(),
+            self.body_ids.len(),
             active_particles,
             splat_count,
             self.shaders.len(),
@@ -830,6 +869,51 @@ mod engine_tests;
 mod tests {
     use super::*;
     use tria::shader::{PbrSurfaceOutput, ShaderGraph, ShaderNode};
+
+    #[test]
+    fn temporal_owner_only_commits_submitted_engines() {
+        let a = Arc::new(());
+        let b = Arc::new(());
+        let mut owner = SubmittedTemporalOwner::default();
+        assert!(!owner.reuses(&a));
+        assert!(!owner.reuses(&b));
+        owner.submitted(&a);
+        assert!(owner.reuses(&a));
+        assert!(!owner.reuses(&b));
+        // Merely deciding whether to use prior history must not commit a
+        // skipped or rejected candidate. A can still use its submitted history.
+        for _ in 0..2 {
+            assert!(!owner.reuses(&b));
+            assert!(owner.reuses(&a));
+        }
+        owner.submitted(&b);
+        assert!(owner.reuses(&b));
+        assert!(!owner.reuses(&a));
+        owner.submitted(&a);
+        assert!(owner.reuses(&a));
+        assert!(!owner.reuses(&b));
+    }
+
+    #[test]
+    fn temporal_owner_is_move_stable_and_does_not_keep_engine_alive() {
+        let a = Arc::new(());
+        let mut owner = SubmittedTemporalOwner::default();
+        owner.submitted(&a);
+        assert_eq!(Arc::strong_count(&a), 1);
+        assert_eq!(Arc::weak_count(&a), 1);
+        let moved = a;
+        assert!(owner.reuses(&moved));
+        owner.submitted(&moved);
+        assert_eq!(Arc::weak_count(&moved), 1);
+        drop(moved);
+        assert!(owner.last.as_ref().unwrap().upgrade().is_none());
+        let b = Arc::new(());
+        assert!(!owner.reuses(&b));
+        owner.submitted(&b);
+        assert!(owner.reuses(&b));
+        assert_eq!(Arc::strong_count(&b), 1);
+        assert_eq!(Arc::weak_count(&b), 1);
+    }
 
     fn validate_wgsl_naga(label: &str, wgsl: &str) {
         let module = naga::front::wgsl::parse_str(wgsl).unwrap_or_else(|e| {

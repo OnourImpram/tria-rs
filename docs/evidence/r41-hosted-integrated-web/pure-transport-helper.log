@@ -1,0 +1,76 @@
+TAP version 13
+# Subtest: actual UTF-8 limits and strict optional transport values
+ok 1 - actual UTF-8 limits and strict optional transport values
+  ---
+  duration_ms: 2.446914
+  type: 'test'
+  ...
+# Subtest: bounded source body checks actual bytes, cancels before reading remaining chunk
+ok 2 - bounded source body checks actual bytes, cancels before reading remaining chunk
+  ---
+  duration_ms: 24.871677
+  type: 'test'
+  ...
+# Subtest: bounded custom resolver workers enforce aggregate actual bytes and stop new starts
+ok 3 - bounded custom resolver workers enforce aggregate actual bytes and stop new starts
+  ---
+  duration_ms: 4.784957
+  type: 'test'
+  ...
+# Subtest: abort does not wait for an uncooperative caller resolver or start another
+ok 4 - abort does not wait for an uncooperative caller resolver or start another
+  ---
+  duration_ms: 1.084156
+  type: 'test'
+  ...
+# Subtest: progress callbacks are precommit, exact actual bytes, and recheck owner
+ok 5 - progress callbacks are precommit, exact actual bytes, and recheck owner
+  ---
+  duration_ms: 0.623698
+  type: 'test'
+  ...
+# Subtest: late response from a fetch that ignored abort has its body cancelled
+ok 6 - late response from a fetch that ignored abort has its body cancelled
+  ---
+  duration_ms: 1.09365
+  type: 'test'
+  ...
+# Subtest: concurrent fetched bodies share one cumulative byte budget and cancel active readers
+ok 7 - concurrent fetched bodies share one cumulative byte budget and cancel active readers
+  ---
+  duration_ms: 2.826733
+  type: 'test'
+  ...
+# Subtest: exact admitted custom subview bytes do not charge the backing allocation
+ok 8 - exact admitted custom subview bytes do not charge the backing allocation
+  ---
+  duration_ms: 0.261315
+  type: 'test'
+  ...
+# Subtest: decoded JSON is bounded before re-encoding; BOM does not alter transport progress
+ok 9 - decoded JSON is bounded before re-encoding; BOM does not alter transport progress
+  ---
+  duration_ms: 1.353874
+  type: 'test'
+  ...
+# Subtest: direct GLB source helper checks actual normalized bytes before a raw call
+ok 10 - direct GLB source helper checks actual normalized bytes before a raw call
+  ---
+  duration_ms: 0.247414
+  type: 'test'
+  ...
+# Subtest: custom null results count completed resolutions without bytes or retained map entries
+ok 11 - custom null results count completed resolutions without bytes or retained map entries
+  ---
+  duration_ms: 0.248806
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 144.452114

@@ -1,0 +1,37 @@
+{
+  "scope": "synthetic parser-only preflight using exact measured original control rows and hypothetical candidate correction, not native",
+  "profiles": {
+    "debug": {
+      "accepted": 1,
+      "rejected": 10,
+      "negative_cases": {
+        "original_red": "actual native exits must both be zero",
+        "full_nonzero_exit": "actual native exits must both be zero",
+        "not_run": "unexpected runtime failure",
+        "missing_current_row": "full runtime did not replay exact standalone R42 markers",
+        "changed_R39": "changed prior marker set: R(?:3[1-9])(?:_| )[^\\n]+",
+        "changed_R41": "changed prior marker set: R41_BOX_PLANE_(?:ROW |SUMMARY )[^\\n]+",
+        "changed_nonflat_control": "changed original measured positive-control rows (including all 24 tilted controls)",
+        "missing_named": "exact old and new named test inventory",
+        "wrong_total": "exact complete native regression totals",
+        "wrong_prior": "exact prior R41 archive"
+      }
+    },
+    "release": {
+      "accepted": 1,
+      "rejected": 10,
+      "negative_cases": {
+        "original_red": "actual native exits must both be zero",
+        "full_nonzero_exit": "actual native exits must both be zero",
+        "not_run": "unexpected runtime failure",
+        "missing_current_row": "full runtime did not replay exact standalone R42 markers",
+        "changed_R39": "changed prior marker set: R(?:3[1-9])(?:_| )[^\\n]+",
+        "changed_R41": "changed prior marker set: R41_BOX_PLANE_(?:ROW |SUMMARY )[^\\n]+",
+        "changed_nonflat_control": "changed original measured positive-control rows (including all 24 tilted controls)",
+        "missing_named": "exact old and new named test inventory",
+        "wrong_total": "exact complete native regression totals",
+        "wrong_prior": "exact prior R41 archive"
+      }
+    }
+  }
+}

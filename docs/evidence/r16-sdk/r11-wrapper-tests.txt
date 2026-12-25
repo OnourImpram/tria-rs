@@ -1,0 +1,44 @@
+✖ CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (15.737265ms)
+✔ CPU: a nonzero mass must not silently become static through f32 underflow (5.795299ms)
+✔ CPU: ordinary, static and representable extreme masses preserve valid motion (1.555424ms)
+✖ GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (25.881825ms)
+✔ GPU module: a nonzero mass must not silently become static through f32 underflow (3.157768ms)
+✔ GPU module: ordinary, static and representable extreme masses preserve valid motion (1.448211ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 307.798873
+
+✖ failing tests:
+
+test at packages/tria-web/test/r16-physics-body-validation.test.mjs:20:3
+✖ CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (15.737265ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception: sphere inverse mass overflow
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r16-physics-body-validation.test.mjs:32:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r16-physics-body-validation.test.mjs:20:3
+✖ GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (25.881825ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception: sphere inverse mass overflow
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r16-physics-body-validation.test.mjs:32:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    operator: 'throws',
+    diff: 'simple'
+  }

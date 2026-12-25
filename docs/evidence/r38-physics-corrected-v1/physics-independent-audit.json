@@ -1,0 +1,169 @@
+{
+  "provider_artifact": 17811059102,
+  "run": 51691670000,
+  "job": 159791337036,
+  "outer_bytes": 157304,
+  "outer_sha256": "36127f484b4bccd09a98c7b10a8ee2927d0f2552847a241e167f5dcead2d75dc",
+  "members": 37,
+  "manifest_members_verified": 36,
+  "crc": true,
+  "manifest_sha256": "ac2599725085f30bff739ca67cf67213826a0f8291c86b937726d855dd3e58d5",
+  "manifest": {
+    "classification.json": "2bf190fb6f581770c5e401ce2821c1b7b903f2b456881b75dfc8fbfff99e83d8",
+    "classification.log": "2bf190fb6f581770c5e401ce2821c1b7b903f2b456881b75dfc8fbfff99e83d8",
+    "classifier.py": "1a1596eca4e60ee873cf41db14fd997a8670db1998e08304f43c69bdf4305dcf",
+    "clippy.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+    "clippy.log": "6479aca1484f999c79b7038b9a19dbb14c01fb698e0335106400823eaec6c92d",
+    "debug.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "debug.log": "47fab1fa065762132d7f98c3d62784094cf10a5ffcfdeac68ba7000bb3351461",
+    "exit-codes.tsv": "74cc613293eec90bf5d79f05c8c0606d03c38b8452f5f1bdddc7ed481ae6cc41",
+    "format.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "format.log": "6fdbafe3e8559f787001f5328e68c70ed157fbfd5a2c7109b9e8551ab87796bb",
+    "helper-paths.txt": "59f70164fdb7ebf04f9e2ae7bd12be0d45bf876fa367b064ad04a566c8082e10",
+    "launch-head.txt": "9e68a4309a23c78b9a703718743f64487e4146c3cf57b47f3abf8e431c6bb768",
+    "physics-prior-git-pins.tsv": "88a7a6477a68ec01e9d1ae6c339521e44fb136b30cbf08bf40425f04bf8af612",
+    "physics-prior-source.sha256": "1dc302d4767bc338cae7b8b56059d1e27325c6fe74270bad51cd90a62884e8f4",
+    "r35_debug.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r35_debug.log": "1461905c38e79f5fe3d6be0db2c2d89aa4b1a7b5f572598fa0507949bb284bd2",
+    "r35_release.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r35_release.log": "4b1294140dfffceff6fdaf50949ed2330359763184188566625c9e30c4f88589",
+    "r36_debug.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r36_debug.log": "a154b75cdebf7f481fe5ad3e84225a0fcb741f3b8fa89961aa769c4da3d7995c",
+    "r36_release.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r36_release.log": "5873f56419ee7ab6914dd00b4038bd1b5825476c2b69c06f8f883de37bdde007",
+    "r37_debug.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r37_debug.log": "7de744fd61e8a9eac0bf0d8e2f9a0ca6ce2bafa1c13b0dba2d19874ab4abe9a5",
+    "r37_release.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r37_release.log": "db4e6b5537fdcdb9c4bdf07618f9b2c9555415cb669a7fb214d3d082aeb24684",
+    "r38_debug.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r38_debug.log": "316252f6f959db94a7b0433a38e15aa8f1f28332e7974c9423266949c06ae254",
+    "r38_release.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "r38_release.log": "dc489568caf61e81553c9cf3e430a6b7f92f153bed119e324ac105ccc3b72388",
+    "release.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "release.log": "3931014210a8c6eb9b5f8815052b0d76b91b3122f669d3f58627e5c2ed29215b",
+    "source-pins-receipt.json": "6d698fc9a1663286bdafdfa450c5dcd65a6cb6754e220720544e39f5142a4bb3",
+    "source-pins.tsv": "6fb47a2794b135d62f1f7df26a07b0761ec35b64d7f73a7a3f1919596f2e20cc",
+    "source.txt": "d9848d0bf9da625dbe128ff31f08b027f499f61be723e9a34e90521e51368067",
+    "toolchain.txt": "6e80ff2767ce218a6f03c2a1644a8fcbcbffccf4938ad9251d144548cd3769c0"
+  },
+  "source": "3f913fea9976670fd13b852a7878028479404692",
+  "tree": "433332de689798823826556179551df83763f279",
+  "helper": "09945b38cd4ca1dcae987d48aa4de2ffaa9161ec",
+  "helper_tree": "ba31a186fbf686c3179a8cc918fc6f64348e0c0e",
+  "source_pins": 113,
+  "prior_anchors": 29,
+  "exact_archive_replay": true,
+  "classification_sha256": "2bf190fb6f581770c5e401ce2821c1b7b903f2b456881b75dfc8fbfff99e83d8",
+  "all_runtime_green": true,
+  "profiles": {
+    "debug": {
+      "counts": [
+        234,
+        0,
+        5
+      ],
+      "rows": 152,
+      "controls": 104,
+      "candidates_restored": 48,
+      "old_controls_sha256": "0dcc1517168d9bf31632d8f121b9ad74ce2741a5ca9cb0d8c2f075c3ffdc532b",
+      "stable_inputs_sha256": "02f5b6dc5d377cdb5fbab1d245f80c92448f9d8f7f0d5b52f0b9f42d7ec1ff21"
+    },
+    "release": {
+      "counts": [
+        234,
+        0,
+        5
+      ],
+      "rows": 152,
+      "controls": 104,
+      "candidates_restored": 48,
+      "old_controls_sha256": "0dcc1517168d9bf31632d8f121b9ad74ce2741a5ca9cb0d8c2f075c3ffdc532b",
+      "stable_inputs_sha256": "02f5b6dc5d377cdb5fbab1d245f80c92448f9d8f7f0d5b52f0b9f42d7ec1ff21"
+    }
+  },
+  "all_r38_rows_sha256": "d83b60c50f82644830f328fdb3bfbdbfe2de9c8dac909452978d576aaaee1a37",
+  "exits": {
+    "debug": "0",
+    "release": "0",
+    "r35_debug": "0",
+    "r35_release": "0",
+    "r36_debug": "0",
+    "r36_release": "0",
+    "r37_debug": "0",
+    "r37_release": "0",
+    "r38_debug": "0",
+    "r38_release": "0",
+    "clippy": "101",
+    "format": "1"
+  },
+  "strict_clippy_exit": 101,
+  "clippy_diagnostic": "assertions_on_constants test line373",
+  "format_exit": 1,
+  "fmt_hunks": [
+    [
+      "crates/tria-physics/src/joint.rs",
+      "746"
+    ],
+    [
+      "crates/tria-physics/src/joint.rs",
+      "782"
+    ],
+    [
+      "crates/tria-physics/src/joint.rs",
+      "794"
+    ],
+    [
+      "crates/tria-physics/src/joint.rs",
+      "807"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "5"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "68"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "149"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "216"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "281"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "302"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "337"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "346"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "356"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "372"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "384"
+    ],
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "391"
+    ]
+  ],
+  "scope": "Raw actual runtime green, wrapper not green due sole test constant lint and test-only formatter hunks. No new source runtime inferred."
+}

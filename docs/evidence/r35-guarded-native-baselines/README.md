@@ -1,0 +1,13 @@
+# R35 guarded native diagnostic baselines
+
+Exact final R34 `ec776386c8eb1feddf6d395c3bf2e114313c3489` (tree `727e875c65cb1c00dbc0c08e90f29199ea2930cf`) is the product parent. Common test-only source `a1d4f39848511f132490359a2126d284608c3c60`, tree `9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1`, adds only 11 fixture/design files, with no production, generated Web, bundle or binding changes. The previous source bundle inventory is intentionally stale in this test-only source.
+
+The initial [native run 51663183801](https://github.com/OnourImpram/tria-rs/actions/runs/51663183801) failed in all four jobs during source-path setup. The YAML-decoded first PATHS heredoc line included ten excess spaces; the first HASHES and GIT_TREE lines had the same template insertion defect. No native compile or execution, Rust exit, runtime log, or classification exists in these four original partial ZIPs. They are preserved exactly once, as setup failure evidence only.
+
+[Actual v2 run 51663507003](https://github.com/OnourImpram/tria-rs/actions/runs/51663507003) used the identical test-only source, changing only nine first-row whitespace prefixes across the three shared job definitions and the temporary branch suffix. Its four diagnostic jobs succeeded by observing the exact predicted guarded failures, not by implementing a fix. Independent audit verified original provider ZIP SHA-256, CRC and every member digest, exact fixture/source/helper pins, embedded parser source and byte-identical offline classification replay.
+
+- Physics debug and release: each 34 ordered contact/joint/negative rows, 24 guarded positive/negative controls and 10 exact frozen kinematic phantom-motion failures. Both original Rust commands exited 101; the entire classification JSON was byte-identical across debug and release. No mixed/partial guard or unexecuted test is treated as evidence.
+- Native assets: five exact positive controls passed and five exact named desired assertions failed as predicted, exit 101. This is an exact glTF sampling compatibility limitation, not proof of a broad format/specification violation.
+- CPU particle renderer: 40 textured rows (26 exact exterior pixel-center coverage failures, 14 controls), both procedural and both zero-size controls completed; exterior pixel difference sum 274, exact terminal exit 101. This is CPU same-backend billboard geometry, not a GPU/MSAA or performance claim.
+
+All eight original native ZIPs are retained once; `receipts.json` records exact provider/member hashes, source lineage, and independent replay receipts. No new native runtime was performed during byte-level audit. Corrected behavior and final integrated gates must be proven separately.

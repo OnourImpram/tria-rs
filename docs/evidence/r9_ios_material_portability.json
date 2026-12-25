@@ -1,0 +1,19 @@
+{
+  "hosted_job_id": 159343192810,
+  "hosted_workflow_run": 51557190640,
+  "remote_revision": "0c9f2965cc426b4d4493c8b57fcceb95e78093c8",
+  "hosted_failure": "Cross-compile libraries for iOS device and simulator: E0277 [u32; 60]: AnyBitPattern is not satisfied",
+  "local_reproduction": {
+    "bytemuck_version": "1.25.2",
+    "default_features": false,
+    "enabled_features": [
+      "derive"
+    ],
+    "fixture": "Exact PhysicalMaterialUniformV5 struct copied to temporary isolated minimal crate; no iOS SDK required for feature-bound reproduction.",
+    "old_cast_exit": "nonzero E0277",
+    "new_primitive_slice_exit": 0,
+    "exact_bit_words": 60,
+    "signed_zero_preserved": true
+  },
+  "scope": "The change avoids a feature-dependent const-generic array trait impl; actual iOS cross-compile remains a hosted verification gate. No iOS device rendering claim."
+}

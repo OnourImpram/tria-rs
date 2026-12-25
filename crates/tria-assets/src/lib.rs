@@ -2,7 +2,8 @@
 //!
 //! Loading never touches disk or the network. To allow sidecar files, resolve
 //! exact URI strings against your own trusted collection with [`load_gltf_with`],
-//! [`load_gltf_from`] or [`load_obj_with`]. Image decoding is explicit and can be deferred.
+//! [`load_gltf_from`] or [`load_obj_with`]. Use [`inspect_gltf_dependencies`] to learn glTF
+//! resource names before any resolution. Image decoding is explicit and can be deferred.
 //!
 //! ```
 //! let model = tria_assets::load_obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3")?;
@@ -21,7 +22,11 @@ mod obj;
 
 use std::fmt;
 
-pub use gltf::{Animation, AssetSkin, load_glb, load_gltf, load_gltf_from, load_gltf_with};
+pub use gltf::{
+    Animation, AssetSkin, GltfTextureFilter, MorphWeightChannel, ParsedGltf,
+    inspect_gltf_dependencies, load_glb, load_gltf, load_gltf_from, load_gltf_with,
+    load_gltf_with_sampler_filters,
+};
 pub use gltf_extensions::{
     GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions, PunctualLightKind,
 };
@@ -39,22 +44,25 @@ pub use obj::{load_obj, load_obj_with};
 pub struct Limits {
     /// Maximum bytes of source JSON, GLB or OBJ.
     pub max_file_bytes: usize,
-    /// Cumulative bytes in referenced buffers, material libraries and encoded images.
+    /// Cumulative referenced buffer, material library and encoded image bytes,
+    /// including retained copies and meshopt decoded bytes. Image decoders also
+    /// use this as their per-call encoded-byte cap.
     pub max_buffer_bytes: usize,
     /// Maximum number of vertices in all output primitives combined.
     pub max_vertices: usize,
-    /// Maximum number of triangle indices in all primitives combined.
+    /// Maximum indices in all primitives combined, after topology conversion.
     pub max_indices: usize,
-    /// Combined animation keyframes, inverse binds and morph vertex samples.
+    /// Combined animation input/output elements, declared inverse-bind matrices,
+    /// morph vertex samples and additional UV vertex samples.
     pub max_samples: usize,
-    /// JSON structural tokens or OBJ metadata entries.
+    /// JSON structural tokens, instance expansion entries or OBJ metadata entries.
     pub max_entries: usize,
     /// Maximum width or height of an image during explicit texture decoding.
     pub max_image_dimension: u32,
     /// Maximum number of pixels per decoded texture.
     pub max_image_pixels: usize,
     /// Allow adjacent equal animation key timestamps by deterministically collapsing duplicates.
-    /// Defaults to `false` (strict glTF 2.0 specification compliance).
+    /// Defaults to `false`, requiring strictly increasing glTF key times.
     pub allow_duplicate_key_times: bool,
 }
 

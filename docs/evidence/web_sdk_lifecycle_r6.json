@@ -1,0 +1,269 @@
+{
+  "scope": "Isolated SDK initialization, renderer ownership and dimensions audit. Software Chromium, not hardware performance.",
+  "base_revision": "901d12ac7a9452dac32eb1c88421f6aff762dd49",
+  "inputs": {
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": "c205a2d350810c151f4e73d6356a562ed1f4092a62e7dd3ea409eec6dfe7e197",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": "dd28cb64498ccc0c5f082bce0603cbaaf8008cdf19dea35039f339460f7751da",
+    "scripts/verify-web-sdk-contracts.cjs": "b65bdca07efe91aeb293fa64fe5c8971861bc9c72139aeb45ba4a1c9bad84ef7"
+  },
+  "baseline_heap_identity": [
+    {
+      "module": "index",
+      "mode": "sequential",
+      "sameMemory": true,
+      "originalDimensions": [
+        61,
+        67
+      ],
+      "originalNodes": 1
+    },
+    {
+      "module": "index",
+      "mode": "concurrent",
+      "sameMemory": false,
+      "originalDimensions": [
+        61,
+        67
+      ],
+      "originalNodes": 1
+    },
+    {
+      "module": "index",
+      "mode": "sync-overlap",
+      "sameMemory": false,
+      "originalDimensions": [
+        61,
+        67
+      ],
+      "originalNodes": 1
+    },
+    {
+      "module": "gpu",
+      "mode": "sequential",
+      "sameMemory": true,
+      "originalDimensions": [
+        61,
+        67
+      ],
+      "originalNodes": 1
+    },
+    {
+      "module": "gpu",
+      "mode": "concurrent",
+      "sameMemory": false,
+      "originalDimensions": [
+        61,
+        67
+      ],
+      "originalNodes": 1
+    },
+    {
+      "module": "gpu",
+      "mode": "sync-overlap",
+      "sameMemory": false,
+      "originalDimensions": [
+        61,
+        67
+      ],
+      "originalNodes": 1
+    }
+  ],
+  "baseline_browser_counterexamples": [
+    {
+      "passed": true,
+      "mode": "duplicate-webgpu",
+      "rec": [
+        "first draw 528",
+        "second draw 528",
+        "first draw after second 528",
+        "ERR gpu_error: TriaGpuError: graphics backend error: [TextureView of Texture (unlabeled 96x96 px, TextureFormat::RGBA8Unorm)] is associated with [Device \"Tria device\"], and cannot be used with [Device \"Tria device\"].\n - While validating colorAttachments[0].\n - While encoding [CommandEncoder \"Tria multi-pass frame encoder\"].BeginRenderPass([RenderPassDescriptor \"\"Tria Pass 7c: HDR Post Composite\"\"]).\n - While finishing [CommandEncoder \"Tria multi-pass frame encoder\"].\n"
+      ]
+    },
+    {
+      "passed": true,
+      "mode": "huge",
+      "rec": [
+        "draw 528",
+        "resize 4294967296 accepted reported 4294967296 actual 96 tris null",
+        "resize 4294967360 accepted reported 4294967360 actual 64 tris 528",
+        "resize 16385 denied invalid_size TriaGpuError: invalid 16385×96 texture (limit 8192 per axis)",
+        "resize 8193 denied invalid_size TriaGpuError: invalid 8193×96 texture (limit 8192 per axis)"
+      ]
+    },
+    {
+      "passed": true,
+      "mode": "huge-gl2",
+      "rec": [
+        "draw 528",
+        "resize 4294967296 accepted reported 4294967296 actual 96 tris null",
+        "resize 4294967360 accepted reported 4294967360 actual 64 tris 528",
+        "resize 16385 denied invalid_size TriaGpuError: invalid 16385×96 texture (limit 8192 per axis)",
+        "resize 8193 denied invalid_size TriaGpuError: invalid 8193×96 texture (limit 8192 per axis)"
+      ]
+    }
+  ],
+  "baseline_browser_gl_positive_controls": [
+    {
+      "passed": true,
+      "mode": "gl2-native",
+      "rec": [
+        "native restored 0"
+      ]
+    },
+    {
+      "passed": true,
+      "mode": "gl2-recover",
+      "rec": [
+        "draw before lost 528",
+        "lost:device_lost",
+        "draw while lost null",
+        "restored",
+        "draw after restore 528",
+        "draw after restore 528",
+        "draw after restore 528",
+        "draw after restore 528",
+        "draw after restore 528",
+        "gl.getError 0"
+      ]
+    },
+    {
+      "passed": true,
+      "mode": "gl2-offscreen-recover",
+      "rec": [
+        "draw before lost 528",
+        "lost:device_lost",
+        "draw while lost null",
+        "restored",
+        "draw after restore 528",
+        "draw after restore 528",
+        "draw after restore 528",
+        "draw after restore 528",
+        "draw after restore 528",
+        "gl.getError 0"
+      ]
+    }
+  ],
+  "fixed_browser_cases": [
+    {
+      "browser": "156.0.8078.79",
+      "backend": "webgpu",
+      "flags": [
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--use-vulkan=swiftshader",
+        "--disable-vulkan-surface"
+      ]
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "index",
+      "sync": false,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "index",
+      "sync": true,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "gpu",
+      "sync": false,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "gpu",
+      "sync": true,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgpu",
+      "offscreen": false,
+      "fencedDraws": 4,
+      "events": []
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgpu",
+      "offscreen": true,
+      "fencedDraws": 4,
+      "events": []
+    },
+    {
+      "browser": "156.0.8078.79",
+      "backend": "webgl2",
+      "flags": [
+        "--ignore-gpu-blocklist",
+        "--use-gl=angle",
+        "--use-angle=swiftshader"
+      ]
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgl2",
+      "offscreen": false,
+      "fencedDraws": 5,
+      "events": [
+        "device_lost",
+        "restored"
+      ]
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgl2",
+      "offscreen": true,
+      "fencedDraws": 5,
+      "events": [
+        "device_lost",
+        "restored"
+      ]
+    }
+  ],
+  "fixed_node_suite": {
+    "tests": 85,
+    "passes": 85,
+    "failed": 0,
+    "skipped": 0
+  },
+  "baseline_unit_regression": {
+    "new_tests_fail": true,
+    "examples": [
+      "duplicate pending canvas owner accepted",
+      "out-of-range shadow size not rejected as invalid_options",
+      "invalid dimension wraps instead of throwing",
+      "new sync initializer overwrites pending async",
+      "concurrent initializers produce distinct promises"
+    ]
+  }
+}

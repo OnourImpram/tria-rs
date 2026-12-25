@@ -1,0 +1,33 @@
+✔ actual UTF-8 limits and strict optional transport values (7.134176ms)
+✔ bounded source body checks actual bytes, cancels before reading remaining chunk (13.469111ms)
+✔ bounded custom resolver workers enforce aggregate actual bytes and stop new starts (17.942354ms)
+✔ abort does not wait for an uncooperative caller resolver or start another (1.188687ms)
+✔ progress callbacks are precommit, exact actual bytes, and recheck owner (1.829998ms)
+✖ late response from a fetch that ignored abort has its body cancelled (3.335633ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 437.467656
+
+✖ failing tests:
+
+test at packages/tria-web/test/r31-transport-helper.test.mjs:81:1
+✖ late response from a fetch that ignored abort has its body cancelled (3.335633ms)
+  AssertionError [ERR_ASSERTION]: late aborted response body must not remain open
+
+  false !== true
+
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r31-transport-helper.test.mjs:94:12)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

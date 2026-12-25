@@ -1,0 +1,207 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded adler2 v2.0.1
+  Downloaded bit-set v0.8.0
+  Downloaded arrayvec v0.7.9
+  Downloaded equivalent v1.0.3
+  Downloaded byteorder-lite v0.1.0
+  Downloaded autocfg v1.5.2
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded base64 v0.22.1
+  Downloaded crc32fast v1.5.6
+  Downloaded itoa v1.0.19
+  Downloaded hexf-parse v0.2.1
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded lebe v0.5.3
+  Downloaded rustc-hash v1.1.0
+  Downloaded cfg_aliases v0.2.2
+  Downloaded zerofrom v0.1.8
+  Downloaded multiversion-macros v0.8.1
+  Downloaded bit_field v0.10.4
+  Downloaded quick-error v2.0.1
+  Downloaded wasm-bindgen-shared v0.2.105
+  Downloaded unicode-xid v0.2.6
+  Downloaded wasm-bindgen-macro v0.2.105
+  Downloaded cfg-if v1.0.5
+  Downloaded strum v0.26.3
+  Downloaded yoke-derive v0.8.4
+  Downloaded strum_macros v0.26.4
+  Downloaded fdeflate v0.3.7
+  Downloaded thiserror-impl v2.0.21
+  Downloaded rustversion v1.0.23
+  Downloaded target-features v0.1.6
+  Downloaded codespan-reporting v0.11.1
+  Downloaded synstructure v0.14.0
+  Downloaded termcolor v1.4.1
+  Downloaded zmij v1.0.23
+  Downloaded bit-vec v0.8.0
+  Downloaded heck v0.5.0
+  Downloaded quote v1.0.47
+  Downloaded simd-adler32 v0.3.10
+  Downloaded zune-core v0.5.5
+  Downloaded yoke v0.8.4
+  Downloaded font-types v0.12.7
+  Downloaded multiversion v0.8.1
+  Downloaded smallvec v1.16.7
+  Downloaded bytemuck v1.25.2
+  Downloaded foldhash v0.2.0
+  Downloaded thiserror v2.0.21
+  Downloaded unicode-ident v1.0.27
+  Downloaded num-traits v0.2.19
+  Downloaded once_cell v1.21.4
+  Downloaded proc-macro2 v1.0.107
+  Downloaded serde_derive v1.0.230
+  Downloaded wasm-bindgen v0.2.105
+  Downloaded half v2.7.1
+  Downloaded wasm-bindgen-macro-support v0.2.105
+  Downloaded bitflags v2.13.2
+  Downloaded log v0.4.35
+  Downloaded zune-inflate v0.2.55
+  Downloaded flate2 v1.1.11
+  Downloaded image-webp v0.2.5
+  Downloaded miniz_oxide v0.8.9
+  Downloaded miniz_oxide v0.9.1
+  Downloaded memchr v2.8.4
+  Downloaded serde_core v1.0.230
+  Downloaded bumpalo v3.20.4
+  Downloaded indexmap v2.15.0
+  Downloaded serde v1.0.230
+  Downloaded png v0.18.1
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded serde_json v1.0.157
+  Downloaded hashbrown v0.17.2
+  Downloaded moxcms v0.8.2
+  Downloaded zlib-rs v0.6.10
+  Downloaded zune-jpeg v0.5.17
+  Downloaded syn v2.0.119
+  Downloaded exr v1.74.3
+  Downloaded image v0.25.10
+  Downloaded syn v3.0.10
+  Downloaded unicode-width v0.1.14
+  Downloaded zerocopy v0.8.66
+  Downloaded skrifa v0.50.0
+  Downloaded draco-core v2.6.0
+  Downloaded naga v24.0.0
+  Downloaded read-fonts v0.47.0
+  Downloaded pxfm v0.2.2
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling tria-math v1.0.0 (./crates/tria-math)
+   Compiling tria-geometry v1.0.0 (./crates/tria-geometry)
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling simd-adler32 v0.3.10
+   Compiling bytemuck_derive v1.12.1
+   Compiling cfg-if v1.0.5
+   Compiling bytemuck v1.25.2
+   Compiling synstructure v0.14.0
+   Compiling rustversion v1.0.23
+   Compiling adler2 v2.0.1
+   Compiling tria-scene v1.0.0 (./crates/tria-scene)
+   Compiling target-features v0.1.6
+   Compiling crc32fast v1.5.6
+   Compiling autocfg v1.5.2
+   Compiling num-traits v0.2.19
+   Compiling zerofrom-derive v0.1.8
+   Compiling wasm-bindgen-shared v0.2.105
+   Compiling serde_core v1.0.230
+   Compiling smallvec v1.16.7
+   Compiling zerocopy v0.8.66
+   Compiling zerofrom v0.1.8
+   Compiling zerocopy-derive v0.8.66
+   Compiling miniz_oxide v0.9.1
+   Compiling miniz_oxide v0.8.9
+   Compiling yoke-derive v0.8.4
+   Compiling zmij v1.0.23
+   Compiling stable_deref_trait v1.2.1
+   Compiling bitflags v2.13.2
+   Compiling once_cell v1.21.4
+   Compiling yoke v0.8.4
+   Compiling flate2 v1.1.11
+   Compiling multiversion-macros v0.8.1
+   Compiling font-types v0.12.7
+   Compiling fdeflate v0.3.7
+   Compiling serde v1.0.230
+   Compiling byteorder-lite v0.1.0
+   Compiling zune-core v0.5.5
+   Compiling quick-error v2.0.1
+   Compiling serde_json v1.0.157
+   Compiling foldhash v0.2.0
+   Compiling pxfm v0.2.2
+   Compiling read-fonts v0.47.0
+   Compiling moxcms v0.8.2
+   Compiling zune-jpeg v0.5.17
+   Compiling image-webp v0.2.5
+   Compiling png v0.18.1
+   Compiling half v2.7.1
+   Compiling multiversion v0.8.1
+   Compiling zune-inflate v0.2.55
+   Compiling serde_derive v1.0.230
+   Compiling tria-camera v1.0.0 (./crates/tria-camera)
+   Compiling lebe v0.5.3
+   Compiling thiserror v2.0.21
+   Compiling itoa v1.0.19
+   Compiling bit_field v0.10.4
+   Compiling bumpalo v3.20.4
+   Compiling memchr v2.8.4
+   Compiling cfg_aliases v0.2.2
+   Compiling heck v0.5.0
+   Compiling strum_macros v0.26.4
+   Compiling naga v24.0.0
+   Compiling wasm-bindgen-macro-support v0.2.105
+   Compiling exr v1.74.3
+   Compiling tria-render v1.0.0 (./crates/tria-render)
+   Compiling image v0.25.10
+   Compiling skrifa v0.50.0
+   Compiling wasm-bindgen v0.2.105
+   Compiling tria-animation v1.0.0 (./crates/tria-animation)
+   Compiling tria-audio v1.0.0 (./crates/tria-audio)
+   Compiling tria-physics v1.0.0 (./crates/tria-physics)
+   Compiling draco-core v2.6.0
+   Compiling thiserror-impl v2.0.21
+   Compiling tria-lod v1.0.0 (./crates/tria-lod)
+   Compiling tria-splats v1.0.0 (./crates/tria-splats)
+   Compiling tria-particles v1.0.0 (./crates/tria-particles)
+   Compiling termcolor v1.4.1
+   Compiling base64 v0.22.1
+   Compiling equivalent v1.0.3
+   Compiling unicode-width v0.1.14
+   Compiling hashbrown v0.17.2
+   Compiling bit-vec v0.8.0
+   Compiling bit-set v0.8.0
+   Compiling codespan-reporting v0.11.1
+   Compiling indexmap v2.15.0
+   Compiling tria-assets v1.0.0 (./crates/tria-assets)
+   Compiling tria-extras v1.0.0 (./crates/tria-extras)
+   Compiling tria-text v1.0.0 (./crates/tria-text)
+   Compiling wasm-bindgen-macro v0.2.105
+   Compiling strum v0.26.3
+   Compiling tria-shadows v1.0.0 (./crates/tria-shadows)
+   Compiling rustc-hash v1.1.0
+   Compiling tria-shader v1.0.0 (./crates/tria-shader)
+   Compiling hexf-parse v0.2.1
+   Compiling arrayvec v0.7.9
+   Compiling log v0.4.35
+   Compiling unicode-xid v0.2.6
+   Compiling tria v1.0.0 (./crates/tria)
+   Compiling tria-wasm v1.0.0 (./crates/tria-wasm)
+    Finished `test` profile [unoptimized] target(s) in 43.24s
+     Running unittests src/lib.rs (crates/tria-wasm/target/debug/build/tria-wasm/2cfe4a334e5b46c2/out/tria_wasm-2cfe4a334e5b46c2)
+
+running 1 test
+
+thread 'engine_tests::co_retired_imported_models_free_cross_referenced_textures' (3736) panicked at src/engine_tests.rs:2513:9:
+assertion failed: e.texture_size(at).is_err()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test engine_tests::co_retired_imported_models_free_cross_referenced_textures ... FAILED
+
+failures:
+
+failures:
+    engine_tests::co_retired_imported_models_free_cross_referenced_textures
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 64 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `--lib`

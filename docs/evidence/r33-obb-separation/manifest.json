@@ -1,0 +1,453 @@
+{
+  "scope": "Actual guarded near-parallel OBB separation red and corrected full native physics tests. Original corrected runtime formatting-only wrapper failure and actual formatted rerun retained. No final integrated package/browser/release, throughput, universal precision or general CCD claim.",
+  "baseline": {
+    "final_r32": {
+      "commit": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+      "tree": "16434b943721271697573126157a31fe11f302b4"
+    },
+    "test_only": {
+      "commit": "8fd7fac976f35449511ddb7fe6568540e2c52922",
+      "tree": "5dedfdb5c3b33d0c161b52052162a93fd00a65f9",
+      "path": "crates/tria-physics/tests/r33_near_parallel_obb_sat.rs",
+      "blob": "107980633edb4a9357f22a217afe4017bcc661eb",
+      "sha256": "7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba"
+    },
+    "actual_unified_source": {
+      "commit": "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd",
+      "tree": "06eab7db489c4473fd93c66462f51f17c872ff3a"
+    },
+    "actual_unified_helper": {
+      "commit": "71fe5d4fedecf2ae095871ff58c8b971bc3199a5",
+      "tree": "669906552dc204166c5397df8de89272d7b79272"
+    },
+    "run": 51644291908,
+    "jobs": {
+      "debug": 159634314737,
+      "release": 159634314686
+    },
+    "common_originals_object": "ffac2b6336c6c77470cb0c0e3000a764b108b234",
+    "common_originals_tree": "2416fbd849e9346786cabd2b05226983e4e36f41",
+    "common_originals": {
+      "debug": {
+        "artifact_id": 17791339854,
+        "path": "docs/evidence/r33-guarded-baselines/tria-r33-physics-debug-baseline.zip",
+        "git_blob": "133ecc9e69bd59b93d28a7a28c114e2928d05574",
+        "bytes": 5499,
+        "sha256": "78c368f3f767ef1b6457a5820f3d7aca851e64ff1b091182a3893c27474f4940",
+        "manifest_sha256": "119f7d58a21a136add7ea4f4504cf40242cfd59c7f6942209daecc4404bd2298"
+      },
+      "release": {
+        "artifact_id": 17791771803,
+        "path": "docs/evidence/r33-guarded-baselines/tria-r33-physics-release-baseline.zip",
+        "git_blob": "ed2802d773514f826ff823490364af18f5e4ebc6",
+        "bytes": 5493,
+        "sha256": "77797ebc06c82e91a691e72e39157417ae06f09d4148bfa3e8cfe22e4be3b63d",
+        "manifest_sha256": "2452f9631363d89cc56ac9866963d35f8d0661d12da7c0e766d968fc5b355f9e"
+      }
+    },
+    "common_originals_qualification": "Each exact raw initial baseline retained once in common R33 evidence, not duplicated here. Both independently verified CRC, 12 distinct ZIP members and all 11 digest entries; canonical classification identical.",
+    "actual_red": "Both native profiles exited 101 in the unique terminal guard-valid false-contact assertion, 0 passed/1 failed, all 56 rows observed, all 48 positive/miss controls matched independent oracle. Eight near-miss rows (both translated/order/sensor combinations) had actual contact or trigger (one each in the respective mode), despite oracle-separated boxes, overlapping broadphase and valid fixture controls."
+  },
+  "fixture": {
+    "half_extents": [
+      1,
+      0.01,
+      0.01
+    ],
+    "quaternion": "Quat::new(1.,0.,-0.00028,0.00028)",
+    "relative_center": [
+      0,
+      -0.02025,
+      0.02025
+    ],
+    "origins": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        -2,
+        3,
+        4
+      ]
+    ],
+    "scope": "Discrete zero gravity and zero initial velocity, static solid or sensor box versus movable dynamic box. Both insertion orders; independent full represented normalized-f64 quaternion SAT, actual AABB and public candidate pair, finite poses and unchanged no-contact/sensor state.",
+    "near_miss_origin": {
+      "minimum_overlap": -0.0003535541070897,
+      "cross00_len_squared": 6.271998368139e-7
+    },
+    "near_miss_translated": {
+      "minimum_overlap": -0.0003535014235291,
+      "cross00_len_squared": 6.271998368139e-7
+    },
+    "controls": [
+      "near_overlap (true)",
+      "above_cutoff_miss (false, sole separating X00 retained, cross length squared 1.619998632145e-6)",
+      "clear_miss (false, no broadphase)",
+      "parallel_overlap (true, zero cross)",
+      "parallel_miss (false, zero cross)",
+      "ordinary_overlap (true)"
+    ],
+    "corrected_near_miss_all_orders_modes": "Same independent f64 oracle and broadphase rows; actual false, 0 contacts, 0 triggers in all 8 combinations per profile."
+  },
+  "correction": {
+    "behavior_source": "82556abd8e8f1e8b20e3b754c49c2cf0a6332480",
+    "behavior_tree": "82791b6c9337d8a23cc481b2e46b930062643b0a",
+    "path": "crates/tria-physics/src/collision.rs",
+    "old_blob": "adab07d63f4b5ab4c04583be749c3a503e005c4c",
+    "preformat_blob": "a088dbd28648b4bf561c9fa97259fc227abd1ebd",
+    "preformat_sha256": "44da919063f7dd15076d1712a9f0aa1fcb1f87356f94109341bc28b0c3de3f59",
+    "description": "For nonzero represented cross directions otherwise skipped by length-squared <1e-6, attempt separation-only f64 proof. Compute finite arbitrary direction from widened axes; relative represented centers; conservative f64 interval gap (512*f64 epsilon × finite coordinate/extent scale); require both represented f32-axis parallelepiped and independently normalized represented-quaternion support intervals disjoint. If proof invalid, zero or uncertain, keep prior skip. Exactly zero represented direction retains old fast path. Ordinary accepted-axis ranking/face bias, manifold generation, solver and broadphase unchanged; normalized quaternion axes calculated only when first represented support proof separates. No universal guarantee for f32-rounded-zero axes or any general SAT/CCD rewrite; no timing/speedup claim.",
+    "added_unit_controls": "Both orders at scales .125/1/8, translations, true overlap, exact touch, exactly parallel; deliberately inconsistent quaternion support proof, nonfinite rotation/dimension guards."
+  },
+  "v1": {
+    "run": 51645206219,
+    "job": 159637331440,
+    "source": "82556abd8e8f1e8b20e3b754c49c2cf0a6332480",
+    "tree": "82791b6c9337d8a23cc481b2e46b930062643b0a",
+    "helper": "6481275841750a76a756ee0becd9c2b1d2c9b395",
+    "helper_tree": "1ee2a1ee2f267d21b21bc3b980f2a0432c4553ca",
+    "artifact": 17790599954,
+    "job_conclusion": "failure (format-only wrapper gate)",
+    "exit_codes": {
+      "debug": 0,
+      "release": 0,
+      "strict_clippy": 0,
+      "format": 1
+    },
+    "actual_runtime": "Each profile 212 passed,0 failed,5 opt-in ignored, all 34 required named controls; all 56 R33 oracle classes match, all 48 baseline control rows exactly unchanged, all 8 near miss false hits eliminated. R31/R32 exact transport controls retained. Production source and fixture/source-before hashes unchanged after run. Formatter output only 4 cfg(test) collision.rs hunks and 2 fixture hunks; no production change."
+  },
+  "formatter_only": {
+    "commit": "7c238defa6b9823f43ddea29c0972a7a0802c5ec",
+    "tree": "18a82f40cb40ba3a477294e676169712add96831",
+    "parent": "82556abd8e8f1e8b20e3b754c49c2cf0a6332480",
+    "rows": [
+      {
+        "path": "crates/tria-physics/src/collision.rs",
+        "old_blob": "a088dbd28648b4bf561c9fa97259fc227abd1ebd",
+        "new_blob": "4e364444e46f8e9f187f8a68391db58f05946bf7",
+        "old_sha256": "44da919063f7dd15076d1712a9f0aa1fcb1f87356f94109341bc28b0c3de3f59",
+        "new_sha256": "304bafb1de179a700087aea51c91cc3a676cb8206fc5357447b27be338900ec3",
+        "bytes": 48284,
+        "hunks": 4,
+        "mode": "100644",
+        "exact": true
+      },
+      {
+        "path": "crates/tria-physics/tests/r33_near_parallel_obb_sat.rs",
+        "old_blob": "107980633edb4a9357f22a217afe4017bcc661eb",
+        "new_blob": "753d2dac24a634a7755be73baef1e2b5feb639ae",
+        "old_sha256": "7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba",
+        "new_sha256": "8403a5731495aa8fc1ec8c8d2f480e9e815196ef5b0bff58644c02644228b69c",
+        "bytes": 13323,
+        "hunks": 2,
+        "mode": "100644",
+        "exact": true
+      }
+    ],
+    "actual_fmt_log_sha256": "0c14a56e767c1a6324ecee9b3ec784e3e488a94396a2b26104eb48a56ba4751b",
+    "hunks_applied": 6,
+    "collision_production_prefix_sha256": "e4c09b2ca01e5ebfafbacf7962edfdfb52d2f48683cef9fdeb0a3a6a530ba4f9",
+    "production_prefix_byte_identical": true,
+    "qualification": "Only actual emitted Rust formatter line wraps/separators within test code. Four collision.rs cfg(test) hunks, two standalone integration fixture hunks. Exact remote byte readback; actual fresh v2 tests below."
+  },
+  "v2": {
+    "run": 51645667607,
+    "job": 159638882112,
+    "source": "7c238defa6b9823f43ddea29c0972a7a0802c5ec",
+    "tree": "18a82f40cb40ba3a477294e676169712add96831",
+    "helper": "795bc2b0b4610bd12771e0969c879de09879fa19",
+    "helper_tree": "0c6da4340c761cc83b05e9a47a1c8a1429a9e4e0",
+    "artifact": 17792143016,
+    "job_conclusion": "success",
+    "exit_codes": {
+      "debug": 0,
+      "release": 0,
+      "strict_clippy": 0,
+      "format": 0
+    },
+    "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22), cargo 1.101.0, Clippy 0.1.101, x86_64-unknown-linux-gnu",
+    "commands": [
+      "cargo test --locked -p tria-physics --no-fail-fast -- --nocapture --test-threads=1",
+      "cargo test --release --locked -p tria-physics --no-fail-fast -- --nocapture --test-threads=1",
+      "cargo clippy --locked -p tria-physics --all-features --all-targets -- -D warnings",
+      "cargo fmt -p tria-physics -- --check"
+    ],
+    "actual_runtime": "212 passed,0 failed,5 opt-in ignored per profile; all 34 required names green; all rows exactly identical to v1 and 48/56 unchanged from guarded baseline. All 8 near-miss corrected, exact broadphase premises still true. Empty format log and strict exit 0.",
+    "independent_raw_log_reparse": {
+      "passed_failed_ignored": [
+        212,
+        0,
+        5
+      ],
+      "test_result_blocks": 35,
+      "exact_rows": 56,
+      "all_v1_rows_equal": true,
+      "unchanged_baseline_control_rows": 48,
+      "near_miss_rows_fixed": 8,
+      "near_miss_rows": [
+        [
+          "near_miss",
+          "false",
+          "false",
+          "false",
+          "false",
+          "-3.535541070897e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ],
+        [
+          "near_miss",
+          "false",
+          "false",
+          "true",
+          "false",
+          "-3.535541070897e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ],
+        [
+          "near_miss",
+          "false",
+          "true",
+          "false",
+          "false",
+          "-3.535541070897e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ],
+        [
+          "near_miss",
+          "false",
+          "true",
+          "true",
+          "false",
+          "-3.535541070897e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ],
+        [
+          "near_miss",
+          "true",
+          "false",
+          "false",
+          "false",
+          "-3.535014235291e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ],
+        [
+          "near_miss",
+          "true",
+          "false",
+          "true",
+          "false",
+          "-3.535014235291e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ],
+        [
+          "near_miss",
+          "true",
+          "true",
+          "false",
+          "false",
+          "-3.535014235291e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ],
+        [
+          "near_miss",
+          "true",
+          "true",
+          "true",
+          "false",
+          "-3.535014235291e-4",
+          "6.271998368139e-7",
+          "true",
+          "false",
+          "0",
+          "0"
+        ]
+      ]
+    },
+    "all_v1_v2_profile_classification_results_identical": true
+  },
+  "archive_audit": {
+    "v1": {
+      "path": "r33-physics-corrected-runtime-fmt-failure.zip",
+      "artifact_id": 17790599954,
+      "bytes": 34147,
+      "sha256": "80b6a98704afca4422ceca5d053a6dd67de35eb189a4c4c67e1419913e001c10",
+      "git_blob": "4251fb4ab7bf4d0c98d1f6ca714dad7c4303038a",
+      "crc_valid": true,
+      "unique_members": 15,
+      "manifest_verified_entries": 14,
+      "manifest_sha256": "acbe6bad230d911748e0617ccf64b246106a6aa806a379c2d6983fa2f577ac32",
+      "member_sha256": {
+        "SHA256SUMS": "acbe6bad230d911748e0617ccf64b246106a6aa806a379c2d6983fa2f577ac32",
+        "classification.json": "f56374cfc8e29b66ad7a2bc04f39e29a43dc9dbcb539db61182b693bd278e047",
+        "classification.log": "f56374cfc8e29b66ad7a2bc04f39e29a43dc9dbcb539db61182b693bd278e047",
+        "clippy.log": "377289ebc19519b6bb795b7d8464b150673c25a77acc448523c32d4e9db4a6b5",
+        "corrected-paths.txt": "1bb411535dd554140152d34472085f78937760ba6843b70981aeb98ea102dd1f",
+        "debug.log": "7bab7b0b9a0c2bfb7eb5d7a751b8499e1a34244bb772066078f1c2b4ddf046fe",
+        "exit-codes.tsv": "c4df3a819bffb82171567a3bbe865159f0650d1f1354b0630fa9dda3bffb7f75",
+        "format.log": "0c14a56e767c1a6324ecee9b3ec784e3e488a94396a2b26104eb48a56ba4751b",
+        "helper-paths.txt": "99026f2a2b121ba29a40b1fd721e48f7ac3c165cb282cb53ae7981400dff2d47",
+        "release.log": "c417f9c63e4b792bd5e84a7e49860fcf065fc109a9f344825ac2535023ae9192",
+        "rustup.log": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa",
+        "source-after.log": "f0f099a8099f12a8eca61b1116d29d2949bd47122a1fd16a4fe50dc5994991d7",
+        "source-before.sha256": "20a3fc43e7ea5bab84943b9e3f42eb67b81cd1e5d3ca93173a09317e44aa618e",
+        "source.txt": "e5cf21748534e05af019cefa4eb69a9344544aa5d809bed097912f670d0524cc",
+        "test-only-paths.txt": "8c229eefd5e6cac14ae5da1a57e26a3a94b3ddb6484d9b5a8d2949a3e8238db3"
+      },
+      "classification_log_and_json_identical": true,
+      "decoded_provider_classification_equal": true,
+      "format_log_matches_decoded_exact_six_hunks": true,
+      "all_source_before_sha_match": [
+        {
+          "path": "crates/tria-physics/src/lib.rs",
+          "blob": "8cd7f552e1dbe1718e09108ce367f57c3fb3fb14",
+          "sha256": "d1320af36193dbcebb652e0863e644bd710af6a8182e877cab5a70b20ca79f2c",
+          "expected": "d1320af36193dbcebb652e0863e644bd710af6a8182e877cab5a70b20ca79f2c",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/src/collision.rs",
+          "blob": "a088dbd28648b4bf561c9fa97259fc227abd1ebd",
+          "sha256": "44da919063f7dd15076d1712a9f0aa1fcb1f87356f94109341bc28b0c3de3f59",
+          "expected": "44da919063f7dd15076d1712a9f0aa1fcb1f87356f94109341bc28b0c3de3f59",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r31_disconnected_wake_graph.rs",
+          "blob": "5fa9d328ee3f70c2639d9ed6f2644dce8bd4a791",
+          "sha256": "d0c07387ca819bbfbb9d1ef15ff1a01395f07bfbe023d542258a780e1813bf80",
+          "expected": "d0c07387ca819bbfbb9d1ef15ff1a01395f07bfbe023d542258a780e1813bf80",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r31_indirect_transport_sleep.rs",
+          "blob": "2b6ad40eeca06d762906b70af8ccfa70df3fb54b",
+          "sha256": "ff819ba67e37fd576a06c5988e14a0e2486189fb7142db5b425e2468a80ade9b",
+          "expected": "ff819ba67e37fd576a06c5988e14a0e2486189fb7142db5b425e2468a80ade9b",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs",
+          "blob": "4479ec130ea33f9d1112e2a341b43afcf8513ac1",
+          "sha256": "57c35dd1f9b19fe5a36d035e5e3b2b1038792ae06f6e45e916a7d24875051226",
+          "expected": "57c35dd1f9b19fe5a36d035e5e3b2b1038792ae06f6e45e916a7d24875051226",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r33_near_parallel_obb_sat.rs",
+          "blob": "107980633edb4a9357f22a217afe4017bcc661eb",
+          "sha256": "7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba",
+          "expected": "7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba",
+          "match": true
+        }
+      ],
+      "all_source_files_unchanged_after": true
+    },
+    "v2": {
+      "path": "r33-physics-corrected-v2.zip",
+      "artifact_id": 17792143016,
+      "bytes": 33467,
+      "sha256": "c2e216a444f27194c6b055604118ad3f54ebb6a99f2ac55a12765b49a1f1ca5a",
+      "git_blob": "ff4365c4b2aab02fd61a97fe0dda0a6ca3e4a743",
+      "crc_valid": true,
+      "unique_members": 16,
+      "manifest_verified_entries": 15,
+      "manifest_sha256": "0239737f0081cfb2925dcd1644ccb5f3ea1312e2e3ad85f73618fddac0254a98",
+      "member_sha256": {
+        "SHA256SUMS": "0239737f0081cfb2925dcd1644ccb5f3ea1312e2e3ad85f73618fddac0254a98",
+        "classification.log": "dec0130240688fbc5a638dc4c098f8dc1968316ac56a6ca5066e7508298cc037",
+        "classification.json": "dec0130240688fbc5a638dc4c098f8dc1968316ac56a6ca5066e7508298cc037",
+        "clippy.log": "5d037f39ba5b1519d6cd1bca6aa4eb882602d78bd38e8ebabaa6a56a96214356",
+        "corrected-paths.txt": "1bb411535dd554140152d34472085f78937760ba6843b70981aeb98ea102dd1f",
+        "debug.log": "bd138b7023eef77a055fded77d45eba2a6d3bacbdbd2483aa6a844d451656c2a",
+        "exit-codes.tsv": "1eda5c3321b2ef22ebdd17a1cb6eb01fc10a5ecb114f4a41c4003f9f80f6d2b7",
+        "format-only-paths.txt": "00c4ede1c16744430612be9337548fd4277045361c9c914b114a94ea7cbc73cf",
+        "format.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "helper-paths.txt": "99026f2a2b121ba29a40b1fd721e48f7ac3c165cb282cb53ae7981400dff2d47",
+        "release.log": "e104f91b78b3e94490c457395c665b67ebcd041acbe036f59ae682ecb6623809",
+        "rustup.log": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa",
+        "source-after.log": "f0f099a8099f12a8eca61b1116d29d2949bd47122a1fd16a4fe50dc5994991d7",
+        "source-before.sha256": "65046c0563daa5bc2eb913588e4fb28810ca97ccd4b4f47edb5e50ea32b13041",
+        "source.txt": "750a20a7c97c70188f5aeb0afea6fa32d5c386291e094f40ed669cd0ababfa99",
+        "test-only-paths.txt": "8c229eefd5e6cac14ae5da1a57e26a3a94b3ddb6484d9b5a8d2949a3e8238db3"
+      },
+      "classification_log_and_json_identical": true,
+      "decoded_provider_classification_equal": true,
+      "all_source_before_sha_match": [
+        {
+          "path": "crates/tria-physics/src/lib.rs",
+          "blob": "8cd7f552e1dbe1718e09108ce367f57c3fb3fb14",
+          "sha256": "d1320af36193dbcebb652e0863e644bd710af6a8182e877cab5a70b20ca79f2c",
+          "expected": "d1320af36193dbcebb652e0863e644bd710af6a8182e877cab5a70b20ca79f2c",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/src/collision.rs",
+          "blob": "4e364444e46f8e9f187f8a68391db58f05946bf7",
+          "sha256": "304bafb1de179a700087aea51c91cc3a676cb8206fc5357447b27be338900ec3",
+          "expected": "304bafb1de179a700087aea51c91cc3a676cb8206fc5357447b27be338900ec3",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r31_disconnected_wake_graph.rs",
+          "blob": "5fa9d328ee3f70c2639d9ed6f2644dce8bd4a791",
+          "sha256": "d0c07387ca819bbfbb9d1ef15ff1a01395f07bfbe023d542258a780e1813bf80",
+          "expected": "d0c07387ca819bbfbb9d1ef15ff1a01395f07bfbe023d542258a780e1813bf80",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r31_indirect_transport_sleep.rs",
+          "blob": "2b6ad40eeca06d762906b70af8ccfa70df3fb54b",
+          "sha256": "ff819ba67e37fd576a06c5988e14a0e2486189fb7142db5b425e2468a80ade9b",
+          "expected": "ff819ba67e37fd576a06c5988e14a0e2486189fb7142db5b425e2468a80ade9b",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs",
+          "blob": "4479ec130ea33f9d1112e2a341b43afcf8513ac1",
+          "sha256": "57c35dd1f9b19fe5a36d035e5e3b2b1038792ae06f6e45e916a7d24875051226",
+          "expected": "57c35dd1f9b19fe5a36d035e5e3b2b1038792ae06f6e45e916a7d24875051226",
+          "match": true
+        },
+        {
+          "path": "crates/tria-physics/tests/r33_near_parallel_obb_sat.rs",
+          "blob": "753d2dac24a634a7755be73baef1e2b5feb639ae",
+          "sha256": "8403a5731495aa8fc1ec8c8d2f480e9e815196ef5b0bff58644c02644228b69c",
+          "expected": "8403a5731495aa8fc1ec8c8d2f480e9e815196ef5b0bff58644c02644228b69c",
+          "match": true
+        }
+      ],
+      "all_source_files_unchanged_after": true
+    }
+  },
+  "remaining": "Both corrected raw provider ZIPs retained once here, common baseline originals referenced elsewhere. This evidence-only child changes no workflow or generated output. Fresh integrated current stable Clippy, fmt, native, Web binding and full distribution verification required before final publication."
+}

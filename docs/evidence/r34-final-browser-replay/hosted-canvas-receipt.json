@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "workflowRun": "51660237950",
+  "workflowHead": "ba56a98b0eaacb8cd1614289e716ea5820a858b0",
+  "boundCommit": "ec776386c8eb1feddf6d395c3bf2e114313c3489",
+  "boundTree": "727e875c65cb1c00dbc0c08e90f29199ea2930cf",
+  "canvasVerifierBlob": "295c7025962caa3c872d55a399e69c0189586e96",
+  "canvasDocBlob": "4c5edb2a289092c00eefd790e45d480af8882e1f",
+  "artifactSha256": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f",
+  "bindingSha256": "edbcad53f115331d41d42ce6cd57449dfe4311820106648a5097a4e523942760",
+  "npmArchiveSha256": "18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15",
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "canvas": "success"
+  },
+  "classification": "OBSERVED_NO_HARM",
+  "classificationVerified": true,
+  "targetPass": true,
+  "qualification": "Actual native WebGL2 raw drawing buffer and both SDK CPU entries; no Tria GPU renderer, compositor screenshot, hardware or performance claim.",
+  "inputReceiptSha256": "5a6cf4462ee60f6832e83fe1805f823a4e01b3c70bf79333c0c13d9fbf5f8d07",
+  "probeExit": 0,
+  "rawReportSha256": "d6879896e47b569478159d5e1feaf0b67f28e35e17b272790a7a08e82da71d6a",
+  "rawStatus": "OBSERVED_NO_HARM",
+  "rawTargetPass": true,
+  "browser": "151.0.7922.34",
+  "verifiedModules": 2,
+  "verifiedRawRgbaFiles": 18,
+  "verifiedSceneFiles": 22,
+  "verifiedValid2DBlits": 4,
+  "verifiedIncompatibleTargets": 4,
+  "verifiedNativeRecoveryControls": 4,
+  "cases": [
+    {
+      "module": "cpu",
+      "status": "NO_HARM",
+      "referenceSha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+      "referenceCenter": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "validInitial": {
+        "beforeFrame": 1,
+        "afterFrame": 2,
+        "rgbaSha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb"
+      },
+      "validFinal": {
+        "beforeFrame": 2,
+        "afterFrame": 3,
+        "rgbaSha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb"
+      },
+      "changed": {
+        "case": "changed",
+        "status": "NO_HARM",
+        "adapter": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "renderer": "WebKit WebGL",
+          "vendor": "WebKit",
+          "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "unmaskedVendor": "Google Inc. (Google)"
+        },
+        "rejection": {
+          "name": "Error",
+          "message": "Failed to acquire 2D blit context",
+          "code": null
+        },
+        "beforeExtent": [
+          97,
+          65
+        ],
+        "afterExtent": [
+          97,
+          65
+        ],
+        "beforeSha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+        "afterSha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+        "recoveredSha256": "dedafb9db36541c513d4ef293f2584c159e20e5e3e075df132e380e0d7119977",
+        "beforeCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "afterCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "frameDelta": 0,
+        "sceneSha256": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788"
+      },
+      "same": {
+        "case": "same",
+        "status": "NO_HARM",
+        "adapter": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "renderer": "WebKit WebGL",
+          "vendor": "WebKit",
+          "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "unmaskedVendor": "Google Inc. (Google)"
+        },
+        "rejection": {
+          "name": "Error",
+          "message": "Failed to acquire 2D blit context",
+          "code": null
+        },
+        "beforeExtent": [
+          64,
+          64
+        ],
+        "afterExtent": [
+          64,
+          64
+        ],
+        "beforeSha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+        "afterSha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+        "recoveredSha256": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+        "beforeCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "afterCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "frameDelta": 0,
+        "sceneSha256": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788"
+      }
+    },
+    {
+      "module": "gpu-entry-cpu",
+      "status": "NO_HARM",
+      "referenceSha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+      "referenceCenter": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "validInitial": {
+        "beforeFrame": 1,
+        "afterFrame": 2,
+        "rgbaSha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb"
+      },
+      "validFinal": {
+        "beforeFrame": 2,
+        "afterFrame": 3,
+        "rgbaSha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb"
+      },
+      "changed": {
+        "case": "changed",
+        "status": "NO_HARM",
+        "adapter": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "renderer": "WebKit WebGL",
+          "vendor": "WebKit",
+          "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "unmaskedVendor": "Google Inc. (Google)"
+        },
+        "rejection": {
+          "name": "Error",
+          "message": "Failed to acquire 2D blit context",
+          "code": null
+        },
+        "beforeExtent": [
+          97,
+          65
+        ],
+        "afterExtent": [
+          97,
+          65
+        ],
+        "beforeSha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+        "afterSha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+        "recoveredSha256": "dedafb9db36541c513d4ef293f2584c159e20e5e3e075df132e380e0d7119977",
+        "beforeCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "afterCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "frameDelta": 0,
+        "sceneSha256": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788"
+      },
+      "same": {
+        "case": "same",
+        "status": "NO_HARM",
+        "adapter": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "renderer": "WebKit WebGL",
+          "vendor": "WebKit",
+          "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "unmaskedVendor": "Google Inc. (Google)"
+        },
+        "rejection": {
+          "name": "Error",
+          "message": "Failed to acquire 2D blit context",
+          "code": null
+        },
+        "beforeExtent": [
+          64,
+          64
+        ],
+        "afterExtent": [
+          64,
+          64
+        ],
+        "beforeSha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+        "afterSha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+        "recoveredSha256": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+        "beforeCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "afterCenter": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "frameDelta": 0,
+        "sceneSha256": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788"
+      }
+    }
+  ],
+  "rawRgbaSha256": {
+    "cpu-reference.rgba": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+    "cpu-validInitial.rgba": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+    "cpu-changed-before.rgba": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+    "cpu-changed-after.rgba": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+    "cpu-changed-recovered.rgba": "dedafb9db36541c513d4ef293f2584c159e20e5e3e075df132e380e0d7119977",
+    "cpu-same-before.rgba": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+    "cpu-same-after.rgba": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+    "cpu-same-recovered.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+    "cpu-validFinal.rgba": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+    "gpu-entry-cpu-reference.rgba": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+    "gpu-entry-cpu-validInitial.rgba": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+    "gpu-entry-cpu-changed-before.rgba": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+    "gpu-entry-cpu-changed-after.rgba": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+    "gpu-entry-cpu-changed-recovered.rgba": "dedafb9db36541c513d4ef293f2584c159e20e5e3e075df132e380e0d7119977",
+    "gpu-entry-cpu-same-before.rgba": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+    "gpu-entry-cpu-same-after.rgba": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+    "gpu-entry-cpu-same-recovered.rgba": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+    "gpu-entry-cpu-validFinal.rgba": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb"
+  },
+  "sceneSha256": {
+    "cpu-reference.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-validInitial-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-validInitial-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-changed-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-changed-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-changed-recovered.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-same-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-same-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-same-recovered.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-validFinal-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "cpu-validFinal-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-reference.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-validInitial-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-validInitial-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-changed-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-changed-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-changed-recovered.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-same-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-same-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-same-recovered.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-validFinal-before.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+    "gpu-entry-cpu-validFinal-after.scene.json": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788"
+  }
+}

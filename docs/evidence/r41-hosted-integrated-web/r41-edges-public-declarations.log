@@ -1,0 +1,3 @@
+    edges(id: GeometryId, angleRadians?: number): GeometryId;
+    /** Number of indices, 3 for a triangle, 2 for a line, 1 for a point. */
+export type ImageSource = PixelSource | ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas | HTMLVideoElement | VideoFrame;

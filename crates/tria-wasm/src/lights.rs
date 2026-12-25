@@ -1,10 +1,13 @@
 //! Lights with ids, shadows of their own and an optional node to follow.
 use tria::math::{Quat, Vec3};
+#[cfg(feature = "assets")]
+use tria::render::Sun;
 use tria::render::{
     CsmSettings, DirectionalLight, HemisphereLight, LightShadow, LightingRig, PointLight,
     RectAreaLight, SpotLight,
 };
-use tria::scene::NodeId;
+use tria::scene::{NodeId, Scene};
+use tria::serialize::SceneDocument;
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, direction, finite, nonnegative, positive};
@@ -15,6 +18,68 @@ struct Lamp {
     node: Option<NodeId>,
 }
 
+/// A regular light's node-resolved pose, shared by drawing, export and detach reads.
+struct LightPose {
+    position: Vec3,
+    forward: Vec3,
+    axes: [Vec3; 3],
+}
+
+trait NodeFollowingLight {
+    fn follow(&mut self, pose: LightPose);
+}
+
+impl NodeFollowingLight for DirectionalLight {
+    fn follow(&mut self, pose: LightPose) {
+        self.direction = pose.forward * -1.0;
+    }
+}
+
+impl NodeFollowingLight for PointLight {
+    fn follow(&mut self, pose: LightPose) {
+        self.position = pose.position;
+    }
+}
+
+impl NodeFollowingLight for SpotLight {
+    fn follow(&mut self, pose: LightPose) {
+        (self.position, self.direction) = (pose.position, pose.forward);
+    }
+}
+
+impl NodeFollowingLight for RectAreaLight {
+    fn follow(&mut self, pose: LightPose) {
+        self.position = pose.position;
+        let [x, y, z] = pose.axes;
+        if let Some(turn) = Quat::from_basis(x, y, z) {
+            self.orientation = turn;
+        }
+    }
+}
+
+fn resolve_lamp(scene: &Scene, lamp: &Lamp, light: &mut impl NodeFollowingLight) -> Result<()> {
+    let Some(node) = lamp.node else { return Ok(()) };
+    let world = scene.world_matrix(node)?;
+    let axis = |v: Vec3| world.transform_vector(v).try_normalize();
+    // A node without extent keeps the last pose, just as it does on a draw.
+    let axes = match (axis(Vec3::X), axis(Vec3::Y), axis(Vec3::Z)) {
+        (Some(x), Some(y), Some(z)) => [x, y, z],
+        _ => return Ok(()),
+    };
+    let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
+    light.follow(LightPose {
+        position,
+        forward: axes[2] * -1.0,
+        axes,
+    });
+    Ok(())
+}
+
+fn resolved_copy<L: NodeFollowingLight>(scene: &Scene, lamp: &Lamp, mut light: L) -> Result<L> {
+    resolve_lamp(scene, lamp, &mut light)?;
+    Ok(light)
+}
+
 /// Ids of the lights in a [`LightingRig`], list by list in the same order.
 #[derive(Default)]
 pub(crate) struct LightIds {
@@ -23,6 +88,12 @@ pub(crate) struct LightIds {
     points: Vec<Lamp>,
     spots: Vec<Lamp>,
     rects: Vec<Lamp>,
+    // There is a single shadow-casting sun. The most recently loaded model
+    // with a directional light owns it until that light's node goes away.
+    #[cfg(feature = "assets")]
+    model_suns: Vec<(NodeId, Sun)>,
+    #[cfg(feature = "assets")]
+    sun_before_models: Option<Sun>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -80,6 +151,8 @@ impl LightIds {
 
     /// Gives an id to every light of a rig that came from a file.
     pub(crate) fn adopt(&mut self, rig: &LightingRig) {
+        #[cfg(feature = "assets")]
+        self.clear_model_suns();
         for (kind, count) in [
             (Kind::Directional, rig.directionals.len()),
             (Kind::Point, rig.points.len()),
@@ -103,7 +176,43 @@ impl LightIds {
 
     /// Whether any light follows a node.
     fn moves(&self) -> bool {
+        #[cfg(feature = "assets")]
+        if !self.model_suns.is_empty() {
+            return true;
+        }
         self.all().any(|lamp| lamp.node.is_some())
+    }
+
+    /// Resolve node-following lights into a live rig or a copied scene document.
+    /// Both callers must observe the same placement and collapsed-basis rules.
+    fn resolve_regular_poses(
+        &self,
+        scene: &Scene,
+        directionals: &mut [DirectionalLight],
+        points: &mut [PointLight],
+        spots: &mut [SpotLight],
+        rects: &mut [RectAreaLight],
+    ) -> Result<()> {
+        for (lamp, light) in self.directionals.iter().zip(directionals) {
+            resolve_lamp(scene, lamp, light)?;
+        }
+        for (lamp, light) in self.points.iter().zip(points) {
+            resolve_lamp(scene, lamp, light)?;
+        }
+        for (lamp, light) in self.spots.iter().zip(spots) {
+            resolve_lamp(scene, lamp, light)?;
+        }
+        for (lamp, light) in self.rects.iter().zip(rects) {
+            resolve_lamp(scene, lamp, light)?;
+        }
+        Ok(())
+    }
+
+    /// An explicit setSun / clearSun (or import) supersedes imported suns.
+    #[cfg(feature = "assets")]
+    pub(crate) fn clear_model_suns(&mut self) {
+        self.model_suns.clear();
+        self.sun_before_models = None;
     }
 }
 
@@ -309,6 +418,32 @@ impl TriaEngine {
         })
     }
 
+    /// Numbers of one light at its current node-resolved pose, without drawing
+    /// or changing the live rig. The regular `light_values` remain the stored
+    /// values for edits and rollback. Only this light's node is resolved.
+    pub fn light_resolved_values(&self, id: u32) -> Result<Vec<f32>> {
+        let scene = &self.stage.scene;
+        let rig = &self.stage.lights;
+        Ok(match self.lights.find(id)? {
+            (Kind::Directional, i) => directional_numbers(&resolved_copy(
+                scene,
+                &self.lights.directionals[i],
+                rig.directionals[i],
+            )?),
+            (Kind::Point, i) => point_numbers(&resolved_copy(
+                scene,
+                &self.lights.points[i],
+                rig.points[i],
+            )?),
+            (Kind::Spot, i) => {
+                spot_numbers(&resolved_copy(scene, &self.lights.spots[i], rig.spots[i])?)
+            }
+            (Kind::Rect, i) => {
+                rect_numbers(&resolved_copy(scene, &self.lights.rects[i], rig.rects[i])?)
+            }
+        })
+    }
+
     /// Replaces the numbers of a light.
     pub fn set_light(&mut self, id: u32, values: &[f32]) -> Result<()> {
         let rig = &mut self.stage.lights;
@@ -322,6 +457,8 @@ impl TriaEngine {
     }
 
     /// Lets a light follow a node, or stand still again without one.
+    /// Detaching keeps the stored values; callers that want the current world
+    /// pose before a draw can obtain it with `light_resolved_values`.
     pub fn attach_light(&mut self, id: u32, node: Option<u32>) -> Result<()> {
         let node = node.map(|node| self.nodes.get(node).copied()).transpose()?;
         let (kind, index) = self.lights.find(id)?;
@@ -396,6 +533,8 @@ impl TriaEngine {
 
     /// Turns the sun off.
     pub fn clear_sun(&mut self) {
+        #[cfg(feature = "assets")]
+        self.lights.clear_model_suns();
         self.stage.lights.sun = None;
     }
 
@@ -486,6 +625,76 @@ impl TriaEngine {
         self.lights.add(Kind::Spot)
     }
 
+    /// Remember the previous (possibly absent) sun and bind the model's
+    /// first directional light to its own source node.
+    #[cfg(feature = "assets")]
+    pub(crate) fn add_model_sun(&mut self, node: NodeId, sun: Sun) {
+        if self.lights.model_suns.is_empty() {
+            self.lights.sun_before_models = self.stage.lights.sun;
+        }
+        self.lights.model_suns.push((node, sun));
+        self.stage.lights.sun = Some(sun);
+    }
+
+    /// Removing the active sun restores the newest still-live model sun, or
+    /// the earlier explicit scene sun. Rollback of a failed import uses this
+    /// same path. Removing a model whose light was reparented keeps the light.
+    #[cfg(feature = "assets")]
+    pub(crate) fn remove_model_suns(&mut self, retired: &[NodeId]) {
+        let before = self.lights.model_suns.len();
+        self.lights
+            .model_suns
+            .retain(|(node, _)| !retired.contains(node));
+        if self.lights.model_suns.len() == before {
+            return;
+        }
+        if let Some((_, sun)) = self.lights.model_suns.last() {
+            self.stage.lights.sun = Some(*sun);
+            self.refresh_model_sun();
+        } else {
+            self.stage.lights.sun = self.lights.sun_before_models.take();
+        }
+    }
+
+    #[cfg(feature = "assets")]
+    pub(crate) fn current_model_sun(&self) -> Option<Sun> {
+        let &(node, mut sun) = self.lights.model_suns.last()?;
+        // The light looks along local -Z, while the sun direction points
+        // towards the light (+Z). Keep the last direction if collapsed.
+        if let Some(direction) = self
+            .stage
+            .scene
+            .world_matrix(node)
+            .ok()
+            .and_then(|world| world.transform_vector(Vec3::Z).try_normalize())
+        {
+            sun.direction = direction;
+        }
+        Some(sun)
+    }
+
+    #[cfg(feature = "assets")]
+    fn refresh_model_sun(&mut self) {
+        if let Some(sun) = self.current_model_sun() {
+            if let Some((_, active)) = self.lights.model_suns.last_mut() {
+                *active = sun;
+            }
+            self.stage.lights.sun = Some(sun);
+        }
+    }
+
+    /// Resolves attached regular lights into the document's own copies, without
+    /// rendering or changing the live rig (including its last-drawn pose).
+    pub(crate) fn resolve_document_lights(&self, doc: &mut SceneDocument) -> Result<()> {
+        self.lights.resolve_regular_poses(
+            &self.stage.scene,
+            &mut doc.directionals,
+            &mut doc.points,
+            &mut doc.spots,
+            &mut doc.rects,
+        )
+    }
+
     /// Puts every light that follows a node where the node is now.
     pub(crate) fn move_lights(&mut self) -> Result<()> {
         if !self.lights.moves() {
@@ -493,41 +702,15 @@ impl TriaEngine {
         }
         let scene = &self.stage.scene;
         let rig = &mut self.stage.lights;
-        let place = |node: Option<NodeId>| -> Result<Option<(Vec3, Vec3, [Vec3; 3])>> {
-            let Some(node) = node else { return Ok(None) };
-            let world = scene.world_matrix(node)?;
-            let axis = |v: Vec3| world.transform_vector(v).try_normalize();
-            // A node without extent keeps the last direction.
-            let axes = match (axis(Vec3::X), axis(Vec3::Y), axis(Vec3::Z)) {
-                (Some(x), Some(y), Some(z)) => [x, y, z],
-                _ => return Ok(None),
-            };
-            let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
-            Ok(Some((position, axes[2] * -1.0, axes)))
-        };
-        for (lamp, light) in self.lights.directionals.iter().zip(&mut rig.directionals) {
-            if let Some((_, forward, _)) = place(lamp.node)? {
-                light.direction = forward * -1.0;
-            }
-        }
-        for (lamp, light) in self.lights.points.iter().zip(&mut rig.points) {
-            if let Some((position, ..)) = place(lamp.node)? {
-                light.position = position;
-            }
-        }
-        for (lamp, light) in self.lights.spots.iter().zip(&mut rig.spots) {
-            if let Some((position, forward, _)) = place(lamp.node)? {
-                (light.position, light.direction) = (position, forward);
-            }
-        }
-        for (lamp, light) in self.lights.rects.iter().zip(&mut rig.rects) {
-            if let Some((position, _, [x, y, z])) = place(lamp.node)? {
-                light.position = position;
-                if let Some(turn) = Quat::from_basis(x, y, z) {
-                    light.orientation = turn;
-                }
-            }
-        }
+        self.lights.resolve_regular_poses(
+            scene,
+            &mut rig.directionals,
+            &mut rig.points,
+            &mut rig.spots,
+            &mut rig.rects,
+        )?;
+        #[cfg(feature = "assets")]
+        self.refresh_model_sun();
         Ok(())
     }
 }

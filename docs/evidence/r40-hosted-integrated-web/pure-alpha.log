@@ -1,0 +1,16 @@
+PASS embedded GLB and independent exact pin
+PASS wrong sample byte length
+PASS wrong digest
+PASS bad GLB magic
+PASS GLB truncated
+PASS bad JSON span
+PASS wrong BIN type
+PASS embedded view escape
+PASS external resource
+PASS RGBA8 texture preserves hidden color and alpha
+PASS PNG wrong CRC
+PASS PNG truncation
+PASS PNG inflated length
+PASS PNG invalid filter
+PASS coverage oracle and camera geometry
+{"selfTests":15,"actualTriaRender":false,"officialComparison":false,"node":"v24.22.3"}

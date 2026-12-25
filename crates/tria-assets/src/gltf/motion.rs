@@ -2,7 +2,7 @@
 
 use super::{Reader, access::Usage, raw, vec3};
 use crate::{Asset, AssetError, Instance, Limits, Result, charge};
-use std::collections::HashSet;
+use std::{collections::HashSet, ops::Range, sync::Arc};
 use tria_animation::{Clip, Interpolation, Skin, Track};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_scene::NodeId;
@@ -12,7 +12,8 @@ use tria_scene::NodeId;
 pub struct AssetSkin {
     /// Source joint indices, in the order referenced by vertex influences.
     pub joints: Vec<usize>,
-    /// Inverse binds, or identity matrices when absent from the source.
+    /// One inverse bind per joint. Extra accessor elements are not retained;
+    /// identity matrices are used when the accessor is absent.
     pub inverse_bind_matrices: Vec<Mat4>,
 }
 
@@ -48,6 +49,17 @@ pub struct Animation {
     /// Last key time across all channels, in seconds.
     pub duration: f32,
     channels: Vec<Channel>,
+    // Shared by every clip in the imported asset; one range per morph-bearing
+    // EXT group, not one channel or key allocation per generated child.
+    instance_morph_aliases: Option<Arc<[InstanceMorphAlias]>>,
+}
+
+/// Generated mesh-bearing children resolve morph weights from their authored
+/// instancing parent. Ranges are disjoint and ordered by append position.
+#[derive(Clone, Debug)]
+pub(super) struct InstanceMorphAlias {
+    pub(super) source_node: usize,
+    pub(super) children: Range<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -66,7 +78,41 @@ enum Values {
     Morph { count: usize, weights: Vec<f32> },
 }
 
+/// Borrowed source morph-weight channel, retaining exactly the key layout used
+/// by glTF. Targets are source node indices, not live scene node IDs.
+#[derive(Clone, Copy, Debug)]
+pub struct MorphWeightChannel<'a> {
+    /// Source index of the node whose weights are animated.
+    pub node: usize,
+    /// Increasing key times in seconds.
+    pub times: &'a [f32],
+    /// Number of morph targets (weights per key value).
+    pub target_count: usize,
+    /// Interpolation between keys.
+    pub interpolation: Interpolation,
+    /// Flattened key values. Cubic keys contain incoming tangent, value and
+    /// outgoing tangent blocks, each of length `target_count`.
+    pub values: &'a [f32],
+}
+
 impl Animation {
+    /// Source morph channels without sampling or baking their key values.
+    /// Generated EXT instance children do not duplicate the authored channels.
+    pub fn morph_channels(&self) -> impl Iterator<Item = MorphWeightChannel<'_>> {
+        self.channels.iter().filter_map(|channel| {
+            let Values::Morph { count, weights } = &channel.values else {
+                return None;
+            };
+            Some(MorphWeightChannel {
+                node: channel.node,
+                times: &channel.times,
+                target_count: *count,
+                interpolation: channel.mode,
+                values: weights,
+            })
+        })
+    }
+
     /// Bind translation, scale and rotation tracks to one scene. Returns
     /// `None` when no transform tracks target that scene. Morph weights are
     /// evaluated separately by [`Self::weights`].
@@ -118,13 +164,23 @@ impl Animation {
         self.weights(node, mapped)
     }
 
-    /// Sample the weight channel for a source node. Time is clamped to the
-    /// channel interval. For looping playback, wrap at the animation duration
-    /// before calling this method.
+    /// Sample the weight channel for a source node. Generated mesh-bearing
+    /// EXT instance children sample their authored parent's shared morph
+    /// channel. Time is clamped to the channel interval. For looping playback,
+    /// wrap at the animation duration before calling this method.
     pub fn weights(&self, node: usize, time: f32) -> Result<Option<Vec<f32>>> {
         if !time.is_finite() {
             return Err(AssetError::Invalid("sample time"));
         }
+        let node = self
+            .instance_morph_aliases
+            .as_deref()
+            .and_then(|aliases| {
+                let index = aliases.partition_point(|alias| alias.children.start <= node);
+                let alias = aliases.get(index.checked_sub(1)?)?;
+                alias.children.contains(&node).then_some(alias.source_node)
+            })
+            .unwrap_or(node);
         for channel in self.channels.iter().filter(|c| c.node == node) {
             let Values::Morph { count, weights } = &channel.values else {
                 continue;
@@ -171,6 +227,19 @@ impl Animation {
     }
 }
 
+pub(super) fn bind_instance_morph_aliases(
+    animations: &mut [Animation],
+    aliases: Vec<InstanceMorphAlias>,
+) {
+    if aliases.is_empty() || animations.is_empty() {
+        return;
+    }
+    let shared: Arc<[InstanceMorphAlias]> = aliases.into();
+    for animation in animations {
+        animation.instance_morph_aliases = Some(Arc::clone(&shared));
+    }
+}
+
 pub(super) fn load(
     doc: &raw::Document,
     reader: &Reader<'_>,
@@ -189,14 +258,27 @@ pub(super) fn load(
         {
             return Err(AssetError::Invalid("skin joints"));
         }
-        charge(&mut limits.max_samples, n, "joint matrices")?;
         let inverse_bind_matrices = match skin.inverse_bind_matrices {
-            None => vec![Mat4::IDENTITY; n],
-            Some(id) => reader
-                .values::<16>(id, Usage::Floats, n)?
-                .into_iter()
-                .map(Mat4::from_cols)
-                .collect(),
+            None => {
+                charge(&mut limits.max_samples, n, "joint matrices")?;
+                vec![Mat4::IDENTITY; n]
+            }
+            Some(id) => {
+                // glTF 2.0 permits accessor.count >= skin.joints.len().
+                // Budget the entire declaration, not just the used prefix,
+                // and validate its full base/sparse layout before retaining
+                // exactly one matrix per joint.
+                let count = reader.at(id)?.count;
+                if count < n {
+                    return Err(AssetError::Invalid("inverse bind matrix count"));
+                }
+                charge(&mut limits.max_samples, count, "joint matrices")?;
+                reader
+                    .values_prefix::<16>(id, Usage::Floats, count, n)?
+                    .into_iter()
+                    .map(Mat4::from_cols)
+                    .collect()
+            }
         };
         if inverse_bind_matrices
             .iter()
@@ -301,6 +383,9 @@ pub(super) fn load(
                 None
             };
             duration = duration.max(*times.last().unwrap());
+            // A single cubic key is nonconforming glTF, but has an
+            // unambiguous constant value. Accept it for compatibility;
+            // GlbExport emits that constant as STEP.
             let cubic = mode == Interpolation::CubicSpline;
             let samples = n
                 .checked_mul(if cubic { 3 } else { 1 })
@@ -374,6 +459,7 @@ pub(super) fn load(
             name: animation.name.clone(),
             duration,
             channels,
+            instance_morph_aliases: None,
         });
     }
     Ok(())

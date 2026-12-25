@@ -229,6 +229,45 @@ fn culling_does_not_change_local_shadows() {
 }
 
 #[test]
+fn fully_masked_blocker_casts_no_local_shadow() {
+    let mut stage = floor();
+    stage.lights.spots.push(SpotLight {
+        position: Vec3::new(9.0, 5.0, 0.0),
+        direction: Vec3::new(-9.0, -5.0, 0.0),
+        intensity: 200.0,
+        range: 40.0,
+        ..lamp()
+    });
+    stage.lights.spot_shadows.push(shadow(0));
+    let open = Picture::new(&above(&stage, 2.0, false), 2.0);
+    let blocker = add(
+        &mut stage,
+        MeshData::cuboid(0.4, 2.0, 2.0).unwrap(),
+        Material {
+            alpha_cutoff: Some(1.0_f32.next_up()),
+            ..Default::default()
+        },
+        Vec3::new(4.5, 2.5, 0.0),
+    );
+    let masked = above(&stage, 2.0, false);
+    assert_eq!(masked.draws.len(), 2);
+    assert!(above(&stage, 2.0, true).shadow_casters.is_empty());
+    assert_eq!(Picture::new(&masked, 2.0).0, open.0);
+    stage.detach(blocker);
+    add(
+        &mut stage,
+        MeshData::cuboid(0.4, 2.0, 2.0).unwrap(),
+        Material {
+            alpha_cutoff: Some(0.5),
+            ..Default::default()
+        },
+        Vec3::new(4.5, 2.5, 0.0),
+    );
+    let shaded = Picture::new(&above(&stage, 2.0, false), 2.0);
+    assert!(u32::from(shaded.at(0.0, 0.0)) + 40 < u32::from(open.at(0.0, 0.0)));
+}
+
+#[test]
 fn masked_blockers_let_light_through_their_holes() {
     let mut stage = floor();
     stage.lights.spots.push(lamp());

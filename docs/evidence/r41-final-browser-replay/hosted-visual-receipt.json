@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "workflowRun": "51730339142",
+  "workflowHead": "68fb437367372ef68bb8d09685dcb8c64d1a85e2",
+  "boundCommit": "af0a66214dbf975bb8ef6104b16689741ac92ee1",
+  "boundTree": "d5354284229f1abd31f354b1ce154867319aee81",
+  "freshArtifactSha256": "6e1efb0207f045ab00dc81b7cf960f6eb3b86e449cab4440865c484fd578ae2d",
+  "verifierBlob": "1330bfbfd892afe07404536c1841d5201a816094",
+  "expectedStagesPerBackend": 22,
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "webgpu": "success",
+    "webgl2": "success"
+  },
+  "backends": {
+    "webgpu": {
+      "exit": 0,
+      "reportPresent": true,
+      "stages": 22,
+      "verifiedRawStages": 22,
+      "pass": true,
+      "browser": "151.0.7922.34",
+      "profile": "software-vulkan-headful",
+      "mode": "headful-x11",
+      "reportedPass": true,
+      "semanticHashClasses": {
+        "cpu": {
+          "semanticClasses": 12,
+          "uniqueRgbaHashes": 12
+        },
+        "gpu": {
+          "semanticClasses": 12,
+          "uniqueRgbaHashes": 12
+        }
+      }
+    },
+    "webgl2": {
+      "exit": 0,
+      "reportPresent": true,
+      "stages": 22,
+      "verifiedRawStages": 22,
+      "pass": true,
+      "browser": "151.0.7922.34",
+      "profile": "default",
+      "mode": "headless",
+      "reportedPass": true,
+      "semanticHashClasses": {
+        "cpu": {
+          "semanticClasses": 12,
+          "uniqueRgbaHashes": 12
+        },
+        "gpu": {
+          "semanticClasses": 12,
+          "uniqueRgbaHashes": 12
+        }
+      }
+    }
+  },
+  "bindingSha256": "7ff99990cafa9fd103bc46f4913acdeea53ab5b1ca57a5a6450cf8986d2c03ea",
+  "npmArchiveSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+  "qualification": "Hosted software-browser evidence only; no physical hardware or timing claim.",
+  "pass": true
+}

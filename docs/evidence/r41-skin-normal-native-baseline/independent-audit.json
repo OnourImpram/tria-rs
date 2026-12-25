@@ -1,0 +1,1941 @@
+{
+  "schema": "tria-r41-native-skin-normal-baseline-independent-audit-v1",
+  "run": 51723208835,
+  "helper": "f58f5894d19d720f54938e128b2b2d7e3b7af3a2",
+  "helper_tree": "f1d93bc3a566c6063580a18f02273596a6cbb10a",
+  "common": "cc4b0416584433fa969c2c157b7c2186e0380450",
+  "common_tree": "6fc0072e637a23d0b6cca0f9b419d14191c4d7ba",
+  "base": "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9",
+  "original_archives": [
+    {
+      "job": 159894582815,
+      "artifact": 17823218771,
+      "bytes": 8432,
+      "sha256": "20788b17342181c6836c245914b66926e92d24f7d2474439493b67e1651308a4",
+      "members": 10,
+      "witnesses": 4,
+      "controls": 18,
+      "receipt": "22d0e39e435cb611fd9309245c93668ba75d85fd5851421dda91437597a163d9",
+      "raw_log": "0b21ca5172a0e3fa559d82433f156c7a3afb17ed17319130bd35196a1c87fee3",
+      "archive": "tria-r41-render-cpu-baseline.zip",
+      "manifest_entries": 9,
+      "all_member_hashes": {
+        "classification.json": "22d0e39e435cb611fd9309245c93668ba75d85fd5851421dda91437597a163d9",
+        "helper-paths.txt": "415cab656abeea813a1d6e3212f29adf2200960c856289392d9484c35b34cddf",
+        "launch-head.txt": "4154ed8e54339cc19daf07e26e284645f8838131e166ec1b3e3753bb884145ba",
+        "renderer.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "renderer.log": "0b21ca5172a0e3fa559d82433f156c7a3afb17ed17319130bd35196a1c87fee3",
+        "source-paths.txt": "c6dbd74e1da3dbd007624efddbc168c0ac3964d329bd58ab99f6aa7bb2b86548",
+        "source-pins.tsv": "de2766cdeffaa48c746f10b15dfef03f2e53c8fefc5c1020f4546584a83d1580",
+        "source.txt": "569b9e324918a0efd0e1e0d19837758e23eb6e3c55168fc54147d9253256c90a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      },
+      "source_pins": 21,
+      "exact_owner_replay": true,
+      "classification": {
+        "status": "confirmed_guarded_red",
+        "cargo_exit": 101,
+        "mode": "CPU",
+        "test": "cpu_skinned_nonuniform_normals_match_baked_inverse_transpose",
+        "witnesses": 4,
+        "controls": 18,
+        "differing": 4,
+        "summary": [
+          "FAILED",
+          "0",
+          "1",
+          "0",
+          "0",
+          "1"
+        ],
+        "witness_rows": [
+          {
+            "key": [
+              "CPU",
+              "nonuniform_single",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "actual": [
+              251,
+              128,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              128,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              128,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "nonuniform_single",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "nonuniform_blend",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "actual": [
+              251,
+              128,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              128,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              128,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "nonuniform_blend",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          }
+        ],
+        "control_rows": [
+          {
+            "key": [
+              "CPU",
+              "identity",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "identity",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "translation",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "translation",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "uniform_scale",
+              "Normal"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "uniform_scale",
+              "Pbr"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "quarter_turn",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              128,
+              218,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "quarter_turn",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "translation_blend",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "translation_blend",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "zero_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "zero_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "tiny_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "tiny_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "unpaired",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "unpaired",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "unbound",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              218,
+              128,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "CPU",
+              "unbound",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "exact",
+            "pick": "exact",
+            "worker": "exact",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          }
+        ],
+        "adapters": [],
+        "scope": "ordinary finite constant invertible positive-determinant blended joint normal transform; independent baked geometry and Normal/PBR images on each native backend; exact CPU depth, pixel pick and worker controls; actual software Vulkan GPU color only; no tangent, reflection, singular/projective/extreme, arbitrary varying-pose, physical GPU or performance claim"
+      }
+    },
+    {
+      "job": 159894582797,
+      "artifact": 17823493010,
+      "bytes": 10063,
+      "sha256": "49efa5f47f112911bfe2ebd4d39cb2de3865dd1250898e21dcb21c2cbd7866f0",
+      "members": 13,
+      "witnesses": 12,
+      "controls": 54,
+      "receipt": "c80d72e01c198bf2c38b9145f6ddaa9ca7588c72240092085e4c8cb6e0b88ca7",
+      "raw_log": "787a9ab52d686c0d1d006ec097a1541330fb303337e29c1f807a41be1f23d9b4",
+      "archive": "tria-r41-render-gpu-baseline.zip",
+      "manifest_entries": 12,
+      "all_member_hashes": {
+        "classification.json": "c80d72e01c198bf2c38b9145f6ddaa9ca7588c72240092085e4c8cb6e0b88ca7",
+        "helper-paths.txt": "415cab656abeea813a1d6e3212f29adf2200960c856289392d9484c35b34cddf",
+        "launch-head.txt": "4154ed8e54339cc19daf07e26e284645f8838131e166ec1b3e3753bb884145ba",
+        "renderer.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "renderer.log": "787a9ab52d686c0d1d006ec097a1541330fb303337e29c1f807a41be1f23d9b4",
+        "source-paths.txt": "c6dbd74e1da3dbd007624efddbc168c0ac3964d329bd58ab99f6aa7bb2b86548",
+        "source-pins.tsv": "de2766cdeffaa48c746f10b15dfef03f2e53c8fefc5c1020f4546584a83d1580",
+        "source.txt": "569b9e324918a0efd0e1e0d19837758e23eb6e3c55168fc54147d9253256c90a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372",
+        "vulkan-icd.json": "70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398",
+        "vulkan-icd.sha256": "2d6dc537fcf5d73f7482aaf626a1b3cea8a980ee1562877ccb13513485989b88",
+        "vulkan-packages.log": "e4a21dd92e0a2d89e347065a81227e0e6a8d4369a81a33b66c7e6f9ec00fdeda"
+      },
+      "source_pins": 21,
+      "exact_owner_replay": true,
+      "classification": {
+        "status": "confirmed_guarded_red",
+        "cargo_exit": 101,
+        "mode": "GPU",
+        "test": "gpu_skinned_nonuniform_normals_match_baked_inverse_transpose",
+        "witnesses": 12,
+        "controls": 54,
+        "differing": 12,
+        "summary": [
+          "FAILED",
+          "0",
+          "1",
+          "0",
+          "0",
+          "1"
+        ],
+        "witness_rows": [
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "nonuniform_single",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              251,
+              127,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              127,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              127,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "nonuniform_single",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "nonuniform_blend",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              251,
+              127,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              127,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              127,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "nonuniform_blend",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "nonuniform_single",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              251,
+              127,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              127,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              127,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "nonuniform_single",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "nonuniform_blend",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              251,
+              127,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              127,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              127,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "nonuniform_blend",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "nonuniform_single",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              251,
+              127,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              127,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              127,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "nonuniform_single",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "nonuniform_blend",
+              "Normal"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              251,
+              127,
+              158,
+              255
+            ],
+            "desired": [
+              158,
+              127,
+              251,
+              255
+            ],
+            "legacy": [
+              251,
+              127,
+              158,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "nonuniform_blend",
+              "Pbr"
+            ],
+            "coverage": 256,
+            "desired_diff": 256,
+            "legacy_diff": 0,
+            "separation": 256,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "actual": [
+              91,
+              91,
+              91,
+              255
+            ],
+            "desired": [
+              166,
+              166,
+              166,
+              255
+            ],
+            "legacy": [
+              91,
+              91,
+              91,
+              255
+            ]
+          }
+        ],
+        "control_rows": [
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "identity",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "identity",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "translation",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "translation",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "uniform_scale",
+              "Normal"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "uniform_scale",
+              "Pbr"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "quarter_turn",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              127,
+              218,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "quarter_turn",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "translation_blend",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "translation_blend",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "zero_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "zero_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "tiny_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "tiny_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "unpaired",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "unpaired",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "unbound",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=1",
+              "unbound",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "identity",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "identity",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "translation",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "translation",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "uniform_scale",
+              "Normal"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "uniform_scale",
+              "Pbr"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "quarter_turn",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              127,
+              218,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "quarter_turn",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "translation_blend",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "translation_blend",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "zero_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "zero_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "tiny_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "tiny_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "unpaired",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "unpaired",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "unbound",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGpuFull samples=4",
+              "unbound",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "identity",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "identity",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "translation",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "translation",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "uniform_scale",
+              "Normal"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "uniform_scale",
+              "Pbr"
+            ],
+            "coverage": 512,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "quarter_turn",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              127,
+              218,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "quarter_turn",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "translation_blend",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "translation_blend",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "zero_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "zero_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "tiny_weights",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "tiny_weights",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "unpaired",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "unpaired",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "unbound",
+              "Normal"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              218,
+              127,
+              218,
+              255
+            ]
+          },
+          {
+            "key": [
+              "GPU WebGl2Downlevel samples=1",
+              "unbound",
+              "Pbr"
+            ],
+            "coverage": 128,
+            "desired_diff": 0,
+            "depth": "na",
+            "pick": "na",
+            "worker": "na",
+            "center": [
+              145,
+              145,
+              145,
+              255
+            ]
+          }
+        ],
+        "adapters": [
+          [
+            "WebGpuFull",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGpuFull",
+            "4",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGl2Downlevel",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ]
+        ],
+        "scope": "ordinary finite constant invertible positive-determinant blended joint normal transform; independent baked geometry and Normal/PBR images on each native backend; exact CPU depth, pixel pick and worker controls; actual software Vulkan GPU color only; no tangent, reflection, singular/projective/extreme, arbitrary varying-pose, physical GPU or performance claim"
+      }
+    }
+  ],
+  "actual_renderer_replays": 0,
+  "scope": "Offline independent exact raw archive verification and original guard replay; actual original native CPU and software Vulkan color evidence, not a new render."
+}

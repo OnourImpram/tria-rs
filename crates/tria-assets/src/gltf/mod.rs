@@ -5,7 +5,7 @@ mod geometry;
 mod material;
 mod meshopt;
 mod motion;
-pub use motion::{Animation, AssetSkin};
+pub use motion::{Animation, AssetSkin, MorphWeightChannel};
 mod raw;
 
 use crate::{Asset, AssetError, AssetNode, AssetScene, Limits, Result, charge};
@@ -15,6 +15,62 @@ use std::borrow::Cow;
 use std::collections::HashSet;
 use tria_math::{Mat4, Quat, Vec3};
 use tria_scene::Transform;
+
+const SUPPORTED_EXTENSIONS: &[&str] = &[
+    "KHR_materials_unlit",
+    "KHR_materials_clearcoat",
+    "KHR_materials_sheen",
+    "KHR_materials_ior",
+    "KHR_materials_iridescence",
+    "KHR_materials_transmission",
+    "KHR_materials_emissive_strength",
+    "KHR_materials_specular",
+    "KHR_materials_anisotropy",
+    "KHR_lights_punctual",
+    "KHR_mesh_quantization",
+    "EXT_texture_webp",
+    "EXT_texture_avif",
+    "EXT_mesh_gpu_instancing",
+    "EXT_meshopt_compression",
+    "KHR_texture_transform",
+    #[cfg(feature = "draco")]
+    "KHR_draco_mesh_compression",
+    #[cfg(feature = "ktx2")]
+    "KHR_texture_basisu",
+];
+
+/// Renderer-compatible sampling interpretation of a glTF texture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GltfTextureFilter {
+    /// Existing linear sampling policy, including unsupported filter fallbacks.
+    Linear,
+    /// Explicit glTF NEAREST magnification and NEAREST minification (level zero).
+    Nearest,
+}
+
+/// A parsed glTF asset with renderer-compatible filter information for each texture.
+///
+/// The public wrapping-only `Asset` and `Texture` literal APIs remain unchanged.
+/// Use the accompanying filter slice by source texture index when creating sampling
+/// views. A wrapping-only consumer should use the legacy loader and its warnings instead.
+#[derive(Debug)]
+pub struct ParsedGltf {
+    asset: Asset,
+    texture_filters: Vec<GltfTextureFilter>,
+}
+
+impl ParsedGltf {
+    /// Parsed asset. Warnings omit the supported exact nearest pair because its
+    /// filter is retained; other non-default filter warnings are unchanged.
+    pub fn asset(&self) -> &Asset {
+        &self.asset
+    }
+
+    /// One filter interpretation per `asset().textures` entry, in source order.
+    pub fn texture_filters(&self) -> &[GltfTextureFilter] {
+        &self.texture_filters
+    }
+}
 
 /// Load JSON glTF or GLB from memory. Embedded resources work out of the box.
 /// An external buffer needs [`load_gltf_with`]. Unresolved images remain URIs.
@@ -64,9 +120,143 @@ pub fn load_gltf_with<'a>(
 /// ```
 pub fn load_gltf_from<'a>(
     bytes: &'a [u8],
+    limits: Limits,
+    resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+) -> Result<Asset> {
+    load_gltf_impl(bytes, limits, resolve, None)
+}
+
+/// Parse JSON glTF or GLB with the same resource and metadata budgets as
+/// [`load_gltf_from`], retaining explicit NEAREST/NEAREST sampling for a
+/// filter-aware renderer. Other non-default or mixed filter pairs still
+/// warn and use the existing linear sampling policy. No resources are fetched
+/// except through the caller's resolver; the document is parsed only once.
+pub fn load_gltf_with_sampler_filters<'a>(
+    bytes: &'a [u8],
+    limits: Limits,
+    resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+) -> Result<ParsedGltf> {
+    let mut texture_filters = Vec::new();
+    let asset = load_gltf_impl(bytes, limits, resolve, Some(&mut texture_filters))?;
+    Ok(ParsedGltf {
+        asset,
+        texture_filters,
+    })
+}
+
+fn load_gltf_impl<'a>(
+    bytes: &'a [u8],
     mut limits: Limits,
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+    texture_filters: Option<&mut Vec<GltfTextureFilter>>,
 ) -> Result<Asset> {
+    let (doc, bin) = parse_document(bytes, &mut limits)?;
+    let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
+    let mut asset = Asset::default();
+    for ext in &doc.extensions_used {
+        if !SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
+            asset
+                .warnings
+                .push(format!("optional extension ignored: {ext}"));
+        }
+    }
+    let buffers = buffers(&doc.buffers, bin, &inferred, &mut limits, &mut resolve)?;
+    let reader = Reader::new(&doc, &buffers, &mut limits)?;
+    material::load(
+        &doc,
+        &reader,
+        &mut asset,
+        &mut limits,
+        &mut resolve,
+        texture_filters,
+    )?;
+    geometry::load(&doc, &reader, &mut asset, &mut limits)?;
+    // Resolve the format's implicit material after all authored references were checked.
+    // A single appended resource keeps those source indices stable and avoids applying
+    // the renderer's native (non-glTF) defaults to an unspecified glTF material.
+    let mut implicit = None;
+    for mesh in &mut asset.meshes {
+        for primitive in &mut mesh.primitives {
+            if primitive.material.is_none() {
+                primitive.material = Some(*implicit.get_or_insert_with(|| {
+                    let id = asset.materials.len();
+                    asset.materials.push(crate::Material::default());
+                    id
+                }));
+            }
+        }
+    }
+    hierarchy(&doc, &mut asset)?;
+    motion::load(&doc, &reader, &mut asset, &mut limits)?;
+    expand_instances(&doc, &reader, &mut asset, &mut limits)?;
+    Ok(asset)
+}
+
+/// Inspect JSON glTF or a GLB for its external resource URI strings before resolving them.
+///
+/// The source and metadata limits, version check and feature-gated required-extension check
+/// are shared with the full importer. External buffer declarations and a GLB's declared BIN
+/// buffer count toward the logical buffer budget even when several external buffers refer
+/// to the same URI. This is only a lower bound: actual resource lengths and other import
+/// limits are checked on import, and image decoding has separate limits. URI strings are
+/// returned once, in first-occurrence order (buffers then images), without path or URL
+/// normalization. Embedded resources are omitted; GLB BIN length and padding and
+/// `EXT_meshopt_compression` parent view bounds and stride agreement are checked.
+///
+/// This function does not resolve resources, decode embedded data or images, or validate
+/// accessor contents. A successful manifest is not a guarantee that the full asset loads.
+///
+/// ```
+/// let model = br#"{"asset":{"version":"2.0"},"buffers":[{"uri":"a.bin","byteLength":4}]}"#;
+/// let names = tria_assets::inspect_gltf_dependencies(model, Default::default())?;
+/// assert_eq!(names, vec!["a.bin".to_owned()]);
+/// # Ok::<(), tria_assets::AssetError>(())
+/// ```
+pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec<String>> {
+    let is_glb = bytes.starts_with(b"glTF");
+    let (doc, bin) = parse_document(bytes, &mut limits)?;
+    let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
+    let mut names = Vec::new();
+    let mut seen = HashSet::new();
+    for (index, buffer) in doc.buffers.iter().enumerate() {
+        let length = buffer_length(buffer)?;
+        if meshopt_placeholder(buffer, inferred.get(index).copied().unwrap_or(false)) {
+            continue;
+        }
+        match buffer.uri.as_deref() {
+            Some(uri) if !uri.starts_with("data:") => {
+                // Count every logical external buffer before deduplicating the download names.
+                charge(
+                    &mut limits.max_buffer_bytes,
+                    length,
+                    "external buffer bytes",
+                )?;
+                if seen.insert(uri) {
+                    names.push(uri.to_owned());
+                }
+            }
+            None if is_glb => {
+                glb_buffer(bin, index, length, &mut limits.max_buffer_bytes)?;
+            }
+            _ => (),
+        }
+    }
+    for image in &doc.images {
+        if let material::ImageSource::External(uri) = material::image_source(image)?
+            && seen.insert(uri)
+        {
+            names.push(uri.to_owned());
+        }
+    }
+    Ok(names)
+}
+
+// Parse and admit only the source document. Both dependency inspection and full
+// import must reject unsupported required extensions before resource resolution.
+fn parse_document<'a>(
+    bytes: &'a [u8],
+    limits: &mut Limits,
+) -> Result<(raw::Document, Option<&'a [u8]>)> {
     charge(&mut limits.max_file_bytes, bytes.len(), "source bytes")?;
     let (json, bin) = if bytes.starts_with(b"glTF") {
         container(bytes)?
@@ -81,49 +271,12 @@ pub fn load_gltf_from<'a>(
             "glTF version (expected 2.0)".into(),
         ));
     }
-    let supported: &[&str] = &[
-        "KHR_materials_unlit",
-        "KHR_materials_clearcoat",
-        "KHR_materials_sheen",
-        "KHR_materials_ior",
-        "KHR_materials_iridescence",
-        "KHR_materials_transmission",
-        "KHR_materials_emissive_strength",
-        "KHR_materials_specular",
-        "KHR_materials_anisotropy",
-        "KHR_lights_punctual",
-        "KHR_mesh_quantization",
-        "EXT_texture_webp",
-        "EXT_texture_avif",
-        "EXT_mesh_gpu_instancing",
-        "EXT_meshopt_compression",
-        "KHR_texture_transform",
-        #[cfg(feature = "draco")]
-        "KHR_draco_mesh_compression",
-        #[cfg(feature = "ktx2")]
-        "KHR_texture_basisu",
-    ];
     for ext in &doc.extensions_required {
-        if !supported.contains(&ext.as_str()) {
+        if !SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
             return Err(AssetError::Unsupported(format!("required extension {ext}")));
         }
     }
-    let mut asset = Asset::default();
-    for ext in &doc.extensions_used {
-        if !supported.contains(&ext.as_str()) {
-            asset
-                .warnings
-                .push(format!("optional extension ignored: {ext}"));
-        }
-    }
-    let buffers = buffers(&doc.buffers, bin, &mut limits, &mut resolve)?;
-    let reader = Reader::new(&doc, &buffers, &mut limits)?;
-    material::load(&doc, &reader, &mut asset, &mut limits, &mut resolve)?;
-    geometry::load(&doc, &reader, &mut asset, &mut limits)?;
-    hierarchy(&doc, &mut asset)?;
-    motion::load(&doc, &reader, &mut asset, &mut limits)?;
-    expand_instances(&doc, &reader, &mut asset, &mut limits)?;
-    Ok(asset)
+    Ok((doc, bin))
 }
 
 // Bound the size of the metadata tree before Serde creates its vectors. A large
@@ -217,25 +370,106 @@ fn data_uri(uri: &str, remaining: &mut usize) -> Result<Vec<u8>> {
         .map_err(|_| AssetError::Invalid("data URI base64"))
 }
 
+fn buffer_length(buffer: &raw::Buffer) -> Result<usize> {
+    if buffer.byte_length == 0 {
+        return Err(AssetError::Invalid("empty buffer"));
+    }
+    Ok(buffer.byte_length)
+}
+
+// Validate both representations' declared layout before any resource is
+// resolved. EXT permits a required compressed view's absent fallback buffer
+// to omit the optional fallback marker. Infer only buffers used exclusively
+// as such parents, never the compressed sources or a real GLB BIN buffer.
+fn meshopt_inferred_placeholders(doc: &raw::Document, has_bin: bool) -> Result<Vec<bool>> {
+    const PARENT: u8 = 1;
+    const OTHER: u8 = 2;
+    let required = doc
+        .extensions_required
+        .iter()
+        .any(|ext| ext == "EXT_meshopt_compression");
+    let mut usage = if required {
+        vec![0_u8; doc.buffers.len()]
+    } else {
+        Vec::new()
+    };
+    for view in &doc.buffer_views {
+        if let Some(ext) = &view.extensions.meshopt {
+            let parent = doc
+                .buffers
+                .get(view.buffer)
+                .ok_or(AssetError::Invalid("meshopt parent buffer index"))?;
+            if view
+                .byte_offset
+                .checked_add(view.byte_length)
+                .is_none_or(|end| end > parent.byte_length)
+            {
+                return Err(AssetError::Invalid(
+                    "meshopt parent bufferView outside buffer",
+                ));
+            }
+            if view
+                .byte_stride
+                .is_some_and(|stride| stride != ext.byte_stride)
+            {
+                return Err(AssetError::Invalid("meshopt parent byteStride mismatch"));
+            }
+            if let Some(flags) = usage.get_mut(view.buffer) {
+                *flags |= PARENT;
+            }
+            if let Some(flags) = usage.get_mut(ext.buffer) {
+                *flags |= OTHER;
+            }
+        } else if let Some(flags) = usage.get_mut(view.buffer) {
+            *flags |= OTHER;
+        }
+    }
+    Ok(usage
+        .into_iter()
+        .enumerate()
+        .map(|(index, flags)| {
+            flags == PARENT && doc.buffers[index].uri.is_none() && !(has_bin && index == 0)
+        })
+        .collect())
+}
+
+fn meshopt_placeholder(buffer: &raw::Buffer, inferred: bool) -> bool {
+    buffer.uri.is_none()
+        && (inferred
+            || buffer
+                .extensions
+                .meshopt
+                .as_ref()
+                .is_some_and(|m| m.fallback))
+}
+
+// A GLB may contain one embedded buffer, with up to three zero padding bytes.
+// Count its logical size, not its container alignment bytes.
+fn glb_buffer<'a>(
+    bin: Option<&'a [u8]>,
+    index: usize,
+    n: usize,
+    remaining: &mut usize,
+) -> Result<&'a [u8]> {
+    let bytes = bin.ok_or(AssetError::Invalid("missing GLB BIN chunk"))?;
+    if index != 0 || bytes.len() < n || bytes.len() - n > 3 || bytes[n..].iter().any(|&x| x != 0) {
+        return Err(AssetError::Invalid("GLB buffer index, length or padding"));
+    }
+    charge(remaining, n, "GLB buffer bytes")?;
+    Ok(&bytes[..n])
+}
+
 fn buffers<'a>(
     descriptions: &[raw::Buffer],
     bin: Option<&'a [u8]>,
+    inferred: &[bool],
     limits: &mut Limits,
     resolve: &mut impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Vec<Cow<'a, [u8]>>> {
     let mut resources = Vec::with_capacity(descriptions.len());
     for (index, buffer) in descriptions.iter().enumerate() {
-        let n = buffer.byte_length;
-        if n == 0 {
-            return Err(AssetError::Invalid("empty buffer"));
-        }
-        if buffer
-            .extensions
-            .meshopt
-            .as_ref()
-            .is_some_and(|m| m.fallback)
-            && buffer.uri.is_none()
-        {
+        let n = buffer_length(buffer)?;
+        if meshopt_placeholder(buffer, inferred.get(index).copied().unwrap_or(false)) {
             resources.push(Cow::Borrowed(&[][..]));
             continue;
         }
@@ -264,18 +498,7 @@ fn buffers<'a>(
                     }
                 }
             }
-            None => {
-                let bytes = bin.ok_or(AssetError::Invalid("missing GLB BIN chunk"))?;
-                if index != 0
-                    || bytes.len() < n
-                    || bytes.len() - n > 3
-                    || bytes[n..].iter().any(|&x| x != 0)
-                {
-                    return Err(AssetError::Invalid("GLB buffer index, length or padding"));
-                }
-                charge(&mut limits.max_buffer_bytes, n, "GLB buffer bytes")?;
-                Cow::Borrowed(&bytes[..n])
-            }
+            None => Cow::Borrowed(glb_buffer(bin, index, n, &mut limits.max_buffer_bytes)?),
         };
         resources.push(bytes);
     }
@@ -385,6 +608,8 @@ fn hierarchy(doc: &raw::Document, asset: &mut Asset) -> Result<()> {
 
 // Store one copy of the geometry. An authored transform remains the parent
 // of the instance-local transforms, so animated parents continue to work.
+// Shared morph channels also keep their authored source node; generated
+// children resolve only their weights through disjoint alias ranges.
 fn expand_instances(
     doc: &raw::Document,
     reader: &Reader<'_>,
@@ -392,6 +617,7 @@ fn expand_instances(
     limits: &mut Limits,
 ) -> Result<()> {
     use access::Usage;
+    let mut morph_aliases = Vec::new();
     for (parent, raw) in doc.nodes.iter().enumerate() {
         let Some(group) = &raw.extensions.instances else {
             continue;
@@ -435,6 +661,7 @@ fn expand_instances(
                 .warnings
                 .push("custom instance attributes ignored".into());
         }
+        let first_child = asset.nodes.len();
         for i in 0..count {
             let translation = positions.as_ref().map_or(Vec3::ZERO, |v| vec3(v[i]));
             let scale = scales.as_ref().map_or(Vec3::ONE, |v| vec3(v[i]));
@@ -454,6 +681,13 @@ fn expand_instances(
                 children: Vec::new(),
             });
         }
+        if !asset.animations.is_empty() && !asset.meshes[mesh].weights.is_empty() {
+            morph_aliases.push(motion::InstanceMorphAlias {
+                source_node: parent,
+                children: first_child..asset.nodes.len(),
+            });
+        }
     }
+    motion::bind_instance_morph_aliases(&mut asset.animations, morph_aliases);
     Ok(())
 }

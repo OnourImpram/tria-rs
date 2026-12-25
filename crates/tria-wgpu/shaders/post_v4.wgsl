@@ -79,16 +79,32 @@ fn tonemap_aces(x: vec3<f32>) -> vec3<f32> {
     return clamp((x * (a * x + b)) / (x * (c * x + d) + e), vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
+// Same transform and linear-light output contract as tria_math::Color::agx_tonemap.
 fn tonemap_agx(x: vec3<f32>) -> vec3<f32> {
-    let m = mat3x3<f32>(
-        vec3<f32>(0.842479, 0.042328, 0.042376),
-        vec3<f32>(0.078434, 0.878469, 0.078434),
-        vec3<f32>(0.079224, 0.079166, 0.879143),
+    // Columns of AgX inset * linear-sRGB-to-Rec.2020, composed once offline.
+    let input = mat3x3<f32>(
+        vec3<f32>(0.54481208, 0.14041935, 0.08881714),
+        vec3<f32>(0.37379744, 0.75410778, 0.17885976),
+        vec3<f32>(0.08138096, 0.10539675, 0.73231543),
     );
-    let v = max(m * x, vec3<f32>(1e-6));
-    let logged = clamp((log2(v) + 12.47393) / 16.5, vec3<f32>(0.0), vec3<f32>(1.0));
-    let t = logged * logged * (vec3<f32>(3.0) - 2.0 * logged);
-    return clamp(t, vec3<f32>(0.0), vec3<f32>(1.0));
+    let outset = mat3x3<f32>(
+        vec3<f32>(1.1271006, -0.14132977, -0.14132977),
+        vec3<f32>(-0.11060664, 1.1578237, -0.11060664),
+        vec3<f32>(-0.01649394, -0.01649394, 1.2519364),
+    );
+    let to_srgb = mat3x3<f32>(
+        vec3<f32>(1.6605, -0.1246, -0.0182),
+        vec3<f32>(-0.5876, 1.1329, -0.1006),
+        vec3<f32>(-0.0728, -0.0083, 1.1187),
+    );
+    let log_axes = log2(max(input * x, vec3<f32>(1e-10)));
+    let t = clamp((log_axes + 12.47393) / (4.026069 + 12.47393), vec3<f32>(0.0), vec3<f32>(1.0));
+    let t2 = t * t;
+    let t4 = t2 * t2;
+    let fitted = 15.5 * t4 * t2 - 40.14 * t4 * t + 31.96 * t4 - 6.868 * t2 * t
+        + 0.4298 * t2 + 0.1191 * t - 0.00232;
+    let linear = pow(max(outset * fitted, vec3<f32>(0.0)), vec3<f32>(2.2));
+    return clamp(to_srgb * linear, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
 // Film print curve of Hejl and Burgess-Dawson, returned as linear light.

@@ -57,6 +57,44 @@ fn flat(base_color: [f32; 4]) -> Material {
 
 #[test]
 #[ignore = "requires WebGPU adapter"]
+fn explicit_jitter_replaces_and_resets_gpu_pixels_for_origin_and_combined_cameras() {
+    let projection = Mat4::perspective_rh_zo(1., 64. / 48., 0.1, 30.).unwrap();
+    let mesh = Arc::new(MeshData::plane(0.84, 0.7).unwrap());
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            shadow_size: 0,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        for separate in [false, true] {
+            let mut f = if separate {
+                Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO)
+            } else {
+                Frame::new(projection, Vec3::ZERO)
+            };
+            f.clear = [0., 0., 0., 1.];
+            f.draws.push(plane(&mesh, flat([1., 0., 0., 1.]), -2.));
+            let before = gpu.render_to_rgba(&f, 64, 48).unwrap().rgba;
+            f.apply_subpixel_jitter([0.025, -0.035]).unwrap();
+            let shifted = gpu.render_to_rgba(&f, 64, 48).unwrap().rgba;
+            assert_ne!(
+                before,
+                shifted,
+                "{} separate={separate}: GPU should use the shifted camera",
+                gpu.backend_label()
+            );
+            f.apply_subpixel_jitter([0.025, -0.035]).unwrap();
+            assert_eq!(gpu.render_to_rgba(&f, 64, 48).unwrap().rgba, shifted);
+            f.apply_subpixel_jitter([0., 0.]).unwrap();
+            assert_eq!(gpu.render_to_rgba(&f, 64, 48).unwrap().rgba, before);
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
 fn odd_rows_instancing_depth_blending_and_eviction() {
     let mut gpu = renderer(4, 256);
     let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * -2.0);
@@ -98,6 +136,38 @@ fn odd_rows_instancing_depth_blending_and_eviction() {
         gpu.render_to_rgba(&frame, 1, 1),
         Err(GpuError::Frame(_))
     ));
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn fully_masked_draws_leave_gpu_color_and_shadow_passes_unchanged() {
+    let mut gpu = renderer(1, 64);
+    let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+    frame.clear = [0., 0., 0., 0.];
+    frame.post_process.outline_width = 2.0;
+    let mesh = Arc::new(MeshData::plane(1.2, 1.2).unwrap());
+    frame.draws.push(plane(&mesh, flat([0., 1., 0., 1.]), 0.7));
+    let baseline = gpu.render_to_rgba(&frame, 41, 27).unwrap();
+    assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+    for cutoff in [1.0_f32.next_up(), 2.0] {
+        let mut masked = frame.clone();
+        let hidden = plane(
+            &mesh,
+            Material {
+                alpha_cutoff: Some(cutoff),
+                ..flat([1., 0., 0., 1.])
+            },
+            0.2,
+        )
+        .with_selected(true);
+        masked.draws.push(hidden.clone());
+        masked.shadow_casters.push(hidden);
+        let result = gpu.render_to_rgba(&masked, 41, 27).unwrap();
+        assert_eq!(result.rgba, baseline.rgba);
+        assert_eq!(result.stats.instances, baseline.stats.instances);
+        assert_eq!(result.stats.shadow_draws, baseline.stats.shadow_draws);
+        assert_eq!(result.stats.color_draws, baseline.stats.color_draws);
+    }
 }
 
 #[test]
@@ -207,6 +277,90 @@ fn shadow_follows_occluder_and_alpha_mask() {
     let masked = gpu.render_to_rgba(&frame, 128, 128).unwrap();
     assert!(masked.rgba[shade].abs_diff(masked.rgba[lit]) <= 3);
     assert!(masked.rgba[shade] > opaque.rgba[shade].saturating_add(55));
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn constant_uv_alpha_masks_agree_across_color_shadow_and_outline_passes() {
+    // Sample a binary-alpha image at exact texel centers with a constant UV.
+    // The selected opaque texel must color, cast a shadow, and outline; the
+    // transparent texel must do none of those, on both GPU tiers.
+    let texture = Arc::new(Texture::new(2, 1, vec![255, 255, 255, 0, 255, 255, 255, 255]).unwrap());
+    let caster = MeshData::plane(0.34, 0.34).unwrap();
+    let mesh = |u| {
+        let vertices = caster
+            .vertices()
+            .iter()
+            .map(|v| tria_geometry::Vertex { uv: [u, 0.5], ..*v })
+            .collect();
+        Arc::new(MeshData::from_vertices(vertices, caster.indices().to_vec()).unwrap())
+    };
+    let material = || Material {
+        texture: Some(texture.clone()),
+        alpha_cutoff: Some(0.5),
+        unlit: true,
+        ..Default::default()
+    };
+    let receiver = Arc::new(MeshData::plane(2., 2.).unwrap());
+    let mut frame = Frame::new(Mat4::IDENTITY, -Vec3::Z * 3.);
+    frame.sun.direction = Vec3::new(1., 0., -1.).try_normalize().unwrap();
+    frame.sun.color = [5.; 3];
+    frame.ambient = [0.06; 3];
+    frame.post_process.outline_width = 3.;
+    frame.post_process.outline_color = [1., 0., 1., 1.];
+    frame.post_process.outline_hidden_color = [1., 0., 1., 1.];
+    frame
+        .draws
+        .push(plane(&receiver, Material::default(), 0.75));
+
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            shadow_size: 512,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        frame.draws.truncate(1);
+        frame
+            .draws
+            .push(plane(&mesh(0.75), material(), 0.25).with_selected(true));
+        let opaque = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+
+        frame.draws[1] = plane(&mesh(0.25), material(), 0.25).with_selected(true);
+        let hole = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+        let sample = |x: usize, y: usize| 4 * (y * 128 + x);
+        let shade = sample(32, 64);
+        let lit = sample(96, 64);
+        let center = sample(64, 64);
+        assert_eq!(&opaque.rgba[center..center + 4], &[255; 4]);
+        assert_ne!(&hole.rgba[center..center + 4], &[255; 4]);
+        assert!(
+            opaque.rgba[lit] > opaque.rgba[shade].saturating_add(55),
+            "{}",
+            gpu.backend_label()
+        );
+        assert!(
+            hole.rgba[shade].abs_diff(hole.rgba[lit]) <= 3,
+            "{}",
+            gpu.backend_label()
+        );
+        assert!(
+            hole.rgba[shade] > opaque.rgba[shade].saturating_add(55),
+            "{}",
+            gpu.backend_label()
+        );
+        let outlines = |image: &[u8]| {
+            let (pixels, rem) = image.as_chunks::<4>();
+            assert!(rem.is_empty());
+            pixels
+                .iter()
+                .filter(|p| p[0] > 200 && p[2] > 200 && p[1] < 20)
+                .count()
+        };
+        assert!(outlines(&opaque.rgba) > 0, "{}", gpu.backend_label());
+        assert_eq!(outlines(&hole.rgba), 0, "{}", gpu.backend_label());
+    }
 }
 
 #[test]

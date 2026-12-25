@@ -430,7 +430,7 @@ pub struct SerializedMaterial {
     pub alpha_cutoff: Option<f32>,
     /// Explicit alpha blend flag.
     pub blend: bool,
-    /// Normal scale factor.
+    /// Finite signed normal map XY scale.
     pub normal_scale: f32,
     /// Ambient occlusion strength.
     pub occlusion_strength: f32,
@@ -972,6 +972,11 @@ impl SceneDocument {
                         !mesh.morph_targets().is_empty(),
                         "morph_targets",
                         "morph targets are not stored, the mesh has its base shape",
+                    ),
+                    (
+                        mesh.source_uv0().is_some(),
+                        "source_uv0",
+                        "the original UV0 is not stored; primary sampling UVs are kept",
                     ),
                     (
                         binding.layer_mask != u32::MAX,

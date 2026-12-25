@@ -4,16 +4,18 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use tria_geometry::Topology;
 use tria_render::{CompiledGraph, Frame, FrameError, RenderGraphError};
 use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
-    cache::{Cache, CustomPipelineKey, FrameDataStore},
+    cache::{Cache, CustomPipelineState, FrameDataStore},
     effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
+    post_groups::PostBindGroups,
     scene::{CustomInstance, ParticleInstanceGpu, Prepared},
     shader_compose::RenderTier,
     transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
@@ -27,7 +29,7 @@ pub struct Options {
     /// Color and depth sample count. Supported values are 1 and 4.
     pub sample_count: u32,
     /// Side in texels of a shadow map that covers the whole scene, for frames without
-    /// [`Frame::csm`] (default 0, no such map).
+    /// [`Frame::csm`] (default 0, no such map). Positive sizes below 16 use 16 texels.
     ///
     /// Shadows of the sun belong to the scene: set `csm` on the stage or the frame, which the
     /// CPU renderer reads too. This option adds a shadow that only the GPU draws, so a frame
@@ -36,6 +38,18 @@ pub struct Options {
     /// Force the WebGL2 / GLES 3.00 downlevel shader and data-texture tier even on full
     /// WebGPU/Vulkan/DX12/Metal adapters. Enables deterministic Tier0-vs-Tier1 parity testing.
     pub force_tier1: bool,
+}
+
+impl Options {
+    // The physical shadow array already has a 16-texel minimum. Normalize
+    // once when a renderer consumes options, so all legacy caster-fit and
+    // local-shadow math uses the same actual resolution. Zero remains off.
+    fn with_effective_shadow_size(mut self) -> Self {
+        if self.shadow_size != 0 {
+            self.shadow_size = self.shadow_size.max(16);
+        }
+        self
+    }
 }
 
 impl Default for Options {
@@ -57,12 +71,12 @@ pub struct Stats {
     pub instances: u32,
     /// Triangles submitted in the color pass, before clipping.
     pub triangles: u64,
-    /// Indexed color draws after instancing.
+    /// Color draws after instancing (indexed or raw MASK segments).
     pub color_draws: u32,
     /// Indexed draws in the CSM shadow pass across active cascades, including
     /// casters outside the camera.
     pub shadow_draws: u32,
-    /// Mesh uploads this frame.
+    /// Mesh uploads this frame, including lazily expanded raw MASK lines.
     pub mesh_uploads: u32,
     /// Texture uploads this frame.
     pub texture_uploads: u32,
@@ -97,7 +111,7 @@ pub enum GpuError {
         /// Maximum width and height per axis.
         max: u32,
     },
-    /// Vertex, index, instance or readback buffer exceeds the device limit.
+    /// Vertex, index, instance, readback or whole storage binding exceeds the device limit.
     BufferTooLarge {
         /// Required bytes.
         size: u64,
@@ -162,6 +176,27 @@ impl std::error::Error for GpuError {
 struct Faults {
     lost: Option<String>,
     backend: Option<String>,
+    // A late uncaptured callback may belong to a previous submission.
+    // Keep the temporal safety notification even if public diagnostics
+    // consume the one-shot backend error before the next frame.
+    temporal_backend_fault: bool,
+}
+
+impl Faults {
+    fn check_device_loss(&self) -> Result<(), GpuError> {
+        if let Some(message) = &self.lost {
+            return Err(GpuError::DeviceLost(message.clone()));
+        }
+        Ok(())
+    }
+
+    fn take_error(&mut self) -> Result<(), GpuError> {
+        self.check_device_loss()?;
+        if let Some(message) = self.backend.take() {
+            return Err(GpuError::Backend(message));
+        }
+        Ok(())
+    }
 }
 
 /// Reusable multi-pass WebGPU renderer with `RenderGraph` physical transient texture aliasing,
@@ -185,6 +220,7 @@ pub struct Renderer {
     dummy_shadow_view: wgpu::TextureView,
     // Active RenderGraph transient attachment pool (recreated on resolution / pass config change)
     pool: Option<TransientPool>,
+    post_groups: PostBindGroups,
     default_plan: FrameGraphPlan,
     // Persistent cross-frame temporal ping-pong histories (Tier 0 TAA & 3D Volumetric Froxels)
     taa_history: Option<PersistentPingPong>,
@@ -247,6 +283,7 @@ impl Renderer {
         format: TextureFormat,
         options: Options,
     ) -> Result<Self, GpuError> {
+        let options = options.with_effective_shadow_size();
         let adapter_info = adapter.get_info();
         let adapter_limits = adapter.limits();
         let downlevel = adapter.get_downlevel_capabilities();
@@ -314,6 +351,9 @@ impl Renderer {
             RenderTier::WebGpuFull => wgpu::Limits::default().using_resolution(adapter_limits),
             RenderTier::WebGl2Downlevel => adapter_limits,
         };
+        // Native regression fixtures can request deliberately constrained device limits.
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        let limits = constrained_limit_tests::constrain(limits);
         let anisotropy_clamp = if downlevel
             .flags
             .contains(wgpu::DownlevelFlags::ANISOTROPIC_FILTERING)
@@ -352,6 +392,7 @@ impl Renderer {
                 && let Ok(mut f) = backend.lock()
             {
                 f.backend.get_or_insert_with(|| e.to_string());
+                f.temporal_backend_fault = true;
             }
         }));
         #[cfg(not(target_arch = "wasm32"))]
@@ -409,6 +450,7 @@ impl Renderer {
             _dummy_shadow_tex: dummy_shadow_tex,
             dummy_shadow_view,
             pool: None,
+            post_groups: PostBindGroups::default(),
             default_plan,
             taa_history: None,
             froxel_history: None,
@@ -423,34 +465,40 @@ impl Renderer {
     }
 
     #[cfg(target_arch = "wasm32")]
-    pub(crate) fn watch_canvas(&self, context: web_sys::js_sys::Object) {
+    pub(crate) fn watch_canvas(&self, context: &web_sys::js_sys::Object) -> Result<(), GpuError> {
         use wasm_bindgen::{JsCast, JsValue};
-        use wasm_bindgen_futures::{JsFuture, spawn_local};
-        use web_sys::js_sys::{Function, Promise, Reflect};
-        fn get(object: &JsValue, key: &str) -> Option<JsValue> {
-            Reflect::get(object, &JsValue::from_str(key)).ok()
-        }
-        let lost = get(&context, "getConfiguration")
+        use web_sys::js_sys::{Function, Reflect};
+        let lost = Reflect::get(context, &JsValue::from_str("getConfiguration"))
+            .ok()
             .and_then(|method| method.dyn_into::<Function>().ok())
-            .and_then(|method| method.call0(&context).ok())
-            .and_then(|config| get(&config, "device"))
-            .and_then(|device| get(&device, "lost"))
-            .and_then(|promise| promise.dyn_into::<Promise>().ok());
-        if let Some(promise) = lost {
-            let state = Arc::downgrade(&self.faults);
-            spawn_local(async move {
-                if let Ok(info) = JsFuture::from(promise).await
-                    && let Some(state) = state.upgrade()
-                    && let Ok(mut state) = state.lock()
-                {
-                    let message = get(&info, "message")
-                        .and_then(|message| message.as_string())
-                        .filter(|message| !message.is_empty())
-                        .unwrap_or_else(|| "browser WebGPU device unavailable".to_owned());
-                    state.lost = Some(message);
-                }
-            });
-        }
+            .and_then(|method| method.call0(context).ok())
+            .and_then(|config| webgpu_loss_promise(&config))
+            .ok_or_else(|| {
+                GpuError::Backend("could not observe configured WebGPU device loss".to_owned())
+            })?;
+        self.watch_webgpu_loss(lost);
+        Ok(())
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn watch_webgpu_loss(&self, lost: web_sys::js_sys::Promise) {
+        use wasm_bindgen::JsValue;
+        use wasm_bindgen_futures::{JsFuture, spawn_local};
+        use web_sys::js_sys::Reflect;
+        let state = Arc::downgrade(&self.faults);
+        spawn_local(async move {
+            if let Ok(info) = JsFuture::from(lost).await
+                && let Some(state) = state.upgrade()
+                && let Ok(mut state) = state.lock()
+            {
+                let message = Reflect::get(&info, &JsValue::from_str("message"))
+                    .ok()
+                    .and_then(|message| message.as_string())
+                    .filter(|message| !message.is_empty())
+                    .unwrap_or_else(|| "browser WebGPU device unavailable".to_owned());
+                state.lost = Some(message);
+            }
+        });
     }
 
     /// Device for creating textures or combining this renderer with other GPU code.
@@ -555,27 +603,55 @@ impl Renderer {
     /// Release all cached mesh, texture, custom pipeline, and transient attachment resources.
     pub fn clear_cache(&mut self) {
         self.cache.clear();
+        self.post_groups.clear();
         self.pool = None;
         self.taa_history = None;
         self.froxel_history = None;
+        self.invalidate_frame_bind_groups();
+    }
+
+    fn invalidate_frame_bind_groups(&mut self) {
         self.csm_global_group = None;
         self.pbr_global_group = None;
         self.pbr_draw_group = None;
     }
 
+    /// Report an already observed sticky device loss without consuming a one-shot
+    /// backend diagnostic or its temporal safety marker. This does not poll the
+    /// device or certify that a later frame will succeed.
+    pub fn check_device_loss(&self) -> Result<(), GpuError> {
+        self.faults
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .check_device_loss()
+    }
+
     /// Report the first asynchronous error observed so far. A lost device remains lost.
     pub fn check_errors(&self) -> Result<(), GpuError> {
-        let mut faults = self
-            .faults
+        self.faults
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(message) = &faults.lost {
-            return Err(GpuError::DeviceLost(message.clone()));
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take_error()
+    }
+
+    /// At a mutable frame boundary only, invalidate untrustworthy temporal
+    /// history after real backend faults, even if their diagnostic was already
+    /// consumed. Portable frame validation errors never set this marker.
+    fn check_frame_errors(&mut self) -> Result<(), GpuError> {
+        let (backend_fault, result) = {
+            let mut faults = self
+                .faults
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            (
+                std::mem::take(&mut faults.temporal_backend_fault),
+                faults.take_error(),
+            )
+        };
+        if backend_fault || result.is_err() {
+            self.invalidate_temporal_history();
         }
-        if let Some(message) = faults.backend.take() {
-            return Err(GpuError::Backend(message));
-        }
-        Ok(())
+        result
     }
 
     /// Submit a frame into a caller-owned 2D color texture from this device.
@@ -594,7 +670,7 @@ impl Renderer {
             mip_level_count: Some(1),
             ..Default::default()
         });
-        self.draw_view(frame, &view, target.width(), target.height())
+        self.draw_view(frame, &view, target.width(), target.height(), true)
     }
 
     pub(crate) fn draw_view(
@@ -603,8 +679,9 @@ impl Renderer {
         target: &wgpu::TextureView,
         width: u32,
         height: u32,
+        reuse_previous_history: bool,
     ) -> Result<Stats, GpuError> {
-        self.check_errors()?;
+        self.check_frame_errors()?;
         check_extent(&self.device, width, height)?;
 
         let full_tier = self.tier == RenderTier::WebGpuFull;
@@ -626,9 +703,17 @@ impl Renderer {
         self.ibl.update(&self.queue, frame.environment.as_ref());
 
         // Upload meshes, PBR mipmapped textures, storage buffers, and custom shader pipelines
-        let storage_reallocated =
+        let uploaded =
             self.cache
-                .update(&self.device, &self.queue, &self.pipelines, frame, &mut data)?;
+                .update(&self.device, &self.queue, &self.pipelines, frame, &mut data);
+        // A failed update can already have replaced some frame-data buffers or
+        // views before a later upload reports a typed error. Discard old groups
+        // on error, and on successful reallocation *before* a later fallible
+        // graph operation, so the next valid frame never binds stale resources.
+        if !matches!(&uploaded, Ok(false)) {
+            self.invalidate_frame_bind_groups();
+        }
+        uploaded?;
 
         // Write per-frame uniform buffers
         self.queue.write_buffer(
@@ -710,10 +795,13 @@ impl Renderer {
         };
         let mut pool_rebuilt = false;
         if self.pool.as_ref().is_none_or(|p| p.plan.key != graph_key) {
+            // Cached groups keep GPU resource handles live; release the old graph's
+            // groups before replacing its transient resources.
+            self.post_groups.clear();
             self.pool = Some(TransientPool::new(&self.device, graph_key).map_err(GpuError::Graph)?);
             pool_rebuilt = true;
         }
-        if storage_reallocated || pool_rebuilt || self.csm_global_group.is_none() {
+        if pool_rebuilt || self.csm_global_group.is_none() {
             self.rebuild_frame_bind_groups();
         }
 
@@ -725,6 +813,9 @@ impl Renderer {
                 .as_ref()
                 .is_none_or(|h| h.desc() != taa_desc)
             {
+                // The post composite may read a history view. Its two stable ping-pong
+                // identities are reusable, but a new allocation invalidates old keys.
+                self.post_groups.clear();
                 self.taa_history = Some(PersistentPingPong::new(
                     &self.device,
                     "Tria TAA history",
@@ -771,8 +862,11 @@ impl Renderer {
             ];
             let taa_valid = self.taa_history.as_ref().is_some_and(|h| h.is_valid());
             let froxel_valid = self.froxel_history.as_ref().is_some_and(|h| h.is_valid());
+            // Mask only this draw's read eligibility. The ping-pong resources
+            // and valid read indices survive a rejected portable frame; the
+            // existing successful-submit swap commits new history.
             data.advanced_uniform.history_flags =
-                [u32::from(taa_valid), u32::from(froxel_valid), 0, 0];
+                temporal_history_flags(reuse_previous_history, taa_valid, froxel_valid);
             self.queue.write_buffer(
                 &adv.uniform_buf,
                 0,
@@ -854,49 +948,17 @@ impl Renderer {
             .effects
             .outline_view()
             .map_or(&self.cache.black_view, |r| pool.view(r));
-        let make_post_bg_with = |color_view: &wgpu::TextureView,
-                                 bloom_view: &wgpu::TextureView,
-                                 ao_view: &wgpu::TextureView,
-                                 outline_view: &wgpu::TextureView| {
-            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("Tria post pass inputs"),
-                layout: &pipe.post_group_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                            buffer: &pipe.post_buf,
-                            offset: 0,
-                            size: wgpu::BufferSize::new(size_of::<PostUniformV4>() as u64),
-                        }),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(color_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::TextureView(bloom_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: wgpu::BindingResource::TextureView(ao_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 4,
-                        resource: wgpu::BindingResource::Sampler(&pipe.linear_clamp_sampler),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 5,
-                        resource: wgpu::BindingResource::TextureView(outline_view),
-                    },
-                ],
-            })
+        let make_post_bg = |groups: &mut PostBindGroups,
+                            color: &wgpu::TextureView,
+                            bloom: &wgpu::TextureView,
+                            ao: &wgpu::TextureView,
+                            outline: Option<&wgpu::TextureView>| {
+            groups.post(
+                &self.device,
+                pipe,
+                [color, bloom, ao, outline.unwrap_or(&self.cache.black_view)],
+            )
         };
-        let make_post_bg =
-            |color: &wgpu::TextureView, bloom: &wgpu::TextureView, ao: &wgpu::TextureView| {
-                make_post_bg_with(color, bloom, ao, &self.cache.black_view)
-            };
         // The image before and after the lens and motion effects
         let scene_view = if plan.pass_taa.is_some() {
             self.taa_history.as_ref().unwrap().write_view()
@@ -1084,6 +1146,20 @@ impl Renderer {
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
+                        if batch.uses_raw_mask_lines(&data.draw_records) {
+                            let expanded = mesh.raw_mask_lines.as_ref().ok_or(
+                                GpuError::InvalidFrame("raw MASK line buffer not prepared"),
+                            )?;
+                            pass.set_vertex_buffer(0, expanded.slice(..));
+                            if self.supports_first_instance {
+                                pass.draw(0..mesh.count, batch.range.clone());
+                            } else {
+                                let off = u64::from(batch.range.start) * 4;
+                                pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                                pass.draw(0..mesh.count, 0..(batch.range.end - batch.range.start));
+                            }
+                            continue;
+                        }
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
@@ -1140,13 +1216,15 @@ impl Renderer {
                         pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
                     }
                     for item in data.custom_draws.iter().filter(|d| !d.transparent) {
-                        let cpipe = self.cache.custom_pipeline(CustomPipelineKey {
-                            hash: item.shader.hash,
-                            transparent: false,
-                            double_sided: item.double_sided,
-                            sample_count: pipe.samples,
-                            format: pipe.hdr_format,
-                        });
+                        let cpipe = self.cache.custom_pipeline(
+                            &item.shader.wgsl,
+                            CustomPipelineState {
+                                transparent: false,
+                                double_sided: item.double_sided,
+                                sample_count: pipe.samples,
+                                format: pipe.hdr_format,
+                            },
+                        );
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
@@ -1168,12 +1246,12 @@ impl Renderer {
                     }
                 }
 
-                // 3c. Transparent PBR Triangle draws (sorted back-to-front)
+                // 3c. Transparent standard draws (sorted back-to-front)
                 if data.batches.iter().any(|b| b.transparent) {
                     if self.supports_first_instance {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
-                    let mut cur_t_double: Option<bool> = None;
+                    let mut cur_t_pipeline: Option<(Topology, bool)> = None;
                     for batch in data.batches.iter().filter(|b| b.transparent) {
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
@@ -1181,20 +1259,25 @@ impl Renderer {
                             pass.set_bind_group(0, texture, &[]);
                             pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                             pass.draw(batch.range.clone(), 0..1);
-                            cur_t_double = None;
+                            cur_t_pipeline = None;
                             continue;
                         }
-                        if cur_t_double.is_none() {
+                        if cur_t_pipeline.is_none() {
                             pass.set_bind_group(0, pbr_global_group, &[]);
                             pass.set_bind_group(1, pbr_draw_group, &[]);
                         }
-                        if cur_t_double != Some(batch.key.double_sided) {
-                            pass.set_pipeline(if batch.key.double_sided {
-                                &pipe.pbr_transparent_double
-                            } else {
-                                &pipe.pbr_transparent_cull
+                        let state = (
+                            batch.key.topology,
+                            batch.key.topology != Topology::TriangleList || batch.key.double_sided,
+                        );
+                        if cur_t_pipeline != Some(state) {
+                            pass.set_pipeline(match state {
+                                (Topology::TriangleList, false) => &pipe.pbr_transparent_cull,
+                                (Topology::TriangleList, true) => &pipe.pbr_transparent_double,
+                                (Topology::LineList, _) => &pipe.pbr_lines_transparent,
+                                (Topology::PointList, _) => &pipe.pbr_points_transparent,
                             });
-                            cur_t_double = Some(batch.key.double_sided);
+                            cur_t_pipeline = Some(state);
                         }
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);
@@ -1223,13 +1306,15 @@ impl Renderer {
                         pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
                     }
                     for item in data.custom_draws.iter().filter(|d| d.transparent) {
-                        let cpipe = self.cache.custom_pipeline(CustomPipelineKey {
-                            hash: item.shader.hash,
-                            transparent: true,
-                            double_sided: item.double_sided,
-                            sample_count: pipe.samples,
-                            format: pipe.hdr_format,
-                        });
+                        let cpipe = self.cache.custom_pipeline(
+                            &item.shader.wgsl,
+                            CustomPipelineState {
+                                transparent: true,
+                                double_sided: item.double_sided,
+                                sample_count: pipe.samples,
+                                format: pipe.hdr_format,
+                            },
+                        );
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
@@ -1602,29 +1687,24 @@ impl Renderer {
                 let raw_view = pool.view(plan.res_ssao_raw.unwrap());
                 let depth_view = pool.view(plan.res_depth);
                 let dummy_post_bg = make_post_bg(
+                    &mut self.post_groups,
                     self.cache.white_view(),
                     &self.cache.black_view,
                     self.cache.white_view(),
+                    None,
                 );
                 let msaa = pipe.ssao_4x_layout.as_ref().zip(pipe.ssao_4x.as_ref());
                 let msaa = msaa.filter(|_| self.effective_samples > 1);
                 let is_msaa = msaa.is_some();
                 let (ssao_layout, ssao_pipe) =
                     msaa.unwrap_or((&pipe.ssao_1x_layout, &pipe.ssao_1x));
-                let ssao_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some("Tria SSAO depth bind group"),
-                    layout: ssao_layout,
-                    entries: &[
-                        wgpu::BindGroupEntry {
-                            binding: 0,
-                            resource: pipe.ssao_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: if is_msaa { 2 } else { 1 },
-                            resource: wgpu::BindingResource::TextureView(depth_view),
-                        },
-                    ],
-                });
+                let ssao_bg = self.post_groups.ssao(
+                    &self.device,
+                    ssao_layout,
+                    &pipe.ssao_buf,
+                    depth_view,
+                    if is_msaa { 2 } else { 1 },
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7a: SSAO"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1647,7 +1727,13 @@ impl Renderer {
             if Some(pass_id) == plan.pass_ssao_blur {
                 let raw_view = pool.view(plan.res_ssao_raw.unwrap());
                 let blur_view = pool.view(plan.res_ssao_blur.unwrap());
-                let bg = make_post_bg(raw_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    raw_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7a: SSAO blur"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1674,7 +1760,13 @@ impl Renderer {
                     pool.view(plan.res_bloom_mips[level - 1])
                 };
                 let dst_view = pool.view(plan.res_bloom_mips[level]);
-                let bg = make_post_bg(src_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    src_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7b: Bloom downsample"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1698,7 +1790,13 @@ impl Renderer {
                 let dst_level = (plan.res_bloom_mips.len() - 2) - up_idx;
                 let src_view = pool.view(plan.res_bloom_mips[dst_level + 1]);
                 let dst_view = pool.view(plan.res_bloom_mips[dst_level]);
-                let bg = make_post_bg(src_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    src_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7b: Bloom upsample"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1727,7 +1825,13 @@ impl Renderer {
                     .res_ssao_blur
                     .filter(|_| !plan.key.effects.lens)
                     .map_or(self.cache.white_view(), |r| pool.view(r));
-                let bg = make_post_bg_with(effect_view, bloom_view, ao_view, outline_view);
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    effect_view,
+                    bloom_view,
+                    ao_view,
+                    Some(outline_view),
+                );
                 let (dst_view, pipeline) = if let Some(ldr_res) = plan.res_ldr_pre_fxaa {
                     (pool.view(ldr_res), &pipe.post_to_hdr)
                 } else {
@@ -1754,7 +1858,13 @@ impl Renderer {
             // --- Pass 7d: FXAA -> Final Presentation Target ---
             if Some(pass_id) == plan.pass_fxaa {
                 let ldr_view = pool.view(plan.res_ldr_pre_fxaa.unwrap());
-                let bg = make_post_bg(ldr_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    ldr_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7d: FXAA"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1774,6 +1884,11 @@ impl Renderer {
         }
 
         self.queue.submit([encoder.finish()]);
+        // A rejected command buffer did not produce reliable writes to the
+        // history targets. Never advance their read indices or mark them
+        // valid unless no backend error is observed. Later callbacks retain
+        // their invalidation marker for the next frame boundary.
+        self.check_frame_errors()?;
         if volumetric_fog_enabled && let Some(h) = &mut self.froxel_history {
             h.swap();
             h.mark_valid();
@@ -1782,7 +1897,6 @@ impl Renderer {
             h.swap();
             h.mark_valid();
         }
-        self.check_errors()?;
         Ok(data.stats)
     }
 
@@ -1934,6 +2048,19 @@ impl Renderer {
     }
 }
 
+/// The actual native device's loss promise from its canvas configuration.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn webgpu_loss_promise(
+    config: &wasm_bindgen::JsValue,
+) -> Option<web_sys::js_sys::Promise> {
+    use wasm_bindgen::{JsCast, JsValue};
+    use web_sys::js_sys::{Promise, Reflect};
+    Reflect::get(config, &JsValue::from_str("device"))
+        .ok()
+        .and_then(|device| Reflect::get(&device, &JsValue::from_str("lost")).ok())
+        .and_then(|promise| promise.dyn_into::<Promise>().ok())
+}
+
 pub(crate) fn extent(width: u32, height: u32) -> wgpu::Extent3d {
     wgpu::Extent3d {
         width,
@@ -1959,9 +2086,176 @@ fn clear_color([r, g, b, a]: [f32; 4]) -> wgpu::Color {
     }
 }
 
+// A prior scene's temporal textures are not valid input to a different
+// engine, even when their physical descriptors and enabled effects match.
+fn temporal_history_flags(reuse_previous: bool, taa_valid: bool, froxel_valid: bool) -> [u32; 4] {
+    [
+        u32::from(reuse_previous && taa_valid),
+        u32::from(reuse_previous && froxel_valid),
+        0,
+        0,
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn temporal_owner_mask_respects_each_effect_validity() {
+        for taa in [false, true] {
+            for froxel in [false, true] {
+                assert_eq!(temporal_history_flags(false, taa, froxel), [0, 0, 0, 0]);
+                assert_eq!(
+                    temporal_history_flags(true, taa, froxel),
+                    [u32::from(taa), u32::from(froxel), 0, 0]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn known_device_loss_preflight_preserves_one_shot_fault_and_temporal_marker() {
+        let mut faults = Faults {
+            lost: None,
+            backend: Some("previous backend fault".into()),
+            temporal_backend_fault: true,
+        };
+        // A loss-only admission check must not take a pending diagnostic.
+        assert!(faults.check_device_loss().is_ok());
+        assert_eq!(faults.backend.as_deref(), Some("previous backend fault"));
+        assert!(faults.temporal_backend_fault);
+        assert!(matches!(
+            faults.take_error(),
+            Err(GpuError::Backend(message)) if message == "previous backend fault"
+        ));
+        assert!(faults.take_error().is_ok());
+        assert!(faults.temporal_backend_fault);
+
+        faults.backend = Some("pending backend diagnostic".into());
+        faults.lost = Some("known device loss".into());
+        // A known loss stays sticky and takes precedence, without consuming
+        // either the pending backend diagnostic or the temporal safety marker.
+        for _ in 0..2 {
+            assert!(matches!(
+                faults.check_device_loss(),
+                Err(GpuError::DeviceLost(message)) if message == "known device loss"
+            ));
+            assert!(matches!(
+                faults.take_error(),
+                Err(GpuError::DeviceLost(message)) if message == "known device loss"
+            ));
+        }
+        assert_eq!(
+            faults.backend.as_deref(),
+            Some("pending backend diagnostic")
+        );
+        assert!(faults.temporal_backend_fault);
+    }
+
+    #[test]
+    fn legacy_shadow_size_uses_physical_minimum_for_prepared_texel_math() {
+        use tria_geometry::MeshData;
+        use tria_math::{Mat4, Vec3};
+        use tria_render::{CsmSettings, Draw, LightShadow, Material, SpotLight};
+        use tria_scene::{Node, Scene};
+
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+        let mut scene = Scene::new();
+        frame.draws.push(
+            Draw::new(
+                scene.add_root(Node::new("legacy shadow fixture")).unwrap(),
+                Arc::new(MeshData::plane(1.0, 1.0).unwrap()),
+                Arc::new(Material::default()),
+                Mat4::from_translation(Vec3::Z * 0.4),
+            )
+            .unwrap(),
+        );
+        let prepare = |frame: &Frame, requested| {
+            let options = Options {
+                shadow_size: requested,
+                ..Default::default()
+            }
+            .with_effective_shadow_size();
+            let prepared =
+                Prepared::new(frame, options.shadow_size, 64, 64, true, true, false).unwrap();
+            (options, prepared)
+        };
+        for (requested, expected) in [
+            (0, 0),
+            (1, 16),
+            (8, 16),
+            (15, 16),
+            (16, 16),
+            (32, 32),
+            (u32::MAX, u32::MAX),
+        ] {
+            assert_eq!(
+                Options {
+                    shadow_size: requested,
+                    ..Default::default()
+                }
+                .with_effective_shadow_size()
+                .shadow_size,
+                expected
+            );
+        }
+        let (off, no_shadow) = prepare(&frame, 0);
+        assert_eq!(off.shadow_size, 0);
+        assert_eq!(no_shadow.shadow_layers(), 0);
+        let (_, small) = prepare(&frame, 8);
+        let (_, minimum) = prepare(&frame, 16);
+        let (_, larger) = prepare(&frame, 32);
+        assert_eq!(small.shadow_layers(), 1);
+        assert_eq!(small.shadow_res, 16);
+        assert_eq!(minimum.shadow_res, 16);
+        assert_eq!(larger.shadow_res, 32);
+        assert_eq!(small.csm.bias_params[2], 1.0 / 16.0);
+        assert_eq!(larger.csm.bias_params[2], 1.0 / 32.0);
+        assert_eq!(
+            bytemuck::bytes_of(&small.csm),
+            bytemuck::bytes_of(&minimum.csm)
+        );
+        assert_eq!(small.csm.texel_sizes[0], larger.csm.texel_sizes[0] * 2.0);
+
+        // Explicit CSM remains the scene's own setting, independent of legacy
+        // options (including the zero/off legacy switch).
+        frame.csm = Some(CsmSettings {
+            resolution: 64,
+            ..Default::default()
+        });
+        let (_, a) = prepare(&frame, 8);
+        let (_, b) = prepare(&frame, 0);
+        assert_eq!(a.shadow_res, 64);
+        assert_eq!(a.csm.bias_params[2], 1.0 / 64.0);
+        assert_eq!(bytemuck::bytes_of(&a.csm), bytemuck::bytes_of(&b.csm));
+
+        // Spot and point light views share the same physical array resolution.
+        // Zero legacy size retains the existing local-only 1024 default.
+        frame.csm = None;
+        frame.lights.spots.push(SpotLight {
+            position: Vec3::new(0.0, 5.0, 0.0),
+            direction: -Vec3::Y,
+            color: [1.0; 3],
+            intensity: 1.0,
+            range: 10.0,
+            inner_angle: 0.3,
+            outer_angle: 0.5,
+        });
+        frame.lights.spot_shadows.push(LightShadow::default());
+        let (_, a) = prepare(&frame, 8);
+        let (_, b) = prepare(&frame, 16);
+        let (_, c) = prepare(&frame, 32);
+        let (_, local_only) = prepare(&frame, 0);
+        assert_eq!(a.local_shadow_count, 1);
+        assert_eq!(a.shadow_layers(), 2);
+        assert_eq!(a.csm.local_params[0], 1.0 / 16.0);
+        assert_eq!(c.csm.local_params[0], 1.0 / 32.0);
+        assert_eq!(bytemuck::bytes_of(&a.csm), bytemuck::bytes_of(&b.csm));
+        assert_eq!(local_only.cascade_count, 0);
+        assert_eq!(local_only.shadow_res, 1024);
+        assert_eq!(local_only.csm.local_params[0], 1.0 / 1024.0);
+    }
 
     #[test]
     fn schedule_reflects_enabled_passes_and_aliases_transients() {
@@ -2018,5 +2312,1806 @@ mod tests {
         assert!(names.contains(&"velocity"));
         assert!(names.contains(&"taa_resolve"));
         assert!(full.compiled.scratch_slots() < full.logical_transients);
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod post_residency_tests {
+    use super::*;
+    use tria_geometry::MeshData;
+    use tria_math::{Mat4, Vec3};
+    use tria_render::{Draw, Material, PostProcessConfig};
+    use tria_scene::{Node, Scene};
+
+    #[test]
+    #[ignore = "requires actual full HDR WebGPU adapter"]
+    fn temporal_owner_mask_preserves_history_on_portable_rejection() {
+        const W: u32 = 80;
+        const H: u32 = 64;
+        let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+        assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+        assert!(gpu.pipelines.advanced.is_some());
+        let eye = Vec3::Z * 3.0;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.8, W as f32 / H as f32, 0.1, 20.0).unwrap();
+        let mut frame = Frame::new_with_camera(view, projection, eye);
+        frame.clear = [0.03, 0.08, 0.16, 1.0];
+        frame.post_process = PostProcessConfig {
+            taa_enabled: true,
+            volumetric_fog_enabled: true,
+            ..Default::default()
+        };
+        let target = gpu.device().create_texture(&wgpu::TextureDescriptor {
+            label: Some("Temporal owner mask test target"),
+            size: extent(W, H),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: gpu.format(),
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let target_view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        gpu.draw_view(&frame, &target_view, W, H, true).unwrap();
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        gpu.check_errors().unwrap();
+        let taa = gpu.taa_history.as_ref().unwrap();
+        let froxel = gpu.froxel_history.as_ref().unwrap();
+        assert!(taa.is_valid() && froxel.is_valid());
+        let old_views = (taa.read_view().clone(), froxel.read_view().clone());
+
+        let mut invalid = frame.clone();
+        invalid.eye.x = f32::NAN;
+        assert!(matches!(
+            gpu.draw_view(&invalid, &target_view, W, H, false),
+            Err(GpuError::Frame(_))
+        ));
+        let taa = gpu.taa_history.as_ref().unwrap();
+        let froxel = gpu.froxel_history.as_ref().unwrap();
+        assert!(taa.is_valid() && froxel.is_valid());
+        assert_eq!(taa.read_view(), &old_views.0);
+        assert_eq!(froxel.read_view(), &old_views.1);
+
+        gpu.draw_view(&frame, &target_view, W, H, false).unwrap();
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        gpu.check_errors().unwrap();
+        let taa = gpu.taa_history.as_ref().unwrap();
+        let froxel = gpu.froxel_history.as_ref().unwrap();
+        assert!(taa.is_valid() && froxel.is_valid());
+        assert_ne!(taa.read_view(), &old_views.0);
+        assert_ne!(froxel.read_view(), &old_views.1);
+        println!(
+            "temporal owner mask: portable rejection retained valid TAA/froxel read views; successful masked submission advanced both"
+        );
+    }
+
+    #[test]
+    #[ignore = "requires actual full HDR WebGPU adapter"]
+    fn rejected_backend_frame_does_not_advance_temporal_history() {
+        use tria_render::{CustomShaderSource, ShadingModel, Stage};
+        const W: u32 = 80;
+        const H: u32 = 64;
+        let renderer = || {
+            let gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+            assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+            assert!(
+                gpu.pipelines.advanced.is_some(),
+                "actual HDR advanced passes required"
+            );
+            gpu
+        };
+        let eye = Vec3::Z * 3.0;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.8, W as f32 / H as f32, 0.1, 20.0).unwrap();
+        let mut good = Frame::new_with_camera(view, projection, eye);
+        good.clear = [0.03, 0.08, 0.16, 1.0];
+        good.post_process = PostProcessConfig {
+            taa_enabled: true,
+            taa_blend: 0.85,
+            volumetric_fog_enabled: true,
+            volumetric_fog_density: 0.12,
+            ..Default::default()
+        };
+        let node = Scene::new()
+            .add_root(Node::new("ordinary temporal panel"))
+            .unwrap();
+        good.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.3, 1.3).unwrap()),
+                Arc::new(Material {
+                    base_color: [1.0, 0.2, 0.1, 1.0],
+                    unlit: true,
+                    double_sided: true,
+                    ..Default::default()
+                }),
+                Mat4::IDENTITY,
+            )
+            .unwrap(),
+        );
+        let mut reference = renderer();
+        let expected = reference.render_to_rgba(&good, W, H).unwrap();
+        let center = ((H / 2 * W + W / 2) * 4) as usize;
+        assert_ne!(&expected.rgba[center..center + 4], &expected.rgba[..4]);
+        let mut no_temporal_effects = good.clone();
+        no_temporal_effects.post_process = PostProcessConfig::default();
+        assert_ne!(
+            reference
+                .render_to_rgba(&no_temporal_effects, W, H)
+                .unwrap()
+                .rgba,
+            expected.rgba,
+            "real fog pass must affect the picture"
+        );
+        reference.check_errors().unwrap();
+
+        // Portable validation accepts a nonempty custom source, while GPU
+        // validation rejects malformed WGSL. This exercises a real backend
+        // error after preparing the frame, not artificially set fault flags.
+        let mut stage = Stage::default();
+        let bad_source = CustomShaderSource::new("deliberately invalid WGSL", "not valid WGSL");
+        let handle = stage.register_shader(bad_source.clone());
+        let mut rejected = good.clone();
+        rejected.custom_shaders.insert(handle, Arc::new(bad_source));
+        rejected.draws[0].material = Arc::new(Material {
+            shading_model: ShadingModel::CustomShader(handle),
+            unlit: false,
+            ..good.draws[0].material.as_ref().clone()
+        });
+        rejected.validate().unwrap();
+        let different_pixels = |a: &[u8], b: &[u8]| {
+            assert_eq!(a.len(), b.len());
+            a.as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count()
+        };
+        let mut observations = Vec::new();
+        for warm in [false, true] {
+            let mut gpu = renderer();
+            println!("actual adapter {:?}, warm {warm}", gpu.adapter_info());
+            let previous_views = if warm {
+                assert_eq!(gpu.render_to_rgba(&good, W, H).unwrap().rgba, expected.rgba);
+                let taa = gpu.taa_history.as_ref().unwrap();
+                let froxel = gpu.froxel_history.as_ref().unwrap();
+                assert!(taa.is_valid() && froxel.is_valid());
+                let views = (taa.read_view().clone(), froxel.read_view().clone());
+                // A rejected portable frame never reaches submission and
+                // must not advance or discard still-valid temporal history.
+                let mut invalid_portable = good.clone();
+                invalid_portable.eye.x = f32::NAN;
+                assert!(matches!(
+                    gpu.render_to_rgba(&invalid_portable, W, H),
+                    Err(GpuError::Frame(_))
+                ));
+                let taa = gpu.taa_history.as_ref().unwrap();
+                let froxel = gpu.froxel_history.as_ref().unwrap();
+                assert!(taa.is_valid() && froxel.is_valid());
+                assert_eq!(taa.read_view(), &views.0);
+                assert_eq!(froxel.read_view(), &views.1);
+                Some(views)
+            } else {
+                assert!(gpu.taa_history.is_none() && gpu.froxel_history.is_none());
+                None
+            };
+            let failure = gpu.render_to_rgba(&rejected, W, H).unwrap_err();
+            assert!(
+                matches!(failure, GpuError::Backend(_)),
+                "actual backend error expected, got {failure:?}"
+            );
+            println!("warm {warm}: actual rejected frame: {failure:?}");
+            let taa = gpu.taa_history.as_ref();
+            let froxel = gpu.froxel_history.as_ref();
+            let taa_valid = taa.is_some_and(PersistentPingPong::is_valid);
+            let froxel_valid = froxel.is_some_and(PersistentPingPong::is_valid);
+            let untouched_views = previous_views.as_ref().is_none_or(|views| {
+                taa.is_some_and(|h| h.read_view() == &views.0)
+                    && froxel.is_some_and(|h| h.read_view() == &views.1)
+            });
+            let _ = gpu.device().poll(wgpu::Maintain::Wait);
+            gpu.check_errors().unwrap();
+            let resumed = gpu.render_to_rgba(&good, W, H).unwrap();
+            let resumed_difference = different_pixels(&resumed.rgba, &expected.rgba);
+            // Existing explicit invalidation is the causal positive control:
+            // if the rejected submission corrupted history, resetting only
+            // its validity must restore the fresh complete image.
+            gpu.invalidate_temporal_history();
+            let reset = gpu.render_to_rgba(&good, W, H).unwrap();
+            let reset_difference = different_pixels(&reset.rgba, &expected.rgba);
+            assert_eq!(reset_difference, 0);
+            gpu.check_errors().unwrap();
+            println!(
+                "warm {warm}: after backend rejection valid TAA/froxel {taa_valid}/{froxel_valid}, previous read views unchanged {untouched_views}; next valid differs {resumed_difference} pixels, explicit invalidate differs {reset_difference}; center actual {:?}, fresh {:?}",
+                &resumed.rgba[center..center + 4],
+                &expected.rgba[center..center + 4]
+            );
+            observations.push((taa_valid, froxel_valid, untouched_views, resumed_difference));
+        }
+        // Collect both cold and warm outcomes before the red/green assertion.
+        assert_eq!(observations, vec![(false, false, true, 0); 2]);
+    }
+
+    #[test]
+    #[ignore = "requires actual full HDR WebGPU adapter"]
+    fn consumed_backend_diagnostic_still_invalidates_temporal_history() {
+        const W: u32 = 80;
+        const H: u32 = 64;
+        let renderer = || {
+            let gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+            assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+            assert!(gpu.pipelines.advanced.is_some());
+            gpu
+        };
+        let eye = Vec3::Z * 3.0;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.8, W as f32 / H as f32, 0.1, 20.0).unwrap();
+        let mut current = Frame::new_with_camera(view, projection, eye);
+        current.clear = [0.03, 0.08, 0.16, 1.0];
+        current.post_process = PostProcessConfig {
+            taa_enabled: true,
+            volumetric_fog_enabled: true,
+            volumetric_fog_density: 0.12,
+            ..Default::default()
+        };
+        let node = Scene::new()
+            .add_root(Node::new("temporal diagnostic panel"))
+            .unwrap();
+        current.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.3, 1.3).unwrap()),
+                Arc::new(Material {
+                    base_color: [1.0, 0.2, 0.1, 1.0],
+                    unlit: true,
+                    ..Default::default()
+                }),
+                Mat4::IDENTITY,
+            )
+            .unwrap(),
+        );
+        let mut seed = current.clone();
+        seed.post_process.volumetric_fog_density = 0.55;
+        let mut control = renderer();
+        let fresh = control.render_to_rgba(&current, W, H).unwrap();
+        control.invalidate_temporal_history();
+        let seeded = control.render_to_rgba(&seed, W, H).unwrap();
+        let warm = control.render_to_rgba(&current, W, H).unwrap();
+        assert_ne!(
+            warm.rgba, fresh.rgba,
+            "normal successful histories must actually influence the next frame"
+        );
+        let diff = |a: &[u8], b: &[u8]| {
+            a.as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count()
+        };
+        let mut gpu = renderer();
+        assert_eq!(gpu.render_to_rgba(&seed, W, H).unwrap().rgba, seeded.rgba);
+        // An actual uncaptured validation callback may arrive outside a
+        // render call, and native users can consume it via check_errors().
+        // Do not fake the callback or assume when a browser delivers it.
+        let _invalid = gpu
+            .device()
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("delayed-diagnostic control"),
+                source: wgpu::ShaderSource::Wgsl("not valid WGSL".into()),
+            });
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        let error = gpu.check_errors().unwrap_err();
+        assert!(matches!(error, GpuError::Backend(_)));
+        assert!(
+            gpu.check_errors().is_ok(),
+            "diagnostic remains consumable exactly once"
+        );
+        let recovered = gpu.render_to_rgba(&current, W, H).unwrap();
+        let actual_difference = diff(&recovered.rgba, &fresh.rgba);
+        println!(
+            "actual real backend callback drained by public diagnostic, adapter {:?}; uninterrupted warm control differs {} pixels from fresh, next valid after consumed fault differs {actual_difference} pixels",
+            gpu.adapter_info(),
+            diff(&warm.rgba, &fresh.rgba)
+        );
+        gpu.invalidate_temporal_history();
+        assert_eq!(gpu.render_to_rgba(&current, W, H).unwrap().rgba, fresh.rgba);
+        gpu.check_errors().unwrap();
+        assert_eq!(
+            actual_difference, 0,
+            "a fault notification must not lose its temporal safety effect when the message is consumed"
+        );
+    }
+
+    #[test]
+    #[ignore = "requires WebGPU adapter"]
+    fn post_handles_reuse_graph_and_both_ping_pong_views_then_retire() {
+        let mut scene = Scene::new();
+        let node = scene.add_root(Node::new("panel")).unwrap();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+        frame.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.3, 1.3).unwrap()),
+                Arc::new(Material {
+                    base_color: [1.0, 0.2, 0.1, 1.0],
+                    unlit: true,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::Z * 0.4),
+            )
+            .unwrap(),
+        );
+        for (sample_count, force_tier1) in [(1, false), (4, false), (1, true)] {
+            let mut gpu = pollster::block_on(Renderer::headless(Options {
+                sample_count,
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            frame.post_process = PostProcessConfig::default();
+            let initial = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            let plain = gpu.post_groups.handles();
+            assert_eq!(plain.0.len(), 1);
+            assert!(plain.1.is_empty());
+            let second = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            assert_eq!(second.rgba, initial.rgba);
+            assert_eq!(gpu.post_groups.handles(), plain);
+
+            frame.post_process = PostProcessConfig::cinematic();
+            let cinematic = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            let graph = gpu.post_groups.handles();
+            assert!(graph.0.len() > plain.0.len());
+            assert_eq!(graph.1.len(), 1);
+            assert!(graph.0.is_disjoint(&plain.0));
+            for _ in 0..3 {
+                let warm = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                assert_eq!(warm.rgba, cinematic.rgba);
+                assert_eq!(gpu.post_groups.handles(), graph);
+            }
+
+            gpu.render_to_rgba(&frame, 160, 96).unwrap();
+            let resized = gpu.post_groups.handles();
+            assert!(resized.0.is_disjoint(&graph.0));
+            assert!(resized.1.is_disjoint(&graph.1));
+            gpu.render_to_rgba(&frame, 160, 96).unwrap();
+            assert_eq!(gpu.post_groups.handles(), resized);
+
+            gpu.clear_cache();
+            assert_eq!(gpu.post_groups.handles(), Default::default());
+            let new = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            assert_eq!(new.rgba, cinematic.rgba);
+            let rebuilt = gpu.post_groups.handles();
+            assert!(rebuilt.0.is_disjoint(&graph.0));
+            assert!(rebuilt.0.is_disjoint(&resized.0));
+
+            if gpu.tier() == RenderTier::WebGpuFull {
+                // A TAA-only graph's final composite alternates exactly two history
+                // input views, not new per-frame textures or dynamic uniform offsets.
+                frame.post_process = PostProcessConfig {
+                    taa_enabled: true,
+                    ..Default::default()
+                };
+                let first = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                assert_eq!(gpu.post_groups.handles().0.len(), 1);
+                gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                let pair = gpu.post_groups.handles();
+                assert_eq!(pair.0.len(), 2);
+                assert!(pair.1.is_empty());
+                for _ in 0..4 {
+                    gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                    assert_eq!(gpu.post_groups.handles(), pair);
+                }
+                gpu.invalidate_temporal_history();
+                assert_eq!(
+                    gpu.render_to_rgba(&frame, 128, 128).unwrap().rgba,
+                    first.rgba
+                );
+                assert_eq!(gpu.post_groups.handles(), pair);
+                gpu.render_to_rgba(&frame, 160, 96).unwrap();
+                let fresh = gpu.post_groups.handles();
+                assert_eq!(fresh.0.len(), 1);
+                assert!(fresh.0.is_disjoint(&pair.0));
+                gpu.render_to_rgba(&frame, 160, 96).unwrap();
+                assert_eq!(gpu.post_groups.handles().0.len(), 2);
+            }
+
+            frame.post_process = PostProcessConfig::default();
+            assert_eq!(
+                gpu.render_to_rgba(&frame, 128, 128).unwrap().rgba,
+                initial.rgba
+            );
+            assert_eq!(gpu.post_groups.handles().0.len(), 1);
+            assert!(gpu.post_groups.handles().1.is_empty());
+            gpu.clear_cache();
+            assert_eq!(gpu.post_groups.handles(), Default::default());
+        }
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod constrained_limit_tests {
+    use super::*;
+    use std::cell::Cell;
+    use tria_geometry::MeshData;
+    use tria_math::{Mat4, Vec3};
+    use tria_render::{DebugLineBatch, Draw, Material};
+    use tria_scene::{Node, Scene};
+
+    const STORAGE_LIMIT: u32 = 49_152;
+    const BUFFER_LIMIT: u64 = 131_072;
+    thread_local! {
+        static TEST_LIMITS: Cell<Option<(u32, u64)>> = const { Cell::new(None) };
+    }
+
+    pub(super) fn constrain(mut limits: wgpu::Limits) -> wgpu::Limits {
+        TEST_LIMITS.with(|test| {
+            if let Some((storage, buffer)) = test.get() {
+                limits.max_storage_buffer_binding_size = storage;
+                limits.max_buffer_size = buffer;
+            }
+        });
+        limits
+    }
+
+    fn renderer(force_tier1: bool) -> Renderer {
+        TEST_LIMITS.with(|test| test.set(Some((STORAGE_LIMIT, BUFFER_LIMIT))));
+        let result = pollster::block_on(Renderer::headless(Options {
+            force_tier1,
+            ..Default::default()
+        }));
+        TEST_LIMITS.with(|test| test.set(None));
+        let gpu = result.unwrap();
+        let limits = gpu.device().limits();
+        assert_eq!(limits.max_storage_buffer_binding_size, STORAGE_LIMIT);
+        assert_eq!(limits.max_buffer_size, BUFFER_LIMIT);
+        println!(
+            "actual device tier {:?}, adapter {:?}, storage_limit {}, buffer_limit {}",
+            gpu.tier(),
+            gpu.adapter,
+            limits.max_storage_buffer_binding_size,
+            limits.max_buffer_size
+        );
+        gpu
+    }
+
+    fn frame(count: usize) -> Frame {
+        let mesh = Arc::new(MeshData::plane(0.18, 0.18).unwrap());
+        let material = Arc::new(Material {
+            base_color: [1.0, 0.2, 0.1, 1.0],
+            unlit: true,
+            ..Default::default()
+        });
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+        frame.clear = [0.0, 0.0, 0.0, 1.0];
+        for i in 0..count {
+            let node = scene.add_root(Node::new("limit fixture")).unwrap();
+            frame.draws.push(
+                Draw::new(
+                    node,
+                    mesh.clone(),
+                    material.clone(),
+                    Mat4::from_translation(Vec3::new(
+                        (i % 5) as f32 * 0.32 - 0.64,
+                        (i / 5 % 4) as f32 * 0.40 - 0.60,
+                        0.4,
+                    )),
+                )
+                .unwrap(),
+            );
+        }
+        frame
+    }
+
+    fn draw_buffer_size(gpu: &Renderer) -> Option<u64> {
+        match &gpu.cache.frame_data {
+            FrameDataStore::StorageBuffers(s) => Some(s.draw_records.size()),
+            FrameDataStore::DataTextures(_) => None,
+        }
+    }
+
+    fn covered(image: &crate::RenderedImage) -> usize {
+        image
+            .rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[0] > 0 || p[1] > 0 || p[2] > 0)
+            .count()
+    }
+
+    // A green peer provides an ordinary, actually visible positive control.
+    // The frame also has selection and a real caster-fit shadow pass, so the
+    // fully-masked cases below cannot silently change either pass's content.
+    fn masked_upload_base() -> Frame {
+        let mut scene = Scene::new();
+        let node = scene.add_root(Node::new("visible green peer")).unwrap();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+        frame.clear = [0.0, 0.0, 0.0, 1.0];
+        frame.layer_mask = 1;
+        frame.csm = Some(tria_render::CsmSettings {
+            cascade_count: 1,
+            resolution: 64,
+            ..Default::default()
+        });
+        frame.post_process.outline_width = 2.0;
+        frame.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.2, 1.2).unwrap()),
+                Arc::new(Material {
+                    unlit: true,
+                    texture: Some(Arc::new(
+                        tria_render::Texture::new(1, 1, vec![0, 255, 0, 255]).unwrap(),
+                    )),
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::Z * 0.7),
+            )
+            .unwrap(),
+        );
+        frame
+    }
+
+    fn masked_upload_draw(mesh: Arc<MeshData>) -> Draw {
+        let node = Scene::new()
+            .add_root(Node::new("hidden red resource"))
+            .unwrap();
+        Draw::new(
+            node,
+            mesh,
+            Arc::new(Material {
+                unlit: true,
+                alpha_cutoff: Some(2.0),
+                texture: Some(Arc::new(
+                    tria_render::Texture::new(1, 1, vec![255, 0, 0, 255]).unwrap(),
+                )),
+                ..Default::default()
+            }),
+            Mat4::from_translation(Vec3::Z * 0.2),
+        )
+        .unwrap()
+        .with_selected(true)
+        .with_layer_mask(1)
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn fully_masked_resources_are_not_uploaded_until_revealed() {
+        let mut observations = Vec::new();
+        for force_tier1 in [false, true] {
+            let mut gpu = renderer(force_tier1);
+            let base = masked_upload_base();
+            let first = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert!(first.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert!(first.stats.shadow_draws > 0);
+            assert_eq!(
+                (first.stats.mesh_uploads, first.stats.texture_uploads),
+                (1, 1)
+            );
+
+            let hidden = masked_upload_draw(Arc::new(MeshData::plane(0.8, 0.8).unwrap()));
+            let mut shared_hidden = base.draws[0].clone().with_selected(true);
+            shared_hidden.material = Arc::new(Material {
+                alpha_cutoff: Some(2.0),
+                ..shared_hidden.material.as_ref().clone()
+            });
+            // Masked draw appears before a visible draw using exactly the
+            // same mesh and texture. A resource-wide visibility skip would
+            // incorrectly remove the visible green peer.
+            let mut masked = base.clone();
+            masked.draws.insert(0, shared_hidden.clone());
+            masked.draws.push(hidden.clone());
+            masked.shadow_casters.push(shared_hidden);
+            masked.shadow_casters.push(hidden.clone());
+            masked.validate().unwrap();
+            let hidden_image = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(hidden_image.rgba, first.rgba);
+            assert_eq!(hidden_image.stats.instances, first.stats.instances);
+            assert_eq!(hidden_image.stats.triangles, first.stats.triangles);
+            assert_eq!(hidden_image.stats.color_draws, first.stats.color_draws);
+            assert_eq!(hidden_image.stats.shadow_draws, first.stats.shadow_draws);
+            let masked_stats = (
+                hidden_image.stats.mesh_uploads,
+                hidden_image.stats.texture_uploads,
+                hidden_image.stats.resident_meshes,
+                hidden_image.stats.resident_textures,
+            );
+
+            // Revealing an independent asset must upload it at that moment,
+            // preserve the original peer, and actually render red. Equality
+            // at cutoff 1.0 is intentional (the alpha is exactly one).
+            let mut revealed = base.clone();
+            let mut red = hidden;
+            red.material = Arc::new(Material {
+                alpha_cutoff: Some(1.0),
+                ..red.material.as_ref().clone()
+            });
+            revealed.draws.push(red);
+            let visible = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[255, 0, 0, 255]));
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert_ne!(visible.rgba, first.rgba);
+            let reveal_uploads = (visible.stats.mesh_uploads, visible.stats.texture_uploads);
+            let repeat = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert_eq!(repeat.rgba, visible.rgba);
+            assert_eq!(
+                (repeat.stats.mesh_uploads, repeat.stats.texture_uploads),
+                (0, 0)
+            );
+            gpu.clear_cache();
+            assert_eq!(
+                gpu.render_to_rgba(&revealed, 64, 64).unwrap().rgba,
+                visible.rgba
+            );
+
+            // Re-masking a resident resource does not require premature
+            // eviction of its still-live source. Cold cache must instead
+            // upload only the green peer, including when it is also masked
+            // on another draw sharing both exact resources.
+            let rehiding = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(rehiding.rgba, first.rgba);
+            assert_eq!(
+                (rehiding.stats.mesh_uploads, rehiding.stats.texture_uploads),
+                (0, 0)
+            );
+            gpu.clear_cache();
+            let cold = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(cold.rgba, first.rgba);
+            let cold_stats = (
+                cold.stats.mesh_uploads,
+                cold.stats.texture_uploads,
+                cold.stats.resident_meshes,
+                cold.stats.resident_textures,
+            );
+            // Reveal once more, then release every owner of the independent
+            // resources. Retiring dead Weak keys must still work without a
+            // cache clear; hiding alone must not retire a still-live resource.
+            let revived = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert_eq!(revived.rgba, visible.rgba);
+            assert_eq!(
+                (
+                    revived.stats.resident_meshes,
+                    revived.stats.resident_textures
+                ),
+                (2, 2)
+            );
+            drop(masked);
+            let still_owned = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert_eq!(
+                (
+                    still_owned.stats.resident_meshes,
+                    still_owned.stats.resident_textures
+                ),
+                (2, 2)
+            );
+            assert_eq!(still_owned.rgba, first.rgba);
+            drop(revealed);
+            let retired = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert_eq!(
+                (
+                    retired.stats.resident_meshes,
+                    retired.stats.resident_textures
+                ),
+                (1, 1)
+            );
+            assert_eq!(
+                (retired.stats.mesh_uploads, retired.stats.texture_uploads),
+                (0, 0)
+            );
+            assert_eq!(retired.rgba, first.rgba);
+            gpu.check_errors().unwrap();
+            println!(
+                "tier {:?}: masked uploads/resident {masked_stats:?}, reveal uploads {reveal_uploads:?}, cleared masked uploads/resident {cold_stats:?}; exact peer/reveal and live-owner/Weak retirement controls",
+                gpu.tier()
+            );
+            observations.push((masked_stats, reveal_uploads, cold_stats));
+        }
+        // Check after both tiers so the original broken implementation yields
+        // complete evidence rather than stopping after the first failure.
+        assert_eq!(observations, vec![((0, 0, 1, 1), (1, 1), (1, 1, 1, 1)); 2]);
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn fully_masked_custom_shader_resources_remain_uncompiled_until_revealed() {
+        use tria_render::{CustomShaderSource, ShadingModel, Stage};
+        let mut observations = Vec::new();
+        for force_tier1 in [false, true] {
+            let mut gpu = renderer(force_tier1);
+            let base = masked_upload_base();
+            let baseline = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            let mut stage = Stage::default();
+            let valid_shader = CustomShaderSource::new(
+                "red custom texture",
+                r#"
+@group(1) @binding(1) var image: texture_2d<f32>;
+@group(1) @binding(2) var samp: sampler;
+@fragment fn fs_main() -> @location(0) vec4<f32> {
+    return textureSampleLevel(image, samp, vec2<f32>(0.5), 0.0);
+}
+"#,
+            );
+            let shader = stage.register_shader(valid_shader.clone());
+            let mut hidden = masked_upload_draw(Arc::new(MeshData::plane(0.8, 0.8).unwrap()));
+            hidden.material = Arc::new(Material {
+                unlit: false,
+                shading_model: ShadingModel::CustomShader(shader),
+                ..hidden.material.as_ref().clone()
+            });
+            let mut masked = base.clone();
+            // Existing portable validation checks nonempty source, not WGSL
+            // compilation. A never-submitted custom draw must not ask the
+            // GPU to compile a deliberately malformed nonempty shader.
+            masked.custom_shaders.insert(
+                shader,
+                Arc::new(CustomShaderSource::new("never compiled", "not valid WGSL")),
+            );
+            masked.draws.push(hidden.clone());
+            masked.shadow_casters.push(hidden.clone());
+            masked.validate().unwrap();
+            let invisible = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(invisible.rgba, baseline.rgba);
+            assert_eq!(invisible.stats.color_draws, baseline.stats.color_draws);
+            assert_eq!(invisible.stats.shadow_draws, baseline.stats.shadow_draws);
+            assert_eq!(gpu.custom_pipeline_count(), 0);
+            let hidden_uploads = (
+                invisible.stats.mesh_uploads,
+                invisible.stats.texture_uploads,
+            );
+            // Masking is not a waiver of portable frame validation. Missing
+            // shader identity or an empty source is still a typed frame error.
+            let mut missing = masked.clone();
+            missing.custom_shaders.clear();
+            assert!(matches!(
+                gpu.render_to_rgba(&missing, 64, 64),
+                Err(GpuError::Frame(FrameError::StaleResource(_)))
+            ));
+            missing
+                .custom_shaders
+                .insert(shader, Arc::new(CustomShaderSource::new("empty", "")));
+            assert!(matches!(
+                gpu.render_to_rgba(&missing, 64, 64),
+                Err(GpuError::Frame(FrameError::InvalidMaterial(_)))
+            ));
+            drop(missing);
+            // Replace malformed source with a valid shader before revealing.
+            // The real custom pipeline must bind and sample the exact red
+            // texture, including when its resources were previously hidden.
+            let mut revealed = base.clone();
+            revealed
+                .custom_shaders
+                .insert(shader, Arc::new(valid_shader));
+            let mut red = hidden.with_selected(false);
+            red.material = Arc::new(Material {
+                alpha_cutoff: Some(1.0),
+                ..red.material.as_ref().clone()
+            });
+            revealed.draws.push(red);
+            let visible = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[255, 0, 0, 255]));
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert_eq!(gpu.custom_pipeline_count(), 1);
+            let reveal_uploads = (visible.stats.mesh_uploads, visible.stats.texture_uploads);
+            gpu.clear_cache();
+            assert_eq!(
+                gpu.render_to_rgba(&revealed, 64, 64).unwrap().rgba,
+                visible.rgba
+            );
+            assert_eq!(
+                gpu.render_to_rgba(&masked, 64, 64).unwrap().rgba,
+                baseline.rgba
+            );
+            assert_eq!(gpu.custom_pipeline_count(), 1); // still-live valid compiled program
+            gpu.clear_cache();
+            let cold = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(cold.rgba, baseline.rgba);
+            assert_eq!(gpu.custom_pipeline_count(), 0);
+            let cold_uploads = (cold.stats.mesh_uploads, cold.stats.texture_uploads);
+            gpu.check_errors().unwrap();
+            println!(
+                "tier {:?}: masked custom uploads {hidden_uploads:?}, reveal {reveal_uploads:?}, cold masked {cold_uploads:?}; no hidden shader compilation, typed invalid frame controls and exact real sampled color",
+                gpu.tier()
+            );
+            observations.push((hidden_uploads, reveal_uploads, cold_uploads));
+        }
+        assert_eq!(observations, vec![((0, 0), (1, 1), (1, 1)); 2]);
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn fully_masked_oversized_mesh_does_not_reject_visible_frame() {
+        let mut failures = Vec::new();
+        for force_tier1 in [false, true] {
+            let mut gpu = renderer(force_tier1);
+            let base = masked_upload_base();
+            let baseline = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert!(baseline.stats.shadow_draws > 0);
+            let mesh = Arc::new(MeshData::uv_sphere(0.25, 64, 32).unwrap());
+            let bytes = mesh.vertices().len() as u64 * size_of::<crate::cache::GpuVertex>() as u64;
+            assert!(bytes > BUFFER_LIMIT);
+            // More than the deliberately constrained max-buffer limit, but
+            // only a small normal portable mesh, not a giant allocation.
+            assert_eq!(bytes, 205_920);
+            let hidden = masked_upload_draw(mesh);
+            for (visible, caster) in [(true, false), (false, true), (true, true)] {
+                let make = |draw: Draw| {
+                    let mut frame = base.clone();
+                    if visible {
+                        frame.draws.push(draw.clone());
+                    }
+                    if caster {
+                        frame.shadow_casters.push(draw);
+                    }
+                    frame.validate().unwrap();
+                    frame
+                };
+                let outside_layer = make(hidden.clone().with_layer_mask(2));
+                assert_eq!(
+                    gpu.render_to_rgba(&outside_layer, 64, 64).unwrap().rgba,
+                    baseline.rgba
+                );
+                let included_masked = make(hidden.clone());
+                match gpu.render_to_rgba(&included_masked, 64, 64) {
+                    Ok(image) => {
+                        assert_eq!(image.rgba, baseline.rgba);
+                        assert_eq!(image.stats.instances, baseline.stats.instances);
+                        assert_eq!(image.stats.shadow_draws, baseline.stats.shadow_draws);
+                        assert_eq!(
+                            (image.stats.mesh_uploads, image.stats.texture_uploads),
+                            (0, 0)
+                        );
+                        println!(
+                            "tier {:?}: oversized masked visible={visible} caster={caster}, exact green peer without upload",
+                            gpu.tier()
+                        );
+                    }
+                    Err(error) => {
+                        println!(
+                            "tier {:?}: oversized masked visible={visible} caster={caster}, rejected: {error:?}",
+                            gpu.tier()
+                        );
+                        failures.push(format!(
+                            "{:?} visible={visible} caster={caster}: {error}",
+                            gpu.tier()
+                        ));
+                    }
+                }
+            }
+            // The exact same now-visible source is deliberately too large for
+            // this device. Mask-aware skipping must not weaken the typed limit.
+            let mut revealed = base.clone();
+            let mut draw = hidden;
+            draw.material = Arc::new(Material {
+                alpha_cutoff: Some(1.0),
+                ..draw.material.as_ref().clone()
+            });
+            revealed.draws.push(draw);
+            revealed.validate().unwrap();
+            let error = gpu.render_to_rgba(&revealed, 64, 64).unwrap_err();
+            assert!(
+                matches!(error, GpuError::BufferTooLarge {size, max: BUFFER_LIMIT} if size == bytes)
+            );
+            println!(
+                "tier {:?}: revealed {bytes}B correctly rejected; limit {BUFFER_LIMIT}",
+                gpu.tier()
+            );
+            let recovery = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert_eq!(recovery.rgba, baseline.rgba);
+            gpu.check_errors().unwrap();
+        }
+        assert!(
+            failures.is_empty(),
+            "fully masked resources must not abort valid frames: {failures:?}"
+        );
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn whole_storage_growth_respects_actual_limit_and_recovers() {
+        let mut gpu = renderer(false);
+        let small = frame(1);
+        let fits = frame(250);
+        let too_large = frame(400);
+        let warm = gpu.render_to_rgba(&small, 64, 64).unwrap();
+        assert!(covered(&warm) > 0);
+        assert_eq!(draw_buffer_size(&gpu), Some(1024));
+        let mut reference = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+
+        // 40,000 payload bytes are valid at the actual 49,152-byte limit,
+        // although the old next power of two (65,536) was not bindable.
+        let good = gpu.render_to_rgba(&fits, 64, 64).unwrap();
+        assert_eq!(draw_buffer_size(&gpu), Some(u64::from(STORAGE_LIMIT)));
+        assert_eq!(good.stats.instances, 250);
+        assert_eq!(
+            good.rgba,
+            reference.render_to_rgba(&fits, 64, 64).unwrap().rgba
+        );
+        println!(
+            "valid 40,000B payload, capped allocation {:?}, coverage {}, exact fresh reference",
+            draw_buffer_size(&gpu),
+            covered(&good)
+        );
+        let keep = gpu.pbr_draw_group.as_ref().unwrap().clone();
+        assert_eq!(gpu.render_to_rgba(&fits, 64, 64).unwrap().rgba, good.rgba);
+        assert_eq!(
+            gpu.pbr_draw_group.as_ref(),
+            Some(&keep),
+            "steady success reuses frame groups"
+        );
+
+        let error = gpu.render_to_rgba(&too_large, 64, 64).unwrap_err();
+        assert!(matches!(
+            error,
+            GpuError::BufferTooLarge {
+                size: 64_000,
+                max: 49_152
+            }
+        ));
+        println!(
+            "above binding limit: {error:?}; allocation {:?}",
+            draw_buffer_size(&gpu)
+        );
+        assert_eq!(draw_buffer_size(&gpu), Some(u64::from(STORAGE_LIMIT)));
+        assert!(gpu.pbr_draw_group.is_none());
+        assert_eq!(gpu.render_to_rgba(&fits, 64, 64).unwrap().rgba, good.rgba);
+        assert_eq!(gpu.render_to_rgba(&small, 64, 64).unwrap().rgba, warm.rgba);
+        gpu.check_errors().unwrap();
+        println!("same-device valid 250 and 1-draw recovery exact without clear_cache");
+
+        // The downlevel table is a data texture, not a storage buffer. Do not
+        // apply the storage binding cap to its valid 64,000-byte draw stream.
+        let mut downlevel = renderer(true);
+        let image = downlevel.render_to_rgba(&too_large, 64, 64).unwrap();
+        assert_eq!(image.stats.instances, 400);
+        assert_eq!(
+            image.rgba,
+            reference.render_to_rgba(&too_large, 64, 64).unwrap().rgba
+        );
+        println!(
+            "forced downlevel valid 400 draws, exact reference coverage {}",
+            covered(&image)
+        );
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn whole_morph_binding_rejects_only_oversized_payload_and_recovers() {
+        use tria_geometry::MorphTarget;
+        let mut gpu = renderer(false);
+        let small = frame(1);
+        let morph_frame = |targets| {
+            let mut frame = small.clone();
+            let mesh = MeshData::plane(0.18, 0.18).unwrap();
+            let vertices = mesh.vertices().len();
+            assert_eq!(vertices, 4);
+            frame.draws[0].mesh = Arc::new(
+                mesh.with_morph_targets(vec![
+                    MorphTarget {
+                        position_deltas: vec![[0.0, 0.0, 0.0]; vertices],
+                        ..Default::default()
+                    };
+                    targets
+                ])
+                .unwrap(),
+            );
+            frame.draws[0].morph_weights = vec![0.0];
+            frame
+        };
+        let warm = gpu.render_to_rgba(&small, 64, 64).unwrap();
+        let boundary = morph_frame(256); // 4 * 256 * 48 = 49,152 bytes
+        let fits = gpu.render_to_rgba(&boundary, 64, 64).unwrap();
+        assert_eq!(fits.rgba, warm.rgba);
+        let too_large = morph_frame(257);
+        let error = gpu.render_to_rgba(&too_large, 64, 64).unwrap_err();
+        assert!(matches!(
+            error,
+            GpuError::BufferTooLarge {
+                size: 49_344,
+                max: 49_152
+            }
+        ));
+        println!("morph boundary 49,152B exact; oversized 49,344B typed error: {error:?}");
+        assert_eq!(
+            gpu.render_to_rgba(&boundary, 64, 64).unwrap().rgba,
+            fits.rgba
+        );
+        assert_eq!(gpu.render_to_rgba(&small, 64, 64).unwrap().rgba, warm.rgba);
+        gpu.check_errors().unwrap();
+        println!("same-device valid morph and ordinary draw recovery exact without clear_cache");
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn rejected_late_upload_rebinds_next_valid_frame_on_both_tiers() {
+        for force_tier1 in [false, true] {
+            let mut gpu = renderer(force_tier1);
+            let valid = frame(20);
+            let mut initial = valid.clone();
+            initial.draws.truncate(1);
+            let first = gpu.render_to_rgba(&initial, 64, 64).unwrap();
+            let old_group = gpu.pbr_draw_group.as_ref().unwrap().clone();
+            let old_capacity = draw_buffer_size(&gpu);
+            let mut rejected = valid.clone();
+            let mut debug = DebugLineBatch::default();
+            for _ in 0..2400 {
+                debug.push_line(Vec3::ZERO, Vec3::X, [1.0; 4]);
+            }
+            rejected.debug_lines.push(debug);
+            let result = gpu.render_to_rgba(&rejected, 64, 64);
+            println!(
+                "tier {:?}, warm capacity {:?}, new capacity {:?}, late error {:?}",
+                gpu.tier(),
+                old_capacity,
+                draw_buffer_size(&gpu),
+                result.as_ref().err()
+            );
+            assert!(matches!(
+                &result,
+                Err(GpuError::BufferTooLarge {
+                    size: 134_400,
+                    max: BUFFER_LIMIT
+                })
+            ));
+            assert!(gpu.csm_global_group.is_none());
+            assert!(gpu.pbr_global_group.is_none());
+            assert!(gpu.pbr_draw_group.is_none());
+            let actual = gpu.render_to_rgba(&valid, 64, 64).unwrap();
+            let group_reused = gpu.pbr_draw_group.as_ref() == Some(&old_group);
+            let mut reference = renderer(force_tier1);
+            let expected = reference.render_to_rgba(&valid, 64, 64).unwrap();
+            println!(
+                "tier {:?} successful valid follow draw stats {:?}, old binding reused {group_reused}, warm coverage {}, follow coverage {}, reference coverage {}",
+                gpu.tier(),
+                actual.stats,
+                covered(&first),
+                covered(&actual),
+                covered(&expected)
+            );
+            assert!(!group_reused);
+            assert_eq!(
+                actual.rgba, expected.rgba,
+                "next valid frame must already be correct"
+            );
+            assert_eq!(actual.stats.instances, expected.stats.instances);
+            assert!(covered(&actual) > covered(&first));
+            let keep = gpu.pbr_draw_group.as_ref().unwrap().clone();
+            let steady = gpu.render_to_rgba(&valid, 64, 64).unwrap();
+            assert_eq!(steady.rgba, expected.rgba);
+            assert_eq!(
+                gpu.pbr_draw_group.as_ref(),
+                Some(&keep),
+                "steady success keeps rebuilt group"
+            );
+            gpu.check_errors().unwrap();
+            println!(
+                "tier {:?}, same-device automatic rebind coverage {} matches fresh reference, warm group reused on next frame",
+                gpu.tier(),
+                covered(&steady)
+            );
+        }
+    }
+
+    // R31: bounded raw MASK lifecycle witnesses. These inspect actual wgpu
+    // Buffer::size() values, not driver RSS or physical-memory residency.
+    const R31_RAW_CACHE_MODES: [(bool, u32, RenderTier); 3] = [
+        (false, 1, RenderTier::WebGpuFull),
+        (false, 4, RenderTier::WebGpuFull),
+        (true, 1, RenderTier::WebGl2Downlevel),
+    ];
+    const R31_RAW_CACHE_SIZE: u32 = 65;
+    const R31_RAW_VERTEX_BYTES: u64 = 96;
+
+    fn r31_raw_cache_renderer(
+        force_tier1: bool,
+        samples: u32,
+        tier: RenderTier,
+        limited: bool,
+    ) -> Renderer {
+        TEST_LIMITS.with(|test| test.set(limited.then_some((STORAGE_LIMIT, BUFFER_LIMIT))));
+        let result = pollster::block_on(Renderer::headless(Options {
+            force_tier1,
+            sample_count: samples,
+            shadow_size: 0,
+            ..Default::default()
+        }));
+        TEST_LIMITS.with(|test| test.set(None));
+        let gpu = result.unwrap();
+        assert_eq!(gpu.tier(), tier);
+        assert_eq!(gpu.sample_count(), samples);
+        if limited {
+            assert_eq!(gpu.device().limits().max_buffer_size, BUFFER_LIMIT);
+        }
+        eprintln!(
+            "R31_RAW_CACHE_ADAPTER {tier:?} samples={samples} limited={limited} {:?}",
+            gpu.adapter_info()
+        );
+        gpu
+    }
+
+    fn r31_raw_line(y: f32, rgb: [f32; 3], index_count: usize) -> MeshData {
+        use tria_geometry::Vertex;
+
+        assert!(index_count > 0 && index_count.is_multiple_of(2));
+        let mut indices = Vec::with_capacity(index_count);
+        for _ in 0..index_count / 2 {
+            indices.extend([0, 1]);
+        }
+        MeshData::from_lines(
+            vec![
+                Vertex {
+                    position: Vec3::new(-0.6, y, 0.3),
+                    normal: Vec3::Z,
+                    uv: [0.0, 0.0],
+                },
+                Vertex {
+                    position: Vec3::new(0.6, y, 0.3),
+                    normal: Vec3::Z,
+                    uv: [1.0, 0.0],
+                },
+            ],
+            indices,
+        )
+        .unwrap()
+        .with_colors(vec![
+            [rgb[0], rgb[1], rgb[2], 0.2],
+            [rgb[0], rgb[1], rgb[2], 0.8],
+        ])
+        .unwrap()
+    }
+
+    fn r31_raw_material(mask: bool) -> Material {
+        Material {
+            unlit: true,
+            base_color: [1.0; 4],
+            alpha_cutoff: mask.then_some(0.0),
+            double_sided: true,
+            ..Default::default()
+        }
+    }
+
+    fn r31_stage_snapshot(stage: &tria_render::Stage) -> Frame {
+        let mut frame = stage.extract(Mat4::IDENTITY, Vec3::Z * 3.0, false).unwrap();
+        frame.clear = [0.0, 0.0, 0.0, 1.0];
+        frame.lights.sun = None;
+        frame
+    }
+
+    fn r31_single_line_frame(index_count: usize, mask: bool) -> Frame {
+        let mut stage = tria_render::Stage::default();
+        let node = stage.scene.add_root(Node::new("raw index budget")).unwrap();
+        let mesh = stage
+            .meshes
+            .insert(r31_raw_line(0.0, [1.0, 0.2, 0.1], index_count));
+        let material = stage.materials.insert(r31_raw_material(mask));
+        stage.attach(node, mesh, material).unwrap();
+        r31_stage_snapshot(&stage)
+    }
+
+    fn r31_render(gpu: &mut Renderer, frame: &Frame) -> crate::RenderedImage {
+        gpu.render_to_rgba(frame, R31_RAW_CACHE_SIZE, R31_RAW_CACHE_SIZE)
+            .unwrap()
+    }
+
+    fn r31_raw_buffer_sizes(gpu: &Renderer, key: usize) -> (u64, u64, Option<u64>) {
+        let mesh = gpu.cache.mesh(key);
+        (
+            mesh.vertices.size(),
+            mesh.indices.size(),
+            mesh.raw_mask_lines.as_ref().map(wgpu::Buffer::size),
+        )
+    }
+
+    #[test]
+    #[ignore = "requires a real adapter"]
+    fn raw_mask_stage_churn_respects_snapshot_ownership_and_exact_color() {
+        for (force_tier1, samples, tier) in R31_RAW_CACHE_MODES {
+            let mut gpu = r31_raw_cache_renderer(force_tier1, samples, tier, false);
+            let mut stage = tria_render::Stage::default();
+            let mask = stage.materials.insert(r31_raw_material(true));
+            let opaque = stage.materials.insert(r31_raw_material(false));
+            let anchor = stage.scene.add_root(Node::new("stable anchor")).unwrap();
+            let anchor_mesh = stage.meshes.insert(r31_raw_line(-0.65, [0.0, 1.0, 0.2], 2));
+            stage.attach(anchor, anchor_mesh, mask).unwrap();
+            let anchor_key = Arc::as_ptr(stage.meshes.get(anchor_mesh).unwrap()) as usize;
+            let anchor_frame = r31_stage_snapshot(&stage);
+            let anchor_image = r31_render(&mut gpu, &anchor_frame);
+            assert_eq!(anchor_image.stats.mesh_uploads, 2);
+            assert_eq!(anchor_image.stats.resident_meshes, 1);
+            assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (192, 8, Some(192)));
+            assert!(
+                anchor_image
+                    .rgba
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .any(|p| p[1] > 0)
+            );
+
+            let mut previous = Vec::with_capacity(12);
+            for cycle in 0_usize..12 {
+                let level = (cycle as f32 + 1.0) / 16.0;
+                let rgb = if cycle.is_multiple_of(2) {
+                    [1.0, level, 0.0]
+                } else {
+                    [0.0, level, 1.0]
+                };
+                let mesh = stage.meshes.insert(r31_raw_line(0.05, rgb, 2));
+                let key = Arc::as_ptr(stage.meshes.get(mesh).unwrap()) as usize;
+                let weak = Arc::downgrade(stage.meshes.get(mesh).unwrap());
+                let first = stage.scene.add_root(Node::new("streamed A")).unwrap();
+                let mut second_node = Node::new("streamed B");
+                second_node
+                    .transform_mut()
+                    .set_translation(Vec3::new(0.0, 0.45, 0.0));
+                let second = stage.scene.add_root(second_node).unwrap();
+                for node in [first, second] {
+                    stage.attach(node, mesh, opaque).unwrap();
+                }
+                let ordinary = r31_stage_snapshot(&stage);
+                assert_eq!(ordinary.draws.len(), 3);
+                let reference = r31_render(&mut gpu, &ordinary);
+                assert_eq!(reference.stats.mesh_uploads, 1);
+                assert_eq!(reference.stats.resident_meshes, 2);
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, None));
+                assert_ne!(reference.rgba, anchor_image.rgba);
+                assert!(
+                    previous.iter().all(|last| last != &reference.rgba),
+                    "fresh source must differ from every earlier image"
+                );
+                // Both disjoint transient lines are really drawn, rather
+                // than comparing two accidentally missing instances.
+                let stride = R31_RAW_CACHE_SIZE as usize * 4;
+                for (start, end) in [(12, 22), (27, 37)] {
+                    assert!(
+                        reference.rgba[start * stride..end * stride]
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .any(|pixel| pixel[0] > 0 || pixel[2] > 0)
+                    );
+                }
+                drop(ordinary);
+
+                for node in [first, second] {
+                    stage.detach(node);
+                    stage.attach(node, mesh, mask).unwrap();
+                }
+                // This frame remains an intentional owner after both scene
+                // nodes and the original Store handle have been removed.
+                let held = r31_stage_snapshot(&stage);
+                assert_eq!(held.draws.len(), 3);
+                let revealed = r31_render(&mut gpu, &held);
+                assert_eq!(revealed.rgba, reference.rgba);
+                assert_eq!(revealed.stats.mesh_uploads, 1);
+                assert_eq!(revealed.stats.resident_meshes, 2);
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                let repeat = r31_render(&mut gpu, &held);
+                assert_eq!(repeat.rgba, reference.rgba);
+                assert_eq!(repeat.stats.mesh_uploads, 0);
+
+                for node in [first, second] {
+                    stage.set_node_layer_mask(node, 0);
+                }
+                let hidden = r31_stage_snapshot(&stage);
+                assert_eq!(hidden.draws.len(), 1);
+                let hidden_image = r31_render(&mut gpu, &hidden);
+                assert_eq!(hidden_image.rgba, anchor_image.rgba);
+                assert_eq!(hidden_image.stats.mesh_uploads, 0);
+                assert_eq!(hidden_image.stats.resident_meshes, 2);
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                drop(hidden);
+
+                for node in [first, second] {
+                    let _ = stage.scene.remove_subtree(node).unwrap();
+                }
+                stage.prune();
+                drop(stage.meshes.remove(mesh).unwrap());
+                assert!(stage.meshes.get(mesh).is_none());
+                assert!(weak.strong_count() > 0, "held Frame still owns old mesh");
+                let retained = r31_render(&mut gpu, &held);
+                assert_eq!(retained.rgba, reference.rgba);
+                assert_eq!(retained.stats.mesh_uploads, 0);
+                assert_eq!(retained.stats.resident_meshes, 2);
+
+                let only_anchor = r31_stage_snapshot(&stage);
+                assert_eq!(only_anchor.draws.len(), 1);
+                let owned = r31_render(&mut gpu, &only_anchor);
+                assert_eq!(owned.rgba, anchor_image.rgba);
+                assert_eq!(owned.stats.resident_meshes, 2);
+                drop(held);
+                assert_eq!(weak.strong_count(), 0);
+                let retired = r31_render(&mut gpu, &only_anchor);
+                assert_eq!(retired.rgba, anchor_image.rgba);
+                assert_eq!(retired.stats.resident_meshes, 1);
+                assert_eq!(retired.stats.mesh_uploads, 0);
+                assert_eq!(r31_raw_buffer_sizes(&gpu, anchor_key), (192, 8, Some(192)));
+                drop(weak);
+                previous.push(reference.rgba);
+                gpu.check_errors().unwrap();
+                eprintln!(
+                    "R31_RAW_CHURN {tier:?} samples={samples} cycle={cycle} base=1 alternate=1 reuse=0 held=2 retired=1 bytes=192 exact_rgba=true"
+                );
+            }
+
+            // Explicit clear with an otherwise-live anchor forces exactly
+            // the original and alternate uploads, not one per former owner.
+            gpu.clear_cache();
+            let cold = r31_render(&mut gpu, &anchor_frame);
+            assert_eq!(cold.rgba, anchor_image.rgba);
+            assert_eq!(cold.stats.mesh_uploads, 2);
+            assert_eq!(cold.stats.resident_meshes, 1);
+            let warm = r31_render(&mut gpu, &anchor_frame);
+            assert_eq!(warm.rgba, anchor_image.rgba);
+            assert_eq!(warm.stats.mesh_uploads, 0);
+            drop(anchor_frame);
+            drop(stage);
+            let empty = r31_render(&mut gpu, &Frame::new(Mat4::IDENTITY, Vec3::Z));
+            assert_eq!(empty.stats.resident_meshes, 0);
+            assert_eq!(empty.stats.mesh_uploads, 0);
+            gpu.check_errors().unwrap();
+        }
+    }
+
+    #[test]
+    #[ignore = "requires a real adapter"]
+    fn raw_mask_index_occurrence_bytes_and_constrained_recovery() {
+        const OCCURRENCES: usize = 32_768;
+        for (force_tier1, samples, tier) in R31_RAW_CACHE_MODES {
+            assert_eq!(std::mem::size_of::<crate::cache::GpuVertex>(), 96);
+            let mut gpu = r31_raw_cache_renderer(force_tier1, samples, tier, false);
+            let control = r31_single_line_frame(2, false);
+            let expected = r31_render(&mut gpu, &control);
+            assert!(expected.rgba.as_chunks::<4>().0.iter().any(|p| p[0] > 0));
+
+            // All segments are coincident and at equal depth. Repeating a
+            // validated pair does not change its opaque color or coverage.
+            let expanded = r31_single_line_frame(OCCURRENCES, true);
+            let key = Arc::as_ptr(&expanded.draws[0].mesh) as usize;
+            let count = OCCURRENCES as u64;
+            let bytes = count * R31_RAW_VERTEX_BYTES;
+            assert!(bytes <= gpu.device().limits().max_buffer_size);
+            let actual = r31_render(&mut gpu, &expanded);
+            assert_eq!(actual.rgba, expected.rgba);
+            assert_eq!(actual.stats.mesh_uploads, 2);
+            assert_eq!(actual.stats.resident_meshes, 2);
+            assert_eq!(
+                r31_raw_buffer_sizes(&gpu, key),
+                (192, count * 4, Some(bytes))
+            );
+            drop(control);
+            let repeat = r31_render(&mut gpu, &expanded);
+            assert_eq!(repeat.rgba, expected.rgba);
+            assert_eq!(repeat.stats.mesh_uploads, 0);
+            assert_eq!(repeat.stats.resident_meshes, 1);
+            drop(expanded);
+            let empty = r31_render(&mut gpu, &Frame::new(Mat4::IDENTITY, Vec3::Z));
+            assert_eq!(empty.stats.resident_meshes, 0);
+            gpu.check_errors().unwrap();
+            eprintln!(
+                "R31_RAW_BYTES {tier:?} samples={samples} occurrences={count} alternate_bytes={bytes} uploads=2 reuse=0 retired=0 exact_rgba=true"
+            );
+            drop(gpu);
+
+            // Exercise the actual per-device guard at a deliberately small
+            // limit. Compute the last even count fitting max_buffer_size
+            // analytically; reject the next pair before alternate allocation.
+            // Original vertices/indices fit easily, Opaque remains valid.
+            let mut limited = r31_raw_cache_renderer(force_tier1, samples, tier, true);
+            let control = r31_single_line_frame(2, false);
+            let expected = r31_render(&mut limited, &control);
+            let max = limited.device().limits().max_buffer_size;
+            let fit = (max / R31_RAW_VERTEX_BYTES / 2) * 2;
+            let rejected_count = fit + 2;
+            let rejected_bytes = rejected_count * R31_RAW_VERTEX_BYTES;
+            assert!(fit * R31_RAW_VERTEX_BYTES <= max && rejected_bytes > max);
+            assert!(rejected_count < u64::from(u32::MAX));
+            let rejected = r31_single_line_frame(rejected_count as usize, true);
+            let rejected_key = Arc::as_ptr(&rejected.draws[0].mesh) as usize;
+            let error = limited.render_to_rgba(&rejected, R31_RAW_CACHE_SIZE, R31_RAW_CACHE_SIZE);
+            assert!(matches!(
+                error,
+                Err(GpuError::BufferTooLarge { size, max: limit })
+                    if size == rejected_bytes && limit == max
+            ));
+            assert_eq!(
+                r31_raw_buffer_sizes(&limited, rejected_key),
+                (192, rejected_count * 4, None)
+            );
+
+            // Reuse the rejected mesh as ordinary LineList on the same
+            // device after the error. There must be no stale alternate state
+            // or poisoned cache, and its already-uploaded base remains valid.
+            let mut ordinary = rejected.clone();
+            ordinary.draws[0].material = Arc::new(r31_raw_material(false));
+            let recovered = r31_render(&mut limited, &ordinary);
+            assert_eq!(recovered.rgba, expected.rgba);
+            assert_eq!(recovered.stats.mesh_uploads, 0);
+            assert_eq!(r31_raw_buffer_sizes(&limited, rejected_key).2, None);
+            drop(ordinary);
+            drop(rejected);
+
+            let exact_fit = r31_single_line_frame(fit as usize, true);
+            let exact_key = Arc::as_ptr(&exact_fit.draws[0].mesh) as usize;
+            let valid = r31_render(&mut limited, &exact_fit);
+            assert_eq!(valid.rgba, expected.rgba);
+            assert_eq!(valid.stats.mesh_uploads, 2);
+            assert_eq!(valid.stats.resident_meshes, 2);
+            assert_eq!(
+                r31_raw_buffer_sizes(&limited, exact_key),
+                (192, fit * 4, Some(fit * R31_RAW_VERTEX_BYTES))
+            );
+            let warm = r31_render(&mut limited, &exact_fit);
+            assert_eq!(warm.rgba, expected.rgba);
+            assert_eq!(warm.stats.mesh_uploads, 0);
+            drop(exact_fit);
+            drop(control);
+            let empty = r31_render(&mut limited, &Frame::new(Mat4::IDENTITY, Vec3::Z));
+            assert_eq!(empty.stats.resident_meshes, 0);
+            limited.check_errors().unwrap();
+            eprintln!(
+                "R31_RAW_LIMIT {tier:?} samples={samples} max={max} fit={fit} fit_bytes={} rejected={rejected_count} rejected_bytes={rejected_bytes} recovery_uploads=0 exact_rgba=true",
+                fit * R31_RAW_VERTEX_BYTES
+            );
+        }
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod r42_hiz_tests {
+    use super::*;
+
+    struct Case {
+        name: &'static str,
+        width: u32,
+        height: u32,
+        markers: &'static [(u32, u32, f32)],
+    }
+
+    const CASES: &[Case] = &[
+        Case {
+            name: "even-control",
+            width: 96,
+            height: 72,
+            markers: &[
+                (0, 0, 0.625),
+                (1, 0, 0.375),
+                (50, 36, 0.375),
+                (51, 37, 0.625),
+                (95, 71, 0.25),
+            ],
+        },
+        Case {
+            name: "odd-clear-control",
+            width: 97,
+            height: 73,
+            markers: &[],
+        },
+        Case {
+            name: "odd-x-interior",
+            width: 97,
+            height: 72,
+            markers: &[(4, 4, 0.625), (50, 36, 0.375)],
+        },
+        Case {
+            name: "odd-y-interior",
+            width: 96,
+            height: 73,
+            markers: &[(4, 4, 0.625), (48, 38, 0.375)],
+        },
+        Case {
+            name: "odd-xy-terminal",
+            width: 97,
+            height: 73,
+            markers: &[(4, 4, 0.625), (96, 72, 0.25)],
+        },
+        Case {
+            name: "tiny-three",
+            width: 3,
+            height: 3,
+            markers: &[(0, 0, 0.625), (2, 2, 0.375)],
+        },
+        Case {
+            name: "thin-vertical",
+            width: 1,
+            height: 7,
+            markers: &[(0, 4, 0.625), (0, 6, 0.25)],
+        },
+        Case {
+            name: "thin-horizontal",
+            width: 7,
+            height: 1,
+            markers: &[(4, 0, 0.625), (6, 0, 0.25)],
+        },
+        Case {
+            name: "even-then-odd",
+            width: 98,
+            height: 74,
+            markers: &[(4, 4, 0.625), (52, 40, 0.375), (97, 73, 0.25)],
+        },
+    ];
+
+    fn index(x: u32, y: u32, width: u32) -> usize {
+        (y * width + x) as usize
+    }
+
+    // Independent rational interval-overlap predicate, not the implementation
+    // rounding formula. Each source texel and normalized destination bin are
+    // half-open intervals. Strict positive overlap contributes to the minimum.
+    fn overlaps(src: u32, src_n: u32, dst: u32, dst_n: u32) -> bool {
+        src * dst_n < (dst + 1) * src_n && (src + 1) * dst_n > dst * src_n
+    }
+
+    fn normalized_min(source: &[f32], width: u32, height: u32) -> Vec<f32> {
+        let out_w = (width / 2).max(1);
+        let out_h = (height / 2).max(1);
+        let mut out = vec![1.0_f32; (out_w * out_h) as usize];
+        for y in 0..out_h {
+            for x in 0..out_w {
+                let mut min_depth = 1.0_f32;
+                for sy in 0..height {
+                    if !overlaps(sy, height, y, out_h) {
+                        continue;
+                    }
+                    for sx in 0..width {
+                        if overlaps(sx, width, x, out_w) {
+                            min_depth = min_depth.min(source[index(sx, sy, width)]);
+                        }
+                    }
+                }
+                out[index(x, y, out_w)] = min_depth;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn normalized_footprints_cover_every_fine_center() {
+        // The integer rational form avoids a floating-point oracle for bins.
+        // For each fine-center lookup, its selected normalized coarse bin must
+        // include that source cell, and no bin needs more than three cells.
+        for n in 1_u32..=256 {
+            let coarse = (n / 2).max(1);
+            for p in 0..n {
+                let bin = ((2 * p + 1) * coarse) / (2 * n);
+                assert!(overlaps(p, n, bin, coarse));
+            }
+            for bin in 0..coarse {
+                let width = (0..n).filter(|&p| overlaps(p, n, bin, coarse)).count();
+                assert!((1..=3).contains(&width));
+                if n > 1 && n.is_multiple_of(2) {
+                    assert_eq!(width, 2);
+                }
+            }
+        }
+    }
+
+    fn readback(
+        gpu: &Renderer,
+        buffer: &wgpu::Buffer,
+        width: u32,
+        height: u32,
+        stride: u32,
+    ) -> (Vec<u8>, Vec<f32>) {
+        let slice = buffer.slice(..);
+        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        gpu.check_errors().unwrap();
+        receiver.try_recv().unwrap().unwrap();
+        let mut raw = Vec::with_capacity((width * height * 4) as usize);
+        {
+            let mapped = slice.get_mapped_range();
+            assert_eq!(mapped.len(), (stride * height) as usize);
+            for row in mapped.chunks_exact(stride as usize) {
+                raw.extend_from_slice(&row[..(width * 4) as usize]);
+            }
+        }
+        buffer.unmap();
+        assert_eq!(raw.len(), (width * height * 4) as usize);
+        let values = raw
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&b| f32::from_le_bytes(b))
+            .collect();
+        (raw, values)
+    }
+
+    #[test]
+    #[ignore = "requires an actual full HDR Vulkan adapter for product Hi-Z readback"]
+    fn actual_product_hiz_normalized_conservative_mips() {
+        let gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+        assert_eq!(gpu.adapter_info().backend, wgpu::Backend::Vulkan);
+        assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+        assert_eq!(gpu.hdr_format(), wgpu::TextureFormat::Rgba16Float);
+        assert_eq!(gpu.sample_count(), 1);
+        let adv = gpu
+            .pipelines
+            .advanced
+            .as_ref()
+            .expect("actual product Hi-Z pipeline");
+        let info = gpu.adapter_info();
+        assert!(!info.name.contains(['\t', '\r', '\n']));
+        assert!(!info.driver_info.contains(['\t', '\r', '\n']));
+        println!(
+            "R42_HIZ_ADAPTER\t{:?}\t{:?}\t{:?}\t{:?}\t{}\t{}\t{}",
+            info.backend,
+            info.device_type,
+            gpu.tier(),
+            gpu.hdr_format(),
+            gpu.sample_count(),
+            info.name,
+            info.driver_info
+        );
+        let evidence = std::env::var_os("TRIA_R42_HIZ_EVIDENCE_DIR").map(std::path::PathBuf::from);
+        if let Some(path) = &evidence {
+            std::fs::create_dir(path).expect("fresh optional Hi-Z evidence directory");
+        }
+        let mut total_mips = 0_usize;
+        let mut total_mismatches = 0_usize;
+        for case in CASES {
+            let (w, h) = (case.width, case.height);
+            let levels = (w.max(h).ilog2() + 1).min(4);
+            let mut source = vec![1.0_f32; (w * h) as usize];
+            for &(x, y, depth) in case.markers {
+                source[index(x, y, w)] = depth;
+            }
+            let upload: Vec<u8> = source.iter().flat_map(|v| v.to_le_bytes()).collect();
+            // The test owns this mipped attachment solely to add an explicit
+            // readback usage. Do not change the live transient attachment pool.
+            let texture = gpu.device().create_texture(&wgpu::TextureDescriptor {
+                label: Some("R42 test-owned Hi-Z attachment"),
+                size: extent(w, h),
+                mip_level_count: levels,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::R32Float,
+                usage: wgpu::TextureUsages::COPY_DST
+                    | wgpu::TextureUsages::COPY_SRC
+                    | wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            });
+            gpu.queue().write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &upload,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(w * 4),
+                    rows_per_image: Some(h),
+                },
+                extent(w, h),
+            );
+            let views: Vec<_> = (0..levels)
+                .map(|mip| {
+                    texture.create_view(&wgpu::TextureViewDescriptor {
+                        base_mip_level: mip,
+                        mip_level_count: Some(1),
+                        ..Default::default()
+                    })
+                })
+                .collect();
+            let mut encoder =
+                gpu.device()
+                    .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("R42 actual Hi-Z product passes and readback"),
+                    });
+            // Use the actual already compiled product pipeline and the same
+            // previous-mip view, layout, clear, group and draw convention as
+            // Renderer::draw_view. No substitute shader or GPU computation.
+            for mip in 1..levels as usize {
+                let bg = gpu.device().create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("R42 product Hi-Z downsample input"),
+                    layout: &adv.hiz_down_layout,
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(&views[mip - 1]),
+                    }],
+                });
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("R42 actual product Hi-Z downsample"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &views[mip],
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    ..Default::default()
+                });
+                pass.set_pipeline(&adv.hiz_downsample);
+                pass.set_bind_group(0, &adv.common_group, &[]);
+                pass.set_bind_group(1, &bg, &[]);
+                pass.draw(0..3, 0..1);
+            }
+            let mut reads = Vec::new();
+            for mip in 0..levels {
+                let mw = (w >> mip).max(1);
+                let mh = (h >> mip).max(1);
+                let stride = (mw * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+                let buffer = gpu.device().create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("R42 Hi-Z exact staging"),
+                    size: u64::from(stride) * u64::from(mh),
+                    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                    mapped_at_creation: false,
+                });
+                encoder.copy_texture_to_buffer(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &texture,
+                        mip_level: mip,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    wgpu::TexelCopyBufferInfo {
+                        buffer: &buffer,
+                        layout: wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(stride),
+                            rows_per_image: Some(mh),
+                        },
+                    },
+                    extent(mw, mh),
+                );
+                reads.push((mip, mw, mh, stride, buffer));
+            }
+            gpu.queue().submit([encoder.finish()]);
+            let _ = gpu.device().poll(wgpu::Maintain::Wait);
+            gpu.check_errors().unwrap();
+            let mut expected = source;
+            let (mut prev_w, mut prev_h) = (w, h);
+            for (mip, mw, mh, stride, buffer) in reads {
+                if mip > 0 {
+                    expected = normalized_min(&expected, prev_w, prev_h);
+                }
+                let (raw, values) = readback(&gpu, &buffer, mw, mh, stride);
+                assert_eq!(values.len(), expected.len());
+                // The authored values are finite and binary-exact R32Float.
+                assert!(
+                    values
+                        .iter()
+                        .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                );
+                let bad = values
+                    .iter()
+                    .zip(&expected)
+                    .filter(|(a, b)| a.to_bits() != b.to_bits())
+                    .count();
+                if let Some(path) = &evidence {
+                    std::fs::write(path.join(format!("{}-mip{mip}.f32le", case.name)), raw)
+                        .unwrap();
+                }
+                total_mips += 1;
+                total_mismatches += bad;
+                println!(
+                    "R42_HIZ_MIP\t{}\t{mip}\t{mw}\t{mh}\t{}\t{bad}",
+                    case.name,
+                    values.len()
+                );
+                prev_w = mw;
+                prev_h = mh;
+            }
+            gpu.check_errors().unwrap();
+        }
+        println!(
+            "R42_HIZ_FINISHED\t{}\t{total_mips}\t{total_mismatches}",
+            CASES.len()
+        );
+        assert_eq!(
+            total_mismatches, 0,
+            "R42_HIZ_NONCONSERVATIVE normalized footprint omitted or misaddressed depth"
+        );
     }
 }

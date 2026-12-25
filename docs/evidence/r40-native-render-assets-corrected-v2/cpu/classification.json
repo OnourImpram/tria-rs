@@ -1,0 +1,569 @@
+{
+  "status": "confirmed_no_gap",
+  "cargo_exit": 0,
+  "mode": "CPU",
+  "test": "cpu_canonical_orthographic_transparency_is_view_depth_ordered",
+  "witnesses": 6,
+  "controls": 16,
+  "differing": 0,
+  "summary": [
+    "ok",
+    "1",
+    "0",
+    "0",
+    "0",
+    "1"
+  ],
+  "witness_rows": [
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "axis",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "diff": 0,
+      "pair_diff": 0,
+      "legacy_diff": 128,
+      "separation": 128,
+      "coverage": 512,
+      "actual": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "desired": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "legacy": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "axis",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "diff": 0,
+      "pair_diff": 0,
+      "legacy_diff": 128,
+      "separation": 128,
+      "coverage": 512,
+      "actual": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "desired": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "legacy": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "rotated",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "diff": 0,
+      "pair_diff": 0,
+      "legacy_diff": 128,
+      "separation": 128,
+      "coverage": 512,
+      "actual": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "desired": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "legacy": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "rotated",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "diff": 0,
+      "pair_diff": 0,
+      "legacy_diff": 128,
+      "separation": 128,
+      "coverage": 512,
+      "actual": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "desired": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "legacy": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "stage",
+        "axis",
+        "blue_red"
+      ],
+      "repeats": 3,
+      "diff": 0,
+      "pair_diff": 0,
+      "legacy_diff": 128,
+      "separation": 128,
+      "coverage": 512,
+      "actual": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "desired": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "legacy": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "stage",
+        "axis",
+        "red_blue"
+      ],
+      "repeats": 3,
+      "diff": 0,
+      "pair_diff": 0,
+      "legacy_diff": 128,
+      "separation": 128,
+      "coverage": 512,
+      "actual": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "desired": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "legacy": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    }
+  ],
+  "control_rows": [
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "axis_shift",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "reference": "desired",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "axis_shift",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "desired",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "rotated_shift",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "reference": "desired",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "rotated_shift",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "desired",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "combined",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "reference": "legacy",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "red_blue",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "combined",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "legacy",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "red_blue",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "custom",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "reference": "legacy",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "red_blue",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "custom",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "legacy",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "red_blue",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "perspective",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "reference": "legacy",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "red_blue",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "perspective",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "legacy",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "red_blue",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "tie",
+        "blue_red"
+      ],
+      "repeats": 1,
+      "reference": "tie",
+      "diff": 0,
+      "coverage": 384,
+      "center": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "tie",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "tie",
+      "diff": 0,
+      "coverage": 384,
+      "center": [
+        137,
+        0,
+        188,
+        255
+      ],
+      "sorting": "red_blue",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "opaque_axis",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "opaque",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sorting": "na",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "direct",
+        "opaque_shift",
+        "red_blue"
+      ],
+      "repeats": 1,
+      "reference": "opaque",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "sorting": "na",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "stage",
+        "axis_shift",
+        "blue_red"
+      ],
+      "repeats": 3,
+      "reference": "desired",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    },
+    {
+      "key": [
+        "CPU",
+        "stage",
+        "axis_shift",
+        "red_blue"
+      ],
+      "repeats": 3,
+      "reference": "desired",
+      "diff": 0,
+      "coverage": 512,
+      "center": [
+        188,
+        0,
+        137,
+        255
+      ],
+      "sorting": "blue_red",
+      "depth": "exact",
+      "worker": "exact"
+    }
+  ],
+  "adapters": [],
+  "scope": "ordinary finite conventional orthographic transparent center depth, exact same-VP compensation and rotated camera, direct and Stage CPU and actual Vulkan independently; legacy custom camera/combined/perspective and stable ties/opaque controls; no custom shader material interleave, arbitrary triangle/OIT, physical GPU or performance claim"
+}

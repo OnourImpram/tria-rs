@@ -496,7 +496,9 @@ impl<'a> Painter<'a> {
                         let [u, v] = texture.address_modes();
                         let mask = Texture::new(texture.width(), texture.height(), white)?;
                         place
-                            .insert(Arc::new(mask.with_address_modes(u, v)))
+                            .insert(Arc::new(
+                                mask.with_address_modes(u, v).with_filter(texture.filter()),
+                            ))
                             .clone()
                     }
                 })

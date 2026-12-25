@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: R36 base content-box queries preserve structural and legacy coordinate paths
+ok 1 - R36 base content-box queries preserve structural and legacy coordinate paths
+  ---
+  duration_ms: 7.830201
+  type: 'test'
+  ...
+# Subtest: R36 assets content-box queries preserve structural and legacy coordinate paths
+ok 2 - R36 assets content-box queries preserve structural and legacy coordinate paths
+  ---
+  duration_ms: 6.034121
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 88.762156

@@ -1,0 +1,24 @@
+# R32 guarded test-only baseline evidence
+
+This directory preserves **one original artifact per hosted job** from [run 51632110293](https://github.com/OnourImpram/tria-rs/actions/runs/51632110293). The source checkpoint was `f242ff0a7a1c487530d9094f9f314eb1a79109ea` (tree `158e69c5e73ee90f8d48a919afed8b545c47b503`), directly based on verified R31 `48734171d9287bd3a319a27a0b11ced4e0eda9f5`. The five source additions were only four test fixtures and one design note. The dedicated helper was `81cbc1f226e1f9620c17a1ba4c3b3e6bda5bd38d` (tree `8fed019dc4b234dbf6b14f2afbba11d4730b1522`); it changed only two workflow files and detached to that exact source. No fresh WASM build, production changes, package or release claim was made. The prior checkout/package manifests were intentionally not refreshed on the test-only source.
+
+**CI conclusion: failure (three jobs successful, one renderer classifier failed).** Job success in this diagnostic workflow means the expected failure was established after all preceding guards; it does not mean the product test passed.
+
+| Original artifact | Job | Observed test result |
+| --- | --- | --- |
+| `tria-r32-physics-debug-baseline.zip` | 159593707184 | Actual Rust exit 101, one passing positive control test, one exact guarded drift failure |
+| `tria-r32-physics-release-baseline.zip` | 159593707234 | Same exact result independently on the release profile |
+| `tria-r32-web-baseline.zip` | 159593706823 | Disposed-owner two exact spy failures; external GLB two positive passes and five named native MissingResource failures; both exit 1 |
+| `tria-r32-render-baseline.zip` | 159593707315 | Both actual named native tests exit 101; original wrapper classified CPU valid and GPU inconclusive due to wrong enum name inventory |
+
+Physics debug and release each measured all four ordering/direction cases: 1,170 dormant steps, actual slip magnitude 0.7799526, explicitly awake reference magnitude 0.000055730343, difference 0.7800083, maximum joint errors 0.004739523 and 0.002724886. All four stopped, two stationary and four nonsticking controls were present. Both profiles proved the same guard-valid drift rather than a compile failure.
+
+The Web lane reused exact existing bound R31 modules (strict 208 inputs/11 outputs); no module rebuild or npm install. The disposed-owner test intercepted the stale attempt in a JavaScript spy before actual stale raw renderer entry, while independent live-engine controls used genuine CPU rendering. External GLB used synthetic in-memory URL responses and actual bound asset-enabled WASM CPU rendering, not external network or GPU/browser rendering. This single Web ZIP is canonical for both SDK and asset lanes.
+
+The renderer fixture prints Rust `RenderTier::WebGpuFull` (1 and 4 samples) and `RenderTier::WebGl2Downlevel` (1 sample). The original classifier mistakenly recognized short labels `Full` and `Tier1`. Both underlying tests actually reached the named terminal `R32_RAW_BLEND_CONTRACT_RED` assertion after their positive controls. The original wrapper failure is retained verbatim.
+
+The independent offline audit re-ran only the classifier against **exact original archived logs**, never the Rust/native runtime. It reproduced the original classifier exit 1 and receipt exactly. The four explicit label-only edits in `r32-render-baseline-enum-only.diff` preserve all numeric/control/adapter/exit assertions; the corrected classifier then returned 0 against the same original log bytes. CPU classification remained identical: 2 controls, 8 depth and 4 order rows. GPU classification required 6 controls, 24 depth, 12 order and 3 actual llvmpipe CPU Vulkan adapter rows (Mesa 25.2.8 / LLVM 20.1.2). At zero alpha, raw primitives contributed no color yet later debug pixels differed by 48/1 (line/point, 1x) or 49/1 (4x); all six near-order errors were observed, with all six far-order controls exact. CPU alpha 0/.5 had no depth writes while .999 and 1.0 wrote depth, and four CPU ordering controls matched. Three offline negative controls (wrong adapter, missing row, replaced terminal panic) still rejected. See the full portable `r32-render-baseline-offline-classification.json`. **This offline correction does not turn the historical workflow into a green run.**
+
+`receipts.json` records exact source/helper/fixture object pins, job and artifact IDs, provider-matching bytes/SHA256 and every original ZIP member hash. The outer `SHA256SUMS` covers this evidence directory's regular files except itself. The originals contain their own SHA256 manifests and raw output; extracted logs are intentionally not duplicated here. All four ZIP CRCs, regular portable memberships, member inventories and hashes were independently verified from original artifact bytes.
+
+No claim of physical GPU performance, successful corrective production tests, universal support, fresh R32 build or release is made in this baseline evidence.

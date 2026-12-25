@@ -1,0 +1,477 @@
+{
+  "schema": "tria-r31-native-raw-cache-cross-evidence-v1",
+  "origin": {
+    "run": 51617900634,
+    "job": 159546142498,
+    "helper": "1df00ad4908b5339dfacfbb0091da9bcec0c9266",
+    "conclusion": "failure (formatting only)"
+  },
+  "tested_source": {
+    "commit": "d32ba0c1cda866748aa91b6331d1e2d2d936a708",
+    "tree": "f6e1411d516c0c94847a1ceed8775ba482b4468d",
+    "parent": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+    "detached": true,
+    "tracked_clean": true
+  },
+  "artifact": {
+    "id": 17780847256,
+    "file": "17780847256.zip",
+    "bytes": 10776,
+    "sha256": "20a074908d75ff1c77296003b9d196f5bd5e44ce95762f9684413698075c337d",
+    "git_blob": "c23254628d8961e58d357eb0b0ab0eceb8efb304",
+    "members": [
+      {
+        "bytes": 2719,
+        "path": "bytes-gpu.log",
+        "sha256": "a24d5180a6560ddbd9a7fbe3149b16f33b2f9bc9eb4678dd6120ccce93e5adb3"
+      },
+      {
+        "bytes": 5378,
+        "path": "churn-gpu.log",
+        "sha256": "93653d4b836e46d257daaa4c5c6a1c9fc30c2f6e5dacdc9cadc5950142220dd6"
+      },
+      {
+        "bytes": 6061,
+        "path": "clippy.log",
+        "sha256": "8e90b2c2450f90c17d468d12a8a00e9ef02e2fa07628caaa2415d2ba7456f062"
+      },
+      {
+        "bytes": 12059,
+        "path": "cross-cpu.log",
+        "sha256": "d736fdc91754834fcedfd41250daffb4bae4b81fef7df5bf2b6966efdeff5cfc"
+      },
+      {
+        "bytes": 1918,
+        "path": "cross-gpu.log",
+        "sha256": "412084aeb44cb1df126c0c6b4cd393d1e8242b8223bf35001f34452af5362a12"
+      },
+      {
+        "bytes": 166,
+        "path": "environment.txt",
+        "sha256": "4b5938061d397366f5664e9f9efed4b65a0e6941d95cc56afffd2abf96ccec98"
+      },
+      {
+        "bytes": 5738,
+        "path": "fmt.log",
+        "sha256": "3d118597227de9457e1b946c2046748b36d717a6acbe30c6e4675e11fc30605c"
+      },
+      {
+        "bytes": 265,
+        "path": "guard.log",
+        "sha256": "fc926b8387a82df8f234e1bf391c99308e34ec30e101d920d966a127e85a56b9"
+      },
+      {
+        "bytes": 63,
+        "path": "rc.txt",
+        "sha256": "0532be13e9d6a04074a7082c0c03e9d083ea144ed81516c3b455bd1c15dd047a"
+      },
+      {
+        "bytes": 6513,
+        "path": "receipt.json",
+        "sha256": "e25a01c5180515865c61faac701a08b27b000665e32a861e3ee80a610935bf03"
+      },
+      {
+        "bytes": 610,
+        "path": "source.txt",
+        "sha256": "6d445dbf1492f8355d24f2ffbf0f16e38544bac40334ad0d80fe21e9a3af48c3"
+      }
+    ]
+  },
+  "independent": {
+    "zip_sha256_match": true,
+    "zip_crc_pass": true,
+    "unique_portable_members": 11,
+    "source_pin_match": true,
+    "actual_tests_each_passed": 4,
+    "not_run_markers": 0,
+    "rc": {
+      "bytes-gpu": 0,
+      "churn-gpu": 0,
+      "clippy": 0,
+      "cross-cpu": 0,
+      "cross-gpu": 0,
+      "fmt": 1
+    },
+    "parser_verified_rows": {
+      "cross_cpu": 2,
+      "cross_gpu": 6,
+      "churn": 36,
+      "large": 3,
+      "constrained": 3,
+      "total": 50
+    },
+    "actual_software_vulkan_adapter_rows": 12,
+    "complete_mode_angle_cycle_rows_match_original_receipt": true,
+    "receipt": {
+      "bytes_adapters": [
+        [
+          "WebGpuFull",
+          "1",
+          "false",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "true",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "false",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "true",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "false",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "true",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ],
+      "churn_adapters": [
+        [
+          "WebGpuFull",
+          "1",
+          "false",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "false",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "false",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ],
+      "churn_rows": [
+        [
+          "WebGpuFull",
+          "1",
+          "0"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "1"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "2"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "3"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "4"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "5"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "6"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "7"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "8"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "9"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "10"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "11"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "0"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "1"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "2"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "3"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "4"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "5"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "6"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "7"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "8"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "9"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "10"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "11"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "0"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "1"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "2"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "3"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "4"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "5"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "6"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "7"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "8"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "9"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "10"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "11"
+        ]
+      ],
+      "cross_adapters": [
+        [
+          "WebGpuFull",
+          "1",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ],
+      "cross_cpu_angles": [
+        "0.7853982",
+        "-0.7853982"
+      ],
+      "cross_gpu_rows": [
+        [
+          "WebGpuFull",
+          "1",
+          "0.7853982"
+        ],
+        [
+          "WebGpuFull",
+          "1",
+          "-0.7853982"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "0.7853982"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "-0.7853982"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "0.7853982"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "-0.7853982"
+        ]
+      ],
+      "large_byte_modes": [
+        [
+          "WebGpuFull",
+          "1"
+        ],
+        [
+          "WebGpuFull",
+          "4"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1"
+        ]
+      ],
+      "limited_recovery_modes": [
+        [
+          "WebGpuFull",
+          "1"
+        ],
+        [
+          "WebGpuFull",
+          "4"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1"
+        ]
+      ],
+      "rc": {
+        "bytes-gpu": 0,
+        "churn-gpu": 0,
+        "clippy": 0,
+        "cross-cpu": 0,
+        "cross-gpu": 0,
+        "fmt": 1
+      },
+      "scope": "actual named native CPU and software Vulkan test-only fixtures; logical Buffer.size(), not physical residency or benchmark",
+      "source_tree": "f6e1411d516c0c94847a1ceed8775ba482b4468d",
+      "test_source": "d32ba0c1cda866748aa91b6331d1e2d2d936a708"
+    },
+    "scope": "Independent archive parser verified every complete marker field, exact mode and cycle/angle uniqueness, exact status and values, in addition to comparing each complete mode-angle-cycle row array with original receipt. Native test assertions reported same-backend exact RGBA and CPU depth, no raw image bytes were produced."
+  },
+  "exact_formatter_only": {
+    "commit": "7112603ba95f43121b0a78c0c62fbebd44d140e4",
+    "tree": "00dd18489bc0ca4ecaea7b3ec5ac558ff3bdb560",
+    "parent": "d32ba0c1cda866748aa91b6331d1e2d2d936a708",
+    "actual_runs": 0,
+    "fmt_hunks": [
+      {
+        "file": "crates/tria-wgpu/src/gpu.rs",
+        "old": "4d9699ef54438d37ad7fb994a24ad221b3517522",
+        "new": "742ecc485d8de39883ad7b17bf6bc0300851303f",
+        "original_hosted_line_starts": [
+          3365,
+          3374,
+          3484
+        ],
+        "whitespace_only": true
+      },
+      {
+        "file": "crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs",
+        "old": "17368343923135696e33f180bf92fe960488724e",
+        "new": "9662696ab2a6135495d57af08996b4dda8c595ec",
+        "original_hosted_line_starts": [
+          7,
+          32,
+          135,
+          181,
+          201,
+          208,
+          243
+        ],
+        "only_changes": "Exact rustfmt whitespace/linewrap, one trailing use-list comma, one redundant expression-closure block removed."
+      }
+    ],
+    "scope": "Ten exact formatter hunks applied to exact tested blobs with original line positions and every context checked. Result source was remotely re-fetched exactly. No renderer behavior changes; no test/fmt rerun of formatter-only child. Integrated strict gates pending."
+  },
+  "qualification": "Software llvmpipe Mesa 25.2.8 CPU Vulkan; native Full 1x/4x and forced downlevel Tier1 1x, not real browser WebGL2 or physical GPU. Buffer.size() is logical byte allocation, not physical residency/RSS/VRAM; no timing, universal image equality, KHR Gaussian glTF conformance, or final integrated release claim."
+}

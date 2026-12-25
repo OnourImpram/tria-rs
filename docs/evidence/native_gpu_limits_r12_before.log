@@ -1,0 +1,49 @@
+   Compiling tria-math v1.0.0 (<isolated-checkout>/crates/tria-math)
+   Compiling tria-shader v1.0.0 (<isolated-checkout>/crates/tria-shader)
+   Compiling tria-geometry v1.0.0 (<isolated-checkout>/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (<isolated-checkout>/crates/tria-scene)
+   Compiling tria-audio v1.0.0 (<isolated-checkout>/crates/tria-audio)
+   Compiling tria-particles v1.0.0 (<isolated-checkout>/crates/tria-particles)
+   Compiling tria-camera v1.0.0 (<isolated-checkout>/crates/tria-camera)
+   Compiling tria-render v1.0.0 (<isolated-checkout>/crates/tria-render)
+   Compiling tria-animation v1.0.0 (<isolated-checkout>/crates/tria-animation)
+   Compiling tria-lod v1.0.0 (<isolated-checkout>/crates/tria-lod)
+   Compiling tria-splats v1.0.0 (<isolated-checkout>/crates/tria-splats)
+   Compiling tria-physics v1.0.0 (<isolated-checkout>/crates/tria-physics)
+   Compiling tria-extras v1.0.0 (<isolated-checkout>/crates/tria-extras)
+   Compiling tria-assets v1.0.0 (<isolated-checkout>/crates/tria-assets)
+   Compiling tria-text v1.0.0 (<isolated-checkout>/crates/tria-text)
+   Compiling tria-shadows v1.0.0 (<isolated-checkout>/crates/tria-shadows)
+   Compiling tria v1.0.0 (<isolated-checkout>/crates/tria)
+   Compiling tria-wgpu v1.0.0 (<isolated-checkout>/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 20.67s
+     Running unittests src/lib.rs (<target>/debug/build/tria-wgpu/7b90bc20f141b6c4/out/tria_wgpu-7b90bc20f141b6c4)
+
+running 3 tests
+test gpu::constrained_limit_audit::morph_storage_binding_limit_observed ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+morph vertices 4 targets 257, requested 49344 bytes, error Some(Backend("Validation Error\n\nCaused by:\n  In Device::create_bind_group, label = 'Tria mesh morph bind group'\n    Buffer binding 0 range 49344 exceeds `max_*_buffer_binding_size` limit 49152\n"))
+ok
+test gpu::constrained_limit_audit::rejected_late_upload_leaves_old_binding_observed ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGpuFull, warm capacity Some(1024), new capacity Some(4096), late error Some(BufferTooLarge { size: 134400, max: 131072 })
+actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGpuFull successful valid follow draw stats Stats { instances: 20, triangles: 40, color_draws: 1, shadow_draws: 0, mesh_uploads: 0, texture_uploads: 0, resident_meshes: 1, resident_textures: 0 }, old binding reused true, warm coverage 30, follow coverage 30, reference coverage 616
+tier WebGpuFull, cache-clear coverage 616 matches fresh reference
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGl2Downlevel, warm capacity None, new capacity None, late error Some(BufferTooLarge { size: 134400, max: 131072 })
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGl2Downlevel successful valid follow draw stats Stats { instances: 20, triangles: 40, color_draws: 1, shadow_draws: 0, mesh_uploads: 0, texture_uploads: 0, resident_meshes: 1, resident_textures: 0 }, old binding reused true, warm coverage 30, follow coverage 30, reference coverage 616
+tier WebGl2Downlevel, cache-clear coverage 616 matches fresh reference
+ok
+test gpu::constrained_limit_audit::storage_binding_limit_observed ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+warm draw capacity Some(1024), coverage 30
+frame count 250, requested 40000, allocation Some(65536), error Some(Backend("Validation Error\n\nCaused by:\n  In Device::create_bind_group, label = 'Tria CSM global group'\n    Buffer binding 2 range 65536 exceeds `max_*_buffer_binding_size` limit 49152\n"))
+small follow frame error Some(Backend("Validation Error\n\nCaused by:\n  In RenderPass::set_bind_group, label = 'Tria Passes 2-6: Scene HDR'\n    In a set_bind_group command\n      BindGroup with 'Tria PBR draw group' label is invalid\n"))
+small post-clear error Some(Backend("Validation Error\n\nCaused by:\n  In Device::create_bind_group, label = 'Tria CSM global group'\n    Buffer binding 2 range 65536 exceeds `max_*_buffer_binding_size` limit 49152\n"))
+actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+warm draw capacity Some(1024), coverage 30
+frame count 400, requested 64000, allocation Some(65536), error Some(Backend("Validation Error\n\nCaused by:\n  In Device::create_bind_group, label = 'Tria CSM global group'\n    Buffer binding 2 range 65536 exceeds `max_*_buffer_binding_size` limit 49152\n"))
+small follow frame error Some(Backend("Validation Error\n\nCaused by:\n  In RenderPass::set_bind_group, label = 'Tria Passes 2-6: Scene HDR'\n    In a set_bind_group command\n      BindGroup with 'Tria PBR draw group' label is invalid\n"))
+small post-clear error Some(Backend("Validation Error\n\nCaused by:\n  In Device::create_bind_group, label = 'Tria CSM global group'\n    Buffer binding 2 range 65536 exceeds `max_*_buffer_binding_size` limit 49152\n"))
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 30 filtered out; finished in 15.79s

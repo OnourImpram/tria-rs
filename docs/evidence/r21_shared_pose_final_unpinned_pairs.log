@@ -1,0 +1,259 @@
+c8c87637aa907d1458cc9278bf1f807b09335e70be8b8a14618aaeb371c703b0  /build/tria-evidence/r21-shared-pose-baseline-bin
+2507c49110d7e1285c02f95664696ffac9ec0c632a53d8d154f3c269b726315c  /build/tria-evidence/r21-shared-pose-fixed-final-bin
+PAIR 1 BASELINE
+
+running 1 test
+test shared_pose_extraction_workload ... n=1 mode=Shared(1) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(256) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(1) raw_ns=[850, 828, 819, 63831, 816, 824, 1905, 829, 824]
+n=1 mode=Shared(1) median_ns=828 min_ns=816 max_ns=63831
+n=1 mode=Shared(256) raw_ns=[24022, 89167, 23039, 23530, 23571, 21653, 66881, 30195, 28672]
+n=1 mode=Shared(256) median_ns=24022 min_ns=21653 max_ns=89167
+n=64 mode=Shared(1) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(256) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(1) raw_ns=[11419, 12415, 11417, 11489, 10882, 18417, 17759, 17048, 15362]
+n=64 mode=Shared(1) median_ns=12415 min_ns=10882 max_ns=18417
+n=64 mode=Shared(256) raw_ns=[3045779, 3533919, 1999770, 3988780, 2093706, 2424244, 1479487, 1923640, 2051162]
+n=64 mode=Shared(256) median_ns=2093706 min_ns=1479487 max_ns=3988780
+n=512 mode=Shared(1) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(256) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(1) raw_ns=[123708, 151689, 136506, 160683, 162075, 160003, 141043, 178240, 139501]
+n=512 mode=Shared(1) median_ns=151689 min_ns=123708 max_ns=178240
+n=512 mode=Shared(256) raw_ns=[13634670, 15856331, 19141652, 19750764, 22629539, 19612474, 19222105, 20132010, 19863254]
+n=512 mode=Shared(256) median_ns=19612474 min_ns=13634670 max_ns=22629539
+n=1024 mode=Shared(1) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Shared(256) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Unique visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Morph visible=702 covered=10296 digest=cf1014002695f05c
+n=1024 mode=Unknown visible=1024 covered=10032 digest=4c3d17ab7efcf123
+n=1024 mode=Static visible=676 covered=10032 digest=309fff717c6cca90
+n=1024 mode=Shared(1) raw_ns=[5329279, 205011, 262507, 216137, 174755, 321546, 262848, 339815, 287925]
+n=1024 mode=Shared(1) median_ns=262848 min_ns=174755 max_ns=5329279
+n=1024 mode=Shared(256) raw_ns=[35165426, 25858926, 26363389, 23002885, 24181047, 32890134, 32572583, 38384827, 38535656]
+n=1024 mode=Shared(256) median_ns=32572583 min_ns=23002885 max_ns=38535656
+n=1024 mode=Unique raw_ns=[31345236, 22889743, 29551192, 21262140, 27303742, 28596889, 28378113, 42824846, 48460202]
+n=1024 mode=Unique median_ns=28596889 min_ns=21262140 max_ns=48460202
+n=1024 mode=Morph raw_ns=[24096690, 27964040, 24280377, 23661672, 23751126, 23031938, 31900587, 38787797, 38578069]
+n=1024 mode=Morph median_ns=24280377 min_ns=23031938 max_ns=38787797
+n=1024 mode=Unknown raw_ns=[24158222, 23795027, 21169050, 26073510, 24165333, 22970405, 39145648, 38688817, 49322807]
+n=1024 mode=Unknown median_ns=24165333 min_ns=21169050 max_ns=49322807
+n=1024 mode=Static raw_ns=[79971, 55835, 83406, 56034, 77618, 54032, 165139, 106241, 160794]
+n=1024 mode=Static median_ns=79971 min_ns=54032 max_ns=165139
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 3.01s
+
+PAIR 1 FIXED
+
+running 1 test
+test shared_pose_extraction_workload ... n=1 mode=Shared(1) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(256) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(1) raw_ns=[1720, 1727, 1693, 1717, 1691, 1723, 1691, 1720, 1651]
+n=1 mode=Shared(1) median_ns=1717 min_ns=1651 max_ns=1727
+n=1 mode=Shared(256) raw_ns=[45714, 41019, 41340, 41147, 40234, 40885, 43596, 40859, 41838]
+n=1 mode=Shared(256) median_ns=41147 min_ns=40234 max_ns=45714
+n=64 mode=Shared(1) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(256) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(1) raw_ns=[18837, 21973, 18540, 17357, 18695, 18690, 20894, 18449, 20735]
+n=64 mode=Shared(1) median_ns=18695 min_ns=17357 max_ns=21973
+n=64 mode=Shared(256) raw_ns=[50013, 47083, 50784, 46106, 50955, 47230, 47280, 47168, 47086]
+n=64 mode=Shared(256) median_ns=47230 min_ns=46106 max_ns=50955
+n=512 mode=Shared(1) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(256) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(1) raw_ns=[173633, 143107, 141844, 155134, 144939, 164238, 141314, 143156, 140793]
+n=512 mode=Shared(1) median_ns=143156 min_ns=140793 max_ns=173633
+n=512 mode=Shared(256) raw_ns=[107312, 101443, 101653, 9795802, 104648, 101444, 100993, 99531, 100281]
+n=512 mode=Shared(256) median_ns=101444 min_ns=99531 max_ns=9795802
+n=1024 mode=Shared(1) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Shared(256) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Unique visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Morph visible=702 covered=10296 digest=cf1014002695f05c
+n=1024 mode=Unknown visible=1024 covered=10032 digest=4c3d17ab7efcf123
+n=1024 mode=Static visible=676 covered=10032 digest=309fff717c6cca90
+n=1024 mode=Shared(1) raw_ns=[474738, 206702, 215496, 199802, 175816, 212061, 175145, 319233, 287575]
+n=1024 mode=Shared(1) median_ns=212061 min_ns=175145 max_ns=474738
+n=1024 mode=Shared(256) raw_ns=[161224, 119030, 109686, 123887, 110498, 120712, 110908, 215597, 197809]
+n=1024 mode=Shared(256) median_ns=120712 min_ns=109686 max_ns=215597
+n=1024 mode=Unique raw_ns=[24929428, 24291194, 23325913, 21770350, 20932362, 23602852, 24156770, 30169659, 39338641]
+n=1024 mode=Unique median_ns=24156770 min_ns=20932362 max_ns=39338641
+n=1024 mode=Morph raw_ns=[24072523, 24790740, 22702510, 25361873, 23591605, 23851838, 40899842, 23010225, 35390517]
+n=1024 mode=Morph median_ns=24072523 min_ns=22702510 max_ns=40899842
+n=1024 mode=Unknown raw_ns=[127383, 102125, 254325, 100442, 127613, 101724, 127994, 105099, 403561]
+n=1024 mode=Unknown median_ns=127383 min_ns=100442 max_ns=403561
+n=1024 mode=Static raw_ns=[68624, 55974, 68654, 56095, 72570, 56576, 68815, 56776, 104048]
+n=1024 mode=Static median_ns=68624 min_ns=55974 max_ns=104048
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1.05s
+
+PAIR 2 FIXED
+
+running 1 test
+test shared_pose_extraction_workload ... n=1 mode=Shared(1) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(256) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(1) raw_ns=[1299, 1247, 1151, 1226, 1326, 895, 832, 1122, 1711]
+n=1 mode=Shared(1) median_ns=1226 min_ns=832 max_ns=1711
+n=1 mode=Shared(256) raw_ns=[142813, 32802, 70171, 68172, 34591, 33322, 128118, 106112, 39857]
+n=1 mode=Shared(256) median_ns=68172 min_ns=32802 max_ns=142813
+n=64 mode=Shared(1) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(256) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(1) raw_ns=[15155, 15001, 15276, 16467, 15298, 16039, 37411, 15454, 16329]
+n=64 mode=Shared(1) median_ns=15454 min_ns=15001 max_ns=37411
+n=64 mode=Shared(256) raw_ns=[39660, 40035, 42295, 56437, 46795, 53839, 57938, 39921, 40874]
+n=64 mode=Shared(256) median_ns=42295 min_ns=39660 max_ns=57938
+n=512 mode=Shared(1) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(256) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(1) raw_ns=[118499, 114243, 113522, 141915, 113732, 116436, 115104, 113341, 113873]
+n=512 mode=Shared(1) median_ns=114243 min_ns=113341 max_ns=141915
+n=512 mode=Shared(256) raw_ns=[83767, 80021, 81714, 85229, 79139, 80161, 81363, 82966, 104639]
+n=512 mode=Shared(256) median_ns=81714 min_ns=79139 max_ns=104639
+n=1024 mode=Shared(1) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Shared(256) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Unique visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Morph visible=702 covered=10296 digest=cf1014002695f05c
+n=1024 mode=Unknown visible=1024 covered=10032 digest=4c3d17ab7efcf123
+n=1024 mode=Static visible=676 covered=10032 digest=309fff717c6cca90
+n=1024 mode=Shared(1) raw_ns=[344040, 322298, 285432, 429580, 286203, 184860, 260635, 305532, 310731]
+n=1024 mode=Shared(1) median_ns=305532 min_ns=184860 max_ns=429580
+n=1024 mode=Shared(256) raw_ns=[187574, 447957, 269208, 199201, 167423, 364932, 105049, 196858, 167764]
+n=1024 mode=Shared(256) median_ns=196858 min_ns=105049 max_ns=447957
+n=1024 mode=Unique raw_ns=[34366949, 58893824, 39390098, 50189419, 40711327, 50192962, 26177196, 37134936, 37991061]
+n=1024 mode=Unique median_ns=39390098 min_ns=26177196 max_ns=58893824
+n=1024 mode=Morph raw_ns=[38639493, 32756637, 54266888, 40889317, 51071764, 41065383, 28666383, 28301901, 26860801]
+n=1024 mode=Morph median_ns=38639493 min_ns=26860801 max_ns=54266888
+n=1024 mode=Unknown raw_ns=[192452, 153442, 211580, 159762, 187914, 155445, 199302, 153893, 140112]
+n=1024 mode=Unknown median_ns=159762 min_ns=140112 max_ns=211580
+n=1024 mode=Static raw_ns=[127453, 99731, 134814, 610314, 120883, 123667, 131439, 99591, 77517]
+n=1024 mode=Static median_ns=123667 min_ns=77517 max_ns=610314
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1.49s
+
+PAIR 2 BASELINE
+
+running 1 test
+test shared_pose_extraction_workload ... n=1 mode=Shared(1) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(256) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(1) raw_ns=[807, 796, 786, 1281, 788, 787, 792, 788, 785]
+n=1 mode=Shared(1) median_ns=788 min_ns=785 max_ns=1281
+n=1 mode=Shared(256) raw_ns=[22458, 23705, 21906, 21881, 21912, 21558, 22351, 21677, 23811]
+n=1 mode=Shared(256) median_ns=21912 min_ns=21558 max_ns=23811
+n=64 mode=Shared(1) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(256) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(1) raw_ns=[11240, 11386, 10931, 20859, 17850, 11508, 11036, 14291, 10890]
+n=64 mode=Shared(1) median_ns=11386 min_ns=10890 max_ns=20859
+n=64 mode=Shared(256) raw_ns=[1694887, 1827963, 1886912, 2410184, 1531671, 1387316, 1375000, 1392506, 1352723]
+n=64 mode=Shared(256) median_ns=1531671 min_ns=1352723 max_ns=2410184
+n=512 mode=Shared(1) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(256) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(1) raw_ns=[100893, 166632, 120442, 94663, 87964, 98038, 87663, 98229, 88464]
+n=512 mode=Shared(1) median_ns=98038 min_ns=87663 max_ns=166632
+n=512 mode=Shared(256) raw_ns=[12978437, 17379985, 14483103, 10367546, 11416604, 11462282, 13512986, 14027202, 10849666]
+n=512 mode=Shared(256) median_ns=12978437 min_ns=10367546 max_ns=17379985
+n=1024 mode=Shared(1) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Shared(256) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Unique visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Morph visible=702 covered=10296 digest=cf1014002695f05c
+n=1024 mode=Unknown visible=1024 covered=10032 digest=4c3d17ab7efcf123
+n=1024 mode=Static visible=676 covered=10032 digest=309fff717c6cca90
+n=1024 mode=Shared(1) raw_ns=[1851852, 304681, 312613, 303109, 298712, 292673, 217950, 194455, 264610]
+n=1024 mode=Shared(1) median_ns=298712 min_ns=194455 max_ns=1851852
+n=1024 mode=Shared(256) raw_ns=[29940952, 39288677, 47909149, 44242672, 29061192, 27894667, 40838291, 29341486, 35176765]
+n=1024 mode=Shared(256) median_ns=35176765 min_ns=27894667 max_ns=47909149
+n=1024 mode=Unique raw_ns=[34634622, 54541054, 40063670, 38631212, 28331097, 29516140, 41755359, 27210350, 22515768]
+n=1024 mode=Unique median_ns=34634622 min_ns=22515768 max_ns=54541054
+n=1024 mode=Morph raw_ns=[32870345, 39657584, 50524246, 38362245, 22568068, 24179194, 22831806, 33714813, 25504160]
+n=1024 mode=Morph median_ns=32870345 min_ns=22568068 max_ns=50524246
+n=1024 mode=Unknown raw_ns=[35316326, 41758634, 38746386, 48592484, 22468516, 22987321, 23293875, 22612314, 24302812]
+n=1024 mode=Unknown median_ns=24302812 min_ns=22468516 max_ns=48592484
+n=1024 mode=Static raw_ns=[145150, 315898, 138740, 99050, 84878, 55424, 88043, 57507, 136476]
+n=1024 mode=Static median_ns=99050 min_ns=55424 max_ns=315898
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 2.59s
+
+PAIR 3 BASELINE
+
+running 1 test
+test shared_pose_extraction_workload ... n=1 mode=Shared(1) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(256) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(1) raw_ns=[824, 795, 3174, 794, 1145, 789, 785, 819, 793]
+n=1 mode=Shared(1) median_ns=795 min_ns=785 max_ns=3174
+n=1 mode=Shared(256) raw_ns=[22293, 24982, 21705, 23177, 27956, 24470, 22198, 23689, 27818]
+n=1 mode=Shared(256) median_ns=23689 min_ns=21705 max_ns=27956
+n=64 mode=Shared(1) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(256) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(1) raw_ns=[16314, 19328, 18457, 12675, 11121, 13203, 11055, 11656, 10994]
+n=64 mode=Shared(1) median_ns=12675 min_ns=10994 max_ns=19328
+n=64 mode=Shared(256) raw_ns=[2138805, 2438016, 2149559, 1275011, 1320007, 1271427, 1275354, 1342051, 1363615]
+n=64 mode=Shared(256) median_ns=1342051 min_ns=1271427 max_ns=2438016
+n=512 mode=Shared(1) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(256) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(1) raw_ns=[99290, 132731, 122455, 175075, 141464, 98108, 112971, 97047, 87633]
+n=512 mode=Shared(1) median_ns=112971 min_ns=87633 max_ns=175075
+n=512 mode=Shared(256) raw_ns=[16894834, 19573687, 12926980, 29434576, 26115545, 13489510, 10467367, 11816139, 12233129]
+n=512 mode=Shared(256) median_ns=13489510 min_ns=10467367 max_ns=29434576
+n=1024 mode=Shared(1) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Shared(256) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Unique visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Morph visible=702 covered=10296 digest=cf1014002695f05c
+n=1024 mode=Unknown visible=1024 covered=10032 digest=4c3d17ab7efcf123
+n=1024 mode=Static visible=676 covered=10032 digest=309fff717c6cca90
+n=1024 mode=Shared(1) raw_ns=[302077, 315728, 176517, 286453, 212451, 185540, 174394, 190929, 175967]
+n=1024 mode=Shared(1) median_ns=190929 min_ns=174394 max_ns=315728
+n=1024 mode=Shared(256) raw_ns=[44214208, 21803260, 26809084, 24818441, 22039918, 21071602, 21962759, 23854072, 34270443]
+n=1024 mode=Shared(256) median_ns=23854072 min_ns=21071602 max_ns=44214208
+n=1024 mode=Unique raw_ns=[38924986, 20613299, 33019580, 24888959, 21128769, 24908317, 22076602, 25210504, 32619974]
+n=1024 mode=Unique median_ns=24908317 min_ns=20613299 max_ns=38924986
+n=1024 mode=Morph raw_ns=[39314836, 21590928, 29060511, 29122514, 23112400, 24522314, 22944135, 28785267, 26895013]
+n=1024 mode=Morph median_ns=26895013 min_ns=21590928 max_ns=39314836
+n=1024 mode=Unknown raw_ns=[48168382, 35255594, 37431677, 35367203, 23906713, 23421027, 20960884, 20425134, 23962541]
+n=1024 mode=Unknown median_ns=23962541 min_ns=20425134 max_ns=48168382
+n=1024 mode=Static raw_ns=[156918, 99480, 78218, 55905, 148815, 57307, 76946, 54502, 83036]
+n=1024 mode=Static median_ns=78218 min_ns=54502 max_ns=156918
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 2.55s
+
+PAIR 3 FIXED
+
+running 1 test
+test shared_pose_extraction_workload ... n=1 mode=Shared(1) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(256) visible=1 covered=20 digest=4382aed2594258e7
+n=1 mode=Shared(1) raw_ns=[828, 813, 801, 812, 801, 1167, 1747, 819, 804]
+n=1 mode=Shared(1) median_ns=813 min_ns=801 max_ns=1747
+n=1 mode=Shared(256) raw_ns=[28905, 22568, 23423, 33233, 24966, 26389, 27810, 26096, 27861]
+n=1 mode=Shared(256) median_ns=26389 min_ns=22568 max_ns=33233
+n=64 mode=Shared(1) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(256) visible=36 covered=540 digest=727affe94896e2bf
+n=64 mode=Shared(1) raw_ns=[11222, 11332, 11066, 11163, 17072, 11156, 11043, 48816, 11093]
+n=64 mode=Shared(1) median_ns=11163 min_ns=11043 max_ns=48816
+n=64 mode=Shared(256) raw_ns=[35690, 28668, 27464, 56097, 27885, 33416, 37434, 33309, 30249]
+n=64 mode=Shared(256) median_ns=33309 min_ns=27464 max_ns=56097
+n=512 mode=Shared(1) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(256) visible=361 covered=5270 digest=478ed64b3f1daa14
+n=512 mode=Shared(1) raw_ns=[92490, 106751, 88304, 87583, 87552, 87753, 87703, 87433, 103136]
+n=512 mode=Shared(1) median_ns=87753 min_ns=87433 max_ns=106751
+n=512 mode=Shared(256) raw_ns=[63176, 61043, 61583, 62124, 61223, 60822, 61453, 61202, 62485]
+n=512 mode=Shared(256) median_ns=61453 min_ns=60822 max_ns=63176
+n=1024 mode=Shared(1) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Shared(256) visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Unique visible=702 covered=10296 digest=acd10d1f0be923b7
+n=1024 mode=Morph visible=702 covered=10296 digest=cf1014002695f05c
+n=1024 mode=Unknown visible=1024 covered=10032 digest=4c3d17ab7efcf123
+n=1024 mode=Static visible=676 covered=10032 digest=309fff717c6cca90
+n=1024 mode=Shared(1) raw_ns=[295627, 454258, 299553, 967674, 305542, 349709, 445884, 286243, 273694]
+n=1024 mode=Shared(1) median_ns=305542 min_ns=273694 max_ns=967674
+n=1024 mode=Shared(256) raw_ns=[171279, 186001, 163437, 212452, 216197, 1612479, 180773, 121974, 137518]
+n=1024 mode=Shared(256) median_ns=180773 min_ns=121974 max_ns=1612479
+n=1024 mode=Unique raw_ns=[39668159, 40950389, 49903635, 49521828, 57081666, 29645695, 40242207, 31855037, 25906537]
+n=1024 mode=Unique median_ns=40242207 min_ns=25906537 max_ns=57081666
+n=1024 mode=Morph raw_ns=[38502285, 48801217, 40368679, 51421276, 41572039, 45049942, 69636787, 32594736, 24855847]
+n=1024 mode=Morph median_ns=41572039 min_ns=24855847 max_ns=69636787
+n=1024 mode=Unknown raw_ns=[201705, 153172, 186602, 155796, 206693, 191109, 183137, 158470, 162176]
+n=1024 mode=Unknown median_ns=183137 min_ns=153172 max_ns=206693
+n=1024 mode=Static raw_ns=[107393, 97298, 116817, 119140, 118600, 104809, 111239, 100983, 80162]
+n=1024 mode=Static median_ns=107393 min_ns=80162 max_ns=119140
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 1.52s

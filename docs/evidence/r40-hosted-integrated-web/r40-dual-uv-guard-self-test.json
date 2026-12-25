@@ -1,0 +1,23 @@
+{
+  "scope": "pure synthetic classifier controls; no native rendering or asset runtime",
+  "passed": 17,
+  "cases": [
+    "exact prior documented gap",
+    "all new and old passes",
+    "wrong exit",
+    "failed positive",
+    "failed positive no-gap",
+    "wrong old slot",
+    "wrong warnings",
+    "wrong old pixels",
+    "false reference",
+    "hidden coverage",
+    "wrong baked color witness",
+    "wrong exported coord",
+    "wrong budget",
+    "wrong perspective",
+    "duplicate marker",
+    "wrong panic path",
+    "compile failure"
+  ]
+}

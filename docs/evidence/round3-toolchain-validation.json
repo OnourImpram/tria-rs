@@ -1,0 +1,185 @@
+{
+  "revision": "37ff30b5e78f5dbb0578ccfac5a349db4dd085e6",
+  "environment": "Linux user-space software rendering; no physical GPU evidence",
+  "blender": {
+    "status": "passed",
+    "version": "4.5.18 LTS",
+    "operation": "Tria CLI new \u2192 GLB \u2192 Blender background import/export \u2192 Tria CLI check/render",
+    "imported_meshes": [
+      {
+        "name": "floor",
+        "vertices": 4,
+        "polygons": 2,
+        "materials": 1
+      },
+      {
+        "name": "ball",
+        "vertices": 323,
+        "polygons": 528,
+        "materials": 1
+      }
+    ],
+    "reexport_bytes": 15748,
+    "tria_render_triangles": 530,
+    "tria_render_checksum": "6e95f310f7c9f354",
+    "findings": []
+  },
+  "chromium": {
+    "version": "156.0.8078.79",
+    "webgl2_package_smoke": "passed existing full-page screenshot gate; not canvas-isolated evidence",
+    "webgpu_package_smoke": "failed; lost device / external Instance reference",
+    "minimal_gpu_probe": [
+      {
+        "backend": "webgpu",
+        "basic": true,
+        "dev": true,
+        "rows": [
+          {
+            "state": "ready",
+            "label": "WebGPU \u00b7 4\u00d7 MSAA"
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "lost",
+            "error": "TriaGpuError: graphics device lost: Device was destroyed.",
+            "code": "device_lost"
+          }
+        ],
+        "error": "TypeError: e.free is not a function"
+      },
+      {
+        "backend": "webgl2",
+        "basic": true,
+        "dev": true,
+        "rows": [
+          {
+            "state": "ready",
+            "label": "WebGL2 \u00b7 GLES HDR"
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          },
+          {
+            "state": "ready",
+            "stats": {
+              "instances": 1,
+              "triangles": 528,
+              "drawCalls": 1,
+              "shadowDrawCalls": 0,
+              "residentMeshes": 1,
+              "residentTextures": 0
+            }
+          }
+        ],
+        "error": "TypeError: e.free is not a function"
+      }
+    ],
+    "scope": "Software adapter only; minimal probe includes cleanup TypeError from calling a non-existent engine method. Not a hardware/OS coverage claim."
+  }
+}

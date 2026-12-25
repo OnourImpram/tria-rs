@@ -1,0 +1,48 @@
+✔ CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state (6.131585ms)
+✖ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.879981ms)
+✔ CPU: successful same-element orbit replacement transfers one listener/style owner (0.551244ms)
+✔ CPU: direct orbit constructors respect ownership on independent raw engines (0.421387ms)
+✔ GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state (3.782251ms)
+✖ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.227304ms)
+✔ GPU module: successful same-element orbit replacement transfers one listener/style owner (0.420416ms)
+✔ GPU module: direct orbit constructors respect ownership on independent raw engines (0.425563ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 219.902215
+
+✖ failing tests:
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:75:3
+✖ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.879981ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r18-orbit-replacement.test.mjs:79:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /maxDistance|distance limits/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:75:3
+✖ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.227304ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r18-orbit-replacement.test.mjs:79:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /maxDistance|distance limits/,
+    operator: 'throws',
+    diff: 'simple'
+  }

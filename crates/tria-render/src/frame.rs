@@ -12,11 +12,14 @@ use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray, Topology};
 use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, NodeMap, Scene, SceneRevision, WorldNode};
 
-use crate::culling::{CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds};
+use crate::culling::{
+    CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds,
+    transparency_bounds_reuse_culling, transparency_pose_bounds,
+};
 use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::raster::extract_perspective;
 
-/// UV edge handling per texture axis. Bilinear filtering addresses each texel separately.
+/// UV edge handling per texture axis. Filtering addresses each texel separately.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
 pub enum AddressMode {
     /// Wrap at integral coordinates.
@@ -28,13 +31,31 @@ pub enum AddressMode {
     ClampToEdge,
 }
 impl AddressMode {
-    fn coord(self, t: f32, n: u32) -> f32 {
-        let t = match self {
+    fn wrapped(self, t: f32) -> f32 {
+        match self {
             Self::Repeat => t.rem_euclid(1.),
             Self::MirrorRepeat => 1. - (t.rem_euclid(2.) - 1.).abs(),
             Self::ClampToEdge => t.clamp(0., 1.),
-        };
-        t * n as f32 - 0.5
+        }
+    }
+    fn coord(self, t: f32, n: u32) -> f32 {
+        self.wrapped(t) * n as f32 - 0.5
+    }
+    fn nearest(self, t: f32, n: u32) -> usize {
+        // Keep a negative fractional coordinate negative until its integer texel
+        // has been selected. rem_euclid(1.0) can round -epsilon up to 1.0,
+        // which modulo-addresses the *first* texel instead of the last.
+        let n = i64::from(n);
+        let t = f64::from(t);
+        (match self {
+            Self::Repeat => ((t.fract() * n as f64).floor() as i64).rem_euclid(n),
+            Self::MirrorRepeat => {
+                let v = t.abs() % 2.0;
+                let v = if v > 1.0 { 2.0 - v } else { v };
+                ((v * n as f64).floor() as i64).clamp(0, n - 1)
+            }
+            Self::ClampToEdge => ((t.clamp(0., 1.) * n as f64).floor() as i64).clamp(0, n - 1),
+        }) as usize
     }
     fn index(self, i: i32, n: u32) -> usize {
         (match self {
@@ -42,6 +63,17 @@ impl AddressMode {
             _ => i.clamp(0, n as i32 - 1),
         }) as usize
     }
+}
+
+/// Sampling policy used by all material slots that refer to a texture.
+#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
+pub enum TextureFilter {
+    /// Bilinear CPU sampling; the GPU uses its existing linear, mipmapped sampler.
+    #[default]
+    Linear,
+    /// Exact closest texel, including under minification. Both backends use mip level 0
+    /// (intentional pixel-art behavior; the GPU does not use anisotropic filtering).
+    Nearest,
 }
 
 /// Color encoding of texel RGB channels stored in a [`Texture`].
@@ -81,6 +113,30 @@ impl CompressedFormat {
         )
     }
 
+    // All currently supported compressed encodings have a layout-compatible
+    // linear/sRGB pair. Exhaustive matching makes any future unpaired format
+    // require an explicit policy rather than silently lying about its encoding.
+    fn reinterpret_color_space(self, color_space: ColorSpace) -> Self {
+        match (self, color_space) {
+            (Self::Bc7RgbaUnorm | Self::Bc7RgbaUnormSrgb, ColorSpace::Linear) => Self::Bc7RgbaUnorm,
+            (Self::Bc7RgbaUnorm | Self::Bc7RgbaUnormSrgb, ColorSpace::Srgb) => {
+                Self::Bc7RgbaUnormSrgb
+            }
+            (Self::Etc2Rgba8Unorm | Self::Etc2Rgba8UnormSrgb, ColorSpace::Linear) => {
+                Self::Etc2Rgba8Unorm
+            }
+            (Self::Etc2Rgba8Unorm | Self::Etc2Rgba8UnormSrgb, ColorSpace::Srgb) => {
+                Self::Etc2Rgba8UnormSrgb
+            }
+            (Self::Astc4x4RgbaUnorm | Self::Astc4x4RgbaUnormSrgb, ColorSpace::Linear) => {
+                Self::Astc4x4RgbaUnorm
+            }
+            (Self::Astc4x4RgbaUnorm | Self::Astc4x4RgbaUnormSrgb, ColorSpace::Srgb) => {
+                Self::Astc4x4RgbaUnormSrgb
+            }
+        }
+    }
+
     /// Block width and height in texels (`(4, 4)` for all supported formats).
     #[must_use]
     pub const fn block_dimensions(self) -> (u32, u32) {
@@ -118,30 +174,53 @@ pub struct CompressedMip {
 }
 
 /// Tightly packed, top-left origin 8-bit RGBA or GPU block-compressed texture with
-/// configurable [`ColorSpace`] and optional mipmap pyramid.
+/// configurable [`ColorSpace`], [`TextureFilter`] and optional mipmap pyramid.
+/// Cloned RGBA textures share immutable level-zero texels; sampling metadata
+/// and derived mip pyramids remain independent. This does not imply shared
+/// native GPU allocations or shared compressed payloads.
 #[derive(Debug, Clone)]
 pub struct Texture {
     width: u32,
     height: u32,
-    rgba: Vec<u8>,
+    // Level-zero texels are immutable. Cloned views can change sampling and
+    // encoding metadata without allocating another copy of the base image.
+    rgba: Arc<Vec<u8>>,
+    // Exact alpha byte if every decoded source texel agrees. Generated
+    // mips preserve it; GPU-compressed payloads never claim this proof.
+    constant_alpha: Option<u8>,
     modes: [AddressMode; 2],
     color_space: ColorSpace,
+    filter: TextureFilter,
+    // Sampling-view metadata, relative to the mesh's primary stream.
+    // Only the built-in occlusion and emissive PBR slots consult this bit.
+    secondary_uv: bool,
     mipmaps: Vec<(u32, u32, Vec<u8>)>,
     compressed: Option<(CompressedFormat, Vec<CompressedMip>)>,
 }
 impl Texture {
-    /// Validates layout and a maximum of 64 Mi pixels. Defaults to [`ColorSpace::Srgb`].
+    /// Validates layout and a maximum of 64 Mi pixels. Defaults to [`ColorSpace::Srgb`]
+    /// and [`TextureFilter::Linear`].
     pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, FrameError> {
         let count = u64::from(width) * u64::from(height);
         if count == 0 || count > 64 * 1024 * 1024 || count * 4 != rgba.len() as u64 {
             return Err(FrameError::InvalidTexture);
         }
+        let alpha = rgba[3];
+        let constant_alpha = rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|p| p[3] == alpha)
+            .then_some(alpha);
         Ok(Self {
             width,
             height,
-            rgba,
+            rgba: Arc::new(rgba),
+            constant_alpha,
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
+            filter: TextureFilter::Linear,
+            secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: None,
         })
@@ -150,8 +229,12 @@ impl Texture {
     /// Creates a GPU-compressed texture carrying pre-encoded block-compressed mip levels
     /// directly to GPU upload without CPU RGBA8 expansion.
     ///
-    /// Level-0 dimensions must be non-zero multiples of the 4x4 block size (`<= 64 Mi` pixels)
-    /// and every mip level's byte length must match [`CompressedFormat::expected_bytes`].
+    /// Level-0 dimensions must be non-zero multiples of the 4x4 block size (`<= 64 Mi` pixels).
+    /// Partial and full mip chains are accepted, but their logical dimensions
+    /// must halve with floor rounding and stop no later than the unique 1x1
+    /// level. Each mip's byte length must match [`CompressedFormat::expected_bytes`]
+    /// even for sub-block logical dimensions. Device-specific size and format
+    /// support limits are checked by the GPU renderer.
     pub fn from_compressed(
         width: u32,
         height: u32,
@@ -165,6 +248,7 @@ impl Texture {
             || !width.is_multiple_of(bw)
             || !height.is_multiple_of(bh)
             || mips.is_empty()
+            || mips.len() > full_mip_levels(width, height) as usize
         {
             return Err(FrameError::InvalidTexture);
         }
@@ -186,13 +270,16 @@ impl Texture {
         Ok(Self {
             width,
             height,
-            rgba: vec![255, 255, 255, 255],
+            rgba: Arc::new(vec![255, 255, 255, 255]),
+            constant_alpha: None,
             modes: [AddressMode::Repeat; 2],
             color_space: if format.is_srgb() {
                 ColorSpace::Srgb
             } else {
                 ColorSpace::Linear
             },
+            filter: TextureFilter::Linear,
+            secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: Some((format, mips)),
         })
@@ -213,11 +300,52 @@ impl Texture {
     pub fn address_modes(&self) -> [AddressMode; 2] {
         self.modes
     }
+    /// Select the sampling filter without changing texel data, wrapping or encoding.
+    ///
+    /// Texture sharing is unchanged: all slots sharing this texture see the same filter.
+    /// For distinct filters, clone the texture and use a separate shared resource.
+    /// A clone shares immutable RGBA base data without sharing filter changes.
+    /// The Rust and TypeScript APIs expose this option. Scene-file schema and
+    /// wrapping-only asset loading use the default filter; filter-aware glTF
+    /// imports also preserve an explicit NEAREST/NEAREST pair.
+    /// GLB export writes the chosen sampler.
+    /// GPU-only compressed textures remain undecoded on CPU.
+    #[must_use]
+    pub fn with_filter(mut self, filter: TextureFilter) -> Self {
+        self.filter = filter;
+        self
+    }
+    /// Return the sampling filter.
+    pub const fn filter(&self) -> TextureFilter {
+        self.filter
+    }
+    /// Select the complementary mesh UV stream for occlusion/emissive PBR
+    /// sampling. Internal asset-view metadata; direct coordinate sampling,
+    /// other slots, color space, wrapping and texel storage are unchanged.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_secondary_uv(mut self, secondary: bool) -> Self {
+        self.secondary_uv = secondary;
+        self
+    }
+    /// Whether this view selects the complementary UV stream for those slots.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn uses_secondary_uv(&self) -> bool {
+        self.secondary_uv
+    }
     /// Configure the RGB channel [`ColorSpace`] (`Srgb` vs `Linear`).
+    ///
+    /// This reinterprets existing texel values. On compressed textures it
+    /// selects the layout-compatible sRGB or linear GPU format without
+    /// changing, decoding, copying, or transcoding the compressed mip bytes.
+    /// Derived uncompressed mipmaps are regenerated in the selected color space.
     pub fn with_color_space(mut self, color_space: ColorSpace) -> Self {
         if self.color_space != color_space {
             self.color_space = color_space;
-            if !self.mipmaps.is_empty() {
+            if let Some((format, _)) = &mut self.compressed {
+                *format = format.reinterpret_color_space(color_space);
+            } else if !self.mipmaps.is_empty() {
                 self.generate_mipmaps();
             }
         }
@@ -239,6 +367,14 @@ impl Texture {
     pub fn rgba(&self) -> &[u8] {
         &self.rgba
     }
+    /// The exact shared alpha byte when every decoded RGBA texel is uniform in
+    /// alpha, independently of RGB. This proof also holds for generated mip
+    /// levels and cloned sampling views. Returns `None` for varying alpha or
+    /// GPU block-compressed payloads (whose CPU RGBA placeholder is not proof).
+    #[must_use]
+    pub const fn constant_alpha_byte(&self) -> Option<u8> {
+        self.constant_alpha
+    }
     /// Number of stored mip levels (`1` when [`Self::generate_mipmaps`] has not been called).
     pub fn mip_levels(&self) -> u32 {
         if let Some((_, mips)) = &self.compressed {
@@ -249,7 +385,7 @@ impl Texture {
     }
     /// Full theoretical mip chain count `floor(log2(max(width, height))) + 1`.
     pub fn max_mip_levels(&self) -> u32 {
-        32 - self.width.max(self.height).leading_zeros()
+        full_mip_levels(self.width, self.height)
     }
     /// Returns `(width, height, rgba_bytes)` for a stored mip level (`0` is base).
     pub fn mip_level_data(&self, level: u32) -> Option<(u32, u32, &[u8])> {
@@ -261,7 +397,12 @@ impl Texture {
                 .map(|(w, h, data)| (*w, *h, data.as_slice()))
         }
     }
-    /// Generates a full 2x2 box-filtered mipmap pyramid down to `1x1` respecting [`ColorSpace`].
+    /// Generates a full area-box-filtered mipmap pyramid down to `1x1`.
+    ///
+    /// Each level uses floor-halved dimensions. Odd source dimensions use
+    /// proportional footprints so no edge row or column disappears. RGB is
+    /// averaged in linear light respecting [`ColorSpace`]; alpha is averaged
+    /// independently, as for the base texture's straight RGBA convention.
     pub fn generate_mipmaps(&mut self) {
         if self.compressed.is_some() {
             return;
@@ -275,34 +416,50 @@ impl Texture {
             let next_w = (prev_w / 2).max(1);
             let next_h = (prev_h / 2).max(1);
             let mut next = vec![0u8; (next_w as usize) * (next_h as usize) * 4];
-            for y in 0..next_h {
-                let sy0 = (y * 2).min(prev_h - 1) as usize;
-                let sy1 = (y * 2 + 1).min(prev_h - 1) as usize;
-                for x in 0..next_w {
-                    let sx0 = (x * 2).min(prev_w - 1) as usize;
-                    let sx1 = (x * 2 + 1).min(prev_w - 1) as usize;
-                    let coords = [(sx0, sy0), (sx1, sy0), (sx0, sy1), (sx1, sy1)];
-                    let mut sum = [0.0_f32; 4];
-                    for (sx, sy) in coords {
-                        let off = 4 * (sy * prev_w as usize + sx);
+            if (prev_w > 1 && !prev_w.is_multiple_of(2))
+                || (prev_h > 1 && !prev_h.is_multiple_of(2))
+            {
+                area_mip(
+                    [prev_w, prev_h],
+                    [next_w, next_h],
+                    prev_data,
+                    &mut next,
+                    self.color_space,
+                    lut,
+                    self.constant_alpha,
+                );
+            } else {
+                for y in 0..next_h {
+                    let sy0 = (y * 2).min(prev_h - 1) as usize;
+                    let sy1 = (y * 2 + 1).min(prev_h - 1) as usize;
+                    for x in 0..next_w {
+                        let sx0 = (x * 2).min(prev_w - 1) as usize;
+                        let sx1 = (x * 2 + 1).min(prev_w - 1) as usize;
+                        let coords = [(sx0, sy0), (sx1, sy0), (sx0, sy1), (sx1, sy1)];
+                        let mut sum = [0.0_f32; 4];
+                        for (sx, sy) in coords {
+                            let off = 4 * (sy * prev_w as usize + sx);
+                            for k in 0..3 {
+                                let v = prev_data[off + k];
+                                sum[k] += match self.color_space {
+                                    ColorSpace::Srgb => lut[v as usize],
+                                    ColorSpace::Linear => v as f32 / 255.0,
+                                };
+                            }
+                            sum[3] += prev_data[off + 3] as f32 / 255.0;
+                        }
+                        let dst = 4 * ((y as usize) * (next_w as usize) + (x as usize));
                         for k in 0..3 {
-                            let v = prev_data[off + k];
-                            sum[k] += match self.color_space {
-                                ColorSpace::Srgb => lut[v as usize],
-                                ColorSpace::Linear => v as f32 / 255.0,
+                            let avg = sum[k] * 0.25;
+                            next[dst + k] = match self.color_space {
+                                ColorSpace::Srgb => srgb_encode(avg),
+                                ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
                             };
                         }
-                        sum[3] += prev_data[off + 3] as f32 / 255.0;
+                        next[dst + 3] = self.constant_alpha.unwrap_or_else(|| {
+                            ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8
+                        });
                     }
-                    let dst = 4 * ((y as usize) * (next_w as usize) + (x as usize));
-                    for k in 0..3 {
-                        let avg = sum[k] * 0.25;
-                        next[dst + k] = match self.color_space {
-                            ColorSpace::Srgb => srgb_encode(avg),
-                            ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
-                        };
-                    }
-                    next[dst + 3] = ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8;
                 }
             }
             self.mipmaps.push((next_w, next_h, next));
@@ -317,10 +474,24 @@ impl Texture {
         self.generate_mipmaps();
         self
     }
-    /// Bilinear sampling. Interpolation occurs in linear space.
+    /// Samples level 0 with the configured filter. Decoding and any interpolation are linear.
     pub fn sample(&self, uv: [f32; 2]) -> [f32; 4] {
         if self.compressed.is_some() {
             return [1.0, 1.0, 1.0, 1.0];
+        }
+        if self.filter == TextureFilter::Nearest {
+            let x = self.modes[0].nearest(uv[0], self.width);
+            let y = self.modes[1].nearest(uv[1], self.height);
+            let offset = 4 * (y * self.width as usize + x);
+            let lut = linear_lut();
+            return std::array::from_fn(|k| {
+                let value = self.rgba[offset + k];
+                if k == 3 || self.color_space == ColorSpace::Linear {
+                    value as f32 / 255.0
+                } else {
+                    lut[value as usize]
+                }
+            });
         }
         let x = self.modes[0].coord(uv[0], self.width);
         let y = self.modes[1].coord(uv[1], self.height);
@@ -328,15 +499,22 @@ impl Texture {
         let fx = x - x.floor();
         let fy = y - y.floor();
         let lut = linear_lut();
+        let mut min_alpha = u8::MAX;
+        let mut max_alpha = u8::MIN;
         for (dx, wx) in [(0, 1. - fx), (1, fx)] {
             for (dy, wy) in [(0, 1. - fy), (1, fy)] {
                 let u = self.modes[0].index(x.floor() as i32 + dx, self.width);
                 let v = self.modes[1].index(y.floor() as i32 + dy, self.height);
                 let offset = 4 * (v * self.width as usize + u);
+                let weight = wx * wy;
+                if weight > 0.0 {
+                    let alpha = self.rgba[offset + 3];
+                    min_alpha = min_alpha.min(alpha);
+                    max_alpha = max_alpha.max(alpha);
+                }
                 for (k, c) in out.iter_mut().enumerate() {
                     let value = self.rgba[offset + k];
-                    *c += wx
-                        * wy
+                    *c += weight
                         * if k == 3 || self.color_space == ColorSpace::Linear {
                             value as f32 / 255.
                         } else {
@@ -345,9 +523,106 @@ impl Texture {
                 }
             }
         }
+        // Four rounded products may not add up to precisely their common
+        // alpha. A zero-weight texel cannot affect that common value.
+        // Varying alpha and all RGB channels retain the original calculation.
+        if min_alpha == max_alpha {
+            out[3] = f32::from(min_alpha) / 255.;
+        }
         out
     }
 }
+fn full_mip_levels(width: u32, height: u32) -> u32 {
+    32 - width.max(height).leading_zeros()
+}
+
+/// At most three source texels overlap a floor-halved destination cell.
+/// Compute endpoints in integer units of 1/destination_size to avoid losing
+/// the last texel (or precision on large single-row textures).
+fn mip_footprint(index: u32, source: u32, destination: u32) -> [(usize, f32); 3] {
+    let source = u64::from(source);
+    let destination = u64::from(destination);
+    let a = u64::from(index) * source;
+    let b = a + source;
+    let first = a / destination;
+    std::array::from_fn(|i| {
+        let texel = first + i as u64;
+        let overlap = b
+            .min((texel + 1) * destination)
+            .saturating_sub(a.max(texel * destination));
+        (
+            texel.min(source - 1) as usize,
+            overlap as f32 / source as f32,
+        )
+    })
+}
+
+/// The odd-size branch uses each source texel in proportion to the overlap of
+/// its unit square with the destination cell. Reuse one bounded row of
+/// footprints across output rows; very wide textures or allocation failure
+/// compute them on demand. The even-size fast path retains its 2x2 arithmetic.
+fn area_mip(
+    [prev_w, prev_h]: [u32; 2],
+    [next_w, next_h]: [u32; 2],
+    prev: &[u8],
+    next: &mut [u8],
+    color_space: ColorSpace,
+    lut: &[f32; 256],
+    constant_alpha: Option<u8>,
+) {
+    // At most 192 KiB on a 64-bit target, independent of texture height.
+    // A very wide image (or failed reservation) uses the exact same bounded
+    // three-tap calculation on demand, rather than allocating a huge table.
+    const CACHED_COLUMNS: usize = 4096;
+    let mut columns = Vec::new();
+    if (next_w as usize) <= CACHED_COLUMNS
+        && next_h > 1
+        && columns.try_reserve_exact(next_w as usize).is_ok()
+    {
+        columns.extend((0..next_w).map(|x| mip_footprint(x, prev_w, next_w)));
+    }
+    for y in 0..next_h {
+        let ys = mip_footprint(y, prev_h, next_h);
+        for x in 0..next_w {
+            let xs = columns
+                .get(x as usize)
+                .copied()
+                .unwrap_or_else(|| mip_footprint(x, prev_w, next_w));
+            let mut sum = [0.0_f32; 4];
+            for (sy, wy) in ys {
+                if wy == 0.0 {
+                    continue;
+                }
+                for (sx, wx) in xs {
+                    if wx == 0.0 {
+                        continue;
+                    }
+                    let weight = wx * wy;
+                    let off = 4 * (sy * prev_w as usize + sx);
+                    for k in 0..3 {
+                        let v = prev[off + k];
+                        sum[k] += weight
+                            * match color_space {
+                                ColorSpace::Srgb => lut[v as usize],
+                                ColorSpace::Linear => v as f32 / 255.0,
+                            };
+                    }
+                    sum[3] += weight * (prev[off + 3] as f32 / 255.0);
+                }
+            }
+            let dst = 4 * (y as usize * next_w as usize + x as usize);
+            for k in 0..3 {
+                next[dst + k] = match color_space {
+                    ColorSpace::Srgb => srgb_encode(sum[k]),
+                    ColorSpace::Linear => (sum[k].clamp(0.0, 1.0) * 255.0).round() as u8,
+                };
+            }
+            next[dst + 3] =
+                constant_alpha.unwrap_or_else(|| (sum[3].clamp(0.0, 1.0) * 255.0).round() as u8);
+        }
+    }
+}
+
 fn linear_lut() -> &'static [f32; 256] {
     static LUT: std::sync::OnceLock<[f32; 256]> = std::sync::OnceLock::new();
     LUT.get_or_init(|| {
@@ -370,7 +645,7 @@ fn srgb_encode(c: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
-/// Deterministic 64-bit FNV-1a hash for shader pipeline cache keying.
+/// Deterministic 64-bit FNV-1a fingerprint for shader source metadata.
 fn fnv1a_64(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for &b in bytes {
@@ -387,7 +662,9 @@ pub struct CustomShaderSource {
     pub wgsl: String,
     /// Human-readable pipeline/debug label.
     pub label: String,
-    /// Deterministic 64-bit hash over `wgsl` bytes for pipeline cache lookup.
+    /// FNV-1a fingerprint of the initial `wgsl` bytes, retained for compatibility.
+    /// This caller-editable metadata is not pipeline identity: the renderer uses
+    /// exact WGSL text, so a stale or colliding hash cannot alias another shader.
     pub hash: u64,
     /// Sixteen scalar `f32` uniform parameters (`array<vec4<f32>, 4>` in `@group(1)`).
     pub uniform_params: [f32; 16],
@@ -481,14 +758,17 @@ pub struct Material {
     pub unlit: bool,
     /// Optional sRGB base color map.
     pub texture: Option<Arc<Texture>>,
-    /// Discard fragments below this alpha. A cutoff overrides blending and
-    /// surviving fragments are fully opaque, even for an unlit material.
+    /// Discard fragments below this finite, nonnegative alpha. A cutoff overrides
+    /// blending; survivors are fully opaque. Values greater than one mask the
+    /// entire draw, including its shadows and outline. Unstyled one-pixel
+    /// lines and points test tint times vertex alpha, without texture sampling.
     pub alpha_cutoff: Option<f32>,
     /// Enable sorted transparency even for an opaque tint.
     pub blend: bool,
     /// Optional tangent-space normal map (expected [`ColorSpace::Linear`]).
     pub normal_texture: Option<Arc<Texture>>,
-    /// Normal map XY perturbation scale (`>= 0.0`, default `1.0`).
+    /// Finite signed normal map XY scale (default `1.0`).
+    /// Negative reverses both tangent-space XY axes; zero disables perturbation.
     pub normal_scale: f32,
     /// Optional glTF packed metallic (`B`) + roughness (`G`) map (expected [`ColorSpace::Linear`]).
     pub metallic_roughness_texture: Option<Arc<Texture>>,
@@ -524,7 +804,7 @@ pub struct Material {
     pub iridescence_ior: f32,
     /// Thin-film thickness in nanometers (`>= 0.0`, default `400.0`).
     pub iridescence_thickness: f32,
-    /// Dielectric index of refraction (`>= 1.0`, default `1.5`, `KHR_materials_ior`).
+    /// Dielectric index of refraction (`KHR_materials_ior`): zero for legacy specular-glossiness, otherwise >= 1.0 (default 1.5).
     pub ior: f32,
     /// Strength of the reflection of a dielectric in `[0.0, 1.0]` (default `1.0`,
     /// `KHR_materials_specular`). Metals keep their full reflection.
@@ -550,7 +830,8 @@ pub struct Material {
     /// Pipeline shading model selection.
     pub shading_model: ShadingModel,
     /// Width and dashes of line meshes. Without it a line is one pixel wide. Lines are never
-    /// lit: they show the base color, `texture` and `emissive`. Other meshes ignore this.
+    /// lit: they show the base color and `emissive`; styled lines also sample `texture`.
+    /// Other meshes ignore this.
     pub line: Option<LineStyle>,
     /// Size of the points of a point mesh, which then show `texture` like a sprite. Without it a
     /// point is one pixel. Points are never lit, as lines. Other meshes ignore this.
@@ -601,10 +882,21 @@ impl Default for Material {
     }
 }
 impl Material {
-    /// True when draw order can change the final color.
+    /// True when a non-masked material blends by alpha coverage.
+    /// Optical transmission alone is not alpha coverage.
+    #[must_use]
+    pub fn alpha_blended(&self) -> bool {
+        self.alpha_cutoff.is_none() && (self.blend || self.base_color[3] < 1.)
+    }
+    /// True when draw order can change the final color, including optical transmission.
     pub fn transparent(&self) -> bool {
-        self.alpha_cutoff.is_none()
-            && (self.blend || self.base_color[3] < 1. || self.transmission > 0.0)
+        self.alpha_blended() || (self.alpha_cutoff.is_none() && self.transmission > 0.0)
+    }
+    /// Finite rendering index of refraction, preserving the authored
+    /// zero legacy specular-glossiness sentinel in [`Self::ior`].
+    #[must_use]
+    pub fn effective_ior(&self) -> f32 {
+        crate::surface::effective_ior(self.ior)
     }
     /// Effective shading model honoring the legacy [`Self::unlit`] flag.
     #[must_use]
@@ -615,11 +907,43 @@ impl Material {
             self.shading_model
         }
     }
+    /// The entire draw is masked out (glTF MASK with cutoff above 1).
+    /// Rasterization and shadow/outline passes skip it; authored draws and
+    /// geometry-only queries keep their geometry and exact cutoff value.
+    #[must_use]
+    pub fn fully_masked(&self) -> bool {
+        self.alpha_cutoff.is_some_and(|cutoff| cutoff > 1.0)
+    }
     /// Returns `true` if the material should bypass PBR lighting.
     #[must_use]
     pub const fn is_unlit(&self) -> bool {
         self.unlit || matches!(self.shading_model, ShadingModel::Unlit)
     }
+    /// Whether either supported PBR slot selects the complementary stream.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn uses_secondary_pbr_uv(&self) -> bool {
+        [&self.occlusion_texture, &self.emissive_texture]
+            .into_iter()
+            .any(|slot| slot.as_ref().is_some_and(|tex| tex.uses_secondary_uv()))
+    }
+
+    /// Reject a secondary sampling view on a mesh without a complementary
+    /// triangle stream (for example, after rebuilding its geometry).
+    #[doc(hidden)]
+    pub fn validate_secondary_uv(&self, mesh: &MeshData) -> Result<(), FrameError> {
+        if self.uses_secondary_pbr_uv()
+            && (mesh.topology() != Topology::TriangleList || mesh.secondary_sampling_uv().is_none())
+        {
+            return Err(FrameError::InvalidMaterial(FieldIssue {
+                field: "secondary_uv",
+                value: 0.0,
+                expected: "a complementary per-vertex UV stream on triangle geometry",
+            }));
+        }
+        Ok(())
+    }
+
     /// Validate factors, extensions, and UV transforms before submitting a frame.
     pub fn validate(&self) -> Result<(), FrameError> {
         let [r, g, b, a] = self.base_color;
@@ -641,8 +965,12 @@ impl Material {
                 self.emissive_strength,
                 Span::NonNegative,
             ),
-            ("alpha_cutoff", self.alpha_cutoff.unwrap_or(0.0), Span::Unit),
-            ("normal_scale", self.normal_scale, Span::NonNegative),
+            (
+                "alpha_cutoff",
+                self.alpha_cutoff.unwrap_or(0.0),
+                Span::NonNegative,
+            ),
+            ("normal_scale", self.normal_scale, Span::Finite),
             ("occlusion_strength", self.occlusion_strength, Span::Unit),
             ("clearcoat", self.clearcoat, Span::Unit),
             ("clearcoat_roughness", self.clearcoat_roughness, Span::Unit),
@@ -657,7 +985,7 @@ impl Material {
                 self.iridescence_thickness,
                 Span::NonNegative,
             ),
-            ("ior", self.ior, Span::AtLeastOne),
+            ("ior", self.ior, Span::ZeroOrAtLeastOne),
             ("specular", self.specular, Span::Unit),
             ("specular_color[0]", spec_r, Span::NonNegative),
             ("specular_color[1]", spec_g, Span::NonNegative),
@@ -1358,6 +1686,7 @@ impl Draw {
         model: Mat4,
     ) -> Result<Self, FrameError> {
         material.validate()?;
+        material.validate_secondary_uv(&mesh)?;
         let normal = model
             .inverse_transpose_affine()
             .ok_or(FrameError::Transform(node))?;
@@ -1421,32 +1750,120 @@ impl Draw {
         self.normal = normal;
         Ok(())
     }
-    fn sort_key(&self, eye: Vec3, index: usize) -> u64 {
-        sort_key(&self.mesh, &self.material, self.model, eye, index)
+    fn sort_key(
+        &self,
+        eye: Vec3,
+        index: usize,
+        posed_center: Option<Vec3>,
+        parallel_view_z: Option<[f32; 4]>,
+    ) -> u64 {
+        let center = sort_center(&self.mesh, self.model, posed_center);
+        sort_key(
+            center,
+            self.material.transparent(),
+            eye,
+            index,
+            parallel_view_z,
+        )
     }
 }
-/// Whether shadow maps draw this mesh. Blended surfaces, lines and points let light through.
+/// Whether shadow maps draw this mesh. Blended/fully masked surfaces, lines and points let light through.
 pub(crate) fn casts_shadow(mesh: &MeshData, material: &Material) -> bool {
     !material.transparent()
+        && !material.fully_masked()
         && mesh.topology() == Topology::TriangleList
         && !mesh.indices().is_empty()
 }
-// Opaque first, near to far, then transparent, far to near. Ties keep their index
-// order, so an unstable sort of these integers equals the stable sort of the draws.
-fn sort_key(mesh: &MeshData, material: &Material, model: Mat4, eye: Vec3, index: usize) -> u64 {
-    let center = mesh.bounds().map_or(Vec3::ZERO, |b| {
-        let [x, y, z, _] = model.transform_vec4([b.center().x, b.center().y, b.center().z, 1.0]);
-        Vec3::new(x, y, z)
-    });
-    // Nonnegative floats order like their bits. The mask also sends any NaN last.
-    let distance = (center - eye).length_squared().to_bits() & 0x7FFF_FFFF;
-    let depth = if material.transparent() {
-        0xFFFF_FFFF - distance
+// The same rest/posed center used by CPU sorting; the canonical
+// orthographic GPU path also uses it rather than a rounded world-AABB center.
+fn sort_center(mesh: &MeshData, model: Mat4, posed_center: Option<Vec3>) -> Vec3 {
+    posed_center.unwrap_or_else(|| {
+        mesh.bounds().map_or(Vec3::ZERO, |b| {
+            let [x, y, z, _] =
+                model.transform_vec4([b.center().x, b.center().y, b.center().z, 1.0]);
+            Vec3::new(x, y, z)
+        })
+    })
+}
+
+fn custom_transparent(material: &Material) -> bool {
+    material.transparent()
+        && matches!(
+            material.effective_shading_model(),
+            ShadingModel::CustomShader(_)
+        )
+}
+
+// Parallel rays share the represented view Z depth coordinate; a
+// lateral eye position must not affect order. Widen the finite row dot
+// and camera offset before converting to f32, so ordinary translated
+// cameras retain relative depth without intermediate f32 overflow.
+// Do not mix the legacy distance units into a canonical depth group.
+fn parallel_transparency_depth(center: Vec3, view_z: [f32; 4]) -> f32 {
+    let [x, y, z] = center.to_array().map(f64::from);
+    let [zx, zy, zz, offset] = view_z.map(f64::from);
+    let depth = -(x * zx + y * zy + z * zz + offset);
+    if !depth.is_finite() {
+        return f32::NEG_INFINITY;
+    }
+    let max = f64::from(f32::MAX);
+    let depth = depth.clamp(-max, max) as f32;
+    // Equal signed zeros are a real depth tie, not distinct sort keys.
+    if depth == 0.0 { 0.0 } else { depth }
+}
+
+// Ascending integer order equivalent to descending finite signed f32 order
+// (and the explicit negative-infinity sentinel). Keep original index ties.
+fn descending_signed_depth_key(depth: f32) -> u32 {
+    let bits = depth.to_bits();
+    let ascending = if bits & 0x8000_0000 != 0 {
+        !bits
     } else {
-        distance
+        bits ^ 0x8000_0000
+    };
+    !ascending
+}
+
+// Opaque first, near to far by eye distance; transparent center order is
+// far to near. The canonical orthographic lane uses signed parallel depth.
+// Ties keep original index; legacy positive distance encoding is unchanged.
+fn sort_key(
+    center: Vec3,
+    transparent: bool,
+    eye: Vec3,
+    index: usize,
+    parallel_view_z: Option<[f32; 4]>,
+) -> u64 {
+    let depth = match (transparent, parallel_view_z) {
+        (true, Some(view_z)) => {
+            descending_signed_depth_key(parallel_transparency_depth(center, view_z))
+        }
+        (transparent, _) => {
+            let distance = (center - eye).length_squared().to_bits() & 0x7FFF_FFFF;
+            if transparent {
+                0xFFFF_FFFF - distance
+            } else {
+                distance
+            }
+        }
     };
     (u64::from(depth) << 32) | (index as u64 & 0xFFFF_FFFF)
 }
+// No per-vertex work is needed for the typical static/normal-only draw.
+fn has_positional_pose(mesh: &MeshData, weights: &[f32], skin: Option<&SkinPalette>) -> bool {
+    let skin_moves = skin.filter(|p| !p.matrices.is_empty()).is_some_and(|p| {
+        let max = p.matrices.len() - 1;
+        mesh.active_skin_joints()
+            .iter()
+            .any(|&j| p.matrices[usize::from(j).min(max)] != Mat4::IDENTITY)
+    });
+    skin_moves
+        || weights
+            .iter()
+            .zip(mesh.morph_targets())
+            .any(|(&weight, target)| weight != 0.0 && !target.position_deltas.is_empty())
+}
+
 #[derive(Default)]
 struct CheckedMaterials {
     last: Option<*const Material>,
@@ -1480,6 +1897,36 @@ pub struct Pick {
     /// Interpolated texture coordinates.
     pub uv: [f32; 2],
 }
+/// Geometric primitive selected by [`Frame::pick_pixel`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickPrimitive {
+    /// Ordinal of the mesh's original indexed triangle.
+    Triangle(usize),
+    /// Ordinal in the viewport-expanded triangle list of [`Frame::flat_triangles`].
+    /// A dashed segment, join or sprite may produce multiple triangles; this
+    /// ordinal is not an index into the original line or point mesh.
+    FlatTriangle(usize),
+}
+
+/// Nearest geometrically covered pixel in the current frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PixelPick {
+    /// Source node.
+    pub node: NodeId,
+    /// Draw index in this snapshot.
+    pub draw: usize,
+    /// Selected primitive.
+    pub primitive: PickPrimitive,
+    /// World position on the selected raster geometry, using perspective-correct
+    /// interpolation before depth quantization. Styled primitives are on the
+    /// viewport-expanded geometry, not necessarily on the source line or point.
+    pub position: Vec3,
+    /// Unjittered WebGPU depth in `[0, 1)`; smaller values are nearer.
+    pub depth: f32,
+    /// Perspective-correct UV. Raw mesh UV for triangles; texture-transformed
+    /// UV for flat geometry, matching [`crate::FlatVertex`].
+    pub uv: [f32; 2],
+}
 /// Portable backend input, independent of the mutable stage.
 #[derive(Clone, Debug)]
 pub struct Frame {
@@ -1489,9 +1936,15 @@ pub struct Frame {
     pub view: Mat4,
     /// Camera view-to-clip projection matrix (defaults to [`Mat4::IDENTITY`] when built via [`Frame::new`]).
     pub projection: Mat4,
-    /// Unjittered camera view-to-clip projection matrix (always used by CSM, culling, picking, and CPU reference).
+    /// Saved unjittered camera projection. While jitter is active on a
+    /// combined-only frame (no separate view/projection matrices), this slot
+    /// retains the original combined view-projection instead, to preserve
+    /// the exact matrix without adding required public struct fields.
+    /// Use [`Self::unjittered_projection_matrix`] and
+    /// [`Self::unjittered_view_projection`] to obtain their respective matrices.
     pub unjittered_projection: Mat4,
-    /// Subpixel NDC camera jitter offset `[dx, dy]` applied to [`Self::projection`] / [`Self::view_projection`].
+    /// Current absolute subpixel NDC camera jitter offset `[dx, dy]`.
+    /// Use [`Self::apply_subpixel_jitter`] to change it and keep the matrices in sync.
     pub jitter_offset: [f32; 2],
     /// Previous frame's unjittered view-projection matrix for temporal reprojection.
     pub prev_view_projection: Mat4,
@@ -1578,23 +2031,212 @@ impl Frame {
         frame.unjittered_projection = projection;
         frame
     }
-    /// Returns the unjittered projection matrix (falling back to [`Self::projection`]).
+    fn jitter_active(&self) -> bool {
+        self.jitter_offset != [0.0, 0.0]
+    }
+
+    fn has_camera_matrices(&self) -> bool {
+        // Identity is not an invalid view: a camera at the origin looking
+        // along -Z has exactly that view. A supplied projection OR view is
+        // sufficient. Legacy callers may fill the public matrices directly.
+        // When jitter is active, the saved slot alone cannot identify a
+        // separate camera because a combined-only frame uses it as storage.
+        self.view != Mat4::IDENTITY
+            || self.projection != Mat4::IDENTITY
+            || (!self.jitter_active() && self.unjittered_projection != Mat4::IDENTITY)
+    }
+
+    /// Returns the unjittered camera projection matrix, falling back to
+    /// [`Self::projection`] before the first jitter is applied. For a
+    /// combined-only frame this remains identity: there is no known separate
+    /// camera projection, even while its combined matrix is jittered.
     #[must_use]
     pub fn unjittered_projection_matrix(&self) -> Mat4 {
-        if self.unjittered_projection != Mat4::IDENTITY {
+        if self.jitter_active() {
+            if self.has_camera_matrices() {
+                // Identity itself is a possible unjittered projection.
+                self.unjittered_projection
+            } else {
+                self.projection
+            }
+        } else if self.unjittered_projection != Mat4::IDENTITY {
             self.unjittered_projection
         } else {
             self.projection
         }
     }
-    /// Returns the unjittered view-projection matrix used by CSM, culling, picking, and CPU reference rendering.
+
+    // The existing canonical right-handed orthographic projection shape.
+    // Do not infer a separate camera from a combined-only matrix.
+    fn canonical_orthographic_projection(&self) -> Option<Mat4> {
+        let projection = self.unjittered_projection_matrix();
+        let e = projection.elements;
+        if !projection.is_finite()
+            || e[0] == 0.0
+            || e[5] == 0.0
+            || e[10] >= 0.0
+            || e[14] > 0.0
+            || e[15] != 1.0
+            || [e[1], e[2], e[3], e[4], e[6], e[7], e[8], e[9], e[11]]
+                .into_iter()
+                .any(|v| v != 0.0)
+        {
+            return None;
+        }
+        Some(projection)
+    }
+
+    /// Internal shared CPU/GPU scale for the existing isotropic raw splat
+    /// fallback. Only a separately represented, canonical right-handed
+    /// orthographic projection supplies non-unit XY scales. Unknown,
+    /// combined-only, custom and unit/identity projections retain the legacy
+    /// footprint. Read the unjittered projection, not the view-projection:
+    /// camera translation and subpixel jitter do not change its XY scale.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn raw_splat_orthographic_scales(&self) -> Option<[f32; 2]> {
+        let e = self.canonical_orthographic_projection()?.elements;
+        let scales = [e[0].abs(), e[5].abs()];
+        (scales != [1.0, 1.0]).then_some(scales)
+    }
+
+    /// Internal built-in mesh shading view direction, from the surface toward
+    /// a separately represented standard right-handed orthographic camera.
+    /// Its rays are parallel, including at unit zoom and with image shifts.
+    /// Combined-only, perspective, inconsistent or nonstandard camera
+    /// matrices retain the existing eye-relative shading path. This is
+    /// independent of eye position, fog distance and subpixel jitter.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn orthographic_mesh_view_direction(&self) -> Option<Vec3> {
+        let projection = self.canonical_orthographic_projection()?;
+        let e = self.view.elements;
+        if !self.view.is_finite()
+            || [e[3], e[7], e[11], e[15]] != [0.0, 0.0, 0.0, 1.0]
+            || projection.mul_mat4(self.view) != self.unjittered_view_projection()
+        {
+            return None;
+        }
+        let right = Vec3::new(e[0], e[4], e[8]);
+        let up = Vec3::new(e[1], e[5], e[9]);
+        let back = Vec3::new(e[2], e[6], e[10]);
+        // Recognize an ordinary rigid camera, allowing only represented
+        // f32 roundoff in its orthonormal axes. Reject singular, scaled,
+        // sheared or reflected custom views rather than infer new semantics.
+        const AXIS_TOLERANCE: f32 = 1e-4;
+        if [right, up, back]
+            .into_iter()
+            .any(|axis| (axis.length_squared() - 1.0).abs() > AXIS_TOLERANCE)
+            || right.dot(up).abs() > AXIS_TOLERANCE
+            || right.dot(back).abs() > AXIS_TOLERANCE
+            || up.dot(back).abs() > AXIS_TOLERANCE
+        {
+            return None;
+        }
+        // Parallel rays annihilate both view X and Y rows. Their cross
+        // product is the actual world direction; a right-handed view
+        // points it toward the camera. The same construction is used by
+        // the built-in GPU shader, only after this validated flag is set.
+        let ray = right.cross(up);
+        if ray.dot(back) <= 0.0 {
+            return None;
+        }
+        ray.try_normalize()
+    }
+
+    // Use the same camera eligibility as the established parallel shading
+    // path, but measure the represented view Z row (including translation).
+    fn canonical_orthographic_view_z(&self) -> Option<[f32; 4]> {
+        self.orthographic_mesh_view_direction()?;
+        let e = self.view.elements;
+        Some([e[2], e[6], e[10], e[14]])
+    }
+
+    /// Internal standard orthographic transparent sorting view Z row. A
+    /// frame containing an active custom transparent draw keeps its entire
+    /// transparent lane in the legacy eye-distance convention. The custom
+    /// GPU pass remains separate; never mix the two scalar order metrics.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn orthographic_transparency_sort_view_z(&self) -> Option<[f32; 4]> {
+        let view_z = self.canonical_orthographic_view_z()?;
+        if self.draws.iter().any(|draw| {
+            (draw.layer_mask & self.layer_mask) != 0
+                && !draw.mesh.indices().is_empty()
+                && !draw.material.fully_masked()
+                && custom_transparent(&draw.material)
+        }) {
+            return None;
+        }
+        Some(view_z)
+    }
+
+    /// Internal standard GPU sort value using the CPU rest/posed center
+    /// and the same signed parallel-depth scalar. Compute the validated
+    /// view Z row once per snapshot, not once per draw.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn orthographic_transparent_depth(
+        draw: &Draw,
+        posed_center: Option<Vec3>,
+        view_z: [f32; 4],
+    ) -> f32 {
+        parallel_transparency_depth(sort_center(&draw.mesh, draw.model, posed_center), view_z)
+    }
+
+    /// Internal shared CPU/GPU footprint for the canonical orthographic
+    /// scale. The caller computes legacy pixel sigmas with its original
+    /// arithmetic; this candidate retains the existing low-pass and radius
+    /// convention. If the scaled footprint cannot be represented by finite
+    /// positive variances, determinant and conic, keep the legacy path.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn raw_splat_orthographic_footprint(
+        scales: [f32; 2],
+        legacy_pixel_sigmas: [f32; 2],
+        max_radius: f32,
+    ) -> Option<([f32; 3], f32)> {
+        if !scales.into_iter().all(|v| v.is_finite() && v > 0.0)
+            || !legacy_pixel_sigmas
+                .into_iter()
+                .all(|v| v.is_finite() && v >= 0.0)
+            || !max_radius.is_finite()
+            || max_radius < 1.0
+        {
+            return None;
+        }
+        let vx = (legacy_pixel_sigmas[0] * scales[0]).powi(2) + 0.3;
+        let vy = (legacy_pixel_sigmas[1] * scales[1]).powi(2) + 0.3;
+        let det = vx * vy;
+        if !vx.is_finite() || !vy.is_finite() || !det.is_finite() || det <= 0.0 {
+            return None;
+        }
+        let det = det.max(1e-6);
+        let conic = [vy / det, 0.0, vx / det];
+        let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, max_radius);
+        if !conic[0].is_finite()
+            || !conic[2].is_finite()
+            || conic[0] <= 0.0
+            || conic[2] <= 0.0
+            || !radius.is_finite()
+        {
+            return None;
+        }
+        Some((conic, radius))
+    }
+
+    /// Returns the unjittered view-projection matrix used by CSM, culling,
+    /// picking, and CPU reference rendering, regardless of the current jitter.
     #[must_use]
     pub fn unjittered_view_projection(&self) -> Mat4 {
-        if (self.jitter_offset[0] != 0.0 || self.jitter_offset[1] != 0.0)
-            && self.unjittered_projection != Mat4::IDENTITY
-            && self.view != Mat4::IDENTITY
-        {
-            self.unjittered_projection.mul_mat4(self.view)
+        if self.jitter_active() {
+            if self.has_camera_matrices() {
+                self.unjittered_projection.mul_mat4(self.view)
+            } else {
+                // Frame::new carries only the combined matrix. Recover the
+                // original from its saved slot, not by undoing a rounded shift.
+                self.unjittered_projection
+            }
         } else {
             self.view_projection
         }
@@ -1632,30 +2274,82 @@ impl Frame {
     #[must_use]
     pub fn outlines(&self, draw: &Draw) -> bool {
         draw.selected
+            && !draw.material.fully_masked()
             && (draw.layer_mask & self.layer_mask) != 0
             && draw.mesh.topology() == Topology::TriangleList
             && !draw.mesh.indices().is_empty()
     }
-    /// Applies a subpixel NDC jitter offset to [`Self::projection`] and [`Self::view_projection`]
-    /// while preserving [`Self::unjittered_projection`] for shadows, culling, picking, and CPU rasterization.
+    /// Sets an absolute subpixel NDC jitter offset on this camera. Calling
+    /// this repeatedly replaces, rather than accumulates, earlier offsets.
+    /// Passing `[0.0, 0.0]` restores the unjittered matrices exactly.
+    ///
+    /// A separate camera updates both projection and view-projection. A
+    /// combined-only [`Frame::new`] updates just the combined matrix; its
+    /// identity projection/view remain unknown, not inferred from the product.
+    /// If both supplied matrices are identity they are indistinguishable
+    /// from a combined-only camera and use the combined path.
+    ///
+    /// The unjittered accessors (and previous-frame temporal history) retain
+    /// their original values across replacement and reset. Rebuild the frame
+    /// or reset jitter before editing the public camera matrices directly.
+    /// Rejects nonfinite offsets or invalid/unrepresentable camera states
+    /// without changing the frame. A synthetic separate camera whose shifted
+    /// projection and view would both equal identity at a nonzero offset is
+    /// unrepresentable as separate in the public identity-sentinel fields.
     pub fn apply_subpixel_jitter(&mut self, offset_ndc: [f32; 2]) -> Result<(), FrameError> {
-        if !offset_ndc[0].is_finite() || !offset_ndc[1].is_finite() {
+        if !offset_ndc.iter().all(|v| v.is_finite()) {
             return Err(FrameError::InvalidCamera);
         }
-        let base_proj = if self.unjittered_projection != Mat4::IDENTITY {
-            self.unjittered_projection
+        let separate = self.has_camera_matrices();
+        let base_proj = self.unjittered_projection_matrix();
+        let base_vp = if separate {
+            base_proj.mul_mat4(self.view)
         } else {
-            self.unjittered_projection = self.projection;
-            self.projection
+            self.unjittered_view_projection()
         };
+        let reset = offset_ndc == [0.0, 0.0];
         let shift = Mat4::from_translation(Vec3::new(offset_ndc[0], offset_ndc[1], 0.0));
-        self.jitter_offset = offset_ndc;
-        if base_proj != Mat4::IDENTITY && self.view != Mat4::IDENTITY {
-            self.projection = shift.mul_mat4(base_proj);
-            self.view_projection = self.projection.mul_mat4(self.view);
+
+        let (projection, view_projection, saved) = if separate {
+            let projection = if reset {
+                base_proj
+            } else {
+                shift.mul_mat4(base_proj)
+            };
+            let view_projection = if reset {
+                base_vp
+            } else {
+                projection.mul_mat4(self.view)
+            };
+            (projection, view_projection, base_proj)
         } else {
-            self.view_projection = shift.mul_mat4(self.view_projection);
+            let view_projection = if reset {
+                base_vp
+            } else {
+                shift.mul_mat4(base_vp)
+            };
+            // No separate projection was supplied. Keep its identity
+            // sentinel visible through the projection accessor and save
+            // only the exact combined matrix until jitter is cleared.
+            let saved = if reset { Mat4::IDENTITY } else { base_vp };
+            (self.projection, view_projection, saved)
+        };
+        // Do not allow a synthetic separate camera (such as a pure
+        // translation projection) to collide with the combined-only marker
+        // after applying a nonzero offset. Standard perspective and
+        // orthographic projections cannot make this transition.
+        if (separate && !reset && self.view == Mat4::IDENTITY && projection == Mat4::IDENTITY)
+            || !projection.is_finite()
+            || base_vp.inverse().is_none()
+            || view_projection.inverse().is_none()
+        {
+            return Err(FrameError::InvalidCamera);
         }
+
+        self.projection = projection;
+        self.view_projection = view_projection;
+        self.unjittered_projection = saved;
+        self.jitter_offset = offset_ndc;
         Ok(())
     }
     /// World box to fit when one sun shadow map covers the whole scene, as for cameras
@@ -1693,6 +2387,7 @@ impl Frame {
         Ok(())
     }
     fn validate_attachments(&self, d: &Draw) -> Result<(), FrameError> {
+        d.material.validate_secondary_uv(&d.mesh)?;
         if let Some(skin_idx) = d.skin_index
             && (skin_idx as usize) >= self.skin_palettes.len()
         {
@@ -1782,11 +2477,47 @@ impl Frame {
         }
         Ok(())
     }
-    /// Stable front-to-back opaque and back-to-front transparent order, measured from the eye.
+    /// Conservative posed world-bounds center for a transparent, potentially
+    /// position-deformed draw. The GPU renderer uses this same center when
+    /// sorting blended draws. Returns `None` for rest/opaque draws or an
+    /// unknown pose extent so callers retain their ordinary rest sort.
+    ///
+    /// This is a draw-center distance heuristic, not exact per-triangle
+    /// transparency ordering or order-independent transparency.
+    #[must_use]
+    pub fn posed_transparency_center(&self, draw: &Draw) -> Option<Vec3> {
+        if !draw.material.transparent() {
+            return None;
+        }
+        let skin = draw
+            .skin_index
+            .and_then(|i| self.skin_palettes.get(i as usize));
+        if !has_positional_pose(&draw.mesh, &draw.morph_weights, skin) {
+            return None;
+        }
+        let local = transparency_pose_bounds(&draw.mesh, &draw.morph_weights, skin)?;
+        let center = WorldBounds::new(local, draw.model).center();
+        center.is_finite().then_some(center)
+    }
+
+    /// Stable front-to-back opaque and back-to-front transparent draw order.
+    /// A separately represented canonical rigid orthographic camera uses
+    /// parallel view depth for transparent centers, except frames with an
+    /// active custom transparent draw retain the legacy eye-distance order.
+    /// Opaque, perspective, combined-only and nonstandard cases retain eye
+    /// distance. Transparent positional poses use the conservative posed
+    /// center; equal keys preserve input order. This is a draw-center
+    /// heuristic, not individual triangle sorting or order independence.
     pub fn sort(&mut self) {
         let mut keys: [Vec<u64>; 2] = [Vec::new(), Vec::new()];
+        let parallel_view_z = self.orthographic_transparency_sort_view_z();
         for (i, d) in self.draws.iter().enumerate() {
-            keys[usize::from(d.material.transparent())].push(d.sort_key(self.eye, i));
+            keys[usize::from(d.material.transparent())].push(d.sort_key(
+                self.eye,
+                i,
+                self.posed_transparency_center(d),
+                parallel_view_z,
+            ));
         }
         let mut slots: Vec<Option<Draw>> = std::mem::take(&mut self.draws)
             .into_iter()
@@ -1798,14 +2529,23 @@ impl Frame {
                 .extend(keys.iter().filter_map(|&k| slots[k as u32 as usize].take()));
         }
     }
-    /// One-off nearest triangle query. Ignores alpha and accepts both
-    /// windings. Equal distances prefer the earlier draw, then triangle.
+    /// One-off nearest triangle query in the current morph/skin pose. Ignores
+    /// alpha and accepts both windings. Ties prefer the earlier draw, then triangle.
+    /// Skips draws whose posed positions cannot be represented; use [`Self::picker`]
+    /// to validate the snapshot and report an error instead.
     /// For repeated queries, build a [`FramePicker`] once using [`Self::picker`].
     #[must_use]
     pub fn pick(&self, ray: Ray) -> Option<Pick> {
         let mut best: Option<Pick> = None;
         for (index, draw) in self.draws.iter().enumerate() {
-            if let Some(hit) = draw.mesh.intersect_world(ray, draw.model)
+            let hit = if pick_pose(self, draw).is_some() {
+                posed_pick_mesh(self, draw)
+                    .ok()
+                    .and_then(|mesh| mesh.intersect_world(ray, draw.model))
+            } else {
+                draw.mesh.intersect_world(ray, draw.model)
+            };
+            if let Some(hit) = hit
                 && best.is_none_or(|current| hit.distance < current.distance)
             {
                 best = Some(Pick::from_hit(draw.node, index, hit));
@@ -1833,11 +2573,64 @@ impl Pick {
     }
 }
 
+// The optional values that can move triangle positions. Missing and extra weights
+// don't distinguish poses. No allocation is needed to identify an undeformed draw.
+fn pick_pose<'a>(frame: &Frame, draw: &'a Draw) -> Option<(Option<u32>, &'a [f32])> {
+    if draw.mesh.triangle_count() == 0 {
+        return None;
+    }
+    let skin = draw.skin_index.filter(|&i| {
+        draw.mesh.joints().is_some()
+            && draw.mesh.weights().is_some()
+            && frame
+                .skin_palettes
+                .get(i as usize)
+                .is_some_and(|p| !p.matrices.is_empty())
+    });
+    let weight_count = draw
+        .morph_weights
+        .iter()
+        .zip(draw.mesh.morph_targets())
+        .rposition(|(&w, target)| w != 0.0 && !target.position_deltas.is_empty())
+        .map_or(0, |i| i + 1);
+    (skin.is_some() || weight_count != 0).then(|| (skin, &draw.morph_weights[..weight_count]))
+}
+
+// Bake only the data the geometry query needs. Use the renderer's deformation
+// routine so the order (morph, then skin), blend and zero-weight policy agree.
+fn posed_pick_mesh(frame: &Frame, draw: &Draw) -> Result<MeshData, FrameError> {
+    let positions = crate::raster::deform_vertices(frame, draw);
+    let vertices = draw
+        .mesh
+        .vertices()
+        .iter()
+        .zip(positions)
+        .map(|(&v, (position, _, _))| tria_geometry::Vertex { position, ..v })
+        .collect();
+    MeshData::from_vertices(vertices, draw.mesh.indices().to_vec())
+        .map_err(|_| FrameError::InvalidBatch)
+}
+
+#[derive(Default)]
+struct PickTrees {
+    rest: Option<(usize, Option<Aabb>)>,
+    poses: HashMap<PickPoseKey, (usize, Option<Aabb>)>,
+}
+
+#[derive(PartialEq, Eq, Hash)]
+struct PickPoseKey {
+    skin: Option<u32>,
+    weight_bits: Vec<u32>,
+}
+
 /// Allocation-free repeated geometry queries over an immutable frame.
 ///
 /// The top-level BVH partitions world-space instance bounds. Each distinct
-/// shared mesh has one object-space triangle BVH, even when referenced by
-/// multiple draws. Borrowing the frame prevents stale indices after edits.
+/// shared mesh has one object-space triangle BVH per palette/weight combination.
+/// Static meshes borrow their original data. Active morphs and skins use
+/// snapshot-owned, deformed positions with the original UVs and triangle order.
+/// Lines, points, sprites and custom shader displacement are not picked.
+/// Borrowing the frame prevents stale indices after edits.
 /// The picker sees only retained draws. Use [`Stage::extract`] with culling
 /// disabled to include geometry outside the camera.
 #[derive(Debug)]
@@ -1845,6 +2638,7 @@ pub struct FramePicker<'a> {
     frame: &'a Frame,
     instances: BoundsBvh,
     meshes: Vec<MeshBvh<'a>>,
+    mesh_count: usize,
     mesh_for_draw: Vec<usize>,
 }
 
@@ -1853,17 +2647,34 @@ impl<'a> FramePicker<'a> {
     /// Rejects models whose transformed bounds overflow.
     pub fn new(frame: &'a Frame) -> Result<Self, FrameError> {
         frame.validate()?;
-        let mut shared = HashMap::new();
+        let mut shared = HashMap::<_, PickTrees>::new();
         let mut meshes = Vec::new();
         let mut mesh_for_draw = Vec::with_capacity(frame.draws.len());
         let mut bounds = Vec::with_capacity(frame.draws.len());
         for (index, draw) in frame.draws.iter().enumerate() {
-            let tree = *shared.entry(Arc::as_ptr(&draw.mesh)).or_insert_with(|| {
-                meshes.push(MeshBvh::new(&draw.mesh));
-                meshes.len() - 1
-            });
+            let source = shared.entry(Arc::as_ptr(&draw.mesh)).or_default();
+            let (tree, local) = if let Some((skin, weights)) = pick_pose(frame, draw) {
+                let key = PickPoseKey {
+                    skin,
+                    weight_bits: weights.iter().map(|w| w.to_bits()).collect(),
+                };
+                match source.poses.entry(key) {
+                    std::collections::hash_map::Entry::Occupied(entry) => *entry.get(),
+                    std::collections::hash_map::Entry::Vacant(entry) => {
+                        let posed = posed_pick_mesh(frame, draw)?;
+                        let local = posed.bounds();
+                        meshes.push(MeshBvh::from_owned(posed));
+                        *entry.insert((meshes.len() - 1, local))
+                    }
+                }
+            } else {
+                *source.rest.get_or_insert_with(|| {
+                    meshes.push(MeshBvh::new(&draw.mesh));
+                    (meshes.len() - 1, draw.mesh.bounds())
+                })
+            };
             mesh_for_draw.push(tree);
-            if let Some(local) = draw.mesh.bounds() {
+            if let Some(local) = local {
                 let world = local
                     .transformed(draw.model)
                     .ok_or(FrameError::Transform(draw.node))?;
@@ -1873,6 +2684,7 @@ impl<'a> FramePicker<'a> {
         Ok(Self {
             frame,
             instances: BoundsBvh::new(bounds),
+            mesh_count: shared.len(),
             meshes,
             mesh_for_draw,
         })
@@ -1881,6 +2693,12 @@ impl<'a> FramePicker<'a> {
     /// Number of distinct shared mesh allocations indexed by this picker.
     #[must_use]
     pub fn mesh_count(&self) -> usize {
+        self.mesh_count
+    }
+
+    /// Number of object-space trees, including distinct poses of the same source mesh.
+    #[must_use]
+    pub fn tree_count(&self) -> usize {
         self.meshes.len()
     }
 
@@ -2173,10 +2991,18 @@ impl Stage {
         }
     }
     /// Remove all draw bindings and morph weights at this node.
+    ///
+    /// If the scene node has already been deleted, also forget its other per-node
+    /// state. Detaching a live node does not discard its selection or shadows.
     pub fn detach(&mut self, node: NodeId) {
         self.edits += 1;
         self.bindings.remove(&node);
         self.morph_weights.remove(&node);
+        if self.scene.node(node).is_none() {
+            self.prev_world_matrices.remove(&node);
+            self.selected.remove(&node);
+            self.shadows.remove(&node);
+        }
     }
     /// Remove bindings whose source nodes have been deleted.
     pub fn prune(&mut self) {
@@ -2197,6 +3023,7 @@ impl Stage {
         self.extract(vp, eye, true)
     }
     /// Take a scene snapshot carrying separate camera `view` and `projection` matrices.
+    /// Uses the same draw-center sorting convention as [`Frame::sort`].
     pub fn extract_with_camera(
         &self,
         view: Mat4,
@@ -2212,6 +3039,10 @@ impl Stage {
     /// still cast a shadow into view move to [`Frame::shadow_casters`], so culling
     /// does not change the picture. Skinned and morphed meshes are tested in their
     /// current pose. Disable culling for full-scene queries such as picking.
+    /// World-sized styled lines and sprites assume that the viewport aspect
+    /// matches its camera. Their one-pixel minimum footprint is conservatively
+    /// bounded without knowing the viewport size; skew/asymmetric perspective
+    /// cameras with an unknown footprint retain them.
     ///
     /// The first frame after an edit walks the whole hierarchy. While nodes, bindings and
     /// resources then stay the same, frames from any camera reuse the world matrices.
@@ -2347,6 +3178,7 @@ impl Stage {
         visit: impl FnOnce(&mut dyn FnMut(T) -> Result<(), FrameError>) -> Result<(), FrameError>,
     ) -> Result<Frame, FrameError> {
         let (vp, eye) = (frame.view_projection, frame.eye);
+        let parallel_view_z = frame.canonical_orthographic_view_z();
         frame.prev_view_projection = self.prev_view_projection.unwrap_or(vp);
         frame.time = self.time;
         frame.lights = self.lights.clone();
@@ -2385,26 +3217,93 @@ impl Stage {
         // Order small records first and build each large draw once, in its final place.
         let mut items: Vec<T> = Vec::with_capacity(self.bindings.len());
         let mut keys: [Vec<u64>; 2] = [Vec::with_capacity(self.bindings.len()), Vec::new()];
+        // In canonical orthographic extraction only, keep a legacy key for
+        // each visible transparent item until we know whether the group
+        // includes a custom draw. Do not recompute its pose or bounds.
+        let mut legacy_transparent_keys = Vec::new();
+        let mut legacy_for_custom = false;
         // Possible casters outside the camera, and by how much their shadows miss the view.
         let mut outside: Vec<(T, f32)> = Vec::new();
         let mut checked = CheckedMaterials::default();
         let mut casts_from = [Vec3::ONE * f32::INFINITY, Vec3::ONE * f32::NEG_INFINITY];
+        // Local skin bounds depend on a shared mesh and the exact palette,
+        // not its instance world matrix. Reuse only adjacent eligible poses
+        // within this extraction, never across a public palette edit.
+        let mut shared_pose = None;
+        // Entirely static and small-palette scenes keep the old bounds path.
+        let memo_enabled = self
+            .skin_palettes
+            .iter()
+            .any(|p| p.matrices.len() >= MIN_SHARED_PALETTE);
         visit(&mut |item: T| {
             let (mesh, material) = item.resources();
             if (item.binding().layer_mask & self.layer_mask) == 0 || mesh.indices().is_empty() {
+                shared_pose = None;
                 return Ok(());
             }
             let casts = casts_shadow(mesh, material) && self.node_shadows(item.node()).cast;
-            let bounds = if cull || casts {
-                item.bounds(self)
+            let transparent = material.transparent();
+            let skin = if transparent {
+                item.binding()
+                    .skin_index
+                    .and_then(|i| self.skin_palettes.get(i as usize))
             } else {
                 None
             };
-            // How many world units a pixel covers is not known here.
+            let pose_sort = transparent && has_positional_pose(mesh, item.morph_weights(), skin);
+            let reuse_sort_bounds = pose_sort && transparency_bounds_reuse_culling(mesh, skin);
+            let bounds = if cull || casts || reuse_sort_bounds {
+                if memo_enabled {
+                    collect_pose_bounds(&item, mesh, self, &mut shared_pose)
+                } else {
+                    item.bounds(self)
+                }
+            } else {
+                shared_pose = None;
+                None
+            };
+            // Reuse pre-expansion culling bounds only when they contain the
+            // same active joints. A transparent pose with a sparse active
+            // palette gets a separate conservative subset center; culling
+            // and shadow fitting retain their original broader bounds.
+            let posed_center = if pose_sort {
+                let sort_bounds = if reuse_sort_bounds {
+                    bounds
+                } else {
+                    transparency_pose_bounds(mesh, item.morph_weights(), skin)
+                        .map(|local| WorldBounds::new(local, *item.world()))
+                };
+                sort_bounds
+                    .map(|b| b.center())
+                    .filter(|center| center.is_finite())
+            } else {
+                None
+            };
+            // Pixel styles have unknown physical reach. World styles
+            // also clamp their projected size to at least one pixel. With
+            // no viewport here, bound the floor for even a one-row image.
+            // Nonstandard cameras or unrepresentable reach retain the draw.
             let bounds = match flat::spread(mesh, material, *item.world()) {
                 None => bounds,
                 Some((_, SizeUnit::Pixels)) => None,
-                Some((reach, SizeUnit::World)) => bounds.map(|b| b.grown(reach)),
+                Some((physical_reach, SizeUnit::World)) => {
+                    // Styled lines and points never enter shadow maps.
+                    // Do the style-aware view test here, then bypass the
+                    // ordinary physical-bounds test below.
+                    if let (Some(view), Some(bounds)) = (&view, bounds)
+                        // This correction is monotone: every world style
+                        // admitted by the old physical test stays admitted,
+                        // including at translated/zoomed f32 cancellations.
+                        && !view.may_contain(&bounds.grown(physical_reach))
+                        && let Some((minimum, scales)) = bounds.world_style_floor(vp)
+                        && let Some((reach, _)) =
+                            flat::spread_at_least(mesh, material, *item.world(), minimum)
+                        && !bounds.may_contain_world_style(vp, reach, scales)
+                    {
+                        return Ok(());
+                    }
+                    None
+                }
             };
             if casts && let Some(bounds) = &bounds {
                 let [low, high] = bounds.corners();
@@ -2427,12 +3326,20 @@ impl Stage {
                 return Ok(());
             }
             checked.check(material)?;
-            let key = sort_key(mesh, material, *item.world(), eye, items.len());
-            keys[usize::from(material.transparent())].push(key);
+            let center = sort_center(mesh, *item.world(), posed_center);
+            let key = sort_key(center, transparent, eye, items.len(), parallel_view_z);
+            if transparent && parallel_view_z.is_some() {
+                legacy_transparent_keys.push(sort_key(center, true, eye, items.len(), None));
+                legacy_for_custom |= custom_transparent(material);
+            }
+            keys[usize::from(transparent)].push(key);
             items.push(item);
             Ok(())
         })?;
         let caster_bounds = Aabb::new(casts_from[0], casts_from[1]);
+        if legacy_for_custom {
+            keys[1] = legacy_transparent_keys;
+        }
 
         let selected = self.selected_subtrees()?;
         let mut shaders = HashMap::new();
@@ -2479,6 +3386,7 @@ impl Stage {
         draws: &mut Vec<Draw>,
     ) -> Result<(), FrameError> {
         let (mesh, material) = item.resources();
+        material.validate_secondary_uv(mesh)?;
         let stale = || FrameError::StaleResource(item.node());
         if let ShadingModel::CustomShader(handle) = material.effective_shading_model() {
             let shader = self.custom_shaders.get(handle).ok_or_else(stale)?;
@@ -2522,6 +3430,61 @@ trait Item {
     /// Checked normal matrix, `None` for an object that is scaled to nothing, and the world
     /// matrix of the frame before.
     fn matrices(&self, stage: &Stage) -> Result<(Option<Mat4>, Mat4), FrameError>;
+}
+
+/// One exact local pose result, including an unknown extent (`None`). The
+/// entry is stack-local to `Stage::collect`, so neither an uncounted palette
+/// mutation nor a resource/scene edit can leave a stale snapshot cache.
+#[derive(Clone, Copy)]
+struct SharedLocalPose {
+    mesh: *const MeshData,
+    skin: u32,
+    local: Option<Aabb>,
+}
+
+const MIN_SHARED_PALETTE: usize = 8;
+
+fn collect_pose_bounds<T: Item>(
+    item: &T,
+    mesh: &Arc<MeshData>,
+    stage: &Stage,
+    memo: &mut Option<SharedLocalPose>,
+) -> Option<WorldBounds> {
+    let Some(skin) = item.binding().skin_index else {
+        *memo = None;
+        // Settled non-skinned items already have their cached world bounds.
+        return item.bounds(stage);
+    };
+    let palette = stage.skin_palettes.get(skin as usize);
+    let weights = item.morph_weights();
+    // A tiny palette needs little work; nonempty morph weights may differ
+    // even between instances of the same mesh. Preserve the ordinary path
+    // for these, missing/invalid palettes, and independently cleared streams.
+    let local = if weights.is_empty()
+        && palette.is_some_and(|p| p.matrices.len() >= MIN_SHARED_PALETTE)
+        && mesh.joints().is_some()
+        && mesh.weights().is_some()
+    {
+        let ptr = Arc::as_ptr(mesh);
+        match *memo {
+            Some(entry) if entry.mesh == ptr && entry.skin == skin => entry.local,
+            _ => {
+                // Same original conservative union of every joint transform;
+                // do not substitute the active-joint transparency bounds.
+                let local = posed_bounds(mesh, weights, palette);
+                *memo = Some(SharedLocalPose {
+                    mesh: ptr,
+                    skin,
+                    local,
+                });
+                local
+            }
+        }
+    } else {
+        *memo = None;
+        posed_bounds(mesh, weights, palette)
+    };
+    local.map(|local| WorldBounds::new(local, *item.world()))
 }
 
 /// [`Item`] straight from the stage.
@@ -2646,6 +3609,209 @@ struct Placed {
 mod tests {
     use super::*;
     use tria_scene::Node;
+
+    #[test]
+    fn signed_parallel_depth_keys_are_stable_and_do_not_overflow() {
+        let ordered = [-3.0, -1.0, 0.0, 1.0, 3.0].map(descending_signed_depth_key);
+        assert!(ordered.windows(2).all(|pair| pair[0] > pair[1]));
+        let depth = |z| parallel_transparency_depth(Vec3::new(1e6, 0.0, z), [0.0, 0.0, 1.0, 0.0]);
+        assert_eq!(depth(-2.25), 2.25);
+        assert_eq!(depth(2.0), -2.0);
+        assert_eq!(depth(0.0).to_bits(), depth(-0.0).to_bits());
+        assert_eq!(
+            parallel_transparency_depth(
+                Vec3::new(1e6, 0.0, -1_000_002.0),
+                [0.0, 0.0, 1.0, 1_000_000.0],
+            ),
+            2.0
+        );
+        let diagonal = Vec3::ONE.try_normalize().unwrap();
+        assert_eq!(
+            parallel_transparency_depth(
+                Vec3::ONE * f32::MAX,
+                [diagonal.x, diagonal.y, diagonal.z, 0.0]
+            ),
+            -f32::MAX
+        );
+        assert_eq!(
+            parallel_transparency_depth(Vec3::new(f32::INFINITY, 0.0, 0.0), [0.0, 0.0, 1.0, 0.0]),
+            f32::NEG_INFINITY
+        );
+    }
+
+    #[test]
+    fn orthographic_transparency_keeps_custom_mixed_group_in_legacy_order() {
+        let mut stage = Stage::default();
+        let mesh = stage.meshes.insert(MeshData::plane(0.25, 0.25).unwrap());
+        let ordinary = stage.materials.insert(Material {
+            unlit: true,
+            blend: true,
+            ..Default::default()
+        });
+        let shader = stage.register_shader(CustomShaderSource::new(
+            "sort scope",
+            "@fragment fn fs_main() -> @location(0) vec4f { return vec4f(1.0); }",
+        ));
+        let custom = stage.materials.insert(Material {
+            blend: true,
+            shading_model: ShadingModel::CustomShader(shader),
+            ..Default::default()
+        });
+        let mut ids = Vec::new();
+        for (pos, mat) in [
+            (Vec3::new(0.0, 0.0, -2.25), ordinary),
+            (Vec3::new(1.5, 0.0, -2.0), ordinary),
+            (Vec3::new(0.0, 0.0, -1.0), custom),
+        ] {
+            let mut node = Node::new("ortho sort");
+            node.transform_mut().set_translation(pos);
+            let id = stage.scene.add_root(node).unwrap();
+            stage.attach(id, mesh, mat).unwrap();
+            ids.push(id);
+        }
+        let [far, near, custom] = [ids[0], ids[1], ids[2]];
+        let projection = Mat4::orthographic_rh_zo(-4.0, 4.0, -4.0, 4.0, 0.0, 4.0).unwrap();
+        let order = |frame: &Frame| frame.draws.iter().map(|draw| draw.node).collect::<Vec<_>>();
+        for cull in [false, true, true] {
+            let mut frame = stage
+                .extract_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO, cull)
+                .unwrap();
+            assert_eq!(frame.orthographic_mesh_view_direction(), Some(Vec3::Z));
+            assert_eq!(frame.orthographic_transparency_sort_view_z(), None);
+            assert_eq!(order(&frame), [near, far, custom]);
+            frame.draws.reverse();
+            frame.sort();
+            assert_eq!(order(&frame), [near, far, custom]);
+
+            // An inactive custom draw still in a directly constructed Frame
+            // does not turn off the conventional visible group depth order.
+            frame.layer_mask = 1;
+            frame
+                .draws
+                .iter_mut()
+                .find(|draw| draw.node == custom)
+                .unwrap()
+                .layer_mask = 2;
+            assert_eq!(
+                frame.orthographic_transparency_sort_view_z(),
+                Some([0.0, 0.0, 1.0, 0.0])
+            );
+            frame.sort();
+            assert_eq!(
+                frame
+                    .draws
+                    .iter()
+                    .filter(|draw| draw.layer_mask & frame.layer_mask != 0)
+                    .map(|draw| draw.node)
+                    .collect::<Vec<_>>(),
+                [far, near]
+            );
+        }
+        stage.set_node_layer_mask(custom, 2);
+        stage.layer_mask = 1;
+        for cull in [false, true, true] {
+            let frame = stage
+                .extract_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO, cull)
+                .unwrap();
+            assert_eq!(
+                frame.orthographic_transparency_sort_view_z(),
+                Some([0.0, 0.0, 1.0, 0.0])
+            );
+            assert_eq!(order(&frame), [far, near]);
+        }
+    }
+
+    #[test]
+    fn constant_decoded_alpha_is_exact_across_generated_mips_and_texture_views() {
+        for (w, h) in [(2, 2), (5, 3), (1, 7)] {
+            for alpha in 0..=u8::MAX {
+                let rgba = (0..w * h)
+                    .flat_map(|i| [(i * 17) as u8, (i * 29) as u8, 91, alpha])
+                    .collect();
+                let source = Texture::new(w, h, rgba).unwrap();
+                assert_eq!(source.constant_alpha_byte(), Some(alpha));
+                for space in [ColorSpace::Srgb, ColorSpace::Linear] {
+                    let view = source
+                        .clone()
+                        .with_mipmaps()
+                        .with_color_space(space)
+                        .with_filter(TextureFilter::Nearest)
+                        .with_address_modes(AddressMode::MirrorRepeat, AddressMode::ClampToEdge);
+                    assert_eq!(view.constant_alpha_byte(), Some(alpha));
+                    assert_eq!(view.mip_levels(), view.max_mip_levels());
+                    for level in 0..view.mip_levels() {
+                        let (_, _, bytes) = view.mip_level_data(level).unwrap();
+                        assert!(bytes.as_chunks::<4>().0.iter().all(|p| p[3] == alpha));
+                    }
+                }
+            }
+        }
+        // Even a single one-byte difference means the exact uniform proof
+        // must not be used. The compressed RGBA placeholder is not evidence
+        // about any of the encoded texels, even if it is opaque white.
+        let varied = Texture::new(2, 1, vec![255, 0, 0, 127, 255, 0, 0, 128])
+            .unwrap()
+            .with_mipmaps();
+        assert_eq!(varied.constant_alpha_byte(), None);
+        let compressed = Texture::from_compressed(
+            4,
+            4,
+            CompressedFormat::Bc7RgbaUnorm,
+            vec![CompressedMip {
+                width: 4,
+                height: 4,
+                data: vec![0; 16],
+            }],
+        )
+        .unwrap();
+        assert_eq!(compressed.rgba(), &[255, 255, 255, 255]);
+        assert_eq!(compressed.constant_alpha_byte(), None);
+        assert_eq!(
+            compressed
+                .with_color_space(ColorSpace::Srgb)
+                .with_mipmaps()
+                .constant_alpha_byte(),
+            None
+        );
+    }
+
+    #[test]
+    fn nearest_filter_matches_texel_centers_wrap_and_gamma() {
+        let tex = Texture::new(
+            2,
+            2,
+            vec![255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 64, 128, 0, 0, 0],
+        )
+        .unwrap();
+        assert_eq!(tex.filter(), TextureFilter::Linear);
+        assert_eq!(tex.sample([0.25, 0.25]), [1.0, 0.0, 0.0, 1.0]);
+        let nearest = tex
+            .clone()
+            .with_filter(TextureFilter::Nearest)
+            .with_mipmaps();
+        // Just either side of a texel boundary; explicit mips do not blur a pixel texture.
+        assert_eq!(nearest.sample([0.499, 0.25]), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(
+            nearest.sample([0.501, 0.25]),
+            [0.0, 1.0, 0.0, 128.0 / 255.0]
+        );
+        assert_eq!(nearest.sample([1.0, -0.1]), [0.0, 0.0, 1.0, 64.0 / 255.0]);
+        let mirrored = nearest
+            .clone()
+            .with_address_modes(AddressMode::MirrorRepeat, AddressMode::ClampToEdge);
+        assert_eq!(mirrored.sample([-0.1, -9.0]), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(mirrored.sample([1.3, -9.0]), [0.0, 1.0, 0.0, 128.0 / 255.0]);
+        let c = nearest
+            .clone()
+            .with_address_modes(AddressMode::ClampToEdge, AddressMode::ClampToEdge);
+        let srgb = c.sample([1.1, 1.0]);
+        assert!((srgb[0] - 0.215_860_5).abs() < 1e-6 && srgb[3] == 0.0);
+        let linear = c.with_color_space(ColorSpace::Linear);
+        assert_eq!(linear.filter(), TextureFilter::Nearest);
+        assert_eq!(linear.sample([1.1, 1.0]), [128.0 / 255.0, 0.0, 0.0, 0.0]);
+        // A repeated seam blends only in the default filtering mode.
+        assert!(tex.sample([1.0, 0.25])[0] > 0.0 && tex.sample([1.0, 0.25])[1] > 0.0);
+    }
 
     #[test]
     fn texture_color_space_and_mipmaps_work() {
@@ -2942,6 +4108,74 @@ mod tests {
         let mesh = a.meshes.remove(handle).unwrap();
         assert_eq!(Arc::strong_count(&mesh), 1);
         assert!(a.extract(Mat4::IDENTITY, Vec3::Z, false).is_err());
+    }
+
+    #[test]
+    fn orthographic_mesh_view_direction_is_explicit_stable_and_unjittered() {
+        let eye = Vec3::new(0.0, 4.0, 4.0);
+        let view = Mat4::look_at_rh(eye, eye - Vec3::Z, Vec3::Y).unwrap();
+        let unit = Mat4::orthographic_rh_zo(-1.0, 1.0, -5.0, -3.0, 0.0, 8.0).unwrap();
+        let mut known = Frame::new_with_camera(view, unit, eye);
+        assert_eq!(known.orthographic_mesh_view_direction(), Some(Vec3::Z));
+        assert_eq!(known.raw_splat_orthographic_scales(), None);
+        for offset in [[0.02, -0.03], [-0.04, 0.07], [0.0, 0.0]] {
+            known.apply_subpixel_jitter(offset).unwrap();
+            assert_eq!(known.orthographic_mesh_view_direction(), Some(Vec3::Z));
+            assert_eq!(known.raw_splat_orthographic_scales(), None);
+        }
+
+        let zoom = Mat4::orthographic_rh_zo(0.5, -0.5, -5.0, -3.0, 0.0, 8.0).unwrap();
+        let flipped = Frame::new_with_camera(view, zoom, eye);
+        assert_eq!(flipped.orthographic_mesh_view_direction(), Some(Vec3::Z));
+        assert_eq!(flipped.raw_splat_orthographic_scales(), Some([2.0, 1.0]));
+
+        let rotated_eye = Vec3::new(3.0, 4.0, 5.0);
+        let rotated_view = Mat4::look_at_rh(rotated_eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let rotated = Frame::new_with_camera(rotated_view, unit, rotated_eye);
+        let direction = rotated.orthographic_mesh_view_direction().unwrap();
+        assert!(direction.dot(rotated_eye.try_normalize().unwrap()) > 0.999999);
+        assert!((direction.length_squared() - 1.0).abs() < 1e-6);
+
+        let mut combined = Frame::new(unit.mul_mat4(view), eye);
+        assert_eq!(combined.orthographic_mesh_view_direction(), None);
+        combined.apply_subpixel_jitter([0.02, -0.03]).unwrap();
+        assert_eq!(combined.orthographic_mesh_view_direction(), None);
+        let perspective = Mat4::perspective_rh_zo(1.0, 1.0, 0.1, 8.0).unwrap();
+        assert_eq!(
+            Frame::new_with_camera(view, perspective, eye).orthographic_mesh_view_direction(),
+            None
+        );
+        assert_eq!(
+            Frame::new_with_camera(view, Mat4::IDENTITY, eye).orthographic_mesh_view_direction(),
+            None
+        );
+
+        let mut custom = unit;
+        custom.elements[4] = 0.25;
+        assert_eq!(
+            Frame::new_with_camera(view, custom, eye).orthographic_mesh_view_direction(),
+            None
+        );
+        for scale in [
+            Vec3::new(2.0, 1.0, 1.0),
+            Vec3::new(-1.0, 1.0, 1.0),
+            Vec3::new(0.0, 1.0, 1.0),
+        ] {
+            let custom_view = view.mul_mat4(Mat4::from_scale(scale));
+            assert_eq!(
+                Frame::new_with_camera(custom_view, unit, eye).orthographic_mesh_view_direction(),
+                None
+            );
+        }
+        let mut projective = view;
+        projective.elements[3] = 0.25;
+        assert_eq!(
+            Frame::new_with_camera(projective, unit, eye).orthographic_mesh_view_direction(),
+            None
+        );
+        let mut inconsistent = known;
+        inconsistent.view_projection = Mat4::IDENTITY;
+        assert_eq!(inconsistent.orthographic_mesh_view_direction(), None);
     }
 
     #[test]

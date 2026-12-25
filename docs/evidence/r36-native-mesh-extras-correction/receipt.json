@@ -1,0 +1,856 @@
+{
+  "scope": "Actual scoped native feature tests and all strict Clippy pass; wrapper failed only fmt. Exact five test-only reflows applied after raw audit, not independently rerun. Integrated fresh/native/fmt gates pending.",
+  "baseline": {
+    "run": 51672376685,
+    "job": 159727659802,
+    "artifact": 17803333365,
+    "bytes": 8032,
+    "sha256": "3f532bee0880e5ffa87bd389daec39d7d56fc4d20f39ea9844c3fb75297774e1",
+    "receiptSha256": "4d3627b1795a6f71678a0c08ca2b864226de4ce3f7f8b63e53d4d22fb543098c",
+    "status": "Actual five positives/six exact desired red RC101, including invented name; independently audited original raw. Common baseline owned by release; no duplicate."
+  },
+  "source": {
+    "commit": "1bb3ba83f14a7e3af44287ff35bb273065c369c3",
+    "tree": "ee5a5a039ecca226b08781f4492b57715f44bd58",
+    "parent": "b147f80f88aa0726df056dbc18d115a2f7241a69",
+    "parentTree": "16848431472b0d39741b9a8340ca558eb350b5b4",
+    "manifest": [
+      {
+        "path": "crates/tria-assets/src/gltf/raw.rs",
+        "mode": "100644",
+        "anchor": "1ef6a171af9afff15790a8b671be5df82f706542",
+        "bytes": 10698,
+        "gitBlob": "e7b705d5e783904b1f1a88c9f44519388714ac20",
+        "sha256": "e6dc0634a7281f7996d986deec7119577a0de2a53528d4028b8e4f8bbc89130e"
+      },
+      {
+        "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+        "mode": "100644",
+        "anchor": "18ca9cadb6cd04fac72edddf56ceb4d316d48d28",
+        "bytes": 10970,
+        "gitBlob": "e27d24e20f8a33c6b14e6fcc0421bd62db503852",
+        "sha256": "aa991aceed37da8886eae7331c8c8733f8f67e0843c1a0ff21f4db004246902a"
+      },
+      {
+        "path": "docs/ASSETS.md",
+        "mode": "100644",
+        "anchor": "70ed88b230c7b22db0c6f3d8bd82508346bebf2d",
+        "bytes": 44100,
+        "gitBlob": "6f6c8bd1bab0283d78cfee667eef3860dc1b006c",
+        "sha256": "9be7f7ed616bf8280e4d1f873ce2a0a74b69768c3a254a31adf4f105333b9db2"
+      }
+    ],
+    "originalElevenPrefixBytes": 10614,
+    "originalElevenPrefixSha256": "85bb83f1937ea73d1b389541acd538566706e74cd1df3a3f03b566a17b9d2a46"
+  },
+  "helper": {
+    "commit": "c287ae3f13dccb44888cab8f14692dc033b6b45c",
+    "tree": "b7b2088e0917c4337c968d9ea678ff39c02d4afd"
+  },
+  "originalArchive": {
+    "run": 51673137666,
+    "job": 159730186671,
+    "artifact": 17803133291,
+    "bytes": 30090,
+    "sha256": "bf8bdf601f4ffc7e7e779133115b206f6f28b0dfb4b471e32a17e4895ee5bdc5",
+    "gitBlob": "933bedb7d936adcb8ee1fc3e0d938592b6f1d002",
+    "memberCount": 50,
+    "memberDigests": 49,
+    "classifierSha256": "efa385ce21537fe9571a2e409d547ce1b77f8269f20f4632f667c923aba2c3a6",
+    "fmtSha256": "ad7538d32f12292f1864380ce5dde40fde9f9038ee1449ee85a7125127461426"
+  },
+  "actual": {
+    "status": "failed",
+    "tests": {
+      "assets-default-named": {
+        "exit": 0,
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1,
+        "harnessCounts": [
+          [
+            12,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ]
+        ]
+      },
+      "assets-minimal-named": {
+        "exit": 0,
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1,
+        "harnessCounts": [
+          [
+            12,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ]
+        ]
+      },
+      "assets-all-named": {
+        "exit": 0,
+        "passed": 12,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1,
+        "harnessCounts": [
+          [
+            12,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ]
+        ]
+      },
+      "assets-default-full": {
+        "exit": 0,
+        "passed": 103,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 17,
+        "harnessCounts": [
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            11,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ]
+        ]
+      },
+      "assets-minimal-full": {
+        "exit": 0,
+        "passed": 97,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 17,
+        "harnessCounts": [
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ]
+        ]
+      },
+      "assets-all-full": {
+        "exit": 0,
+        "passed": 112,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 17,
+        "harnessCounts": [
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            2,
+            0,
+            0
+          ],
+          [
+            13,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            10,
+            0,
+            0
+          ],
+          [
+            5,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0
+          ],
+          [
+            7,
+            0,
+            0
+          ],
+          [
+            3,
+            0,
+            0
+          ],
+          [
+            12,
+            0,
+            0
+          ],
+          [
+            6,
+            0,
+            0
+          ],
+          [
+            4,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_boolean_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_array_does_not_invent_target_names",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_heterogeneous_array_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_null_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_named_morph_object_preserves_unicode_name",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_number_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_string_is_legal",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_omitted_and_unknown_object_preserve_geometry",
+            "ok"
+          ],
+          [
+            "r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored",
+            "ok"
+          ]
+        ]
+      },
+      "facade-r35-minimal": {
+        "exit": 0,
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1,
+        "harnessCounts": [
+          [
+            10,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ]
+        ]
+      },
+      "facade-r35-default": {
+        "exit": 0,
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1,
+        "harnessCounts": [
+          [
+            10,
+            0,
+            0
+          ]
+        ],
+        "namedRows": [
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ]
+        ]
+      },
+      "clippy-assets-default": {
+        "exit": 0
+      },
+      "clippy-assets-minimal": {
+        "exit": 0
+      },
+      "clippy-assets-all": {
+        "exit": 0
+      },
+      "fmt-assets": {
+        "exit": 1
+      },
+      "tree-clean": {
+        "exit": 0
+      }
+    },
+    "issues": [
+      "fmt-assets: exit 1"
+    ]
+  },
+  "formatterNormalization": {
+    "commit": "5da5170b745856a3129bc177dc113586fc9611b4",
+    "tree": "80c023c0365211f1cccfbc943cbcfd44f761785a",
+    "path": {
+      "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+      "mode": "100644",
+      "anchor": "e27d24e20f8a33c6b14e6fcc0421bd62db503852",
+      "bytes": 11058,
+      "gitBlob": "3debd3838025a71771902d4676af9cc158abc76b",
+      "sha256": "cf17d5db57b5110b954bde8d4ab74e1eaab923d7edc26c2791b4c52096f4b136"
+    },
+    "hunks": [
+      {
+        "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+        "line": 14
+      },
+      {
+        "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+        "line": 41
+      },
+      {
+        "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+        "line": 58
+      },
+      {
+        "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+        "line": 171
+      },
+      {
+        "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+        "line": 190
+      }
+    ],
+    "qualification": "Actual emitted contexts unique, only whitespace reflows; original semantic fixtures and production unchanged. Source not separately rerun."
+  }
+}

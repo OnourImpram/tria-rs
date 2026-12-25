@@ -1,0 +1,357 @@
+Matched all 4193 SHA-256 digests and bundle counters
+Matched all 4193 SHA-256 digests and bundle counters
+Fresh Web binding matches current sources and both module output inventories.
+Bound 209 source files and 11 generated files
+{
+  "project_files": 4192,
+  "project_bytes": 70509395,
+  "rust_files": 371,
+  "rust_lines": 155823,
+  "rust_bytes": 5770251,
+  "vendor_files": 0,
+  "vendor_bytes": 0,
+  "archive_entries": 4194,
+  "zip_bytes": 30556084,
+  "sha256": "aec60f11eb1b70358554466309d6166f2e2e89ba24d517d36ed08d427bac8bcb"
+}
+{
+  "scope": "Exact provider original and clean extracted repack, no build or runtime",
+  "final": "af0a66214dbf975bb8ef6104b16689741ac92ee1",
+  "tree": "d5354284229f1abd31f354b1ce154867319aee81",
+  "artifact": 17826829033,
+  "run": 51730023082,
+  "job": 159916633220,
+  "outerBytes": 29781444,
+  "outerSha256": "f903414ce37ae7c681d3e230beb2feb4d89740096c281605c57e4b4ddfc57630",
+  "innerBytes": 30556084,
+  "innerSha256": "aec60f11eb1b70358554466309d6166f2e2e89ba24d517d36ed08d427bac8bcb",
+  "entries": 4194,
+  "manifestRows": 4193,
+  "manifestSha256": "5fc658b612d988c073a5ac5b02561130db21f343bd0d9c48c8b3fc4ba2856050",
+  "sourceRows": 4170,
+  "sourceDigest": "7100fd4a24298eba7aafe18957379273515d21d27b6475139ec6630bc78d9c47",
+  "counters": {
+    "project_files": 4192,
+    "project_bytes": 70509395,
+    "rust_files": 371,
+    "rust_lines": 155823,
+    "rust_bytes": 5770251,
+    "vendor_files": 0,
+    "vendor_bytes": 0
+  },
+  "archiveGates": {
+    "tria-doctests": "passed",
+    "tria-cli-tests": "passed",
+    "wasm-assets-tests": "passed",
+    "wgpu-viewer-compile": "passed",
+    "wgpu-point-shadow-seam-compile": "passed",
+    "wgpu-raw-mask-compile": "passed"
+  },
+  "sharedOccurrences": 26,
+  "exactCanonicalCopies": [
+    {
+      "crate": "tria",
+      "local": "AGENTS.md",
+      "source": "AGENTS.md",
+      "bytes": 10605,
+      "sha256": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af"
+    },
+    {
+      "crate": "tria",
+      "local": "fixtures/blender_shape_keys.glb",
+      "source": "crates/tria-assets/fixtures/blender_shape_keys.glb",
+      "bytes": 2524,
+      "sha256": "f3d7579f935788bd5deaa59f1a592ce9eb924d76a9416c25eb758948ef62ae24"
+    },
+    {
+      "crate": "tria",
+      "local": "fixtures/draco_mixed_uv_color.glb",
+      "source": "crates/tria-assets/fixtures/draco_mixed_uv_color.glb",
+      "bytes": 1620,
+      "sha256": "5c23bc8cfa3f5465ac2d68b88c88a2873af588fe96becd519d056b8423fd7dca"
+    },
+    {
+      "crate": "tria",
+      "local": "fixtures/gallery.glb",
+      "source": "crates/tria-assets/fixtures/gallery.glb",
+      "bytes": 1075720,
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365"
+    },
+    {
+      "crate": "tria",
+      "local": "fixtures/r13_basis_mixed.glb",
+      "source": "crates/tria-assets/fixtures/r13_basis_mixed.glb",
+      "bytes": 2232,
+      "sha256": "f74ae4c7b4e0d1595ec2845814f0f28797cee2ef94d70f4bf73a69ef805b1d0f"
+    },
+    {
+      "crate": "tria",
+      "local": "fixtures/ribbon.glb",
+      "source": "crates/tria-assets/fixtures/ribbon.glb",
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+    },
+    {
+      "crate": "tria",
+      "local": "fixtures/scene.schema.json",
+      "source": "docs/scene.schema.json",
+      "bytes": 25430,
+      "sha256": "84a701f0fc728a8d549a3bc3a72c46aac0c8dfccf0844075b6dba39fc0f1ca81"
+    },
+    {
+      "crate": "tria-wasm",
+      "local": "fixtures/gallery.glb",
+      "source": "crates/tria-assets/fixtures/gallery.glb",
+      "bytes": 1075720,
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365"
+    },
+    {
+      "crate": "tria-wasm",
+      "local": "fixtures/ribbon.glb",
+      "source": "crates/tria-assets/fixtures/ribbon.glb",
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+    },
+    {
+      "crate": "tria-wgpu",
+      "local": "fixtures/gallery.glb",
+      "source": "crates/tria-assets/fixtures/gallery.glb",
+      "bytes": 1075720,
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365"
+    },
+    {
+      "crate": "tria-wgpu",
+      "local": "fixtures/ribbon.glb",
+      "source": "crates/tria-assets/fixtures/ribbon.glb",
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+    },
+    {
+      "crate": "tria-wgpu",
+      "local": "tests/support/r28_point_shadow_seam.rs",
+      "source": "crates/tria-render/tests/support/r28_point_shadow_seam.rs",
+      "bytes": 4677,
+      "sha256": "9eeeee8d6e51530c46b57e978a3510cd631287ea2723f144273ed39ba1459824"
+    },
+    {
+      "crate": "tria-wgpu",
+      "local": "tests/support/r29_raw_mask.rs",
+      "source": "crates/tria-render/tests/support/r29_raw_mask.rs",
+      "bytes": 6268,
+      "sha256": "6df2317549fd7b4aebc2f558d39dcf78b9cca71c870ec116daee0e98bf27216c"
+    }
+  ],
+  "rewrittenConsumerFiles": 14,
+  "perCrateExactInventories": 19,
+  "validatedProductArtifacts": 22,
+  "independentNestedByteRows": 481,
+  "independentNestedByteCounts": {
+    "canonical": 13,
+    "canonical-license": 38,
+    "generated-readme": 18,
+    "ordinary": 379,
+    "rewritten": 14,
+    "staged-original-manifest": 19
+  },
+  "generatedCanonicalRows": 75,
+  "generatedCanonicalRowsSha256": "6cd1ae8813d9268f83e729dc06f7b923b2909f16d729887fd6b50ed0496cfdc7",
+  "stagedOriginalManifestRows": 19,
+  "stagedManifestInsertionCount": 66,
+  "stagedRowsSha256": "506735a2e01c1894df0f8637df4b4cde3adfa15691336b25fce25307fec64423",
+  "ordinaryAndRewrittenRows": 393,
+  "independentNestedRowsSha256": "4ec749a35b7c3a48dc864c94fcfb0db629fcbed87038313e05634571fdbf9c60",
+  "expectedNestedRowsSha256": "dbf30743d0fbf184897481145f9d32d87f14fe9d7abd54cd2bb79981aaf4ca39",
+  "strictBindings": {
+    "web": [
+      209,
+      11
+    ],
+    "studio": [
+      189,
+      1
+    ],
+    "crates": [
+      426,
+      19
+    ]
+  },
+  "nativeFixtureArchiveBytes": [
+    [
+      "tria-physics",
+      "tests/r35_frozen_kinematic_motion.rs"
+    ],
+    [
+      "tria-render",
+      "tests/r35_particle_pixel_center_coverage.rs"
+    ],
+    [
+      "tria",
+      "tests/r35_exact_nearest_sampler.rs"
+    ],
+    [
+      "tria-wasm",
+      "src/engine_tests.rs"
+    ],
+    [
+      "tria-physics",
+      "tests/r36_capsule_mesh_interior_edge.rs"
+    ],
+    [
+      "tria-assets",
+      "tests/r36_mesh_extras_any_json.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r36_mirrored_tangent_frame.rs"
+    ],
+    [
+      "tria-physics",
+      "tests/r37_capsule_box_flat_contact_tie.rs"
+    ],
+    [
+      "tria",
+      "tests/r37_obj_vertex_color_fidelity.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r37_orthographic_mesh_view_ray.rs"
+    ],
+    [
+      "tria-physics",
+      "tests/r38_distance_joint_zero_gap.rs"
+    ],
+    [
+      "tria",
+      "tests/r38_gltf_default_material.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r38_static_small_tangent.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r38_static_small_tangent_compat.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/wave0_webgl2_spike.rs"
+    ],
+    [
+      "tria-physics",
+      "tests/r39_spherical_plane_translation.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r39_particle_low_opacity.rs"
+    ],
+    [
+      "tria",
+      "tests/r39_obj_smoothing_material_seam.rs"
+    ],
+    [
+      "tria",
+      "tests/r39_obj_smoothing_unequal_area.rs"
+    ],
+    [
+      "tria-wgpu",
+      "src/gpu.rs"
+    ],
+    [
+      "tria-physics",
+      "src/lib.rs"
+    ],
+    [
+      "tria-physics",
+      "tests/r40_filtered_raycast.rs"
+    ],
+    [
+      "tria-physics",
+      "tests/r40_raycast_legacy_controls.rs"
+    ],
+    [
+      "tria",
+      "tests/r40_gltf_dual_uv_slots.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r40_dual_uv_sampling.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r40_orthographic_transparency_order.rs"
+    ],
+    [
+      "tria-wasm",
+      "src/lib.rs"
+    ],
+    [
+      "tria-wasm",
+      "src/gpu.rs"
+    ],
+    [
+      "tria-wgpu",
+      "src/presenter.rs"
+    ],
+    [
+      "tria-wgpu",
+      "src/scene.rs"
+    ],
+    [
+      "tria-render",
+      "src/frame.rs"
+    ],
+    [
+      "tria-render",
+      "src/raster.rs"
+    ],
+    [
+      "tria-physics",
+      "src/contact_impulse.rs"
+    ],
+    [
+      "tria-physics",
+      "tests/r41_box_plane_position_overshoot.rs"
+    ],
+    [
+      "tria-wgpu",
+      "tests/r41_skin_normal_transform.rs"
+    ],
+    [
+      "tria-wgpu",
+      "shaders/clustered_pbr_v5.wgsl"
+    ],
+    [
+      "tria-wgpu",
+      "shaders/advanced_v6.wgsl"
+    ],
+    [
+      "tria-wasm",
+      "src/geometry.rs"
+    ],
+    [
+      "tria-splats",
+      "src/spz.rs"
+    ],
+    [
+      "tria-splats",
+      "src/lib.rs"
+    ],
+    [
+      "tria-splats",
+      "tests/r41_spz_v3_baseline.rs"
+    ],
+    [
+      "tria-splats",
+      "tests/r41_spz_v3_decode.rs"
+    ],
+    [
+      "tria-splats",
+      "tests/support/r41_spz_v3.rs"
+    ],
+    [
+      "tria-splats",
+      "tests/support/r41_spz_v3_decode_contract.rs"
+    ]
+  ],
+  "byteIdenticalRepack": true
+}

@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "lane": "types",
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "actualCompilerCases": 6,
+  "actualTargetCalls": 8,
+  "actualExistingControls": 2,
+  "actualNegativeCases": 2,
+  "actualPublicResolutionRows": 12,
+  "cases": [
+    {
+      "mode": "bundler",
+      "kind": "existing",
+      "sourceSha256": "296fbc0030b9423fa1bab9196f9311410670f6624d2c0200bf5a1a650abe75db",
+      "configSha256": "a93b1ae6416b8b1cd5664d05318d9cb0e3478c70d9d9d9a291eda7aeffd04443",
+      "stdoutSha256": "e59663631143cada15dd62d730c90816a434507b878c7a65b67dd3fc59fa32a8",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "bundler",
+      "kind": "target",
+      "sourceSha256": "fbefc9b457ec75b7b9f8af1fd3470a39f6d5221998a78ce0ba0addd9b2486ee7",
+      "configSha256": "f564857b361ab750bfc93e1aae7ed5aa2f58d28785507ee24189c93fd20a7203",
+      "stdoutSha256": "dcf4f5cebe4acc69ec329c5a388389e3020777e7a79a928dd4055fda1220e28b",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "bundler",
+      "kind": "invalid",
+      "sourceSha256": "22e54e824a7ae0c96c22e243038f9c18238a9da0fd259853d721539ffc644a74",
+      "configSha256": "fb80831df916b746e6dcabf2cab90ab0d6e2b8d3a6fa871d14dd2e2f8a298cd4",
+      "stdoutSha256": "a5bbf2fdf9edc3b45ec905839918f35853bbd3eb8b634d9b3f86b72d523c914f",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 2,
+      "diagnostics": [
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 6,
+          "column": 21,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        },
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 7,
+          "column": 24,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        },
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 8,
+          "column": 23,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        },
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 9,
+          "column": 26,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        }
+      ],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "existing",
+      "sourceSha256": "296fbc0030b9423fa1bab9196f9311410670f6624d2c0200bf5a1a650abe75db",
+      "configSha256": "76fd13982d2cf4cbed63896fc4dc66618525f84efa02e86e408b591ceb2ad9e0",
+      "stdoutSha256": "2576fde8b255cca7f5550ab1edf2999c476778f940239ed44293d6bed5ec7c64",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "target",
+      "sourceSha256": "fbefc9b457ec75b7b9f8af1fd3470a39f6d5221998a78ce0ba0addd9b2486ee7",
+      "configSha256": "6f404b68ffaef86ff5a8b7ac3e1956101aa08ad5c4ebba44c4b891d38af52a90",
+      "stdoutSha256": "67d7556e2683fbb571c736991f4b3f29d962a03e74fcbbeab217edf9cbdcf5a3",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "invalid",
+      "sourceSha256": "22e54e824a7ae0c96c22e243038f9c18238a9da0fd259853d721539ffc644a74",
+      "configSha256": "2282e769096966cd17ba34d477db4dde70021d41d96533a0a56d98d9d37d9c2c",
+      "stdoutSha256": "610ce572d9946fcfb5a7fe31bd64d320a15b4be48502061999f8e8f0803f1990",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 2,
+      "diagnostics": [
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 6,
+          "column": 21,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        },
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 7,
+          "column": 24,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        },
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 8,
+          "column": 23,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        },
+        {
+          "file": "r40-videoframe-type-invalid.ts",
+          "line": 9,
+          "column": 26,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+        }
+      ],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    }
+  ],
+  "originalExit": 0,
+  "logSha256": "5d152b04517a3ccf8c0bf1b228961e980ee25d658b0dde4610a50541f8419be5",
+  "reportSha256": "f0d050aceb6eacaf2205ff3bebe246654eafe2dc30958143d71ba7e246750446"
+}

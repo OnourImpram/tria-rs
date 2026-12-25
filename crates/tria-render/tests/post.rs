@@ -2,7 +2,9 @@
 use tria_camera::PerspectiveCamera;
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Vec3};
-use tria_render::{Frame, FrameError, Material, PostProcessConfig, SoftwareFramebuffer, Stage};
+use tria_render::{
+    Frame, FrameError, Material, PostProcessConfig, SoftwareFramebuffer, Stage, ToneMapMode,
+};
 use tria_scene::{Node, NodeId};
 
 const SIZE: usize = 100;
@@ -212,4 +214,16 @@ fn values_out_of_range_name_their_field() {
         assert_eq!(error.code(), "invalid_effect");
         assert!(error.to_string().contains(&format!("`{field}`")), "{error}");
     }
+}
+
+/// This is a display-encoded reference; a missing or doubled sRGB transfer is visible here.
+#[test]
+fn agx_hdr_patch_reaches_the_reference_display_color() {
+    let mut frame = Frame::new(Mat4::IDENTITY, Vec3::ZERO);
+    frame.clear = [1.0, 0.125, 0.0025, 1.0];
+    frame.post_process.tone_map = ToneMapMode::AgX;
+    frame.post_process.exposure = 4.0;
+    let image = render(&frame);
+    // Reference (4, 0.5, 0.01) is (0.990849, 0.522830, 0.313858) in linear sRGB.
+    assert!(image.pixels().iter().all(|p| *p == [254, 191, 152, 255]));
 }

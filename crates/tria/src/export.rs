@@ -8,7 +8,13 @@
 //! let glb = GlbExport::new(&stage).camera(camera).to_bytes().unwrap();
 //! assert_eq!(&glb[..4], b"glTF");
 //! ```
-use std::{borrow::Cow, collections::HashMap, fmt, fmt::Write as _, sync::Arc};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+    fmt,
+    fmt::Write as _,
+    sync::Arc,
+};
 
 use tria_animation::{
     AnimationError, Clip, Influences, Interpolation, JointPalette, Property, Skin,
@@ -17,7 +23,8 @@ use tria_camera::PerspectiveCamera;
 use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Color, Mat4, Quat, Vec3};
 use tria_render::{
-    AddressMode, ColorSpace, FrameError, Material, Stage, Texture, TextureTransform, encode_png,
+    AddressMode, ColorSpace, FrameError, Material, Stage, Texture, TextureFilter, TextureTransform,
+    encode_png,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
@@ -28,8 +35,8 @@ use crate::json::write_json_str;
 pub enum ExportError {
     /// The scene graph is invalid.
     Scene(SceneError),
-    /// The material on this node uses a block-compressed texture, which glTF cannot hold
-    /// without a KTX2 encoder. Keep the RGBA source for export.
+    /// The material uses GPU-only compressed mip bytes. This writer exports PNG,
+    /// not KTX2 containers. Keep the RGBA source for export.
     CompressedTexture(String),
     /// A clip or skin refers to a node that is not in the scene.
     MissingNode(NodeId),
@@ -94,15 +101,47 @@ fn require(
     ok.then_some(()).ok_or_else(error)
 }
 
+/// One morph-weight animation track to export. This does not change the
+/// transform-only semantics of [`Clip`]; it is a borrowed key stream that can
+/// be authored or taken from an asset's decoded animation channels.
+#[derive(Clone, Copy, Debug)]
+pub struct MorphWeightTrack<'a> {
+    /// Node with the exported morph targets.
+    pub target: NodeId,
+    /// Finite, nonnegative, strictly increasing times in seconds.
+    pub times: &'a [f32],
+    /// Number of weights in each key. Must equal the node's exported target count.
+    pub target_count: usize,
+    /// Interpolation between keys.
+    pub interpolation: Interpolation,
+    /// Finite flattened values, with `target_count` weights per STEP/LINEAR key.
+    /// Each CUBICSPLINE key stores three blocks: incoming tangent, value, outgoing
+    /// tangent. Tangents are derivatives per second, as in glTF.
+    pub values: &'a [f32],
+}
+
+#[derive(Clone)]
+struct ExportAnimation<'a> {
+    name: Cow<'a, str>,
+    transforms: Option<Cow<'a, Clip>>,
+    weights: Vec<MorphWeightTrack<'a>>,
+    // An imported animation can include longer channels outside the selected
+    // scene. In that case its original duration still defines playback.
+    duration: Option<f32>,
+}
+
 /// Collects what goes into the file.
 ///
-/// Exported are the node tree, all vertex streams, morph targets, skins, clips, lights, one
-/// camera, textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
-/// IOR, specular, anisotropy, emissive strength and the unlit flag. Hidden nodes, particles,
-/// splats, debug lines, rectangular lights, shadows, the environment and image effects have no
-/// place in glTF and are left out, and so have the width and dashes of lines and the size of points
-/// and sprites, which become lines and points of one pixel. Toon, matcap, normal, depth and custom
-/// shading become the standard model.
+/// Exported are the visible node tree, supported vertex streams, named morph targets, explicitly
+/// supplied skins, transform and morph-weight clips, punctual stage lights, an optional native
+/// perspective camera, RGBA textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
+/// IOR, specular, anisotropy, emissive strength and the unlit flag. This writer omits hidden
+/// nodes, particles, splats, debug lines, rectangular lights, shadows, the environment and
+/// image effects, as well as widths and dashes of lines and sizes of points and sprites.
+/// Toon, matcap, normal, depth and custom
+/// shading become the standard model. This is stage authoring, not a lossless source-format
+/// converter: arbitrary source metadata, original compression and unavailable image/vertex
+/// streams are not reconstructed.
 ///
 /// Values are written in the form glTF asks for: rotations, normals and tangents get unit
 /// length, skin weights sum to 1, and a spot light with a hard edge gets an inner angle just
@@ -112,7 +151,7 @@ fn require(
 pub struct GlbExport<'a> {
     stage: &'a Stage,
     camera: Option<PerspectiveCamera>,
-    clips: Vec<&'a Clip>,
+    animations: Vec<ExportAnimation<'a>>,
     skins: Vec<(NodeId, &'a Skin)>,
 }
 
@@ -123,7 +162,7 @@ impl<'a> GlbExport<'a> {
         Self {
             stage,
             camera: None,
-            clips: Vec::new(),
+            animations: Vec::new(),
             skins: Vec::new(),
         }
     }
@@ -138,8 +177,69 @@ impl<'a> GlbExport<'a> {
     /// Adds an animation clip.
     #[must_use]
     pub fn clip(mut self, clip: &'a Clip) -> Self {
-        self.clips.push(clip);
+        self.animations.push(ExportAnimation {
+            name: Cow::Borrowed(clip.name()),
+            transforms: Some(Cow::Borrowed(clip)),
+            weights: Vec::new(),
+            duration: None,
+        });
         self
+    }
+
+    /// Adds an animation containing transform channels, morph-weight channels,
+    /// or both. All channels are exported into one glTF animation. The duration
+    /// is the maximum key/clip duration; earlier tracks hold their last value.
+    /// An empty selection adds no animation. Key data is validated by [`Self::to_bytes`].
+    #[must_use]
+    pub fn animation(
+        mut self,
+        name: impl Into<Cow<'a, str>>,
+        transforms: Option<&'a Clip>,
+        weights: impl IntoIterator<Item = MorphWeightTrack<'a>>,
+    ) -> Self {
+        self.animations.push(ExportAnimation {
+            name: name.into(),
+            transforms: transforms.map(Cow::Borrowed),
+            weights: weights.into_iter().collect(),
+            duration: None,
+        });
+        self
+    }
+
+    /// Re-export a parsed animation against the node mapping of an authoring
+    /// stage, preserving all selected transform and morph-weight channels and
+    /// their original keys/interpolation. Channels not in the selected scene
+    /// are omitted, just as with `Animation::clip_for_nodes`. The stage must
+    /// contain unbaked morph targets, not an already CPU-deformed pose.
+    #[cfg(feature = "assets")]
+    pub fn asset_animation(
+        mut self,
+        animation: &'a crate::assets::Animation,
+        nodes: &[Option<NodeId>],
+    ) -> Result<Self, ExportError> {
+        let transforms = animation
+            .clip_for_nodes(nodes)
+            .map_err(|e| invalid(&animation.name, "animation", e.to_string()))?;
+        let weights = animation
+            .morph_channels()
+            .filter_map(|channel| {
+                let target = nodes.get(channel.node).copied().flatten()?;
+                Some(MorphWeightTrack {
+                    target,
+                    times: channel.times,
+                    target_count: channel.target_count,
+                    interpolation: channel.interpolation,
+                    values: channel.values,
+                })
+            })
+            .collect();
+        self.animations.push(ExportAnimation {
+            name: Cow::Borrowed(&animation.name),
+            transforms: transforms.map(Cow::Owned),
+            weights,
+            duration: Some(animation.duration),
+        });
+        Ok(self)
     }
 
     /// Binds the meshes of `node` to a skeleton.
@@ -151,8 +251,8 @@ impl<'a> GlbExport<'a> {
 
     /// Writes the file. Equal input gives equal bytes.
     ///
-    /// `Imported::glb` opens every file this returns. Stages beyond the default import budget
-    /// need `Imported::glb_with_limits`.
+    /// Intended for glTF readers, including `Imported::glb` within its supported surface.
+    /// Stages beyond the default import budget need `Imported::glb_with_limits`.
     pub fn to_bytes(&self) -> Result<Vec<u8>, ExportError> {
         let mut out = Writer::default();
         let scene = &self.stage.scene;
@@ -176,6 +276,7 @@ impl<'a> GlbExport<'a> {
         let index: HashMap<NodeId, usize> = order.iter().copied().zip(0..).collect();
         let find = |id: NodeId| index.get(&id).copied().ok_or(ExportError::MissingNode(id));
 
+        let mut target_counts = HashMap::new();
         for id in &order {
             let Some(node) = scene.node(*id) else {
                 continue;
@@ -193,6 +294,7 @@ impl<'a> GlbExport<'a> {
             json.push_str(&placement(*node.transform()));
             let skin = self.skins.iter().find(|(n, _)| n == id).map(|(_, s)| *s);
             if let Some((mesh, targets)) = out.mesh(self.stage, *id, node.name(), skin.is_some())? {
+                target_counts.insert(*id, targets);
                 let _ = write!(json, ",\"mesh\":{mesh}");
                 // Like the renderers, take missing weights as 0 and ignore those past the end.
                 let weights = self.stage.node_morph_weights(*id).unwrap_or_default();
@@ -233,8 +335,8 @@ impl<'a> GlbExport<'a> {
             .iter()
             .filter_map(|r| index.get(r).copied())
             .collect();
-        for clip in &self.clips {
-            out.clip(clip, find)?;
+        for animation in &self.animations {
+            out.animation(animation, find, &target_counts)?;
         }
         out.lights(self.stage)?;
         if let Some(camera) = self.camera {
@@ -337,6 +439,21 @@ fn normal_deltas(
     scaled.collect()
 }
 
+/// Tangent offsets must be scaled by the same divisor as their exported rest
+/// tangent. Direction would change at nonzero morph weights otherwise.
+fn tangent_deltas(mesh: &MeshData, deltas: &[[f32; 3]]) -> Vec<[f32; 3]> {
+    mesh.tangents()
+        .into_iter()
+        .flatten()
+        .zip(deltas)
+        .map(|(t, d)| {
+            let length = Vec3::new(t[0], t[1], t[2]).length();
+            // This function is only used when unit_tangents accepts the stream.
+            d.map(|v| v / length)
+        })
+        .collect()
+}
+
 /// Weights that sum to 1 and name each joint once, or what is wrong with them.
 fn influences(mesh: &MeshData) -> Option<Result<Vec<Influences>, String>> {
     let (joints, weights) = (mesh.joints()?, mesh.weights()?);
@@ -380,6 +497,7 @@ fn pose(
         ..*v
     });
     let mut rest: Vec<Vertex> = rest.collect();
+    let mut tangents = unit_tangents(mesh);
     for (&w, target) in weights.iter().zip(mesh.morph_targets()) {
         for (v, d) in rest.iter_mut().zip(&target.position_deltas) {
             v.position += Vec3::new(d[0], d[1], d[2]) * w;
@@ -388,9 +506,21 @@ fn pose(
         for (v, d) in rest.iter_mut().zip(deltas) {
             v.normal += d * w;
         }
+        if let Some(stream) = &mut tangents {
+            for (t, d) in stream
+                .iter_mut()
+                .zip(tangent_deltas(mesh, &target.tangent_deltas))
+            {
+                for c in 0..3 {
+                    t[c] += d[c] * w;
+                }
+            }
+        }
     }
-    let rest = MeshData::from_vertices(rest, Vec::new())
+    let mut rest = MeshData::from_vertices(rest, Vec::new())
         .map_err(|_| invalid(node, "morph weights", "move a vertex or normal to infinity"))?;
+    rest.set_tangents(tangents)
+        .map_err(|_| invalid(node, "morph tangent", "weights move a tangent to infinity"))?;
     let Some(palette) = palette else {
         return Ok(());
     };
@@ -454,9 +584,10 @@ struct Writer {
     extensions: Vec<&'static str>,
     seen_meshes: HashMap<(usize, usize, bool), String>,
     seen_groups: HashMap<String, usize>,
-    seen_materials: HashMap<usize, usize>,
+    zero_morph_accessors: HashMap<usize, usize>,
+    seen_materials: HashMap<(usize, bool), usize>,
     seen_textures: HashMap<(usize, ColorSpace), usize>,
-    seen_samplers: HashMap<[u32; 2], usize>,
+    seen_samplers: HashMap<([u32; 2], TextureFilter), usize>,
 }
 
 impl Writer {
@@ -519,6 +650,20 @@ impl Writer {
         self.accessor(view, 5126, items.len(), kind, &more)
     }
 
+    /// An accessor without a bufferView or sparse data is implicitly zero
+    /// initialized. Share the virtual POSITION stream by vertex count.
+    fn zero_morph_position(&mut self, count: usize) -> usize {
+        if let Some(&at) = self.zero_morph_accessors.get(&count) {
+            return at;
+        }
+        let at = self.accessors.len();
+        self.accessors.push(format!(
+            r#"{{"componentType":5126,"count":{count},"type":"VEC3","min":[0,0,0],"max":[0,0,0]}}"#
+        ));
+        self.zero_morph_accessors.insert(count, at);
+        at
+    }
+
     /// Index of the mesh and its number of morph targets, or nothing when the node shows none.
     fn mesh(
         &mut self,
@@ -528,12 +673,30 @@ impl Writer {
         skinned: bool,
     ) -> Result<Option<(usize, usize)>, ExportError> {
         let mut parts = Vec::new();
+        let mut static_parts = Vec::new();
         let mut targets = None;
+        let mut names = Vec::new();
         for (mesh, material) in shapes(stage, id) {
             let count = mesh.morph_targets().len();
-            if *targets.get_or_insert(count) != count {
-                let reason = "differ in number between the meshes of this node";
-                return Err(invalid(name, "morph_targets", reason));
+            // Targetless primitives stay static. The glTF target count and
+            // names belong to the nonempty groups, independent of draw order.
+            if count != 0 {
+                if *targets.get_or_insert(count) != count {
+                    let reason = "differ in number between the morphed meshes of this node";
+                    return Err(invalid(name, "morph_targets", reason));
+                }
+                names.resize(count, None);
+                for (slot, target) in names.iter_mut().zip(mesh.morph_targets()) {
+                    if let Some(target_name) = target.name.as_deref().filter(|n| !n.is_empty()) {
+                        if slot.is_some_and(|n| n != target_name) {
+                            let reason = "have conflicting names at the same target index";
+                            return Err(invalid(name, "morph_targets", reason));
+                        }
+                        *slot = Some(target_name);
+                    }
+                }
+            } else {
+                static_parts.push((parts.len(), mesh.vertices().len()));
             }
             let key = (
                 Arc::as_ptr(mesh) as usize,
@@ -558,7 +721,10 @@ impl Writer {
                     return Err(invalid(name, "base_color_uv", reason));
                 }
             }
-            let material = self.material(material, name)?;
+            material
+                .validate_secondary_uv(mesh)
+                .map_err(|error| invalid(name, "secondary_uv", error.to_string()))?;
+            let material = self.material(material, name, mesh.source_uv0().is_some())?;
             let part = self.primitive(mesh, material, name, skinned)?;
             self.seen_meshes.insert(key, part.clone());
             parts.push(part);
@@ -567,12 +733,44 @@ impl Writer {
         if parts.is_empty() {
             return Ok(None);
         }
-        let group = parts.join(",");
+        // Published glTF 2.0.1 requires every primitive to define the same
+        // number of morph targets. Pad *only the emitted JSON* of a mixed
+        // group, not its native mesh data or the reusable primitive cache.
+        // A virtual zero POSITION accessor adds no binary payload.
+        if targets != 0 {
+            for (part, count) in static_parts {
+                let zero = self.zero_morph_position(count);
+                let json = &mut parts[part];
+                json.pop(); // The closing brace of this writer-generated object.
+                json.push_str(",\"targets\":[");
+                for i in 0..targets {
+                    if i != 0 {
+                        json.push(',');
+                    }
+                    let _ = write!(json, "{{\"POSITION\":{zero}}}");
+                }
+                json.push_str("]}");
+            }
+        }
+        let mut group = format!("{{\"primitives\":[{}]", parts.join(","));
+        // Blender/three.js use this mesh-level convention to address shape keys.
+        // The empty string marks an unnamed slot without shifting later names.
+        if names.iter().any(Option::is_some) {
+            group.push_str(",\"extras\":{\"targetNames\":[");
+            for (i, name) in names.iter().enumerate() {
+                if i != 0 {
+                    group.push(',');
+                }
+                write_json_str(&mut group, name.unwrap_or(""));
+            }
+            group.push_str("]}");
+        }
+        group.push('}');
         if let Some(at) = self.seen_groups.get(&group) {
             return Ok(Some((*at, targets)));
         }
         let at = self.meshes.len();
-        self.meshes.push(format!("{{\"primitives\":[{group}]}}"));
+        self.meshes.push(group.clone());
         self.seen_groups.insert(group, at);
         Ok(Some((at, targets)))
     }
@@ -601,10 +799,20 @@ impl Writer {
             }
         }
         let uv = v.iter().map(|v| v.uv);
-        attributes.push(("TEXCOORD_0", self.floats(uv, "VEC2", VERTEX, false)));
-        if let Some(uv1) = mesh.uv1() {
-            let uv1 = self.floats(uv1.iter().copied(), "VEC2", VERTEX, false);
-            attributes.push(("TEXCOORD_1", uv1));
+        if let Some(source_uv0) = mesh.source_uv0() {
+            // The primary sampling coordinates are UV1. Restore authored UV0;
+            // each retained texture slot names its own sampling stream.
+            attributes.push((
+                "TEXCOORD_0",
+                self.floats(source_uv0.iter().copied(), "VEC2", VERTEX, false),
+            ));
+            attributes.push(("TEXCOORD_1", self.floats(uv, "VEC2", VERTEX, false)));
+        } else {
+            attributes.push(("TEXCOORD_0", self.floats(uv, "VEC2", VERTEX, false)));
+            if let Some(uv1) = mesh.uv1() {
+                let uv1 = self.floats(uv1.iter().copied(), "VEC2", VERTEX, false);
+                attributes.push(("TEXCOORD_1", uv1));
+            }
         }
         if let Some(colors) = mesh.colors() {
             // Importers clamp colors. Up to a rounding error that changes nothing.
@@ -673,8 +881,20 @@ impl Writer {
                     parts.push(("NORMAL", self.floats(deltas, "VEC3", VERTEX, false)));
                 }
                 if twists {
-                    let deltas = target.tangent_deltas.iter().copied();
-                    parts.push(("TANGENT", self.floats(deltas, "VEC3", VERTEX, false)));
+                    let deltas = tangent_deltas(mesh, &target.tangent_deltas);
+                    // Very short (but accepted) base tangents can make finite source
+                    // deltas overflow when divided by their length.
+                    if !deltas.iter().flatten().all(|v| v.is_finite()) {
+                        return Err(invalid(
+                            node,
+                            "tangent_deltas",
+                            "overflow beside such short tangents",
+                        ));
+                    }
+                    parts.push((
+                        "TANGENT",
+                        self.floats(deltas.into_iter(), "VEC3", VERTEX, false),
+                    ));
                 }
                 let parts = parts.iter().map(|(name, at)| format!("\"{name}\":{at}"));
                 let parts: Vec<String> = parts.collect();
@@ -725,13 +945,21 @@ impl Writer {
             AddressMode::MirrorRepeat => 33648,
             AddressMode::ClampToEdge => 33071,
         });
-        let sampler = *self.seen_samplers.entry(wrap).or_insert_with(|| {
-            let [s, t] = wrap;
-            self.samplers.push(format!(
-                "{{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":{s},\"wrapT\":{t}}}"
-            ));
-            self.samplers.len() - 1
-        });
+        let sampler = *self
+            .seen_samplers
+            .entry((wrap, texture.filter()))
+            .or_insert_with(|| {
+                let [s, t] = wrap;
+                // glTF NEAREST for both filters specifies level-zero nearest-point sampling.
+                let (mag, min) = match texture.filter() {
+                    TextureFilter::Linear => (9729, 9987),
+                    TextureFilter::Nearest => (9728, 9728),
+                };
+                self.samplers.push(format!(
+                    "{{\"magFilter\":{mag},\"minFilter\":{min},\"wrapS\":{s},\"wrapT\":{t}}}"
+                ));
+                self.samplers.len() - 1
+            });
         self.textures.push(format!(
             "{{\"source\":{},\"sampler\":{sampler}}}",
             self.images.len() - 1
@@ -748,6 +976,7 @@ impl Writer {
         uv: TextureTransform,
         more: &str,
         node: &str,
+        sample_uv1: bool,
     ) -> Result<Option<String>, ExportError> {
         let Some(texture) = texture else {
             return Ok(None);
@@ -760,6 +989,11 @@ impl Writer {
             "\"{name}\":{{\"index\":{}{more}",
             self.texture(texture, space, node)?
         );
+        let alternate =
+            matches!(name, "occlusionTexture" | "emissiveTexture") && texture.uses_secondary_uv();
+        if sample_uv1 ^ alternate {
+            json.push_str(",\"texCoord\":1");
+        }
         if uv != TextureTransform::default() {
             self.uses("KHR_texture_transform");
             let _ = write!(
@@ -773,8 +1007,13 @@ impl Writer {
         Ok(Some(json))
     }
 
-    fn material(&mut self, m: &Arc<Material>, node: &str) -> Result<usize, ExportError> {
-        let key = Arc::as_ptr(m) as usize;
+    fn material(
+        &mut self,
+        m: &Arc<Material>,
+        node: &str,
+        sample_uv1: bool,
+    ) -> Result<usize, ExportError> {
+        let key = (Arc::as_ptr(m) as usize, sample_uv1);
         if let Some(at) = self.seen_materials.get(&key) {
             return Ok(*at);
         }
@@ -797,6 +1036,7 @@ impl Writer {
             m.base_color_uv,
             "",
             node,
+            sample_uv1,
         )?);
         pbr.extend(self.slot(
             "metallicRoughnessTexture",
@@ -804,6 +1044,7 @@ impl Writer {
             m.metallic_roughness_uv,
             "",
             node,
+            sample_uv1,
         )?);
         let mut all = vec![format!("\"pbrMetallicRoughness\":{{{}}}", pbr.join(","))];
         let scale = format!(",\"scale\":{:?}", m.normal_scale);
@@ -813,6 +1054,7 @@ impl Writer {
             m.normal_uv,
             &scale,
             node,
+            sample_uv1,
         )?);
         let strength = format!(",\"strength\":{:?}", m.occlusion_strength);
         all.extend(self.slot(
@@ -821,6 +1063,7 @@ impl Writer {
             m.occlusion_uv,
             &strength,
             node,
+            sample_uv1,
         )?);
         all.extend(self.slot(
             "emissiveTexture",
@@ -828,6 +1071,7 @@ impl Writer {
             m.emissive_uv,
             "",
             node,
+            sample_uv1,
         )?);
         // glTF keeps emissive factors within 1 and stores the rest as a strength.
         let peak = m.emissive.into_iter().fold(1.0_f32, f32::max);
@@ -840,7 +1084,8 @@ impl Writer {
                 m.emissive.map(|c| c / peak)
             ));
         }
-        if m.transparent() {
+        // glTF alphaMode describes coverage, not optical transmission.
+        if m.alpha_blended() {
             all.push("\"alphaMode\":\"BLEND\"".into());
         } else if let Some(cutoff) = m.alpha_cutoff {
             all.push(format!("\"alphaMode\":\"MASK\",\"alphaCutoff\":{cutoff:?}"));
@@ -913,22 +1158,99 @@ impl Writer {
         Ok(self.materials.len() - 1)
     }
 
-    fn clip(
+    fn animation(
         &mut self,
-        clip: &Clip,
+        request: &ExportAnimation<'_>,
         find: impl Fn(NodeId) -> Result<usize, ExportError>,
+        targets: &HashMap<NodeId, usize>,
     ) -> Result<(), ExportError> {
+        let transforms = request.transforms.as_deref().map_or(&[][..], Clip::tracks);
+        let mut duration = request.transforms.as_deref().map_or(0.0, Clip::duration);
+        let mut seen = HashSet::new();
+        for track in &request.weights {
+            find(track.target)?;
+            if !seen.insert(track.target) {
+                return Err(invalid(
+                    &request.name,
+                    "weights",
+                    "duplicate morph channel for one node",
+                ));
+            }
+            let count = track.target_count;
+            if count == 0 || targets.get(&track.target).copied() != Some(count) {
+                return Err(invalid(
+                    &request.name,
+                    "weights",
+                    "target count must match the node's exported morph targets",
+                ));
+            }
+            if track.times.is_empty()
+                || track.times.iter().any(|&t| !t.is_finite() || t < 0.)
+                || track.times.windows(2).any(|pair| pair[0] >= pair[1])
+            {
+                return Err(invalid(
+                    &request.name,
+                    "weights.times",
+                    "must be nonnegative finite increasing key times",
+                ));
+            }
+            let stride = if track.interpolation == Interpolation::CubicSpline {
+                3
+            } else {
+                1
+            };
+            let expected = track
+                .times
+                .len()
+                .checked_mul(count)
+                .and_then(|n| n.checked_mul(stride));
+            if expected != Some(track.values.len()) || track.values.iter().any(|v| !v.is_finite()) {
+                return Err(invalid(
+                    &request.name,
+                    "weights.values",
+                    "wrong number of finite values for the keys, targets and interpolation",
+                ));
+            }
+            duration = duration.max(*track.times.last().expect("validated times"));
+        }
+        if let Some(original) = request.duration {
+            if !original.is_finite() || original < duration {
+                return Err(invalid(
+                    &request.name,
+                    "duration",
+                    "must cover every retained key",
+                ));
+            }
+            duration = original;
+        }
         let (mut channels, mut samplers) = (Vec::new(), Vec::new());
-        for track in clip.tracks() {
+        for track in transforms {
             let node = find(track.target())?;
             // A spline needs two keys. A single one, stored between its tangents, just holds.
-            let mut values = track.values();
+            let mut values = Cow::Borrowed(track.values());
             let mut interpolation = track.interpolation();
             if interpolation == Interpolation::CubicSpline && track.times().len() == 1 {
-                values = &values[1..2];
+                values = Cow::Borrowed(&track.values()[1..2]);
                 interpolation = Interpolation::Step;
             }
-            let input = self.floats(track.times().iter().map(|t| [*t]), "SCALAR", None, true);
+            // glTF derives duration from its final key. A clip may intentionally hold
+            // its final pose longer (e.g. synchronizing external weight channels).
+            let mut times = Cow::Borrowed(track.times());
+            if times.last().copied().unwrap_or(0.0) < duration {
+                times.to_mut().push(duration);
+                if interpolation == Interpolation::CubicSpline {
+                    // Leave the incoming tangent on the original last key intact.
+                    // Only the new holding segment must have zero derivatives.
+                    let n = values.len();
+                    let last = values[n - 2];
+                    values.to_mut()[n - 1] = [0.0; 4];
+                    values.to_mut().extend([[0.0; 4], last, [0.0; 4]]);
+                } else {
+                    let last = *values.last().expect("validated track");
+                    values.to_mut().push(last);
+                }
+            }
+            let input = self.floats(times.iter().map(|t| [*t]), "SCALAR", None, true);
             let (path, output) = match track.property() {
                 Property::Rotation => {
                     let values = values.iter().map(|[w, x, y, z]| [*x, *y, *z, *w]);
@@ -957,11 +1279,51 @@ impl Writer {
                 "{{\"input\":{input},\"output\":{output},\"interpolation\":\"{interpolation}\"}}"
             ));
         }
+        for track in &request.weights {
+            let node = find(track.target)?;
+            let count = track.target_count;
+            let mut interpolation = track.interpolation;
+            let mut values = Cow::Borrowed(track.values);
+            let mut times = Cow::Borrowed(track.times);
+            if interpolation == Interpolation::CubicSpline && times.len() == 1 {
+                // A single cubic key just holds its value.
+                values = Cow::Borrowed(&track.values[count..2 * count]);
+                interpolation = Interpolation::Step;
+            }
+            if times.last().copied().unwrap_or(0.0) < duration {
+                times.to_mut().push(duration);
+                let n = values.len();
+                if interpolation == Interpolation::CubicSpline {
+                    let last = values[n - 2 * count..n - count].to_vec();
+                    values.to_mut()[n - count..].fill(0.);
+                    values.to_mut().extend(std::iter::repeat_n(0., count));
+                    values.to_mut().extend(last);
+                    values.to_mut().extend(std::iter::repeat_n(0., count));
+                } else {
+                    let last = values[n - count..].to_vec();
+                    values.to_mut().extend(last);
+                }
+            }
+            let input = self.floats(times.iter().map(|t| [*t]), "SCALAR", None, true);
+            let output = self.floats(values.iter().map(|w| [*w]), "SCALAR", None, false);
+            let interpolation = match interpolation {
+                Interpolation::Step => "STEP",
+                Interpolation::Linear => "LINEAR",
+                Interpolation::CubicSpline => "CUBICSPLINE",
+            };
+            channels.push(format!(
+                "{{\"sampler\":{},\"target\":{{\"node\":{node},\"path\":\"weights\"}}}}",
+                samplers.len()
+            ));
+            samplers.push(format!(
+                "{{\"input\":{input},\"output\":{output},\"interpolation\":\"{interpolation}\"}}"
+            ));
+        }
         if channels.is_empty() {
             return Ok(());
         }
         let mut json = String::from("{\"name\":");
-        write_json_str(&mut json, clip.name());
+        write_json_str(&mut json, &request.name);
         let _ = write!(
             json,
             ",\"channels\":[{}],\"samplers\":[{}]}}",
@@ -1186,6 +1548,145 @@ mod tests {
         match json.as_object(key).unwrap().get(key) {
             Some(JsonValue::Number(n)) => *n as usize,
             other => panic!("{key}: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn published_morph_padding_is_virtual_shared_and_never_leaks_into_static_groups() {
+        let mut stage = Stage::default();
+        let material = stage.materials.insert(Material::default());
+        let plane = MeshData::plane(1., 1.).unwrap();
+        let vertex_count = plane.vertices().len();
+        let stationary = stage.meshes.insert(plane.clone());
+        let other_static = stage.meshes.insert(plane.clone());
+        let mut moving = plane.clone();
+        moving
+            .set_morph_targets(vec![
+                tria_geometry::MorphTarget {
+                    position_deltas: vec![[0., 1., 0.]; vertex_count],
+                    ..Default::default()
+                },
+                tria_geometry::MorphTarget {
+                    position_deltas: vec![[1., 0., 0.]; vertex_count],
+                    ..Default::default()
+                },
+            ])
+            .unwrap();
+        let moving_handle = stage.meshes.insert(moving);
+        let first = stage.scene.add_root(Node::new("static first")).unwrap();
+        let mixed = stage.scene.add_root(Node::new("mixed")).unwrap();
+        let last = stage.scene.add_root(Node::new("static last")).unwrap();
+        stage.attach(first, stationary, material).unwrap();
+        for handle in [stationary, moving_handle, other_static] {
+            stage.attach(mixed, handle, material).unwrap();
+        }
+        stage.attach(last, stationary, material).unwrap();
+        stage.set_node_morph_weights(mixed, vec![0.25, 0.75]);
+        let bytes = GlbExport::new(&stage).to_bytes().unwrap();
+        assert_eq!(bytes, GlbExport::new(&stage).to_bytes().unwrap());
+        let read =
+            |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize;
+        let split = 20 + read(&bytes, 12);
+        let value = crate::json::parse(std::str::from_utf8(&bytes[20..split]).unwrap()).unwrap();
+        let virtual_accessors: Vec<_> = list(&value, "accessors")
+            .into_iter()
+            .enumerate()
+            .filter(|(_, a)| !a.as_object("accessor").unwrap().contains_key("bufferView"))
+            .collect();
+        assert_eq!(virtual_accessors.len(), 1);
+        let (zero, accession) = &virtual_accessors[0];
+        assert_eq!(number(accession, "componentType"), 5126);
+        assert_eq!(number(accession, "count"), vertex_count);
+        assert_eq!(
+            accession.as_object("accessor").unwrap().get("min"),
+            accession.as_object("accessor").unwrap().get("max")
+        );
+        for mesh in list(&value, "meshes") {
+            let primitives = list(&mesh, "primitives");
+            if primitives.len() == 1 {
+                assert!(list(&primitives[0], "targets").is_empty());
+            } else {
+                assert_eq!(primitives.len(), 3);
+                for i in [0, 2] {
+                    let targets = list(&primitives[i], "targets");
+                    assert_eq!(targets.len(), 2);
+                    assert!(targets.iter().all(|t| number(t, "POSITION") == *zero));
+                }
+                assert_eq!(list(&primitives[1], "targets").len(), 2);
+            }
+        }
+        // Removing the actual two POSITION targets removes exactly their
+        // payload, not an additional stream for either static primitive.
+        stage.meshes.replace(moving_handle, plane);
+        let reference = GlbExport::new(&stage).to_bytes().unwrap();
+        let reference_split = 20 + read(&reference, 12);
+        assert_eq!(
+            read(&bytes, split) - read(&reference, reference_split),
+            2 * vertex_count * 12
+        );
+    }
+
+    #[test]
+    fn glb_weights_and_target_names_export_without_the_assets_feature() {
+        let mut stage = Stage::default();
+        let mut mesh = MeshData::plane(1.0, 1.0).unwrap();
+        mesh.set_morph_targets(vec![tria_geometry::MorphTarget {
+            name: Some("Blink".into()),
+            position_deltas: vec![[0.0, 0.0, 0.2]; mesh.vertices().len()],
+            ..Default::default()
+        }])
+        .unwrap();
+        let mesh = stage.meshes.insert(mesh);
+        let material = stage.materials.insert(Material::default());
+        let node = stage.scene.add_root(Node::new("face")).unwrap();
+        stage.attach(node, mesh, material).unwrap();
+        let track = MorphWeightTrack {
+            target: node,
+            times: &[0.0, 1.0],
+            target_count: 1,
+            interpolation: Interpolation::Linear,
+            values: &[0.0, 1.0],
+        };
+        let bytes = GlbExport::new(&stage)
+            .animation("blink", None, [track])
+            .to_bytes()
+            .unwrap();
+        let len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json = std::str::from_utf8(&bytes[20..20 + len]).unwrap();
+        assert!(json.contains(r#""extras":{"targetNames":["Blink"]}"#));
+        assert!(json.contains(r#""target":{"node":0,"path":"weights"}"#));
+        assert!(json.contains(r#""interpolation":"LINEAR""#));
+    }
+
+    #[test]
+    fn glb_encodes_nearest_without_changing_the_linear_sampler() {
+        let mut stage = Stage::default();
+        let base = Texture::new(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
+        let mesh = stage.meshes.insert(MeshData::plane(1.0, 1.0).unwrap());
+        for filter in [TextureFilter::Nearest, TextureFilter::Linear] {
+            let mat = stage.materials.insert(Material {
+                texture: Some(Arc::new(base.clone().with_filter(filter))),
+                ..Default::default()
+            });
+            let node = stage.scene.add_root(Node::new("quad")).unwrap();
+            stage.attach(node, mesh, mat).unwrap();
+        }
+        let bytes = GlbExport::new(&stage).to_bytes().unwrap();
+        let json_len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json = std::str::from_utf8(&bytes[20..20 + json_len]).unwrap();
+        assert!(json.contains(r#""magFilter":9728,"minFilter":9728"#));
+        assert!(json.contains(r#""magFilter":9729,"minFilter":9987"#));
+        #[cfg(feature = "assets")]
+        {
+            let back = crate::assets::load_glb(&bytes).unwrap();
+            assert_eq!(back.textures.len(), 2);
+            assert_eq!(
+                back.warnings
+                    .iter()
+                    .filter(|w| w.contains("non-default sampler filter"))
+                    .count(),
+                1
+            );
         }
     }
 

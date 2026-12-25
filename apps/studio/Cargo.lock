@@ -1235,6 +1235,7 @@ dependencies = [
 name = "tria-splats"
 version = "1.0.0"
 dependencies = [
+ "flate2",
  "tria-geometry",
  "tria-math",
 ]

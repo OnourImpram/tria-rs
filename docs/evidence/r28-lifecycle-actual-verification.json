@@ -1,0 +1,308 @@
+{
+  "schema": 1,
+  "combinedPatchBase": "1b6b417959b8874d6af014857a0dde4991c1aeb4",
+  "combinedPatchBaseTree": "89f327d812d3ef0874df62e8ee18ad8bf139c506",
+  "appleStrict": {
+    "run": 51591215174,
+    "job": 159456764332,
+    "artifact": 17769144254,
+    "artifactBytes": 8895364,
+    "artifactSha256": "6236f5284ec993822e18667a2fc269d3c29a4bb2253a85cc640bb1c73e9687dd",
+    "reportSha256": "dfd3a1b18a8ef943942f88132226cd1c01c075b49f39f824b0406808dfdf76de",
+    "source": [
+      "a7babd932d6ecc846432a360ef4ae23d1cfaa5e1",
+      "b60b76a43bf3e93da34e67ee68a1fbed24a74204",
+      "ProductName:\t\tmacOS",
+      "ProductVersion:\t\t26.7.3",
+      "BuildVersion:\t\t25G342"
+    ],
+    "studioHtmlSha256": "90c31b65fd0ab12d51d6c7da8a6cfe8aa51d21ccf5a39932acdf300930565e1d",
+    "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+    "scenesVerified": 10,
+    "rejectedCaptureCount": 6,
+    "splatWitness": {
+      "expected": [
+        6,
+        9,
+        18
+      ],
+      "tolerance": 2,
+      "minimum": 0.9,
+      "regions": [
+        {
+          "total": 24,
+          "matching": 24,
+          "fraction": 1
+        },
+        {
+          "total": 24,
+          "matching": 24,
+          "fraction": 1
+        }
+      ]
+    },
+    "actualPngs": [
+      {
+        "scene": 0,
+        "sha256": "7d7b6b7844cef7f6f7cc4a201cea5e08751ee37fc67fd9ea5507bab2fe17d5ee",
+        "serial": 3,
+        "captureAttempts": 2,
+        "rejected": [
+          {
+            "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+            "reason": "Empty or localized canvas: {\"colors\":1,\"coverage\":0,\"dominantRgb\":[0,0,0],\"dominantRgbCoverage\":1,\"occupiedCells\":0,\"width\":993,\"height\":784,\"sha256\":\"63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40\"}",
+            "serial": 2
+          }
+        ]
+      },
+      {
+        "scene": 1,
+        "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+        "serial": 6,
+        "captureAttempts": 2,
+        "rejected": [
+          {
+            "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+            "reason": "Empty or localized canvas: {\"colors\":1,\"coverage\":0,\"dominantRgb\":[0,0,0],\"dominantRgbCoverage\":1,\"occupiedCells\":0,\"width\":993,\"height\":784,\"sha256\":\"63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40\"}",
+            "serial": 5
+          }
+        ]
+      },
+      {
+        "scene": 2,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "serial": 9,
+        "captureAttempts": 2,
+        "rejected": [
+          {
+            "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+            "reason": "Identical canvas across distinct scenes: 2 (sha256=146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808)",
+            "serial": 8
+          }
+        ]
+      },
+      {
+        "scene": 3,
+        "sha256": "f222925ab4bcdc588ae1d47ffd3b14b82130f87f1dbe3d283172788e7793c178",
+        "serial": 12,
+        "captureAttempts": 2,
+        "rejected": [
+          {
+            "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+            "reason": "Identical canvas across distinct scenes: 3 (sha256=28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1)",
+            "serial": 11
+          }
+        ]
+      },
+      {
+        "scene": 4,
+        "sha256": "d8fe496582702ac9dfde7237771bdd62c96cbe8c1bbccc07a97d3e48b6292eb5",
+        "serial": 15,
+        "captureAttempts": 2,
+        "rejected": [
+          {
+            "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+            "reason": "Identical canvas across distinct scenes: 4 (sha256=28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1)",
+            "serial": 14
+          }
+        ]
+      },
+      {
+        "scene": 5,
+        "sha256": "9556b558675f6fe2f828fef6d5b7cf62111351b33346d7e88c2dc933c5b3d173",
+        "serial": 19,
+        "captureAttempts": 1,
+        "rejected": []
+      },
+      {
+        "scene": 6,
+        "sha256": "3421d63632dc3369addabe4f24a41f03b2fccfcb354094816e7faf72ac1831fa",
+        "serial": 22,
+        "captureAttempts": 2,
+        "rejected": [
+          {
+            "sha256": "852a276847226b2e802aa377ae20b58c2d6fd2c2bfe2beb7feb3d36b438a4fdb",
+            "reason": "Wrong Gaussian-splat showcase background (possible stale physics canvas): {\"expected\":[6,9,18],\"tolerance\":2,\"minimum\":0.9,\"regions\":[{\"total\":24,\"matching\":0,\"fraction\":0},{\"total\":24,\"matching\":0,\"fraction\":0}]}",
+            "serial": 21
+          }
+        ]
+      },
+      {
+        "scene": 7,
+        "sha256": "c9e41b28dbc2dc94a2dbc0e3aaa7264b0886e5e3c907ec7b7bba428cfcaa3c44",
+        "serial": 25,
+        "captureAttempts": 1,
+        "rejected": []
+      },
+      {
+        "scene": 8,
+        "sha256": "285377d9fe85b3fd90269dcde9dc9d692239e83c2daf8697e63501ab4182e029",
+        "serial": 28,
+        "captureAttempts": 1,
+        "rejected": []
+      },
+      {
+        "scene": 9,
+        "sha256": "d9e4e2003788546f7f0150c65acec822d8e564f48ad78ed112daa3651210f35f",
+        "serial": 31,
+        "captureAttempts": 1,
+        "rejected": []
+      }
+    ],
+    "scope": "actual strict successful R27 candidate replay with passive tracing; no prior Apple root cause or repair claim; successful replay does not provide a device-loss trace"
+  },
+  "nativeHeadful": {
+    "run": 51592790826,
+    "job": 159462008532,
+    "artifact": 17771570637,
+    "artifactBytes": 7310,
+    "artifactSha256": "521f8052fcac9ea87adf3d354016f961ddaf83af54655e5a1445affc4d2859d3",
+    "reportSha256": "71bbea6639dac5d025f943443281976346386ddbaf0d0303487247f6c4bbb5e6",
+    "source": [
+      "7e097aa05453af6cc2bc9a38051c5cc981d84ede",
+      "51b01cce156f0b76c55a9b670a1f0e36d50015ee",
+      "120ff7b2688b40ab3b24ea1af6427461ce0b47246a4aa969fbc98a8e1cbb9eeb  scripts/browser-launch.cjs",
+      "99f0febff6ee90af63e37075b2aa23873a2fe582764c341588bf6be92c5bd65f  scripts/test_browser_launch.cjs",
+      "aaf4d00e17fa69bbcece8e2ce700b4284074c2d9cde170f01d376ada9f12c22d  scripts/test_studio_native_fence.cjs",
+      "2f3fa06106e9f72c12f1d9fa8c752db1b93424c6b60683468ec35b33345a1b97  scripts/studio-gpu-fence.cjs",
+      "v24.22.3"
+    ],
+    "pureTestsPassed": 15,
+    "actualControls": [
+      {
+        "mode": "configured-device",
+        "browser": "151.0.7922.34",
+        "profile": "software-vulkan-headful",
+        "headless": false,
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "pngSha256": "cf4024da76339d1b111618ac18e0c596a738881c3c4eae5f8c6648f434081449",
+        "fenceKind": "webgpu",
+        "events": [
+          [
+            1,
+            "canvas-configure-call"
+          ],
+          [
+            2,
+            "configured"
+          ],
+          [
+            3,
+            "uncaptured-error"
+          ],
+          [
+            4,
+            "device-destroy-call"
+          ],
+          [
+            5,
+            "device-destroy-returned"
+          ],
+          [
+            6,
+            "device-lost"
+          ],
+          [
+            7,
+            "canvas-unconfigure-call"
+          ],
+          [
+            8,
+            "canvas-unconfigure-returned"
+          ]
+        ]
+      },
+      {
+        "mode": "configuration-observer",
+        "browser": "151.0.7922.34",
+        "profile": "software-vulkan-headful",
+        "headless": false,
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "pngSha256": "cf4024da76339d1b111618ac18e0c596a738881c3c4eae5f8c6648f434081449",
+        "fenceKind": "webgpu",
+        "events": [
+          [
+            1,
+            "canvas-configure-call"
+          ],
+          [
+            2,
+            "configured"
+          ],
+          [
+            3,
+            "uncaptured-error"
+          ],
+          [
+            4,
+            "device-destroy-call"
+          ],
+          [
+            5,
+            "device-destroy-returned"
+          ],
+          [
+            6,
+            "device-lost"
+          ],
+          [
+            7,
+            "canvas-unconfigure-call"
+          ],
+          [
+            8,
+            "canvas-unconfigure-returned"
+          ]
+        ]
+      },
+      {
+        "mode": "webgl2",
+        "browser": "151.0.7922.34",
+        "profile": "default",
+        "headless": true,
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "pngSha256": "cf4024da76339d1b111618ac18e0c596a738881c3c4eae5f8c6648f434081449",
+        "fenceKind": "webgl2",
+        "events": []
+      }
+    ],
+    "scope": "actual standalone native lifecycle controls; headed WebGPU, untouched headless GL2; no Apple diagnosis/repair"
+  },
+  "nativeHeadlessPriorFailure": {
+    "run": 51591215174,
+    "job": 159456764773,
+    "artifact": 17770785346,
+    "artifactBytes": 933,
+    "artifactSha256": "11bd8a34c4b01ebc616eec649bf1040fa770aa5d1aba78c37ad6914690ae210e",
+    "rawActualLogSha256": "bb76be095fbe544c09c1cbe1aa18c08651e41c74730180b5f5ae011f7b0d2125",
+    "observedPixel": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "expectedPixel": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "scope": "failed actual headless positive pixel control before deliberate lifecycle controls; no actual native trace conclusion"
+  },
+  "verification": "Verified exact artifact ZIP hashes, all10 accepted and6 rejected Apple PNG hashes against raw report; decoded all3 native 64x64 PNG center pixels independently; native test script bytes match actual hosted source. No rerun of integrated R28 renderer in this test-only evidence follow-up."
+}

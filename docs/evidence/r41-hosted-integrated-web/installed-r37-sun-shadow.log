@@ -1,0 +1,78 @@
+TAP version 13
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"fractional cascades above four","field":"cascade_count","provided":[4.75,64],"expectedAlias":[4,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"29f7a45d6e256ef633bfb57e5fb29a6859b64af149c335d81b1d3f0b40a6966e","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":4,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"fractional texel resolution","field":"resolution","provided":[2,32.75],"expectedAlias":[2,32,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"ee1073e593548924419afb2b82ce5ae8d4eaf1471d6a54ccbe20b094995ac248","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":32,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"wrapped cascade count via short form","field":"cascade_count","provided":[4294967298,64],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"08101af9dc45ff9d2dd52e3ed3cb3ada3cf9d7ee54b39d5a5995f99841149f2a","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.65,"resolution":64,"max_distance":32,"depth_bias":0.0015,"normal_bias":0.02},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"wrapped texel resolution","field":"resolution","provided":[2,4294967360],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"6c32597597acfe1cc45d0e37690862252623d3fd19714f106bdfbb81c57ed272","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"fractional cascades above four","field":"cascade_count","provided":[4.75,64],"expectedAlias":[4,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"29f7a45d6e256ef633bfb57e5fb29a6859b64af149c335d81b1d3f0b40a6966e","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":4,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"fractional texel resolution","field":"resolution","provided":[2,32.75],"expectedAlias":[2,32,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"ee1073e593548924419afb2b82ce5ae8d4eaf1471d6a54ccbe20b094995ac248","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":32,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"wrapped cascade count via short form","field":"cascade_count","provided":[4294967298,64],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"08101af9dc45ff9d2dd52e3ed3cb3ada3cf9d7ee54b39d5a5995f99841149f2a","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.65,"resolution":64,"max_distance":32,"depth_bias":0.0015,"normal_bias":0.02},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"wrapped texel resolution","field":"resolution","provided":[2,4294967360],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"6c32597597acfe1cc45d0e37690862252623d3fd19714f106bdfbb81c57ed272","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# Subtest: R37 base: valid sun shadow controls and native integral range errors
+ok 1 - R37 base: valid sun shadow controls and native integral range errors
+  ---
+  duration_ms: 19.250672
+  type: 'test'
+  ...
+# Subtest: R37 base: fractional cascades above four rejects before u32 conversion
+ok 2 - R37 base: fractional cascades above four rejects before u32 conversion
+  ---
+  duration_ms: 3.114021
+  type: 'test'
+  ...
+# Subtest: R37 base: fractional texel resolution rejects before u32 conversion
+ok 3 - R37 base: fractional texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 1.605793
+  type: 'test'
+  ...
+# Subtest: R37 base: wrapped cascade count via short form rejects before u32 conversion
+ok 4 - R37 base: wrapped cascade count via short form rejects before u32 conversion
+  ---
+  duration_ms: 1.55001
+  type: 'test'
+  ...
+# Subtest: R37 base: wrapped texel resolution rejects before u32 conversion
+ok 5 - R37 base: wrapped texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 1.632211
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: valid sun shadow controls and native integral range errors
+ok 6 - R37 asset-module: valid sun shadow controls and native integral range errors
+  ---
+  duration_ms: 15.87793
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: fractional cascades above four rejects before u32 conversion
+ok 7 - R37 asset-module: fractional cascades above four rejects before u32 conversion
+  ---
+  duration_ms: 1.696256
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: fractional texel resolution rejects before u32 conversion
+ok 8 - R37 asset-module: fractional texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 2.016136
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: wrapped cascade count via short form rejects before u32 conversion
+ok 9 - R37 asset-module: wrapped cascade count via short form rejects before u32 conversion
+  ---
+  duration_ms: 1.424025
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: wrapped texel resolution rejects before u32 conversion
+ok 10 - R37 asset-module: wrapped texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 2.146317
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 153.377346

@@ -1,0 +1,3549 @@
+{
+  "schema": 1,
+  "scope": "Exact bound final R35 native CPU particle coverage and prior R34 same-backend orthographic actual CPU/software Vulkan controls; original immutable artifact and independent replay; no GPU particle, physical GPU/browser or performance claim.",
+  "source": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+  "source_tree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+  "helper": "590f8f84378522e8a68e3b8ca4611a596ded96b1",
+  "helper_tree": "7a50db434ebc0659d876d8a1df253bcfe5d16d5c",
+  "branch": "hezarfen/r35-native-named-final",
+  "workflow_run": 51669972125,
+  "job": 159719643595,
+  "job_conclusion": "success",
+  "artifact": {
+    "id": 17802147823,
+    "name": "tria-r35-native-named-final",
+    "bytes": 27911,
+    "sha256": "699e867a685cbef6777db6f974c2db1fb3bc3e7c2302286750ce3f8e42d857ec",
+    "github_digest": "sha256:699e867a685cbef6777db6f974c2db1fb3bc3e7c2302286750ce3f8e42d857ec"
+  },
+  "original_archive": {
+    "crc_pass": true,
+    "unique_portable_names": true,
+    "members": [
+      {
+        "path": "boundary-cpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "boundary-cpu.log",
+        "bytes": 621,
+        "sha256": "d81465cae5a31e519b9e9b6c7a32e82add43245e4ac6a3a86396993fd9043773"
+      },
+      {
+        "path": "SHA256SUMS",
+        "bytes": 2814,
+        "sha256": "84870c93a4e88179717ff521c1c740493ed9a039d214c87d256ab7e041cd21a2"
+      },
+      {
+        "path": "boundary-gpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "boundary-gpu.log",
+        "bytes": 1983,
+        "sha256": "6b0b834419a0301e1e86e5754d9cd581e3f8c8c6834eef4203b3d72003166a59"
+      },
+      {
+        "path": "boundary-math.log",
+        "bytes": 676,
+        "sha256": "1e83e89fa41e33e4b2eec9ee8bf86625383ada0c5d6bd7ededc46cbe9d09a08d"
+      },
+      {
+        "path": "boundary-math.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "correction-receipt.json",
+        "bytes": 34004,
+        "sha256": "a50c7280834b29f03d3df015df211bcd142cd6ab064bb012ebf30b6ca443e6e3"
+      },
+      {
+        "path": "environment.txt",
+        "bytes": 493,
+        "sha256": "4ea45a95f099eabbf97de9a94de9b36784c0a4cca001e58c2c182a6b1cbf3c6b"
+      },
+      {
+        "path": "guard.log",
+        "bytes": 450,
+        "sha256": "8d644e0dfad8ce4e2ea01e270d64c89409257fe3c3070196a18b280b0f8a8db2"
+      },
+      {
+        "path": "helper-paths.txt",
+        "bytes": 70,
+        "sha256": "464e76f7bcc38d5c715530c3e41e345f22dcde573497a997960b170780f952a7"
+      },
+      {
+        "path": "old-cpu-lib.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "old-cpu-lib.log",
+        "bytes": 9116,
+        "sha256": "4fe3b4d9784aee551d15474e40d93fef1ea43e24ecc11d3328df1b91d7efeaa1"
+      },
+      {
+        "path": "old-cross-cpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "old-cross-cpu.log",
+        "bytes": 649,
+        "sha256": "15110f8a07b7e3a231ed0322e893c95521abefcefa70c6c071102b4d48b28aa6"
+      },
+      {
+        "path": "old-cross-gpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "old-cross-gpu.log",
+        "bytes": 1918,
+        "sha256": "0a3410a2f70341fd1a221a5059b047637778ebf61e01861f4f7cf75f508b5536"
+      },
+      {
+        "path": "old-gpu-lib.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "old-gpu-lib.log",
+        "bytes": 6141,
+        "sha256": "e3770c1496dac77ee3ce25cf3ae24530b4b0e6bf59370f86f3252724ed4d3399"
+      },
+      {
+        "path": "particle-classification.json",
+        "bytes": 15927,
+        "sha256": "17d21fec7bfde7c23ef9a9ec54ffd561023b955abb6422ccd9f98141d50150b4"
+      },
+      {
+        "path": "particle-guard.log",
+        "bytes": 483,
+        "sha256": "b24ce8377955e37da24ccf0bff082f1a6832d86734bd428c08847659424cb7ea"
+      },
+      {
+        "path": "particle-guard.py",
+        "bytes": 9250,
+        "sha256": "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd"
+      },
+      {
+        "path": "particle.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "particle.log",
+        "bytes": 10980,
+        "sha256": "d82805102dc6e371655fc40ca595988537012d0ea79e25d3b59e146837182d6c"
+      },
+      {
+        "path": "rc.txt",
+        "bytes": 139,
+        "sha256": "def858c6596d56e0b3f23b1c45faa416efbc642d0134cf390dbfec096441782c"
+      },
+      {
+        "path": "source-fixtures.git-tree.txt",
+        "bytes": 1456,
+        "sha256": "81a6ddb27f7906e08e5138fda3f0cd97e63f1d939e39379fb68327f6744dd36a"
+      },
+      {
+        "path": "source-fixtures.sha256",
+        "bytes": 1664,
+        "sha256": "99cb757503eec6fa5827ba6d2ce287fb23986051f070b465ed43f93a93d2323e"
+      },
+      {
+        "path": "source.txt",
+        "bytes": 192,
+        "sha256": "c2969388b89f611cc52dfe4ec002bc3dc003ed81aeccc3d2998a87e6d35f1939"
+      },
+      {
+        "path": "toolchain.txt",
+        "bytes": 235,
+        "sha256": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      },
+      {
+        "path": "zoom-classification.json",
+        "bytes": 10255,
+        "sha256": "6f0431b625ede01c4357f2adbb8387d23d9ac10a9f5c915d5fddb1b0d7ede582"
+      },
+      {
+        "path": "zoom-cpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "zoom-cpu.log",
+        "bytes": 13954,
+        "sha256": "36004145be8c69338344b96968a193fb8186a71e7241b0d7421cb659d0d06f9c"
+      },
+      {
+        "path": "zoom-gpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "zoom-gpu.log",
+        "bytes": 8155,
+        "sha256": "19d1fea4d3b250ae336dce5121f48ef74dd4aa524a6ecf540510adcb9ddc3089"
+      }
+    ],
+    "checksum_manifest_verified": 33
+  },
+  "exact_source_pins": [
+    {
+      "path": "crates/tria-render/src/frame.rs",
+      "blob": "b322c14b21243280f8d46c419e165fed4cf22a67",
+      "sha256": "a896d49da10537b102d1d2abee41864f93c63db0cd2746a6b5e5b5efa3baf56c",
+      "bytes": 155288,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/src/raster.rs",
+      "blob": "effa0e619886481bbd0ba6dfcdcef126a7d28e67",
+      "sha256": "6554a01f77f7ee659792e718dd8a61a9d5e3d2f20b4b59715bda954ac5c815ef",
+      "bytes": 149255,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/scene.rs",
+      "blob": "c0b631524273063606c5d0f64c7ca50de166e740",
+      "sha256": "0db99c88eb307527b2b9eaba391a91c41757715d3e2c4311dee4b29a9cb3d8c7",
+      "bytes": 94503,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs",
+      "blob": "79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540",
+      "sha256": "a2332bc997cb37f50b206160935050d2788947c41ece3385408bed546a9800b7",
+      "bytes": 8659,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs",
+      "blob": "854576db34f57c2c4d489894dc9926f2e31d3970",
+      "sha256": "4aa8ceb2df7b93ef6729b06aeb922a64d515142bacf78d5c7fc04317e30364b1",
+      "bytes": 14158,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs",
+      "blob": "9662696ab2a6135495d57af08996b4dda8c595ec",
+      "sha256": "823776ba339aab0fbdad32074a9e8df1518a0a0065518235c907f3ff268949a3",
+      "bytes": 13670,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/gpu.rs",
+      "blob": "1c4e7b5581c22f5fd6244266b7d245bb07ae3d78",
+      "sha256": "84dc28614e00d4c27322526533519a062665d9998253e19e27a84fff3011f032",
+      "bytes": 158714,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/pipeline.rs",
+      "blob": "3033d468be1998905951351462addf30d60a389e",
+      "sha256": "5bd319d9461b790084a2c9600489c2c9feebce6446a888ed179d61515acb8752",
+      "bytes": 64253,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-splats/src/lib.rs",
+      "blob": "8bc042997ba3eb5c3bd7a830c487766906d7fa02",
+      "sha256": "dee8149955842e7e1a738b88064833cb5d5d194ee6a85b434e5251187211d2b4",
+      "bytes": 25228,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl",
+      "blob": "101366a64d9c93bb2cdbde28da8b7ab3bec23eca",
+      "sha256": "313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5",
+      "bytes": 1611,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+      "blob": "9fadc90873b793ee41bc290718b8029fa0346558",
+      "sha256": "f31574812a9acd7a601132cce4c7d1ff5f3df587f31c2963450488db24c43d4f",
+      "bytes": 19121,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/src/software.rs",
+      "blob": "e3101af649c59c7a2b67c2eabe77b274957ba542",
+      "sha256": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+      "bytes": 15432,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/Cargo.toml",
+      "blob": "307f894c0f2deabbc69387ef57717b21e70f2c21",
+      "sha256": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+      "bytes": 434,
+      "mode": "100644"
+    },
+    {
+      "path": "Cargo.lock",
+      "blob": "37d8ea46bd04722b3434788a4f4f0ecd7fb4065d",
+      "sha256": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+      "bytes": 17092,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/Cargo.toml",
+      "blob": "be412807a24d3e250d0d7bca5e400c9822af7ec8",
+      "sha256": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348",
+      "bytes": 1572,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/Cargo.lock",
+      "blob": "66625b6c2c38baaaad6b7d8ad09fb74d5a9210bc",
+      "sha256": "29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29",
+      "bytes": 68352,
+      "mode": "100644"
+    }
+  ],
+  "source_receipt": "590f8f84378522e8a68e3b8ca4611a596ded96b1\n7a50db434ebc0659d876d8a1df253bcfe5d16d5c\n8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b\n63c88f31b2bdd3512353b1bf6251c839c90cd92e\ntracked_worktree_clean=true\n",
+  "source_sha256_receipt": "a896d49da10537b102d1d2abee41864f93c63db0cd2746a6b5e5b5efa3baf56c  crates/tria-render/src/frame.rs\n6554a01f77f7ee659792e718dd8a61a9d5e3d2f20b4b59715bda954ac5c815ef  crates/tria-render/src/raster.rs\n0db99c88eb307527b2b9eaba391a91c41757715d3e2c4311dee4b29a9cb3d8c7  crates/tria-wgpu/src/scene.rs\na2332bc997cb37f50b206160935050d2788947c41ece3385408bed546a9800b7  crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs\n4aa8ceb2df7b93ef6729b06aeb922a64d515142bacf78d5c7fc04317e30364b1  crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs\n823776ba339aab0fbdad32074a9e8df1518a0a0065518235c907f3ff268949a3  crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs\n84dc28614e00d4c27322526533519a062665d9998253e19e27a84fff3011f032  crates/tria-wgpu/src/gpu.rs\n5bd319d9461b790084a2c9600489c2c9feebce6446a888ed179d61515acb8752  crates/tria-wgpu/src/pipeline.rs\ndee8149955842e7e1a738b88064833cb5d5d194ee6a85b434e5251187211d2b4  crates/tria-splats/src/lib.rs\n313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5  crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl\nf31574812a9acd7a601132cce4c7d1ff5f3df587f31c2963450488db24c43d4f  crates/tria-render/tests/r35_particle_pixel_center_coverage.rs\ne83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0  crates/tria-render/src/software.rs\nfee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417  crates/tria-render/Cargo.toml\nb20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90  Cargo.lock\nc6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348  crates/tria-wgpu/Cargo.toml\n29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29  crates/tria-wgpu/Cargo.lock\n",
+  "source_tree_receipt": "100644 blob 37d8ea46bd04722b3434788a4f4f0ecd7fb4065d\tCargo.lock\n100644 blob 307f894c0f2deabbc69387ef57717b21e70f2c21\tcrates/tria-render/Cargo.toml\n100644 blob b322c14b21243280f8d46c419e165fed4cf22a67\tcrates/tria-render/src/frame.rs\n100644 blob effa0e619886481bbd0ba6dfcdcef126a7d28e67\tcrates/tria-render/src/raster.rs\n100644 blob e3101af649c59c7a2b67c2eabe77b274957ba542\tcrates/tria-render/src/software.rs\n100644 blob 9fadc90873b793ee41bc290718b8029fa0346558\tcrates/tria-render/tests/r35_particle_pixel_center_coverage.rs\n100644 blob 8bc042997ba3eb5c3bd7a830c487766906d7fa02\tcrates/tria-splats/src/lib.rs\n100644 blob 66625b6c2c38baaaad6b7d8ad09fb74d5a9210bc\tcrates/tria-wgpu/Cargo.lock\n100644 blob be412807a24d3e250d0d7bca5e400c9822af7ec8\tcrates/tria-wgpu/Cargo.toml\n100644 blob 101366a64d9c93bb2cdbde28da8b7ab3bec23eca\tcrates/tria-wgpu/shaders/gaussian_splat_v5.wgsl\n100644 blob 1c4e7b5581c22f5fd6244266b7d245bb07ae3d78\tcrates/tria-wgpu/src/gpu.rs\n100644 blob 3033d468be1998905951351462addf30d60a389e\tcrates/tria-wgpu/src/pipeline.rs\n100644 blob c0b631524273063606c5d0f64c7ca50de166e740\tcrates/tria-wgpu/src/scene.rs\n100644 blob 9662696ab2a6135495d57af08996b4dda8c595ec\tcrates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs\n100644 blob 79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540\tcrates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs\n100644 blob 854576db34f57c2c4d489894dc9926f2e31d3970\tcrates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs\n",
+  "runtime_commands": [
+    "run_case zoom-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom cpu_raw_isotropic_splat_obeys_orthographic_zoom -- --exact --nocapture --test-threads=1",
+    "run_case zoom-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom gpu_raw_isotropic_splat_obeys_orthographic_zoom -- --ignored --exact --nocapture --test-threads=1",
+    "run_case boundary-math cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries orthographic_raw_splat_scale_and_finite_footprint_boundaries -- --exact --nocapture --test-threads=1",
+    "run_case boundary-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries cpu_orthographic_raw_splat_finite_and_flipped_bounds -- --exact --nocapture --test-threads=1",
+    "run_case boundary-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries gpu_orthographic_raw_splat_finite_and_flipped_bounds -- --ignored --exact --nocapture --test-threads=1",
+    "run_case old-cpu-lib cargo test --locked -p tria-render --all-features --lib -- --nocapture --test-threads=1",
+    "run_case old-gpu-lib cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib -- --nocapture --test-threads=1",
+    "run_case old-cross-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_splat_raw_mask_interaction cpu_strict_ply_projected_splat_respects_raw_mask_depth -- --exact --nocapture --test-threads=1",
+    "run_case old-cross-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_splat_raw_mask_interaction gpu_strict_ply_projected_splat_respects_raw_mask_depth_and_cache -- --ignored --exact --nocapture --test-threads=1",
+    "run_case particle cargo test --locked -p tria-render --all-features --test r35_particle_pixel_center_coverage cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad -- --exact --nocapture --test-threads=1"
+  ],
+  "runtime": {
+    "zoom-cpu": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.03s"
+      ],
+      "markers": [
+        "R34_ORTHO_SPLAT_CONTROL CPU case=unit_projected color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=scaled_projected color_diff=0 depth_diff=0 coverage=2088 reference_coverage=2088",
+        "R34_ORTHO_SPLAT_REFERENCE CPU wide_coverage=540 uniform_coverage=2088 x_coverage=1072 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=legacy_identity color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=translated_unit color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=projected_uniform color_diff=0 depth_diff=0 coverage=2088 reference_coverage=2088",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=projected_asymmetric color_diff=0 depth_diff=0 coverage=1072 reference_coverage=1072",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=clear_camera color_diff=0 depth_diff=0 coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=zero_opacity color_diff=0 depth_diff=0 coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL CPU case=opaque_blocker color_diff=0 depth_diff=0 coverage=4096 reference_coverage=4096",
+        "R34_ORTHO_SPLAT_WITNESS CPU case=uniform_zoom reference_diff=0 old_wide_diff=2088 depth_diff=0 coverage=2088 reference_coverage=2088 wide_coverage=540 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS CPU case=translated_zoom reference_diff=0 old_wide_diff=2088 depth_diff=0 coverage=2088 reference_coverage=2088 wide_coverage=540 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS CPU case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1028 depth_diff=0 coverage=1072 reference_coverage=1072 wide_coverage=540 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_SUMMARY CPU witnesses=3 controls=9 references=1 differing=0"
+      ]
+    },
+    "zoom-gpu": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 6.60s"
+      ],
+      "markers": [
+        "R34_ORTHO_SPLAT_ADAPTER WebGpuFull samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=unit_projected color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=scaled_projected color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_SPLAT_REFERENCE GPU WebGpuFull samples=1 wide_coverage=508 uniform_coverage=2016 x_coverage=1052 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=legacy_identity color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=translated_unit color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=projected_uniform color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=projected_asymmetric color_diff=0 depth_diff=na coverage=1052 reference_coverage=1052",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=clear_camera color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=zero_opacity color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=opaque_blocker color_diff=0 depth_diff=na coverage=4096 reference_coverage=4096",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=1 case=uniform_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=1 case=translated_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=1 case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1020 depth_diff=na coverage=1052 reference_coverage=1052 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_ADAPTER WebGpuFull samples=4 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=unit_projected color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=scaled_projected color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_SPLAT_REFERENCE GPU WebGpuFull samples=4 wide_coverage=508 uniform_coverage=2016 x_coverage=1052 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=legacy_identity color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=translated_unit color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=projected_uniform color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=projected_asymmetric color_diff=0 depth_diff=na coverage=1052 reference_coverage=1052",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=clear_camera color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=zero_opacity color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=opaque_blocker color_diff=0 depth_diff=na coverage=4096 reference_coverage=4096",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=4 case=uniform_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=4 case=translated_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=4 case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1020 depth_diff=na coverage=1052 reference_coverage=1052 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_ADAPTER WebGl2Downlevel samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=unit_projected color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=scaled_projected color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_SPLAT_REFERENCE GPU WebGl2Downlevel samples=1 wide_coverage=508 uniform_coverage=2016 x_coverage=1052 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=legacy_identity color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=translated_unit color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=projected_uniform color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=projected_asymmetric color_diff=0 depth_diff=na coverage=1052 reference_coverage=1052",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=clear_camera color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=zero_opacity color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+        "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=opaque_blocker color_diff=0 depth_diff=na coverage=4096 reference_coverage=4096",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGl2Downlevel samples=1 case=uniform_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGl2Downlevel samples=1 case=translated_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_WITNESS GPU WebGl2Downlevel samples=1 case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1020 depth_diff=na coverage=1052 reference_coverage=1052 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+        "R34_ORTHO_SPLAT_SUMMARY GPU witnesses=9 controls=27 references=3 differing=0"
+      ]
+    },
+    "boundary-math": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s"
+      ],
+      "markers": [
+        "R34_ORTHO_BOUNDARY_MATH canonical=true unit=true flipped=true perspective=true custom=true combined=true jitter=true sigma_overflow=true determinant_overflow=true tiny_finite=true"
+      ]
+    },
+    "boundary-cpu": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s"
+      ],
+      "markers": [
+        "R34_ORTHO_BOUNDARY CPU case=determinant_overflow color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+        "R34_ORTHO_BOUNDARY CPU case=flipped_zoom color_diff=0 depth_diff=0 coverage=2088 reference_coverage=2088"
+      ]
+    },
+    "boundary-gpu": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 2.43s"
+      ],
+      "markers": [
+        "R34_ORTHO_BOUNDARY_ADAPTER WebGpuFull samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=1 case=determinant_overflow color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=1 case=flipped_zoom color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_BOUNDARY_ADAPTER WebGpuFull samples=4 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=4 case=determinant_overflow color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=4 case=flipped_zoom color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+        "R34_ORTHO_BOUNDARY_ADAPTER WebGl2Downlevel samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R34_ORTHO_BOUNDARY GPU WebGl2Downlevel samples=1 case=determinant_overflow color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+        "R34_ORTHO_BOUNDARY GPU WebGl2Downlevel samples=1 case=flipped_zoom color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016"
+      ]
+    },
+    "old-cpu-lib": {
+      "result": [
+        "test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.97s"
+      ],
+      "markers": []
+    },
+    "old-gpu-lib": {
+      "result": [
+        "test result: ok. 42 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+      ],
+      "markers": []
+    },
+    "old-cross-cpu": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s"
+      ],
+      "markers": [
+        "R30_SPLAT_RAW_MASK_CPU angle=0.7853982 exact_rgba_depth=true bare_coverage_equal=true",
+        "R30_SPLAT_RAW_MASK_CPU angle=-0.7853982 exact_rgba_depth=true bare_coverage_equal=true"
+      ]
+    },
+    "old-cross-gpu": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.59s"
+      ],
+      "markers": [
+        "R30_SPLAT_RAW_MASK_ADAPTER WebGpuFull samples=1 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=1 angle=0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+        "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=1 angle=-0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+        "R30_SPLAT_RAW_MASK_ADAPTER WebGpuFull samples=4 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=4 angle=0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+        "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=4 angle=-0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+        "R30_SPLAT_RAW_MASK_ADAPTER WebGl2Downlevel samples=1 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R30_SPLAT_RAW_MASK_GPU WebGl2Downlevel samples=1 angle=0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+        "R30_SPLAT_RAW_MASK_GPU WebGl2Downlevel samples=1 angle=-0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0"
+      ]
+    },
+    "particle": {
+      "result": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+      ],
+      "markers": [
+        "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=opposite_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=opposite_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=half_edge blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=half_edge blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=left_clipped blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=left_clipped blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=right_clipped blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=right_clipped blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=larger blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=256 actual_coverage=256 pixel_diff=0 old_extra=33 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=larger blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=256 actual_coverage=256 pixel_diff=0 old_extra=33 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=perspective_integer blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=perspective_integer blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=perspective_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=perspective_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=orthographic_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=orthographic_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Quadrants(ClampToEdge) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Quadrants(Repeat) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=00000000 copies=1 blocker=None expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Front expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Equal expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Behind expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_PROCEDURAL blend=Alpha coverage=9 pixel_diff=0 depth_diff=0 worker_exact=true",
+        "R35_PARTICLE_ZERO_SIZE blend=Alpha coverage=0 pixel_diff=0 depth_diff=0 worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Quadrants(ClampToEdge) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Quadrants(Repeat) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=00000000 copies=1 blocker=None expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Front expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Equal expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Behind expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+        "R35_PARTICLE_PROCEDURAL blend=Additive coverage=9 pixel_diff=0 depth_diff=0 worker_exact=true",
+        "R35_PARTICLE_ZERO_SIZE blend=Additive coverage=0 pixel_diff=0 depth_diff=0 worker_exact=true",
+        "R35_PARTICLE_GUARDS_OK witnesses=26 controls=14 procedural=2 zero_size=2 failures=0 exterior_pixel_diff_sum=0"
+      ]
+    }
+  },
+  "receipt_sha256": "a50c7280834b29f03d3df015df211bcd142cd6ab064bb012ebf30b6ca443e6e3",
+  "zoom_classification_sha256": "6f0431b625ede01c4357f2adbb8387d23d9ac10a9f5c915d5fddb1b0d7ede582",
+  "particle_classification_sha256": "17d21fec7bfde7c23ef9a9ec54ffd561023b955abb6422ccd9f98141d50150b4",
+  "particle_log_sha256": "d82805102dc6e371655fc40ca595988537012d0ea79e25d3b59e146837182d6c",
+  "guard_replay": {
+    "rc": 0,
+    "stdout_exact": true,
+    "receipt_exact": true,
+    "zoom_classification_exact": true,
+    "particle_classification_exact": true
+  },
+  "marker_audit": {
+    "markers": 125,
+    "prior_r34_markers": 80,
+    "r35_particle_markers": 45,
+    "all_equal_hosted": true,
+    "all_prior_r34_equal": true,
+    "all_particle_equal_scoped": true,
+    "previous_r34_artifact": 17798187676,
+    "previous_r35_artifact": 17798689580,
+    "actualRows": [
+      "R34_ORTHO_SPLAT_CONTROL CPU case=unit_projected color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=scaled_projected color_diff=0 depth_diff=0 coverage=2088 reference_coverage=2088",
+      "R34_ORTHO_SPLAT_REFERENCE CPU wide_coverage=540 uniform_coverage=2088 x_coverage=1072 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=legacy_identity color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=translated_unit color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=projected_uniform color_diff=0 depth_diff=0 coverage=2088 reference_coverage=2088",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=projected_asymmetric color_diff=0 depth_diff=0 coverage=1072 reference_coverage=1072",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=clear_camera color_diff=0 depth_diff=0 coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=zero_opacity color_diff=0 depth_diff=0 coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL CPU case=opaque_blocker color_diff=0 depth_diff=0 coverage=4096 reference_coverage=4096",
+      "R34_ORTHO_SPLAT_WITNESS CPU case=uniform_zoom reference_diff=0 old_wide_diff=2088 depth_diff=0 coverage=2088 reference_coverage=2088 wide_coverage=540 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS CPU case=translated_zoom reference_diff=0 old_wide_diff=2088 depth_diff=0 coverage=2088 reference_coverage=2088 wide_coverage=540 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS CPU case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1028 depth_diff=0 coverage=1072 reference_coverage=1072 wide_coverage=540 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_SUMMARY CPU witnesses=3 controls=9 references=1 differing=0",
+      "R34_ORTHO_SPLAT_ADAPTER WebGpuFull samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=unit_projected color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=scaled_projected color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_SPLAT_REFERENCE GPU WebGpuFull samples=1 wide_coverage=508 uniform_coverage=2016 x_coverage=1052 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=legacy_identity color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=translated_unit color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=projected_uniform color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=projected_asymmetric color_diff=0 depth_diff=na coverage=1052 reference_coverage=1052",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=clear_camera color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=zero_opacity color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=1 case=opaque_blocker color_diff=0 depth_diff=na coverage=4096 reference_coverage=4096",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=1 case=uniform_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=1 case=translated_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=1 case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1020 depth_diff=na coverage=1052 reference_coverage=1052 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_ADAPTER WebGpuFull samples=4 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=unit_projected color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=scaled_projected color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_SPLAT_REFERENCE GPU WebGpuFull samples=4 wide_coverage=508 uniform_coverage=2016 x_coverage=1052 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=legacy_identity color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=translated_unit color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=projected_uniform color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=projected_asymmetric color_diff=0 depth_diff=na coverage=1052 reference_coverage=1052",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=clear_camera color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=zero_opacity color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGpuFull samples=4 case=opaque_blocker color_diff=0 depth_diff=na coverage=4096 reference_coverage=4096",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=4 case=uniform_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=4 case=translated_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGpuFull samples=4 case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1020 depth_diff=na coverage=1052 reference_coverage=1052 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_ADAPTER WebGl2Downlevel samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=unit_projected color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=scaled_projected color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_SPLAT_REFERENCE GPU WebGl2Downlevel samples=1 wide_coverage=508 uniform_coverage=2016 x_coverage=1052 wide_x=[0, 0, 0, 255] wide_y=[0, 0, 0, 255] uniform_x=[87, 0, 0, 255] uniform_y=[87, 0, 0, 255] x_x=[87, 0, 0, 255] x_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=legacy_identity color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=translated_unit color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=projected_uniform color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=projected_asymmetric color_diff=0 depth_diff=na coverage=1052 reference_coverage=1052",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=clear_camera color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=zero_opacity color_diff=0 depth_diff=na coverage=0 reference_coverage=0",
+      "R34_ORTHO_SPLAT_CONTROL GPU WebGl2Downlevel samples=1 case=opaque_blocker color_diff=0 depth_diff=na coverage=4096 reference_coverage=4096",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGl2Downlevel samples=1 case=uniform_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGl2Downlevel samples=1 case=translated_zoom reference_diff=0 old_wide_diff=2016 depth_diff=na coverage=2016 reference_coverage=2016 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[87, 0, 0, 255] reference_y=[87, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_WITNESS GPU WebGl2Downlevel samples=1 case=asymmetric_x_zoom reference_diff=0 old_wide_diff=1020 depth_diff=na coverage=1052 reference_coverage=1052 wide_coverage=508 actual_x=[87, 0, 0, 255] reference_x=[87, 0, 0, 255] actual_y=[0, 0, 0, 255] reference_y=[0, 0, 0, 255]",
+      "R34_ORTHO_SPLAT_SUMMARY GPU witnesses=9 controls=27 references=3 differing=0",
+      "R34_ORTHO_BOUNDARY_MATH canonical=true unit=true flipped=true perspective=true custom=true combined=true jitter=true sigma_overflow=true determinant_overflow=true tiny_finite=true",
+      "R34_ORTHO_BOUNDARY CPU case=determinant_overflow color_diff=0 depth_diff=0 coverage=540 reference_coverage=540",
+      "R34_ORTHO_BOUNDARY CPU case=flipped_zoom color_diff=0 depth_diff=0 coverage=2088 reference_coverage=2088",
+      "R34_ORTHO_BOUNDARY_ADAPTER WebGpuFull samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=1 case=determinant_overflow color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=1 case=flipped_zoom color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_BOUNDARY_ADAPTER WebGpuFull samples=4 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=4 case=determinant_overflow color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_BOUNDARY GPU WebGpuFull samples=4 case=flipped_zoom color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R34_ORTHO_BOUNDARY_ADAPTER WebGl2Downlevel samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R34_ORTHO_BOUNDARY GPU WebGl2Downlevel samples=1 case=determinant_overflow color_diff=0 depth_diff=na coverage=508 reference_coverage=508",
+      "R34_ORTHO_BOUNDARY GPU WebGl2Downlevel samples=1 case=flipped_zoom color_diff=0 depth_diff=na coverage=2016 reference_coverage=2016",
+      "R30_SPLAT_RAW_MASK_CPU angle=0.7853982 exact_rgba_depth=true bare_coverage_equal=true",
+      "R30_SPLAT_RAW_MASK_CPU angle=-0.7853982 exact_rgba_depth=true bare_coverage_equal=true",
+      "R30_SPLAT_RAW_MASK_ADAPTER WebGpuFull samples=1 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=1 angle=0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+      "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=1 angle=-0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+      "R30_SPLAT_RAW_MASK_ADAPTER WebGpuFull samples=4 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=4 angle=0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+      "R30_SPLAT_RAW_MASK_GPU WebGpuFull samples=4 angle=-0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+      "R30_SPLAT_RAW_MASK_ADAPTER WebGl2Downlevel samples=1 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R30_SPLAT_RAW_MASK_GPU WebGl2Downlevel samples=1 angle=0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+      "R30_SPLAT_RAW_MASK_GPU WebGl2Downlevel samples=1 angle=-0.7853982 exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",
+      "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=opposite_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=opposite_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=half_edge blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=half_edge blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=left_clipped blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=left_clipped blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=right_clipped blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=right_clipped blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=larger blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=256 actual_coverage=256 pixel_diff=0 old_extra=33 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=larger blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=256 actual_coverage=256 pixel_diff=0 old_extra=33 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=perspective_integer blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=perspective_integer blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=perspective_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=perspective_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=orthographic_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=orthographic_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Quadrants(ClampToEdge) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Quadrants(Repeat) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=00000000 copies=1 blocker=None expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Front expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Equal expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Behind expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_PROCEDURAL blend=Alpha coverage=9 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_ZERO_SIZE blend=Alpha coverage=0 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Quadrants(ClampToEdge) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Quadrants(Repeat) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=00000000 copies=1 blocker=None expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Front expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Equal expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Behind expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_PROCEDURAL blend=Additive coverage=9 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_ZERO_SIZE blend=Additive coverage=0 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_GUARDS_OK witnesses=26 controls=14 procedural=2 zero_size=2 failures=0 exterior_pixel_diff_sum=0"
+    ],
+    "prior_r34_original_sha256": "859dfc28d9385cf17bf882abd0844fbf6cf93084ca6a64a38043273fbb27b5a8",
+    "prior_particle_original_sha256": "d5bd83c8231a8087d905c44386d7a6a5e40f4f194004ba7929877c4c08a78f4c",
+    "prior_particle_scoped_overall": "failed formatter-only, actual runtime/Clippy passed; unchanged original receipt, not relabeled"
+  },
+  "receipt": {
+    "tested_source": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+    "source_tree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+    "rc": {
+      "zoom-cpu": 0,
+      "zoom-gpu": 0,
+      "boundary-math": 0,
+      "boundary-cpu": 0,
+      "boundary-gpu": 0,
+      "old-cpu-lib": 0,
+      "old-gpu-lib": 0,
+      "old-cross-cpu": 0,
+      "old-cross-gpu": 0,
+      "particle": 0
+    },
+    "zoom": {
+      "cpu": {
+        "status": "observed_no_gap",
+        "exit": 0,
+        "reference": [
+          [
+            "CPU",
+            "540",
+            "2088",
+            "1072",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255"
+          ]
+        ],
+        "controls": [
+          [
+            "CPU",
+            "unit_projected",
+            "0",
+            "0",
+            "540",
+            "540"
+          ],
+          [
+            "CPU",
+            "scaled_projected",
+            "0",
+            "0",
+            "2088",
+            "2088"
+          ],
+          [
+            "CPU",
+            "legacy_identity",
+            "0",
+            "0",
+            "540",
+            "540"
+          ],
+          [
+            "CPU",
+            "translated_unit",
+            "0",
+            "0",
+            "540",
+            "540"
+          ],
+          [
+            "CPU",
+            "projected_uniform",
+            "0",
+            "0",
+            "2088",
+            "2088"
+          ],
+          [
+            "CPU",
+            "projected_asymmetric",
+            "0",
+            "0",
+            "1072",
+            "1072"
+          ],
+          [
+            "CPU",
+            "clear_camera",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "CPU",
+            "zero_opacity",
+            "0",
+            "0",
+            "0",
+            "0"
+          ],
+          [
+            "CPU",
+            "opaque_blocker",
+            "0",
+            "0",
+            "4096",
+            "4096"
+          ]
+        ],
+        "witnesses": [
+          [
+            "CPU",
+            "uniform_zoom",
+            "0",
+            "2088",
+            "0",
+            "2088",
+            "2088",
+            "540",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "CPU",
+            "translated_zoom",
+            "0",
+            "2088",
+            "0",
+            "2088",
+            "2088",
+            "540",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "CPU",
+            "asymmetric_x_zoom",
+            "0",
+            "1028",
+            "0",
+            "1072",
+            "1072",
+            "540",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255"
+          ]
+        ],
+        "adapters": [],
+        "summary": "R34_ORTHO_SPLAT_SUMMARY CPU witnesses=3 controls=9 references=1 differing=0"
+      },
+      "gpu": {
+        "status": "observed_no_gap",
+        "exit": 0,
+        "reference": [
+          [
+            "GPU WebGpuFull samples=1",
+            "508",
+            "2016",
+            "1052",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "508",
+            "2016",
+            "1052",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "508",
+            "2016",
+            "1052",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255"
+          ]
+        ],
+        "controls": [
+          [
+            "GPU WebGpuFull samples=1",
+            "unit_projected",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "scaled_projected",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "legacy_identity",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "translated_unit",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "projected_uniform",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "projected_asymmetric",
+            "0",
+            "na",
+            "1052",
+            "1052"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "clear_camera",
+            "0",
+            "na",
+            "0",
+            "0"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "zero_opacity",
+            "0",
+            "na",
+            "0",
+            "0"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "opaque_blocker",
+            "0",
+            "na",
+            "4096",
+            "4096"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "unit_projected",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "scaled_projected",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "legacy_identity",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "translated_unit",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "projected_uniform",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "projected_asymmetric",
+            "0",
+            "na",
+            "1052",
+            "1052"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "clear_camera",
+            "0",
+            "na",
+            "0",
+            "0"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "zero_opacity",
+            "0",
+            "na",
+            "0",
+            "0"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "opaque_blocker",
+            "0",
+            "na",
+            "4096",
+            "4096"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "unit_projected",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "scaled_projected",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "legacy_identity",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "translated_unit",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "projected_uniform",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "projected_asymmetric",
+            "0",
+            "na",
+            "1052",
+            "1052"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "clear_camera",
+            "0",
+            "na",
+            "0",
+            "0"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "zero_opacity",
+            "0",
+            "na",
+            "0",
+            "0"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "opaque_blocker",
+            "0",
+            "na",
+            "4096",
+            "4096"
+          ]
+        ],
+        "witnesses": [
+          [
+            "GPU WebGpuFull samples=1",
+            "uniform_zoom",
+            "0",
+            "2016",
+            "na",
+            "2016",
+            "2016",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "translated_zoom",
+            "0",
+            "2016",
+            "na",
+            "2016",
+            "2016",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "asymmetric_x_zoom",
+            "0",
+            "1020",
+            "na",
+            "1052",
+            "1052",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "uniform_zoom",
+            "0",
+            "2016",
+            "na",
+            "2016",
+            "2016",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "translated_zoom",
+            "0",
+            "2016",
+            "na",
+            "2016",
+            "2016",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "asymmetric_x_zoom",
+            "0",
+            "1020",
+            "na",
+            "1052",
+            "1052",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "uniform_zoom",
+            "0",
+            "2016",
+            "na",
+            "2016",
+            "2016",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "translated_zoom",
+            "0",
+            "2016",
+            "na",
+            "2016",
+            "2016",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "asymmetric_x_zoom",
+            "0",
+            "1020",
+            "na",
+            "1052",
+            "1052",
+            "508",
+            "87, 0, 0, 255",
+            "87, 0, 0, 255",
+            "0, 0, 0, 255",
+            "0, 0, 0, 255"
+          ]
+        ],
+        "adapters": [
+          [
+            "WebGpuFull",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGpuFull",
+            "4",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGl2Downlevel",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ]
+        ],
+        "summary": "R34_ORTHO_SPLAT_SUMMARY GPU witnesses=9 controls=27 references=3 differing=0"
+      }
+    },
+    "boundary_math": "R34_ORTHO_BOUNDARY_MATH canonical=true unit=true flipped=true perspective=true custom=true combined=true jitter=true sigma_overflow=true determinant_overflow=true tiny_finite=true",
+    "boundary": {
+      "cpu": {
+        "rows": [
+          [
+            "CPU",
+            "determinant_overflow",
+            "0",
+            "0",
+            "540",
+            "540"
+          ],
+          [
+            "CPU",
+            "flipped_zoom",
+            "0",
+            "0",
+            "2088",
+            "2088"
+          ]
+        ],
+        "adapters": []
+      },
+      "gpu": {
+        "rows": [
+          [
+            "GPU WebGpuFull samples=1",
+            "determinant_overflow",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=1",
+            "flipped_zoom",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "determinant_overflow",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGpuFull samples=4",
+            "flipped_zoom",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "determinant_overflow",
+            "0",
+            "na",
+            "508",
+            "508"
+          ],
+          [
+            "GPU WebGl2Downlevel samples=1",
+            "flipped_zoom",
+            "0",
+            "na",
+            "2016",
+            "2016"
+          ]
+        ],
+        "adapters": [
+          [
+            "WebGpuFull",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGpuFull",
+            "4",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGl2Downlevel",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ]
+        ]
+      }
+    },
+    "old_cpu_lib": [
+      [
+        "94",
+        "0",
+        "0"
+      ]
+    ],
+    "old_cpu_named": [
+      "raster::tests::textured_particle_center_range_preserves_exact_half_open_edges",
+      "raster::tests::textured_particle_center_range_clips_large_finite_bounds",
+      "raster::tests::line_color_preserves_equal_w_bits_and_constant_channels",
+      "raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp",
+      "software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap"
+    ],
+    "old_gpu_lib": [
+      [
+        "42",
+        "0",
+        "15"
+      ]
+    ],
+    "old_cross_cpu": [
+      "0.7853982",
+      "-0.7853982"
+    ],
+    "old_cross_gpu": [
+      [
+        "WebGpuFull",
+        "1",
+        "0.7853982"
+      ],
+      [
+        "WebGpuFull",
+        "1",
+        "-0.7853982"
+      ],
+      [
+        "WebGpuFull",
+        "4",
+        "0.7853982"
+      ],
+      [
+        "WebGpuFull",
+        "4",
+        "-0.7853982"
+      ],
+      [
+        "WebGl2Downlevel",
+        "1",
+        "0.7853982"
+      ],
+      [
+        "WebGl2Downlevel",
+        "1",
+        "-0.7853982"
+      ]
+    ],
+    "old_cross_adapters": [
+      [
+        "WebGpuFull",
+        "1",
+        "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ],
+      [
+        "WebGpuFull",
+        "4",
+        "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ],
+      [
+        "WebGl2Downlevel",
+        "1",
+        "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ]
+    ],
+    "particle": {
+      "status": "confirmed_no_gap",
+      "cargo_exit": 0,
+      "test": "cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad",
+      "summary": [
+        "ok",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "witnesses": 26,
+      "textured_controls": 14,
+      "procedural_controls": 2,
+      "zero_size_controls": 2,
+      "failures": 0,
+      "exterior_pixel_diff_sum": 0,
+      "rows": [
+        {
+          "key": [
+            "integer",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "opposite_quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "opposite_quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "half_edge",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "half_edge",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "left_clipped",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "left_clipped",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "right_clipped",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "right_clipped",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "larger",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 256,
+          "actual_coverage": 256,
+          "pixel_diff": 0,
+          "old_extra": 33,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "larger",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 256,
+          "actual_coverage": 256,
+          "pixel_diff": 0,
+          "old_extra": 33,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_integer",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_integer",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "orthographic_quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "orthographic_quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Quadrants(ClampToEdge)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Quadrants(Repeat)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "00000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "Front"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "Equal"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "Behind"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Quadrants(ClampToEdge)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Quadrants(Repeat)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "00000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "Front"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "Equal"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "Behind"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        }
+      ],
+      "procedural": [
+        "Alpha",
+        "Additive"
+      ],
+      "zero_size": [
+        "Alpha",
+        "Additive"
+      ],
+      "scope": "CPU native same-backend billboard pixel-center geometry only; no GPU or performance claim"
+    },
+    "particle_classifier_sha256": "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd",
+    "scope": "exact bound final native CPU textured billboard pixel-center coverage, prior same-backend orthographic raw isotropic splat actual CPU and software Vulkan, finite boundaries and projected EWA/mask controls; integrated strict lint/format/distribution separate; no broader covariance, physical GPU/browser parity or performance claim"
+  },
+  "zoom_classification": {
+    "cpu": {
+      "status": "observed_no_gap",
+      "exit": 0,
+      "reference": [
+        [
+          "CPU",
+          "540",
+          "2088",
+          "1072",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255"
+        ]
+      ],
+      "controls": [
+        [
+          "CPU",
+          "unit_projected",
+          "0",
+          "0",
+          "540",
+          "540"
+        ],
+        [
+          "CPU",
+          "scaled_projected",
+          "0",
+          "0",
+          "2088",
+          "2088"
+        ],
+        [
+          "CPU",
+          "legacy_identity",
+          "0",
+          "0",
+          "540",
+          "540"
+        ],
+        [
+          "CPU",
+          "translated_unit",
+          "0",
+          "0",
+          "540",
+          "540"
+        ],
+        [
+          "CPU",
+          "projected_uniform",
+          "0",
+          "0",
+          "2088",
+          "2088"
+        ],
+        [
+          "CPU",
+          "projected_asymmetric",
+          "0",
+          "0",
+          "1072",
+          "1072"
+        ],
+        [
+          "CPU",
+          "clear_camera",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "zero_opacity",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "opaque_blocker",
+          "0",
+          "0",
+          "4096",
+          "4096"
+        ]
+      ],
+      "witnesses": [
+        [
+          "CPU",
+          "uniform_zoom",
+          "0",
+          "2088",
+          "0",
+          "2088",
+          "2088",
+          "540",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "CPU",
+          "translated_zoom",
+          "0",
+          "2088",
+          "0",
+          "2088",
+          "2088",
+          "540",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "CPU",
+          "asymmetric_x_zoom",
+          "0",
+          "1028",
+          "0",
+          "1072",
+          "1072",
+          "540",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ]
+      ],
+      "adapters": [],
+      "summary": "R34_ORTHO_SPLAT_SUMMARY CPU witnesses=3 controls=9 references=1 differing=0"
+    },
+    "gpu": {
+      "status": "observed_no_gap",
+      "exit": 0,
+      "reference": [
+        [
+          "GPU WebGpuFull samples=1",
+          "508",
+          "2016",
+          "1052",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "508",
+          "2016",
+          "1052",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "508",
+          "2016",
+          "1052",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255"
+        ]
+      ],
+      "controls": [
+        [
+          "GPU WebGpuFull samples=1",
+          "unit_projected",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "scaled_projected",
+          "0",
+          "na",
+          "2016",
+          "2016"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "legacy_identity",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "translated_unit",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "projected_uniform",
+          "0",
+          "na",
+          "2016",
+          "2016"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "projected_asymmetric",
+          "0",
+          "na",
+          "1052",
+          "1052"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "clear_camera",
+          "0",
+          "na",
+          "0",
+          "0"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "zero_opacity",
+          "0",
+          "na",
+          "0",
+          "0"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "opaque_blocker",
+          "0",
+          "na",
+          "4096",
+          "4096"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "unit_projected",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "scaled_projected",
+          "0",
+          "na",
+          "2016",
+          "2016"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "legacy_identity",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "translated_unit",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "projected_uniform",
+          "0",
+          "na",
+          "2016",
+          "2016"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "projected_asymmetric",
+          "0",
+          "na",
+          "1052",
+          "1052"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "clear_camera",
+          "0",
+          "na",
+          "0",
+          "0"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "zero_opacity",
+          "0",
+          "na",
+          "0",
+          "0"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "opaque_blocker",
+          "0",
+          "na",
+          "4096",
+          "4096"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "unit_projected",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "scaled_projected",
+          "0",
+          "na",
+          "2016",
+          "2016"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "legacy_identity",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "translated_unit",
+          "0",
+          "na",
+          "508",
+          "508"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "projected_uniform",
+          "0",
+          "na",
+          "2016",
+          "2016"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "projected_asymmetric",
+          "0",
+          "na",
+          "1052",
+          "1052"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "clear_camera",
+          "0",
+          "na",
+          "0",
+          "0"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "zero_opacity",
+          "0",
+          "na",
+          "0",
+          "0"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "opaque_blocker",
+          "0",
+          "na",
+          "4096",
+          "4096"
+        ]
+      ],
+      "witnesses": [
+        [
+          "GPU WebGpuFull samples=1",
+          "uniform_zoom",
+          "0",
+          "2016",
+          "na",
+          "2016",
+          "2016",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "translated_zoom",
+          "0",
+          "2016",
+          "na",
+          "2016",
+          "2016",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "asymmetric_x_zoom",
+          "0",
+          "1020",
+          "na",
+          "1052",
+          "1052",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "uniform_zoom",
+          "0",
+          "2016",
+          "na",
+          "2016",
+          "2016",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "translated_zoom",
+          "0",
+          "2016",
+          "na",
+          "2016",
+          "2016",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "asymmetric_x_zoom",
+          "0",
+          "1020",
+          "na",
+          "1052",
+          "1052",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "uniform_zoom",
+          "0",
+          "2016",
+          "na",
+          "2016",
+          "2016",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "translated_zoom",
+          "0",
+          "2016",
+          "na",
+          "2016",
+          "2016",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "asymmetric_x_zoom",
+          "0",
+          "1020",
+          "na",
+          "1052",
+          "1052",
+          "508",
+          "87, 0, 0, 255",
+          "87, 0, 0, 255",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ]
+      ],
+      "adapters": [
+        [
+          "WebGpuFull",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ],
+      "summary": "R34_ORTHO_SPLAT_SUMMARY GPU witnesses=9 controls=27 references=3 differing=0"
+    }
+  },
+  "particle_classification": {
+    "status": "confirmed_no_gap",
+    "cargo_exit": 0,
+    "test": "cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad",
+    "summary": [
+      "ok",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "witnesses": 26,
+    "textured_controls": 14,
+    "procedural_controls": 2,
+    "zero_size_controls": 2,
+    "failures": 0,
+    "exterior_pixel_diff_sum": 0,
+    "rows": [
+      {
+        "key": [
+          "integer",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "opposite_quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "opposite_quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "half_edge",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "half_edge",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "left_clipped",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "left_clipped",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "right_clipped",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "right_clipped",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "larger",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 256,
+        "actual_coverage": 256,
+        "pixel_diff": 0,
+        "old_extra": 33,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "larger",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 256,
+        "actual_coverage": 256,
+        "pixel_diff": 0,
+        "old_extra": 33,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_integer",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_integer",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "orthographic_quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "orthographic_quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Quadrants(ClampToEdge)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Quadrants(Repeat)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "00000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "Front"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "Equal"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "Behind"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Quadrants(ClampToEdge)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Quadrants(Repeat)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "00000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "Front"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "Equal"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "Behind"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      }
+    ],
+    "procedural": [
+      "Alpha",
+      "Additive"
+    ],
+    "zero_size": [
+      "Alpha",
+      "Additive"
+    ],
+    "scope": "CPU native same-backend billboard pixel-center geometry only; no GPU or performance claim"
+  },
+  "environment": "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json\nVK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\nXDG_RUNTIME_DIR=/home/runner/work/_temp/tria-r35-final-xdg\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\nlibgl1-mesa-dri:amd64\t25.2.8-0ubuntu0.24.04.5\nmesa-vulkan-drivers:amd64\t25.2.8-0ubuntu0.24.04.5\n70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398  /usr/share/vulkan/icd.d/lvp_icd.json\n",
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+  "guard_log": "R35_FINAL_PRIOR_ORTHO_SPLAT_EXACT cpu_witnesses=3 cpu_controls=9 gpu_witnesses=9 gpu_controls=27 references=4\nR35_FINAL_PRIOR_ORTHO_BOUNDARIES_EXACT math=1 cpu=2 gpu=6\nR35_FINAL_PRIOR_PROJECTED_CONTROLS_EXACT cpu_lib=94 gpu_lib=42 ignored=15 cross_cpu=2 cross_gpu=6\nR35_FINAL_PARTICLE_EXACT witnesses=26 textured_controls=14 procedural=2 zero_size=2 exterior_pixel_diff_sum=0\nR35_FINAL_PARTICLE_LIB_EXACT tests=94 named=5\nR35_FINAL_NAMED_GATES_GREEN\n",
+  "particle_guard_log": "{\"cargo_exit\": 0, \"exterior_pixel_diff_sum\": 0, \"failures\": 0, \"procedural\": [\"Alpha\", \"Additive\"], \"procedural_controls\": 2, \"scope\": \"CPU native same-backend billboard pixel-center geometry only; no GPU or performance claim\", \"status\": \"confirmed_no_gap\", \"summary\": [\"ok\", \"1\", \"0\", \"0\", \"0\", \"0\"], \"test\": \"cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad\", \"textured_controls\": 14, \"witnesses\": 26, \"zero_size\": [\"Alpha\", \"Additive\"], \"zero_size_controls\": 2}\n",
+  "limits": [
+    "No GPU particle coverage test or CPU/GPU byte parity inference.",
+    "Prior actual adapter is CPU Vulkan llvmpipe, not physical GPU or browser.",
+    "No GPU depth-array readback claim.",
+    "No broad covariance/KHR or performance claim.",
+    "Original ZIP is raw logs/receipts, not image or PNG buffers.",
+    "Other mandatory platform/distribution/SDK/physics/assets gates separate."
+  ]
+}

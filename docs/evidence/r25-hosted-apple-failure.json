@@ -1,0 +1,621 @@
+{
+  "scope": "Observed exact R25 Apple hosted failure, separate from earlier repeatable compositor delay. No rerun, no loosened assertion, no source edits. Earlier flat/stale captures are not a new R25 regression: matching exact hashes and render serials appeared in the R24 passing run. The actual WebGPU-to-CPU backend switch is new to this observed R25 run, but runtime device-loss/validation/fallback cause is unrecorded. Do not infer driver regression, resource exhaustion or link the preceding capture delays causally. Virtualized hosted Apple runner, not physical iOS hardware.",
+  "commit": "a7d18109323191fd00c9b673829809d81fe67489",
+  "run": 51580640380,
+  "job": 159421541686,
+  "run_url": "https://github.com/OnourImpram/tria-rs/actions/runs/51580640380",
+  "job_url": "https://github.com/OnourImpram/tria-rs/actions/runs/51580640380/job/159421541686",
+  "same_runner_environment_both_runs": {
+    "runner_version": "2.338.2",
+    "os": "macOS 26.7.3 (25G342)",
+    "image": "macos-26-arm64",
+    "image_version": "20261215.0569.1",
+    "native_metal_adapter": "Apple Paravirtual device (IntegratedGpu, Metal)",
+    "browser": "WebKit 26.5, Playwright webkit build v2336",
+    "profile": "default headless, no browser args",
+    "initial_studio_backend": "auto cascade selected WebGPU · 4× MSAA",
+    "cross_targets": [
+      "wasm32-unknown-unknown",
+      "aarch64-apple-ios",
+      "aarch64-apple-ios-sim"
+    ],
+    "qualification": "Same reported versions and virtual adapter type, distinct runner machines."
+  },
+  "prior_r24": {
+    "commit": "7d8c4660e42ca12fc242623904a02c899bafbcf8",
+    "run": 51576846865,
+    "job": 159408855997,
+    "status": "success",
+    "desktop_auto_webgpu_scenes": 10,
+    "forced_webgl2_passed": true,
+    "forced_cpu_passed": true,
+    "rejected_capture_log": [
+      {
+        "timestamp": "2026-12-24T11:44:35.3853070Z",
+        "index": 0,
+        "attempt": 1,
+        "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+        "colors": 1,
+        "coverage": 0,
+        "occupied_cells": 0,
+        "render_serial": 2,
+        "fence_ms": 196,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "flat canvas"
+      },
+      {
+        "timestamp": "2026-12-24T11:44:37.1174370Z",
+        "index": 1,
+        "attempt": 1,
+        "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+        "colors": 1,
+        "coverage": 0,
+        "occupied_cells": 0,
+        "render_serial": 5,
+        "fence_ms": 48,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "flat canvas"
+      },
+      {
+        "timestamp": "2026-12-24T11:44:38.5044480Z",
+        "index": 2,
+        "attempt": 1,
+        "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+        "colors": 4829,
+        "coverage": 0.6377766927083334,
+        "occupied_cells": 16,
+        "render_serial": 8,
+        "fence_ms": 23,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "duplicate prior canvas"
+      },
+      {
+        "timestamp": "2026-12-24T11:44:39.6001580Z",
+        "index": 3,
+        "attempt": 1,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "colors": 2531,
+        "coverage": 0.8887532552083334,
+        "occupied_cells": 16,
+        "render_serial": 11,
+        "fence_ms": 88,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "duplicate prior canvas"
+      },
+      {
+        "timestamp": "2026-12-24T11:44:41.3225910Z",
+        "index": 4,
+        "attempt": 1,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "colors": 2531,
+        "coverage": 0.8887532552083334,
+        "occupied_cells": 16,
+        "render_serial": 14,
+        "fence_ms": 436,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "duplicate prior canvas"
+      }
+    ]
+  },
+  "r25": {
+    "native_metal_adapter_tests": 12,
+    "native_metal_tests_failed": 0,
+    "ios_crosscompile": "passed device and simulator",
+    "browser_download": "Primary CDN connection closed; mirror completed same specified Playwright v2336, browser launched.",
+    "studio_html_bytes": 3171888,
+    "studio_html_sha256": "5b69e13e8dc29a836f896733c0418900a1bebbff5fafced73132934f14088cf4",
+    "rejected_capture_actual_pngs": [
+      {
+        "timestamp": "2026-12-24T12:08:27.1309090Z",
+        "index": 0,
+        "attempt": 1,
+        "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+        "colors": 1,
+        "coverage": 0,
+        "occupied_cells": 0,
+        "render_serial": 2,
+        "fence_ms": 237,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "flat canvas",
+        "dimensions": [
+          993,
+          784
+        ],
+        "actual_exact_rgb_color_count": 1,
+        "duplicates_accepted_scene_indices": [],
+        "actual_all_black": true
+      },
+      {
+        "timestamp": "2026-12-24T12:08:29.0596250Z",
+        "index": 1,
+        "attempt": 1,
+        "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+        "colors": 1,
+        "coverage": 0,
+        "occupied_cells": 0,
+        "render_serial": 5,
+        "fence_ms": 63,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "flat canvas",
+        "dimensions": [
+          993,
+          784
+        ],
+        "actual_exact_rgb_color_count": 1,
+        "duplicates_accepted_scene_indices": [],
+        "actual_all_black": true
+      },
+      {
+        "timestamp": "2026-12-24T12:08:30.3411320Z",
+        "index": 2,
+        "attempt": 1,
+        "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+        "colors": 4829,
+        "coverage": 0.6377766927083334,
+        "occupied_cells": 16,
+        "render_serial": 8,
+        "fence_ms": 23,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "duplicate prior canvas",
+        "dimensions": [
+          993,
+          784
+        ],
+        "actual_exact_rgb_color_count": 98550,
+        "duplicates_accepted_scene_indices": [
+          1
+        ],
+        "actual_all_black": false
+      },
+      {
+        "timestamp": "2026-12-24T12:08:31.4683950Z",
+        "index": 3,
+        "attempt": 1,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "colors": 2531,
+        "coverage": 0.8887532552083334,
+        "occupied_cells": 16,
+        "render_serial": 11,
+        "fence_ms": 72,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "duplicate prior canvas",
+        "dimensions": [
+          993,
+          784
+        ],
+        "actual_exact_rgb_color_count": 27657,
+        "duplicates_accepted_scene_indices": [
+          2
+        ],
+        "actual_all_black": false
+      },
+      {
+        "timestamp": "2026-12-24T12:08:33.2228130Z",
+        "index": 4,
+        "attempt": 1,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "colors": 2531,
+        "coverage": 0.8887532552083334,
+        "occupied_cells": 16,
+        "render_serial": 14,
+        "fence_ms": 469,
+        "canvas_backend": "WebGPU · 4× MSAA",
+        "reason": "duplicate prior canvas",
+        "dimensions": [
+          993,
+          784
+        ],
+        "actual_exact_rgb_color_count": 27657,
+        "duplicates_accepted_scene_indices": [
+          2
+        ],
+        "actual_all_black": false
+      }
+    ],
+    "accepted_actual_pngs_before_abort": [
+      {
+        "index": 0,
+        "sha256": "7d7b6b7844cef7f6f7cc4a201cea5e08751ee37fc67fd9ea5507bab2fe17d5ee",
+        "dimensions": [
+          993,
+          784
+        ],
+        "exact_rgb_color_count": 94716
+      },
+      {
+        "index": 1,
+        "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+        "dimensions": [
+          993,
+          784
+        ],
+        "exact_rgb_color_count": 98550
+      },
+      {
+        "index": 2,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "dimensions": [
+          993,
+          784
+        ],
+        "exact_rgb_color_count": 27657
+      },
+      {
+        "index": 3,
+        "sha256": "f222925ab4bcdc588ae1d47ffd3b14b82130f87f1dbe3d283172788e7793c178",
+        "dimensions": [
+          993,
+          784
+        ],
+        "exact_rgb_color_count": 218426
+      },
+      {
+        "index": 4,
+        "sha256": "d8fe496582702ac9dfde7237771bdd62c96cbe8c1bbccc07a97d3e48b6292eb5",
+        "dimensions": [
+          993,
+          784
+        ],
+        "exact_rgb_color_count": 15589
+      },
+      {
+        "index": 5,
+        "sha256": "9556b558675f6fe2f828fef6d5b7cf62111351b33346d7e88c2dc933c5b3d173",
+        "dimensions": [
+          993,
+          784
+        ],
+        "exact_rgb_color_count": 22396
+      },
+      {
+        "index": 6,
+        "sha256": "852a276847226b2e802aa377ae20b58c2d6fd2c2bfe2beb7feb3d36b438a4fdb",
+        "dimensions": [
+          993,
+          784
+        ],
+        "exact_rgb_color_count": 21653
+      }
+    ],
+    "all_5_initial_rejected_hashes_and_serials_match_r24_prior": true,
+    "failed_step": "Desktop Apple WebKit smoke",
+    "failure_time_utc": "2026-12-24T12:08:37.5087150Z",
+    "process_exit": 1,
+    "failure_index_zero_based": 7,
+    "scene_number_one_based": 8,
+    "scene_name": "Live Shader Graph",
+    "expected_backend": "WebGPU · 4× MSAA",
+    "actual_backend": "CPU · Rust/WASM",
+    "error": "AssertionError [ERR_ASSERTION]: Backend changed at scene 7",
+    "assertion": "scripts/browser-evidence.cjs:41; scripts/browser-smoke.cjs:184,281",
+    "later_forced_webgl2_cpu": "Not reached due mandatory prior failure.",
+    "reason_available": false,
+    "artifact_scope": "The existing artifact has seven accepted PNGs and five rejected attempts plus Metal log/Studio; no complete browser.json/smoke-report.json, no eighth scene screenshot, no explicit device loss reason or runtime notice."
+  },
+  "artifact": {
+    "id": 17767145203,
+    "bytes": 8127742,
+    "sha256": "e39a0aefd6999c2735ebb0aa10bbfb1d8429d37c24a2256120c158b0e51ab7bb",
+    "downloaded_and_verified": true
+  },
+  "required_job_snapshot": [
+    {
+      "id": 159421541270,
+      "name": "graphics-linux",
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "id": 159421541672,
+      "name": "msrv-linux-wasm",
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "id": 159421541686,
+      "name": "graphics-macos-ios",
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Desktop Apple WebKit smoke"
+      ]
+    },
+    {
+      "id": 159421541731,
+      "name": "graphics-windows",
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "id": 159421541871,
+      "name": "native (ubuntu-24.04)",
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "id": 159421541911,
+      "name": "native (macos-latest)",
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "id": 159421541926,
+      "name": "native (windows-latest)",
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "id": 159421543893,
+      "name": "offline-vendor",
+      "status": "completed",
+      "conclusion": "skipped",
+      "failed_steps": []
+    }
+  ],
+  "adjacent_scene_similarity_diagnostic": {
+    "scope": "Read-only RGB decode of physics (index5) and splat (index6). Hosted R24 and R25 all seven accepted PNGs are byte-for-byte identical, including this near-stale-looking pair; local R25 healthy pair differs substantially. Distinct hashes alone may admit a partly stale frame. This is not a general scene identity threshold, proof of semantic image invalidity, or causal explanation for the R25 CPU switch. The observation predates the switch regression.",
+    "method": "Decode PNG RGB as signed integer pixels. Exact equality = proportion all three RGB deltas zero; >8 = proportion max channel delta >8; MAE = mean absolute difference across all RGB channels.",
+    "prior_r24_artifact": {
+      "id": 17763673795,
+      "bytes": 19971768,
+      "sha256": "42be2adef58e70f6349f76d3ecfda5193104b4ddc6e1dbc6a8c097d89f96d921",
+      "downloaded_and_verified": true,
+      "all_10_prior_scene_png_hashes_match_report": true
+    },
+    "all_7_accepted_pngs_r24_r25_byte_identical": [
+      {
+        "index": 0,
+        "sha256": "7d7b6b7844cef7f6f7cc4a201cea5e08751ee37fc67fd9ea5507bab2fe17d5ee",
+        "byte_identical": true
+      },
+      {
+        "index": 1,
+        "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+        "byte_identical": true
+      },
+      {
+        "index": 2,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "byte_identical": true
+      },
+      {
+        "index": 3,
+        "sha256": "f222925ab4bcdc588ae1d47ffd3b14b82130f87f1dbe3d283172788e7793c178",
+        "byte_identical": true
+      },
+      {
+        "index": 4,
+        "sha256": "d8fe496582702ac9dfde7237771bdd62c96cbe8c1bbccc07a97d3e48b6292eb5",
+        "byte_identical": true
+      },
+      {
+        "index": 5,
+        "sha256": "9556b558675f6fe2f828fef6d5b7cf62111351b33346d7e88c2dc933c5b3d173",
+        "byte_identical": true
+      },
+      {
+        "index": 6,
+        "sha256": "852a276847226b2e802aa377ae20b58c2d6fd2c2bfe2beb7feb3d36b438a4fdb",
+        "byte_identical": true
+      }
+    ],
+    "hosted_r24_physics_to_splat": {
+      "exact_equal_rgb_fraction": 0.9837240787553693,
+      "max_channel_delta_gt8_fraction": 0.014142363894198163,
+      "rgb_channel_mae": 0.9103824561042947,
+      "center_a": [
+        211,
+        171,
+        124
+      ],
+      "center_b": [
+        211,
+        171,
+        124
+      ],
+      "corner_a": [
+        8,
+        13,
+        22
+      ],
+      "corner_b": [
+        8,
+        13,
+        22
+      ]
+    },
+    "hosted_r25_physics_to_splat": {
+      "exact_equal_rgb_fraction": 0.9837240787553693,
+      "max_channel_delta_gt8_fraction": 0.014142363894198163,
+      "rgb_channel_mae": 0.9103824561042947,
+      "center_a": [
+        211,
+        171,
+        124
+      ],
+      "center_b": [
+        211,
+        171,
+        124
+      ],
+      "corner_a": [
+        8,
+        13,
+        22
+      ],
+      "corner_b": [
+        8,
+        13,
+        22
+      ]
+    },
+    "local_r25_desktop_webgpu_physics_to_splat": {
+      "exact_equal_rgb_fraction": 0.0,
+      "max_channel_delta_gt8_fraction": 0.6441570585938303,
+      "rgb_channel_mae": 50.547616050448376,
+      "center_a": [
+        211,
+        171,
+        124
+      ],
+      "center_b": [
+        179,
+        227,
+        212
+      ],
+      "corner_a": [
+        8,
+        13,
+        22
+      ],
+      "corner_b": [
+        6,
+        8,
+        17
+      ]
+    },
+    "hosted_other_adjacent_pairs_before_splat": [
+      {
+        "from_index": 0,
+        "to_index": 1,
+        "exact_equal_rgb_fraction": 0.320332891464743,
+        "max_channel_delta_gt8_fraction": 0.6297282508169431,
+        "rgb_channel_mae": 49.303289266361126,
+        "center_a": [
+          176,
+          161,
+          88
+        ],
+        "center_b": [
+          168,
+          174,
+          194
+        ],
+        "corner_a": [
+          8,
+          13,
+          22
+        ],
+        "corner_b": [
+          8,
+          13,
+          22
+        ]
+      },
+      {
+        "from_index": 1,
+        "to_index": 2,
+        "exact_equal_rgb_fraction": 0.04386188009947181,
+        "max_channel_delta_gt8_fraction": 0.8927261236821012,
+        "rgb_channel_mae": 72.2139192031294,
+        "center_a": [
+          168,
+          174,
+          194
+        ],
+        "center_b": [
+          80,
+          84,
+          90
+        ],
+        "corner_a": [
+          8,
+          13,
+          22
+        ],
+        "corner_b": [
+          8,
+          13,
+          22
+        ]
+      },
+      {
+        "from_index": 2,
+        "to_index": 3,
+        "exact_equal_rgb_fraction": 0.0,
+        "max_channel_delta_gt8_fraction": 0.9995195963581808,
+        "rgb_channel_mae": 70.72771560789472,
+        "center_a": [
+          80,
+          84,
+          90
+        ],
+        "center_b": [
+          135,
+          99,
+          164
+        ],
+        "corner_a": [
+          8,
+          13,
+          22
+        ],
+        "corner_b": [
+          3,
+          6,
+          13
+        ]
+      },
+      {
+        "from_index": 3,
+        "to_index": 4,
+        "exact_equal_rgb_fraction": 0.0,
+        "max_channel_delta_gt8_fraction": 0.9894658014263107,
+        "rgb_channel_mae": 53.552766474162674,
+        "center_a": [
+          135,
+          99,
+          164
+        ],
+        "center_b": [
+          230,
+          135,
+          69
+        ],
+        "corner_a": [
+          3,
+          6,
+          13
+        ],
+        "corner_b": [
+          8,
+          13,
+          22
+        ]
+      },
+      {
+        "from_index": 4,
+        "to_index": 5,
+        "exact_equal_rgb_fraction": 0.31870928129559983,
+        "max_channel_delta_gt8_fraction": 0.6426785971186058,
+        "rgb_channel_mae": 53.29748717210953,
+        "center_a": [
+          230,
+          135,
+          69
+        ],
+        "center_b": [
+          211,
+          171,
+          124
+        ],
+        "corner_a": [
+          8,
+          13,
+          22
+        ],
+        "corner_b": [
+          8,
+          13,
+          22
+        ]
+      }
+    ]
+  }
+}

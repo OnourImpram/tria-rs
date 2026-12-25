@@ -1,0 +1,82 @@
+[
+  {
+    "crate": "codespan-reporting",
+    "version": "0.11.1",
+    "registry_sha256": "3538270d33cc669650c4b093848450d380def10c331d38c768e34cac80576e6e",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/brendanzab/codespan",
+    "commit": "fd389a13f5bb6d625b71e2e4694b26e127f393f9",
+    "files": {
+      "LICENSE": {
+        "url": "https://raw.githubusercontent.com/brendanzab/codespan/fd389a13f5bb6d625b71e2e4694b26e127f393f9/LICENSE",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    }
+  },
+  {
+    "crate": "draco-core",
+    "version": "2.6.0",
+    "registry_sha256": "c9e72b31bd28988cf679d8327143002dfa27d8884877fd5779a20a4b59dddbf7",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/Filyus/draco-rust",
+    "commit": "d5c2cf051da2a7dda96c90270235da727c4b46fe",
+    "files": {
+      "LICENSE": {
+        "url": "https://raw.githubusercontent.com/Filyus/draco-rust/d5c2cf051da2a7dda96c90270235da727c4b46fe/LICENSE",
+        "sha256": "d3709b0fb4b8a94bbb1d02b8a2e484f258b0d9c5c5a01f940391f3fe662cd1a4"
+      }
+    }
+  },
+  {
+    "crate": "hexf-parse",
+    "version": "0.2.1",
+    "registry_sha256": "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df",
+    "license": "CC0-1.0",
+    "repository": "https://github.com/lifthrasiir/hexf",
+    "commit": "4225763d744183d720f575ae96d04161b4d08ea0",
+    "files": {
+      "CC0-1.0.txt": {
+        "url": "https://raw.githubusercontent.com/qbart/ktx-rs/daf9941f14081291a28ed5f87eb0a1c61b861896/LICENSES/CC0-1.0.txt",
+        "sha256": "40b7eb1e9ca7bd79c4cc334a3cac6258d936c5b4461484dfed40293b9d5b61c2",
+        "note": "CC0-1.0 standard terms from locked ktx-rs 4.4.4; not an upstream hexf file"
+      }
+    },
+    "declaration": "parse/Cargo.toml"
+  },
+  {
+    "crate": "naga",
+    "version": "24.0.0",
+    "registry_sha256": "e380993072e52eef724eddfcde0ed013b0c023c3f0417336ed041aa9f076994e",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/gfx-rs/wgpu",
+    "commit": "dc1e50e08cd4a5c8d6c3e8a180e93535d40bec4a",
+    "files": {
+      "LICENSE.APACHE": {
+        "url": "https://raw.githubusercontent.com/gfx-rs/wgpu/dc1e50e08cd4a5c8d6c3e8a180e93535d40bec4a/LICENSE.APACHE",
+        "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+      },
+      "LICENSE.MIT": {
+        "url": "https://raw.githubusercontent.com/gfx-rs/wgpu/dc1e50e08cd4a5c8d6c3e8a180e93535d40bec4a/LICENSE.MIT",
+        "sha256": "c7fea58d1cfe49634cd92e54fc10a9d871f4b275321a4cd8c09e449122caaeb4"
+      }
+    }
+  },
+  {
+    "crate": "profiling",
+    "version": "1.0.18",
+    "registry_sha256": "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5",
+    "license": "MIT OR Apache-2.0",
+    "repository": "https://github.com/aclysma/profiling",
+    "commit": "8271551172eb6fa4cba47369aedd93790c623df9",
+    "files": {
+      "LICENSE-APACHE": {
+        "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE",
+        "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551"
+      },
+      "LICENSE-MIT": {
+        "url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT",
+        "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+      }
+    }
+  }
+]

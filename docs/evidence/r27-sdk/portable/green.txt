@@ -1,0 +1,12 @@
+✔ CPU scratch: first CSS curve (393.718468ms)
+✔ CPU scratch: first 3D curve (564.881171ms)
+✔ CPU scratch: memory growth (445.270862ms)
+✔ CPU scratch: scratch capacity and fallback (346.567986ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1920.462556

@@ -1,0 +1,214 @@
+{
+  "cpu": {
+    "providerId": 17820402182,
+    "bytes": 25306,
+    "sha256": "f192f0ab8882617c5925fd03e7dc0467e22b8ec6ab3655c8aef71c1df039e52d",
+    "zipMembers": 20,
+    "manifestMembers": 19,
+    "source": "42b72ee86f9f196d18907980d4de66056026e03c",
+    "tree": "f959b0595333e811af9968dfc07052afda35e2da",
+    "helper": "b99a58a61ed480d16ed3ede34c529710cc3cd140",
+    "helperTree": "2a55a2c6b9821088d92bd0ca94ae822322b9b186",
+    "sourcePins": 167,
+    "exits": {
+      "all-lib": 0,
+      "r32-cpu": 0,
+      "renderer": 0,
+      "strict-clippy": 0,
+      "strict-fmt": 0
+    },
+    "classifierReplaySha256": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+    "originalGuardSha256": "bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e",
+    "fullRegressionParserSha256": "bf9c54ac615d2172860fb0e907047bac4b0648605b384ede2990720bd05bca12",
+    "offlineFullRegressionReceiptSha256": "f914e083649d0e14fc8d1e14cb97a31999bd2c02a88526128305edc41525afc5",
+    "offlineFullRegression": {
+      "backend": "cpu",
+      "fullLib": [
+        [
+          "99",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "priorNames": 97,
+      "newNames": 99,
+      "rawBlend": [
+        {
+          "label": "r32-cpu",
+          "rows": 14,
+          "semanticRowsExact": true,
+          "adapterRowsExact": true
+        }
+      ]
+    },
+    "baselineControlsExact": 16,
+    "baselineAdaptersExact": 0,
+    "correctedWitnesses": 6,
+    "witnessPairAndReferenceDiff": 0,
+    "legacySeparation": 128,
+    "coverage": 512,
+    "rawLogSha256": "ddf563cfe390c12069fffdb4238d5e4d6feb680ca2cd38d7a712b2b856d9f680",
+    "formatterHunks": {},
+    "formatterHunksTotal": 0,
+    "formatterLogSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "v1Comparison": {
+      "renderer": {
+        "names": 1,
+        "namedExact": true,
+        "markers": 23,
+        "markersExact": true
+      },
+      "all-lib": {
+        "names": 99,
+        "namedExact": true,
+        "markers": 0,
+        "markersExact": true
+      },
+      "r32-cpu": {
+        "names": 1,
+        "namedExact": true,
+        "markers": 14,
+        "markersExact": true
+      }
+    },
+    "v1PrimaryReceiptExact": true,
+    "v1MarkerCount": 37,
+    "v1NameCount": 101
+  },
+  "gpu": {
+    "providerId": 17820677845,
+    "bytes": 31927,
+    "sha256": "932b2c930397eb8b24ada64866a212f0ef7cba04de48e0a5826fc174c9906cca",
+    "zipMembers": 31,
+    "manifestMembers": 30,
+    "source": "42b72ee86f9f196d18907980d4de66056026e03c",
+    "tree": "f959b0595333e811af9968dfc07052afda35e2da",
+    "helper": "b99a58a61ed480d16ed3ede34c529710cc3cd140",
+    "helperTree": "2a55a2c6b9821088d92bd0ca94ae822322b9b186",
+    "sourcePins": 167,
+    "exits": {
+      "all-lib": 0,
+      "dual-uv-gpu": 0,
+      "r32-cache": 0,
+      "r32-gpu": 0,
+      "renderer": 0,
+      "shader-es300": 0,
+      "strict-clippy": 0,
+      "strict-fmt": 0,
+      "temporal-native": 0
+    },
+    "classifierReplaySha256": "cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9",
+    "originalGuardSha256": "bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e",
+    "fullRegressionParserSha256": "bf9c54ac615d2172860fb0e907047bac4b0648605b384ede2990720bd05bca12",
+    "offlineFullRegressionReceiptSha256": "c74e822b7c4cfb1b7f30c272c90f21a0caf8b0f9dea66230acc0fa7ff245adde",
+    "offlineFullRegression": {
+      "backend": "gpu",
+      "fullLib": [
+        [
+          "46",
+          "0",
+          "16",
+          "0",
+          "0"
+        ]
+      ],
+      "priorNames": 59,
+      "newNames": 62,
+      "rawBlend": [
+        {
+          "label": "r32-gpu",
+          "rows": 45,
+          "semanticRowsExact": true,
+          "adapterRowsExact": true
+        },
+        {
+          "label": "r32-cache",
+          "rows": 6,
+          "semanticRowsExact": true,
+          "adapterRowsExact": true
+        }
+      ],
+      "nativeTemporal": true,
+      "nativeDualUv": {
+        "constant": 18,
+        "clipped": 6,
+        "adapterModes": 3
+      },
+      "shader": {
+        "tests": 7,
+        "wgsl": 6,
+        "es300": 19,
+        "locations": 9,
+        "components": 25
+      }
+    },
+    "baselineControlsExact": 42,
+    "baselineAdaptersExact": 3,
+    "correctedWitnesses": 12,
+    "witnessPairAndReferenceDiff": 0,
+    "legacySeparation": 128,
+    "coverage": 512,
+    "rawLogSha256": "dc852e0f3ae9d0fac3e3803587951bae67211cd53900c4e69b9defd2b9693836",
+    "formatterHunks": {},
+    "formatterHunksTotal": 0,
+    "formatterLogSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "dualUvSeparationConstant": [
+      2340,
+      2540
+    ],
+    "dualUvSeparationClipped": [
+      1245,
+      1316
+    ],
+    "vulkanIcdSha256": "70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398",
+    "v1Comparison": {
+      "renderer": {
+        "names": 1,
+        "namedExact": true,
+        "markers": 58,
+        "markersExact": true
+      },
+      "all-lib": {
+        "names": 62,
+        "namedExact": true,
+        "markers": 0,
+        "markersExact": true
+      },
+      "temporal-native": {
+        "names": 1,
+        "namedExact": true,
+        "markers": 1,
+        "markersExact": true
+      },
+      "dual-uv-gpu": {
+        "names": 1,
+        "namedExact": true,
+        "markers": 28,
+        "markersExact": true
+      },
+      "r32-gpu": {
+        "names": 1,
+        "namedExact": true,
+        "markers": 45,
+        "markersExact": true
+      },
+      "r32-cache": {
+        "names": 1,
+        "namedExact": true,
+        "markers": 6,
+        "markersExact": true
+      },
+      "shader-es300": {
+        "names": 7,
+        "namedExact": true,
+        "markers": 26,
+        "markersExact": true
+      }
+    },
+    "v1PrimaryReceiptExact": true,
+    "v1MarkerCount": 164,
+    "v1NameCount": 74
+  }
+}

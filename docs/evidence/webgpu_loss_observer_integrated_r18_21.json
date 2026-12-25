@@ -1,0 +1,519 @@
+{
+  "pass": true,
+  "baseline": false,
+  "browser": "156.0.8078.79",
+  "profile": "software Vulkan WebGPU",
+  "cases": [
+    {
+      "masked": false,
+      "auto": false,
+      "own": false,
+      "offscreen": false,
+      "label": "WebGPU \u00b7 1\u00d7",
+      "first": {
+        "stats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "fenced": 1,
+        "configureCount": 1,
+        "events": [],
+        "getterType": "function"
+      },
+      "initial": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "loss": {
+        "lossReason": "destroyed",
+        "lossMessage": "Device was destroyed.",
+        "immediate": {
+          "code": "device_lost",
+          "message": "graphics device lost: Device was destroyed."
+        },
+        "stateImmediately": "lost",
+        "stateAfter": "ready",
+        "restore": "resolved",
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "sameDevice": false,
+        "configureCount": 2,
+        "fenced": 2,
+        "recoveredStats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "descriptorRestored": true
+      },
+      "after": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "errors": []
+    },
+    {
+      "masked": false,
+      "auto": true,
+      "own": false,
+      "offscreen": false,
+      "label": "WebGPU \u00b7 1\u00d7",
+      "first": {
+        "stats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "fenced": 1,
+        "configureCount": 1,
+        "events": [],
+        "getterType": "function"
+      },
+      "initial": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "loss": {
+        "lossReason": "destroyed",
+        "lossMessage": "Device was destroyed.",
+        "immediate": {
+          "stats": null
+        },
+        "stateImmediately": "restoring",
+        "stateAfter": "ready",
+        "restore": null,
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "sameDevice": false,
+        "configureCount": 2,
+        "fenced": 2,
+        "recoveredStats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "descriptorRestored": true
+      },
+      "after": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "errors": []
+    },
+    {
+      "masked": true,
+      "auto": false,
+      "own": false,
+      "offscreen": false,
+      "label": "WebGPU \u00b7 1\u00d7",
+      "first": {
+        "stats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "fenced": 1,
+        "configureCount": 1,
+        "events": [],
+        "getterType": "undefined"
+      },
+      "initial": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "loss": {
+        "lossReason": "destroyed",
+        "lossMessage": "Device was destroyed.",
+        "immediate": {
+          "code": "device_lost",
+          "message": "graphics device lost: Device was destroyed."
+        },
+        "stateImmediately": "lost",
+        "stateAfter": "ready",
+        "restore": "resolved",
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "sameDevice": false,
+        "configureCount": 2,
+        "fenced": 2,
+        "recoveredStats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "descriptorRestored": true
+      },
+      "after": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "errors": []
+    },
+    {
+      "masked": true,
+      "auto": true,
+      "own": false,
+      "offscreen": false,
+      "label": "WebGPU \u00b7 1\u00d7",
+      "first": {
+        "stats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "fenced": 1,
+        "configureCount": 1,
+        "events": [],
+        "getterType": "undefined"
+      },
+      "initial": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "loss": {
+        "lossReason": "destroyed",
+        "lossMessage": "Device was destroyed.",
+        "immediate": {
+          "stats": null
+        },
+        "stateImmediately": "restoring",
+        "stateAfter": "ready",
+        "restore": null,
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "sameDevice": false,
+        "configureCount": 2,
+        "fenced": 2,
+        "recoveredStats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "descriptorRestored": true
+      },
+      "after": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "errors": []
+    },
+    {
+      "masked": true,
+      "auto": false,
+      "own": true,
+      "offscreen": false,
+      "label": "WebGPU \u00b7 1\u00d7",
+      "first": {
+        "stats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "fenced": 1,
+        "configureCount": 1,
+        "events": [],
+        "getterType": "undefined"
+      },
+      "initial": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "loss": {
+        "lossReason": "destroyed",
+        "lossMessage": "Device was destroyed.",
+        "immediate": {
+          "code": "device_lost",
+          "message": "graphics device lost: Device was destroyed."
+        },
+        "stateImmediately": "lost",
+        "stateAfter": "ready",
+        "restore": "resolved",
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "sameDevice": false,
+        "configureCount": 2,
+        "fenced": 2,
+        "recoveredStats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "descriptorRestored": true
+      },
+      "after": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "errors": []
+    },
+    {
+      "masked": true,
+      "auto": false,
+      "own": false,
+      "offscreen": true,
+      "label": "WebGPU \u00b7 1\u00d7",
+      "first": {
+        "stats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "fenced": 1,
+        "configureCount": 1,
+        "events": [],
+        "getterType": "undefined"
+      },
+      "initial": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "loss": {
+        "lossReason": "destroyed",
+        "lossMessage": "Device was destroyed.",
+        "immediate": {
+          "code": "device_lost",
+          "message": "graphics device lost: Device was destroyed."
+        },
+        "stateImmediately": "lost",
+        "stateAfter": "ready",
+        "restore": "resolved",
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "sameDevice": false,
+        "configureCount": 2,
+        "fenced": 2,
+        "recoveredStats": {
+          "instances": 1,
+          "triangles": 528,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "descriptorRestored": true
+      },
+      "after": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "errors": []
+    },
+    {
+      "kind": "locked_configure",
+      "result": {
+        "failures": [
+          {
+            "code": "gpu_error",
+            "message": "graphics backend error: could not observe WebGPU device loss: canvas configure method cannot be observed"
+          },
+          {
+            "code": "gpu_error",
+            "message": "graphics backend error: could not observe WebGPU device loss: canvas configure method cannot be observed"
+          }
+        ],
+        "configureCount": 0,
+        "descriptorRestored": true
+      },
+      "errors": []
+    },
+    {
+      "kind": "two_canvas",
+      "start": {
+        "kind": "two_canvas",
+        "fenced": 3,
+        "countA": 1,
+        "countB": 1,
+        "eventsA": [],
+        "eventsB": []
+      },
+      "initialA": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "initialB": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "recovered": {
+        "kind": "two_canvas",
+        "loss": "destroyed",
+        "fenced": 6,
+        "countA": 2,
+        "countB": 1,
+        "eventsA": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "eventsB": [],
+        "otherDevicePreserved": true,
+        "descriptorRestored": true
+      },
+      "afterA": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "afterB": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "finish": null,
+      "finalA": null,
+      "errors": []
+    },
+    {
+      "kind": "handover",
+      "start": {
+        "kind": "handover",
+        "fenced": 1,
+        "countA": 1,
+        "countB": 0,
+        "eventsA": [],
+        "eventsB": []
+      },
+      "initialA": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "initialB": null,
+      "recovered": {
+        "kind": "handover",
+        "loss": "destroyed",
+        "fenced": 2,
+        "countBefore": 1,
+        "countBeforeRelease": 2,
+        "eventsA": [
+          "lost:device_lost"
+        ],
+        "eventsB": [],
+        "descriptorRestored": true
+      },
+      "afterA": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "afterB": null,
+      "finish": {
+        "code": "freed",
+        "fenced": 4,
+        "countA": 2,
+        "eventsA": [
+          "lost:device_lost"
+        ],
+        "eventsB": [],
+        "otherDevicePreserved": true,
+        "descriptorRestored": true
+      },
+      "finalA": {
+        "width": 96,
+        "height": 96,
+        "covered": 192,
+        "red": 192,
+        "sha256": "566fabbb8d7e2c986af3d817ed768fb3cf4ad0479b0cab314700ffbed7048920"
+      },
+      "errors": []
+    }
+  ],
+  "source_and_wasm_revision": "32f64df",
+  "gpu_wasm_sha256": "507b74feb4d7354e3febf0af8924fa63d00cd8db9312dcb69320e798d213cdcd",
+  "scope": "Actual Chromium 156 software WebGPU, simulated absent getConfiguration; native device destruction/configure/loss, no synthetic lost events or physical Safari claim."
+}

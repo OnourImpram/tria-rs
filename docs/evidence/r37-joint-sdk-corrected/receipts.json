@@ -1,0 +1,262 @@
+{
+  "actual": {
+    "actualSdk": 336,
+    "allExact": true,
+    "animationActual": 7,
+    "animationCustomControlExact": true,
+    "artifact": 17807723431,
+    "bothDeclarationsExact": true,
+    "bytes": 180025,
+    "causalViews": {
+      "animation": {
+        "delta": [
+          "dist/controls.js",
+          "dist/controls.js.map",
+          "dist/engine.js",
+          "src/controls.ts",
+          "src/engine.ts"
+        ],
+        "engineJs": [
+          64005,
+          "e19cd9120f7f049b8cbc5a0eb3a6dfe724c73250903a8967a5aa4e965853e679"
+        ],
+        "originalEngineMapRetained": true
+      },
+      "csm": {
+        "delta": [
+          "dist/engine.js",
+          "src/engine.ts"
+        ],
+        "engineJs": [
+          64452,
+          "39fc2b47929f5d55fc78ffcc015bd1b4838cfac8550fc08e291bb75e925d3440"
+        ],
+        "originalEngineMapRetained": true
+      }
+    },
+    "combinedDistChanged": [
+      "dist/controls.js",
+      "dist/controls.js.map",
+      "dist/engine.js",
+      "dist/engine.js.map"
+    ],
+    "combinedEmitted": {
+      "dist/controls.js": [
+        12079,
+        "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+      ],
+      "dist/controls.js.map": [
+        11114,
+        "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+      ],
+      "dist/engine.js": [
+        64488,
+        "fe90a785aee325f4631d143ce8559e5f4078fbfed8791ab20ecc66253d72078f"
+      ],
+      "dist/engine.js.map": [
+        57165,
+        "c31f40a36610c808d044491aed82c38b1e32e00c936f5ab8964edc5e0927fd01"
+      ]
+    },
+    "csmActual": 10,
+    "csmAllEightRgbaExact": true,
+    "manifestRows": 52,
+    "manifestSha256": "24fac3f90ca20d07c22a40f83987da67d79371e57f2e22f76c3b8cdccba1dea6",
+    "members": 53,
+    "priorNpm65Exact": true,
+    "retainedRendererLoop": 5,
+    "sha256": "11cc8def4386b894ef0cf3eace858c88ede62e21b1fb3b26572ccdf9d7ef6b16",
+    "sourceAndActualEmitInverseExact": true
+  },
+  "baselineCanonicalEvidence": "f2209bc3e29d4053556c307514b57193002fa7f7",
+  "helper": {
+    "branch": "hezarfen/r37-joint-web-corrected",
+    "causalSourceProof": {
+      "animateAnchor": "  animate(frame: (dt: number, time: number) => void, options: AnimateOptions<this> = {}): FrameLoop {\n",
+      "animateInsert": "    assertEngineLive(this.raw);\n",
+      "animationEngine": "88450e0fc2e2ba81ac5883469ebd1a78e5c118ef",
+      "csmEngine": "79cffb66a4d200b2c87df4d798ef7c24c91f964a",
+      "csmNew": "// Reject values that would be truncated or wrapped by wasm-bindgen's u32\n    // conversion. Native validation still owns the admitted integer ranges.\n    const count = (name: string, value: number): number => {\n      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {\n        throw new TypeError(`\\`${name}\\` must be an integer between 0 and 4294967295`);\n      }\n      return value;\n    };\n    this.raw.set_csm(\n      count(\"csm.cascade_count\", chosen.cascades ?? 4),\n      count(\"csm.resolution\", chosen.resolution ?? 1024)",
+      "csmOld": "this.raw.set_csm(\n      chosen.cascades ?? 4,\n      chosen.resolution ?? 1024",
+      "inverseEachSiblingExact": true,
+      "oldEngine": "4e6685a3c27908c31343e6fb436e7858ce62012e"
+    },
+    "ciBlob": "c42b5d1d50d630f5ecd0d9dee8ed100f16156cb8",
+    "commit": "18579cabd2ceaa8c2f70aed940f83c27e4bde3e1",
+    "parent": "55722ea35e09b5c10ec070fceae349b58b337aa1",
+    "proof": {
+      "all10HereDocsExact": true,
+      "bashSyntax": 11,
+      "blob": "c645907430e14add601fd0c27e56c5f791a6dccb",
+      "bytes": 39082,
+      "jobs": [
+        "joint-web"
+      ],
+      "pythonAST": 7,
+      "sha256": "d2c2d3e13e75764803e6910145824bef66276a481fbde35de054ab29a2913cfc"
+    },
+    "scope": "One strict combined TypeScript emission, exact changed four dist, declarations unchanged. Full SDK336, retained loop5, CSM10 and animation7 distinct executable-only causal views. Actual emitter/targets not run yet; root sole launch. Peer correction: exact full established SDK Node command includes both root evidence scripts.",
+    "sourcePins": [
+      {
+        "bytes": 19027,
+        "mode": "100644",
+        "path": "crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs",
+        "sha": "7524d173e1618e74d3bc43bdd584efa389592a4e",
+        "sha256": "244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b"
+      },
+      {
+        "bytes": 21914,
+        "mode": "100644",
+        "path": "crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs",
+        "sha": "4111153b4767c8566f2b2b804eacf6022ff157bb",
+        "sha256": "8c0ddc28e6cd1ff6ed6a74c42ebecc55443c6fcebc7c797535b668ac0bc125be"
+      },
+      {
+        "bytes": 10736,
+        "mode": "100644",
+        "path": "crates/tria/tests/r37_obj_vertex_color_fidelity.rs",
+        "sha": "668d6006a55a96b512cf9f59a8e1295b99752777",
+        "sha256": "15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4"
+      },
+      {
+        "bytes": 11997,
+        "mode": "100644",
+        "path": "packages/tria-web/src/controls.ts",
+        "sha": "0b4cc19433382ba47baa682c47049a60c1f15dce",
+        "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+      },
+      {
+        "bytes": 68356,
+        "mode": "100644",
+        "path": "packages/tria-web/src/engine.ts",
+        "sha": "14e6ac4049608b564931f1fc33fc0b191598c3d4",
+        "sha256": "84c2e6d88b5804a832a637cbadf4496e03b6750dec358523479f0acd531dd45a"
+      },
+      {
+        "bytes": 12295,
+        "mode": "100644",
+        "path": "packages/tria-web/test/r37-animation-admission.test.mjs",
+        "sha": "2ce883f28d64a42855fea57bdaeee2bbcd4b4ed5",
+        "sha256": "0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de"
+      },
+      {
+        "bytes": 10887,
+        "mode": "100644",
+        "path": "packages/tria-web/test/r37-sun-shadow-integers.test.mjs",
+        "sha": "ef0befc1d2abe944dbc5d2454aba3acefa7f6591",
+        "sha256": "d05e599afa4d30fa3a231df44d8cb315c42cb87921f3e6e46ae0011a8bb9b751"
+      },
+      {
+        "bytes": 7352,
+        "mode": "100644",
+        "path": "scripts/verify-r37-animation-admission-receipt.py",
+        "sha": "3871c9658260acabc6becceed679d222e2bab366",
+        "sha256": "d916635b5418b4be938cd86bae9129daf81f43237d19cb594f3966f47ef26eb4"
+      },
+      {
+        "bytes": 11741,
+        "mode": "100644",
+        "path": "scripts/verify-r37-installed-canvas-type-smoke.py",
+        "sha": "c501fec0b4600b7b47e8c8ca13fcf30b2fb5eebf",
+        "sha256": "5a080e39a3e0eb4480b429624f97dadd8a51b3448ed2421f90fa9c9163644c7f"
+      },
+      {
+        "bytes": 5873,
+        "mode": "100644",
+        "path": "scripts/verify-r37-sun-shadow-integers.py",
+        "sha": "a8a2f9740945c7db2fd4dc25fea07dd45fa2cacb",
+        "sha256": "b9f044064eda1efdb6020434ecf55f1d27737ba7f7d487c2ee3faaec08686228"
+      }
+    ],
+    "sourceTree": "da14781747e1e2be46cd0e40638613fdebd8784a",
+    "supersedesUnlaunched": "d43fa60f8578149eb7773c7f31d03562dc45b4d5",
+    "tree": "7c150399141d46137b70649b6a4fce2c92b0eb1c",
+    "workflow": ".github/workflows/r37-joint-web-corrected.yml",
+    "workflowBlob": "c645907430e14add601fd0c27e56c5f791a6dccb"
+  },
+  "ownerAndReleaseAuditSourceText": [
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-sdk-corrected/sun-shadow-independent-audit.py",
+      "rawBytes": 16091,
+      "rawSha256": "fe3b72bf8dd485a5198dd77f441007e030714dd70e60e352a45e72a3e8c40bbd",
+      "storedBytes": 16091,
+      "storedSha256": "fe3b72bf8dd485a5198dd77f441007e030714dd70e60e352a45e72a3e8c40bbd"
+    },
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-sdk-corrected/sun-shadow-independent-audit.json",
+      "rawBytes": 16398,
+      "rawSha256": "508402d027ef331678088bbf6fc8f15bf7c258dcbdde020522158b1de7874623",
+      "storedBytes": 16398,
+      "storedSha256": "508402d027ef331678088bbf6fc8f15bf7c258dcbdde020522158b1de7874623"
+    },
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-sdk-corrected/animation-independent-audit.py",
+      "rawBytes": 16389,
+      "rawSha256": "378f9496a33b594359bd2e3174d54b4337d196a8b1f4aae9f7dff998df13c384",
+      "storedBytes": 16389,
+      "storedSha256": "378f9496a33b594359bd2e3174d54b4337d196a8b1f4aae9f7dff998df13c384"
+    },
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-sdk-corrected/animation-independent-audit.json",
+      "rawBytes": 15006,
+      "rawSha256": "5ab4303e4bd0f63b0236dee0fb72af11a3aca7b32287c34937b97053b630ed4c",
+      "storedBytes": 15006,
+      "storedSha256": "5ab4303e4bd0f63b0236dee0fb72af11a3aca7b32287c34937b97053b630ed4c"
+    },
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-sdk-corrected/release-independent-audit.py",
+      "rawBytes": 9689,
+      "rawSha256": "69de5807f3d8768f7cad2b095e33fbc6249581bbf3336bb4ddc485984ce79a93",
+      "storedBytes": 9689,
+      "storedSha256": "69de5807f3d8768f7cad2b095e33fbc6249581bbf3336bb4ddc485984ce79a93"
+    }
+  ],
+  "provider": {
+    "bytes": 180025,
+    "id": 17807723431,
+    "sha": "11cc8def4386b894ef0cf3eace858c88ede62e21b1fb3b26572ccdf9d7ef6b16"
+  },
+  "run": 51683246090,
+  "schema": 1,
+  "scope": "Actual R37 one combined strict TypeScript emission and independent installed executable-only causal views, no isolated engine map or npm repack claim.",
+  "source": {
+    "commit": "55722ea35e09b5c10ec070fceae349b58b337aa1",
+    "parent": "0452a76e5a617618cebd054131260fe559488fc9",
+    "parentTree": "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663",
+    "paths": [
+      {
+        "bytes": 68356,
+        "mode": "100644",
+        "oldSha": "4e6685a3c27908c31343e6fb436e7858ce62012e",
+        "path": "packages/tria-web/src/engine.ts",
+        "sha": "14e6ac4049608b564931f1fc33fc0b191598c3d4",
+        "sha256": "84c2e6d88b5804a832a637cbadf4496e03b6750dec358523479f0acd531dd45a"
+      },
+      {
+        "bytes": 11997,
+        "mode": "100644",
+        "oldSha": "17f42897f8044c6ce11e2307c65d4d5ae2d75eae",
+        "path": "packages/tria-web/src/controls.ts",
+        "sha": "0b4cc19433382ba47baa682c47049a60c1f15dce",
+        "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+      }
+    ],
+    "proof": {
+      "animateAnchor": "  animate(frame: (dt: number, time: number) => void, options: AnimateOptions<this> = {}): FrameLoop {\n",
+      "animateInsert": "    assertEngineLive(this.raw);\n",
+      "animationEngine": "88450e0fc2e2ba81ac5883469ebd1a78e5c118ef",
+      "csmEngine": "79cffb66a4d200b2c87df4d798ef7c24c91f964a",
+      "csmNew": "// Reject values that would be truncated or wrapped by wasm-bindgen's u32\n    // conversion. Native validation still owns the admitted integer ranges.\n    const count = (name: string, value: number): number => {\n      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {\n        throw new TypeError(`\\`${name}\\` must be an integer between 0 and 4294967295`);\n      }\n      return value;\n    };\n    this.raw.set_csm(\n      count(\"csm.cascade_count\", chosen.cascades ?? 4),\n      count(\"csm.resolution\", chosen.resolution ?? 1024)",
+      "csmOld": "this.raw.set_csm(\n      chosen.cascades ?? 4,\n      chosen.resolution ?? 1024",
+      "inverseEachSiblingExact": true,
+      "oldEngine": "4e6685a3c27908c31343e6fb436e7858ce62012e"
+    },
+    "scope": "Exact disjoint CSM Lights hunk, animate engine live guard insertion, exact controls.ts tombstone change. Independent inverse each hunk restores sibling and both restore original. No build/run/ref.",
+    "tree": "da14781747e1e2be46cd0e40638613fdebd8784a"
+  }
+}

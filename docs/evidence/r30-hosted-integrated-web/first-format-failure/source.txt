@@ -1,0 +1,16 @@
+f1f50a5c9ee317c483f4816eee84bfbc56288fed
+9bea53b9d3c28a93f28e45c1761a27113e2f970e
+0195a58ea5b47a526384407c1f755f81fc3e50da
+00b480b9dd02fd01ad93c5df1ddc876ef7781723
+rustc 1.101.0 (4fe83d837 2026-12-22)
+binary: rustc
+commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+commit-date: 2026-12-22
+host: x86_64-unknown-linux-gnu
+release: 1.101.0
+LLVM version: 23.1.8
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+clippy 0.1.101 (4fe83d837d 2026-12-22)
+v24.22.3
+11.19.1
+Python 3.12.16

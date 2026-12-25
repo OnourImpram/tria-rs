@@ -1,0 +1,110 @@
+{
+  "scope": "Exact original UTF-8 raw bytes retained losslessly once; encode each text value to recover original member.",
+  "members": {
+    "dependency_inventory.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "dependency_inventory.log": {
+      "bytes": 104,
+      "sha256": "3b276704f3e563f93455088f7ce46c6323f4b89f61012ff8ddd99bba729ec60f",
+      "text": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.013s\n\nOK\n"
+    },
+    "full-checkout-verify.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "full-checkout-verify.log": {
+      "bytes": 53,
+      "sha256": "38479e72c4fdbbce49b9fa8b5b1ae9bff8c5db6fbc64ac530a27ac71dbdd4505",
+      "text": "Matched all 3733 SHA-256 digests and bundle counters\n"
+    },
+    "full-checkout-write.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "full-checkout-write.log": {
+      "bytes": 53,
+      "sha256": "38479e72c4fdbbce49b9fa8b5b1ae9bff8c5db6fbc64ac530a27ac71dbdd4505",
+      "text": "Matched all 3733 SHA-256 digests and bundle counters\n"
+    },
+    "native_readback_evidence.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "native_readback_evidence.log": {
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6",
+      "text": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nOK\n"
+    },
+    "npm_package_inventory.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "npm_package_inventory.log": {
+      "bytes": 102,
+      "sha256": "e12137efc563f4465212fba471d7b78357f22786d4b5499b5a1e7b9a75714cac",
+      "text": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.035s\n\nOK\n"
+    },
+    "package_inventory.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "package_inventory.log": {
+      "bytes": 121,
+      "sha256": "2a32290c1962b06eb002899d8d29d735ad19fa0bdcbc7f2a80148697be1c8419",
+      "text": "......................\n----------------------------------------------------------------------\nRan 22 tests in 0.691s\n\nOK\n"
+    },
+    "receipt.json": {
+      "bytes": 1786,
+      "sha256": "44ffb2f7a5f280764df614d8d5154b97b4ba0139cefbe6cf7eec756bedf6e542",
+      "text": "{\n  \"unittestSuites\": {\n    \"release_quality\": {\n      \"passed\": 24,\n      \"exit\": 0,\n      \"sha256\": \"0001d6d8d5aeaade73e3d05a0dd0b9722b8b0d79441a053f1b8b5975e0c68261\"\n    },\n    \"package_inventory\": {\n      \"passed\": 22,\n      \"exit\": 0,\n      \"sha256\": \"2a32290c1962b06eb002899d8d29d735ad19fa0bdcbc7f2a80148697be1c8419\"\n    },\n    \"web_sources\": {\n      \"passed\": 9,\n      \"exit\": 0,\n      \"sha256\": \"f72b51deaaf103fa4357c9d9f9a53d45d0a0b620fd16d07e59e9bd36dd683b3a\"\n    },\n    \"dependency_inventory\": {\n      \"passed\": 6,\n      \"exit\": 0,\n      \"sha256\": \"3b276704f3e563f93455088f7ce46c6323f4b89f61012ff8ddd99bba729ec60f\"\n    },\n    \"native_readback_evidence\": {\n      \"passed\": 4,\n      \"exit\": 0,\n      \"sha256\": \"feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6\"\n    },\n    \"npm_package_inventory\": {\n      \"passed\": 4,\n      \"exit\": 0,\n      \"sha256\": \"e12137efc563f4465212fba471d7b78357f22786d4b5499b5a1e7b9a75714cac\"\n    },\n    \"three_release_renderer_input\": {\n      \"passed\": 6,\n      \"exit\": 0,\n      \"sha256\": \"6b98068be54d9848f091f27c831089df4f342b3f2dbbfa892ff8f6d58c2cd408\"\n    }\n  },\n  \"passedUnittests\": 75,\n  \"wiringGateExit\": 0,\n  \"wiringGateSha256\": \"04776a8f9e74152dcaf9d7eb8c6b56488f994f910b57b695946cc62a70cd0b19\",\n  \"offlineGateExecuted\": false,\n  \"reason\": \"cargo executable absent from local isolated environment; genuine hosted offline gate remains separate\",\n  \"full-checkout-write\": {\n    \"exit\": 0,\n    \"matched\": 3733,\n    \"logSha256\": \"38479e72c4fdbbce49b9fa8b5b1ae9bff8c5db6fbc64ac530a27ac71dbdd4505\"\n  },\n  \"full-checkout-verify\": {\n    \"exit\": 0,\n    \"matched\": 3733,\n    \"logSha256\": \"38479e72c4fdbbce49b9fa8b5b1ae9bff8c5db6fbc64ac530a27ac71dbdd4505\"\n  },\n  \"isolatedWorkingTreeChanges\": [\n    \"BUNDLE.json\",\n    \"SHA256SUMS\"\n  ]\n}\n"
+    },
+    "release_quality.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "release_quality.log": {
+      "bytes": 123,
+      "sha256": "0001d6d8d5aeaade73e3d05a0dd0b9722b8b0d79441a053f1b8b5975e0c68261",
+      "text": "........................\n----------------------------------------------------------------------\nRan 24 tests in 0.234s\n\nOK\n"
+    },
+    "three_release_renderer_input.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "three_release_renderer_input.log": {
+      "bytes": 104,
+      "sha256": "6b98068be54d9848f091f27c831089df4f342b3f2dbbfa892ff8f6d58c2cd408",
+      "text": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.084s\n\nOK\n"
+    },
+    "web_sources.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "web_sources.log": {
+      "bytes": 107,
+      "sha256": "f72b51deaaf103fa4357c9d9f9a53d45d0a0b620fd16d07e59e9bd36dd683b3a",
+      "text": ".........\n----------------------------------------------------------------------\nRan 9 tests in 1.088s\n\nOK\n"
+    },
+    "wiring_gate.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "wiring_gate.log": {
+      "bytes": 375,
+      "sha256": "04776a8f9e74152dcaf9d7eb8c6b56488f994f910b57b695946cc62a70cd0b19",
+      "text": "[PASS] negative_control_unwired_fixture: caught 6 findings ({'fake_canvas2d_renderer': 2, 'unwired_crate': 2, 'unwired_shader': 1, 'unwired_uniform_struct': 1})\n[PASS] positive_control_clean_fixture: 0 findings, exit 0\n[PASS] cfg_test_only_is_rejected: caught 4 findings across ['unwired_crate', 'unwired_shader', 'unwired_uniform_struct']\nAll wiring_gate self-tests passed.\n"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 0.01s
+     Running unittests src/lib.rs (target/debug/build/tria-physics/b36e254007fceb27/out/tria_physics-b36e254007fceb27)
+
+running 1 test
+test tests::box_stack_rests_and_sleeps ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.01s

@@ -1,0 +1,8 @@
+{
+  "regularMembersVerified": 65,
+  "allBytesMatchAuditedPackage": true,
+  "sourceMapContainsNewTransport": true,
+  "runtimeJsSha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76",
+  "wasmSha256": "576380640aebba194e2e91d8526268d26ec850b5d947a7d40fccf9e93e421905",
+  "archiveSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e"
+}

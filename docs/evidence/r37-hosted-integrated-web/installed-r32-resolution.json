@@ -1,0 +1,41 @@
+{
+  "scope": "actual installed module resolution in clean offline consumer, no source aliases; relative portable member receipts",
+  "rows": [
+    {
+      "specifier": "@tria-rs/web",
+      "member": "dist/index.js",
+      "bytes": 6330,
+      "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "member": "dist/gpu.js",
+      "bytes": 17003,
+      "sha256": "57511ed5fd3b2f8a2c6c723009272e64d8828540c3898c3beba0064b52cd4824"
+    },
+    {
+      "specifier": "@tria-rs/web/wasm/tria_wasm.js",
+      "member": "wasm/tria_wasm.js",
+      "bytes": 74730,
+      "sha256": "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9"
+    },
+    {
+      "specifier": "@tria-rs/web/wasm/tria_wasm_gpu.js",
+      "member": "wasm/tria_wasm_gpu.js",
+      "bytes": 251010,
+      "sha256": "bc8c8f255254fb5612c536e8a9fec15dfec28442b711ad7d03e7d50e6513cbcb"
+    },
+    {
+      "specifier": "@tria-rs/web/wasm/tria_wasm_bg.wasm",
+      "member": "wasm/tria_wasm_bg.wasm",
+      "bytes": 1536848,
+      "sha256": "a9c20d7aff576db1136fd2c4c7e50a8d820d2989a72a702121887d522f992b6b"
+    },
+    {
+      "specifier": "@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm",
+      "member": "wasm/tria_wasm_gpu_bg.wasm",
+      "bytes": 4693881,
+      "sha256": "ca595b7f53195c27a80097debdaeeb29e4d7c56e3bb5f51030516119f216a568"
+    }
+  ]
+}

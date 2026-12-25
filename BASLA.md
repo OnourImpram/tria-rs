@@ -25,7 +25,7 @@ Düğümler, ağlar, malzemeler ve ışıklarla bir `Stage` kurar, ondan bir `Fr
 
 ## Ekran kartı olmadan komut satırında
 
-Derlemek için Rust 1.88 veya daha yenisi gerekir.
+Beyan edilen en düşük Rust sürümü 1.88’dir. Denetlenen araç zincirleri ve kapsam için [bağımlılık doğrulamasına](docs/DEPENDENCY_REPRODUCIBILITY.md) bakın.
 
 ```sh
 cargo run -p tria -- new > sahne.json

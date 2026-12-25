@@ -1,0 +1,502 @@
+{
+  "title": "R34 finite represented contact position correction — scoped actual native evidence",
+  "scope": "Stage5 positional correction only. Existing checked sphere pairs with finite inverse masses can lose correction when their f32 sum overflows; a finite massive sphere can get NaN/Inf from the f32 depth/inverse-sum quotient despite a finite intended position. The repair keeps finite ordinary f32 operations including subnormal quotient rounding, otherwise stages represented f64 weighted depth correction and narrows both positions, committing neither if either is nonfinite. Effective sleep/static/joint weights and depth policy retained. No whole-step arbitrary-f32 finite guarantee, no general extreme stability, throughput, broad SAT or CCD claim. Scoped native actual only; final integrated native, fresh binding, browser and distribution gates remain separate.",
+  "baseline": {
+    "r33_final": "24bcced9a118e8e28f3cd8eefd10a0324347a1a2",
+    "r33_tree": "c4ba52bca66eb2f57af3b8b81946d25cc8683bb2",
+    "test_only_source": "4adf53a7ba4f7ff069e8b16aa45d7a7f6cae5eb2",
+    "test_only_tree": "8f985e59304fc2b4891b466bc037336068173293",
+    "fixture_blob": "250b8e5cadb2788a4a084ef84ba431e8048e3fff",
+    "unified_source": "ec125383756ed016a8f0a56ee7a9929d727ecdcf",
+    "unified_tree": "6a3885c93ec6793d99d33aad631f42f353ebbe57",
+    "helper": "05b2cefe637549160b59eef3934bd413e0e772f0",
+    "helper_tree": "285b4a9cff9969876c1c200376bce15bfa22190a",
+    "run": 51653556383,
+    "canonical_common_evidence_object": "f9833b0e28fe3170c924a0e92d8ab82f785c9a45",
+    "canonical_common_tree": "c5cee02ab0089fca8b1cebaaca4091642300a7d4",
+    "artifacts": [
+      {
+        "profile": "debug",
+        "job": 159665248839,
+        "artifact": 17795608428,
+        "sha256": "67b48edde4e4b9cf30c3c50cbc1c763ae90457f5d6473fded6de8480a10f4129",
+        "bytes": 5167,
+        "manifest_entries": 11,
+        "manifest_sha256": "60d3dba87ace45618f4f7440faa1b4b4c32672bead67c94dc00fca3514c62fba",
+        "log_sha256": "9e9f48b90146b35f88d11afe19bc8868586b4fb7feeaeb0b1860d05c3faa495f",
+        "classification_sha256": "12f1a768c089fcbdd58d696f2ed2fd84d236b1d6ae075a1a259eb475d58e25ac",
+        "canonical_path": "docs/evidence/r34-guarded-native-baselines/tria-r34-physics-debug-baseline.zip",
+        "canonical_blob": "e6e9655f184c821671cc8d8eceefed17cb419f17"
+      },
+      {
+        "profile": "release",
+        "job": 159665249029,
+        "artifact": 17794659626,
+        "sha256": "f76500f64f03053d479e90d7f53284047742486e11caa071c4838cf210680a05",
+        "bytes": 5160,
+        "manifest_entries": 11,
+        "manifest_sha256": "a9872b32329bc3876614ea5953c066395828f1e2f442c5b6b1729f4140b13a25",
+        "log_sha256": "c02370c784b0192bf21c20b1d95f1818b4cd0de562483edb9709c1dda2bcffe2",
+        "classification_sha256": "12f1a768c089fcbdd58d696f2ed2fd84d236b1d6ae075a1a259eb475d58e25ac",
+        "canonical_path": "docs/evidence/r34-guarded-native-baselines/tria-r34-physics-release-baseline.zip",
+        "canonical_blob": "1435e34857250eaf36a4675baeed131fcec0b98d"
+      }
+    ],
+    "actual": "Both Rust tests exit101 only after complete guarded16 rows. Four sphere-pair sum overflow rows left positions unchanged, two massive-deep quotient overflow rows produced [NaN,inf,NaN]. All ten legacy exact controls and constructor, finite manifold, zero linear/angular velocities, unchanged rotation/mass/inertia/static and no-trigger guards passed. Original archived classifications were identical in both profiles.",
+    "actual_candidate_positions": {
+      "overflow_equal": [
+        0,
+        0.25
+      ],
+      "overflow_unequal": [
+        0,
+        0.25
+      ],
+      "massive_deep": [
+        "NaN",
+        "inf",
+        "NaN"
+      ]
+    }
+  },
+  "correction": {
+    "behavior_source": "e85ea1cfe8b086b6ceb91893ad94201b1ef19562",
+    "behavior_tree": "1075bf3a785a2438f1810c3007f0caa929bd50f7",
+    "format_only_source": "d5cb4d1368bb112dfb2d92fa7e7154e9de620a7c",
+    "format_only_tree": "57d43ece0d3d546bdfd10301ea07b23f1aa8daa8",
+    "production_prefix_sha256": "6203de21b12d85d2064d0ca8973373f95040e9d5570db5a2ebf92bd2ba21dddd",
+    "lib_blob": "cca337ed9ec4f4dcb83691d826dd5c9ce2743435",
+    "files": [
+      {
+        "path": "crates/tria-physics/src/lib.rs",
+        "old": "8cd7f552e1dbe1718e09108ce367f57c3fb3fb14",
+        "new": "cca337ed9ec4f4dcb83691d826dd5c9ce2743435",
+        "sha256": "77ba88f10d23bba9a8c8e11d1dc073077b49835ba86db49864ddc8b2b54ac093",
+        "bytes": 165733,
+        "chars": 165730,
+        "mode": "100644",
+        "exact": true,
+        "role": "behavior source"
+      },
+      {
+        "path": "crates/tria-physics/src/contact_impulse.rs",
+        "old": "03ac6fa6a808943a017d6f3744a39baf18a17c04",
+        "new": "e033f5cd4a0d523d4c25d884345e0d02cdc77462",
+        "sha256": "f212aadf87da3facb2d3b54b26d93063897e60aa3cafafe04e8aa36c508fbc05",
+        "bytes": 10391,
+        "chars": 10391,
+        "mode": "100644",
+        "exact": true,
+        "role": "behavior source"
+      },
+      {
+        "path": "crates/tria-physics/src/contact_impulse.rs",
+        "old": "e033f5cd4a0d523d4c25d884345e0d02cdc77462",
+        "new": "6e780afb7e9e7958ccb4c05517307a9f78f24294",
+        "sha256": "f9abd77d52aa24d8a4a26939b47d2d5a4af623e664314682215f3b814c665798",
+        "bytes": 10579,
+        "mode": "100644",
+        "exact": true,
+        "role": "format-only final source"
+      },
+      {
+        "path": "crates/tria-physics/tests/r34_position_correction_finite_range.rs",
+        "old": "250b8e5cadb2788a4a084ef84ba431e8048e3fff",
+        "new": "29ba4e864308e3d1c47864d97660454dd05d6cfd",
+        "sha256": "d3313b391bae810609f9b55dcfbea0f1b8fff03c911ba3d97a860a4a93bf507f",
+        "bytes": 9961,
+        "mode": "100644",
+        "exact": true,
+        "role": "format-only final source"
+      }
+    ],
+    "format_hunks": [
+      {
+        "path": "crates/tria-physics/src/contact_impulse.rs",
+        "line": 144,
+        "scope": "test-only line wrapping; exact original hunk text retained in v1 format.log"
+      },
+      {
+        "path": "crates/tria-physics/src/contact_impulse.rs",
+        "line": 209,
+        "scope": "test-only line wrapping; exact original hunk text retained in v1 format.log"
+      },
+      {
+        "path": "crates/tria-physics/tests/r34_position_correction_finite_range.rs",
+        "line": 48,
+        "scope": "test-only line wrapping; exact original hunk text retained in v1 format.log"
+      }
+    ],
+    "private_controls": [
+      "finite_position_correction_keeps_legacy_rounding_and_effective_zero_weights",
+      "wide_position_ratio_commits_both_finite_endpoints",
+      "unrepresentable_position_update_leaves_both_endpoints_unchanged",
+      "invalid_or_zero_effective_position_rows_do_not_commit"
+    ]
+  },
+  "corrected_artifacts": [
+    {
+      "version": "v1",
+      "source": "e85ea1cfe8b086b6ceb91893ad94201b1ef19562",
+      "source_tree": "1075bf3a785a2438f1810c3007f0caa929bd50f7",
+      "helper": "245d046e0c56b29bafa6501cbad0ed7abb576947",
+      "helper_tree": "733c7ec951eca88837fa988e7fd02dae7105cd38",
+      "run": 51654511309,
+      "job": 159668447486,
+      "artifact": 17795872415,
+      "path": "docs/evidence/r34-finite-position-correction/r34-physics-corrected-runtime-fmt-failure.zip",
+      "bytes": 36525,
+      "zip_sha256": "653373865cda1c6615550700390de1d8c6fb140e82f7513e9a2901f43532c771",
+      "members": 15,
+      "manifest_entries": 14,
+      "manifest_sha256": "fa5177d25e64a67d5e16bcb3ecafe2f586317c876ce48f5fae5cf5319d582b75",
+      "member_sha256": {
+        "classification.json": "e7946acdee49aebbdef692bbd28d8d5c1715bbbeedfbffb4e03828af5057b06b",
+        "classification.log": "e7946acdee49aebbdef692bbd28d8d5c1715bbbeedfbffb4e03828af5057b06b",
+        "clippy.log": "7c5388daf9aae7794531fb1829c4b760af234fc561ce72402474cbbe6f5e9d9d",
+        "corrected-paths.txt": "e8f9ca20d0d3f701d0afb66881bc2ef64132db4cff990e07b96d8bd0e6119fd3",
+        "debug.log": "d8070f80981abc50c42c7b5e4940577e670ed92032f86df6c3e059da47e3ae20",
+        "exit-codes.tsv": "c4df3a819bffb82171567a3bbe865159f0650d1f1354b0630fa9dda3bffb7f75",
+        "format.log": "74f4f084579a6839263fd8bf3f527c397f8efc257d0f6119c16bdfb8c933d2b7",
+        "helper-paths.txt": "e68a7674a0c3c47c9e48b4280d212ba6f20d8c0a7b3b6354ff9fe9cdbd304e38",
+        "release.log": "cffece078e3f075be9629d5c940a343289fb9da14684b05ce1037e9794078300",
+        "rustup.log": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa",
+        "source-after.log": "69414c7df1bfe582d7fffca5c069c0105416f1cfe780a7149ff0e0ec983a1d0e",
+        "source-before.sha256": "10dd37401e4c5aeb0f3f57bda8154ee913473a6e2b5f68a3a41be4687c466a62",
+        "source.txt": "97621c5a426b666b0389293ce5827a2e411a12a3feb26b6c4bd9cff1829a9e37",
+        "test-only-paths.txt": "f68c5a573ab0b463071f8783389db8f06cb0076fa42016f655d54010ef9c0580"
+      },
+      "source_before_sha256": {
+        "crates/tria-physics/src/lib.rs": "77ba88f10d23bba9a8c8e11d1dc073077b49835ba86db49864ddc8b2b54ac093",
+        "crates/tria-physics/src/contact_impulse.rs": "f212aadf87da3facb2d3b54b26d93063897e60aa3cafafe04e8aa36c508fbc05",
+        "crates/tria-physics/src/collision.rs": "304bafb1de179a700087aea51c91cc3a676cb8206fc5357447b27be338900ec3",
+        "crates/tria-physics/tests/r31_disconnected_wake_graph.rs": "d0c07387ca819bbfbb9d1ef15ff1a01395f07bfbe023d542258a780e1813bf80",
+        "crates/tria-physics/tests/r31_indirect_transport_sleep.rs": "ff819ba67e37fd576a06c5988e14a0e2486189fb7142db5b425e2468a80ade9b",
+        "crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs": "57c35dd1f9b19fe5a36d035e5e3b2b1038792ae06f6e45e916a7d24875051226",
+        "crates/tria-physics/tests/r33_near_parallel_obb_sat.rs": "8403a5731495aa8fc1ec8c8d2f480e9e815196ef5b0bff58644c02644228b69c",
+        "crates/tria-physics/tests/r34_position_correction_finite_range.rs": "edf509522c1413364a6b35edac6930b4062c050aa122379ef04b28107bee43a0"
+      },
+      "source_after_verified": true,
+      "lineage_verified": true,
+      "all_zip_member_hashes_and_crc_verified": true,
+      "full_classification_replay_byte_exact": true,
+      "format_exit": 1,
+      "format_log_sha256": "74f4f084579a6839263fd8bf3f527c397f8efc257d0f6119c16bdfb8c933d2b7",
+      "actual_status": "Full runtime and strict Clippy passed; wrapper failed only fmt, three test-only emitted hunks retained."
+    },
+    {
+      "version": "v2",
+      "source": "d5cb4d1368bb112dfb2d92fa7e7154e9de620a7c",
+      "source_tree": "57d43ece0d3d546bdfd10301ea07b23f1aa8daa8",
+      "helper": "7135d75dca90a878797c07adb8b4afd9d7f7de44",
+      "helper_tree": "77b6553f7166497f80e167d3ec429cc20a4bc43d",
+      "run": 51655377043,
+      "job": 159671327434,
+      "artifact": 17796676537,
+      "path": "docs/evidence/r34-finite-position-correction/r34-physics-corrected-v2.zip",
+      "bytes": 36567,
+      "zip_sha256": "a4e98d954f87f0eb13b6c1080d8f25983913e7b50785de3fa7483707b2d9ec30",
+      "members": 16,
+      "manifest_entries": 15,
+      "manifest_sha256": "5ca56b7081a0c5efb42c55def58862544da449680208c71a9cd63605f2004430",
+      "member_sha256": {
+        "classification.json": "92138a03e724572d5724ef712b40746a56c1cbd4a010ba9aa75ebb8c92353fff",
+        "classification.log": "92138a03e724572d5724ef712b40746a56c1cbd4a010ba9aa75ebb8c92353fff",
+        "clippy.log": "e9a8dfe3e1c4e9fb58f0461cdb59c4216788ed72a26ba6cfb8f85086658eb894",
+        "corrected-paths.txt": "e8f9ca20d0d3f701d0afb66881bc2ef64132db4cff990e07b96d8bd0e6119fd3",
+        "debug.log": "dd1f29902d929264f3b43da1984129b3632c58f8777fa35da49a5a14ea7eb056",
+        "exit-codes.tsv": "1eda5c3321b2ef22ebdd17a1cb6eb01fc10a5ecb114f4a41c4003f9f80f6d2b7",
+        "format-only-paths.txt": "77ffb403f2535c2d0b207d437580c025d3a6a11fbd28e455225d416fe0098cfb",
+        "format.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "helper-paths.txt": "e68a7674a0c3c47c9e48b4280d212ba6f20d8c0a7b3b6354ff9fe9cdbd304e38",
+        "release.log": "feba78e2e5708aaeb9596512bfbbdd9709465566f469479226f522e86c4ff4b1",
+        "rustup.log": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa",
+        "source-after.log": "69414c7df1bfe582d7fffca5c069c0105416f1cfe780a7149ff0e0ec983a1d0e",
+        "source-before.sha256": "6cb81e53885f60b86852d41c4dae39f8ec7d8c60de261c86cae5ffbfd7148e64",
+        "source.txt": "67d221e1bdafc56cc07c06ae03e1c39c08e835033b0f07b81f5fb7d5109c3000",
+        "test-only-paths.txt": "f68c5a573ab0b463071f8783389db8f06cb0076fa42016f655d54010ef9c0580"
+      },
+      "source_before_sha256": {
+        "crates/tria-physics/src/lib.rs": "77ba88f10d23bba9a8c8e11d1dc073077b49835ba86db49864ddc8b2b54ac093",
+        "crates/tria-physics/src/contact_impulse.rs": "f9abd77d52aa24d8a4a26939b47d2d5a4af623e664314682215f3b814c665798",
+        "crates/tria-physics/src/collision.rs": "304bafb1de179a700087aea51c91cc3a676cb8206fc5357447b27be338900ec3",
+        "crates/tria-physics/tests/r31_disconnected_wake_graph.rs": "d0c07387ca819bbfbb9d1ef15ff1a01395f07bfbe023d542258a780e1813bf80",
+        "crates/tria-physics/tests/r31_indirect_transport_sleep.rs": "ff819ba67e37fd576a06c5988e14a0e2486189fb7142db5b425e2468a80ade9b",
+        "crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs": "57c35dd1f9b19fe5a36d035e5e3b2b1038792ae06f6e45e916a7d24875051226",
+        "crates/tria-physics/tests/r33_near_parallel_obb_sat.rs": "8403a5731495aa8fc1ec8c8d2f480e9e815196ef5b0bff58644c02644228b69c",
+        "crates/tria-physics/tests/r34_position_correction_finite_range.rs": "d3313b391bae810609f9b55dcfbea0f1b8fff03c911ba3d97a860a4a93bf507f"
+      },
+      "source_after_verified": true,
+      "lineage_verified": true,
+      "all_zip_member_hashes_and_crc_verified": true,
+      "full_classification_replay_byte_exact": true,
+      "format_exit": 0,
+      "format_log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "actual_status": "Full runtime, strict Clippy, and strict fmt passed."
+    }
+  ],
+  "actual_corrected": {
+    "debug_and_release_counts": {
+      "debug": [
+        217,
+        0,
+        5
+      ],
+      "release": [
+        217,
+        0,
+        5
+      ]
+    },
+    "named_controls": 39,
+    "missing_or_nonpassing": [],
+    "all_r31_r33_and_r34_guard_flags": {
+      "r31_transport_exact_no_skipped_advance": true,
+      "r31_private_graph_pass": true,
+      "r31_public_graph_pass": true,
+      "r31_negative_ordinary_sleep": true,
+      "r31_initial_slip_exact_awake_response": true,
+      "r32_transport_exact_no_dormant_steps": true,
+      "r32_response_exact": true,
+      "r32_final_milestones_exact": true,
+      "r32_stopped_controls": true,
+      "r32_stationary_controls": true,
+      "r32_nonsticking_controls": true,
+      "r33_full_sat_exact": true,
+      "r34_exact_position_rows_pass": true,
+      "runtime_pass": true
+    },
+    "v1_v2_full_result_payloads_exact": true,
+    "r34_profiles_identical": true,
+    "ten_legacy_controls_raw_equal_baseline": true,
+    "all_six_corrected_positions_equal_printed_independent_target": true,
+    "rows": [
+      {
+        "case": "ordinary_equal",
+        "reverse": "false",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.25",
+        "inv": "[1.0, 1.0]",
+        "sum": "2.0",
+        "quotient": "0.024500001",
+        "actual0": "[-0.024500001, 0.0, 0.0]",
+        "actual1": "[0.2745, 0.0, 0.0]",
+        "target0": "[-0.024500001, 0.0, 0.0]",
+        "target1": "[0.2745, 0.0, 0.0]"
+      },
+      {
+        "case": "ordinary_equal",
+        "reverse": "true",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.25",
+        "inv": "[1.0, 1.0]",
+        "sum": "2.0",
+        "quotient": "0.024500001",
+        "actual0": "[-0.024500001, 0.0, 0.0]",
+        "actual1": "[0.2745, 0.0, 0.0]",
+        "target0": "[-0.024500001, 0.0, 0.0]",
+        "target1": "[0.2745, 0.0, 0.0]"
+      },
+      {
+        "case": "ordinary_unequal",
+        "reverse": "false",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.25",
+        "inv": "[1.0, 0.5]",
+        "sum": "1.5",
+        "quotient": "0.03266667",
+        "actual0": "[-0.03266667, 0.0, 0.0]",
+        "actual1": "[0.26633334, 0.0, 0.0]",
+        "target0": "[-0.03266667, 0.0, 0.0]",
+        "target1": "[0.26633334, 0.0, 0.0]"
+      },
+      {
+        "case": "ordinary_unequal",
+        "reverse": "true",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.25",
+        "inv": "[1.0, 0.5]",
+        "sum": "1.5",
+        "quotient": "0.03266667",
+        "actual0": "[-0.03266667, 0.0, 0.0]",
+        "actual1": "[0.26633334, 0.0, 0.0]",
+        "target0": "[-0.03266667, 0.0, 0.0]",
+        "target1": "[0.26633334, 0.0, 0.0]"
+      },
+      {
+        "case": "finite_sum_tiny",
+        "reverse": "false",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.25",
+        "inv": "[1.2499999e38, 1.2499999e38]",
+        "sum": "2.4999999e38",
+        "quotient": "1.96e-40",
+        "actual0": "[-0.02449995, 0.0, 0.0]",
+        "actual1": "[0.27449995, 0.0, 0.0]",
+        "target0": "[-0.024500001, 0.0, 0.0]",
+        "target1": "[0.2745, 0.0, 0.0]"
+      },
+      {
+        "case": "finite_sum_tiny",
+        "reverse": "true",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.25",
+        "inv": "[1.2499999e38, 1.2499999e38]",
+        "sum": "2.4999999e38",
+        "quotient": "1.96e-40",
+        "actual0": "[-0.02449995, 0.0, 0.0]",
+        "actual1": "[0.27449995, 0.0, 0.0]",
+        "target0": "[-0.024500001, 0.0, 0.0]",
+        "target1": "[0.2745, 0.0, 0.0]"
+      },
+      {
+        "case": "overflow_equal",
+        "reverse": "false",
+        "kind": "SumOverflow",
+        "observed": "corrected",
+        "penetration": "0.25",
+        "inv": "[2.5000003e38, 2.5000003e38]",
+        "sum": "inf",
+        "quotient": "0.0",
+        "actual0": "[-0.024500001, 0.0, 0.0]",
+        "actual1": "[0.2745, 0.0, 0.0]",
+        "target0": "[-0.024500001, 0.0, 0.0]",
+        "target1": "[0.2745, 0.0, 0.0]"
+      },
+      {
+        "case": "overflow_equal",
+        "reverse": "true",
+        "kind": "SumOverflow",
+        "observed": "corrected",
+        "penetration": "0.25",
+        "inv": "[2.5000003e38, 2.5000003e38]",
+        "sum": "inf",
+        "quotient": "0.0",
+        "actual0": "[-0.024500001, 0.0, 0.0]",
+        "actual1": "[0.2745, 0.0, 0.0]",
+        "target0": "[-0.024500001, 0.0, 0.0]",
+        "target1": "[0.2745, 0.0, 0.0]"
+      },
+      {
+        "case": "overflow_unequal",
+        "reverse": "false",
+        "kind": "SumOverflow",
+        "observed": "corrected",
+        "penetration": "0.25",
+        "inv": "[2.5000003e38, 1.2499999e38]",
+        "sum": "inf",
+        "quotient": "0.0",
+        "actual0": "[-0.03266667, 0.0, 0.0]",
+        "actual1": "[0.26633334, 0.0, 0.0]",
+        "target0": "[-0.03266667, 0.0, 0.0]",
+        "target1": "[0.26633334, 0.0, 0.0]"
+      },
+      {
+        "case": "overflow_unequal",
+        "reverse": "true",
+        "kind": "SumOverflow",
+        "observed": "corrected",
+        "penetration": "0.25",
+        "inv": "[2.5000003e38, 1.2499999e38]",
+        "sum": "inf",
+        "quotient": "0.0",
+        "actual0": "[-0.03266667, 0.0, 0.0]",
+        "actual1": "[0.26633334, 0.0, 0.0]",
+        "target0": "[-0.03266667, 0.0, 0.0]",
+        "target1": "[0.26633334, 0.0, 0.0]"
+      },
+      {
+        "case": "ordinary_deep",
+        "reverse": "false",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "10.25",
+        "inv": "[1.0, 0.0]",
+        "sum": "1.0",
+        "quotient": "2.049",
+        "actual0": "[0.0, -7.951, 0.0]",
+        "actual1": "[0.0, 0.0, 0.0]",
+        "target0": "[0.0, -7.951, 0.0]",
+        "target1": "[0.0, 0.0, 0.0]"
+      },
+      {
+        "case": "ordinary_deep",
+        "reverse": "true",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "10.25",
+        "inv": "[1.0, 0.0]",
+        "sum": "1.0",
+        "quotient": "2.049",
+        "actual0": "[0.0, -7.951, 0.0]",
+        "actual1": "[0.0, 0.0, 0.0]",
+        "target0": "[0.0, -7.951, 0.0]",
+        "target1": "[0.0, 0.0, 0.0]"
+      },
+      {
+        "case": "massive_shallow",
+        "reverse": "false",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.35",
+        "inv": "[3.333333e-39, 0.0]",
+        "sum": "3.333333e-39",
+        "quotient": "2.07e37",
+        "actual0": "[0.0, -0.031000003, 0.0]",
+        "actual1": "[0.0, 0.0, 0.0]",
+        "target0": "[0.0, -0.031000003, 0.0]",
+        "target1": "[0.0, 0.0, 0.0]"
+      },
+      {
+        "case": "massive_shallow",
+        "reverse": "true",
+        "kind": "LegacyFinite",
+        "observed": "control",
+        "penetration": "0.35",
+        "inv": "[3.333333e-39, 0.0]",
+        "sum": "3.333333e-39",
+        "quotient": "2.07e37",
+        "actual0": "[0.0, -0.031000003, 0.0]",
+        "actual1": "[0.0, 0.0, 0.0]",
+        "target0": "[0.0, -0.031000003, 0.0]",
+        "target1": "[0.0, 0.0, 0.0]"
+      },
+      {
+        "case": "massive_deep",
+        "reverse": "false",
+        "kind": "QuotientOverflow",
+        "observed": "corrected",
+        "penetration": "10.25",
+        "inv": "[3.333333e-39, 0.0]",
+        "sum": "3.333333e-39",
+        "quotient": "inf",
+        "actual0": "[0.0, -7.951, 0.0]",
+        "actual1": "[0.0, 0.0, 0.0]",
+        "target0": "[0.0, -7.951, 0.0]",
+        "target1": "[0.0, 0.0, 0.0]"
+      },
+      {
+        "case": "massive_deep",
+        "reverse": "true",
+        "kind": "QuotientOverflow",
+        "observed": "corrected",
+        "penetration": "10.25",
+        "inv": "[3.333333e-39, 0.0]",
+        "sum": "3.333333e-39",
+        "quotient": "inf",
+        "actual0": "[0.0, -7.951, 0.0]",
+        "actual1": "[0.0, 0.0, 0.0]",
+        "target0": "[0.0, -7.951, 0.0]",
+        "target1": "[0.0, 0.0, 0.0]"
+      }
+    ],
+    "actual_summary": "Equal tiny mass pair now x=-0.024500001 and 0.2745; unequal tiny mass pair now x=-0.03266667 and 0.26633334. Massive deep sphere now [0,-7.951,0] with static plane unchanged, both orders/profiles. The finite-sum subnormal-control positions remain exact old rounded -0.02449995 and 0.27449995, not forcibly widened."
+  },
+  "evidence_notes": "Both corrected original ZIPs stored once beside this manifest. Original guarded baseline ZIPs are canonical common R34 evidence paths referenced above, not duplicated. All corrected archives independently checked by exact provider digest, ZIP CRC and complete member SHA manifest, eight exact remote source-before pins and unchanged source-after, exact lineage, and independent full-log classifier replay. Exact v1 formatter text independently verified against the applied three test-only hunks; v2 formatter log empty. Native compiler Rust1.101.0 and Clippy0.1.101 observed in archived source receipts."
+}

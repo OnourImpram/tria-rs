@@ -1,0 +1,534 @@
+{
+  "scope": "independent original ZIP/manifest/source pin and exact owner guard replay; no separate runtime",
+  "source": [
+    "f58f5894d19d720f54938e128b2b2d7e3b7af3a2",
+    "f1d93bc3a566c6063580a18f02273596a6cbb10a",
+    "cc4b0416584433fa969c2c157b7c2186e0380450",
+    "6fc0072e637a23d0b6cca0f9b419d14191c4d7ba",
+    "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9"
+  ],
+  "profiles": {
+    "debug": {
+      "artifact_id": 17823518043,
+      "outer_bytes": 10340,
+      "outer_sha256": "09d12efa06045a9a901e4c19a7a7812f3b94348d9412bfbc00560fd9864e84e3",
+      "blob": "6241a47a311fc4e39bb2f7b66f8044c6b9b094f3",
+      "members": 12,
+      "manifest_members": 11,
+      "manifest_sha256": "82f9651cdce8811158d093b1fae306b8bad9c4ded186c284a04b09a41fd01c15",
+      "actual_original_exit": 101,
+      "classification_sha256": "b6909a19cf4c259dcce485ca95aacf6ba733c776c296b776023273b20d9b5296",
+      "physics_log_sha256": "fd8c9e30dc1b8f6a03762953ffa6d2417c215d1481dd6e749a25df12f9a07efb",
+      "selftest": "{\n  \"scope\": \"synthetic parser-only preflight; no Rust build or actual baseline outcome\",\n  \"positive\": 2,\n  \"negative\": 20,\n  \"negative_cases\": {\n    \"missing_row\": \"missing/extra/malformed row\",\n    \"duplicate_row\": \"missing/extra/malformed row\",\n    \"wrong_depth_count\": \"original geometric contact count\",\n    \"wrong_geometric_depth\": \"geometric penetration histogram extrema\",\n    \"wrong_legacy_oracle\": \"represented coordinate/old arithmetic oracle\",\n    \"changed_positive\": \"ordinary control changed\",\n    \"unexpected_overshoot\": \"unexplained or non-material overshoot\",\n    \"gap_does_not_persist\": \"spurious gap did not persist in quiet second step\",\n    \"candidate_fault_flag_missing\": \"non-ejecting correction left unintended air gap\",\n    \"quiet_marker_missing\": \"missing/extra/malformed row\",\n    \"wrong_triggers\": \"sensor/static trigger invariant\",\n    \"wrong_second_geometry\": \"spurious gap did not persist in quiet second step\",\n    \"wrong_summary\": \"summary inventory\",\n    \"wrong_baseline_exit\": \"partial/unexpected baseline fault set\",\n    \"wrong_green_exit\": \"no-gap result\",\n    \"wrong_terminal_panic\": \"wrong terminal panic/fault list\",\n    \"unexpected_other_panic\": \"wrong terminal panic/fault list\",\n    \"wrong_test\": \"exact named test\",\n    \"wrong_result\": \"no-gap result\",\n    \"wrong_role\": \"exact ordered row inventory\"\n  },\n  \"analytic_control_rows_sha256\": \"ae3690e2cb58c88b2b07c052ed18c6aee89a144aebde1a3a4f1ad5137076a58b\",\n  \"analytic_stable_inputs_sha256\": \"a754e44436aacd5bba66c56660bfc1bf47744fd9b3e4657d73efff0d2923048a\",\n  \"analytic_red_max_gap\": 0.692000389,\n  \"synthetic_rows\": 240,\n  \"synthetic_controls\": 168,\n  \"synthetic_candidates\": 72,\n  \"synthetic_faults\": 72\n}\n",
+      "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+      "receipt": {
+        "verdict": "confirmed_guarded_red",
+        "rc": 101,
+        "row_count": 240,
+        "controls": 168,
+        "candidates": 72,
+        "control_rows_sha256": "55f4ec0809b54e34eb94d74cd76c204e0f04d6fc6fe757587a85661a2144494c",
+        "stable_inputs_sha256": "a754e44436aacd5bba66c56660bfc1bf47744fd9b3e4657d73efff0d2923048a",
+        "rows_sha256": "d2ef0c9731d7fdbe7802763b359427b6a8e3f4a2fbac79189e10c200252432c8",
+        "actual_max_candidate_gap": 0.692000389
+      },
+      "ranges": {
+        "shallow": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -0.25,
+            -0.25
+          ],
+          "first": [
+            -0.054000854,
+            -0.053999901
+          ],
+          "second": [
+            -0.014801025,
+            -0.014799953
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "ordinary": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -0.625,
+            -0.625
+          ],
+          "first": [
+            -0.128999978,
+            -0.12899971
+          ],
+          "second": [
+            -0.029800415,
+            -0.029799968
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "full_nonover": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -1.25,
+            -1.25
+          ],
+          "first": [
+            -0.058000565,
+            -0.057999611
+          ],
+          "second": [
+            -0.015600204,
+            -0.015599996
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "deep_1": {
+          "n": 24,
+          "faults": 24,
+          "initial": [
+            -1.5,
+            -1.5
+          ],
+          "first": [
+            0.091999292,
+            0.092000008
+          ],
+          "second": [
+            0.091999292,
+            0.092000008
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "deep_1_5": {
+          "n": 24,
+          "faults": 24,
+          "initial": [
+            -2.0,
+            -2.0
+          ],
+          "first": [
+            0.391999245,
+            0.392000198
+          ],
+          "second": [
+            0.391999245,
+            0.392000198
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "deep_2": {
+          "n": 24,
+          "faults": 24,
+          "initial": [
+            -2.5,
+            -2.5
+          ],
+          "first": [
+            0.691999435,
+            0.692000389
+          ],
+          "second": [
+            0.691999435,
+            0.692000389
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "clear": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            0.25,
+            0.25
+          ],
+          "first": [
+            0.25,
+            0.25
+          ],
+          "second": [
+            0.25,
+            0.25
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "sensor": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -2.0,
+            -2.0
+          ],
+          "first": [
+            -2.0,
+            -2.0
+          ],
+          "second": [
+            -2.0,
+            -2.0
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            1
+          ]
+        },
+        "static": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -2.0,
+            -2.0
+          ],
+          "first": [
+            -2.0,
+            -2.0
+          ],
+          "second": [
+            -2.0,
+            -2.0
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "small": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -0.15625,
+            -0.15625
+          ],
+          "first": [
+            -0.001562595,
+            -0.001562495
+          ],
+          "second": [
+            -0.001562595,
+            -0.001562495
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        }
+      },
+      "member_sha256": {
+        "classification.json": "b6909a19cf4c259dcce485ca95aacf6ba733c776c296b776023273b20d9b5296",
+        "guard-self-test.log": "d2152e5edd09cc411fdd54b37fff123aad076173dd2c8c2cc545b21bb07de5bd",
+        "helper-paths.txt": "415cab656abeea813a1d6e3212f29adf2200960c856289392d9484c35b34cddf",
+        "launch-head.txt": "4154ed8e54339cc19daf07e26e284645f8838131e166ec1b3e3753bb884145ba",
+        "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "physics.log": "fd8c9e30dc1b8f6a03762953ffa6d2417c215d1481dd6e749a25df12f9a07efb",
+        "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+        "source-paths.txt": "c6dbd74e1da3dbd007624efddbc168c0ac3964d329bd58ab99f6aa7bb2b86548",
+        "source-pins.tsv": "de2766cdeffaa48c746f10b15dfef03f2e53c8fefc5c1020f4546584a83d1580",
+        "source.txt": "569b9e324918a0efd0e1e0d19837758e23eb6e3c55168fc54147d9253256c90a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    },
+    "release": {
+      "artifact_id": 17823907058,
+      "outer_bytes": 10340,
+      "outer_sha256": "6b0a401de7f60388dea800e3410f9ca4eb65edfa6855a13f496f038e9969fbd5",
+      "blob": "21e50257834e9708bb17455da5929f2c1ef13182",
+      "members": 12,
+      "manifest_members": 11,
+      "manifest_sha256": "12ebf55ae4a223e7b7d80cef07b3c3e0f5120545be1c326e84666cad1a148a48",
+      "actual_original_exit": 101,
+      "classification_sha256": "b6909a19cf4c259dcce485ca95aacf6ba733c776c296b776023273b20d9b5296",
+      "physics_log_sha256": "f6a6370d11a485cb07f9bfe86f1526eaa6dbaea467e5159d2b1ec6dcf6882b13",
+      "selftest": "{\n  \"scope\": \"synthetic parser-only preflight; no Rust build or actual baseline outcome\",\n  \"positive\": 2,\n  \"negative\": 20,\n  \"negative_cases\": {\n    \"missing_row\": \"missing/extra/malformed row\",\n    \"duplicate_row\": \"missing/extra/malformed row\",\n    \"wrong_depth_count\": \"original geometric contact count\",\n    \"wrong_geometric_depth\": \"geometric penetration histogram extrema\",\n    \"wrong_legacy_oracle\": \"represented coordinate/old arithmetic oracle\",\n    \"changed_positive\": \"ordinary control changed\",\n    \"unexpected_overshoot\": \"unexplained or non-material overshoot\",\n    \"gap_does_not_persist\": \"spurious gap did not persist in quiet second step\",\n    \"candidate_fault_flag_missing\": \"non-ejecting correction left unintended air gap\",\n    \"quiet_marker_missing\": \"missing/extra/malformed row\",\n    \"wrong_triggers\": \"sensor/static trigger invariant\",\n    \"wrong_second_geometry\": \"spurious gap did not persist in quiet second step\",\n    \"wrong_summary\": \"summary inventory\",\n    \"wrong_baseline_exit\": \"partial/unexpected baseline fault set\",\n    \"wrong_green_exit\": \"no-gap result\",\n    \"wrong_terminal_panic\": \"wrong terminal panic/fault list\",\n    \"unexpected_other_panic\": \"wrong terminal panic/fault list\",\n    \"wrong_test\": \"exact named test\",\n    \"wrong_result\": \"no-gap result\",\n    \"wrong_role\": \"exact ordered row inventory\"\n  },\n  \"analytic_control_rows_sha256\": \"ae3690e2cb58c88b2b07c052ed18c6aee89a144aebde1a3a4f1ad5137076a58b\",\n  \"analytic_stable_inputs_sha256\": \"a754e44436aacd5bba66c56660bfc1bf47744fd9b3e4657d73efff0d2923048a\",\n  \"analytic_red_max_gap\": 0.692000389,\n  \"synthetic_rows\": 240,\n  \"synthetic_controls\": 168,\n  \"synthetic_candidates\": 72,\n  \"synthetic_faults\": 72\n}\n",
+      "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+      "receipt": {
+        "verdict": "confirmed_guarded_red",
+        "rc": 101,
+        "row_count": 240,
+        "controls": 168,
+        "candidates": 72,
+        "control_rows_sha256": "55f4ec0809b54e34eb94d74cd76c204e0f04d6fc6fe757587a85661a2144494c",
+        "stable_inputs_sha256": "a754e44436aacd5bba66c56660bfc1bf47744fd9b3e4657d73efff0d2923048a",
+        "rows_sha256": "d2ef0c9731d7fdbe7802763b359427b6a8e3f4a2fbac79189e10c200252432c8",
+        "actual_max_candidate_gap": 0.692000389
+      },
+      "ranges": {
+        "shallow": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -0.25,
+            -0.25
+          ],
+          "first": [
+            -0.054000854,
+            -0.053999901
+          ],
+          "second": [
+            -0.014801025,
+            -0.014799953
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "ordinary": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -0.625,
+            -0.625
+          ],
+          "first": [
+            -0.128999978,
+            -0.12899971
+          ],
+          "second": [
+            -0.029800415,
+            -0.029799968
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "full_nonover": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -1.25,
+            -1.25
+          ],
+          "first": [
+            -0.058000565,
+            -0.057999611
+          ],
+          "second": [
+            -0.015600204,
+            -0.015599996
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "deep_1": {
+          "n": 24,
+          "faults": 24,
+          "initial": [
+            -1.5,
+            -1.5
+          ],
+          "first": [
+            0.091999292,
+            0.092000008
+          ],
+          "second": [
+            0.091999292,
+            0.092000008
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "deep_1_5": {
+          "n": 24,
+          "faults": 24,
+          "initial": [
+            -2.0,
+            -2.0
+          ],
+          "first": [
+            0.391999245,
+            0.392000198
+          ],
+          "second": [
+            0.391999245,
+            0.392000198
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "deep_2": {
+          "n": 24,
+          "faults": 24,
+          "initial": [
+            -2.5,
+            -2.5
+          ],
+          "first": [
+            0.691999435,
+            0.692000389
+          ],
+          "second": [
+            0.691999435,
+            0.692000389
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "clear": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            0.25,
+            0.25
+          ],
+          "first": [
+            0.25,
+            0.25
+          ],
+          "second": [
+            0.25,
+            0.25
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "sensor": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -2.0,
+            -2.0
+          ],
+          "first": [
+            -2.0,
+            -2.0
+          ],
+          "second": [
+            -2.0,
+            -2.0
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            1
+          ]
+        },
+        "static": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -2.0,
+            -2.0
+          ],
+          "first": [
+            -2.0,
+            -2.0
+          ],
+          "second": [
+            -2.0,
+            -2.0
+          ],
+          "second_contacts": [
+            0
+          ],
+          "triggers": [
+            0
+          ]
+        },
+        "small": {
+          "n": 24,
+          "faults": 0,
+          "initial": [
+            -0.15625,
+            -0.15625
+          ],
+          "first": [
+            -0.001562595,
+            -0.001562495
+          ],
+          "second": [
+            -0.001562595,
+            -0.001562495
+          ],
+          "second_contacts": [
+            4
+          ],
+          "triggers": [
+            0
+          ]
+        }
+      },
+      "member_sha256": {
+        "classification.json": "b6909a19cf4c259dcce485ca95aacf6ba733c776c296b776023273b20d9b5296",
+        "guard-self-test.log": "d2152e5edd09cc411fdd54b37fff123aad076173dd2c8c2cc545b21bb07de5bd",
+        "helper-paths.txt": "415cab656abeea813a1d6e3212f29adf2200960c856289392d9484c35b34cddf",
+        "launch-head.txt": "4154ed8e54339cc19daf07e26e284645f8838131e166ec1b3e3753bb884145ba",
+        "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "physics.log": "f6a6370d11a485cb07f9bfe86f1526eaa6dbaea467e5159d2b1ec6dcf6882b13",
+        "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+        "source-paths.txt": "c6dbd74e1da3dbd007624efddbc168c0ac3964d329bd58ab99f6aa7bb2b86548",
+        "source-pins.tsv": "de2766cdeffaa48c746f10b15dfef03f2e53c8fefc5c1020f4546584a83d1580",
+        "source.txt": "569b9e324918a0efd0e1e0d19837758e23eb6e3c55168fc54147d9253256c90a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    }
+  },
+  "verdict": "both_complete_guarded_red",
+  "identical_classification": true
+}

@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "scope": "Actual two-entry Chromium DOM CPU content-box coordinate diagnostic only; no product/browser execution in this parser.",
+  "originalExit": 0,
+  "browser": "151.0.7922.34",
+  "node": "v24.22.3",
+  "rawRgbaFiles": 14,
+  "actualEntries": 2,
+  "actualRequests": 23,
+  "guards": [
+    {
+      "classification": "no_gap_observed",
+      "rows": [
+        {
+          "name": "padded",
+          "old": false,
+          "good": true
+        },
+        {
+          "name": "borderBox",
+          "old": false,
+          "good": true
+        },
+        {
+          "name": "zeroContent",
+          "old": false,
+          "good": true
+        }
+      ],
+      "nonblank": 232,
+      "raw": {
+        "before": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "after": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-plain": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-padded": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-borderBox": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-zeroContent": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-zeroPlain": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        }
+      }
+    },
+    {
+      "classification": "no_gap_observed",
+      "rows": [
+        {
+          "name": "padded",
+          "old": false,
+          "good": true
+        },
+        {
+          "name": "borderBox",
+          "old": false,
+          "good": true
+        },
+        {
+          "name": "zeroContent",
+          "old": false,
+          "good": true
+        }
+      ],
+      "nonblank": 232,
+      "raw": {
+        "before": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "after": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-plain": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-padded": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-borderBox": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-zeroContent": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        },
+        "canvas-zeroPlain": {
+          "bytes": 49152,
+          "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+        }
+      }
+    }
+  ],
+  "fileSha256": {
+    "asset-module-after.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "asset-module-before.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "asset-module-canvas-borderBox.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "asset-module-canvas-padded.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "asset-module-canvas-plain.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "asset-module-canvas-zeroContent.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "asset-module-canvas-zeroPlain.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "asset-module-case.json": "a1cefd82597b5643623f8fc9ffb5b27b696edb9ed10e665f69e0983a68483a09",
+    "cpu-after.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "cpu-before.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "cpu-canvas-borderBox.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "cpu-canvas-padded.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "cpu-canvas-plain.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "cpu-canvas-zeroContent.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "cpu-canvas-zeroPlain.rgba": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "cpu-case.json": "15bdcac09f7d885cf587eff3d190ba30525c2bfb5774d836155f922dab0db6c2",
+    "report.json": "67aadd2de24cab3bbda39fd922e0b78f8e04a7e60a0b0cd05727b75efa262698"
+  }
+}

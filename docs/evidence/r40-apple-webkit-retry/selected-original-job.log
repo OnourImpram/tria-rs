@@ -1,0 +1,37 @@
+2026-12-25T04:04:09.3370920Z   platform: 'darwin-arm64',
+2026-12-25T04:04:09.3371420Z   backend: 'WebGPU · 4× MSAA',
+2026-12-25T04:04:09.3372010Z   sha256: 'e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc',
+2026-12-25T04:04:09.3372400Z   pixelTest: null,
+2026-12-25T04:04:09.3372900Z   gallery: [ 'WebGPU · 4× MSAA', '16', '16', '36,552' ],
+2026-12-25T04:04:09.3373490Z   hit: 'skipped',
+2026-12-25T04:04:09.3373730Z   scenesPassed: 10,
+2026-12-25T04:04:09.3374160Z   scenesVerified: 10,
+2026-12-25T04:04:09.3374430Z   errors: [],
+2026-12-25T04:04:09.3374720Z   external_requests: [],
+2026-12-25T04:04:09.3374920Z   external: []
+2026-12-25T04:04:20.0645380Z   platform: 'darwin-arm64',
+2026-12-25T04:04:20.0645640Z   backend: 'WebGL2 · GLES HDR',
+2026-12-25T04:04:20.0646180Z   sha256: 'e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc',
+2026-12-25T04:04:20.0646550Z   pixelTest: null,
+2026-12-25T04:04:20.0646850Z   gallery: [ 'WebGL2 · GLES HDR', '16', '16', '36,552' ],
+2026-12-25T04:04:20.0647100Z   hit: 'skipped',
+2026-12-25T04:04:20.0647290Z   scenesPassed: 10,
+2026-12-25T04:04:20.0647570Z   scenesVerified: 10,
+2026-12-25T04:04:20.0647800Z   errors: [],
+2026-12-25T04:04:20.0648000Z   external_requests: [],
+2026-12-25T04:04:20.0648200Z   external: []
+2026-12-25T04:04:31.3073560Z   platform: 'darwin-arm64',
+2026-12-25T04:04:31.3073790Z   backend: 'CPU · Rust/WASM',
+2026-12-25T04:04:31.3074160Z   sha256: 'e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc',
+2026-12-25T04:04:31.3074510Z   pixelTest: null,
+2026-12-25T04:04:31.3074800Z   gallery: [ 'CPU · Rust/WASM', '16', '16', '36,552' ],
+2026-12-25T04:04:31.3075050Z   hit: 'skipped',
+2026-12-25T04:04:31.3075210Z   scenesPassed: 10,
+2026-12-25T04:04:31.3075400Z   scenesVerified: 10,
+2026-12-25T04:04:31.3075580Z   errors: [],
+2026-12-25T04:04:31.3075740Z   external_requests: [],
+2026-12-25T04:04:31.3075930Z   external: []
+2026-12-25T04:02:48.6532120Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.99s
+2026-12-25T04:02:48.6623940Z METAL_ADAPTER=PASS
+2026-12-25T04:04:32.9987960Z SHA256 digest of uploaded artifact zip is ff080a53690ef89032da6b9efadfdc485cfd5be13d25a1cec84231f8f18507bf
+2026-12-25T04:04:33.3312120Z Artifact tria-macos-ios-graphics has been successfully uploaded! Final size is 20260721 bytes. Artifact ID is 17822793532

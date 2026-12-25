@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "scope": "Actual Chromium held mouse capture in both installed SDK modules, CPU camera only",
+  "reference": {
+    "commit": "ec776386c8eb1feddf6d395c3bf2e114313c3489",
+    "tree": "727e875c65cb1c00dbc0c08e90f29199ea2930cf",
+    "controlsBlob": "17f42897f8044c6ce11e2307c65d4d5ae2d75eae",
+    "distControlsSha256": "77418399bb0bca65e4a7974326349b69dc65e94199249c371d5af663ddb63000",
+    "freshRun": 51657766098,
+    "freshJob": 159679240469,
+    "artifactId": 17798416651,
+    "archiveSha256": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f",
+    "npmSha256": "18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15",
+    "unchangedPackageFiles": {
+      "package.json": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840",
+      "dist/engine.js": "c182d89a0674b70115dde745a25ff745a0795391d5d07aa8b059051ebfc319bb",
+      "dist/index.js": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c",
+      "dist/gpu.js": "fda1983dc956e7414a80be13c0336918514c9c6add4f5b646ab797174e7a8dcb",
+      "wasm/BUILD_BINDING.json": "edbcad53f115331d41d42ce6cd57449dfe4311820106648a5097a4e523942760",
+      "wasm/SOURCES.sha256": "80a26725148bb211db6dcb4ac1f468342b7edf9bb9a1bdc01f64430ee7f82baf",
+      "wasm/tria_wasm.js": "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9",
+      "wasm/tria_wasm_gpu.js": "a6463573f8489a7021f4cd8d53f0bd308d4bb68ed5959d4812132c4d168510a0"
+    },
+    "bindingInputs": "893de6b9cb8209093bdd2190688164c87e22f2cebd47f4ad93d652e4e2c13d7a",
+    "cpuWasm": "2d62d8ab31233811a8555f84112c0f3555066381a6f4f34c394fb3a3a488c625",
+    "assetWasm": "376374c658ac27248e0d2b3370752ec2d7f969e4ea154812081ce1dd1930d5ff"
+  },
+  "cases": [
+    {
+      "entry": "cpu",
+      "name": "rejected-replacement-normal-up",
+      "outcome": "healthy-rejected-replacement",
+      "rawEvents": 15,
+      "sha256": "a0648f6922201ef346ca1c393d8e18f7bdb56eecf17807a4ac797b702b0e596e"
+    },
+    {
+      "entry": "cpu",
+      "name": "explicit-dispose",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "71941eab5f334692f7f4b4455fa383951204674f0b89df19509f9fc800c308bb"
+    },
+    {
+      "entry": "cpu",
+      "name": "different-element-replacement",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "7862615a93d67f415891dfe9798bcc379fdebe81b597310291db6baf0473e5eb"
+    },
+    {
+      "entry": "cpu",
+      "name": "same-element-replacement",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "3302d18fb9ccfd3f7987962628d79002822cfee42aaa7661e05d07b4a5396b12"
+    },
+    {
+      "entry": "cpu",
+      "name": "engine-dispose",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "286a207dac458b3f9f69237cbd2c078c2f4d10bb125bde82bb58748dce4e0f8b"
+    },
+    {
+      "entry": "asset-module",
+      "name": "rejected-replacement-normal-up",
+      "outcome": "healthy-rejected-replacement",
+      "rawEvents": 15,
+      "sha256": "d3d3a7d5adf649106974ffe3067728ea8a935ed87faa2e26c16a4f0b9d5760cd"
+    },
+    {
+      "entry": "asset-module",
+      "name": "explicit-dispose",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "957c10b7004b03ba893b61454df89dd6e28f6799166964eda5376201d1566511"
+    },
+    {
+      "entry": "asset-module",
+      "name": "different-element-replacement",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "f0dc7a019e414963fac1c2c821805b1bce55e0aee46f3b14bf152b7cc5f18525"
+    },
+    {
+      "entry": "asset-module",
+      "name": "same-element-replacement",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "2d4e646233034677ba414cc34e739d88bc222f1907de0e2e33994b23011ebe2c"
+    },
+    {
+      "entry": "asset-module",
+      "name": "engine-dispose",
+      "outcome": "released-before-up",
+      "rawEvents": 15,
+      "sha256": "023c2e8f53590c8fae0aa67a970352521f270ecf0b591c1fea50ac22db656e34"
+    }
+  ],
+  "fileSha256": {
+    "asset-module-different-element-replacement.json": "f0dc7a019e414963fac1c2c821805b1bce55e0aee46f3b14bf152b7cc5f18525",
+    "cpu-rejected-replacement-normal-up.json": "a0648f6922201ef346ca1c393d8e18f7bdb56eecf17807a4ac797b702b0e596e",
+    "asset-module-rejected-replacement-normal-up.json": "d3d3a7d5adf649106974ffe3067728ea8a935ed87faa2e26c16a4f0b9d5760cd",
+    "cpu-same-element-replacement.json": "3302d18fb9ccfd3f7987962628d79002822cfee42aaa7661e05d07b4a5396b12",
+    "report.json": "5d6eca51dd235b06f2a3387d4935a038cc1285c67dd8dd64ab1e9b4390f0aa28",
+    "asset-module-engine-dispose.json": "023c2e8f53590c8fae0aa67a970352521f270ecf0b591c1fea50ac22db656e34",
+    "asset-module-explicit-dispose.json": "957c10b7004b03ba893b61454df89dd6e28f6799166964eda5376201d1566511",
+    "cpu-engine-dispose.json": "286a207dac458b3f9f69237cbd2c078c2f4d10bb125bde82bb58748dce4e0f8b",
+    "asset-module-same-element-replacement.json": "2d4e646233034677ba414cc34e739d88bc222f1907de0e2e33994b23011ebe2c",
+    "cpu-different-element-replacement.json": "7862615a93d67f415891dfe9798bcc379fdebe81b597310291db6baf0473e5eb",
+    "cpu-explicit-dispose.json": "71941eab5f334692f7f4b4455fa383951204674f0b89df19509f9fc800c308bb"
+  },
+  "originalExit": 0,
+  "browser": "151.0.7922.34",
+  "node": "v24.22.3",
+  "rawStatus": "ORBIT_CAPTURE_RELEASED",
+  "actualCases": 10,
+  "independentControls": 2,
+  "heldTargets": 8,
+  "actualServerRequests": 105,
+  "exactFiles": 11
+}

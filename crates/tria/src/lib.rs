@@ -91,19 +91,21 @@ pub mod prelude {
     pub use crate::{
         animation::{Clip, Mixer, Playback, Skin, Track},
         camera::{
-            ArcballControls, CameraRig, CameraShake, FlyControls, OrbitControls,
-            OrthographicCamera, PanMode, PerspectiveCamera, PointerControls, TrackballControls,
+            ArcballControls, CameraRig, CameraShake, CameraView, CubeCamera, CubeFace, FlyControls,
+            OrbitControls, OrthographicCamera, PanMode, PerspectiveCamera, PointerControls,
+            StereoCamera, StereoEye, TrackballControls,
         },
         geometry::{Aabb, MeshData, MorphTarget, Ray, Solid, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
             CustomShaderSource, DebugLineBatch, DebugLineVertex, DirectionalLight, Draw, Effect,
-            EffectChain, EnvironmentMap, Fog, Frame, FrameError, IblData, LightShadow, LightingRig,
-            LineStyle, Material, NodeShadows, ParticleBatch, ParticleInstance, Pick, PointLight,
-            PointStyle, PostProcessConfig, RectAreaLight, ShaderHandle, ShadingModel, SizeUnit,
-            SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, SpotLight, Stage, Sun,
-            Texture, ToneMapMode, render_batch,
+            EffectChain, EnvironmentMap, Fog, Frame, FrameError, FramePixelPicker, IblData,
+            LightShadow, LightingRig, LineStyle, Material, NodeShadows, ParticleBatch,
+            ParticleInstance, Pick, PickPrimitive, PixelPick, PointLight, PointStyle,
+            PostProcessConfig, RectAreaLight, ShaderHandle, ShadingModel, SizeUnit, SkinPalette,
+            SoftwareFramebuffer, SplatBatch, SplatRecord, SpotLight, Stage, Sun, Texture,
+            TextureFilter, ToneMapMode, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };

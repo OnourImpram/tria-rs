@@ -1,0 +1,203 @@
+{
+  "run_id": 51554324250,
+  "remote_revision": "1e0e72b88953563ff2009dfab2ba68b8c7aa1877",
+  "scope": "Hosted R8 jobs completed; remaining lanes were in progress at observation; WebKit mobile viewport emulation is not hardware iOS.",
+  "jobs": [
+    {
+      "id": 159333705252,
+      "name": "graphics-macos-ios",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim",
+          "conclusion": "success"
+        },
+        {
+          "name": "Cross-compile libraries for iOS device and simulator",
+          "conclusion": "success"
+        },
+        {
+          "name": "macOS Metal unit/spike and adapter probe",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run python3 scripts/studio.py",
+          "conclusion": "success"
+        },
+        {
+          "name": "Desktop Apple WebKit smoke",
+          "conclusion": "success"
+        },
+        {
+          "name": "Desktop Apple WebKit Tier1 WebGL2 smoke",
+          "conclusion": "success"
+        },
+        {
+          "name": "Desktop WebKit mobile-viewport CPU emulation (not physical iOS)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 159333705654,
+      "name": "graphics-windows",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run rustup target add wasm32-unknown-unknown",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run New-Item -ItemType Directory -Force -Path dist | Out-Null",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run python scripts/studio.py",
+          "conclusion": "success"
+        },
+        {
+          "name": "Windows Chromium auto-cascade smoke (10 scenes)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Windows Chromium Tier1 WebGL2 smoke (10 scenes)",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-node@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/setup-python@v5",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 159333705737,
+      "name": "msrv-linux-wasm",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run sudo apt-get update",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo +1.88.0 check --locked -p tria --no-default-features",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo +1.88.0 check --locked --workspace --all-features --all-targets",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+504d28c01c1d0427b6c14fb58d38708de515f8bf
+53d24b712b58f3deb43aec51582a59c319194526
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-unknown-linux-gnu
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+v24.22.3
+e5f4599418b233b5bac1b030b1c8635714ef88d4afbc8cc01592d78708a75944  crates/tria-wasm/src/models.rs
+c7a99e379cb14e8b69283247983a6b8ce8f5c41fa3f579e07addc7958504a020  crates/tria-wasm/src/engine_tests.rs
+ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365  crates/tria-assets/fixtures/gallery.glb
+d99d9a0355c78f3bd375242fd3bc5a1646bcf7f2005aa350da407af461f5a0b4  packages/tria-web/test/r29-co-retired-model-textures.test.mjs
+ea365ce521374416fbc59757f88e7fe09ff958a4c701e3e0cdeb4eaa06d9f04f  packages/tria-web/wasm/BUILD_BINDING.json
+60877a297b4fc8fa449dd7716476604cceaf893b6670c064dc43b5a85ea3a98b  packages/tria-web/wasm/SOURCES.sha256
+34bb8349c107cde4335698f780b2db71e491cf8d41cb1b2b3592ddc668f29a07  packages/tria-web/wasm/tria_wasm.d.ts
+61ca9ae51e908a32b3023e92fe21594fa73f5a56efe2653efea7ddbbbc7eedd4  packages/tria-web/wasm/tria_wasm.js
+b25124e8aa5a879be997c793aa167a58eb1d7e12f04fb18fd9a01a43e1ee98f1  packages/tria-web/wasm/tria_wasm_bg.wasm
+eecc4edf150a5bbfe35137c15e285d465999bb1734d34523942a0ebfe649049e  packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts
+0682eb8cc9e524b58e03d69342e423fcebc4a358a05f3868de65ffbd7bb8bb61  packages/tria-web/wasm/tria_wasm_gpu.d.ts
+38f9d99d8fcf5a0ba2f9d756ac2948a486a8fa00eb37cdae85aa5ec8cce888c6  packages/tria-web/wasm/tria_wasm_gpu.js
+5fcb16ba858aee53a4573e3060cd2b128e18fd086e20ab0862e85fd1ee66c253  packages/tria-web/wasm/tria_wasm_gpu_bg.wasm
+a2fe3a4e4b151ef2184271c0813e8c4b8855e86e428315a84925d4058c9f1076  packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts

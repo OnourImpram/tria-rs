@@ -1,0 +1,34 @@
+{
+  "archiveSha256": "e743e641a575b38215aba157d3c839aae2cd02f7ff0be4ac03a9d827f9bc7727",
+  "installedMembers": 65,
+  "tests": [
+    {
+      "source": "r35-gl2-late-restore-resize.test.mjs",
+      "sourceSha256": "1193d2d117644255fa5035391c10d5c1f89f9a955e388c810d922d17cf31ae26",
+      "adaptedSha256": "73fe2d197731e7ff7bdc8f0e82b3dd808e45ef8a932396ee8d4c629c1d27b214",
+      "changedLines": [
+        6,
+        7,
+        9
+      ],
+      "bytes": 6357,
+      "declaredTests": 3,
+      "literalImportAndWasmUrlChangesOnly": true
+    },
+    {
+      "source": "r35-exact-nearest-sampler.test.mjs",
+      "sourceSha256": "d111326013829cb6b47d4012b7de671dc47ed7deabc4a54655be4ed077643fcf",
+      "adaptedSha256": "34eb3e3c9e090bfb9d2784ffd88147e6ad4c4b19e3bd008732f3251c21193492",
+      "changedLines": [
+        6,
+        7,
+        12,
+        13
+      ],
+      "bytes": 4632,
+      "declaredTests": 3,
+      "literalImportAndWasmUrlChangesOnly": true
+    }
+  ],
+  "scope": "same synthetic Node late GL2 ownership controls and real CPU model adoption via installed SDK modules; no actual browser/GPU/device claim"
+}

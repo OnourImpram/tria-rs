@@ -1,0 +1,104 @@
+✖ cpu: PLY preserves spherical harmonics across explicit camera projection (18.859213ms)
+✖ cpu: degree-2 xy basis changes reflected view but not antipodal sign (0.706593ms)
+✖ cpu: malformed PLY and invalid caps do not replace cloud or projected pixels (5.886676ms)
+✖ gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection (10.314496ms)
+✖ gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign (0.403261ms)
+✖ gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels (2.265437ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 0
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 289.705452
+
+✖ failing tests:
+
+test at expected-red.test.mjs:38:3
+✖ cpu: PLY preserves spherical harmonics across explicit camera projection (18.859213ms)
+  AssertionError [ERR_ASSERTION]: SDK must expose bounded PLY ingestion
+  + actual - expected
+
+  + 'undefined'
+  - 'function'
+
+      at TestContext.<anonymous> (./expected-red.test.mjs:45:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.start (node:internal/test_runner/test:1292:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:358:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at expected-red.test.mjs:73:3
+✖ cpu: degree-2 xy basis changes reflected view but not antipodal sign (0.706593ms)
+  TypeError [Error]: e.splats.loadPly is not a function
+      at TestContext.<anonymous> (./expected-red.test.mjs:76:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at expected-red.test.mjs:89:3
+✖ cpu: malformed PLY and invalid caps do not replace cloud or projected pixels (5.886676ms)
+  TypeError [Error]: e.splats.loadPly is not a function
+      at TestContext.<anonymous> (./expected-red.test.mjs:94:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at expected-red.test.mjs:38:3
+✖ gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection (10.314496ms)
+  AssertionError [ERR_ASSERTION]: SDK must expose bounded PLY ingestion
+  + actual - expected
+
+  + 'undefined'
+  - 'function'
+
+      at TestContext.<anonymous> (./expected-red.test.mjs:45:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'undefined',
+    expected: 'function',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at expected-red.test.mjs:73:3
+✖ gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign (0.403261ms)
+  TypeError [Error]: e.splats.loadPly is not a function
+      at TestContext.<anonymous> (./expected-red.test.mjs:76:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at expected-red.test.mjs:89:3
+✖ gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels (2.265437ms)
+  TypeError [Error]: e.splats.loadPly is not a function
+      at TestContext.<anonymous> (./expected-red.test.mjs:94:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:1004:18)
+      at Test.postRun (node:internal/test_runner/test:1572:19)
+      at Test.run (node:internal/test_runner/test:1497:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)

@@ -3,14 +3,16 @@ use std::sync::Arc;
 
 use tria::geometry::{Aabb, MeshData, Vertex};
 use tria::math::{Euler, EulerOrder, Mat4, Quat, Vec3};
-use tria::render::{Draw, Frame, Handle, Material, NodeBinding, NodeShadows, SkinPalette};
+use tria::render::{
+    Draw, Frame, Handle, Material, NodeBinding, NodeShadows, PickPrimitive, SkinPalette,
+};
 use tria::scene::{Node, NodeId, Transform};
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, finite, node_transform};
 
 /// `[x, y, z]` position, `[x, y, z, w]` rotation, `[x, y, z]` scale.
-fn transform_from(trs: &[f32]) -> Result<Transform> {
+pub(crate) fn transform_from(trs: &[f32]) -> Result<Transform> {
     let [px, py, pz, x, y, z, w, sx, sy, sz] = <[f32; 10]>::try_from(trs)
         .map_err(|_| "a transform has 10 numbers: position, rotation, scale")?;
     node_transform(
@@ -154,7 +156,10 @@ impl TriaEngine {
             self.remove_light(light)?;
         }
         #[cfg(feature = "assets")]
-        self.forget_models(&retired);
+        {
+            self.remove_model_suns(&retired);
+            self.forget_models(&retired);
+        }
         Ok(retired.len() as u32)
     }
 
@@ -319,7 +324,8 @@ impl TriaEngine {
         Ok(())
     }
 
-    /// Shows one mesh at a node in place of what it showed.
+    /// Shows one mesh at a node in place of what it showed, detaching the old
+    /// mesh's skin and morph animation bindings (not the node's transform).
     pub fn set_node_mesh(&mut self, id: u32, geometry: u32, material: u32) -> Result<()> {
         let node = *self.nodes.get(id)?;
         let binding = NodeBinding {
@@ -329,6 +335,13 @@ impl TriaEngine {
             layer_mask: u32::MAX,
         };
         self.stage.restore_node_bindings(node, vec![binding])?;
+        // Only after replacement succeeds. Imported model deformation belongs
+        // to the old mesh, not to the new geometry at this node.
+        if self.stage.node_morph_weights(node).is_some() {
+            self.stage.set_node_morph_weights(node, Vec::new());
+        }
+        #[cfg(feature = "assets")]
+        self.forget_mesh_deformation(node);
         Ok(())
     }
 
@@ -456,6 +469,49 @@ impl TriaEngine {
             u,
             v,
             hit.triangle as f64,
+        ])
+    }
+
+    /// Geometric selection at the center of a viewport pixel (top-left origin).
+    ///
+    /// Returns `[node id, primitive tag, ordinal, depth, x, y, z, u, v]` or
+    /// an empty list. Tag 0 is a mesh triangle, tag 1 a viewport-expanded
+    /// triangle of a styled line or sprite. Ignores alpha and custom shader
+    /// displacement; does not cover unstyled lines/points, splats or particles.
+    pub fn pick_pixel(&mut self, x: u32, y: u32) -> Result<Vec<f64>> {
+        crate::check_viewport(self.width, self.height)?;
+        if x >= self.width || y >= self.height {
+            return Ok(Vec::new());
+        }
+        self.pose_skins()?;
+        // This is a query, not a rendered frame. Don't mutate temporal history
+        // or telemetry, and retain screen-expanded geometry at viewport edges.
+        let frame = self.stage.extract_with_camera(
+            self.camera.view_matrix()?,
+            self.camera.projection_matrix()?,
+            self.camera.eye(),
+            false,
+        )?;
+        let Some(hit) = frame.pick_pixel([x, y], [self.width, self.height])? else {
+            return Ok(Vec::new());
+        };
+        let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
+        let (tag, ordinal) = match hit.primitive {
+            PickPrimitive::Triangle(i) => (0.0, i),
+            PickPrimitive::FlatTriangle(i) => (1.0, i),
+        };
+        let [x, y, z] = hit.position.to_array().map(f64::from);
+        let [u, v] = hit.uv.map(f64::from);
+        Ok(vec![
+            f64::from(*node),
+            tag,
+            ordinal as f64,
+            f64::from(hit.depth),
+            x,
+            y,
+            z,
+            u,
+            v,
         ])
     }
 

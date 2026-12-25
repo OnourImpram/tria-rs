@@ -1,0 +1,11 @@
+{
+  "installedMembers": 65,
+  "sameAllBytesAfterAll98NodeCasesAndTwelveNamedTypeCompilerCases": true,
+  "newR42NodeCases": 6,
+  "sourceAndInstalledR42WitnessesExact": true,
+  "newR42FullRgbaBuffersPerView": 26,
+  "newR42FullSceneDocumentsPerView": 26,
+  "newR42ModuleResolutions": 3,
+  "archiveSha256": "9482f8062630c852b022db59b41d77f36ffd622f837f2f2b1eb0bdd54ea1d805",
+  "scope": "actual fresh installed asset-capable module CPU, preserved strict public tsc/consumer gates, no GPU/browser claim"
+}

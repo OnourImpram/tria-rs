@@ -71,6 +71,13 @@ pub(crate) struct Batch {
     pub flat: bool,
 }
 
+impl Batch {
+    pub fn uses_raw_mask_lines(&self, records: &[DrawRecordV5]) -> bool {
+        debug_assert_eq!(self.key.topology, Topology::LineList);
+        records[self.range.start as usize].morph_meta[3] != 0
+    }
+}
+
 /// Corner of a wide line, sized point or sprite with what its material adds.
 #[derive(Clone, Copy, Pod, Zeroable)]
 #[repr(C)]
@@ -83,7 +90,7 @@ pub(crate) struct FlatVertexGpu {
 
 /// A transparent draw that waits for its place in the order.
 struct Blended {
-    distance: f32,
+    sort_depth: f32,
     key: BatchKey,
     record: DrawRecordV5,
     material: PhysicalMaterialUniformV5,
@@ -249,15 +256,45 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
         ShadingModel::Depth => 128,
         _ => 0,
     };
+    // Private per-slot coordinate bits, independent of transforms and wrapping.
+    if m.occlusion_texture
+        .as_ref()
+        .is_some_and(|tex| tex.uses_secondary_uv())
+    {
+        flags |= 1024;
+    }
+    if m.emissive_texture
+        .as_ref()
+        .is_some_and(|tex| tex.uses_secondary_uv())
+    {
+        flags |= 2048;
+    }
+    // For explicit MASK only, use exact normalized decoded alpha wherever the
+    // entire source and generated mips prove it. Compute the f32 on CPU so
+    // shader UNORM division/reciprocal and texture filtering cannot round it
+    // across a one-ULP cutoff. Compressed/fallback/varying alpha is unproven.
+    let mask_texture_alpha = m
+        .alpha_cutoff
+        .and(m.texture.as_ref())
+        .and_then(|texture| texture.constant_alpha_byte())
+        .map(|alpha| f32::from(alpha) / 255.0);
     PhysicalMaterialUniformV5 {
         base_color: m.base_color,
         emissive_cutoff: [
             m.emissive[0] * m.emissive_strength,
             m.emissive[1] * m.emissive_strength,
             m.emissive[2] * m.emissive_strength,
-            // Without holes 0 cuts nothing off and still makes an opaque surface solid.
-            m.alpha_cutoff
-                .unwrap_or(if m.transparent() { -1.0 } else { 0.0 }),
+            // Nonnegative values are cutoffs (0 for ordinary opaque),
+            // -1 is alpha coverage blending, -2 is optical-only blending.
+            // The latter must ignore vertex/texture alpha while preserving
+            // the existing transmission approximation and sort order.
+            m.alpha_cutoff.unwrap_or(if m.alpha_blended() {
+                -1.0
+            } else if m.transparent() {
+                -2.0
+            } else {
+                0.0
+            }),
         ],
         pbr_params: [
             m.metallic * lobes,
@@ -268,7 +305,7 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
         clearcoat_ior_trans: [
             m.clearcoat * lobes,
             m.clearcoat_roughness,
-            m.ior,
+            m.effective_ior(),
             m.transmission * lobes,
         ],
         sheen_color_rough: [
@@ -283,7 +320,12 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.iridescence_thickness,
             m.specular * lobes,
         ],
-        flags: [flags, toon_steps, 0, 0],
+        flags: [
+            flags,
+            toon_steps,
+            u32::from(mask_texture_alpha.is_some()),
+            0,
+        ],
         uv_base: uv_pair(m.base_color_uv),
         uv_normal: uv_pair(m.normal_uv),
         uv_mr: uv_pair(m.metallic_roughness_uv),
@@ -305,7 +347,7 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.anisotropy * lobes,
             m.anisotropy_rotation.cos(),
             m.anisotropy_rotation.sin(),
-            0.0,
+            mask_texture_alpha.unwrap_or(0.0),
         ],
     }
 }
@@ -388,11 +430,15 @@ impl Prepared {
         let mut custom_draws = Vec::<CustomDrawItem>::new();
 
         let mut stats = Stats::default();
+        let parallel_view_z = frame.orthographic_transparency_sort_view_z();
 
         let visible = frame.draws.iter().map(|draw| (draw, false));
         let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
         for (draw, caster_only) in visible.chain(casters) {
-            if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
+            if (draw.layer_mask & frame.layer_mask) == 0
+                || draw.mesh.indices().is_empty()
+                || draw.material.fully_masked()
+            {
                 continue;
             }
             let world = draw
@@ -460,8 +506,14 @@ impl Prepared {
                 continue;
             }
 
+            // An independently cleared JOINTS_0 or WEIGHTS_0 stream leaves
+            // this mesh in its rest skin pose on CPU (including bounds and
+            // picking). Do not let GPU vertex defaults turn absent joint
+            // indices into implicit references to palette joint zero. Keep
+            // the shared palette available for other paired draws.
             let (skin_offset, skin_count) = draw
                 .skin_index
+                .filter(|_| draw.mesh.joints().is_some() && draw.mesh.weights().is_some())
                 .and_then(|idx| skin_offsets.get(idx as usize).copied())
                 .unwrap_or((0, 0));
             let morph_avail = draw.mesh.morph_targets().len();
@@ -478,7 +530,10 @@ impl Prepared {
                 morph_meta: [
                     active_morphs as u32,
                     draw.mesh.vertices().len() as u32,
-                    0,
+                    u32::from(
+                        draw.material.alpha_cutoff.is_some()
+                            && draw.mesh.has_constant_vertex_alpha(),
+                    ),
                     0,
                 ],
             };
@@ -503,7 +558,21 @@ impl Prepared {
                 selected.push((key, rec, mat_gpu));
             }
 
-            let distance = (world.center() - frame.eye).length();
+            let sort_depth = if draw.material.transparent() {
+                // Match the canonical Stage/Frame parallel-depth key with
+                // the same conservative posed or transformed rest center.
+                // Legacy cameras and custom-mixed groups preserve their
+                // original world-AABB center and eye-distance convention.
+                let posed_center = frame.posed_transparency_center(draw);
+                if let Some(view_z) = parallel_view_z {
+                    Frame::orthographic_transparent_depth(draw, posed_center, view_z)
+                } else {
+                    let center = posed_center.unwrap_or_else(|| world.center());
+                    (center - frame.eye).length()
+                }
+            } else {
+                0.0
+            };
             let size = [width, height];
             if let Some(flat) = frame.flat_triangles(draw, frame.view_projection, size) {
                 let start = flat_vertices.len() as u32;
@@ -523,7 +592,7 @@ impl Prepared {
                 }
                 if draw.material.transparent() {
                     blended.push(Blended {
-                        distance,
+                        sort_depth,
                         key,
                         record: rec,
                         material: mat_gpu,
@@ -548,11 +617,17 @@ impl Prepared {
                 continue;
             }
 
+            // Only the standard raw line/point path needs to distinguish
+            // explicit MASK(0) from Opaque(0). Flat, custom, selected and
+            // caster records keep their prior packed material bits.
+            if draw.mesh.topology() != Topology::TriangleList {
+                mat_gpu.flags[3] = u32::from(draw.material.alpha_cutoff.is_some());
+            }
             match draw.mesh.topology() {
                 Topology::TriangleList => {
                     if draw.material.transparent() {
                         blended.push(Blended {
-                            distance,
+                            sort_depth,
                             key,
                             record: rec,
                             material: mat_gpu,
@@ -566,7 +641,29 @@ impl Prepared {
                         opaque_groups[*g].1.push((rec, mat_gpu));
                     }
                 }
+                Topology::LineList | Topology::PointList if draw.material.alpha_blended() => {
+                    // Standard raw BLEND uses the same stable center order as
+                    // transparent triangles and styled primitives. It never
+                    // needs the MASK alternate vertex stream.
+                    blended.push(Blended {
+                        sort_depth,
+                        key,
+                        record: rec,
+                        material: mat_gpu,
+                        flat: None,
+                    });
+                }
                 Topology::LineList => {
+                    let mut rec = rec;
+                    if draw.material.alpha_cutoff.is_some()
+                        && !draw.mesh.has_constant_vertex_alpha()
+                    {
+                        // This color record uses per-index copies with exact
+                        // per-segment bounds. The selected/caster records have
+                        // already been stored with their original marker.
+                        rec.morph_meta[3] = 1;
+                        mat_gpu.flags[3] = 2;
+                    }
                     let g = line_map.entry(key).or_insert_with(|| {
                         line_groups.push((key, Vec::new()));
                         line_groups.len() - 1
@@ -574,6 +671,11 @@ impl Prepared {
                     line_groups[*g].1.push((rec, mat_gpu));
                 }
                 Topology::PointList => {
+                    if draw.material.alpha_cutoff.is_some() {
+                        // A point primitive has one vertex, so the flat value
+                        // is exact even if the entire mesh has varying alpha.
+                        mat_gpu.flags[3] = 3;
+                    }
                     let g = point_map.entry(key).or_insert_with(|| {
                         point_groups.push((key, Vec::new()));
                         point_groups.len() - 1
@@ -589,26 +691,41 @@ impl Prepared {
             morph_weights.push(0.0);
         }
 
-        // Pack draw_records & materials linearly so draw_id == material_index!
+        // Keep every draw record and its existing order, but intern its material row.
+        // The shader already reads the material index from rec.meta[0]. Key on all
+        // packed bits (including receive-shadow/cutoff/UV flags) and the five ordered
+        // texture binding identities. Different texture groups never alias here,
+        // even when the numerical uniforms happen to match.
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
-        let mut materials = Vec::with_capacity(stats.instances as usize + 1);
+        let mut materials = Vec::new();
+        type MaterialBits = [u32; size_of::<PhysicalMaterialUniformV5>() / size_of::<u32>()];
+        let mut material_indices = HashMap::<(MaterialBits, MaterialTexKey), u32>::new();
         let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
-        fn push_item(
-            draw_records: &mut Vec<DrawRecordV5>,
-            materials: &mut Vec<PhysicalMaterialUniformV5>,
-            mut rec: DrawRecordV5,
-            mat: PhysicalMaterialUniformV5,
-        ) {
-            let idx = materials.len() as u32;
+        let mut push_item = |draw_records: &mut Vec<DrawRecordV5>,
+                             mut rec: DrawRecordV5,
+                             mat: PhysicalMaterialUniformV5,
+                             textures: MaterialTexKey| {
+            // The primitive slice has the exact same packed words without
+            // requiring Bytemuck's optional const-generic array Pod impl.
+            // Some native targets (notably iOS) do not unify that feature.
+            let bits: MaterialBits =
+                bytemuck::cast_slice::<PhysicalMaterialUniformV5, u32>(std::slice::from_ref(&mat))
+                    .try_into()
+                    .expect("packed material record size");
+            let key = (bits, textures);
+            let idx = *material_indices.entry(key).or_insert_with(|| {
+                let idx = materials.len() as u32;
+                materials.push(mat);
+                idx
+            });
             rec.meta[0] = idx;
             draw_records.push(rec);
-            materials.push(mat);
-        }
+        };
 
         for (key, items) in opaque_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
             batches.push(Batch {
                 key,
@@ -619,17 +736,17 @@ impl Prepared {
         }
         let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
-        // Sort transparent draws back-to-front (stable for equal distances)
-        blended.sort_by(|a, b| b.distance.total_cmp(&a.distance));
+        // Stable far-to-near using one metric for the entire blended lane.
+        blended.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
         for item in blended {
             let flat = item.flat.is_some();
             let range = item.flat.unwrap_or_else(|| {
                 let start = draw_records.len() as u32;
                 push_item(
                     &mut draw_records,
-                    &mut materials,
                     item.record,
                     item.material,
+                    item.key.textures,
                 );
                 start..start + 1
             });
@@ -643,23 +760,42 @@ impl Prepared {
 
         let mut line_batches = Vec::with_capacity(line_groups.len());
         for (key, items) in line_groups {
-            let start = draw_records.len() as u32;
+            // Preserve the original group and instance order, including
+            // strict equal-depth ties. Split only contiguous runs of the
+            // two vertex-buffer modes; do not regroup expanded draws.
+            let mut start = draw_records.len() as u32;
+            let mut expanded = items.first().is_some_and(|(rec, _)| rec.morph_meta[3] != 0);
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                let next_expanded = rec.morph_meta[3] != 0;
+                if expanded != next_expanded {
+                    let end = draw_records.len() as u32;
+                    line_batches.push(Batch {
+                        key,
+                        range: start..end,
+                        transparent: false,
+                        flat: false,
+                    });
+                    start = end;
+                    expanded = next_expanded;
+                }
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
-            line_batches.push(Batch {
-                key,
-                range: start..draw_records.len() as u32,
-                transparent: false,
-                flat: false,
-            });
+            let end = draw_records.len() as u32;
+            if start != end {
+                line_batches.push(Batch {
+                    key,
+                    range: start..end,
+                    transparent: false,
+                    flat: false,
+                });
+            }
         }
 
         let mut point_batches = Vec::with_capacity(point_groups.len());
         for (key, items) in point_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
             point_batches.push(Batch {
                 key,
@@ -673,7 +809,7 @@ impl Prepared {
         for (key, items) in caster_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
             caster_batches.push(Batch {
                 key,
@@ -687,7 +823,7 @@ impl Prepared {
             .into_iter()
             .map(|(key, rec, mat)| {
                 let start = draw_records.len() as u32;
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
                 Batch {
                     key,
                     range: start..start + 1,
@@ -841,7 +977,7 @@ impl Prepared {
                 total_dynamic_lights,
                 frame.lights.rects.len() as u32,
                 frame.lights.directionals.len() as u32,
-                0,
+                u32::from(frame.orthographic_mesh_view_direction().is_some()),
             ],
         };
 
@@ -1208,6 +1344,9 @@ fn build_csm(
                 res,
             ));
         } else if let Some(b) = frame.shadow_bounds() {
+            // No camera split: this map fits casters, whose shadows continue
+            // beyond its finite depth range along the directional light.
+            split_depths[0] = -1.0;
             let m = shadow_projection(b, sun_to_light)?;
             light_vp[0] = mat4_cols(m);
             let radius = (b.half_extents().length() * 1.04).max(0.001);
@@ -1231,6 +1370,7 @@ fn build_csm(
     if default_shadow_size > 0
         && let Some(b) = frame.shadow_bounds()
     {
+        split_depths[0] = -1.0; // Legacy caster-fit map, no camera split.
         let m = shadow_projection(b, sun_to_light)?;
         light_vp[0] = mat4_cols(m);
         let radius = (b.half_extents().length() * 1.04).max(0.001);
@@ -1300,6 +1440,11 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
     let mut combined: Vec<(f32, SplatInstanceGpu)> = Vec::new();
     let w = width.max(1) as f32;
     let h = height.max(1) as f32;
+    let ortho_scales = if is_persp {
+        None
+    } else {
+        frame.raw_splat_orthographic_scales()
+    };
 
     for batch in &frame.splat_batches {
         if batch.splats.is_empty() {
@@ -1377,7 +1522,8 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                 ));
             }
         } else {
-            // Raw clip-space fallback when projection is IDENTITY
+            // Isotropic raw fallback. Canonical orthographic cameras scale
+            // the existing viewport sigmas; legacy/unknown projections keep them.
             for s in &batch.splats {
                 if s.opacity < 0.004 {
                     continue;
@@ -1394,15 +1540,26 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                     .max(s.scale_or_conic[1])
                     .max(s.scale_or_conic[2])
                     .max(1e-4);
-                let vx = (max_s * w * 0.5).powi(2) + 0.3;
-                let vy = (max_s * h * 0.5).powi(2) + 0.3;
-                let det = (vx * vy).max(1e-6);
-                let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, w.max(h));
+                let (conic, radius) = ortho_scales
+                    .and_then(|scales| {
+                        Frame::raw_splat_orthographic_footprint(
+                            scales,
+                            [max_s * w * 0.5, max_s * h * 0.5],
+                            w.max(h),
+                        )
+                    })
+                    .unwrap_or_else(|| {
+                        let vx = (max_s * w * 0.5).powi(2) + 0.3;
+                        let vy = (max_s * h * 0.5).powi(2) + 0.3;
+                        let det = (vx * vy).max(1e-6);
+                        let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, w.max(h));
+                        ([vy / det, 0.0, vx / det], radius)
+                    });
                 combined.push((
                     ndc.z,
                     SplatInstanceGpu {
                         ndc_center_radius: [ndc.x, ndc.y, ndc.z, radius],
-                        conic_opacity: [vy / det, 0.0, vx / det, s.opacity],
+                        conic_opacity: [conic[0], conic[1], conic[2], s.opacity],
                         color: [s.color[0], s.color[1], s.color[2], 1.0],
                     },
                 ));
@@ -1437,6 +1594,435 @@ pub(crate) fn texture_wgpu_format(cs: ColorSpace) -> wgpu::TextureFormat {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn orthographic_preparation_keeps_custom_mixed_transparent_order() {
+        use tria_geometry::MeshData;
+        use tria_render::Store;
+        use tria_scene::{Node, Scene};
+
+        let mesh = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
+        let ordinary = Arc::new(Material {
+            unlit: true,
+            blend: true,
+            ..Default::default()
+        });
+        let shader = CustomShaderSource::new("sort scope", "nonempty");
+        let mut shaders = Store::default();
+        let handle = shaders.insert(shader.clone());
+        let custom = Arc::new(Material {
+            blend: true,
+            shading_model: ShadingModel::CustomShader(handle),
+            ..Default::default()
+        });
+        let projection = Mat4::orthographic_rh_zo(-4.0, 4.0, -4.0, 4.0, 0.0, 4.0).unwrap();
+        let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
+        frame.custom_shaders.insert(handle, Arc::new(shader));
+        let mut scene = Scene::new();
+        for (pos, mat) in [
+            (Vec3::new(0.0, 0.0, -2.25), ordinary.clone()),
+            (Vec3::new(1.5, 0.0, -2.0), ordinary),
+            (Vec3::new(0.0, 0.0, -1.0), custom),
+        ] {
+            frame.draws.push(
+                Draw::new(
+                    scene.add_root(Node::new("sort scope")).unwrap(),
+                    mesh.clone(),
+                    mat,
+                    Mat4::from_translation(pos),
+                )
+                .unwrap(),
+            );
+        }
+        // Deliberately unsorted input; custom material is not submitted to
+        // the standard blended vector. Test native preparation, not custom
+        // shader rendering or any custom/standard interleaving assertion.
+        for full in [true, false] {
+            let order = |prepared: &Prepared| {
+                prepared
+                    .batches
+                    .iter()
+                    .filter(|batch| batch.transparent)
+                    .map(|batch| {
+                        assert!(!batch.flat);
+                        assert_eq!(batch.range.end - batch.range.start, 1);
+                        prepared.draw_records[batch.range.start as usize].model[3][2]
+                    })
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(frame.orthographic_transparency_sort_view_z(), None);
+            let mixed = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
+            assert_eq!(mixed.custom_draws.len(), 1);
+            assert_eq!(order(&mixed), [-2.0, -2.25]);
+
+            frame.layer_mask = 1;
+            frame.draws[2].layer_mask = 2;
+            assert_eq!(
+                frame.orthographic_transparency_sort_view_z(),
+                Some([0.0, 0.0, 1.0, 0.0])
+            );
+            let ordinary = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
+            assert!(ordinary.custom_draws.is_empty());
+            assert_eq!(order(&ordinary), [-2.25, -2.0]);
+            frame.layer_mask = u32::MAX;
+            frame.draws[2].layer_mask = u32::MAX;
+        }
+    }
+
+    #[test]
+    fn shared_material_rows_are_exact_and_first_seen_for_every_draw_pass() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_render::{LineStyle, NodeShadows, Store, Texture};
+        use tria_scene::{Node, Scene};
+        let mut scene = Scene::new();
+        let tri = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
+        let vertices = vec![
+            Vertex {
+                position: Vec3::ZERO,
+                normal: Vec3::Z,
+                uv: [0., 0.],
+            },
+            Vertex {
+                position: Vec3::X * 0.2,
+                normal: Vec3::Z,
+                uv: [1., 0.],
+            },
+        ];
+        let line = Arc::new(MeshData::from_lines(vertices.clone(), vec![0, 1]).unwrap());
+        let point = Arc::new(MeshData::from_points(vertices, vec![0, 1]).unwrap());
+        let a = Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap());
+        let b = Arc::new(Texture::new(1, 1, vec![128, 0, 255, 255]).unwrap());
+        let ordinary = Material {
+            unlit: true,
+            texture: Some(a),
+            ..Default::default()
+        };
+        let shared = Arc::new(ordinary.clone());
+        let second_binding = Arc::new(Material {
+            texture: Some(b),
+            ..ordinary.clone()
+        });
+        let alpha = Arc::new(Material {
+            alpha_cutoff: Some(0.4),
+            ..ordinary.clone()
+        });
+        let transparent = Arc::new(Material {
+            blend: true,
+            base_color: [1., 0., 0., 0.5],
+            ..ordinary.clone()
+        });
+        let styled = Arc::new(Material {
+            base_color: [0., 1., 0., 1.],
+            line: Some(LineStyle {
+                width: 8.,
+                ..Default::default()
+            }),
+            ..ordinary.clone()
+        });
+        // The custom color path never uses the standard material storage row;
+        // a selected custom draw still has a standard outline mask record.
+        let shader = CustomShaderSource::new("unit selected shader", "nonempty");
+        let mut shaders = Store::default();
+        let sh = shaders.insert(shader.clone());
+        let custom = Arc::new(Material {
+            shading_model: ShadingModel::CustomShader(sh),
+            unlit: false,
+            ..ordinary.clone()
+        });
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.);
+        frame.custom_shaders.insert(sh, Arc::new(shader));
+        let mut add = |mesh: &Arc<MeshData>, mat: &Arc<Material>, x: f32, z: f32| {
+            let id = scene.add_root(Node::new("material row")).unwrap();
+            Draw::new(
+                id,
+                mesh.clone(),
+                mat.clone(),
+                Mat4::from_translation(Vec3::new(x, 0., z)),
+            )
+            .unwrap()
+        };
+        // Repeated exact values, including independently allocated material Arcs.
+        let first = add(&tri, &shared, -0.8, 0.4).with_selected(true);
+        frame.draws.push(first);
+        for i in 0..128 {
+            frame.draws.push(add(
+                &tri,
+                &Arc::new(ordinary.clone()),
+                -0.6 + 0.001 * i as f32,
+                0.4,
+            ));
+        }
+        frame
+            .draws
+            .push(add(&tri, &shared, -0.35, 0.4).with_shadows(NodeShadows {
+                cast: true,
+                receive: false,
+            }));
+        frame.draws.push(add(&tri, &second_binding, -0.15, 0.4));
+        frame.draws.push(add(&tri, &alpha, 0.05, 0.4));
+        frame.draws.push(add(&tri, &transparent, 0.2, 0.8));
+        frame.draws.push(add(&tri, &transparent, 0.3, 0.1));
+        frame.draws.push(add(&line, &shared, -0.4, 0.2));
+        frame.draws.push(add(&point, &shared, -0.3, 0.2));
+        frame.draws.push(add(&line, &styled, 0.4, 0.3));
+        frame
+            .draws
+            .push(add(&tri, &custom, 0.55, 0.4).with_selected(true));
+        frame.shadow_casters.push(add(&tri, &shared, 3., 0.4));
+
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full_tier, false).unwrap();
+            assert_eq!(prepared.materials.len(), 6);
+            assert_eq!(prepared.selected_batches.len(), 2);
+            assert_eq!(prepared.custom_draws.len(), 1);
+            assert_eq!(prepared.flat_batches.len(), 1);
+            assert_eq!(prepared.caster_batches.len(), 1);
+            let mut expected = HashMap::<(Vec<u8>, MaterialTexKey), u32>::new();
+            let mut draw_order = Vec::new();
+            for batch in prepared
+                .batches
+                .iter()
+                .chain(&prepared.line_batches)
+                .chain(&prepared.point_batches)
+                .chain(&prepared.caster_batches)
+                .chain(&prepared.selected_batches)
+            {
+                if batch.flat {
+                    continue;
+                }
+                for index in batch.range.clone() {
+                    let rec = &prepared.draw_records[index as usize];
+                    let source = frame
+                        .draws
+                        .iter()
+                        .chain(&frame.shadow_casters)
+                        .find(|draw| mat4_cols(draw.model) == rec.model)
+                        .unwrap();
+                    let mut mat = pack_material(&source.material);
+                    let custom = matches!(
+                        source.material.effective_shading_model(),
+                        ShadingModel::CustomShader(_)
+                    );
+                    if !source.shadows.receive && !custom {
+                        mat.flags[0] |= 512;
+                    }
+                    let mut textures = BatchKey::from_draw(source).textures;
+                    if custom {
+                        textures = [textures[0], 0, 0, 0, 0];
+                    }
+                    assert_eq!(textures, batch.key.textures);
+                    let key = (bytemuck::bytes_of(&mat).to_vec(), textures);
+                    let next = expected.len() as u32;
+                    let wanted = *expected.entry(key).or_insert(next);
+                    assert_eq!(rec.meta[0], wanted);
+                    assert_eq!(
+                        bytemuck::bytes_of(&prepared.materials[wanted as usize]),
+                        bytemuck::bytes_of(&mat)
+                    );
+                    draw_order.push(index);
+                }
+            }
+            assert_eq!(expected.len(), prepared.materials.len());
+            assert_eq!(
+                draw_order,
+                (0..prepared.draw_records.len() as u32).collect::<Vec<_>>()
+            );
+            let sorted: Vec<_> = prepared
+                .batches
+                .iter()
+                .filter(|batch| batch.transparent && !batch.flat)
+                .map(|batch| prepared.draw_records[batch.range.start as usize].model[3][2])
+                .collect();
+            assert_eq!(sorted, [0.1, 0.8], "transparent ordering must not change");
+        }
+        // Keep an actual valid dummy material/draw when only flat/custom color paths exist.
+        let empty = Prepared::new(
+            &Frame::new(Mat4::IDENTITY, Vec3::Z),
+            0,
+            16,
+            16,
+            true,
+            true,
+            false,
+        )
+        .unwrap();
+        assert_eq!(empty.materials.len(), 1);
+        assert_eq!(empty.draw_records.len(), 1);
+    }
+
+    #[test]
+    fn caster_fit_shadow_marker_preserves_the_map_and_not_camera_splits() {
+        use std::sync::Arc;
+        use tria_geometry::MeshData;
+        use tria_render::CsmSettings;
+        use tria_scene::{Node, Scene};
+
+        let sun = Vec3::new(0.4, 0., -1.).try_normalize().unwrap();
+        let mut f = Frame::new(Mat4::IDENTITY, -Vec3::Z * 2.);
+        f.shadow_casters.push(
+            Draw::new(
+                Scene::new().add_root(Node::new("caster only")).unwrap(),
+                Arc::new(MeshData::plane(0.34, 0.34).unwrap()),
+                Arc::new(Material::default()),
+                Mat4::from_translation(Vec3::Z * 0.1),
+            )
+            .unwrap(),
+        );
+        let expected = mat4_cols(shadow_projection(f.shadow_bounds().unwrap(), sun).unwrap());
+        for csm in [
+            None,
+            Some(CsmSettings {
+                resolution: 512,
+                ..Default::default()
+            }),
+        ] {
+            f.csm = csm;
+            let (uniform, count, _) = build_csm(&f, sun, 512).unwrap();
+            assert_eq!(count, 1);
+            assert_eq!(uniform.split_depths[0], -1.0);
+            assert_eq!(
+                uniform.light_vp[0], expected,
+                "preserve original depth/XY fit"
+            );
+        }
+        let eye = -Vec3::Z * 2.;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(1., 1., 0.1, 5.).unwrap();
+        let mut camera = Frame::new_with_camera(view, projection, eye);
+        camera.shadow_casters = f.shadow_casters;
+        camera.csm = Some(CsmSettings {
+            resolution: 512,
+            cascade_count: 1,
+            max_distance: 4.,
+            ..Default::default()
+        });
+        let (uniform, count, _) = build_csm(&camera, sun, 512).unwrap();
+        assert_eq!(count, 1);
+        assert!(
+            uniform.split_depths[0] > 0.0,
+            "even one ordinary perspective cascade is bounded"
+        );
+    }
+
+    #[test]
+    fn orthographic_mesh_view_flag_preserves_global_eye_and_custom_frame() {
+        let eye = Vec3::new(4.0, 3.0, 0.0);
+        let view = Mat4::look_at_rh(eye, eye - Vec3::X, Vec3::Y).unwrap();
+        let ortho = Mat4::orthographic_rh_zo(-1.0, 1.0, -4.0, -2.0, 0.0, 8.0).unwrap();
+        let perspective = Mat4::perspective_rh_zo(1.0, 1.0, 0.1, 8.0).unwrap();
+        for (mut frame, parallel) in [
+            (Frame::new_with_camera(view, ortho, eye), 1u32),
+            (Frame::new(ortho.mul_mat4(view), eye), 0),
+            (Frame::new_with_camera(view, perspective, eye), 0),
+        ] {
+            frame.time = 1.25;
+            for offset in [[0.0, 0.0], [0.02, -0.03], [0.0, 0.0]] {
+                frame.apply_subpixel_jitter(offset).unwrap();
+                let prepared = Prepared::new(&frame, 64, 64, 48, true, true, false).unwrap();
+                assert_eq!(prepared.globals.light_counts, [0, 0, 0, parallel]);
+                assert_eq!(prepared.globals.eye_time, [eye.x, eye.y, eye.z, 1.25]);
+                assert_eq!(prepared.globals.view, mat4_cols(frame.view));
+                assert_eq!(prepared.custom_frame.camera_pos, eye.to_array());
+                assert_eq!(prepared.custom_frame.time, 1.25);
+            }
+        }
+    }
+
+    #[test]
+    fn absolute_jitter_keeps_gpu_shadow_and_cluster_camera_inputs_unjittered() {
+        let projection = Mat4::perspective_rh_zo(1., 64. / 48., 0.1, 30.).unwrap();
+        let view = Mat4::IDENTITY;
+        let mesh = Arc::new(tria_geometry::MeshData::cuboid(0.8, 0.8, 0.8).unwrap());
+        let m = Arc::new(Material::default());
+        let node = tria_scene::Scene::new()
+            .add_root(tria_scene::Node::new("shadow caster"))
+            .unwrap();
+        for separate in [false, true] {
+            let mut f = if separate {
+                Frame::new_with_camera(view, projection, Vec3::ZERO)
+            } else {
+                Frame::new(projection, Vec3::ZERO)
+            };
+            f.csm = Some(tria_render::CsmSettings {
+                cascade_count: 4,
+                resolution: 64,
+                ..Default::default()
+            });
+            f.lights.points.push(tria_render::PointLight {
+                position: Vec3::new(0., 0., -1.),
+                color: [1.; 3],
+                intensity: 2.,
+                range: 8.,
+            });
+            f.draws.push(
+                Draw::new(
+                    node,
+                    mesh.clone(),
+                    m.clone(),
+                    Mat4::from_translation(-Vec3::Z * 3.),
+                )
+                .unwrap(),
+            );
+            let prep = |frame: &Frame| Prepared::new(frame, 64, 64, 48, true, true, false).unwrap();
+            let before = prep(&f);
+            assert_eq!(before.cascade_count, if separate { 4 } else { 1 });
+            assert_eq!(before.globals.cluster_params[3], u32::from(separate));
+            let expected_proj = if separate { projection } else { Mat4::IDENTITY };
+            assert_eq!(before.advanced_uniform.projection, mat4_cols(expected_proj));
+            f.apply_subpixel_jitter([0.02, -0.03]).unwrap();
+            let first = prep(&f);
+            assert_ne!(first.globals.view_proj, before.globals.view_proj);
+            assert_eq!(first.globals.view_proj, mat4_cols(f.view_projection));
+            assert_eq!(first.cascade_count, before.cascade_count);
+            assert_eq!(
+                bytemuck::bytes_of(&first.csm),
+                bytemuck::bytes_of(&before.csm)
+            );
+            assert_eq!(first.globals.cluster_params, before.globals.cluster_params);
+            assert_eq!(first.cluster_cells, before.cluster_cells);
+            assert_eq!(first.cluster_indices, before.cluster_indices);
+            assert_eq!(
+                first.advanced_uniform.inv_view_proj,
+                before.advanced_uniform.inv_view_proj
+            );
+            assert_eq!(
+                first.advanced_uniform.projection,
+                before.advanced_uniform.projection
+            );
+            assert_eq!(
+                first.advanced_uniform.inv_projection,
+                before.advanced_uniform.inv_projection
+            );
+            assert_eq!(
+                first.advanced_uniform.prev_view_proj,
+                before.advanced_uniform.prev_view_proj
+            );
+            assert_eq!(
+                first.advanced_uniform.camera_pos_near,
+                before.advanced_uniform.camera_pos_near
+            );
+            assert_eq!(
+                first.advanced_uniform.sun_dir_far,
+                before.advanced_uniform.sun_dir_far
+            );
+            f.apply_subpixel_jitter([0.02, -0.03]).unwrap();
+            assert_eq!(prep(&f).globals.view_proj, first.globals.view_proj);
+            f.apply_subpixel_jitter([0., 0.]).unwrap();
+            let restored = prep(&f);
+            assert_eq!(
+                bytemuck::bytes_of(&restored.globals),
+                bytemuck::bytes_of(&before.globals)
+            );
+            assert_eq!(
+                bytemuck::bytes_of(&restored.csm),
+                bytemuck::bytes_of(&before.csm)
+            );
+            assert_eq!(
+                bytemuck::bytes_of(&restored.advanced_uniform),
+                bytemuck::bytes_of(&before.advanced_uniform)
+            );
+        }
+    }
 
     #[test]
     fn overhead_and_oblique_suns_cover_every_corner() {
@@ -1479,6 +2065,468 @@ mod tests {
             let (culled, full) = (shadow(true), shadow(false));
             assert_eq!((culled.0, full.0), (1, 2));
             assert_eq!(culled.1, full.1);
+        }
+    }
+
+    #[test]
+    fn material_pack_uses_large_finite_ior_for_legacy_zero_only() {
+        for (authored, effective) in [
+            (0.0, 1.0e10),
+            (-0.0, 1.0e10),
+            (1.0, 1.0),
+            (1.5, 1.5),
+            (2.42, 2.42),
+            (f32::MAX, f32::MAX),
+        ] {
+            let material = Material {
+                ior: authored,
+                ..Default::default()
+            };
+            assert_eq!(pack_material(&material).clearcoat_ior_trans[2], effective);
+            assert_eq!(material.ior.to_bits(), authored.to_bits());
+        }
+    }
+
+    #[test]
+    fn coverage_pack_distinguishes_optical_only_from_alpha_blend() {
+        for (transmission, blend, alpha, cutoff, packed, sorted) in [
+            (0.0, false, 1.0, None, 0.0, false),
+            (0.8, false, 1.0, None, -2.0, true),
+            (0.0, true, 1.0, None, -1.0, true),
+            (0.8, true, 1.0, None, -1.0, true),
+            (0.8, false, 0.25, None, -1.0, true),
+            (0.8, true, 0.25, Some(0.5), 0.5, false),
+            (0.8, false, 1.0, Some(2.0), 2.0, false),
+        ] {
+            let material = Material {
+                transmission,
+                blend,
+                base_color: [1., 1., 1., alpha],
+                alpha_cutoff: cutoff,
+                ..Default::default()
+            };
+            assert_eq!(material.transparent(), sorted);
+            assert_eq!(pack_material(&material).emissive_cutoff[3], packed);
+            assert_eq!(material.fully_masked(), cutoff == Some(2.0));
+        }
+    }
+
+    #[test]
+    fn explicit_zero_raw_mask_has_a_distinct_color_row_without_changing_triangle_rows() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_scene::{Node, Scene};
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.5),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let meshes = [
+            Arc::new(MeshData::plane(1., 1.).unwrap()),
+            Arc::new(MeshData::from_lines(vec![vertex(-0.5), vertex(0.5)], vec![0, 1]).unwrap()),
+            Arc::new(MeshData::from_points(vec![vertex(0.)], vec![0]).unwrap()),
+        ];
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for mesh in meshes {
+            for alpha_cutoff in [None, Some(0.)] {
+                let node = scene.add_root(Node::new("coverage")).unwrap();
+                frame.draws.push(
+                    Draw::new(
+                        node,
+                        mesh.clone(),
+                        Arc::new(Material {
+                            alpha_cutoff,
+                            ..Default::default()
+                        }),
+                        Mat4::IDENTITY,
+                    )
+                    .unwrap(),
+                );
+            }
+        }
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full_tier, false).unwrap();
+            let rows = |batches: &[Batch]| {
+                let mut rows = batches
+                    .iter()
+                    .flat_map(|batch| batch.range.clone())
+                    .map(|index| {
+                        let record = &prepared.draw_records[index as usize];
+                        let mat = &prepared.materials[record.meta[0] as usize];
+                        assert_eq!(mat.emissive_cutoff[3], 0.);
+                        (mat.flags[3], record.meta[0])
+                    })
+                    .collect::<Vec<_>>();
+                rows.sort_unstable();
+                rows
+            };
+            let tri = rows(&prepared.batches);
+            let lines = rows(&prepared.line_batches);
+            let points = rows(&prepared.point_batches);
+            assert_eq!(tri.len(), 2);
+            assert_eq!(tri[0].0, 0);
+            assert_eq!(tri[0], tri[1]);
+            for (raw, marker) in [(lines, 1), (points, 3)] {
+                assert_eq!(raw.len(), 2);
+                assert_eq!([raw[0].0, raw[1].0], [0, marker]);
+                assert_ne!(raw[0].1, raw[1].1);
+                assert_eq!(raw[0].1, tri[0].1);
+            }
+        }
+    }
+
+    #[test]
+    fn raw_blend_joins_stable_transparent_order_without_mask_markers() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_render::LineStyle;
+        use tria_scene::{Node, Scene};
+
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let line = Arc::new(
+            MeshData::from_lines(vec![vertex(-0.125), vertex(0.125)], vec![0, 1])
+                .unwrap()
+                .with_colors(vec![[1., 1., 1., 0.2], [1., 1., 1., 0.8]])
+                .unwrap(),
+        );
+        let point = Arc::new(MeshData::from_points(vec![vertex(0.)], vec![0]).unwrap());
+        let tri = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
+        let opaque = Arc::new(Material::default());
+        let blend = Arc::new(Material {
+            blend: true,
+            base_color: [1., 1., 1., 0.5],
+            ..Default::default()
+        });
+        let styled = Arc::new(Material {
+            line: Some(LineStyle {
+                width: 8.,
+                ..Default::default()
+            }),
+            ..(*blend).clone()
+        });
+        let mask = Arc::new(Material {
+            alpha_cutoff: Some(0.),
+            ..Default::default()
+        });
+        let optical = Arc::new(Material {
+            transmission: 0.5,
+            ..Default::default()
+        });
+
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.);
+        let mut scene = Scene::new();
+        let mut draw = |mesh: &Arc<MeshData>, mat: &Arc<Material>, z| {
+            Draw::new(
+                scene.add_root(Node::new("raw blend order")).unwrap(),
+                mesh.clone(),
+                mat.clone(),
+                Mat4::from_translation(Vec3::Z * z),
+            )
+            .unwrap()
+        };
+        // Deliberately interleave different topologies. At z=.4 the three
+        // equal distances keep their original input order.
+        frame.draws.push(draw(&point, &blend, 0.8));
+        frame
+            .draws
+            .push(draw(&line, &blend, 0.2).with_selected(true));
+        frame
+            .draws
+            .push(draw(&tri, &blend, 0.4).with_selected(true));
+        frame.draws.push(draw(&point, &blend, 0.4));
+        frame.draws.push(draw(&line, &blend, 0.4));
+        frame.draws.push(draw(&line, &styled, 0.5));
+        frame.draws.push(draw(&line, &opaque, 0.1));
+        frame.draws.push(draw(&line, &mask, 0.3));
+        // Optical transmission alone is intentionally not raw alpha BLEND.
+        frame.draws.push(draw(&line, &optical, 0.6));
+        frame.draws.push(draw(&point, &opaque, 0.1));
+        frame.draws.push(draw(&point, &mask, 0.3));
+
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 0, 64, 64, true, full_tier, false).unwrap();
+            let mut sorted = Vec::new();
+            for batch in prepared.batches.iter().filter(|b| b.transparent) {
+                if batch.flat {
+                    sorted.push((batch.key.topology, true, None));
+                    continue;
+                }
+                assert_eq!(batch.range.end - batch.range.start, 1);
+                let record = &prepared.draw_records[batch.range.start as usize];
+                let material = &prepared.materials[record.meta[0] as usize];
+                assert_eq!(record.morph_meta[3], 0);
+                assert_eq!(material.flags[3], 0);
+                assert_eq!(material.emissive_cutoff[3], -1.);
+                sorted.push((batch.key.topology, false, Some(record.model[3][2])));
+            }
+            assert_eq!(
+                sorted,
+                [
+                    (Topology::LineList, false, Some(0.2)),
+                    (Topology::TriangleList, false, Some(0.4)),
+                    (Topology::PointList, false, Some(0.4)),
+                    (Topology::LineList, false, Some(0.4)),
+                    (Topology::LineList, true, None),
+                    (Topology::PointList, false, Some(0.8)),
+                ]
+            );
+            let rows = |batches: &[Batch]| {
+                batches
+                    .iter()
+                    .flat_map(|batch| {
+                        assert!(!batch.transparent);
+                        batch.range.clone()
+                    })
+                    .map(|index| {
+                        let record = &prepared.draw_records[index as usize];
+                        let material = &prepared.materials[record.meta[0] as usize];
+                        (
+                            record.model[3][2],
+                            material.flags[3],
+                            record.morph_meta[3],
+                            material.emissive_cutoff[3],
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(
+                rows(&prepared.line_batches),
+                [(0.1, 0, 0, 0.), (0.3, 2, 1, 0.), (0.6, 0, 0, -2.)]
+            );
+            assert_eq!(
+                rows(&prepared.point_batches),
+                [(0.1, 0, 0, 0.), (0.3, 3, 0, 0.)]
+            );
+            // Raw selected lines are not outlined; the ordinary selected
+            // triangle retains its original record and blend material.
+            assert_eq!(prepared.selected_batches.len(), 1);
+            assert_eq!(rows(&prepared.selected_batches), [(0.4, 0, 0, -1.)]);
+            assert!(prepared.caster_batches.is_empty());
+            assert_eq!(prepared.stats.instances, 11);
+        }
+    }
+
+    #[test]
+    fn raw_mask_line_buffer_runs_preserve_original_group_order() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_scene::{Node, Scene};
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.5),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let mesh = Arc::new(
+            MeshData::from_lines(vec![vertex(-0.5), vertex(0.5)], vec![0, 1])
+                .unwrap()
+                .with_colors(vec![[1., 1., 1., 0.2], [1., 1., 1., 0.8]])
+                .unwrap(),
+        );
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for (i, alpha_cutoff) in [None, Some(0.5), None, Some(0.7), Some(0.)]
+            .into_iter()
+            .enumerate()
+        {
+            let node = scene.add_root(Node::new("interleaved raw lines")).unwrap();
+            frame.draws.push(
+                Draw::new(
+                    node,
+                    mesh.clone(),
+                    Arc::new(Material {
+                        alpha_cutoff,
+                        ..Default::default()
+                    }),
+                    Mat4::from_translation(Vec3::X * (i as f32 * 0.01)),
+                )
+                .unwrap(),
+            );
+        }
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full_tier, false).unwrap();
+            assert_eq!(prepared.line_batches.len(), 4);
+            let runs = prepared
+                .line_batches
+                .iter()
+                .map(|batch| {
+                    (
+                        batch.range.clone(),
+                        batch.uses_raw_mask_lines(&prepared.draw_records),
+                    )
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(
+                runs,
+                vec![(0..1, false), (1..2, true), (2..3, false), (3..5, true)]
+            );
+            for (i, row) in prepared.draw_records.iter().enumerate() {
+                assert_eq!(row.model, mat4_cols(frame.draws[i].model));
+                assert_eq!(
+                    row.morph_meta[3],
+                    u32::from(frame.draws[i].material.alpha_cutoff.is_some())
+                );
+                assert_eq!(
+                    prepared.materials[row.meta[0] as usize].flags[3],
+                    2 * row.morph_meta[3]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn explicit_mask_uses_only_proven_constant_decoded_texture_alpha() {
+        use tria_render::{CompressedFormat, CompressedMip, Texture};
+        let uniform = Arc::new(Texture::new(2, 1, vec![255, 0, 0, 128, 0, 255, 0, 128]).unwrap());
+        let varying = Arc::new(Texture::new(2, 1, vec![255, 0, 0, 127, 0, 255, 0, 128]).unwrap());
+        let compressed = Arc::new(
+            Texture::from_compressed(
+                4,
+                4,
+                CompressedFormat::Bc7RgbaUnorm,
+                vec![CompressedMip {
+                    width: 4,
+                    height: 4,
+                    data: vec![0; 16],
+                }],
+            )
+            .unwrap(),
+        );
+        let expected = 128.0_f32 / 255.0;
+        let equal = pack_material(&Material {
+            alpha_cutoff: Some(expected),
+            texture: Some(uniform.clone()),
+            ..Default::default()
+        });
+        assert_eq!(equal.flags[2], 1);
+        assert_eq!(equal.anisotropy[3].to_bits(), expected.to_bits());
+        for mat in [
+            Material {
+                texture: Some(uniform.clone()),
+                blend: true,
+                ..Default::default()
+            },
+            Material {
+                texture: Some(uniform),
+                ..Default::default()
+            },
+            Material {
+                alpha_cutoff: Some(expected),
+                texture: Some(varying),
+                ..Default::default()
+            },
+            Material {
+                alpha_cutoff: Some(expected),
+                texture: Some(compressed),
+                ..Default::default()
+            },
+            Material {
+                alpha_cutoff: Some(expected),
+                ..Default::default()
+            },
+        ] {
+            let packed = pack_material(&mat);
+            assert_eq!(packed.flags[2], 0);
+            assert_eq!(packed.anisotropy[3].to_bits(), 0.0_f32.to_bits());
+        }
+    }
+
+    #[test]
+    fn fully_masked_draws_make_no_gpu_records_even_for_shadows_or_selection() {
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        frame.post_process.outline_width = 2.0;
+        let node = tria_scene::Scene::new()
+            .add_root(tria_scene::Node::new("peer"))
+            .unwrap();
+        let mesh = std::sync::Arc::new(tria_geometry::MeshData::plane(1.2, 1.2).unwrap());
+        let peer = Draw::new(
+            node,
+            mesh,
+            std::sync::Arc::new(Material::default()),
+            Mat4::from_translation(Vec3::Z * 0.7),
+        )
+        .unwrap();
+        frame.draws.push(peer.clone());
+        let prepare = |frame: &Frame| Prepared::new(frame, 64, 32, 32, true, true, false).unwrap();
+        let baseline = prepare(&frame);
+        assert_eq!(baseline.stats.instances, 1);
+        for cutoff in [1.0_f32.next_up(), 2.0] {
+            let mut masked = frame.clone();
+            let mut hidden = peer.clone().with_selected(true);
+            hidden.material = std::sync::Arc::new(Material {
+                alpha_cutoff: Some(cutoff),
+                ..Default::default()
+            });
+            hidden
+                .set_model(Mat4::from_translation(Vec3::Z * 0.2))
+                .unwrap();
+            masked.draws.push(hidden.clone());
+            masked.shadow_casters.push(hidden);
+            let prepared = prepare(&masked);
+            assert_eq!(prepared.stats.instances, baseline.stats.instances);
+            assert_eq!(prepared.stats.triangles, baseline.stats.triangles);
+            assert_eq!(prepared.draw_records.len(), baseline.draw_records.len());
+            assert_eq!(prepared.materials.len(), baseline.materials.len());
+            assert_eq!(prepared.csm.light_vp, baseline.csm.light_vp);
+            assert!(prepared.caster_batches.is_empty());
+            assert!(prepared.selected_batches.is_empty());
+        }
+    }
+
+    #[test]
+    fn constant_mask_flag_belongs_to_draw_not_shared_material() {
+        use tria_geometry::MeshData;
+        use tria_scene::{Node, Scene};
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let mask = Arc::new(Material {
+            alpha_cutoff: Some(0.5),
+            ..Default::default()
+        });
+        let ordinary = Arc::new(Material::default());
+        let plain = MeshData::plane(1., 1.).unwrap();
+        let count = plain.vertices().len();
+        let mut uniform = plain.clone();
+        uniform
+            .set_colors(Some(vec![[1., 0., 0., 0.5]; count]))
+            .unwrap();
+        let mut varying = uniform.clone();
+        let mut colors = varying.colors().unwrap().to_vec();
+        colors[0][3] = 0.5_f32.next_up();
+        varying.set_colors(Some(colors)).unwrap();
+        for (i, (mesh, material)) in [
+            (plain, mask.clone()),
+            (uniform.clone(), mask.clone()),
+            (varying, mask),
+            (uniform, ordinary),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            frame.draws.push(
+                Draw::new(
+                    scene.add_root(Node::new("mask flag")).unwrap(),
+                    Arc::new(mesh),
+                    material,
+                    Mat4::from_translation(Vec3::new(i as f32, 0., 0.5)),
+                )
+                .unwrap(),
+            );
+        }
+        let data = Prepared::new(&frame, 64, 32, 32, true, true, false).unwrap();
+        assert_eq!(data.draw_records.len(), 4);
+        let mut mask_index = None;
+        for row in &data.draw_records {
+            let i = row.model[3][0] as usize;
+            assert_eq!(row.morph_meta, [0, count as u32, u32::from(i < 2), 0]);
+            if i < 3 {
+                assert_eq!(
+                    row.meta[0],
+                    *mask_index.get_or_insert(row.meta[0]),
+                    "shared material rows must not encode per-mesh alpha proof"
+                );
+            }
         }
     }
 

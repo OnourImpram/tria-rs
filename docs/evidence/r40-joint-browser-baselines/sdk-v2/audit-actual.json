@@ -1,0 +1,1033 @@
+{
+  "verified": true,
+  "schema": 1,
+  "scope": "Actual R40 v2 additive WebCodecs interoperability guarded baseline. Actual installed compiler target exclusion plus four real Window/dedicated-worker direct frame create/update rejections; native canvas references, existing source controls, caller frame retention and atomic closed/invalid behavior. No new product runtime/compiler execution; original guards replay read-only.",
+  "run": 51712240264,
+  "job": 159858895502,
+  "artifact": 17820121091,
+  "artifactBytes": 271599,
+  "artifactSha256": "4a1f4d318fca9354a3d53a371c9f9c1ea424dee579a25f7d99a6eb0ac1fddada",
+  "archiveEntries": 262,
+  "manifestRows": 261,
+  "manifestSha256": "dd2895e7c4f32422b6c937fc3b7eceb45558b37e246ea85c125d753270c7633d",
+  "priorFreshSha256": "59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d",
+  "priorFreshEntries": 227,
+  "npmMembers": 65,
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "sdkSourcePins": [
+    {
+      "path": "scripts/r40-videoframe-package.cjs",
+      "mode": "100644",
+      "git": "b6a11a44a5e38a254d183b41c6c4e62088c4daac",
+      "sha256": "db89a0e379955e95ff041336df153ca0c398c6f2b857fa535ff3ada60f65c870",
+      "bytes": 4796
+    },
+    {
+      "path": "scripts/r40-videoframe-texture-fixture.mjs",
+      "mode": "100644",
+      "git": "06a74343249f3d4c8444bc8e8995b901d8a83645",
+      "sha256": "ed966e2ec0be9da476902fea34749c9c12aaa9c9ff67deba1d1f47c3cf1bd6a6",
+      "bytes": 15771
+    },
+    {
+      "path": "scripts/verify-videoframe-textures.cjs",
+      "mode": "100644",
+      "git": "bdd69f0c51f896c3e74a6bc09e911656ef83483e",
+      "sha256": "c9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47",
+      "bytes": 9146
+    },
+    {
+      "path": "scripts/verify-videoframe-types.cjs",
+      "mode": "100644",
+      "git": "d5818efbe1e0157236b75810770644369ca1bf3a",
+      "sha256": "33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf",
+      "bytes": 7911
+    },
+    {
+      "path": "scripts/verify-r40-videoframe-receipt.py",
+      "mode": "100644",
+      "git": "3678f08a0fa676d091f152520287689cd9b0b092",
+      "sha256": "b3b1a8e1356462e4b001a2b381dffca34cf1ecc91ad76f750c3f2049f8a38880",
+      "bytes": 23853
+    },
+    {
+      "path": "docs/R40_VIDEOFRAME_TEXTURE_INTEROP.md",
+      "mode": "100644",
+      "git": "794f0348fddfe780f8bcb74fef2763c208492204",
+      "sha256": "6d6732d9bb82a683a31b157fecbe91c8291d20065161624b3282c2708dbc81d4",
+      "bytes": 8543
+    }
+  ],
+  "guardSourceSha256": "b3b1a8e1356462e4b001a2b381dffca34cf1ecc91ad76f750c3f2049f8a38880",
+  "actual": {
+    "browser": {
+      "originalExit": 1,
+      "guardExit": 0,
+      "receiptSha256": "7505975b3c5b0d0bb92265b92b7a862c8dd54fa7e358c80707c8b9015fd8c584",
+      "exactOriginalGuardReplay": true,
+      "schema": 1,
+      "lane": "browser",
+      "classification": "confirmed_guarded_red",
+      "classificationVerified": true,
+      "targetPass": false,
+      "actualBrowserCases": 4,
+      "actualDirectTargets": 8,
+      "actualWindowVideoControls": 2,
+      "actualWorkerEntries": 2,
+      "actualRgba": 66,
+      "actualScene": 46,
+      "requests": 46,
+      "cases": [
+        {
+          "name": "window-cpu",
+          "classification": "confirmed_guarded_red",
+          "actualRawFiles": 32,
+          "displayExtents": [
+            [
+              2,
+              2
+            ],
+            [
+              6,
+              2
+            ]
+          ],
+          "sourceHashes": [
+            "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+          ],
+          "referenceHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+          ],
+          "actualTargetHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0"
+          ],
+          "closedNoNativeAdoption": true,
+          "callerFramesRetained": true,
+          "videoControl": true,
+          "rawHashes": {
+            "actual-closed-closedAfter-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-closed-closedBefore-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-directB-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-video-afterCaller-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+            "actual-video-created-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-video-created-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-video-ref-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-video-ref-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-video-reference-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+            "actual-video-updated-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-video-updated-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+          }
+        },
+        {
+          "name": "window-asset-module",
+          "classification": "confirmed_guarded_red",
+          "actualRawFiles": 32,
+          "displayExtents": [
+            [
+              2,
+              2
+            ],
+            [
+              6,
+              2
+            ]
+          ],
+          "sourceHashes": [
+            "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+          ],
+          "referenceHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+          ],
+          "actualTargetHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0"
+          ],
+          "closedNoNativeAdoption": true,
+          "callerFramesRetained": true,
+          "videoControl": true,
+          "rawHashes": {
+            "actual-closed-closedAfter-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-closed-closedBefore-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-directB-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-video-afterCaller-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+            "actual-video-created-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-video-created-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-video-ref-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-video-ref-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-video-reference-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+            "actual-video-updated-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-video-updated-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+          }
+        },
+        {
+          "name": "worker-cpu",
+          "classification": "confirmed_guarded_red",
+          "actualRawFiles": 24,
+          "displayExtents": [
+            [
+              2,
+              2
+            ],
+            [
+              6,
+              2
+            ]
+          ],
+          "sourceHashes": [
+            "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+          ],
+          "referenceHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+          ],
+          "actualTargetHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0"
+          ],
+          "closedNoNativeAdoption": true,
+          "callerFramesRetained": true,
+          "videoControl": false,
+          "rawHashes": {
+            "actual-closed-closedAfter-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-closed-closedBefore-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-directB-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+          }
+        },
+        {
+          "name": "worker-asset-module",
+          "classification": "confirmed_guarded_red",
+          "actualRawFiles": 24,
+          "displayExtents": [
+            [
+              2,
+              2
+            ],
+            [
+              6,
+              2
+            ]
+          ],
+          "sourceHashes": [
+            "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+          ],
+          "referenceHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+          ],
+          "actualTargetHashes": [
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0"
+          ],
+          "closedNoNativeAdoption": true,
+          "callerFramesRetained": true,
+          "videoControl": false,
+          "rawHashes": {
+            "actual-closed-closedAfter-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-closed-closedBefore-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+            "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+            "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+            "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+            "actual-update-directB-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+            "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+          }
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "node": "v24.22.3",
+      "logSha256": "d6fdb762303aadba21af5c8be17172ebb89c2403a538bb07ca5a90f5bcdb4451",
+      "reportSha256": "855eb74785038bc8d9df5b97ea61f4c0e2e0f79f0f1f346fcd270b57a5ec274e"
+    },
+    "types": {
+      "originalExit": 1,
+      "guardExit": 0,
+      "receiptSha256": "7fd40ec205ecbb9b6fcd5a6f3ec83d8a1ed79075dcbfaad1c462dc9e7e698f4d",
+      "exactOriginalGuardReplay": true,
+      "schema": 1,
+      "lane": "types",
+      "classification": "confirmed_guarded_red",
+      "classificationVerified": true,
+      "targetPass": false,
+      "actualCompilerCases": 6,
+      "actualTargetCalls": 8,
+      "actualExistingControls": 2,
+      "actualNegativeCases": 2,
+      "actualPublicResolutionRows": 12,
+      "cases": [
+        {
+          "mode": "bundler",
+          "kind": "existing",
+          "sourceSha256": "296fbc0030b9423fa1bab9196f9311410670f6624d2c0200bf5a1a650abe75db",
+          "configSha256": "a93b1ae6416b8b1cd5664d05318d9cb0e3478c70d9d9d9a291eda7aeffd04443",
+          "stdoutSha256": "eb644c3b956e880c6b83f105732cad9e3bc0487924781efbdd3be0d1961da7e6",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 0,
+          "diagnostics": [],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "bundler",
+          "kind": "target",
+          "sourceSha256": "fbefc9b457ec75b7b9f8af1fd3470a39f6d5221998a78ce0ba0addd9b2486ee7",
+          "configSha256": "f564857b361ab750bfc93e1aae7ed5aa2f58d28785507ee24189c93fd20a7203",
+          "stdoutSha256": "b682b321a1567ee5ff149b79096118f22d31906bb4411099cb2f1beca594f2b9",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 8,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 9,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 10,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 11,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "bundler",
+          "kind": "invalid",
+          "sourceSha256": "22e54e824a7ae0c96c22e243038f9c18238a9da0fd259853d721539ffc644a74",
+          "configSha256": "fb80831df916b746e6dcabf2cab90ab0d6e2b8d3a6fa871d14dd2e2f8a298cd4",
+          "stdoutSha256": "deb0c4e15f78922ce746b40b13a4e26f15d76ee026f1b04fe101f089f4e1ab9a",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 6,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 7,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 8,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 9,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "nodenext",
+          "kind": "existing",
+          "sourceSha256": "296fbc0030b9423fa1bab9196f9311410670f6624d2c0200bf5a1a650abe75db",
+          "configSha256": "76fd13982d2cf4cbed63896fc4dc66618525f84efa02e86e408b591ceb2ad9e0",
+          "stdoutSha256": "9537ff3c0b8488468bfaebd64fb4aeae3dbba06179d2837b27a6ce3db1433445",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 0,
+          "diagnostics": [],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "nodenext",
+          "kind": "target",
+          "sourceSha256": "fbefc9b457ec75b7b9f8af1fd3470a39f6d5221998a78ce0ba0addd9b2486ee7",
+          "configSha256": "6f404b68ffaef86ff5a8b7ac3e1956101aa08ad5c4ebba44c4b891d38af52a90",
+          "stdoutSha256": "c3b7f5003178322462c94416ec8c929784d2109bdb5f533fcc4d83d1d444d791",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 8,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 9,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 10,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-target.ts",
+              "line": 11,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type 'VideoFrame' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        },
+        {
+          "mode": "nodenext",
+          "kind": "invalid",
+          "sourceSha256": "22e54e824a7ae0c96c22e243038f9c18238a9da0fd259853d721539ffc644a74",
+          "configSha256": "2282e769096966cd17ba34d477db4dde70021d41d96533a0a56d98d9d37d9c2c",
+          "stdoutSha256": "39911400e639747c9b53db8346708199fea184e5d7522a083664cdecb7524588",
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exit": 2,
+          "diagnostics": [
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 6,
+              "column": 21,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 7,
+              "column": 24,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 8,
+              "column": 23,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            },
+            {
+              "file": "r40-videoframe-type-invalid.ts",
+              "line": 9,
+              "column": 26,
+              "code": 2345,
+              "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'ImageSource'."
+            }
+          ],
+          "resolutions": [
+            {
+              "specifier": "@tria-rs/web",
+              "member": "dist/index.d.ts"
+            },
+            {
+              "specifier": "@tria-rs/web/gpu",
+              "member": "dist/gpu.d.ts"
+            }
+          ]
+        }
+      ],
+      "logSha256": "46b4349b26c216ef11e33ca01c93951c4218cdff7832a91281ece3197679ca3f",
+      "reportSha256": "cad53e70ebedeeeed096b98e8455d58929476872c2e97c19fdcb7fc343ea98ad"
+    }
+  },
+  "genuineBrowserWitnesses": [
+    {
+      "lane": "window-cpu",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "directCreate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "directUpdate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "closedNative": {
+        "name": "InvalidStateError",
+        "message": "Failed to execute 'drawImage' on 'OffscreenCanvasRenderingContext2D': The VideoFrame has been closed"
+      },
+      "rawFiles": 32,
+      "activeId": 1,
+      "nextId": 2,
+      "targetSize": [
+        2,
+        2
+      ],
+      "referenceSize": [
+        6,
+        2
+      ],
+      "targetRgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+      "referenceRgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+      "controlSourceA": {
+        "width": 2,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-a-data.rgba",
+          "bytes": 16,
+          "sha256": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73"
+        }
+      },
+      "controlSourceB": {
+        "width": 6,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-b-data.rgba",
+          "bytes": 48,
+          "sha256": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+        }
+      },
+      "callerCleanup": {
+        "callerClosed": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "closedControlAlreadyClosed": true
+      },
+      "scope": {
+        "actualWorker": false,
+        "actualWindow": true,
+        "documentType": "object",
+        "windowType": "object",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      }
+    },
+    {
+      "lane": "window-asset-module",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "directCreate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "directUpdate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "closedNative": {
+        "name": "InvalidStateError",
+        "message": "Failed to execute 'drawImage' on 'OffscreenCanvasRenderingContext2D': The VideoFrame has been closed"
+      },
+      "rawFiles": 32,
+      "activeId": 1,
+      "nextId": 2,
+      "targetSize": [
+        2,
+        2
+      ],
+      "referenceSize": [
+        6,
+        2
+      ],
+      "targetRgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+      "referenceRgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+      "controlSourceA": {
+        "width": 2,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-a-data.rgba",
+          "bytes": 16,
+          "sha256": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73"
+        }
+      },
+      "controlSourceB": {
+        "width": 6,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-b-data.rgba",
+          "bytes": 48,
+          "sha256": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+        }
+      },
+      "callerCleanup": {
+        "callerClosed": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "closedControlAlreadyClosed": true
+      },
+      "scope": {
+        "actualWorker": false,
+        "actualWindow": true,
+        "documentType": "object",
+        "windowType": "object",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      }
+    },
+    {
+      "lane": "worker-cpu",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "directCreate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "directUpdate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "closedNative": {
+        "name": "InvalidStateError",
+        "message": "Failed to execute 'drawImage' on 'OffscreenCanvasRenderingContext2D': The VideoFrame has been closed"
+      },
+      "rawFiles": 24,
+      "activeId": 1,
+      "nextId": 2,
+      "targetSize": [
+        2,
+        2
+      ],
+      "referenceSize": [
+        6,
+        2
+      ],
+      "targetRgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+      "referenceRgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+      "controlSourceA": {
+        "width": 2,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-a-data.rgba",
+          "bytes": 16,
+          "sha256": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73"
+        }
+      },
+      "controlSourceB": {
+        "width": 6,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-b-data.rgba",
+          "bytes": 48,
+          "sha256": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+        }
+      },
+      "callerCleanup": {
+        "callerClosed": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "closedControlAlreadyClosed": true
+      },
+      "scope": {
+        "actualWorker": true,
+        "actualWindow": false,
+        "documentType": "undefined",
+        "windowType": "undefined",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      }
+    },
+    {
+      "lane": "worker-asset-module",
+      "metadata": [
+        {
+          "real": true,
+          "display": [
+            2,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 10,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        },
+        {
+          "real": true,
+          "display": [
+            6,
+            2
+          ],
+          "coded": [
+            2,
+            2
+          ],
+          "visible": {
+            "x": 0,
+            "y": 0,
+            "width": 2,
+            "height": 2
+          },
+          "timestamp": 20,
+          "widthType": "undefined",
+          "heightType": "undefined"
+        }
+      ],
+      "directCreate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "directUpdate": {
+        "name": "Error",
+        "message": "the image has no pixels yet, wait until it is loaded"
+      },
+      "closedNative": {
+        "name": "InvalidStateError",
+        "message": "Failed to execute 'drawImage' on 'OffscreenCanvasRenderingContext2D': The VideoFrame has been closed"
+      },
+      "rawFiles": 24,
+      "activeId": 1,
+      "nextId": 2,
+      "targetSize": [
+        2,
+        2
+      ],
+      "referenceSize": [
+        6,
+        2
+      ],
+      "targetRgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+      "referenceRgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+      "controlSourceA": {
+        "width": 2,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-a-data.rgba",
+          "bytes": 16,
+          "sha256": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73"
+        }
+      },
+      "controlSourceB": {
+        "width": 6,
+        "height": 2,
+        "data": {
+          "file": "actual-sources-b-data.rgba",
+          "bytes": 48,
+          "sha256": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+        }
+      },
+      "callerCleanup": {
+        "callerClosed": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "closedControlAlreadyClosed": true
+      },
+      "scope": {
+        "actualWorker": true,
+        "actualWindow": false,
+        "documentType": "undefined",
+        "windowType": "undefined",
+        "secure": true,
+        "videoFrame": "function",
+        "offscreen": "function",
+        "imageData": "function"
+      }
+    }
+  ],
+  "browserActualSdkReached": true,
+  "browserActualNativePixelControlsReached": true
+}

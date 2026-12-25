@@ -1,9 +1,10 @@
 /** glTF and GLB models with their animations. */
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
-import { NODE_KEYS, placement } from "./engine.ts";
-import { fetchBytes } from "./images.ts";
-import { checkOptions, type Keys } from "./options.ts";
+import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
+import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
+import { checkNumber, checkOptions, type Keys } from "./options.ts";
 import type {
+  AssetTransportOptions,
   ClipInfo,
   FileData,
   FileResolver,
@@ -16,10 +17,17 @@ import type {
 const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true };
 const PLAY_KEYS: Keys<PlayOptions> = { loop: true, speed: true, time: true, fade: true };
 
-function bytesOf(data: FileData): Uint8Array {
-  if (data instanceof Uint8Array) return data;
-  if (data instanceof ArrayBuffer) return new Uint8Array(data);
-  throw new TypeError("expected the bytes of the file as an ArrayBuffer or Uint8Array");
+/** Ambient API base for a model URL, without inventing a base in Node. */
+function modelUrlBase(): string | undefined {
+  if (typeof document !== "undefined") return document.baseURI;
+  // The SDK's DOM-only TS library omits WorkerGlobalScope. Its actual browser
+  // constructor still identifies worker realms (including module workers).
+  const scope = (globalThis as typeof globalThis & {
+    WorkerGlobalScope?: abstract new (...args: never[]) => object;
+  }).WorkerGlobalScope;
+  // Let URL itself reject relative references against opaque worker URLs.
+  return typeof scope === "function" && globalThis instanceof scope
+    ? globalThis.location.href : undefined;
 }
 
 /**
@@ -50,7 +58,7 @@ export class Model {
     return this.#raw.find_nodes(name, this.root)[0];
   }
 
-  /** Material with this name in the file, for `engine.materials.update()`. */
+  /** First still-live material with this name in the file; undefined if none remains. */
   material(name: string): MaterialId | undefined {
     const index = this.#raw.model_material_names(this.#id).indexOf(name);
     return index < 0 ? undefined : this.#raw.model_materials(this.#id)[index];
@@ -59,6 +67,8 @@ export class Model {
   /**
    * Plays a clip by name or number, the first one by default, in place of the one that plays.
    * It moves in `engine.update(dt)`, which `engine.animate()` calls.
+   * The clock is clamped or wrapped by the loop mode before posing. An
+   * invalid sample leaves the preceding animation and pose unchanged.
    */
   play(clip: string | number = 0, options: PlayOptions = {}): this {
     checkOptions("play", options, PLAY_KEYS);
@@ -68,13 +78,17 @@ export class Model {
       const names = this.clips.map(({ name }) => JSON.stringify(name)).join(", ");
       throw new RangeError(`clip ${JSON.stringify(clip)} is not in the model, it has ${names || "none"}`);
     }
-    this.#raw.play_clip(this.#id, index, loop, speed, time, fade);
+    if (typeof loop !== "string") {
+      throw new TypeError("`loop` must be repeat, once or pingpong");
+    }
+    this.#raw.play_clip_at(this.#id, index, loop,
+      checkNumber("speed", speed), checkNumber("time", time), checkNumber("fade", fade));
     return this;
   }
 
   /** Stops, and returns to the pose of the file over `fade` seconds. */
   stop(fade = 0): this {
-    this.#raw.stop_clips(this.#id, fade);
+    this.#raw.stop_clips(this.#id, checkNumber("fade", fade));
     return this;
   }
 
@@ -84,14 +98,17 @@ export class Model {
     return index === undefined ? null : this.clips[index];
   }
 
-  /** Seconds into the clip that plays, 0 without one. */
+  /** Playback clock in seconds (pingpong spans two clip durations), 0 without a playing clip. */
   get time(): number {
     return this.#raw.clip_state(this.#id)[1] ?? 0;
   }
 
-  /** Jumps to this time. Throws when no clip plays. */
+  /**
+   * Jumps to a finite time, clamped or wrapped by its loop mode.
+   * Throws when no clip plays or the sample is invalid; a rejection changes nothing.
+   */
   set time(seconds: number) {
-    this.#raw.set_clip_state(this.#id, seconds, this.speed);
+    this.#raw.set_clip_state(this.#id, checkNumber("time", seconds), this.speed);
   }
 
   /** Speed of the clip that plays. 0 pauses it. */
@@ -101,12 +118,13 @@ export class Model {
 
   /** Changes the speed. Throws when no clip plays. */
   set speed(factor: number) {
-    this.#raw.set_clip_state(this.#id, this.time, factor);
+    this.#raw.set_clip_state(this.#id, this.time, checkNumber("speed", factor));
   }
 
   /**
    * Removes the model from the scene and frees its geometries, materials and textures, except
-   * what other nodes show.
+   * what other nodes show. A mesh moved outside the model stays, but no longer
+   * deforms with skin joints owned by this model.
    */
   remove(): void {
     this.#raw.remove_node(this.root);
@@ -120,10 +138,21 @@ export class Models {
     this.raw = raw;
   }
 
-  private place(options: ModelOptions, load: (name: string, lights: boolean) => number): Model {
+  private place(
+    options: ModelOptions,
+    load: (name: string, lights: boolean) => number,
+    check: () => void = () => assertEngineLive(this.raw),
+  ): Model {
+    check();
     checkOptions("model", options, MODEL_KEYS);
     const { parent, trs, visible } = placement(this.raw, options);
-    const model = new Model(this.raw, load(options.name ?? "model", options.lights ?? true));
+    const name = options.name ?? "model", lights = options.lights ?? true;
+    check();
+    // Reject retired parents before allocating/adopting the asset and its lights.
+    if (parent !== undefined) this.raw.node_name(parent);
+    // No await or progress callback between the final owner/abort check and adoption.
+    check();
+    const model = new Model(this.raw, load(name, lights));
     const { root } = model;
     try {
       this.raw.set_node_parent(root, parent, false);
@@ -137,49 +166,93 @@ export class Models {
     return model;
   }
 
-  /** Adds a binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
+  /** Adds a standalone binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
   loadGlb(data: FileData, options: ModelOptions = {}): Model {
-    return this.place(options, (name, lights) => this.raw.load_glb(bytesOf(data), name, lights));
+    return this.place(options, (name, lights) => this.raw.load_glb(sourceFileBytes(data), name, lights));
+  }
+
+  private async loadJson(
+    text: string,
+    options: ModelOptions,
+    transfer: AssetTransfer,
+    read: (uri: string) => Promise<Uint8Array | null>,
+  ): Promise<Model> {
+    transfer.check();
+    let names: string[];
+    try {
+      // Shared native manifest validation, not a separate JavaScript schema or
+      // extension allowlist. Do not start sidecars for rejected documents.
+      names = this.raw.gltf_dependency_names(text);
+    } catch (error) {
+      // The native AssetError::Decode display category is only reached after
+      // its metadata budget check. Preserve the old SyntaxError for malformed
+      // JSON; never reparse a Limit, Unsupported or Invalid failure in JS.
+      if (error instanceof Error && error.message.startsWith("decoding failed: ")) JSON.parse(text);
+      throw error;
+    }
+    const files = await transfer.dependencies(names, read);
+    transfer.beforeImport();
+    return this.place(options, (name, lights) => this.raw.load_gltf(text, files, name, lights), () => transfer.check());
   }
 
   /**
-   * Adds a `.gltf` file, as text or as parsed JSON, to the scene. `resolve` gets the name of
-   * every buffer and image as the file spells it. Without it only embedded data works.
+   * Adds a `.gltf` file, as text or as parsed JSON, to the scene. `resolve` gets each unique
+   * external URI as the file spells it. Without it only embedded data works. Transport limits
+   * apply to source and returned bytes; a custom resolver owns its own I/O and cancellation.
    */
   async loadGltf(
     json: string | object,
     resolve: FileResolver = () => null,
     options: ModelOptions = {},
+    transport: AssetTransportOptions = {},
   ): Promise<Model> {
     checkOptions("model", options, MODEL_KEYS);
-    const text = typeof json === "string" ? json : JSON.stringify(json);
-    const document = JSON.parse(text) as {
-      buffers?: readonly { uri?: unknown }[];
-      images?: readonly { uri?: unknown }[];
-    };
-    const names = new Set<string>();
-    for (const { uri } of [...(document.buffers ?? []), ...(document.images ?? [])]) {
-      if (typeof uri === "string" && !uri.startsWith("data:")) names.add(uri);
-    }
-    const files = new Map<string, Uint8Array>();
-    await Promise.all(
-      [...names].map(async (uri) => {
-        const data = await resolve(uri);
-        if (data !== null) files.set(uri, bytesOf(data));
-      }),
-    );
-    return this.place(options, (name, lights) => this.raw.load_gltf(text, files, name, lights));
+    const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
+    return transfer.run(async () => {
+      const text = typeof json === "string" ? json : JSON.stringify(json);
+      transfer.sourceText(text);
+      return this.loadJson(text, options, transfer, uri => transfer.resolveDependency(uri, resolve));
+    });
   }
 
-  /** Downloads a `.glb`, or a `.gltf` with the files next to it, and adds it to the scene. */
-  async load(url: string | URL, options: ModelOptions = {}): Promise<Model> {
+  /**
+   * Downloads a `.glb` or `.gltf`, with bounded external reads relative to its final URL
+   * after redirects. A relative initial URL uses the document base or worker script URL;
+   * in other environments, pass an absolute URL. Optional cancellation applies before adoption.
+   */
+  async load(url: string | URL, options: ModelOptions = {}, transport: AssetTransportOptions = {}): Promise<Model> {
     checkOptions("model", options, MODEL_KEYS);
-    const page = typeof document === "undefined" ? undefined : document.baseURI;
-    const base = new URL(url, page);
-    const bytes = await fetchBytes(base);
-    const named = { name: base.pathname.split("/").pop() || "model", ...options };
-    if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") return this.loadGlb(bytes, named);
-    const text = new TextDecoder().decode(bytes);
-    return this.loadGltf(text, (uri) => fetchBytes(new URL(uri, base)), named);
+    const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
+    return transfer.run(async () => {
+      const base = new URL(url, modelUrlBase());
+      const { response, bytes } = await transfer.fetchSource(base);
+      // Keep the caller-visible name based on the originally requested URL.
+      // Read the known options at the same point after fetching, including
+      // structurally typed getters that a spread would silently omit.
+      checkOptions("model", options, MODEL_KEYS);
+      const { name, parent, position, rotation, euler, scale, visible, lights } = options;
+      const named: ModelOptions = {
+        name: name ?? (base.pathname.split("/").pop() || "model"),
+        parent, position, rotation, euler, scale, visible, lights,
+      };
+      // RFC 3986 §5.1.3: after redirects the final retrieval URI is the
+      // base for relative references. A synthetic Response may have no URL.
+      const sidecarBase = response.url || base;
+      const read = (uri: string) => transfer.fetchDependency(new URL(uri, sidecarBase), uri);
+      if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") {
+        transfer.check();
+        const names = this.raw.glb_dependency_names(bytes);
+        // Keep the standalone GLB progress sequence and synchronous import path.
+        if (names.length === 0) {
+          transfer.beforeImport();
+          return this.place(named, (name, lights) => this.raw.load_glb(bytes, name, lights), () => transfer.check());
+        }
+        const files = await transfer.dependencies(names, read);
+        transfer.beforeImport();
+        return this.place(named, (name, lights) => this.raw.load_glb_with(bytes, files, name, lights), () => transfer.check());
+      }
+      const text = transfer.decodeSourceJson(bytes);
+      return this.loadJson(text, named, transfer, read);
+    });
   }
 }

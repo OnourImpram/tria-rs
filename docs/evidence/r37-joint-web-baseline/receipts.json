@@ -1,0 +1,174 @@
+{
+  "archives": [
+    {
+      "bytes": 128655,
+      "head": "02c14e02a2a83387bc603fda462336be6822149b",
+      "id": 17806794126,
+      "name": "tria-r37-joint-web-baselines",
+      "path": "docs/evidence/r37-joint-web-baseline/original.zip",
+      "run": 51681406889,
+      "scope": {
+        "artifact": 17806794126,
+        "bytes": 128655,
+        "classification": {
+          "animation": {
+            "classification": "confirmed_guarded_red",
+            "originalExit": 1,
+            "ownedAdmissionCases": 6,
+            "structuralCustomControl": true,
+            "targetPass": false
+          },
+          "canvasConsumerSmoke": {
+            "cases": 20,
+            "classification": "confirmed_consumer_smoke_gap",
+            "compiler": "6.0.2",
+            "originalInstalledPackageUnchanged": true,
+            "publicResolutionRows": 40
+          },
+          "scope": "Independent mock/controlled actual module-owner and declaration mutation diagnostics on a single exact R36 installed npm package, not product fixes or native GPU/browser claims.",
+          "sunShadow": {
+            "classification": "confirmed_guarded_red",
+            "entries": 2,
+            "originalExit": 1,
+            "positiveTests": 2,
+            "targetPass": false,
+            "targetTests": 8
+          }
+        },
+        "manifestRows": 122,
+        "manifestSha256": "fd2e1f3a6a6a072f0200f1699eba0174138b1f6a90d85826d3aa68795aeebeae",
+        "members": 123,
+        "sha256": "1c3106f7d8f6d649181acfd609084152dd122578b183e86ad47caf78df22f748",
+        "typeMutationIndependentReplay": {
+          "all65OriginalBeforeAfter": true,
+          "cases": 20,
+          "classification": "confirmed_consumer_smoke_gap",
+          "enhancedMutantBothModesFailExact2TS2345": true,
+          "enhancedOriginalBothModesPass": true,
+          "enhancedSmokeSha256": "ab85d598d66a8068875ad1ec3980154b1ddff40eb02c290221d93c7001fc7f55",
+          "independentOffscreenMutantBothModesFailExact2TS2345": true,
+          "legacyOriginalAndMutantBothModesPass": true,
+          "publicResolutionRows": 40,
+          "receiptSha256": "353bf7fa41f082170a668713e2e529df1a6f9ccad49b5ee11cd2e2caf4c06e1b",
+          "sourceSmokeSha256": "f19697338d32dcbcbd4d7e56329188616a59eef0e9e70d81af862aa925ebff1f",
+          "structuralInvalidBothViewsBothModesExact2TS2345": true
+        }
+      },
+      "sha": "1c3106f7d8f6d649181acfd609084152dd122578b183e86ad47caf78df22f748"
+    }
+  ],
+  "boundSource": "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02",
+  "helper": "02c14e02a2a83387bc603fda462336be6822149b",
+  "helperTree": "b9e11e4c836c3945cae22338bba99643d3d31277",
+  "job": 159757482921,
+  "originalFreshArtifact": {
+    "bytes": 4890750,
+    "id": 17803969158,
+    "npmSha256": "075339f5278e96e95086ccba356adc4d8c68c3cf12f49d6d598a89eaa05c859a",
+    "sha256": "c26383e055851427ad6c04386182870ea53ece055fab133b3213924d7da5c55d"
+  },
+  "ownerIndependentAudits": [
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-web-baseline/sun-shadow-independent-audit.py",
+      "rawBytes": 9970,
+      "rawSha256": "bb0d610acf395bf0f8c796b724c0ff8ff582a37e1b3b18fc07e687a615bcb600",
+      "storedBytes": 9970,
+      "storedSha256": "bb0d610acf395bf0f8c796b724c0ff8ff582a37e1b3b18fc07e687a615bcb600"
+    },
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-web-baseline/sun-shadow-independent-audit.json",
+      "rawBytes": 15418,
+      "rawSha256": "77254d3b98415bce4e14513a9d72200d476404abd58cce39cb5a2b465d3f995e",
+      "storedBytes": 15418,
+      "storedSha256": "77254d3b98415bce4e14513a9d72200d476404abd58cce39cb5a2b465d3f995e"
+    },
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-web-baseline/animation-independent-audit.py",
+      "rawBytes": 11344,
+      "rawSha256": "5f91b9cfd90c3198b680b9f2770d6680e63a225e5ddb31017ff1ae9b169e9071",
+      "storedBytes": 11344,
+      "storedSha256": "5f91b9cfd90c3198b680b9f2770d6680e63a225e5ddb31017ff1ae9b169e9071"
+    },
+    {
+      "normalization": "none",
+      "path": "docs/evidence/r37-joint-web-baseline/animation-independent-audit.json",
+      "rawBytes": 15391,
+      "rawSha256": "300befee2491f9409fab2416b77af4c971c35d43f903321c105238bebe31c5b0",
+      "storedBytes": 15391,
+      "storedSha256": "300befee2491f9409fab2416b77af4c971c35d43f903321c105238bebe31c5b0"
+    }
+  ],
+  "releaseIndependentAuditSource": {
+    "normalization": "none",
+    "rawBytes": 12419,
+    "rawSha256": "4597df7f41cff7a17a76851f339d36110a86263233ffcd6f68c10889d5810dbf",
+    "storedBytes": 12419,
+    "storedSha256": "4597df7f41cff7a17a76851f339d36110a86263233ffcd6f68c10889d5810dbf"
+  },
+  "run": 51681406889,
+  "schema": 1,
+  "scope": "Exact R37 actual installed mock/controlled SDK owner and declaration mutation diagnostics; no native GPU/browser/runtime claim for type compiler.",
+  "source": "0452a76e5a617618cebd054131260fe559488fc9",
+  "sourcePaths": [
+    {
+      "bytes": 19027,
+      "mode": "100644",
+      "path": "crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs",
+      "sha": "7524d173e1618e74d3bc43bdd584efa389592a4e",
+      "sha256": "244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b"
+    },
+    {
+      "bytes": 21914,
+      "mode": "100644",
+      "path": "crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs",
+      "sha": "4111153b4767c8566f2b2b804eacf6022ff157bb",
+      "sha256": "8c0ddc28e6cd1ff6ed6a74c42ebecc55443c6fcebc7c797535b668ac0bc125be"
+    },
+    {
+      "bytes": 10736,
+      "mode": "100644",
+      "path": "crates/tria/tests/r37_obj_vertex_color_fidelity.rs",
+      "sha": "668d6006a55a96b512cf9f59a8e1295b99752777",
+      "sha256": "15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4"
+    },
+    {
+      "bytes": 12295,
+      "mode": "100644",
+      "path": "packages/tria-web/test/r37-animation-admission.test.mjs",
+      "sha": "2ce883f28d64a42855fea57bdaeee2bbcd4b4ed5",
+      "sha256": "0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de"
+    },
+    {
+      "bytes": 10887,
+      "mode": "100644",
+      "path": "packages/tria-web/test/r37-sun-shadow-integers.test.mjs",
+      "sha": "ef0befc1d2abe944dbc5d2454aba3acefa7f6591",
+      "sha256": "d05e599afa4d30fa3a231df44d8cb315c42cb87921f3e6e46ae0011a8bb9b751"
+    },
+    {
+      "bytes": 7352,
+      "mode": "100644",
+      "path": "scripts/verify-r37-animation-admission-receipt.py",
+      "sha": "3871c9658260acabc6becceed679d222e2bab366",
+      "sha256": "d916635b5418b4be938cd86bae9129daf81f43237d19cb594f3966f47ef26eb4"
+    },
+    {
+      "bytes": 11741,
+      "mode": "100644",
+      "path": "scripts/verify-r37-installed-canvas-type-smoke.py",
+      "sha": "c501fec0b4600b7b47e8c8ca13fcf30b2fb5eebf",
+      "sha256": "5a080e39a3e0eb4480b429624f97dadd8a51b3448ed2421f90fa9c9163644c7f"
+    },
+    {
+      "bytes": 5873,
+      "mode": "100644",
+      "path": "scripts/verify-r37-sun-shadow-integers.py",
+      "sha": "a8a2f9740945c7db2fd4dc25fea07dd45fa2cacb",
+      "sha256": "b9f044064eda1efdb6020434ecf55f1d27737ba7f7d487c2ee3faaec08686228"
+    }
+  ],
+  "sourceTree": "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663"
+}

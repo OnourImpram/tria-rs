@@ -1,0 +1,10 @@
+   Compiling tria-wgpu v1.0.0 (<repo>/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 2.54s
+     Running unittests src/lib.rs (<target>/debug/build/tria-wgpu/b6aa30a772b2f54e/out/tria_wgpu-b6aa30a772b2f54e)
+
+running 1 test
+test cache::residency_tests::custom_pipeline_source_is_retained_once_across_state_variants ... tier WebGpuFull: four unique blend/cull pipeline states reuse one 194-byte WGSL key (194 byte capacity) despite changed params, label and hash
+tier WebGl2Downlevel: four unique blend/cull pipeline states reuse one 194-byte WGSL key (194 byte capacity) despite changed params, label and hash
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 3.40s

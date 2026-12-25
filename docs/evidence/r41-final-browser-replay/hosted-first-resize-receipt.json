@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "workflowRun": "51730339142",
+  "workflowHead": "68fb437367372ef68bb8d09685dcb8c64d1a85e2",
+  "boundCommit": "af0a66214dbf975bb8ef6104b16689741ac92ee1",
+  "boundTree": "d5354284229f1abd31f354b1ce154867319aee81",
+  "firstResizeVerifierBlob": "7752648b36b6f347d4ab74e36cba3124d82c5935",
+  "firstResizeDocBlob": "e32a64502fb97098651942e8b79b054c5b31c0d0",
+  "freshArtifactSha256": "6e1efb0207f045ab00dc81b7cf960f6eb3b86e449cab4440865c484fd578ae2d",
+  "bindingSha256": "7ff99990cafa9fd103bc46f4913acdeea53ab5b1ca57a5a6450cf8986d2c03ea",
+  "npmArchiveSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "probe": "success"
+  },
+  "verifiedStages": 6,
+  "pass": true,
+  "status": "OBSERVED_NO_HARM",
+  "qualification": "Actual software WebGL2 only; zero observed JS calls is not proof of no native work. No hardware/BFCache/performance claim.",
+  "exit": 0,
+  "reportedPass": true,
+  "reportedError": null,
+  "reached": "returned",
+  "browser": "151.0.7922.34",
+  "profile": "default",
+  "mode": "headless",
+  "stageHashes": {
+    "initial": {
+      "cpu": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+      "gpu": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b"
+    },
+    "ordinary-resized": {
+      "cpu": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+      "gpu": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0"
+    },
+    "preloss-return": {
+      "cpu": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+      "gpu": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b"
+    },
+    "restored": {
+      "cpu": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+      "gpu": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0"
+    },
+    "fresh-reference": {
+      "cpu": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+      "gpu": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0"
+    },
+    "returned": {
+      "cpu": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+      "gpu": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b"
+    }
+  },
+  "firstOperation": {
+    "name": "loss-first-resize",
+    "before": {
+      "sdkState": "ready",
+      "error": null,
+      "backend": "webgl2",
+      "label": "WebGL2 \u00b7 GLES HDR",
+      "desired": [
+        65,
+        65
+      ],
+      "canvas": [
+        65,
+        65
+      ],
+      "engine": [
+        65,
+        65
+      ],
+      "frameCount": 6,
+      "resident": 1,
+      "degree": 3,
+      "nativeLost": false,
+      "nativeEventCount": 0,
+      "callbackCount": 0,
+      "callbacks": [],
+      "documentHidden": false
+    },
+    "barrier": {
+      "sdkState": "ready",
+      "error": null,
+      "backend": "webgl2",
+      "label": "WebGL2 \u00b7 GLES HDR",
+      "desired": [
+        65,
+        65
+      ],
+      "canvas": [
+        65,
+        65
+      ],
+      "engine": [
+        65,
+        65
+      ],
+      "frameCount": 6,
+      "resident": 1,
+      "degree": 3,
+      "nativeLost": true,
+      "nativeEventCount": 0,
+      "callbackCount": 0,
+      "callbacks": [],
+      "documentHidden": false,
+      "observed": true
+    },
+    "attempted": true,
+    "returnedSame": true,
+    "rejection": null,
+    "after": {
+      "sdkState": "ready",
+      "error": null,
+      "backend": "webgl2",
+      "label": "WebGL2 \u00b7 GLES HDR",
+      "desired": [
+        97,
+        65
+      ],
+      "canvas": [
+        97,
+        65
+      ],
+      "engine": [
+        65,
+        65
+      ],
+      "frameCount": 6,
+      "resident": 1,
+      "degree": 3,
+      "nativeLost": true,
+      "nativeEventCount": 0,
+      "callbackCount": 0,
+      "callbacks": [],
+      "documentHidden": false
+    },
+    "trace": {
+      "hooks": {
+        "canvas.width": "installed",
+        "canvas.height": "installed",
+        "gl.viewport": "installed",
+        "gl.bindFramebuffer": "installed",
+        "gl.createFramebuffer": "installed",
+        "gl.deleteFramebuffer": "installed",
+        "gl.getError": "installed",
+        "gl.getParameter": "installed",
+        "gl.bindTexture": "installed",
+        "gl.texImage2D": "installed",
+        "gl.renderbufferStorage": "installed",
+        "gl.drawBuffers": "installed",
+        "gl.clear": "installed",
+        "gl.flush": "installed",
+        "gl.finish": "installed",
+        "gl.createRenderbuffer": "installed",
+        "gl.deleteRenderbuffer": "installed",
+        "gl.framebufferTexture2D": "installed",
+        "gl.framebufferRenderbuffer": "installed"
+      },
+      "counts": {
+        "first-resize:canvas.width:call": 1,
+        "first-resize:canvas.width:returned": 1,
+        "first-resize:canvas.height:call": 1,
+        "first-resize:canvas.height:returned": 1,
+        "first-resize:gl.deleteFramebuffer:call": 1,
+        "first-resize:gl.deleteFramebuffer:returned": 1,
+        "first-resize:gl.bindTexture:call": 2,
+        "first-resize:gl.bindTexture:returned": 2,
+        "first-resize:gl.createFramebuffer:call": 1,
+        "first-resize:gl.createFramebuffer:returned": 1,
+        "first-resize:gl.bindFramebuffer:call": 1,
+        "first-resize:gl.bindFramebuffer:returned": 1,
+        "first-resize:gl.framebufferTexture2D:call": 1,
+        "first-resize:gl.framebufferTexture2D:returned": 1
+      },
+      "records": [
+        {
+          "phase": "first-resize",
+          "event": "canvas.width:call",
+          "value": 97
+        },
+        {
+          "phase": "first-resize",
+          "event": "canvas.width:returned"
+        },
+        {
+          "phase": "first-resize",
+          "event": "canvas.height:call",
+          "value": 65
+        },
+        {
+          "phase": "first-resize",
+          "event": "canvas.height:returned"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.deleteFramebuffer:call"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.deleteFramebuffer:returned"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.bindTexture:call"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.bindTexture:returned"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.createFramebuffer:call"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.createFramebuffer:returned"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.bindFramebuffer:call"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.bindFramebuffer:returned"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.framebufferTexture2D:call"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.framebufferTexture2D:returned"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.bindTexture:call"
+        },
+        {
+          "phase": "first-resize",
+          "event": "gl.bindTexture:returned"
+        }
+      ],
+      "dropped": 0,
+      "restorationErrors": [],
+      "qualification": "Selected instance JS entry points only; no driver-level call claim."
+    }
+  },
+  "barrierObserved": true,
+  "finalState": {
+    "sdkState": "ready",
+    "error": null,
+    "backend": "webgl2",
+    "label": "WebGL2 \u00b7 GLES HDR",
+    "desired": [
+      65,
+      65
+    ],
+    "canvas": [
+      65,
+      65
+    ],
+    "engine": [
+      65,
+      65
+    ],
+    "frameCount": 11,
+    "resident": 1,
+    "degree": 3,
+    "nativeLost": false,
+    "nativeEventCount": 2,
+    "callbackCount": 2,
+    "callbacks": [
+      "lost:device_lost",
+      "restored"
+    ],
+    "documentHidden": false
+  },
+  "ordinaryTraceCounts": {
+    "ordinary-noop": {},
+    "ordinary-resize": {
+      "ordinary-resize:canvas.width:call": 1,
+      "ordinary-resize:canvas.width:returned": 1,
+      "ordinary-resize:canvas.height:call": 1,
+      "ordinary-resize:canvas.height:returned": 1,
+      "ordinary-resize:gl.deleteFramebuffer:call": 1,
+      "ordinary-resize:gl.deleteFramebuffer:returned": 1,
+      "ordinary-resize:gl.bindTexture:call": 2,
+      "ordinary-resize:gl.bindTexture:returned": 2,
+      "ordinary-resize:gl.createFramebuffer:call": 1,
+      "ordinary-resize:gl.createFramebuffer:returned": 1,
+      "ordinary-resize:gl.bindFramebuffer:call": 1,
+      "ordinary-resize:gl.bindFramebuffer:returned": 1,
+      "ordinary-resize:gl.framebufferTexture2D:call": 1,
+      "ordinary-resize:gl.framebufferTexture2D:returned": 1
+    }
+  },
+  "nativeEvents": [
+    {
+      "type": "webglcontextlost",
+      "isTrusted": true,
+      "cancelable": true,
+      "defaultPrevented": true,
+      "nativeLost": true,
+      "sdkState": "lost",
+      "callbackCount": 1,
+      "ms": 1509.7999999999884
+    },
+    {
+      "type": "webglcontextrestored",
+      "isTrusted": true,
+      "cancelable": true,
+      "defaultPrevented": false,
+      "nativeLost": false,
+      "sdkState": "lost",
+      "callbackCount": 1,
+      "ms": 1714.7000000000116
+    }
+  ],
+  "callbacks": [
+    "lost:device_lost",
+    "restored"
+  ],
+  "faults": [],
+  "controlsPass": true
+}

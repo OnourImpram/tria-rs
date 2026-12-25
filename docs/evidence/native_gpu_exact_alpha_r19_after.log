@@ -1,0 +1,171 @@
+11059f9acd8c1279c75b945c1787ee143d9fef43
+ crates/tria-geometry/src/mesh.rs                   |  20 +
+ .../tria-geometry/tests/constant_vertex_alpha.rs   |  51 +++
+ crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl     |  19 +-
+ crates/tria-wgpu/src/cache.rs                      |  14 +
+ crates/tria-wgpu/src/gpu_types_v5.rs               |   4 +-
+ crates/tria-wgpu/src/scene.rs                      |  67 ++-
+ .../tests/r18_unpaired_skin_streams_gpu.rs         | 347 +++++++++++++++
+ crates/tria-wgpu/tests/r19_exact_alpha_gpu.rs      | 479 +++++++++++++++++++++
+ docs/GPU_SKIN_STREAM_FALLBACK.md                   |  22 +
+ .../evidence/native_gpu_exact_alpha_r19_before.log | 125 ++++++
+ .../native_gpu_unpaired_skin_r18_after.log         |  91 ++++
+ .../native_gpu_unpaired_skin_r18_before.log        |  90 ++++
+ .../native_gpu_unpaired_skin_r18_clippy.log        |  19 +
+ 13 files changed, 1343 insertions(+), 5 deletions(-)
+     Removed 52 files, 47.3MiB total
+   Compiling tria-math v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-math)
+   Compiling tria-shader v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-shader)
+   Compiling tria-geometry v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-scene)
+   Compiling tria-audio v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-audio)
+   Compiling tria-particles v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-particles)
+   Compiling tria-camera v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-camera)
+   Compiling tria-render v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-render)
+   Compiling tria-splats v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-splats)
+   Compiling tria-shadows v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-shadows)
+   Compiling tria-animation v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-animation)
+   Compiling tria-lod v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-lod)
+   Compiling tria-physics v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-physics)
+   Compiling tria-extras v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-extras)
+   Compiling tria-assets v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-assets)
+   Compiling tria-text v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-text)
+   Compiling tria-wgpu v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-wgpu)
+   Compiling tria v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria)
+    Finished `test` profile [unoptimized] target(s) in 14.18s
+     Running tests/r18_unpaired_skin_streams_gpu.rs (/build/tria-target-gpuint/debug/build/tria-wgpu/58c8ef5dd7e6c906/out/r18_unpaired_skin_streams_gpu-58c8ef5dd7e6c906)
+
+running 2 tests
+test shared_palette_stays_live_for_paired_draws_and_reattachment ... Vulkan · 1× shared live palette offset=0 right_paired=false: exact baked CPU/GPU
+Vulkan · 1× shared live palette offset=0.4 right_paired=false: exact baked CPU/GPU
+Vulkan · 1× shared live palette offset=-0.4 right_paired=false: exact baked CPU/GPU
+Vulkan · 1× shared live palette offset=-0.4 right_paired=true: exact baked CPU/GPU
+Vulkan · 1× shared live palette offset=0.4 right_paired=true: exact baked CPU/GPU
+Vulkan · 1× shared live palette offset=0.4 right_paired=false: exact baked CPU/GPU
+Vulkan · Tier1 shared live palette offset=0 right_paired=false: exact baked CPU/GPU
+Vulkan · Tier1 shared live palette offset=0.4 right_paired=false: exact baked CPU/GPU
+Vulkan · Tier1 shared live palette offset=-0.4 right_paired=false: exact baked CPU/GPU
+Vulkan · Tier1 shared live palette offset=-0.4 right_paired=true: exact baked CPU/GPU
+Vulkan · Tier1 shared live palette offset=0.4 right_paired=true: exact baked CPU/GPU
+Vulkan · Tier1 shared live palette offset=0.4 right_paired=false: exact baked CPU/GPU
+ok
+test unpaired_skin_stream_removal_matches_baked_rest_and_culling ... Vulkan · 1× opaque depth Paired cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth Paired cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedJoints cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedJoints cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedWeights cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedWeights cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedBoth cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedBoth cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredJoints cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredJoints cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredWeights cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredWeights cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× camera culling Paired cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling Paired cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedJoints cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedJoints cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedWeights cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedWeights cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedBoth cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedBoth cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredJoints cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredJoints cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredWeights cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredWeights cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth Paired cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth Paired cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedJoints cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedJoints cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedWeights cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedWeights cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedBoth cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedBoth cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredJoints cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredJoints cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredWeights cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredWeights cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 camera culling Paired cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling Paired cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedJoints cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedJoints cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedWeights cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedWeights cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedBoth cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedBoth cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredJoints cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredJoints cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredWeights cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredWeights cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.81s
+
+     Running tests/r19_exact_alpha_gpu.rs (/build/tria-target-gpuint/debug/build/tria-wgpu/9c8d76597fa49d03/out/r19_exact_alpha_gpu-9c8d76597fa49d03)
+
+running 3 tests
+test constant_mask_proof_is_per_mesh_and_updates_after_color_edits ... Vulkan · 1× shared-mask varying RGB preserved; color edit/clear/restore images exact
+Vulkan · Tier1 shared-mask varying RGB preserved; color edit/clear/restore images exact
+ok
+test exact_constant_alpha_in_gpu_color_shadow_and_selection_passes ... Vulkan · 1× shadow+selection vertex_alpha=false: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · 1× shadow+selection vertex_alpha=true: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection vertex_alpha=false: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection vertex_alpha=true: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+ok
+test exact_constant_alpha_mask_threshold_with_varying_controls ... Vulkan · 1× default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× styled line alpha corners not exact: 0/6
+Vulkan · 1× clipped styled line vertex half alpha=0.5: covered lower/equal/above=2349/2349/0; equal differs=0, next_up leaks=0
+Vulkan · 1× varying texture=false: low/mid/high coverage 13824/6912/0
+Vulkan · 1× varying texture=true: low/mid/high coverage 13824/6912/0
+Vulkan · 4× MSAA default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA styled line alpha corners not exact: 0/6
+Vulkan · 4× MSAA clipped styled line vertex half alpha=0.5: covered lower/equal/above=2488/2488/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA varying texture=false: low/mid/high coverage 13920/6960/0
+Vulkan · 4× MSAA varying texture=true: low/mid/high coverage 13920/6960/0
+Vulkan · Tier1 default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 styled line alpha corners not exact: 0/6
+Vulkan · Tier1 clipped styled line vertex half alpha=0.5: covered lower/equal/above=2349/2349/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 varying texture=false: low/mid/high coverage 13824/6912/0
+Vulkan · Tier1 varying texture=true: low/mid/high coverage 13824/6912/0
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.18s

@@ -1,0 +1,4233 @@
+{
+  "artifactSha256": "c0820a7a5b8e7e5100684f4850f72671e4d2b9029dcc8e2e34dc835db7e1e32d",
+  "artifactBytes": 258467,
+  "zipFiles": 199,
+  "manifestRows": 198,
+  "jobConclusion": "success",
+  "pillowVersion": "13.0.0",
+  "errors": [],
+  "lanes": {
+    "visual/webgpu": {
+      "reported": true,
+      "rows": [
+        {
+          "stage": "blank",
+          "before": 0,
+          "after": 2,
+          "resident": 0,
+          "degree": 0,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply0-front",
+          "before": 2,
+          "after": 4,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "5bc5788f666ade6cb4ff6bbfc3ea7bcac32c83ad4f56113b6e838884747cf6cb",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply0-back",
+          "before": 4,
+          "after": 6,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "5bc5788f666ade6cb4ff6bbfc3ea7bcac32c83ad4f56113b6e838884747cf6cb",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "packed0-back",
+          "before": 6,
+          "after": 8,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "5bc5788f666ade6cb4ff6bbfc3ea7bcac32c83ad4f56113b6e838884747cf6cb",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "loaded1-blank",
+          "before": 8,
+          "after": 10,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply1-front",
+          "before": 10,
+          "after": 12,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "3732fd92c32d86554299be9fc53f93c8976d67e09f54fada4953fed2e49c6bfa",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "camera-minus-no-project",
+          "before": 12,
+          "after": 14,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "3732fd92c32d86554299be9fc53f93c8976d67e09f54fada4953fed2e49c6bfa",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply1-back",
+          "before": 14,
+          "after": 16,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7851d84a1f458da6ebf754fac382e5210e710bd33544f53789ee478b3cad6f4b",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "invalid-ply-preserve",
+          "before": 16,
+          "after": 18,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7851d84a1f458da6ebf754fac382e5210e710bd33544f53789ee478b3cad6f4b",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "invalid-ply-reproject",
+          "before": 18,
+          "after": 20,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7851d84a1f458da6ebf754fac382e5210e710bd33544f53789ee478b3cad6f4b",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply2-positive",
+          "before": 20,
+          "after": 22,
+          "resident": 1,
+          "degree": 2,
+          "cpu": {
+            "hash": "fdc04a6598857e9b53ebf2ad8de48125084fb78b96fd52ecf884f9b677e99faf",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply2-reflected",
+          "before": 22,
+          "after": 24,
+          "resident": 1,
+          "degree": 2,
+          "cpu": {
+            "hash": "b8de48315942585e3d6d9c8f6f3c6c510ca68bfd46b783c026330dfa109ad08f",
+            "samples": [
+              [
+                160,
+                179,
+                179,
+                255
+              ],
+              [
+                100,
+                113,
+                113,
+                255
+              ],
+              [
+                100,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "978bba180f5555d8684630b172bb3bc9cf484159a20a3af8c56e467bc48ee032",
+            "samples": [
+              [
+                160,
+                179,
+                179,
+                255
+              ],
+              [
+                101,
+                113,
+                113,
+                255
+              ],
+              [
+                101,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "2ff7d1e3b128b4a677f1d9c7c041c8808c36fcd04e231fbea8a25e218e4058e0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply2-antipodal",
+          "before": 24,
+          "after": 26,
+          "resident": 1,
+          "degree": 2,
+          "cpu": {
+            "hash": "fdc04a6598857e9b53ebf2ad8de48125084fb78b96fd52ecf884f9b677e99faf",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply3-front",
+          "before": 26,
+          "after": 28,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply3-back",
+          "before": 28,
+          "after": 30,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "81c9ff4d8d77cded546aa37081f6933458ee0140d28559551b478bd3f2019a47",
+            "samples": [
+              [
+                211,
+                179,
+                179,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "845470929d7b16d0b9fdefe36bab82fc0bf8fa5e2cd1232bb5b63887e0394f2f",
+            "samples": [
+              [
+                211,
+                179,
+                179,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "0421be4c329f6083e0691aaf4fd7b560ea5c2eb88b3504376042bf01b9e2a9ab"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply3-front-reproject",
+          "before": 30,
+          "after": 32,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "front-occluder",
+          "before": 32,
+          "after": 34,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "7f030c1edf5830c645fe48c0eb76d8abb78c34d628342ead7e76400921ff0a1a",
+            "samples": [
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 2543
+          },
+          "gpu": {
+            "hash": "7f030c1edf5830c645fe48c0eb76d8abb78c34d628342ead7e76400921ff0a1a",
+            "samples": [
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 2543,
+            "pngSha256": "bb39f614c4ea218928b0136e173ad2b618fb86f099527931f2d5bb21694900c9"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "behind-occluder",
+          "before": 34,
+          "after": 36,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "c10c8560d86f829f9579ae2aa4af83bb954af38d7ee82201406bc3ec45af220e",
+            "samples": [
+              [
+                137,
+                196,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                236,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 833
+          },
+          "gpu": {
+            "hash": "0aa81d67aded413487757b0580a41c95164c40f6f35de196b1e49cf5413afbe2",
+            "samples": [
+              [
+                137,
+                196,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                236,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 807,
+            "pngSha256": "5bd573a61c8fbb0c84bb3bd20b31317542437240e48c34c0353bbf17831550aa"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "empty",
+          "before": 36,
+          "after": 38,
+          "resident": 0,
+          "degree": 0,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "low-opacity",
+          "before": 38,
+          "after": 40,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "anisotropic-plus",
+          "before": 40,
+          "after": 42,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369
+          },
+          "gpu": {
+            "hash": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369,
+            "pngSha256": "a60f703617859eb2e1ed7321b5bc0fac216bbadef790ac3046024a35981f71c1"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "anisotropic-minus",
+          "before": 42,
+          "after": 44,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369
+          },
+          "gpu": {
+            "hash": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369,
+            "pngSha256": "832cb08e047311139f8d8a0e78d1f34e4b9073b8dd67ce8f1082414031ad84ce"
+          },
+          "independentPngDecodeExact": true
+        }
+      ],
+      "errors": [],
+      "orphanPngs": [],
+      "reportedPass": true,
+      "reportedError": null,
+      "browser": "151.0.7922.34",
+      "profile": "software-vulkan-headful",
+      "mode": "headful-x11",
+      "diagnostics": {
+        "schema": 1,
+        "deviceCount": 1,
+        "contextCount": 1,
+        "eventCount": 2,
+        "dropped": 0,
+        "hooks": {
+          "deviceDestroy": "installed",
+          "canvasConfigure": "installed",
+          "canvasUnconfigure": "installed",
+          "studioFree": "not-installed-yet",
+          "gpuCanvasFree": "not-installed-yet"
+        },
+        "firstCalls": {
+          "canvas-configure-call": {
+            "index": 1,
+            "ms": 2146.8000000002794,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": null,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:35279/wasm/tria_wasm_gpu.js:3829:25     at handleError (http://127.0.0.1:35279/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:35279/wasm/tria_wasm_gpu.js:3828:72)     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2995]:0x2d0dc3     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4399]:0x3315c2     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x12790b     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[632]:0xaaf61",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          }
+        },
+        "callCounts": {
+          "canvas-configure-call": 1
+        },
+        "firstError": null,
+        "firstLoss": null,
+        "events": [
+          {
+            "index": 1,
+            "ms": 2146.8000000002794,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": null,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:35279/wasm/tria_wasm_gpu.js:3829:25     at handleError (http://127.0.0.1:35279/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:35279/wasm/tria_wasm_gpu.js:3828:72)     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2995]:0x2d0dc3     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4399]:0x3315c2     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x12790b     at http://127.0.0.1:35279/wasm/tria_wasm_gpu_bg.wasm:wasm-function[632]:0xaaf61",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 2,
+            "ms": 2147.899999999907,
+            "kind": "configured",
+            "context": 1,
+            "device": 1,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          }
+        ],
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": null,
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": null,
+            "serial": 0,
+            "hidden": false,
+            "width": 65,
+            "height": 65
+          },
+          "cpu": null
+        }
+      },
+      "cpuRelations": {
+        "uniqueHashes": 12,
+        "swing1": 48,
+        "swing3": 74,
+        "reflectedDegree2Delta": 35,
+        "behindGeometryGreenLift": 17
+      },
+      "gpuRelations": {
+        "uniqueHashes": 12,
+        "swing1": 48,
+        "swing3": 74,
+        "reflectedDegree2Delta": 35,
+        "behindGeometryGreenLift": 17
+      },
+      "pass": true
+    },
+    "visual/webgl2": {
+      "reported": true,
+      "rows": [
+        {
+          "stage": "blank",
+          "before": 0,
+          "after": 2,
+          "resident": 0,
+          "degree": 0,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply0-front",
+          "before": 2,
+          "after": 4,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "5bc5788f666ade6cb4ff6bbfc3ea7bcac32c83ad4f56113b6e838884747cf6cb",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply0-back",
+          "before": 4,
+          "after": 6,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "5bc5788f666ade6cb4ff6bbfc3ea7bcac32c83ad4f56113b6e838884747cf6cb",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "packed0-back",
+          "before": 6,
+          "after": 8,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "5bc5788f666ade6cb4ff6bbfc3ea7bcac32c83ad4f56113b6e838884747cf6cb",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+            "samples": [
+              [
+                179,
+                179,
+                179,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ],
+              [
+                113,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "loaded1-blank",
+          "before": 8,
+          "after": 10,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply1-front",
+          "before": 10,
+          "after": 12,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "3732fd92c32d86554299be9fc53f93c8976d67e09f54fada4953fed2e49c6bfa",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "camera-minus-no-project",
+          "before": 12,
+          "after": 14,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "3732fd92c32d86554299be9fc53f93c8976d67e09f54fada4953fed2e49c6bfa",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+            "samples": [
+              [
+                153,
+                179,
+                179,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ],
+              [
+                96,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply1-back",
+          "before": 14,
+          "after": 16,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7851d84a1f458da6ebf754fac382e5210e710bd33544f53789ee478b3cad6f4b",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "invalid-ply-preserve",
+          "before": 16,
+          "after": 18,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7851d84a1f458da6ebf754fac382e5210e710bd33544f53789ee478b3cad6f4b",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "invalid-ply-reproject",
+          "before": 18,
+          "after": 20,
+          "resident": 1,
+          "degree": 1,
+          "cpu": {
+            "hash": "7851d84a1f458da6ebf754fac382e5210e710bd33544f53789ee478b3cad6f4b",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+            "samples": [
+              [
+                201,
+                179,
+                179,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ],
+              [
+                127,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply2-positive",
+          "before": 20,
+          "after": 22,
+          "resident": 1,
+          "degree": 2,
+          "cpu": {
+            "hash": "fdc04a6598857e9b53ebf2ad8de48125084fb78b96fd52ecf884f9b677e99faf",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply2-reflected",
+          "before": 22,
+          "after": 24,
+          "resident": 1,
+          "degree": 2,
+          "cpu": {
+            "hash": "b8de48315942585e3d6d9c8f6f3c6c510ca68bfd46b783c026330dfa109ad08f",
+            "samples": [
+              [
+                160,
+                179,
+                179,
+                255
+              ],
+              [
+                100,
+                113,
+                113,
+                255
+              ],
+              [
+                100,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "978bba180f5555d8684630b172bb3bc9cf484159a20a3af8c56e467bc48ee032",
+            "samples": [
+              [
+                160,
+                179,
+                179,
+                255
+              ],
+              [
+                101,
+                113,
+                113,
+                255
+              ],
+              [
+                101,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "2ff7d1e3b128b4a677f1d9c7c041c8808c36fcd04e231fbea8a25e218e4058e0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply2-antipodal",
+          "before": 24,
+          "after": 26,
+          "resident": 1,
+          "degree": 2,
+          "cpu": {
+            "hash": "fdc04a6598857e9b53ebf2ad8de48125084fb78b96fd52ecf884f9b677e99faf",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+            "samples": [
+              [
+                195,
+                179,
+                179,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ],
+              [
+                124,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply3-front",
+          "before": 26,
+          "after": 28,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply3-back",
+          "before": 28,
+          "after": 30,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "81c9ff4d8d77cded546aa37081f6933458ee0140d28559551b478bd3f2019a47",
+            "samples": [
+              [
+                211,
+                179,
+                179,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "845470929d7b16d0b9fdefe36bab82fc0bf8fa5e2cd1232bb5b63887e0394f2f",
+            "samples": [
+              [
+                211,
+                179,
+                179,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ],
+              [
+                134,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "0421be4c329f6083e0691aaf4fd7b560ea5c2eb88b3504376042bf01b9e2a9ab"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "ply3-front-reproject",
+          "before": 30,
+          "after": 32,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 825
+          },
+          "gpu": {
+            "hash": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "samples": [
+              [
+                137,
+                179,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 799,
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "front-occluder",
+          "before": 32,
+          "after": 34,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "7f030c1edf5830c645fe48c0eb76d8abb78c34d628342ead7e76400921ff0a1a",
+            "samples": [
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 2543
+          },
+          "gpu": {
+            "hash": "7f030c1edf5830c645fe48c0eb76d8abb78c34d628342ead7e76400921ff0a1a",
+            "samples": [
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ],
+              [
+                0,
+                255,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 2543,
+            "pngSha256": "bb39f614c4ea218928b0136e173ad2b618fb86f099527931f2d5bb21694900c9"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "behind-occluder",
+          "before": 34,
+          "after": 36,
+          "resident": 1,
+          "degree": 3,
+          "cpu": {
+            "hash": "c10c8560d86f829f9579ae2aa4af83bb954af38d7ee82201406bc3ec45af220e",
+            "samples": [
+              [
+                137,
+                196,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                236,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 833
+          },
+          "gpu": {
+            "hash": "0aa81d67aded413487757b0580a41c95164c40f6f35de196b1e49cf5413afbe2",
+            "samples": [
+              [
+                137,
+                196,
+                179,
+                255
+              ],
+              [
+                85,
+                113,
+                113,
+                255
+              ],
+              [
+                85,
+                236,
+                113,
+                255
+              ]
+            ],
+            "nonBlankPixels": 807,
+            "pngSha256": "5bd573a61c8fbb0c84bb3bd20b31317542437240e48c34c0353bbf17831550aa"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "empty",
+          "before": 36,
+          "after": 38,
+          "resident": 0,
+          "degree": 0,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "low-opacity",
+          "before": 38,
+          "after": 40,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0
+          },
+          "gpu": {
+            "hash": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "samples": [
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 0,
+            "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "anisotropic-plus",
+          "before": 40,
+          "after": 42,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369
+          },
+          "gpu": {
+            "hash": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369,
+            "pngSha256": "a60f703617859eb2e1ed7321b5bc0fac216bbadef790ac3046024a35981f71c1"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "anisotropic-minus",
+          "before": 42,
+          "after": 44,
+          "resident": 1,
+          "degree": 0,
+          "cpu": {
+            "hash": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369
+          },
+          "gpu": {
+            "hash": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc",
+            "samples": [
+              [
+                243,
+                0,
+                0,
+                255
+              ],
+              [
+                0,
+                0,
+                0,
+                255
+              ],
+              [
+                212,
+                0,
+                0,
+                255
+              ]
+            ],
+            "nonBlankPixels": 369,
+            "pngSha256": "832cb08e047311139f8d8a0e78d1f34e4b9073b8dd67ce8f1082414031ad84ce"
+          },
+          "independentPngDecodeExact": true
+        }
+      ],
+      "errors": [],
+      "orphanPngs": [],
+      "reportedPass": true,
+      "reportedError": null,
+      "browser": "151.0.7922.34",
+      "profile": "default",
+      "mode": "headless",
+      "diagnostics": {
+        "schema": 1,
+        "deviceCount": 0,
+        "contextCount": 0,
+        "eventCount": 0,
+        "dropped": 0,
+        "hooks": {
+          "deviceDestroy": "installed",
+          "canvasConfigure": "installed",
+          "canvasUnconfigure": "installed",
+          "studioFree": "not-installed-yet",
+          "gpuCanvasFree": "not-installed-yet"
+        },
+        "firstCalls": {},
+        "callCounts": {},
+        "firstError": null,
+        "firstLoss": null,
+        "events": [],
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": null,
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": null,
+            "serial": 0,
+            "hidden": false,
+            "width": 65,
+            "height": 65
+          },
+          "cpu": null
+        }
+      },
+      "cpuRelations": {
+        "uniqueHashes": 12,
+        "swing1": 48,
+        "swing3": 74,
+        "reflectedDegree2Delta": 35,
+        "behindGeometryGreenLift": 17
+      },
+      "gpuRelations": {
+        "uniqueHashes": 12,
+        "swing1": 48,
+        "swing3": 74,
+        "reflectedDegree2Delta": 35,
+        "behindGeometryGreenLift": 17
+      },
+      "pass": true
+    },
+    "recovery/webgpu": {
+      "reported": true,
+      "rows": [
+        {
+          "stage": "initial",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 0,
+            "after": 2,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "same-size-restored",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 3,
+            "after": 5,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "resized-reprojected",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 5,
+            "after": 7,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+            "nonBlank": 825,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0",
+            "nonBlank": 799,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "ef9ff0460cd905b795d4def195268543d4fb4db6e4c3a59204f4594238edd8c9"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "fresh-reference",
+          "reported": {
+            "owner": "fresh-reference",
+            "width": 97,
+            "height": 65,
+            "before": 0,
+            "after": 2,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+            "nonBlank": 825,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0",
+            "nonBlank": 799,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "ef9ff0460cd905b795d4def195268543d4fb4db6e4c3a59204f4594238edd8c9"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "returned-original",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 7,
+            "after": 9,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        }
+      ],
+      "errors": [],
+      "orphanPngs": [],
+      "reportedPass": true,
+      "reportedError": null,
+      "browser": "151.0.7922.34",
+      "profile": "software-vulkan-headful",
+      "mode": "headful-x11",
+      "reached": "webgpuReturn",
+      "native": {
+        "state": "ready",
+        "backend": "webgpu",
+        "callbacks": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "contextEvents": [],
+        "deviceCount": 2,
+        "firstLoss": {
+          "index": 5,
+          "ms": 1940.4000000003725,
+          "kind": "device-lost",
+          "device": 1,
+          "reason": "destroyed",
+          "message": "Device was destroyed.",
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": null,
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": null,
+              "serial": 0,
+              "hidden": false,
+              "width": 65,
+              "height": 65
+            },
+            "cpu": null
+          }
+        },
+        "firstError": null,
+        "events": [
+          {
+            "index": 1,
+            "ms": 1538.6000000000931,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": null,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3829:25     at handleError (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3828:72)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2995]:0x2d0dc3     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4399]:0x3315c2     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x12790b     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[632]:0xaaf61",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 2,
+            "ms": 1539.5,
+            "kind": "configured",
+            "context": 1,
+            "device": 1,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 3,
+            "ms": 1939.9000000003725,
+            "kind": "device-destroy-call",
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:207:38)     at operation (eval at evaluate (:311:30), <anonymous>:91:32)     at Object.webgpuLoseResize (eval at evaluate (:311:30), <anonymous>:204:39)     at eval (eval at evaluate (:311:30), <anonymous>:1:25)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 4,
+            "ms": 1940,
+            "kind": "device-destroy-returned",
+            "device": 1,
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 5,
+            "ms": 1940.4000000003725,
+            "kind": "device-lost",
+            "device": 1,
+            "reason": "destroyed",
+            "message": "Device was destroyed.",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 6,
+            "ms": 1955.4000000003725,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3829:25     at handleError (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3828:72)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2995]:0x2d0dc3     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4399]:0x3315c2     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x12790b     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7423]:0x3a7886",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 97,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 7,
+            "ms": 1955.5,
+            "kind": "configured",
+            "context": 1,
+            "device": 1,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 97,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 8,
+            "ms": 1955.9000000003725,
+            "kind": "device-destroy-call",
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at imports.wbg.__wbg_destroy_03141fb0548f2932 (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:4035:25)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[12436]:0x3e9b97     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[11031]:0x3e3a7f     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[9706]:0x3d6138     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7425]:0x3a7988     at GpuRenderer.free (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:708:14)     at #lose (http://127.0.0.1:33327/dist/gpu.js:352:20)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 97,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 9,
+            "ms": 1956,
+            "kind": "device-destroy-returned",
+            "device": 1,
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 97,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 10,
+            "ms": 3205.600000000093,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3829:25     at handleError (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3828:72)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2995]:0x2d0dc3     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4399]:0x3315c2     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x12790b     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7423]:0x3a7886",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 11,
+            "ms": 3206,
+            "kind": "configured",
+            "context": 1,
+            "device": 2,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 12,
+            "ms": 3514.2000000001863,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": 2,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3829:25     at handleError (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3828:72)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2995]:0x2d0dc3     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4399]:0x3315c2     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x12790b     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7423]:0x3a7886",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 97,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 13,
+            "ms": 3514.3000000002794,
+            "kind": "configured",
+            "context": 1,
+            "device": 2,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 97,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 14,
+            "ms": 4004.9000000003725,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": 2,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3829:25     at handleError (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:33327/wasm/tria_wasm_gpu.js:3828:72)     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2995]:0x2d0dc3     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4399]:0x3315c2     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x12790b     at http://127.0.0.1:33327/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7423]:0x3a7886",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 15,
+            "ms": 4005,
+            "kind": "configured",
+            "context": 1,
+            "device": 2,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          }
+        ]
+      },
+      "operations": [
+        {
+          "name": "loss-first-resize",
+          "lossReason": "destroyed",
+          "beforeTrace": 2,
+          "sdkStateBeforeResize": "ready",
+          "configureCallsBeforeResize": 1,
+          "resizeError": null,
+          "resizeState": "lost",
+          "resizeErrorState": {
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "desired": [
+            97,
+            65
+          ],
+          "configureCallsAfterResize": 2,
+          "lostRender": {
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "detachedRejection": {
+            "code": null,
+            "message": "Cannot perform Construct on a detached ArrayBuffer"
+          },
+          "malformedRejection": {
+            "code": null,
+            "message": "incorrect 3dgs binary payload size"
+          },
+          "width": 65,
+          "height": 65,
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825
+          }
+        },
+        {
+          "name": "restore-suspended",
+          "callbacks": [
+            "lost:device_lost",
+            "restored"
+          ],
+          "desired": [
+            0,
+            0
+          ],
+          "engineSize": [
+            65,
+            65
+          ]
+        }
+      ],
+      "transport": {
+        "sourceBytes": 1774,
+        "offset": 5,
+        "paddedBytes": 1786,
+        "senderDetached": true,
+        "receiverDetached": true,
+        "returnedStorageCleared": true
+      },
+      "lostCpu": {
+        "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+        "nonBlank": 825,
+        "center": [
+          137,
+          179,
+          179,
+          255
+        ]
+      },
+      "actualConfigureDelta": 1,
+      "pass": true
+    },
+    "recovery/webgl2": {
+      "reported": true,
+      "rows": [
+        {
+          "stage": "initial",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 0,
+            "after": 2,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "restored-blank",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 3,
+            "after": 5,
+            "resident": 1,
+            "degree": 1,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "pngSha256": "f66685a8018127cec6433d7eb28d7ec128bb61902504691d1317895e94a14181"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "replacement-projected",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 5,
+            "after": 7,
+            "resident": 1,
+            "degree": 1,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "4eeb7c5eb828f5256f604bfe299f08034a00fce8d542468f24fb2a8206853f6c",
+            "nonBlank": 825,
+            "center": [
+              153,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "e6da32e135e4627f67f68ddee18707fb1adcd823a7d4265d19f45af8b7adb385",
+            "nonBlank": 799,
+            "center": [
+              153,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "0e2935c0c38f3fbed14049cd7ddafe26b3b41272289c693897f17fb6a0245040"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "import-retired",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 7,
+            "after": 9,
+            "resident": 0,
+            "degree": 0,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "pngSha256": "f66685a8018127cec6433d7eb28d7ec128bb61902504691d1317895e94a14181"
+          },
+          "independentPngDecodeExact": true
+        }
+      ],
+      "errors": [],
+      "orphanPngs": [],
+      "reportedPass": true,
+      "reportedError": null,
+      "browser": "151.0.7922.34",
+      "profile": "default",
+      "mode": "headless",
+      "reached": "webgl2ImportRetire",
+      "native": {
+        "state": "ready",
+        "backend": "webgl2",
+        "callbacks": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "contextEvents": [
+          "native-lost",
+          "native-restored"
+        ],
+        "deviceCount": 0,
+        "firstLoss": null,
+        "firstError": null,
+        "events": []
+      },
+      "operations": [
+        {
+          "name": "loss-replacement",
+          "nativeLostError": 37442,
+          "premature": {
+            "code": "device_lost",
+            "message": "the browser has not given the WebGL2 context back, wait for its webglcontextrestored event"
+          },
+          "malformed": {
+            "code": null,
+            "message": "incorrect 3dgs binary payload size"
+          },
+          "width": 65,
+          "height": 65,
+          "cpu": {
+            "sha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "nonBlank": 0
+          }
+        }
+      ],
+      "transport": null,
+      "lostCpu": {
+        "sha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+        "nonBlank": 0,
+        "center": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "pass": true
+    }
+  },
+  "input": {
+    "sha256": "bf856d17e8aa641a05e67cbfa95f942666e6510e49588a67d57bc634be881714",
+    "modules": {
+      "tria_wasm.d.ts": {
+        "sha256": "e83a541113528118a75df389c44e24f29a83f51c0a67940e5b1c036ddb9b7a9e",
+        "bytes": 37929
+      },
+      "tria_wasm.js": {
+        "sha256": "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9",
+        "bytes": 74730
+      },
+      "tria_wasm_bg.wasm": {
+        "sha256": "bb7a2be4e5ec15ef9cfb81ef29e4e22befce562f58894ef2e7565bcf65fc2574",
+        "bytes": 1524035
+      },
+      "tria_wasm_bg.wasm.d.ts": {
+        "sha256": "e67a3fa07f2269569a64203b334b45a4193e8ef41222295baf2cb7c47bdac0e6",
+        "bytes": 13609
+      },
+      "tria_wasm_gpu.d.ts": {
+        "sha256": "cfa8339f375334a0400b1e77d18298bbd836057c26ac49fb5b016c840055b49f",
+        "bytes": 43106
+      },
+      "tria_wasm_gpu.js": {
+        "sha256": "dcb178357725640be72612492fed8820f393dcfd359371e4945b73942e0aebd1",
+        "bytes": 248605
+      },
+      "tria_wasm_gpu_bg.wasm": {
+        "sha256": "479c21af079a9e2faf35bab383ff0a7406f8725ae6adc317e214ff2d85667464",
+        "bytes": 4673732
+      },
+      "tria_wasm_gpu_bg.wasm.d.ts": {
+        "sha256": "5c82d04b667c03e409a74ac89431b5d248f975d0ee6864b06fbeda1eb9caee47",
+        "bytes": 15335
+      }
+    },
+    "distFiles": 30,
+    "bindingInputs": 208,
+    "bindingOutputs": 11,
+    "archiveFiles": 70,
+    "npmFiles": 65
+  },
+  "joinedReceipt": {
+    "schema": 1,
+    "boundCommit": "48734171d9287bd3a319a27a0b11ced4e0eda9f5",
+    "boundTree": "dd6c26a5e605e3906733bafdc46f22157b8743f3",
+    "freshArtifactSha256": "0e045b0a25efdee009e5fa590afc02ab30fee5c5a22fd1a3cdc7d922f030d131",
+    "bindingSha256": "1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066",
+    "npmArchiveSha256": "4bcca002808e308ab298e2d1d63e8c93c69ba1b219b97fe336de03e86a92d9df",
+    "outcomes": {
+      "visual": "success",
+      "recovery": "success"
+    },
+    "receipts": {
+      "visual": {
+        "sha256": "1f2f54bbb3b2dc48ba924d1e89b60fc00f2a087ece6b080c78abf44efebda2e0",
+        "reportedPass": true,
+        "verifiedRawStages": {
+          "webgpu": 22,
+          "webgl2": 22
+        },
+        "pass": true
+      },
+      "recovery": {
+        "sha256": "f79c6744d8a2a0d6e657183d48b0104501307d58464dc47c9f221e1ec50be4d4",
+        "reportedPass": true,
+        "verifiedRawStages": {
+          "webgpu": 5,
+          "webgl2": 4
+        },
+        "pass": true
+      }
+    },
+    "qualification": "Actual hosted software-browser replay only. BFCache manual NOT RUN; no hardware/performance claim.",
+    "inputReceiptSha256": "bf856d17e8aa641a05e67cbfa95f942666e6510e49588a67d57bc634be881714",
+    "pass": true
+  },
+  "visualReceipt": {
+    "sha256": "1f2f54bbb3b2dc48ba924d1e89b60fc00f2a087ece6b080c78abf44efebda2e0",
+    "manifestRows": 139,
+    "pass": true,
+    "outcomes": {
+      "checkout": "success",
+      "source": "success",
+      "download": "success",
+      "artifact": "success",
+      "install": "success",
+      "webgpu": "success",
+      "webgl2": "success"
+    }
+  },
+  "recoveryReceipt": {
+    "sha256": "f79c6744d8a2a0d6e657183d48b0104501307d58464dc47c9f221e1ec50be4d4",
+    "manifestRows": 36,
+    "pass": true,
+    "outcomes": {
+      "checkout": "success",
+      "source": "success",
+      "download": "success",
+      "artifact": "success",
+      "install": "success",
+      "webgpu": "success",
+      "webgl2": "success"
+    }
+  },
+  "allActualPngs": [
+    {
+      "name": "recovery/webgl2/webgl2-import-retired.png",
+      "width": 97,
+      "height": 65,
+      "pngSha256": "f66685a8018127cec6433d7eb28d7ec128bb61902504691d1317895e94a14181",
+      "decodedSha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgl2/webgl2-initial.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgl2/webgl2-replacement-projected.png",
+      "width": 97,
+      "height": 65,
+      "pngSha256": "0e2935c0c38f3fbed14049cd7ddafe26b3b41272289c693897f17fb6a0245040",
+      "decodedSha256": "e6da32e135e4627f67f68ddee18707fb1adcd823a7d4265d19f45af8b7adb385",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgl2/webgl2-restored-blank.png",
+      "width": 97,
+      "height": 65,
+      "pngSha256": "f66685a8018127cec6433d7eb28d7ec128bb61902504691d1317895e94a14181",
+      "decodedSha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgpu/webgpu-fresh-reference.png",
+      "width": 97,
+      "height": 65,
+      "pngSha256": "ef9ff0460cd905b795d4def195268543d4fb4db6e4c3a59204f4594238edd8c9",
+      "decodedSha256": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgpu/webgpu-initial.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgpu/webgpu-resized-reprojected.png",
+      "width": 97,
+      "height": 65,
+      "pngSha256": "ef9ff0460cd905b795d4def195268543d4fb4db6e4c3a59204f4594238edd8c9",
+      "decodedSha256": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgpu/webgpu-returned-original.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "recovery/webgpu/webgpu-same-size-restored.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-anisotropic-minus.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "832cb08e047311139f8d8a0e78d1f34e4b9073b8dd67ce8f1082414031ad84ce",
+      "decodedSha256": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-anisotropic-plus.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "a60f703617859eb2e1ed7321b5bc0fac216bbadef790ac3046024a35981f71c1",
+      "decodedSha256": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-behind-occluder.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "5bd573a61c8fbb0c84bb3bd20b31317542437240e48c34c0353bbf17831550aa",
+      "decodedSha256": "0aa81d67aded413487757b0580a41c95164c40f6f35de196b1e49cf5413afbe2",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-blank.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-camera-minus-no-project.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432",
+      "decodedSha256": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-empty.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-front-occluder.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "bb39f614c4ea218928b0136e173ad2b618fb86f099527931f2d5bb21694900c9",
+      "decodedSha256": "7f030c1edf5830c645fe48c0eb76d8abb78c34d628342ead7e76400921ff0a1a",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-invalid-ply-preserve.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7",
+      "decodedSha256": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-invalid-ply-reproject.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7",
+      "decodedSha256": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-loaded1-blank.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-low-opacity.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-packed0-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb",
+      "decodedSha256": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply0-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb",
+      "decodedSha256": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply0-front.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb",
+      "decodedSha256": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply1-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7",
+      "decodedSha256": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply1-front.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432",
+      "decodedSha256": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply2-antipodal.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e",
+      "decodedSha256": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply2-positive.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e",
+      "decodedSha256": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply2-reflected.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "2ff7d1e3b128b4a677f1d9c7c041c8808c36fcd04e231fbea8a25e218e4058e0",
+      "decodedSha256": "978bba180f5555d8684630b172bb3bc9cf484159a20a3af8c56e467bc48ee032",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply3-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "0421be4c329f6083e0691aaf4fd7b560ea5c2eb88b3504376042bf01b9e2a9ab",
+      "decodedSha256": "845470929d7b16d0b9fdefe36bab82fc0bf8fa5e2cd1232bb5b63887e0394f2f",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply3-front-reproject.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgl2/webgl2-ply3-front.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-anisotropic-minus.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "832cb08e047311139f8d8a0e78d1f34e4b9073b8dd67ce8f1082414031ad84ce",
+      "decodedSha256": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-anisotropic-plus.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "a60f703617859eb2e1ed7321b5bc0fac216bbadef790ac3046024a35981f71c1",
+      "decodedSha256": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-behind-occluder.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "5bd573a61c8fbb0c84bb3bd20b31317542437240e48c34c0353bbf17831550aa",
+      "decodedSha256": "0aa81d67aded413487757b0580a41c95164c40f6f35de196b1e49cf5413afbe2",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-blank.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-camera-minus-no-project.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432",
+      "decodedSha256": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-empty.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-front-occluder.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "bb39f614c4ea218928b0136e173ad2b618fb86f099527931f2d5bb21694900c9",
+      "decodedSha256": "7f030c1edf5830c645fe48c0eb76d8abb78c34d628342ead7e76400921ff0a1a",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-invalid-ply-preserve.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7",
+      "decodedSha256": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-invalid-ply-reproject.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7",
+      "decodedSha256": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-loaded1-blank.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-low-opacity.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "1ebf237ad3a24c95f0b3e23dd33fecb493f181b0759e5241e2c5c8f04c1b0c1c",
+      "decodedSha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-packed0-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb",
+      "decodedSha256": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply0-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb",
+      "decodedSha256": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply0-front.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "e7725bbb8afe426ad4dbac0835f617b172dbea975f83ccaf0450da0e068d9acb",
+      "decodedSha256": "991059a7b6603b62d4160a1cdd7d1d818414779773a9ab9143543fde08b83f86",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply1-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "865856128a0480a3957a7d6ba9b284ebc013bfa19ccc11f539dfd07a18e1c5b7",
+      "decodedSha256": "a68e4075c3bd33eadd2aa152bd477b37bd6f37c3225416e741e27d0044325e17",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply1-front.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "35b4b1126e4f5baeea71be909d88582058d85276144cbf1086394687d27bc432",
+      "decodedSha256": "019967b01affae92cbe9fff1768b51e6dc2f0f7fc73cc631f9ff4f51b186913c",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply2-antipodal.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e",
+      "decodedSha256": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply2-positive.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "7b5eefe0272156a0f1136c62bf0b4d733749e45f05a47cca3de491132700292e",
+      "decodedSha256": "9e10cc62367f44fb1053249ad657507ebef8e6b90cc5ff75f8214bc0c9662e40",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply2-reflected.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "2ff7d1e3b128b4a677f1d9c7c041c8808c36fcd04e231fbea8a25e218e4058e0",
+      "decodedSha256": "978bba180f5555d8684630b172bb3bc9cf484159a20a3af8c56e467bc48ee032",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply3-back.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "0421be4c329f6083e0691aaf4fd7b560ea5c2eb88b3504376042bf01b9e2a9ab",
+      "decodedSha256": "845470929d7b16d0b9fdefe36bab82fc0bf8fa5e2cd1232bb5b63887e0394f2f",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply3-front-reproject.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    },
+    {
+      "name": "visual/webgpu/webgpu-ply3-front.png",
+      "width": 65,
+      "height": 65,
+      "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0",
+      "decodedSha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+      "archivedGpuRgbaEqual": true
+    }
+  ],
+  "pngDecodeExactCount": 53,
+  "acceptedStageCount": 53,
+  "rawRgbaFiles": 108,
+  "priorR30ByteComparison": {
+    "webgpu": {
+      ".png": {
+        "priorFiles": 22,
+        "exact": 22
+      },
+      ".rgba": {
+        "priorFiles": 44,
+        "exact": 44
+      }
+    },
+    "webgl2": {
+      ".png": {
+        "priorFiles": 22,
+        "exact": 22
+      },
+      ".rgba": {
+        "priorFiles": 44,
+        "exact": 44
+      }
+    }
+  },
+  "priorRecoveryByteComparison": {
+    "webgpu": {
+      ".png": {
+        "priorFiles": 5,
+        "exact": 5
+      },
+      ".rgba": {
+        "priorFiles": 11,
+        "exact": 11
+      }
+    },
+    "webgl2": {
+      ".png": {
+        "priorFiles": 4,
+        "exact": 4
+      },
+      ".rgba": {
+        "priorFiles": 9,
+        "exact": 9
+      }
+    }
+  },
+  "pass": true,
+  "qualification": "Actual hosted software-browser replay only. No BFCache, physical GPU or timing claim. Byte comparison to prior may differ legitimately; never used as acceptance."
+}

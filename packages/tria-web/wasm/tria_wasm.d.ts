@@ -110,6 +110,15 @@ export class TriaEngine {
    */
   node_world(id: number): Float32Array;
   /**
+   * Geometric selection at the center of a viewport pixel (top-left origin).
+   *
+   * Returns `[node id, primitive tag, ordinal, depth, x, y, z, u, v]` or
+   * an empty list. Tag 0 is a mesh triangle, tag 1 a viewport-expanded
+   * triangle of a styled line or sprite. Ignores alpha and custom shader
+   * displacement; does not cover unstyled lines/points, splats or particles.
+   */
+  pick_pixel(x: number, y: number): Float64Array;
+  /**
    * Node above `id`, if any.
    */
   node_parent(id: number): number | undefined;
@@ -143,7 +152,8 @@ export class TriaEngine {
    */
   project_point(x: number, y: number, z: number): Float32Array;
   /**
-   * Shows one mesh at a node in place of what it showed.
+   * Shows one mesh at a node in place of what it showed, detaching the old
+   * mesh's skin and morph animation bindings (not the node's transform).
    */
   set_node_mesh(id: number, geometry: number, material: number): void;
   /**
@@ -235,10 +245,20 @@ export class TriaEngine {
    */
   update_texture(id: number, width: number, height: number, rgba: Uint8Array): void;
   /**
+   * Adds an RGBA image with the given sampling filter. `nearest` uses
+   * mip level zero on both renderers; `linear` keeps the default behavior.
+   */
+  create_texture_with_filter(width: number, height: number, rgba: Uint8Array, space: string, wrap_u: string, wrap_v: string, sampling: string): number;
+  /**
    * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
    * has no vertices.
    */
   geometry_info(id: number): Float64Array;
+  /**
+   * Derives independent local-space border and crease lines from a triangle mesh.
+   * Uses its stored base positions, not a posed instance. The angle is in radians.
+   */
+  geometry_edges(id: number, angle_radians: number): number;
   /**
    * Adds a mesh from flat lists and returns its id. Missing normals of triangles are
    * computed, missing indices count up from 0.
@@ -256,6 +276,11 @@ export class TriaEngine {
    * Id of a built-in shape. All nodes with the same shape share it.
    */
   primitive_geometry(kind: string): number;
+  /**
+   * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
+   * camera ray through NDC (positive Y is up), starting on the near plane.
+   */
+  camera_ray(ndc_x: number, ndc_y: number): Float32Array;
   /**
    * Moves the camera along its view direction until a node, or the scene, fits into the
    * picture, `margin` times as far as needed. Returns false if there is no mesh.
@@ -286,9 +311,81 @@ export class TriaEngine {
    */
   rotate_controls(dx: number, dy: number, height: number): void;
   /**
+   * Whether the native pointer controls are still active after a scene import.
+   */
+  camera_controls_active(): boolean;
+  /**
    * Advances animations and camera controls. Returns whether anything still moves.
    */
   update(dt: number): boolean;
+  /**
+   * The authored world-up vector of the current perspective camera.
+   */
+  camera_up(): Float32Array;
+  /**
+   * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+   * A nonsingular sheared parent still permits position synchronization, retaining the node's
+   * local rotation when a parent TRS cannot be recovered. Singular parents keep their pose.
+   */
+  step_physics(dt: number): number;
+  /**
+   * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
+   */
+  add_physics_box(node_idx: number, hx: number, hy: number, hz: number, mass: number): number;
+  /**
+   * Casts a world-space ray against the solid physics colliders, not the visible scene.
+   * Returns the stable body id, distance, hit point xyz and outward normal xyz (or no values).
+   */
+  raycast_physics(origin: Float32Array, direction: Float32Array, max_distance: number): Float64Array;
+  /**
+   * Takes a snapshot of a triangle geometry as one-sided, fixed world-space terrain.
+   * Rotation is an xyzw quaternion. The collider lasts until scene replacement or disposal.
+   */
+  add_physics_mesh(geometry: number, position: Float32Array, rotation: Float32Array): number;
+  /**
+   * Holds two bodies together at a world-space anchor; they can rotate freely.
+   */
+  join_physics_ball(a: number, b: number, anchor: Float32Array): number;
+  /**
+   * Adds a static horizontal ground plane at `y` to the physics world.
+   */
+  add_physics_ground(y: number): number;
+  /**
+   * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
+   */
+  add_physics_sphere(node_idx: number, radius: number, mass: number): number;
+  /**
+   * Pins two bodies at the world-space anchor, permitting rotation around the given world axis.
+   */
+  join_physics_hinge(a: number, b: number, anchor: Float32Array, axis: Float32Array): number;
+  /**
+   * Binds a capsule along the node's local +Y axis. Half height is half the cylinder length,
+   * excluding the hemispheres. Mass 0 makes it immovable.
+   */
+  add_physics_capsule(node_idx: number, radius: number, half_height: number, mass: number): number;
+  /**
+   * Releases the joint and wakes both its bodies.
+   */
+  remove_physics_joint(joint: number): void;
+  /**
+   * Holds the initial distance between two distinct world-space anchor points.
+   */
+  join_physics_distance(a: number, b: number, anchor_a: Float32Array, anchor_b: Float32Array): number;
+  /**
+   * Changes the named fields of a material, or of a new one without `id`. Returns its id.
+   *
+   * `names` is separated by commas and `values` holds the numbers of each field in turn.
+   * An error changes nothing.
+   */
+  set_material(id: number | null | undefined, names: string, values: Float64Array): number;
+  /**
+   * Numbers of the named fields of a material, in the form that `set_material` takes.
+   */
+  material_values(id: number, names: string): Float64Array;
+  /**
+   * Frees a material. It must not be in use.
+   */
+  remove_material(id: number): void;
   /**
    * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
    */
@@ -299,6 +396,8 @@ export class TriaEngine {
   set_ambient(r: number, g: number, b: number): void;
   /**
    * Lets a light follow a node, or stand still again without one.
+   * Detaching keeps the stored values; callers that want the current world
+   * pose before a draw can obtain it with `light_resolved_values`.
    */
   attach_light(id: number, node?: number | null): void;
   /**
@@ -321,6 +420,12 @@ export class TriaEngine {
    * Turns the shadow of a point or spot light on or off.
    */
   set_light_shadow(id: number, on: boolean, near: number, bias: number): void;
+  /**
+   * Numbers of one light at its current node-resolved pose, without drawing
+   * or changing the live rig. The regular `light_values` remain the stored
+   * values for edits and rollback. Only this light's node is resolved.
+   */
+  light_resolved_values(id: number): Float32Array;
   /**
    * Turns cascaded shadows of the sun on.
    */
@@ -354,21 +459,6 @@ export class TriaEngine {
    */
   set_light(id: number, values: Float32Array): void;
   /**
-   * Changes the named fields of a material, or of a new one without `id`. Returns its id.
-   *
-   * `names` is separated by commas and `values` holds the numbers of each field in turn.
-   * An error changes nothing.
-   */
-  set_material(id: number | null | undefined, names: string, values: Float64Array): number;
-  /**
-   * Numbers of the named fields of a material, in the form that `set_material` takes.
-   */
-  material_values(id: number, names: string): Float64Array;
-  /**
-   * Frees a material. It must not be in use.
-   */
-  remove_material(id: number): void;
-  /**
    * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
   export_png(): Uint8Array;
@@ -386,10 +476,6 @@ export class TriaEngine {
    */
   set_fog_exp2(r: number, g: number, b: number, density: number): void;
   /**
-   * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
-   */
-  step_physics(dt: number): number;
-  /**
    * Renders a frame and returns the WASM linear memory pointer to the internal RGBA8 pixels
    * for zero-copy `Uint8ClampedArray` blitting.
    */
@@ -399,17 +485,23 @@ export class TriaEngine {
    */
   telemetry_json(): string;
   /**
-   * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
-   */
-  add_physics_box(node_idx: number, hx: number, hy: number, hz: number, mass: number): number;
-  /**
    * Returns the compiled WGSL text for a registered shader handle index.
    */
   get_shader_wgsl(shader_id: number): string | undefined;
   /**
+   * Loads one strict standard float32 3DGS PLY cloud, retaining spherical harmonics.
+   * Failed input preserves the prior cloud and projected batches. Successful input
+   * clears old batches; explicitly project with the desired camera before drawing.
+   */
+  load_splats_ply(bytes: Uint8Array, max_splats: number): number;
+  /**
    * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
+  /**
+   * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
+   */
+  splat_sh_degree(): number;
   /**
    * Enables procedural studio Image-Based Lighting.
    */
@@ -420,21 +512,20 @@ export class TriaEngine {
   export_scene_json(): string;
   /**
    * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
-   * The camera keeps the aspect ratio of this viewport.
+   * The camera keeps the aspect ratio of this viewport. Runtime-only
+   * particle emitters and splat clouds from the previous scene are discarded.
    */
   import_scene_json(json: string): number;
-  /**
-   * Adds a static horizontal ground plane at `y` to the physics world.
-   */
-  add_physics_ground(y: number): number;
-  /**
-   * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
-   */
-  add_physics_sphere(node_idx: number, radius: number, mass: number): number;
   /**
    * Loads packed 3D Gaussian splats (`14` floats per splat: `pos3, scale3, quat4, rgba4`).
    */
   load_splats_packed(data: Float32Array): number;
+  /**
+   * Updates the perspective camera with an explicit world-up vector.
+   * Invalid poses or an incompatible active orbit leave the previous
+   * camera and controls intact.
+   */
+  set_camera_with_up(eye: Float32Array, target: Float32Array, up: Float32Array, fov_y: number, near: number, far: number): void;
   /**
    * Sets the local TRS transform of a node by compact node index.
    */
@@ -461,8 +552,16 @@ export class TriaEngine {
   /**
    * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
    * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+   * Counts records; if a live id occurs more than once, its last record wins.
    */
   update_instances_batch(ids: Uint32Array, matrices: Float32Array): number;
+  /**
+   * Packed local TRS update. Each id receives 10 floats: position xyz,
+   * rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+   * authored components and supports zero scale. A bad record changes
+   * nothing. Counts records; the last record for a duplicate live id wins.
+   */
+  update_transforms_batch(ids: Uint32Array, transforms: Float32Array): number;
   /**
    * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.
    */
@@ -516,9 +615,14 @@ export interface InitOutput {
   readonly triaengine_add_node: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
   readonly triaengine_add_particle_preset: (a: number, b: number, c: number, d: number, e: number, f: number, g: bigint) => [number, number, number];
   readonly triaengine_add_physics_box: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+  readonly triaengine_add_physics_capsule: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_add_physics_ground: (a: number, b: number) => [number, number, number];
+  readonly triaengine_add_physics_mesh: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
   readonly triaengine_add_physics_sphere: (a: number, b: number, c: number, d: number) => [number, number, number];
   readonly triaengine_attach_light: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_camera_controls_active: (a: number) => number;
+  readonly triaengine_camera_ray: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_camera_up: (a: number) => [number, number];
   readonly triaengine_camera_values: (a: number) => [number, number];
   readonly triaengine_clear_csm: (a: number) => void;
   readonly triaengine_clear_fog: (a: number) => void;
@@ -528,20 +632,27 @@ export interface InitOutput {
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
+  readonly triaengine_create_texture_with_filter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number, number];
   readonly triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_export_png: (a: number) => [number, number, number, number];
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+  readonly triaengine_join_physics_distance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
+  readonly triaengine_join_physics_hinge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
   readonly triaengine_light_ids: (a: number) => [number, number];
   readonly triaengine_light_kind: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_light_resolved_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_light_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number) => [number, number, number];
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
@@ -556,14 +667,17 @@ export interface InitOutput {
   readonly triaengine_node_world: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_pick_pixel: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_post_process_values: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_primitive_geometry: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_project_point: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_project_splats_batch: (a: number) => [number, number, number];
+  readonly triaengine_raycast_physics: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_remove_geometry: (a: number, b: number) => [number, number];
   readonly triaengine_remove_light: (a: number, b: number) => [number, number];
   readonly triaengine_remove_material: (a: number, b: number) => [number, number];
   readonly triaengine_remove_node: (a: number, b: number) => [number, number, number];
+  readonly triaengine_remove_physics_joint: (a: number, b: number) => [number, number];
   readonly triaengine_remove_texture: (a: number, b: number) => [number, number];
   readonly triaengine_render_cpu: (a: number) => [number, number, number, number];
   readonly triaengine_render_cpu_ptr: (a: number) => [number, number, number];
@@ -571,6 +685,7 @@ export interface InitOutput {
   readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_ambient: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
+  readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
   readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
@@ -593,6 +708,7 @@ export interface InitOutput {
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
   readonly triaengine_set_time: (a: number, b: number) => [number, number];
+  readonly triaengine_splat_sh_degree: (a: number) => number;
   readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_step_particles_batch: (a: number, b: number) => [number, number, number];
   readonly triaengine_step_physics: (a: number, b: number) => [number, number, number];
@@ -603,6 +719,7 @@ export interface InitOutput {
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+  readonly triaengine_update_transforms_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_width: (a: number) => number;
   readonly triaengine_world_bounds: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_zoom_controls: (a: number, b: number, c: number, d: number) => [number, number];

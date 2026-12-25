@@ -1,0 +1,101 @@
+{
+  "actual_fmt_log_sha256": "b3600ac5394b2a1e2cb81f8a0ef88d0760ef2f53202a7596cb4c13f423790dfb",
+  "expected_formatted_paths": [
+    {
+      "path": "crates/tria-physics/src/lib.rs",
+      "old": {
+        "bytes": 168214,
+        "sha256": "91d7ebcb49a7c65ef113f539bd260234a89c4ab3dba0c6382b21c0767d90e797",
+        "blob": "658f2401198cf241269b8df8826512eea9a27da8"
+      },
+      "formatted": {
+        "bytes": 168230,
+        "sha256": "7e6704f0afe44c60590c28d2eea97e854a6b75c01b450a80e6f481654e337955",
+        "blob": "2f843df271c251adbf58500a86b21d4e7fbe75b2"
+      }
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_filtered_raycast.rs",
+      "old": {
+        "bytes": 15342,
+        "sha256": "059deb4ed85d9d4fcc11e9c2c10694d20858603ed751c55450aa1e6eddc5a051",
+        "blob": "329651a0932b56b52be26c9a6a170cff9bdff1c1"
+      },
+      "formatted": {
+        "bytes": 15081,
+        "sha256": "a4c54644f7cbc50c8c0f3d1033eb8dbe2bf3eb5e3c32f36f71d14cbdb1ce965b",
+        "blob": "e01502513dfa687820356b7ae0883230d757e78f"
+      }
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_raycast_legacy_controls.rs",
+      "old": {
+        "bytes": 7154,
+        "sha256": "e19e001b8fa3c5aca10960f693ca69f19ccb52a53b389c370b513fa9689a9bb3",
+        "blob": "1b32ca8de1d5413e9ebfd9b6fb0eb42d24c653c1"
+      },
+      "formatted": {
+        "bytes": 6940,
+        "sha256": "9c4a7a1fa850ffb0105039e83a95abe1ae6ece4a164bd9e69887d46d1361fccc",
+        "blob": "a3191866b656ef283be1eba8d5dba04445c72d90"
+      }
+    }
+  ],
+  "hunks": [
+    {
+      "path": "crates/tria-physics/src/lib.rs",
+      "line": 2163,
+      "old": "                continue;\n            }\n            let limit = best.map_or(f64::from(max_dist), |h| h.0);\n            if let Some(hit) = collision::raycast_body(id, body, &self.meshes, origin, unit_dir, limit)\n                && best.is_none_or(|b| hit.0 < b.0)\n            {\n                best = Some(hit);\n",
+      "new": "                continue;\n            }\n            let limit = best.map_or(f64::from(max_dist), |h| h.0);\n            if let Some(hit) =\n                collision::raycast_body(id, body, &self.meshes, origin, unit_dir, limit)\n                && best.is_none_or(|b| hit.0 < b.0)\n            {\n                best = Some(hit);\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_filtered_raycast.rs",
+      "line": 57,
+      "old": "                    let top = if overlap { 5.0 / 16.0 } else { 0.25 };\n                    let mover = match shape {\n                        \"sphere\" => RigidBody::dynamic_sphere(origin, 0.75, 1.0),\n                        \"box\" => RigidBody::dynamic_box(\n                            origin,\n                            Vec3::new(0.25, 0.75, 0.25),\n                            1.0,\n                        ),\n                        \"capsule\" => RigidBody::dynamic_capsule(origin, 0.25, 0.5, 1.0),\n                        _ => unreachable!(),\n                    }\n",
+      "new": "                    let top = if overlap { 5.0 / 16.0 } else { 0.25 };\n                    let mover = match shape {\n                        \"sphere\" => RigidBody::dynamic_sphere(origin, 0.75, 1.0),\n                        \"box\" => RigidBody::dynamic_box(origin, Vec3::new(0.25, 0.75, 0.25), 1.0),\n                        \"capsule\" => RigidBody::dynamic_capsule(origin, 0.25, 0.5, 1.0),\n                        _ => unreachable!(),\n                    }\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_filtered_raycast.rs",
+      "line": 68,
+      "old": "                    .with_kinematic(kinematic);\n                    let platform = RigidBody::static_box(\n                        Vec3::Y * (top - 0.125),\n                        Vec3::new(1.0, 0.125, 1.0),\n                    );\n                    let sensor = RigidBody::sensor_sphere(Vec3::Y * 0.875, 0.0625);\n                    let plane = RigidBody::static_plane(Vec3::Y, 0.0);\n                    let mut world = PhysicsWorld::new(Vec3::ZERO);\n",
+      "new": "                    .with_kinematic(kinematic);\n                    let platform =\n                        RigidBody::static_box(Vec3::Y * (top - 0.125), Vec3::new(1.0, 0.125, 1.0));\n                    let sensor = RigidBody::sensor_sphere(Vec3::Y * 0.875, 0.0625);\n                    let plane = RigidBody::static_plane(Vec3::Y, 0.0);\n                    let mut world = PhysicsWorld::new(Vec3::ZERO);\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_filtered_raycast.rs",
+      "line": 96,
+      "old": "                        query(&world, origin, direction, 2.0, |_, _| true),\n                    );\n                    let distance = 1.0 - top;\n                    let hit = query(&world, origin, direction, distance, |id, _| id != own)\n                        .unwrap();\n                    assert_surface(hit, deck, distance, Vec3::Y * top, Vec3::Y);\n                    let shorter = f32::from_bits(distance.to_bits() - 1);\n                    assert!(\n                        query(&world, origin, direction, shorter, |id, _| id != own)\n                            .is_none()\n                    );\n                    let hit = query(&world, origin, direction, 1.0, |id, _| {\n                        id != own && id != deck\n                    })\n",
+      "new": "                        query(&world, origin, direction, 2.0, |_, _| true),\n                    );\n                    let distance = 1.0 - top;\n                    let hit =\n                        query(&world, origin, direction, distance, |id, _| id != own).unwrap();\n                    assert_surface(hit, deck, distance, Vec3::Y * top, Vec3::Y);\n                    let shorter = f32::from_bits(distance.to_bits() - 1);\n                    assert!(query(&world, origin, direction, shorter, |id, _| id != own).is_none());\n                    let hit = query(&world, origin, direction, 1.0, |id, _| {\n                        id != own && id != deck\n                    })\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_filtered_raycast.rs",
+      "line": 155,
+      "old": "    })\n    .unwrap();\n    assert_surface(hit, high, 1.75, Vec3::X * 1.75, -Vec3::X);\n    assert!(\n        query(&world, Vec3::ZERO, Vec3::X, 3.0, |id, _| id == sensor).is_none()\n    );\n    assert_eq!(world.bodies(), before.as_slice());\n    println!(\n        \"R40_FILTER_TIE own={} sensor={} low={} high={} visited=0,2,3 selected_low={} selected_high={} sensor_ignored=true\",\n",
+      "new": "    })\n    .unwrap();\n    assert_surface(hit, high, 1.75, Vec3::X * 1.75, -Vec3::X);\n    assert!(query(&world, Vec3::ZERO, Vec3::X, 3.0, |id, _| id == sensor).is_none());\n    assert_eq!(world.bodies(), before.as_slice());\n    println!(\n        \"R40_FILTER_TIE own={} sensor={} low={} high={} visited=0,2,3 selected_low={} selected_high={} sensor_ignored=true\",\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_filtered_raycast.rs",
+      "line": 302,
+      "old": "        let id = world.add_static_mesh(&mesh, center, turn).unwrap();\n        world.add_body(RigidBody::sensor_sphere(origin, 0.25));\n        assert_eq!(world.raycast(origin, direction, limit).unwrap().body, own);\n        let hit = query(&world, origin, direction, limit, |body, _| body != own)\n            .unwrap();\n        assert_eq!(hit.body, id);\n        assert_eq!(hit_bits(hit), hit_bits(expected));\n        println!(\"R40_FILTER_SURFACE mesh=true side={side} reference_bits_exact=true\");\n",
+      "new": "        let id = world.add_static_mesh(&mesh, center, turn).unwrap();\n        world.add_body(RigidBody::sensor_sphere(origin, 0.25));\n        assert_eq!(world.raycast(origin, direction, limit).unwrap().body, own);\n        let hit = query(&world, origin, direction, limit, |body, _| body != own).unwrap();\n        assert_eq!(hit.body, id);\n        assert_eq!(hit_bits(hit), hit_bits(expected));\n        println!(\"R40_FILTER_SURFACE mesh=true side={side} reference_bits_exact=true\");\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_raycast_legacy_controls.rs",
+      "line": 21,
+      "old": "                    let top = if overlap { 5.0 / 16.0 } else { 0.25 };\n                    let mover = match shape {\n                        \"sphere\" => RigidBody::dynamic_sphere(origin, 0.75, 1.0),\n                        \"box\" => RigidBody::dynamic_box(\n                            origin,\n                            Vec3::new(0.25, 0.75, 0.25),\n                            1.0,\n                        ),\n                        \"capsule\" => RigidBody::dynamic_capsule(origin, 0.25, 0.5, 1.0),\n                        _ => unreachable!(),\n                    }\n",
+      "new": "                    let top = if overlap { 5.0 / 16.0 } else { 0.25 };\n                    let mover = match shape {\n                        \"sphere\" => RigidBody::dynamic_sphere(origin, 0.75, 1.0),\n                        \"box\" => RigidBody::dynamic_box(origin, Vec3::new(0.25, 0.75, 0.25), 1.0),\n                        \"capsule\" => RigidBody::dynamic_capsule(origin, 0.25, 0.5, 1.0),\n                        _ => unreachable!(),\n                    }\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_raycast_legacy_controls.rs",
+      "line": 32,
+      "old": "                    .with_kinematic(kinematic);\n                    let platform = RigidBody::static_box(\n                        Vec3::Y * (top - 0.125),\n                        Vec3::new(1.0, 0.125, 1.0),\n                    );\n                    let sensor = RigidBody::sensor_sphere(Vec3::Y * 0.875, 0.0625);\n                    let plane = RigidBody::static_plane(Vec3::Y, 0.0);\n                    let mut world = PhysicsWorld::new(Vec3::ZERO);\n",
+      "new": "                    .with_kinematic(kinematic);\n                    let platform =\n                        RigidBody::static_box(Vec3::Y * (top - 0.125), Vec3::new(1.0, 0.125, 1.0));\n                    let sensor = RigidBody::sensor_sphere(Vec3::Y * 0.875, 0.0625);\n                    let plane = RigidBody::static_plane(Vec3::Y, 0.0);\n                    let mut world = PhysicsWorld::new(Vec3::ZERO);\n"
+    },
+    {
+      "path": "crates/tria-physics/tests/r40_raycast_legacy_controls.rs",
+      "line": 147,
+      "old": "            println!(\"R40_LEGACY_SURFACE mesh={mesh} side={side} distance=2\");\n        }\n        assert!(world.raycast(Vec3::ZERO, Vec3::ZERO, 1.0).is_none());\n        assert!(\n            world\n                .raycast(Vec3::ZERO, Vec3::X, f32::INFINITY)\n                .is_none()\n        );\n        assert!(\n            world\n                .raycast(Vec3::new(f32::NAN, 0.0, 0.0), Vec3::X, 1.0)\n",
+      "new": "            println!(\"R40_LEGACY_SURFACE mesh={mesh} side={side} distance=2\");\n        }\n        assert!(world.raycast(Vec3::ZERO, Vec3::ZERO, 1.0).is_none());\n        assert!(world.raycast(Vec3::ZERO, Vec3::X, f32::INFINITY).is_none());\n        assert!(\n            world\n                .raycast(Vec3::new(f32::NAN, 0.0, 0.0), Vec3::X, 1.0)\n"
+    }
+  ],
+  "scope": "Read-only exact emitted formatter prediction; no source or object created."
+}

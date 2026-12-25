@@ -1,0 +1,76 @@
+{
+  "pass": true,
+  "source_base": "d88f7580dbc567cabd4ec6d2bb5271d16ffd46e3",
+  "scope": "Actual native Vulkan llvmpipe, test-only requested lower device limits, no simulated GPU validation. Native software, not physical hardware performance. Logs redact isolated checkout/target paths and normalize trailing blank lines only.",
+  "adapter": "llvmpipe (LLVM 19.1.7, 256 bits), Mesa 25.0.7-2+deb13u1",
+  "actual_limits": {
+    "max_storage_buffer_binding_size": 49152,
+    "max_buffer_size": 131072
+  },
+  "before": {
+    "valid_draw_payload_bytes": 40000,
+    "invalid_rounded_storage_allocation_bytes": 65536,
+    "later_valid_draw_poisoned_even_after_clear": true,
+    "oversized_draw_payload_bytes": 64000,
+    "oversized_morph_payload_bytes": 49344,
+    "late_debug_error_size": 134400,
+    "late_follow_draw_reported_instances": 20,
+    "late_follow_coverage_full": 30,
+    "late_follow_coverage_downlevel": 30,
+    "fresh_reference_coverage": 616,
+    "clear_cache_recovers_late_error_only": true
+  },
+  "after": {
+    "valid_draw_payload_bytes": 40000,
+    "valid_capped_storage_allocation_bytes": 49152,
+    "valid_draw_count": 250,
+    "valid_draw_coverage": 616,
+    "typed_draw_error": {
+      "size": 64000,
+      "max": 49152
+    },
+    "typed_morph_error": {
+      "size": 49344,
+      "max": 49152
+    },
+    "valid_morph_boundary_bytes": 49152,
+    "forced_downlevel_draw_count": 400,
+    "typed_late_debug_error": {
+      "size": 134400,
+      "max": 131072
+    },
+    "automatic_late_follow_coverage_full": 616,
+    "automatic_late_follow_coverage_downlevel": 616,
+    "exact_rgba_reference_parity": true,
+    "same_device_recovery_without_cache_clear": true,
+    "warm_group_reused": true
+  },
+  "tests": {
+    "before_actual_reproductions": 3,
+    "after_actual_corrected": 3,
+    "pure_growth": 1,
+    "strict_clippy": true
+  },
+  "logs": {
+    "native_before": {
+      "path": "native_gpu_limits_r12_before.log",
+      "raw_sha256": "f6e7be83641e92e8d0a091093fc3ca3afcb995fd473c9154dfe39aeadecca508",
+      "path_redacted_sha256": "4caf7ad60c4b56f3a4dc33357aaf8761e13ef5c62b5be125676fe592da6268ea"
+    },
+    "native_after": {
+      "path": "native_gpu_limits_r12_after.log",
+      "raw_sha256": "7ce304b66bf3c576c7980b966bb0ded015e3836e6193ca913b6c1743e3532f23",
+      "path_redacted_sha256": "8a0c7f5b2b460f58d53f37bf12c79f012f2fa7e46242bcb5995418d2df88323e"
+    },
+    "pure_growth": {
+      "path": "native_gpu_limits_r12_growth.log",
+      "raw_sha256": "81e7b252a65ad58ab48c30d5f9019aeddcec4861aaaa6a7f5abde5acca4a9012",
+      "path_redacted_sha256": "d9c04159b051a94b82475dc9c6c9f842f70d545b944c154a4b6bc7337ece8832"
+    },
+    "strict_clippy": {
+      "path": "native_gpu_limits_r12_clippy.log",
+      "raw_sha256": "0ffff93acf8cf6d00c5aa7fe037ded3885af6bb4bb04c311d306b99e38186004",
+      "path_redacted_sha256": "e72a1d82a42b6a0f4d6b178ed06bd091019455b6ca8f0a30dadce944409619b6"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+✖ CPU: texture read failure releases the scratch image and preserves live pixels (18.337204ms)
+✖ CPU: texture draw failure releases the scratch image and preserves live pixels (1.099143ms)
+✖ GPU module: texture read failure releases the scratch image and preserves live pixels (14.349571ms)
+✖ GPU module: texture draw failure releases the scratch image and preserves live pixels (1.392537ms)
+✖ a scratch reset exception does not mask the image error and the cache is recreated (0.97787ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 0
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 335.567795
+
+✖ failing tests:
+
+test at packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:58:5
+✖ CPU: texture read failure releases the scratch image and preserves live pixels (18.337204ms)
+  AssertionError [ERR_ASSERTION]: exception must release scratch dimensions
+  + actual - expected
+
+    [
+  +   4096,
+  +   4096
+  -   1,
+  -   1
+    ]
+
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:73:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 4096, 4096 ],
+    expected: [ 1, 1 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:58:5
+✖ CPU: texture draw failure releases the scratch image and preserves live pixels (1.099143ms)
+  AssertionError [ERR_ASSERTION]: exception must release scratch dimensions
+  + actual - expected
+
+    [
+  +   2048,
+  +   1024
+  -   1,
+  -   1
+    ]
+
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:73:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 2048, 1024 ],
+    expected: [ 1, 1 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:58:5
+✖ GPU module: texture read failure releases the scratch image and preserves live pixels (14.349571ms)
+  AssertionError [ERR_ASSERTION]: exception must release scratch dimensions
+  + actual - expected
+
+    [
+  +   4096,
+  +   4096
+  -   1,
+  -   1
+    ]
+
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:73:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 4096, 4096 ],
+    expected: [ 1, 1 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:58:5
+✖ GPU module: texture draw failure releases the scratch image and preserves live pixels (1.392537ms)
+  AssertionError [ERR_ASSERTION]: exception must release scratch dimensions
+  + actual - expected
+
+    [
+  +   2048,
+  +   1024
+  -   1,
+  -   1
+    ]
+
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:73:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 2048, 1024 ],
+    expected: [ 1, 1 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:92:1
+✖ a scratch reset exception does not mask the image error and the cache is recreated (0.97787ms)
+  AssertionError [ERR_ASSERTION]: a scratch context that cannot reset is not reused
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r21-image-scratch-cleanup.test.mjs:108:12)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { w: 1, h: 1 },
+    expected: { w: 1, h: 1 },
+    operator: 'notStrictEqual',
+    diff: 'simple'
+  }

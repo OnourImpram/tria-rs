@@ -1,0 +1,121 @@
+{
+  "schema": 2,
+  "workflowRun": "51670429091",
+  "workflowHead": "078e47ad772b1e6c64d95fc988e2dc953bf585ea",
+  "boundCommit": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+  "boundTree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+  "freshArtifactSha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+  "bindingSha256": "051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9",
+  "npmArchiveSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+  "outcomes": {
+    "visual": "success",
+    "recovery": "success",
+    "first_resize": "success",
+    "worker": "success",
+    "canvas": "success",
+    "orbit_prepare": "success",
+    "orbit_run": "success",
+    "orbit": "success",
+    "offscreen_prepare": "success",
+    "offscreen_run": "success",
+    "offscreen": "success",
+    "gl2_late_run": "success",
+    "gl2_late": "success"
+  },
+  "receipts": {
+    "visual": {
+      "sha256": "80f646cef8aa2f2f9b086722b598a9b877bac8efaf3ca4a3ae994f621e7050ce",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 22,
+        "webgl2": 22
+      },
+      "pass": true
+    },
+    "recovery": {
+      "sha256": "e6f27075e465567bd1e1d7fd15c0f8551d9206b24ab083b2ee52d72cf44ef964",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 5,
+        "webgl2": 4
+      },
+      "pass": true
+    },
+    "first-resize": {
+      "sha256": "885168c754a1fbcd244674a09ebd72715d7c5d8702182a377e84301b3e36b3df",
+      "reportedPass": true,
+      "status": "OBSERVED_NO_HARM",
+      "barrierObserved": true,
+      "verifiedRawStages": {
+        "webgl2": 6
+      },
+      "pass": true
+    },
+    "worker": {
+      "sha256": "63ea6b2297030acdf00dc7329d669397bf5faa85bdf943138c791a82ddbdbf8c",
+      "status": "OBSERVED_RELATIVE_WORKER_FIXED_ON_FINAL_PACKAGE",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "httpWorker": 9,
+        "boundaries": 12
+      },
+      "pass": true
+    },
+    "canvas": {
+      "sha256": "aa4d6403cb60d1a1a25d401ea9a09bfaaaabaf63b313a416022a41686b5e3fb4",
+      "classification": "OBSERVED_NO_HARM",
+      "targetPass": true,
+      "verifiedRawRgbaFiles": 18,
+      "verifiedScenes": 22,
+      "pass": true
+    },
+    "orbit": {
+      "sha256": "d34c1f2d3141ce794c00c338ed1c659f47e9cc87fb27a0978d00df9b0647bc19",
+      "adapterSha256": "37775ece92c593c7b1a1fd527a0e1f839d16d74bacd2209cca6f467a133b127e",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 10,
+      "heldTargetsReleased": 8,
+      "healthyControls": 2,
+      "pass": true
+    },
+    "gl2-late": {
+      "sha256": "858e55cbcf9f7bccaec8195bb80a9221b57efeba3a258709a2b5c25620dfd293",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 3,
+      "healthyControls": 2,
+      "verifiedPng": 12,
+      "verifiedRgba": 24,
+      "verifiedScenes": 12,
+      "pass": true
+    },
+    "offscreen-worker": {
+      "sha256": "2aef05e3415cf36e510aecf5feb1bc5b990e94d2031b1ccd48e996f44165b664",
+      "classification": "actual_final_offscreen_worker_verified",
+      "targetPass": true,
+      "verifiedWorkers": 2,
+      "verifiedPixelPhases": 8,
+      "verifiedRgba": 16,
+      "pass": true
+    }
+  },
+  "expectedVisibleStages": 71,
+  "expectedRawRgbaFiles": 191,
+  "expectedLateGl2Captures": 12,
+  "expectedLateGl2RgbaFiles": 24,
+  "expectedLateGl2SceneFiles": 12,
+  "expectedOffscreenWorkerPhases": 8,
+  "expectedOffscreenRgbaFiles": 16,
+  "expectedCanvasRgbaFiles": 18,
+  "expectedCanvasSceneFiles": 22,
+  "expectedOrbitCases": 10,
+  "expectedOrbitHeldTargets": 8,
+  "expectedWorkerSceneFiles": 12,
+  "expectedWorkerNativeSources": 3,
+  "expectedWorkerBoundaryCases": 12,
+  "qualification": "Actual hosted software-browser replay only, not physical GPU, broad parity, performance or BFCache proof. BFCache manual NOT RUN.",
+  "verifiedInstalledMembersAfterAllLanes": 65,
+  "inputReceiptSha256": "fd590e4724acf15e5b47c6a7a441c6f168a30c3fbc083ed65313f7236bd1e1cc",
+  "pass": true
+}

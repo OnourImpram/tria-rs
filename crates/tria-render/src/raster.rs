@@ -6,11 +6,11 @@ use std::f32::consts::PI;
 use tria_geometry::Topology;
 use tria_math::{Mat4, Quat, Vec3};
 
-use crate::bands::{Band, auto_workers, for_each, for_rows, split};
+use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CsmSettings, DirectionalLight, Draw, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer,
-    ToneMapMode,
+    HemisphereLight, LightingRig, Material, PickPrimitive, PixelPick, PostProcessConfig,
+    ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -28,18 +28,28 @@ struct Corner {
     normal: Vec3,
     tangent: [f32; 4],
     uv: [f32; 2],
+    secondary_uv: [f32; 2],
     color: [f32; 4],
 }
 
 impl Corner {
     fn mix(self, b: Self, t: f32) -> Self {
+        // A constant alpha must remain exact through clipping, including
+        // fractional values later tested at an equal mask cutoff.
+        let mut color = std::array::from_fn(|i| self.color[i] * (1. - t) + b.color[i] * t);
+        if self.color[3] == b.color[3] {
+            color[3] = self.color[3];
+        }
         Self {
             clip: std::array::from_fn(|i| self.clip[i] * (1. - t) + b.clip[i] * t),
             world: self.world.lerp(b.world, t),
             normal: self.normal.lerp(b.normal, t),
             tangent: std::array::from_fn(|i| self.tangent[i] * (1. - t) + b.tangent[i] * t),
             uv: std::array::from_fn(|i| self.uv[i] * (1. - t) + b.uv[i] * t),
-            color: std::array::from_fn(|i| self.color[i] * (1. - t) + b.color[i] * t),
+            secondary_uv: std::array::from_fn(|i| {
+                self.secondary_uv[i] * (1. - t) + b.secondary_uv[i] * t
+            }),
+            color,
         }
     }
     fn distances(self) -> [f32; 6] {
@@ -254,6 +264,8 @@ struct CpuCascade {
 
 struct CpuCsm {
     cascades: Vec<CpuCascade>,
+    // Single fallback map covers caster bounds, not a bounded camera slice.
+    caster_fit: bool,
     depth_bias: f32,
     normal_bias: f32,
 }
@@ -272,9 +284,11 @@ impl CpuCsm {
         };
 
         let mut cascades = Vec::with_capacity(n);
-        if let Some((fov_y, aspect, near, far)) =
-            extract_perspective(frame.unjittered_projection_matrix())
-        {
+        let projection = frame.unjittered_projection_matrix();
+        let asymmetric = projection.elements[8] != 0.0 || projection.elements[9] != 0.0;
+        let perspective = extract_perspective(projection);
+        let caster_fit = perspective.is_none();
+        if let Some((fov_y, aspect, near, far)) = perspective {
             let clamped_far = far.min(cfg.max_distance.max(near + 1.0));
             let inv_view = frame.view.inverse().unwrap_or(Mat4::IDENTITY);
             let lambda = cfg.lambda.clamp(0.0, 1.0);
@@ -292,7 +306,7 @@ impl CpuCsm {
                 let (zn, zf) = (pair[0], pair[1]);
                 let (xn, yn) = (zn * tan_x, zn * tan_y);
                 let (xf, yf) = (zf * tan_x, zf * tan_y);
-                let view_corners = [
+                let symmetric_corners = [
                     Vec3::new(-xn, -yn, -zn),
                     Vec3::new(xn, -yn, -zn),
                     Vec3::new(xn, yn, -zn),
@@ -302,6 +316,13 @@ impl CpuCsm {
                     Vec3::new(xf, yf, -zf),
                     Vec3::new(-xf, yf, -zf),
                 ];
+                let view_corners = if asymmetric {
+                    projection
+                        .perspective_slice_corners(zn, zf)
+                        .unwrap_or(symmetric_corners)
+                } else {
+                    symmetric_corners
+                };
                 let mut world_corners = [Vec3::ZERO; 8];
                 let mut center = Vec3::ZERO;
                 for (i, c) in view_corners.iter().enumerate() {
@@ -426,6 +447,15 @@ impl CpuCsm {
                         draw.mesh.vertices()[tri[1] as usize].uv,
                         draw.mesh.vertices()[tri[2] as usize].uv,
                     ];
+                    // Orthographic shadow maps interpolate authored vertex
+                    // alpha with the same affine triangle weights as UV.
+                    // Ordinary opaque triangles need no alpha work.
+                    let mask = draw.material.alpha_cutoff.map(|cutoff| {
+                        let colors = draw.mesh.colors();
+                        let alphas = tri.map(|i| colors.map_or(1.0, |c| c[i as usize][3]));
+                        let [a, b, c] = alphas;
+                        (cutoff, alphas, (a == b && b == c).then_some(a))
+                    });
                     for y in min_y..=max_y {
                         for x in min_x..=max_x {
                             let px = x as f32 + 0.5;
@@ -440,7 +470,7 @@ impl CpuCsm {
                                 if !(0.0..=1.0).contains(&z) {
                                     continue;
                                 }
-                                if let Some(cutoff) = draw.material.alpha_cutoff {
+                                if let Some((cutoff, alphas, constant_alpha)) = mask {
                                     let uv = [
                                         w0 * uvs[0][0] + w1 * uvs[1][0] + w2 * uvs[2][0],
                                         w0 * uvs[0][1] + w1 * uvs[1][1] + w2 * uvs[2][1],
@@ -451,7 +481,13 @@ impl CpuCsm {
                                         .texture
                                         .as_ref()
                                         .map_or(1.0, |t| t.sample(uv)[3]);
-                                    if tex_a * draw.material.base_color[3] < cutoff {
+                                    // Keep an authored constant exact at the
+                                    // strict MASK boundary, not an epsilon.
+                                    let vertex_alpha = constant_alpha.unwrap_or_else(|| {
+                                        w0 * alphas[0] + w1 * alphas[1] + w2 * alphas[2]
+                                    });
+                                    if (draw.material.base_color[3] * vertex_alpha) * tex_a < cutoff
+                                    {
                                         continue;
                                     }
                                 }
@@ -469,6 +505,7 @@ impl CpuCsm {
 
         Self {
             cascades,
+            caster_fit,
             depth_bias: cfg.depth_bias,
             normal_bias: cfg.normal_bias,
         }
@@ -486,19 +523,29 @@ impl CpuCsm {
         let Some(ndc) = c.light_vp.transform_point(biased) else {
             return 1.0;
         };
-        if ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < 0.0 || ndc.z > 1.0
+        if ndc.x < -1.0
+            || ndc.x > 1.0
+            || ndc.y < -1.0
+            || ndc.y > 1.0
+            || ndc.z < 0.0
+            || (ndc.z > 1.0 && !self.caster_fit)
         {
             return 1.0;
         }
         let cx = ((ndc.x * 0.5 + 0.5) * c.resolution as f32) as i32;
         let cy = ((0.5 - ndc.y * 0.5) * c.resolution as f32) as i32;
         let bias = self.depth_bias + (1.0 - n_dot_l) * (c.texel_size * 0.05).min(0.004);
+        // For a caster-fit directional map, a receiver beyond its far plane
+        // is behind every stored caster. Test at depth 1: actual caster
+        // depths occlude it while clear depth 1 remains unoccluded. Keep
+        // camera-slice cascades strictly bounded and do not stretch the map.
+        let cmp_depth = if ndc.z > 1.0 { 1.0 } else { ndc.z - bias };
         let mut lit = 0.0_f32;
         for oy in -1..=1 {
             for ox in -1..=1 {
                 let sx = (cx + ox).clamp(0, c.resolution as i32 - 1) as usize;
                 let sy = (cy + oy).clamp(0, c.resolution as i32 - 1) as usize;
-                if ndc.z - bias <= c.depth[sy * c.resolution as usize + sx] {
+                if cmp_depth <= c.depth[sy * c.resolution as usize + sx] {
                     lit += 1.0;
                 }
             }
@@ -535,6 +582,83 @@ impl CpuCsm {
     }
 }
 
+// Inverse transpose of the represented blended linear block, not the
+// blend of per-joint inverses. Keep the old forward transform for
+// similarity, unsupported or numerically unsafe cases. The caller checks
+// the active source affine rows, since the represented normalized weight
+// sum need not be exactly one and is not a projective transformation.
+fn skin_inverse_transpose(matrix: Mat4, normal: Vec3) -> Option<Vec3> {
+    let e = matrix.elements;
+    let [a, b, c] = [0, 4, 8].map(|i| Vec3::new(e[i], e[i + 1], e[i + 2]));
+    if !a.is_finite() || !b.is_finite() || !c.is_finite() {
+        return None;
+    }
+    let scale = [a, b, c]
+        .into_iter()
+        .flat_map(Vec3::to_array)
+        .map(f32::abs)
+        .fold(0.0_f32, f32::max);
+    if scale == 0.0 {
+        return None;
+    }
+    let (a, b, c) = (a / scale, b / scale, c / scale);
+    let aa = a.dot(a);
+    let bb = b.dot(b);
+    let cc = c.dot(c);
+    let relative = 32.0 * f32::EPSILON;
+    let tolerance = relative * aa.max(bb).max(cc);
+    // Preserve ordinary rotations, translations and uniform scales
+    // without introducing a new per-vertex length or rounding change.
+    if (aa - bb).abs() <= tolerance
+        && (aa - cc).abs() <= tolerance
+        && (bb - cc).abs() <= tolerance
+        && a.dot(b).abs() <= tolerance
+        && a.dot(c).abs() <= tolerance
+        && b.dot(c).abs() <= tolerance
+    {
+        return None;
+    }
+    let cofactor_a = b.cross(c);
+    let cofactor_b = c.cross(a);
+    let cofactor_c = a.cross(b);
+    let determinant = a.dot(cofactor_a);
+    let volume = (aa * bb * cc).sqrt();
+    // Reflected and nearly singular blends retain legacy behavior.
+    if volume == 0.0 || determinant <= relative * volume {
+        return None;
+    }
+    let candidate = ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z)
+        / determinant)
+        / scale;
+    let squared = candidate.length_squared();
+    // Match the GPU's existing normalizable range, falling back rather
+    // than introducing an underflowed or non-finite normal.
+    (squared >= 1e-20 && squared.is_finite()).then_some(candidate)
+}
+
+// Orientation of the represented blended affine linear block. Scaling
+// avoids spurious determinant overflow; the relative-volume guard leaves
+// nearly dependent, zero or unsafe blocks on the old handedness path.
+// This does not change the separate positive-determinant normal correction.
+fn skin_reverses_orientation(matrix: Mat4) -> bool {
+    let e = matrix.elements;
+    let [a, b, c] = [0, 4, 8].map(|i| Vec3::new(e[i], e[i + 1], e[i + 2]));
+    if !a.is_finite() || !b.is_finite() || !c.is_finite() {
+        return false;
+    }
+    let scale = [a, b, c]
+        .into_iter()
+        .flat_map(Vec3::to_array)
+        .map(f32::abs)
+        .fold(0.0_f32, f32::max);
+    if scale == 0.0 {
+        return false;
+    }
+    let (a, b, c) = (a / scale, b / scale, c / scale);
+    let volume = (a.dot(a) * b.dot(b) * c.dot(c)).sqrt();
+    volume > 0.0 && a.dot(b.cross(c)) < -(32.0 * f32::EPSILON) * volume
+}
+
 pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
     let verts = draw.mesh.vertices();
     let tangents = draw.mesh.tangents();
@@ -553,7 +677,9 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
 
         // Morph target blending
         for (ti, &w) in draw.morph_weights.iter().enumerate() {
-            if w.abs() <= 1e-6 {
+            // Bounds and GPU deformation include every nonzero weight.
+            // A small weight can still have a large authored delta.
+            if w == 0.0 {
                 continue;
             }
             let Some(mt) = morphs.get(ti) else { break };
@@ -579,6 +705,7 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
             let w_sum = w[0] + w[1] + w[2] + w[3];
             if w_sum > 1e-5 {
                 let mut m = [0.0_f32; 16];
+                let mut source_affine = true;
                 let max_j = pal.matrices.len() - 1;
                 for k in 0..4 {
                     let wk = w[k] / w_sum;
@@ -586,17 +713,33 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
                         continue;
                     }
                     let jm = pal.matrices[(j[k] as usize).min(max_j)].elements;
+                    source_affine &= jm[3] == 0.0 && jm[7] == 0.0 && jm[11] == 0.0 && jm[15] == 1.0;
                     for e in 0..16 {
                         m[e] += jm[e] * wk;
                     }
                 }
                 let skin_mat = Mat4::from_cols(m);
                 pos = skin_mat.transform_point(pos).unwrap_or(pos);
-                norm = skin_mat.transform_vector(norm);
+                let legacy = skin_mat.transform_vector(norm);
+                norm = if source_affine {
+                    skin_inverse_transpose(skin_mat, norm).unwrap_or(legacy)
+                } else {
+                    legacy
+                };
                 let tv = Vec3::new(tang[0], tang[1], tang[2]);
                 if tv.length_squared() > 0.25 {
                     let st = skin_mat.transform_vector(tv);
-                    tang = [st.x, st.y, st.z, tang[3]];
+                    let mut hand = tang[3];
+                    if source_affine && hand != 0.0 {
+                        let squared = st.length_squared();
+                        if squared.is_finite()
+                            && squared >= 1e-20
+                            && skin_reverses_orientation(skin_mat)
+                        {
+                            hand = -hand;
+                        }
+                    }
+                    tang = [st.x, st.y, st.z, hand];
                 }
             }
         }
@@ -606,14 +749,36 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
     out
 }
 
+// A bound palette or a represented morph slot keeps the existing
+// deformation path. Rest geometry and unbound streams are static, as
+// in the GPU draw record's skin/morph counts.
+fn static_tangent_inverse_transpose<'a>(frame: &Frame, draw: &'a Draw) -> Option<&'a Mat4> {
+    if draw.mesh.tangents().is_none()
+        || (!draw.morph_weights.is_empty() && !draw.mesh.morph_targets().is_empty())
+    {
+        return None;
+    }
+    let has_skin = draw.mesh.joints().is_some()
+        && draw.mesh.weights().is_some()
+        && draw
+            .skin_index
+            .and_then(|index| frame.skin_palettes.get(index as usize))
+            .is_some_and(|palette| !palette.matrices.is_empty());
+    // Recover the pre-model tangent from the cached inverse-transpose,
+    // only in the low-world-magnitude branch. No extra per-vertex
+    // storage, transformed high-branch interpolation or pick data.
+    (!has_skin).then_some(&draw.normal)
+}
+
 /// Texture coordinates of a triangle against its edges `a` and `b`. Nothing is unit length.
 #[derive(Clone, Copy)]
-struct UvSlope {
+struct UvSlope<'a> {
     // `b * du(a) - a * du(b)`, a quarter turn from the direction in which U grows.
     u: Vec3,
     v: Vec3,
     // `a cross b`.
     winding: Vec3,
+    static_tangent_inverse_transpose: Option<&'a Mat4>,
 }
 
 /// Axes of a surface for a normal map: growing U and falling V, across `n`.
@@ -621,12 +786,35 @@ struct UvSlope {
 /// A mesh tangent gives unit axes. Without one they follow the texture coordinates of the
 /// triangle, and one factor scales both so that the longer has unit length, as in three.js.
 /// Bumps are then weaker along the axis that stretches the texture more.
-fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope) -> Option<[Vec3; 2]> {
+fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope<'_>) -> Option<[Vec3; 2]> {
     let authored = Vec3::new(tangent[0], tangent[1], tangent[2]);
     if authored.length_squared() > 0.25 {
         let along = (authored - n * n.dot(authored)).try_normalize()?;
         let across = n.cross(along);
         return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
+    }
+    // Model contraction must not turn a meaningful static authored
+    // tangent into the derivative-only basis. Recover its interpolated
+    // source units through the existing linear inverse, not by globally
+    // lowering the world threshold or normalizing each vertex. Real
+    // source cancellation and degenerate projected axes still fall back.
+    if authored != Vec3::ZERO
+        && let Some(inverse_transpose) = slope.static_tangent_inverse_transpose
+        && inverse_transpose.elements.iter().all(|v| v.is_finite())
+    {
+        let source = inverse_transpose.transpose().transform_vector(authored);
+        let source_sq = source.length_squared();
+        let orthogonal = authored - n * n.dot(authored);
+        let orthogonal_sq = orthogonal.length_squared();
+        if source_sq.is_finite()
+            && source_sq > 0.25
+            && orthogonal_sq.is_finite()
+            && orthogonal_sq >= 1e-20
+            && let Some(along) = orthogonal.try_normalize()
+        {
+            let across = n.cross(along);
+            return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
+        }
     }
     let (along, up) = (slope.u.cross(n), n.cross(slope.v));
     let longest = along.length_squared().max(up.length_squared());
@@ -646,8 +834,9 @@ fn shade(
     pos: Vec3,
     normal: Vec3,
     tangent: [f32; 4],
-    slope: &UvSlope,
+    slope: &UvSlope<'_>,
     uv: [f32; 2],
+    secondary_uv: [f32; 2],
     vertex_color: [f32; 4],
 ) -> Option<[f32; 4]> {
     let Lighting {
@@ -655,6 +844,7 @@ fn shade(
         sun: sun_dir,
         csm,
         inline_reinhard,
+        orthographic_view,
         hemisphere,
         sky,
         ref local,
@@ -680,12 +870,17 @@ fn shade(
             return None;
         }
         base[3] = 1.0;
+    } else if m.transmission > 0.0 && !m.alpha_blended() {
+        // Optical transmission is sorted like alpha blending, but an
+        // OPAQUE surface still ignores coverage alpha.
+        base[3] = 1.0;
     }
     if m.is_unlit() {
         return Some(base);
     }
 
-    let view = (frame.eye - pos).try_normalize().unwrap_or(Vec3::Z);
+    let view =
+        orthographic_view.unwrap_or_else(|| (frame.eye - pos).try_normalize().unwrap_or(Vec3::Z));
     let cam_dist = (frame.eye - pos).length();
     // Seen from behind when the normal and the side of the triangle that shows disagree. The
     // normal alone cannot tell: at the rim of a round shape it points away from the eye.
@@ -694,7 +889,7 @@ fn shade(
 
     // Tangent-space normal map perturbation
     if let Some(ntex) = &m.normal_texture
-        && m.normal_scale > 0.0
+        && m.normal_scale != 0.0
     {
         let uv_n = m.normal_uv.apply(uv);
         let ns = ntex.sample(uv_n);
@@ -734,7 +929,12 @@ fn shade(
     roughness = roughness.clamp(0.045, 1.0);
 
     let ao = if let Some(ao_tex) = &m.occlusion_texture {
-        let r = ao_tex.sample(m.occlusion_uv.apply(uv))[0];
+        let sample_uv = if ao_tex.uses_secondary_uv() {
+            secondary_uv
+        } else {
+            uv
+        };
+        let r = ao_tex.sample(m.occlusion_uv.apply(sample_uv))[0];
         1.0 + m.occlusion_strength * (r - 1.0)
     } else {
         1.0
@@ -746,14 +946,19 @@ fn shade(
         m.emissive[2] * m.emissive_strength,
     ];
     if let Some(em_tex) = &m.emissive_texture {
-        let e = em_tex.sample(m.emissive_uv.apply(uv));
+        let sample_uv = if em_tex.uses_secondary_uv() {
+            secondary_uv
+        } else {
+            uv
+        };
+        let e = em_tex.sample(m.emissive_uv.apply(sample_uv));
         for k in 0..3 {
             emissive[k] *= e[k];
         }
     }
 
     let albedo = [base[0], base[1], base[2]];
-    let ior = m.ior.max(1.0);
+    let ior = m.effective_ior();
     let f0_d = dielectric_f0(ior, m.specular * lobes, m.specular_color);
     let f0 = [
         f0_d[0] * (1.0 - metallic) + albedo[0] * metallic,
@@ -916,7 +1121,7 @@ fn shade(
             if let Some(local) = local
                 && att > 0.0
             {
-                att *= local.point(i, &receiver(pos, n, l_dir, dist));
+                att *= local.point(i, pt.position, &receiver(pos, n, l_dir, dist));
             }
             if att > 0.0 {
                 eval_light(
@@ -974,7 +1179,9 @@ fn shade(
     }
 
     let out_alpha = if transmission > 0.0 {
-        (base[3] * (1.0 - transmission * 0.85)).clamp(0.05, 1.0)
+        // Coverage zero means no surface, regardless of optical transmission.
+        // Full coverage retains the same attenuation (at least 0.15).
+        (base[3] * (1.0 - transmission * 0.85)).clamp(0.0, 1.0)
     } else {
         base[3]
     };
@@ -992,6 +1199,10 @@ fn flat_color(m: &Material, uv: [f32; 2], mut color: [f32; 4]) -> Option<[f32; 4
         if color[3] < cutoff {
             return None;
         }
+        color[3] = 1.0;
+    } else if m.transmission > 0.0 && !m.alpha_blended() {
+        // Flat primitives do not model optical transmission. It cannot
+        // enable coverage alpha by itself.
         color[3] = 1.0;
     }
     for (c, e) in color.iter_mut().zip(m.emissive) {
@@ -1172,6 +1383,7 @@ impl SoftwareFramebuffer {
             sun: sun_dir,
             csm: csm.as_ref(),
             inline_reinhard,
+            orthographic_view: frame.orthographic_mesh_view_direction(),
             hemisphere: rig.hemisphere.as_ref().filter(|h| Some(*h) != unset.0),
             sky: rig.environment.as_ref().filter(|e| Some(*e) != unset.1),
             local: LocalShadows::build(frame, workers, |draw| {
@@ -1190,8 +1402,11 @@ impl SoftwareFramebuffer {
 
         // Transform a bounded number of vertices, then let every strip draw them all in
         // order. Blending order per pixel matches a single-threaded pass.
-        let visible =
-            |d: &&Draw| (d.layer_mask & frame.layer_mask) != 0 && !d.mesh.indices().is_empty();
+        let visible = |d: &&Draw| {
+            (d.layer_mask & frame.layer_mask) != 0
+                && !d.mesh.indices().is_empty()
+                && !d.material.fully_masked()
+        };
         let mut draws = frame.draws.iter().filter(visible).peekable();
         while draws.peek().is_some() {
             let mut batch = Vec::new();
@@ -1206,10 +1421,14 @@ impl SoftwareFramebuffer {
                     *mesh = ScreenMesh::new(frame, draw, cpu_vp, [width, height]);
                 }
             });
-            let batch = batch
+            let mut batch = batch
                 .into_iter()
                 .map(|(draw, mesh)| mesh.map(|mesh| (draw, mesh)))
                 .collect::<Result<Vec<_>, _>>()?;
+            let mut index_budget = BandIndexBudget::new();
+            for (draw, mesh) in &mut batch {
+                mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
+            }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
                 for (draw, mesh) in &batch {
@@ -1309,6 +1528,10 @@ fn selection_mask(
         let mesh = ScreenMesh::new(frame, &draw, vp, [width, height])?;
         meshes.push((draw, mesh));
     }
+    let mut index_budget = BandIndexBudget::new();
+    for (draw, mesh) in &mut meshes {
+        mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
+    }
     let mut nearest = vec![1.0; depth.len()];
     let mut hdr = vec![[0.0; 4]; depth.len()];
     let bands = split(width, height, workers, &mut nearest, &mut hdr);
@@ -1343,6 +1566,8 @@ struct Lighting<'a> {
     sun: Vec3,
     csm: Option<&'a CpuCsm>,
     inline_reinhard: bool,
+    // Valid standard orthographic mesh view ray, shared for the whole frame.
+    orthographic_view: Option<Vec3>,
     // Ambient light that was set. The defaults of the rig stand for `Frame::ambient`.
     hemisphere: Option<&'a HemisphereLight>,
     sky: Option<&'a EnvironmentLighting>,
@@ -1366,6 +1591,8 @@ struct ScreenMesh {
     rows: std::ops::Range<usize>,
     // Three corners for each triangle of wide lines or sized points, in place of the indices.
     flat: bool,
+    // Optional screen-row index. Picking does not build this index.
+    band_triangles: Option<BandTriangleIndex>,
 }
 
 impl ScreenMesh {
@@ -1393,10 +1620,19 @@ impl ScreenMesh {
                 corners,
                 rows: rows_between(low, high, height),
                 flat: true,
+                band_triangles: None,
             });
         }
         let vertices = draw.mesh.vertices();
         let colors = draw.mesh.colors();
+        let secondary_uvs = if draw.material.uses_secondary_pbr_uv() {
+            draw.mesh.secondary_sampling_uv()
+        } else {
+            None
+        };
+        // An orientation-reversing model changes the authored tangent
+        // frame's hand. Leave deformation and missing/zero hands alone.
+        let reflected_tangent = draw.mesh.tangents().is_some() && upper3_det(draw.model) < 0.0;
         let mut corners = Vec::new();
         corners
             .try_reserve_exact(vertices.len())
@@ -1419,6 +1655,11 @@ impl ScreenMesh {
             let world_t = draw
                 .model
                 .transform_vector(Vec3::new(tang[0], tang[1], tang[2]));
+            let tangent_w = if reflected_tangent && tang[3] != 0.0 {
+                -tang[3]
+            } else {
+                tang[3]
+            };
             in_front &= clip[3] > 0.0;
             let y = clip[1] / clip[3];
             low = low.min(y);
@@ -1426,9 +1667,10 @@ impl ScreenMesh {
             corners.push(Corner {
                 world: p,
                 normal: draw.normal.transform_vector(norm),
-                tangent: [world_t.x, world_t.y, world_t.z, tang[3]],
+                tangent: [world_t.x, world_t.y, world_t.z, tangent_w],
                 clip,
                 uv: v.uv,
+                secondary_uv: secondary_uvs.map_or(v.uv, |uvs| uvs[vi]),
                 color: colors.map_or([1.0; 4], |cs| cs[vi]),
             });
         }
@@ -1442,7 +1684,192 @@ impl ScreenMesh {
             corners,
             rows,
             flat: false,
+            band_triangles: None,
         })
+    }
+
+    fn triangle_count(&self, draw: &Draw) -> usize {
+        if self.flat {
+            self.corners.len() / 3
+        } else if draw.mesh.topology() == Topology::TriangleList {
+            draw.mesh.triangle_count()
+        } else {
+            0
+        }
+    }
+
+    fn triangle(&self, draw: &Draw, i: usize) -> [Corner; 3] {
+        if self.flat {
+            self.corners.as_chunks::<3>().0[i]
+        } else {
+            draw.mesh.indices().as_chunks::<3>().0[i].map(|id| self.corners[id as usize])
+        }
+    }
+
+    fn prepare_band_triangles(
+        &mut self,
+        draw: &Draw,
+        size: [usize; 2],
+        workers: usize,
+        budget: &mut BandIndexBudget,
+    ) {
+        if workers <= 1 {
+            return;
+        }
+        if let Some(index) = BandTriangleIndex::new(self, draw, size, workers, budget) {
+            budget.references -= index.reference_count;
+            budget.cells -= index.cells.len();
+            self.band_triangles = Some(index);
+        }
+    }
+}
+
+// Band indices are an optional acceleration structure, never required to
+// render a draw. Limit their logical memory use across a vertex batch (or a
+// selection-mask pass), and fall back to original traversal if allocation or
+// the work-reduction criterion fails. Ordinary small and single-strip draws
+// do not spend time preparing indices.
+const BAND_INDEX_MIN_TRIANGLES: usize = 1024;
+const BAND_INDEX_MIN_BANDS: usize = 4;
+const BAND_INDEX_MAX_REFS_PER_TRIANGLE: usize = 8;
+const BAND_INDEX_REF_BUDGET: usize = 1 << 20;
+const BAND_INDEX_CELL_BUDGET: usize = 1 << 14;
+
+struct BandIndexBudget {
+    references: usize,
+    cells: usize,
+}
+
+impl BandIndexBudget {
+    const fn new() -> Self {
+        Self {
+            references: BAND_INDEX_REF_BUDGET,
+            cells: BAND_INDEX_CELL_BUDGET,
+        }
+    }
+}
+
+struct BandTriangleIndex {
+    band_height: usize,
+    first_band: usize,
+    cells: Vec<Vec<u32>>,
+    // Large, screen-spanning primitives are represented once and visited
+    // in each overlapping draw band instead of being replicated there.
+    fallback: Vec<u32>,
+    reference_count: usize,
+}
+
+impl BandTriangleIndex {
+    fn new(
+        mesh: &ScreenMesh,
+        draw: &Draw,
+        [width, height]: [usize; 2],
+        workers: usize,
+        budget: &BandIndexBudget,
+    ) -> Option<Self> {
+        let count = mesh.triangle_count(draw);
+        if count < BAND_INDEX_MIN_TRIANGLES || u32::try_from(count).is_err() {
+            return None;
+        }
+        let band_height = band_rows(height, workers);
+        let start = mesh.rows.start.min(height);
+        let end = mesh.rows.end.min(height);
+        if start >= end {
+            return None;
+        }
+        let first_band = start / band_height;
+        let last_band = (end - 1) / band_height;
+        let band_count = last_band - first_band + 1;
+        if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
+            return None;
+        }
+        let mut cells = Vec::new();
+        cells.try_reserve_exact(band_count).ok()?;
+        cells.resize_with(band_count, Vec::new);
+        let mut index = Self {
+            band_height,
+            first_band,
+            cells,
+            fallback: Vec::new(),
+            reference_count: 0,
+        };
+        let allow_both = mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+        let mut visits: u64 = 0;
+        for id in 0..count {
+            // Derive the row span from the *actual* clipped and snapped
+            // raster triangles (not approximate projected source bounds).
+            // This also catches backfaces and triangles clipped beyond the
+            // image. It is conservative even through the eye plane and
+            // for a primitive clipped to several triangles. Store only the
+            // input primitive ID; band rasterization itself still runs the
+            // original clipping, coverage, depth, material and paint code.
+            let mut low = end;
+            let mut high = start;
+            visit_clipped_triangle(mesh.triangle(draw, id), |clipped| {
+                if let Some(t) = PixelTriangle::new(clipped, [width, height], allow_both) {
+                    let [columns, rows] = raster_bounds(t.points, [width, height]);
+                    if !columns.is_empty() && !rows.is_empty() {
+                        low = low.min(rows.start.max(start));
+                        high = high.max(rows.end.min(end));
+                    }
+                }
+            });
+            if low >= high {
+                continue;
+            }
+            let first = low / band_height - first_band;
+            let last = (high - 1) / band_height - first_band;
+            let refs = last - first + 1;
+            let id = id as u32;
+            if refs > BAND_INDEX_MAX_REFS_PER_TRIANGLE || refs == band_count {
+                if index.reference_count == budget.references {
+                    return None;
+                }
+                index.fallback.try_reserve(1).ok()?;
+                index.fallback.push(id);
+                index.reference_count += 1;
+                visits += band_count as u64;
+            } else {
+                if refs > budget.references - index.reference_count {
+                    return None;
+                }
+                for bin in &mut index.cells[first..=last] {
+                    bin.try_reserve(1).ok()?;
+                    bin.push(id);
+                }
+                index.reference_count += refs;
+                visits += refs as u64;
+            }
+        }
+        // Include the single index-construction traversal. If the input
+        // mostly spans entire bands, a direct scan is preferable.
+        let original = count as u64 * band_count as u64;
+        let with_index = count as u64 + visits;
+        (with_index * 4 <= original * 3).then_some(index)
+    }
+
+    fn visit(&self, top: usize, mut emit: impl FnMut(usize)) {
+        let band = top / self.band_height - self.first_band;
+        let cell = &self.cells[band];
+        // Merge two disjoint sorted lists in the original primitive order.
+        // In particular, a translucent full-screen triangle must remain
+        // between its small neighbours, never appended at the end.
+        let (mut a, mut b) = (0, 0);
+        while a < cell.len() && b < self.fallback.len() {
+            if cell[a] < self.fallback[b] {
+                emit(cell[a] as usize);
+                a += 1;
+            } else {
+                emit(self.fallback[b] as usize);
+                b += 1;
+            }
+        }
+        for &id in &cell[a..] {
+            emit(id as usize);
+        }
+        for &id in &self.fallback[b..] {
+            emit(id as usize);
+        }
     }
 }
 
@@ -1455,18 +1882,712 @@ fn rows_between(low: f32, high: f32, height: usize) -> std::ops::Range<usize> {
     (row(high) - 2.0).max(0.0) as usize..(row(low) + 2.0).max(0.0) as usize
 }
 
+// The rasterizer and pixel picker use identical snapped edge geometry. The
+// triangles must already have been clipped against the view volume.
+struct PixelTriangle {
+    points: [Point; 3],
+    corners: [Corner; 3],
+    area: i64,
+}
+
+// Preserve exactly constant projected depths (especially the far plane and
+// coplanar geometry). Otherwise retain the existing linear edge interpolation.
+#[derive(Clone, Copy)]
+enum RasterDepth {
+    Constant(f32),
+    Linear([f32; 3]),
+}
+
+impl RasterDepth {
+    fn new(clip: [[f32; 4]; 3], area: i64) -> Self {
+        let z = clip.map(|v| v[2] / v[3]);
+        if z[0] == z[1] && z[1] == z[2] {
+            Self::Constant(z[0])
+        } else {
+            let per_area = 1.0 / area as f32;
+            Self::Linear(z.map(|v| v * per_area))
+        }
+    }
+
+    #[inline]
+    fn at(self, e: [f32; 3]) -> f32 {
+        match self {
+            Self::Constant(z) => z,
+            Self::Linear(z) => e[0] * z[0] + e[1] * z[1] + e[2] * z[2],
+        }
+    }
+}
+
+enum PickPosition {
+    World(Vec3),
+    Clip([f64; 4]),
+}
+
+struct PixelSample {
+    depth: f32,
+    uv: [f32; 2],
+    position: PickPosition,
+}
+
+// The expanded line/sprite corners already have homogeneous positions, so
+// recover world coordinates using three independent homogeneous equations,
+// not a divide followed by inversion of quantized NDC depth. For perspective
+// cameras the x/y/w equations preserve view depth; affine cameras use x/y/z.
+// Working in f64 avoids cancellation of large translations in this one-off
+// query. Alternate independent row triples cover other projective matrices.
+fn flat_world_position(vp: Mat4, clip: [f64; 4]) -> Option<Vec3> {
+    let e = vp.elements.map(f64::from);
+    let row = |i: usize| [e[i], e[i + 4], e[i + 8]];
+    let cross = |a: [f64; 3], b: [f64; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    for ids in [[0, 1, 3], [0, 1, 2], [0, 2, 3], [1, 2, 3]] {
+        let [a, b, c] = ids.map(row);
+        let axes = [cross(b, c), cross(c, a), cross(a, b)];
+        let det = dot(a, axes[0]);
+        let scale = (dot(a, a) * dot(b, b) * dot(c, c)).sqrt();
+        if det.abs() <= 32.0 * f64::EPSILON * scale {
+            continue;
+        }
+        let rhs = ids.map(|i| clip[i] - e[12 + i]);
+        let p: [f32; 3] = std::array::from_fn(|i| {
+            ((rhs[0] * axes[0][i] + rhs[1] * axes[1][i] + rhs[2] * axes[2][i]) / det) as f32
+        });
+        let p = Vec3::new(p[0], p[1], p[2]);
+        return p.is_finite().then_some(p);
+    }
+    None
+}
+
+impl PixelTriangle {
+    fn new(mut tri: [Corner; 3], [width, height]: [usize; 2], allow_both: bool) -> Option<Self> {
+        if tri
+            .iter()
+            .any(|p| p.clip[3] <= 0.0 || !p.clip.iter().all(|v| v.is_finite()))
+        {
+            return None;
+        }
+        let snap = |v: f32, size: usize| (v * 0.5 * size as f32 * SUBPIXEL as f32 + 0.5) as i64;
+        let mut p = tri.map(|v| {
+            [
+                snap(v.clip[0] / v.clip[3] + 1.0, width),
+                snap(1.0 - v.clip[1] / v.clip[3], height),
+            ]
+        });
+        let raw_area = edge(p[0], p[1], p[2]);
+        if raw_area == 0 || (!allow_both && raw_area >= 0) {
+            return None;
+        }
+        if raw_area < 0 {
+            p.swap(1, 2);
+            tri.swap(1, 2);
+        }
+        Some(Self {
+            points: p,
+            corners: tri,
+            area: raw_area.abs(),
+        })
+    }
+
+    fn for_pick(&self) -> PickTriangle {
+        PickTriangle {
+            points: self.points,
+            area: self.area,
+            corners: self.corners.map(|v| PickCorner {
+                clip: v.clip,
+                world: v.world,
+                uv: v.uv,
+            }),
+        }
+    }
+}
+
+// Picking does not need the color renderer's normals, tangents and colors.
+// Keep the identical clipped positions and UVs without retaining that payload
+// in each prepared triangle.
+#[derive(Clone, Copy)]
+struct PickCorner {
+    clip: [f32; 4],
+    world: Vec3,
+    uv: [f32; 2],
+}
+
+struct PickTriangle {
+    points: [Point; 3],
+    corners: [PickCorner; 3],
+    area: i64,
+}
+
+impl PickTriangle {
+    fn sample(&self, point: Point, flat: bool) -> Option<PixelSample> {
+        let p = self.points;
+        let tri = self.corners;
+        let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
+        let edges = pairs.map(|(a, b)| edge(a, b, point));
+        if pairs
+            .iter()
+            .zip(edges)
+            .any(|(&(a, b), e)| e < i64::from(!inclusive(a, b)))
+        {
+            return None;
+        }
+        let e = edges.map(|v| v as f32);
+        let depth = RasterDepth::new(tri.map(|v| v.clip), self.area).at(e);
+        if !(0.0..1.0).contains(&depth) {
+            return None;
+        }
+        let iw = tri.map(|v| 1.0 / v.clip[3]);
+        let w = std::array::from_fn::<_, 3, _>(|i| e[i] * iw[i]);
+        let sum = w.iter().sum::<f32>();
+        if !sum.is_finite() || sum <= 0.0 {
+            return None;
+        }
+        let [a, b, c] = w.map(|v| v / sum);
+        let uv = std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
+        let precise: [f64; 3] =
+            std::array::from_fn(|i| edges[i] as f64 / f64::from(tri[i].clip[3]));
+        let sum = precise.iter().sum::<f64>();
+        let mix = |values: [f32; 3]| {
+            let [a, b, c] = values.map(f64::from);
+            a + (precise[1] * (b - a) + precise[2] * (c - a)) / sum
+        };
+        let position = if flat {
+            PickPosition::Clip(std::array::from_fn(|k| mix(tri.map(|v| v.clip[k]))))
+        } else {
+            PickPosition::World(Vec3::new(
+                mix(tri.map(|v| v.world.x)) as f32,
+                mix(tri.map(|v| v.world.y)) as f32,
+                mix(tri.map(|v| v.world.z)) as f32,
+            ))
+        };
+        Some(PixelSample {
+            depth,
+            uv,
+            position,
+        })
+    }
+}
+
+fn validate_pixel_query(frame: &Frame, [width, height]: [u32; 2]) -> Result<Mat4, FrameError> {
+    if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_777_216 {
+        return Err(FrameError::Size);
+    }
+    frame.validate()?;
+    let vp = frame.unjittered_view_projection();
+    vp.inverse().ok_or(FrameError::InvalidCamera)?;
+    Ok(vp)
+}
+
+fn pickable_draw(frame: &Frame, draw: &Draw) -> bool {
+    draw.layer_mask & frame.layer_mask != 0
+        && !draw.mesh.indices().is_empty()
+        && (draw.mesh.topology() == Topology::TriangleList || draw.spread().is_some())
+}
+
+// Both viewport query paths must see exactly the same clipped polygons,
+// face-culling decisions and primitive traversal order.
+fn visit_pixel_triangles(
+    draw: &Draw,
+    mesh: &ScreenMesh,
+    size: [usize; 2],
+    mut emit: impl FnMut(PickPrimitive, PickTriangle) -> Result<(), FrameError>,
+) -> Result<(), FrameError> {
+    let allow_both = mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+    let mut visit = |primitive, tri| {
+        let mut result = Ok(());
+        visit_clipped_triangle(tri, |clipped| {
+            if result.is_ok()
+                && let Some(t) = PixelTriangle::new(clipped, size, allow_both)
+            {
+                result = emit(primitive, t.for_pick());
+            }
+        });
+        result
+    };
+    if mesh.flat {
+        for (i, tri) in mesh.corners.as_chunks::<3>().0.iter().enumerate() {
+            visit(PickPrimitive::FlatTriangle(i), *tri)?;
+        }
+    } else {
+        for (i, ids) in draw.mesh.indices().as_chunks::<3>().0.iter().enumerate() {
+            visit(
+                PickPrimitive::Triangle(i),
+                ids.map(|id| mesh.corners[id as usize]),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn finish_pixel_pick(
+    frame: &Frame,
+    vp: Mat4,
+    draw: usize,
+    primitive: PickPrimitive,
+    hit: PixelSample,
+) -> Result<PixelPick, FrameError> {
+    let position = match hit.position {
+        PickPosition::World(world) => world,
+        PickPosition::Clip(clip) => {
+            flat_world_position(vp, clip).ok_or(FrameError::InvalidCamera)?
+        }
+    };
+    Ok(PixelPick {
+        node: frame.draws[draw].node,
+        draw,
+        primitive,
+        position,
+        depth: hit.depth,
+        uv: hit.uv,
+    })
+}
+
+impl Frame {
+    /// One-off viewport geometric query, with pixel indices from the top left.
+    /// Samples the center of `pixel` using the same unjittered camera, clipped
+    /// triangle expansion and half-open subpixel coverage as the CPU renderer.
+    ///
+    /// Supports posed mesh triangles, styled lines (including joins and dash
+    /// gaps), and styled points/sprites. Respects the frame's layer mask and
+    /// triangle face culling. Returns the nearest covered primitive by depth;
+    /// equal depths prefer the earlier draw, then primitive. Material/texture
+    /// alpha, transparency compositing, custom shader displacement, unstyled
+    /// native lines/points, particles, splats and debug lines are not tested.
+    /// Use [`Self::pixel_picker`] for repeated queries at one viewport size,
+    /// or [`Self::picker`] for repeated world-space triangle ray queries.
+    ///
+    /// Zero dimensions or more than 16 Mi pixels return [`FrameError::Size`].
+    /// A pixel outside the viewport returns `Ok(None)`. Invalid frame inputs
+    /// are reported rather than picked.
+    pub fn pick_pixel(
+        &self,
+        pixel: [u32; 2],
+        size: [u32; 2],
+    ) -> Result<Option<PixelPick>, FrameError> {
+        let vp = validate_pixel_query(self, size)?;
+        if pixel[0] >= size[0] || pixel[1] >= size[1] {
+            return Ok(None);
+        }
+        let size = size.map(|v| v as usize);
+        let center = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
+        let mut best: Option<(usize, PickPrimitive, PixelSample)> = None;
+        for (index, draw) in self.draws.iter().enumerate() {
+            if !pickable_draw(self, draw) {
+                continue;
+            }
+            let mesh = ScreenMesh::new(self, draw, vp, size)?;
+            if !mesh.rows.contains(&(pixel[1] as usize)) {
+                continue;
+            }
+            visit_pixel_triangles(draw, &mesh, size, |primitive, tri| {
+                if let Some(hit) = tri.sample(center, mesh.flat)
+                    && best
+                        .as_ref()
+                        .is_none_or(|(_, _, current)| hit.depth < current.depth)
+                {
+                    best = Some((index, primitive, hit));
+                }
+                Ok(())
+            })?;
+        }
+        best.map(|(draw, primitive, hit)| finish_pixel_pick(self, vp, draw, primitive, hit))
+            .transpose()
+    }
+
+    /// Builds a reusable viewport pixel picker for this immutable frame and
+    /// size. See [`FramePixelPicker`] for the supported geometry and limits.
+    pub fn pixel_picker(&self, size: [u32; 2]) -> Result<FramePixelPicker<'_>, FrameError> {
+        FramePixelPicker::new(self, size)
+    }
+}
+
+// Conservative pixel-center bounds after clipping and subpixel snapping.
+struct PixelBounds {
+    min: [u32; 2],
+    // Exclusive, including the original one-off draw row range.
+    end: [u32; 2],
+}
+
+impl PixelBounds {
+    fn new(points: [Point; 3], size: [u32; 2], rows: &std::ops::Range<usize>) -> Option<Self> {
+        let mut min: [u32; 2] = std::array::from_fn(|k| {
+            let v = points.iter().map(|p| p[k]).min().unwrap();
+            // Round down (one extra pixel is conservative).
+            (v.saturating_sub(SUBPIXEL / 2).div_euclid(SUBPIXEL)).clamp(0, i64::from(size[k]))
+                as u32
+        });
+        let mut end = std::array::from_fn(|k| {
+            let v = points.iter().map(|p| p[k]).max().unwrap();
+            (v.saturating_sub(SUBPIXEL / 2).div_euclid(SUBPIXEL) + 1).clamp(0, i64::from(size[k]))
+                as u32
+        });
+        min[1] = min[1].max(rows.start.min(size[1] as usize) as u32);
+        end[1] = end[1].min(rows.end.min(size[1] as usize) as u32);
+        (min[0] < end[0] && min[1] < end[1]).then_some(Self { min, end })
+    }
+
+    fn contains(&self, p: [u32; 2]) -> bool {
+        (self.min[0]..self.end[0]).contains(&p[0]) && (self.min[1]..self.end[1]).contains(&p[1])
+    }
+}
+
+struct PreparedPixelTriangle {
+    draw: usize,
+    primitive: PickPrimitive,
+    bounds: PixelBounds,
+    tri: PickTriangle,
+}
+
+const PIXEL_TILE_BASE: u32 = 32;
+const PIXEL_TILE_LIMIT: u32 = 16_384;
+const PIXEL_REFS_PER_TRIANGLE: u32 = 16;
+
+/// Allocation-free repeated geometric queries at one viewport size.
+///
+/// The index prepares posed triangles and viewport-expanded strokes/sprites
+/// using the same unjittered projection, clipping, face culling, layer filtering,
+/// depth interpolation and half-open raster rules as [`Frame::pick_pixel`].
+/// Alpha and transparency compositing, custom shader displacement, native
+/// one-pixel lines/points, particles, splats and debug lines remain excluded.
+///
+/// The index borrows the frame, so edits or viewport changes require a new
+/// picker. Clipping and projection happen once and the query visits a screen
+/// tile plus a fallback list of large primitives. No per-query allocation is
+/// needed. The auxiliary index has at most 16,384 cells and 16 references per
+/// indexed clipped triangle; very large primitives use one fallback reference
+/// instead of being replicated across the entire viewport.
+///
+/// ```
+/// use tria_render::Frame;
+/// use tria_math::{Mat4, Vec3};
+/// # fn main() -> Result<(), tria_render::FrameError> {
+/// let frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+/// let picker = frame.pixel_picker([640, 480])?;
+/// let first = picker.pick_pixel([320, 240])?;
+/// assert_eq!(first, frame.pick_pixel([320, 240], [640, 480])?);
+/// # Ok(())
+/// # }
+/// ```
+///
+/// ```compile_fail
+/// use tria_render::Frame;
+/// use tria_math::{Mat4, Vec3};
+/// let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+/// let picker = frame.pixel_picker([640, 480]).unwrap();
+/// frame.layer_mask = 0; // Cannot mutate a borrowed snapshot.
+/// let _ = picker.pick_pixel([320, 240]);
+/// ```
+pub struct FramePixelPicker<'a> {
+    frame: &'a Frame,
+    vp: Mat4,
+    size: [u32; 2],
+    tile_side: u32,
+    columns: u32,
+    cells: Vec<Vec<u32>>,
+    fallback: Vec<u32>,
+    triangles: Vec<PreparedPixelTriangle>,
+    references: usize,
+}
+
+impl std::fmt::Debug for FramePixelPicker<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FramePixelPicker")
+            .field("size", &self.size)
+            .field("tile_side", &self.tile_side)
+            .field("triangles", &self.triangles.len())
+            .field("references", &self.references)
+            .field("fallback", &self.fallback.len())
+            .finish()
+    }
+}
+
+fn pixel_push<T>(list: &mut Vec<T>, value: T) -> Result<(), FrameError> {
+    list.try_reserve(1).map_err(|_| FrameError::Size)?;
+    list.push(value);
+    Ok(())
+}
+
+impl<'a> FramePixelPicker<'a> {
+    /// Validates the snapshot and prepares a bounded index of clipped
+    /// triangles at the given viewport size. Returns the same size/validation
+    /// errors as [`Frame::pick_pixel`]; invalid projected geometry is detected
+    /// eagerly at construction rather than during a query.
+    pub fn new(frame: &'a Frame, size: [u32; 2]) -> Result<Self, FrameError> {
+        let vp = validate_pixel_query(frame, size)?;
+        let mut tile_side = PIXEL_TILE_BASE;
+        let (columns, rows) = loop {
+            let [columns, rows] = size.map(|d| d.div_ceil(tile_side));
+            if columns * rows <= PIXEL_TILE_LIMIT {
+                break (columns, rows);
+            }
+            tile_side *= 2;
+        };
+        let count = (columns * rows) as usize;
+        let mut cells = Vec::new();
+        cells
+            .try_reserve_exact(count)
+            .map_err(|_| FrameError::Size)?;
+        cells.resize_with(count, Vec::new);
+        let mut picker = Self {
+            frame,
+            vp,
+            size,
+            tile_side,
+            columns,
+            cells,
+            fallback: Vec::new(),
+            triangles: Vec::new(),
+            references: 0,
+        };
+        let raster_size = size.map(|v| v as usize);
+        for (index, draw) in frame.draws.iter().enumerate() {
+            if !pickable_draw(frame, draw) {
+                continue;
+            }
+            let mesh = ScreenMesh::new(frame, draw, vp, raster_size)?;
+            if mesh.rows.is_empty() {
+                continue;
+            }
+            visit_pixel_triangles(draw, &mesh, raster_size, |primitive, tri| {
+                if let Some(bounds) = PixelBounds::new(tri.points, size, &mesh.rows) {
+                    picker.insert(PreparedPixelTriangle {
+                        draw: index,
+                        primitive,
+                        bounds,
+                        tri,
+                    })?;
+                }
+                Ok(())
+            })?;
+        }
+        Ok(picker)
+    }
+
+    fn insert(&mut self, tri: PreparedPixelTriangle) -> Result<(), FrameError> {
+        // IDs preserve the original draw/primitive/clipped-fan emission order.
+        let id = u32::try_from(self.triangles.len()).map_err(|_| FrameError::Size)?;
+        let first = tri.bounds.min.map(|p| p / self.tile_side);
+        let last = tri.bounds.end.map(|p| (p - 1) / self.tile_side);
+        let count = (last[0] - first[0] + 1) * (last[1] - first[1] + 1);
+        pixel_push(&mut self.triangles, tri)?;
+        if count > PIXEL_REFS_PER_TRIANGLE {
+            pixel_push(&mut self.fallback, id)?;
+            self.references = self.references.checked_add(1).ok_or(FrameError::Size)?;
+        } else {
+            for y in first[1]..=last[1] {
+                for x in first[0]..=last[0] {
+                    pixel_push(&mut self.cells[(y * self.columns + x) as usize], id)?;
+                }
+            }
+            self.references = self
+                .references
+                .checked_add(count as usize)
+                .ok_or(FrameError::Size)?;
+        }
+        Ok(())
+    }
+
+    /// Viewport size in pixels.
+    #[must_use]
+    pub const fn size(&self) -> [u32; 2] {
+        self.size
+    }
+
+    /// Number of clipped, nondegenerate triangles with possible pixel coverage.
+    #[must_use]
+    pub fn triangle_count(&self) -> usize {
+        self.triangles.len()
+    }
+
+    /// Number of auxiliary tile and fallback references, bounded by 16 per triangle.
+    #[must_use]
+    pub const fn index_reference_count(&self) -> usize {
+        self.references
+    }
+
+    /// Triangles represented once in the large-primitive fallback list.
+    #[must_use]
+    pub fn fallback_triangle_count(&self) -> usize {
+        self.fallback.len()
+    }
+
+    /// Nearest covered primitive at a top-left-origin pixel. Out-of-viewport
+    /// coordinates return `Ok(None)`. Results and equal-depth tie ordering
+    /// match [`Frame::pick_pixel`] for this frame and size.
+    pub fn pick_pixel(&self, pixel: [u32; 2]) -> Result<Option<PixelPick>, FrameError> {
+        if pixel[0] >= self.size[0] || pixel[1] >= self.size[1] {
+            return Ok(None);
+        }
+        let [x, y] = pixel.map(|p| p / self.tile_side);
+        let cell = &self.cells[(y * self.columns + x) as usize];
+        let point = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
+        let mut best: Option<(u32, PixelSample)> = None;
+        for &id in cell.iter().chain(&self.fallback) {
+            let t = &self.triangles[id as usize];
+            if !t.bounds.contains(pixel) {
+                continue;
+            }
+            if let Some(hit) = t
+                .tri
+                .sample(point, matches!(t.primitive, PickPrimitive::FlatTriangle(_)))
+                && best.as_ref().is_none_or(|(earlier, current)| {
+                    hit.depth < current.depth || (hit.depth == current.depth && id < *earlier)
+                })
+            {
+                best = Some((id, hit));
+            }
+        }
+        best.map(|(id, hit)| {
+            let t = &self.triangles[id as usize];
+            finish_pixel_pick(self.frame, self.vp, t.draw, t.primitive, hit)
+        })
+        .transpose()
+    }
+}
+
+fn visit_clipped_triangle(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
+    if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.0)) {
+        emit(tri);
+    } else {
+        clip_triangle(tri, emit);
+    }
+}
+
+// The rasterizer and its optional band index use the same integer bounds.
+// The upper bound rounds up, retaining exactly the original raster rows.
+fn raster_bounds(p: [Point; 3], [width, height]: [usize; 2]) -> [std::ops::Range<usize>; 2] {
+    let low = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]) / SUBPIXEL) as usize;
+    let high = |k: usize| ((p[0][k].max(p[1][k]).max(p[2][k]) + SUBPIXEL - 1) / SUBPIXEL) as usize;
+    [low(0)..high(0).min(width), low(1)..high(1).min(height)]
+}
+
+// Pixel centers of a finite represented textured billboard rectangle use
+// the same half-open convention as triangles: include top/left, exclude
+// bottom/right. Subtract half a pixel in f64 so large odd f32 coordinates
+// and values immediately adjacent to a half-pixel boundary round correctly.
+fn textured_particle_center_range(lo: f32, hi: f32, extent: usize) -> std::ops::Range<usize> {
+    let bound = |edge: f32| (f64::from(edge) - 0.5).ceil().clamp(0.0, extent as f64) as usize;
+    bound(lo)..bound(hi)
+}
+
+/// Ordinary geometry tests strict scene depth. Opaque and accepted MASK
+/// coverage write depth, but BLEND and diagnostic overlays never do.
+#[derive(Clone, Copy)]
+enum LineDepth {
+    MeshOpaque,
+    MeshBlend,
+    DebugScene,
+    DebugOverlay,
+}
+
+impl LineDepth {
+    fn passes(self, candidate: f32, stored: f32) -> bool {
+        match self {
+            Self::MeshOpaque | Self::MeshBlend => candidate < stored,
+            Self::DebugScene => candidate <= stored,
+            Self::DebugOverlay => true,
+        }
+    }
+
+    fn writes(self) -> bool {
+        matches!(self, Self::MeshOpaque)
+    }
+}
+
+/// A single accepted DDA sample. For a non-writing line, the existing
+/// traversal may visit one pixel more than once; defer its source-over operation
+/// until the run of samples at that pixel ends.
+#[derive(Clone, Copy)]
+struct LineSample {
+    index: usize,
+    screen: [f32; 2],
+    depth: f32,
+    color: [f32; 4],
+}
+
+impl LineSample {
+    /// Select one of the accepted represented samples, not a newly
+    /// interpolated point. Rank by nearest pixel center, then spatial
+    /// coordinates, nearer depth, and RGBA for exactly coincident ties.
+    fn preferred_to(&self, other: &Self, pixel: [isize; 2]) -> bool {
+        let distance = |sample: &Self| {
+            let dx = f64::from(sample.screen[0]) - (pixel[0] as f64 + 0.5);
+            let dy = f64::from(sample.screen[1]) - (pixel[1] as f64 + 0.5);
+            dx * dx + dy * dy
+        };
+        distance(self)
+            .total_cmp(&distance(other))
+            .then_with(|| self.screen[0].total_cmp(&other.screen[0]))
+            .then_with(|| self.screen[1].total_cmp(&other.screen[1]))
+            .then_with(|| self.depth.total_cmp(&other.depth))
+            .then_with(|| {
+                self.color
+                    .into_iter()
+                    .zip(other.color)
+                    .map(|(a, b)| a.total_cmp(&b))
+                    .find(|order| !order.is_eq())
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .is_lt()
+    }
+}
+
+/// Explicit MASK coverage for an unstyled line or point. The raw primitive
+/// path has no texture sample; its authored coverage is tint times vertex alpha.
+#[derive(Clone, Copy)]
+struct RawMask {
+    factor: f32,
+    cutoff: f32,
+}
+
+impl RawMask {
+    fn rejects(self, vertex_alpha: f32) -> bool {
+        self.factor * vertex_alpha < self.cutoff
+    }
+}
+
+/// Perspective-correct RGBA at the existing screen-space DDA sample. The
+/// homogeneous cross-products stay finite in f64 for positive finite f32 W,
+/// even where a reciprocal would overflow or underflow in f32.
+fn line_color(a: Corner, b: Corner, t: f32) -> Option<[f32; 4]> {
+    let (wa, wb) = (a.clip[3], b.clip[3]);
+    if !(0.0..=1.0).contains(&t) || !wa.is_finite() || !wb.is_finite() || wa <= 0.0 || wb <= 0.0 {
+        return None;
+    }
+    // Preserve the existing affine arithmetic bit-for-bit at equal W.
+    if wa == wb {
+        return Some(std::array::from_fn(|k| {
+            a.color[k] * (1.0 - t) + b.color[k] * t
+        }));
+    }
+    let t = f64::from(t);
+    let qa = (1.0 - t) * f64::from(wb);
+    let qb = t * f64::from(wa);
+    let sum = qa + qb;
+    Some(std::array::from_fn(|k| {
+        if a.color[k] == b.color[k] {
+            a.color[k]
+        } else {
+            ((qa * f64::from(a.color[k]) + qb * f64::from(b.color[k])) / sum) as f32
+        }
+    }))
+}
+
 impl Band<'_> {
     fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
         let corners = &mesh.corners;
-        let mut triangle = |tri: [Corner; 3]| {
-            if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.0)) {
-                self.raster_triangle(light, draw, tri);
-            } else {
-                clip_triangle(tri, |t| {
-                    self.raster_triangle(light, draw, t);
-                });
-            }
-        };
+        let top = self.top;
+        let mut triangle =
+            |tri| visit_clipped_triangle(tri, |t| self.raster_triangle(light, draw, t));
+        if let Some(index) = &mesh.band_triangles {
+            index.visit(top, |id| triangle(mesh.triangle(draw, id)));
+            return;
+        }
         if mesh.flat {
             for tri in corners.as_chunks::<3>().0 {
                 triangle(*tri);
@@ -1475,10 +2596,26 @@ impl Band<'_> {
         }
         let m = &draw.material;
         let glow = m.emissive.map(|e| e * m.emissive_strength);
-        // What `fs_primitive` in `clustered_pbr_v5.wgsl` writes.
+        let mask = m.alpha_cutoff.map(|cutoff| RawMask {
+            factor: m.base_color[3],
+            cutoff,
+        });
+        let primitive_depth = if m.alpha_blended() {
+            LineDepth::MeshBlend
+        } else {
+            LineDepth::MeshOpaque
+        };
+        // What `fs_primitive` in `clustered_pbr_v5.wgsl` writes. A MASK
+        // keeps authored vertex alpha until the per-sample cutoff decision.
         let paint = |color: [f32; 4]| {
             let [r, g, b, a] = std::array::from_fn(|k| color[k] * m.base_color[k]);
-            let alpha = if m.transparent() { a } else { 1.0 };
+            let alpha = if mask.is_some() {
+                color[3]
+            } else if m.alpha_blended() {
+                a
+            } else {
+                1.0
+            };
             [r + glow[0], g + glow[1], b + glow[2], alpha]
         };
         match draw.mesh.topology() {
@@ -1494,7 +2631,7 @@ impl Band<'_> {
                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
                         ca.color = paint(ca.color);
                         cb.color = paint(cb.color);
-                        self.raster_line(ca, cb, true);
+                        self.raster_line(ca, cb, primitive_depth, mask);
                     }
                 }
             }
@@ -1502,12 +2639,19 @@ impl Band<'_> {
                 for &idx in draw.mesh.indices() {
                     let c = corners[idx as usize];
                     if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
+                        let mut color = paint(c.color);
+                        if let Some(mask) = mask {
+                            if mask.rejects(color[3]) {
+                                continue;
+                            }
+                            color[3] = 1.0;
+                        }
                         self.plot_ndc(
                             c.clip[0] / c.clip[3],
                             c.clip[1] / c.clip[3],
                             c.clip[2] / c.clip[3],
-                            paint(c.color),
-                            true,
+                            color,
+                            primitive_depth,
                         );
                     }
                 }
@@ -1530,41 +2674,32 @@ impl Band<'_> {
                 let a = make_corner(seg[0].position, seg[0].color);
                 let b = make_corner(seg[1].position, seg[1].color);
                 if let Some((ca, cb)) = clip_segment(a, b) {
-                    self.raster_line(ca, cb, batch.depth_test);
+                    let depth = if batch.depth_test {
+                        LineDepth::DebugScene
+                    } else {
+                        LineDepth::DebugOverlay
+                    };
+                    self.raster_line(ca, cb, depth, None);
                 }
             }
         }
     }
 
-    fn raster_triangle(&mut self, light: &Lighting<'_>, draw: &Draw, mut tri: [Corner; 3]) {
-        if tri.iter().any(|p| p.clip[3] <= 0.0) {
-            return;
-        }
+    fn raster_triangle(&mut self, light: &Lighting<'_>, draw: &Draw, tri: [Corner; 3]) {
         let (width, height) = (self.width, self.height);
-        let snap = |v: f32, size: usize| (v * 0.5 * size as f32 * SUBPIXEL as f32 + 0.5) as i64;
-        let mut p = tri.map(|v| {
-            [
-                snap(v.clip[0] / v.clip[3] + 1.0, width),
-                snap(1.0 - v.clip[1] / v.clip[3], height),
-            ]
-        });
-        let raw_area = edge(p[0], p[1], p[2]);
-        // In screen space (+Y down), CCW in NDC has negative signed area.
-        let front_facing = raw_area < 0;
         let flat = draw.mesh.topology() != Topology::TriangleList;
+        let secondary = draw.material.uses_secondary_pbr_uv();
         let allow_both = flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
-        if raw_area == 0 || (!allow_both && !front_facing) {
+        let Some(PixelTriangle {
+            points: p,
+            corners: tri,
+            area,
+        }) = PixelTriangle::new(tri, [width, height], allow_both)
+        else {
             return;
-        }
-        if raw_area < 0 {
-            p.swap(1, 2);
-            tri.swap(1, 2);
-        }
-        let low = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]) / SUBPIXEL) as usize;
-        let high =
-            |k: usize| ((p[0][k].max(p[1][k]).max(p[2][k]) + SUBPIXEL - 1) / SUBPIXEL) as usize;
-        let columns = low(0)..high(0).min(width);
-        let rows = low(1).max(self.top)..high(1).min(height).min(self.bottom());
+        };
+        let [columns, rows] = raster_bounds(p, [width, height]);
+        let rows = rows.start.max(self.top)..rows.end.min(self.bottom());
         if rows.is_empty() || columns.is_empty() {
             return;
         }
@@ -1576,15 +2711,20 @@ impl Band<'_> {
             u: e2 * du1 - e1 * du2,
             v: e2 * dv1 - e1 * dv2,
             winding: e1.cross(e2),
+            static_tangent_inverse_transpose: static_tangent_inverse_transpose(light.frame, draw),
         };
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
-        let per_area = 1.0 / raw_area.abs() as f32;
         let iw = tri.map(|v| 1.0 / v.clip[3]);
-        let z = tri.map(|v| v.clip[2] / v.clip[3] * per_area);
+        let depth_plane = RasterDepth::new(tri.map(|v| v.clip), area);
+        // Normalizing the three perspective weights independently need not
+        // produce an f32 sum of exactly one. Preserve a constant alpha
+        // without changing RGB, UVs or the interpolation of varying alpha.
+        let [alpha0, alpha1, alpha2] = tri.map(|v| v.color[3]);
+        let constant_alpha = (alpha0 == alpha1 && alpha1 == alpha2).then_some(alpha0);
         let center = |pixel: usize| pixel as i64 * SUBPIXEL + SUBPIXEL / 2;
         for y in rows {
             let first = [center(columns.start), center(y)];
@@ -1605,7 +2745,7 @@ impl Band<'_> {
                 }
                 covered = true;
                 let e: [f32; 3] = std::array::from_fn(|i| (here[i] + excluded[i]) as f32);
-                let depth = e[0] * z[0] + e[1] * z[1] + e[2] * z[2];
+                let depth = depth_plane.at(e);
                 let i = self.index(x, y);
                 if !(0.0..self.depth[i]).contains(&depth) {
                     continue;
@@ -1623,9 +2763,21 @@ impl Band<'_> {
                 });
                 let uv =
                     std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
-                let vcol = std::array::from_fn(|k| {
+                let secondary_uv = if secondary {
+                    std::array::from_fn(|k| {
+                        tri[0].secondary_uv[k] * a
+                            + tri[1].secondary_uv[k] * b
+                            + tri[2].secondary_uv[k] * c
+                    })
+                } else {
+                    uv
+                };
+                let mut vcol = std::array::from_fn(|k| {
                     tri[0].color[k] * a + tri[1].color[k] * b + tri[2].color[k] * c
                 });
+                if let Some(alpha) = constant_alpha {
+                    vcol[3] = alpha;
+                }
                 let color = if flat {
                     flat_color(&draw.material, uv, vcol)
                 } else {
@@ -1639,6 +2791,7 @@ impl Band<'_> {
                         tang,
                         &slope,
                         uv,
+                        secondary_uv,
                         vcol,
                     )
                 };
@@ -1662,7 +2815,7 @@ impl Band<'_> {
         }
     }
 
-    fn plot_ndc(&mut self, ndc_x: f32, ndc_y: f32, ndc_z: f32, color: [f32; 4], depth_test: bool) {
+    fn plot_ndc(&mut self, ndc_x: f32, ndc_y: f32, ndc_z: f32, color: [f32; 4], depth: LineDepth) {
         if !ndc_x.is_finite() || !ndc_y.is_finite() || !(0.0..=1.0).contains(&ndc_z) {
             return;
         }
@@ -1673,7 +2826,7 @@ impl Band<'_> {
             return;
         }
         let idx = self.index(sx as usize, sy as usize);
-        if depth_test && ndc_z >= self.depth[idx] {
+        if !depth.passes(ndc_z, self.depth[idx]) {
             return;
         }
         let a = color[3].clamp(0.0, 1.0);
@@ -1684,12 +2837,12 @@ impl Band<'_> {
             color[2] * a + dst[2] * (1.0 - a),
             a + dst[3] * (1.0 - a),
         ];
-        if depth_test && a >= 0.999 {
+        if depth.writes() {
             self.depth[idx] = ndc_z;
         }
     }
 
-    fn raster_line(&mut self, a: Corner, b: Corner, depth_test: bool) {
+    fn raster_line(&mut self, a: Corner, b: Corner, depth: LineDepth, mask: Option<RawMask>) {
         let (width, height) = (self.width as f32, self.height as f32);
         let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width;
         let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height;
@@ -1699,10 +2852,13 @@ impl Band<'_> {
         let bz = b.clip[2] / b.clip[3];
 
         let steps = (bx - ax).abs().max((by - ay).abs()).ceil().max(1.0) as usize;
+        let mut pending: Option<LineSample> = None;
         for s in 0..=steps {
             let t = s as f32 / steps as f32;
-            let px = (ax + (bx - ax) * t).floor() as isize;
-            let py = (ay + (by - ay) * t).floor() as isize;
+            let sx = ax + (bx - ax) * t;
+            let sy = ay + (by - ay) * t;
+            let px = sx.floor() as isize;
+            let py = sy.floor() as isize;
             let pz = az + (bz - az) * t;
             if px < 0 || px as usize >= self.width || !self.owns(py) {
                 continue;
@@ -1711,21 +2867,75 @@ impl Band<'_> {
                 continue;
             }
             let idx = self.index(px as usize, py as usize);
-            if depth_test && pz > self.depth[idx] {
+            if !depth.passes(pz, self.depth[idx]) {
                 continue;
             }
-            let col: [f32; 4] = std::array::from_fn(|k| a.color[k] * (1.0 - t) + b.color[k] * t);
-            let alpha = col[3].clamp(0.0, 1.0);
-            let dst = self.hdr[idx];
-            self.hdr[idx] = [
-                col[0] * alpha + dst[0] * (1.0 - alpha),
-                col[1] * alpha + dst[1] * (1.0 - alpha),
-                col[2] * alpha + dst[2] * (1.0 - alpha),
-                alpha + dst[3] * (1.0 - alpha),
-            ];
-            if depth_test && alpha >= 0.999 {
-                self.depth[idx] = pz;
+            let Some(mut col) = line_color(a, b, t) else {
+                continue;
+            };
+            if let Some(mask) = mask {
+                // Keep constant alpha exact even in the equal-W affine
+                // path, without changing R27 RGB or varying-alpha arithmetic.
+                let vertex_alpha = if a.color[3] == b.color[3] {
+                    a.color[3]
+                } else {
+                    col[3]
+                };
+                if mask.rejects(vertex_alpha) {
+                    continue;
+                }
+                col[3] = 1.0;
             }
+            let sample = LineSample {
+                index: idx,
+                screen: [sx, sy],
+                depth: pz,
+                color: col,
+            };
+            if depth.writes() {
+                // Preserve immediate opaque/MASK depth and color writes.
+                self.composite_line_sample(sample, depth);
+            } else {
+                // Finite straight-line DDA samples are monotone in each
+                // coordinate, so visits to a pixel are contiguous. Only
+                // consider samples that already passed depth and clipping.
+                // The pending sample is local to this source segment.
+                match pending {
+                    Some(previous) if previous.index == idx => {
+                        if sample.preferred_to(&previous, [px, py]) {
+                            pending = Some(sample);
+                        }
+                    }
+                    Some(previous) => {
+                        self.composite_line_sample(previous, depth);
+                        pending = Some(sample);
+                    }
+                    None => pending = Some(sample),
+                }
+            }
+        }
+        if let Some(sample) = pending {
+            self.composite_line_sample(sample, depth);
+        }
+    }
+
+    fn composite_line_sample(&mut self, sample: LineSample, depth: LineDepth) {
+        let LineSample {
+            index: idx,
+            depth: pz,
+            color: col,
+            ..
+        } = sample;
+        let alpha = col[3].clamp(0.0, 1.0);
+        let dst = self.hdr[idx];
+        self.hdr[idx] = [
+            col[0] * alpha + dst[0] * (1.0 - alpha),
+            col[1] * alpha + dst[1] * (1.0 - alpha),
+            col[2] * alpha + dst[2] * (1.0 - alpha),
+            alpha + dst[3] * (1.0 - alpha),
+        ];
+        if depth.writes() {
+            self.depth[idx] = pz;
         }
     }
 
@@ -1813,12 +3023,27 @@ impl Band<'_> {
                 let cy = (0.5 - ndc_c.y * 0.5) * h_f;
                 let rx = (((ndc_r.x - ndc_c.x) * 0.5 * w_f).abs()).max(1.0);
                 let ry = (((ndc_u.y - ndc_c.y) * 0.5 * h_f).abs()).max(1.0);
-                let min_x = (cx - rx).floor().max(0.0) as usize;
-                let max_x = (cx + rx).ceil().min(w_f) as usize;
-                let min_y = (cy - ry).floor().max(0.0) as usize;
-                let max_y = (cy + ry).ceil().min(h_f) as usize;
-                for y in min_y.max(self.top)..max_y.min(self.bottom()) {
-                    for x in min_x..max_x.min(w_u) {
+                let [left, right, top, bottom] = [cx - rx, cx + rx, cy - ry, cy + ry];
+                let [columns, rows] = if batch.texture.is_some()
+                    && [left, right, top, bottom].iter().all(|v| v.is_finite())
+                {
+                    // The old floor/ceil candidate bounds can include centers
+                    // outside the billboard. Clamping their UVs would extend
+                    // a textured quad into those exterior pixels.
+                    [
+                        textured_particle_center_range(left, right, w_u),
+                        textured_particle_center_range(top, bottom, h_u),
+                    ]
+                } else {
+                    // Preserve the prior radial procedural path and legacy
+                    // nonfinite footprint behavior.
+                    [
+                        (left.floor().max(0.0) as usize)..(right.ceil().min(w_f) as usize),
+                        (top.floor().max(0.0) as usize)..(bottom.ceil().min(h_f) as usize),
+                    ]
+                };
+                for y in rows.start.max(self.top)..rows.end.min(self.bottom()) {
+                    for x in columns.start..columns.end.min(w_u) {
                         let idx = self.index(x, y);
                         if ndc_c.z >= self.depth[idx] {
                             continue;
@@ -1883,6 +3108,11 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
     let cpu_proj = frame.unjittered_projection_matrix();
     let cpu_vp = frame.unjittered_view_projection();
     let is_persp = extract_perspective(cpu_proj).is_some();
+    let ortho_scales = if is_persp {
+        None
+    } else {
+        frame.raw_splat_orthographic_scales()
+    };
     let fx = if is_persp {
         cpu_proj.elements[0] * w * 0.5
     } else {
@@ -1911,7 +3141,13 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                     ndc_y: s.position[1],
                     ndc_z,
                     sort_depth: s.position[2],
-                    conic: s.scale_or_conic,
+                    // Projected conics are Y-up; this raster walks pixel Y downward.
+                    // Reflect only the xy term, leaving the raw fallback unchanged.
+                    conic: [
+                        s.scale_or_conic[0],
+                        -s.scale_or_conic[1],
+                        s.scale_or_conic[2],
+                    ],
                     radius_px: s.radius_px.clamp(1.0, w.max(h)),
                     rgba: [s.color[0], s.color[1], s.color[2], s.opacity],
                 });
@@ -1925,28 +3161,43 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                     continue;
                 }
                 let view_depth = if is_persp {
-                    frame
-                        .view
-                        .transform_point(world_pos)
-                        .map_or(1.0, |v| (-v.z).max(0.05))
+                    frame.view.transform_point(world_pos).map_or(1.0, |v| -v.z)
                 } else {
                     1.0
                 };
+                // Keep the existing radius clamp, but not in the painter
+                // order: raw perspective and projected splats must compare
+                // the same true view-space depths.
+                let radius_depth = view_depth.max(0.05);
                 let _rot = Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]);
                 let max_scale = s.scale_or_conic[0]
                     .max(s.scale_or_conic[1])
                     .max(s.scale_or_conic[2])
                     .max(1e-4);
-                let var_x = ((fx * max_scale) / view_depth).powi(2) + 0.3;
-                let var_y = ((fy * max_scale) / view_depth).powi(2) + 0.3;
-                let det = (var_x * var_y).max(1e-6);
-                let conic = [var_y / det, 0.0, var_x / det];
-                let radius_px = (3.0 * var_x.max(var_y).sqrt()).clamp(1.0, w.max(h));
+                let (conic, radius_px) = ortho_scales
+                    .and_then(|scales| {
+                        Frame::raw_splat_orthographic_footprint(
+                            scales,
+                            [
+                                (fx * max_scale) / radius_depth,
+                                (fy * max_scale) / radius_depth,
+                            ],
+                            w.max(h),
+                        )
+                    })
+                    .unwrap_or_else(|| {
+                        let var_x = ((fx * max_scale) / radius_depth).powi(2) + 0.3;
+                        let var_y = ((fy * max_scale) / radius_depth).powi(2) + 0.3;
+                        let det = (var_x * var_y).max(1e-6);
+                        let conic = [var_y / det, 0.0, var_x / det];
+                        let radius_px = (3.0 * var_x.max(var_y).sqrt()).clamp(1.0, w.max(h));
+                        (conic, radius_px)
+                    });
                 projected.push(DrawSplat {
                     ndc_x: ndc.x,
                     ndc_y: ndc.y,
                     ndc_z: ndc.z,
-                    sort_depth: ndc.z,
+                    sort_depth: if is_persp { view_depth } else { ndc.z },
                     conic,
                     radius_px,
                     rgba: [s.color[0], s.color[1], s.color[2], s.opacity],
@@ -1965,6 +3216,869 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn skinned_inverse_transpose_bounds_and_similarity_fallback() {
+        let normal = Vec3::new(1.0, 2.0, 3.0);
+        let diagonal = Mat4::from_scale(Vec3::new(2.0, 1.0, 0.5));
+        assert_eq!(
+            skin_inverse_transpose(diagonal, normal),
+            Some(Vec3::new(0.5, 2.0, 6.0))
+        );
+        // Independent triangular linear block: A^T n' = n.
+        let mut shear = diagonal;
+        shear.elements[4] = 1.0;
+        assert_eq!(
+            skin_inverse_transpose(shear, normal),
+            Some(Vec3::new(0.5, 1.5, 6.0))
+        );
+        let rotation = Mat4::from_cols([
+            0.6, 0.8, 0.0, 0.0, -0.8, 0.6, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ]);
+        let mut near_singular = Mat4::IDENTITY;
+        near_singular.elements[4] = 1.0;
+        near_singular.elements[5] = f32::EPSILON;
+        for matrix in [
+            Mat4::IDENTITY,
+            Mat4::from_scale(Vec3::splat(2.0)),
+            Mat4::from_scale(Vec3::new(1.0 + f32::EPSILON, 1.0, 1.0)),
+            Mat4::from_translation(Vec3::new(2.0, 3.0, 4.0)),
+            rotation,
+            Mat4::from_scale(Vec3::new(-2.0, 1.0, 0.5)),
+            Mat4::from_scale(Vec3::new(2.0, 1.0, 0.0)),
+            near_singular,
+            Mat4::from_scale(Vec3::new(f32::INFINITY, 1.0, 0.5)),
+            Mat4::from_scale(Vec3::new(f32::MIN_POSITIVE, 2.0, 1.0)),
+            Mat4::from_scale(Vec3::new(1e20, 2e20, 4e20)),
+        ] {
+            assert_eq!(skin_inverse_transpose(matrix, normal), None);
+        }
+        assert_eq!(skin_inverse_transpose(diagonal, Vec3::ZERO), None);
+    }
+
+    #[test]
+    fn skinned_tangent_handedness_requires_safe_active_affine_orientation() {
+        let reflect = Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0));
+        let mixed_positive = Mat4::from_scale(Vec3::new(-1.0, -1.0, 1.0));
+        let mut near_singular = Mat4::IDENTITY;
+        near_singular.elements[4] = 1.0;
+        near_singular.elements[5] = -f32::EPSILON;
+        let mut nonfinite = reflect;
+        nonfinite.elements[4] = f32::NAN;
+        assert!(skin_reverses_orientation(reflect));
+        assert!(skin_reverses_orientation(Mat4::from_scale(Vec3::new(
+            -2.0, 1.0, 0.5,
+        ))));
+        for matrix in [
+            Mat4::IDENTITY,
+            mixed_positive,
+            Mat4::from_scale(Vec3::new(-1.0, 1.0, 0.0)),
+            Mat4::from_scale(Vec3::ZERO),
+            near_singular,
+            nonfinite,
+            Mat4::from_scale(Vec3::new(f32::NEG_INFINITY, 1.0, 1.0)),
+        ] {
+            assert!(!skin_reverses_orientation(matrix));
+        }
+
+        // The normalized weights deliberately need not sum to exactly one.
+        // The fourth projective source is inactive; activating it must
+        // preserve legacy hand, not just inspect the blended matrix's XYZ.
+        let mut projective = reflect;
+        projective.elements[3] = 0.25;
+        let node = Scene::new()
+            .add_root(Node::new("skin tangent handedness eligibility"))
+            .unwrap();
+        let mesh = MeshData::plane(1.0, 1.0).unwrap();
+        let count = mesh.vertices().len();
+        for (matrix, tangent, expected_hand) in [
+            (reflect, [1.0, 0.0, 0.0, 1.0], -1.0_f32),
+            (reflect, [1.0, 0.0, 0.0, -1.0], 1.0),
+            (reflect, [1.0, 0.0, 0.0, 0.0], 0.0),
+            (reflect, [1.0, 0.0, 0.0, -0.0], -0.0),
+            (reflect, [0.125, 0.0, 0.0, 1.0], 1.0),
+            (projective, [1.0, 0.0, 0.0, 1.0], 1.0),
+            (
+                Mat4::from_scale(Vec3::new(-1e-12, 1e-12, 1e-12)),
+                [1.0, 0.0, 0.0, 1.0],
+                1.0,
+            ),
+            (
+                Mat4::from_scale(Vec3::new(-1e20, 1e20, 1e20)),
+                [1.0, 0.0, 0.0, 1.0],
+                1.0,
+            ),
+        ] {
+            let mesh = Arc::new(
+                mesh.clone()
+                    .with_tangents(vec![tangent; count])
+                    .unwrap()
+                    .with_skinning(vec![[0, 1, 2, 3]; count], vec![[2.0, 4.0, 1.0, 0.0]; count])
+                    .unwrap(),
+            );
+            let draw = Draw::new(node, mesh, Arc::new(Material::default()), Mat4::IDENTITY)
+                .unwrap()
+                .with_skin(0);
+            let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+            frame.skin_palettes = vec![crate::SkinPalette::new(vec![
+                matrix, matrix, matrix, projective,
+            ])];
+            for (_, _, tangent) in deform_vertices(&frame, &draw) {
+                assert_eq!(tangent[3].to_bits(), expected_hand.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn skinned_inverse_transpose_uses_active_source_affine_rows() {
+        let node = Scene::new()
+            .add_root(Node::new("skin affine source"))
+            .unwrap();
+        let mesh = MeshData::plane(1.0, 1.0).unwrap();
+        let count = mesh.vertices().len();
+        let mesh = Arc::new(
+            mesh.with_tangents(vec![[1.0, 0.0, 0.0, -1.0]; count])
+                .unwrap()
+                .with_skinning(vec![[0, 1, 2, 3]; count], vec![[2.0, 4.0, 1.0, 0.0]; count])
+                .unwrap(),
+        );
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let affine = Mat4::from_scale(Vec3::new(2.0, 1.0, 0.5));
+        let mut projective = affine;
+        projective.elements[3] = 0.25;
+        let draw = Draw::new(
+            node,
+            mesh.clone(),
+            Arc::new(Material::default()),
+            Mat4::IDENTITY,
+        )
+        .unwrap()
+        .with_skin(0);
+        let sum = (2.0_f32 / 7.0 + 4.0_f32 / 7.0) + 1.0_f32 / 7.0;
+        assert_ne!(sum, 1.0);
+        for (matrix, corrected) in [(affine, true), (projective, false)] {
+            // The fourth projective slot is inactive. The valid active
+            // affine blend must not fail an exact blended-W==1 test.
+            frame.skin_palettes = vec![crate::SkinPalette::new(vec![
+                matrix, matrix, matrix, projective,
+            ])];
+            let blended = Mat4::from_cols(matrix.elements.map(|x| x * sum));
+            for ((position, normal, tangent), source) in deform_vertices(&frame, &draw)
+                .into_iter()
+                .zip(mesh.vertices())
+            {
+                assert_eq!(
+                    position,
+                    blended
+                        .transform_point(source.position)
+                        .unwrap_or(source.position)
+                );
+                assert_eq!(tangent, [2.0 * sum, 0.0, 0.0, -1.0]);
+                if corrected {
+                    let expected = Vec3::new(
+                        source.normal.x / (2.0 * sum),
+                        source.normal.y / sum,
+                        source.normal.z / (0.5 * sum),
+                    );
+                    assert!((normal - expected).length() <= 4.0 * f32::EPSILON);
+                    assert_ne!(normal, blended.transform_vector(source.normal));
+                } else {
+                    assert_eq!(normal, blended.transform_vector(source.normal));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn mirrored_model_flips_nonzero_tangent_hand_and_preserves_zero_bits() {
+        let node = Scene::new().add_root(Node::new("tangent hand")).unwrap();
+        let frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0);
+        for (sx, sy, reflected) in [
+            (1.0, 1.0, false),
+            (-1.0, 1.0, true),
+            (1.0, -1.0, true),
+            (-1.0, -1.0, false),
+        ] {
+            let model = Mat4::from_translation(Vec3::Z * 0.25)
+                .mul_mat4(Mat4::from_scale(Vec3::new(sx, sy, 1.0)));
+            for hand in [1.0_f32, -1.0, 0.25, -0.25, 0.0, -0.0] {
+                let mut mesh = MeshData::plane(1.0, 1.0).unwrap();
+                let count = mesh.vertices().len();
+                mesh.set_tangents(Some(vec![[1.0, 0.0, 0.0, hand]; count]))
+                    .unwrap();
+                let draw =
+                    Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();
+                let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();
+                let expected = if reflected && hand != 0.0 {
+                    -hand
+                } else {
+                    hand
+                };
+                assert!(screen.corners.iter().all(|c| {
+                    c.tangent[..3] == [sx, 0.0, 0.0]
+                        && c.tangent[3].to_bits() == expected.to_bits()
+                        && c.normal == Vec3::Z
+                }));
+            }
+            let mesh = MeshData::plane(1.0, 1.0).unwrap();
+            assert!(mesh.tangents().is_none());
+            let draw =
+                Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();
+            let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();
+            assert!(screen.corners.iter().all(|c| c.tangent[3].to_bits() == 0));
+        }
+    }
+
+    #[test]
+    fn textured_particle_center_range_preserves_exact_half_open_edges() {
+        let half = 0.5_f32;
+        assert_eq!(textured_particle_center_range(30.5, 34.5, 64), 30..34);
+        assert_eq!(
+            textured_particle_center_range(half, half.next_up(), 64),
+            0..1
+        );
+        assert_eq!(
+            textured_particle_center_range(half.next_up(), 1.5, 64),
+            1..1
+        );
+        assert_eq!(
+            textured_particle_center_range(half.next_down(), half, 64),
+            0..0
+        );
+        assert_eq!(textured_particle_center_range(-1.75, 2.25, 64), 0..2);
+        assert_eq!(textured_particle_center_range(61.75, 65.75, 64), 62..64);
+
+        // Independent small-grid oracle: enumerate half-integer pixel centers
+        // against each finite quarter-step rectangle, including clipped edges.
+        for lower in -8..=32 {
+            for upper in lower..=36 {
+                let lo = lower as f32 * 0.25;
+                let hi = upper as f32 * 0.25;
+                let expected: Vec<_> = (0..8)
+                    .filter(|&x| {
+                        let center = f64::from(x) + 0.5;
+                        f64::from(lo) <= center && center < f64::from(hi)
+                    })
+                    .map(|x| x as usize)
+                    .collect();
+                let actual: Vec<_> = textured_particle_center_range(lo, hi, 8).collect();
+                assert_eq!(actual, expected, "{lo}..{hi}");
+            }
+        }
+    }
+
+    #[test]
+    fn textured_particle_center_range_clips_large_finite_bounds() {
+        let extent = 1 << 24;
+        // Both endpoint integers are odd; subtracting 0.5 in f32 would
+        // round down to adjacent even integers at this magnitude.
+        assert_eq!(
+            textured_particle_center_range((extent - 3) as f32, (extent - 1) as f32, extent,),
+            extent - 3..extent - 1
+        );
+        assert_eq!(
+            textured_particle_center_range(-f32::MAX, f32::MAX, 64),
+            0..64
+        );
+        assert_eq!(textured_particle_center_range(-f32::MAX, -1.0, 64), 0..0);
+        assert_eq!(
+            textured_particle_center_range(f32::MAX, f32::MAX, 64),
+            64..64
+        );
+    }
+
+    #[test]
+    fn line_color_preserves_equal_w_bits_and_constant_channels() {
+        let make = |w, color| Corner {
+            clip: [0., 0., 0., w],
+            color,
+            ..Corner::default()
+        };
+        let a = [0.13, 0., 1., 0.4];
+        let b = [0.87, 1., 1., 0.8];
+        for t in [0_f32, 0.13, 0.5, 0.7, 1.] {
+            let old: [f32; 4] = std::array::from_fn(|k| a[k] * (1.0 - t) + b[k] * t);
+            let actual = line_color(make(3., a), make(3., b), t).unwrap();
+            assert_eq!(actual.map(f32::to_bits), old.map(f32::to_bits));
+            let actual = line_color(make(1., a), make(4., b), t).unwrap();
+            assert_eq!(actual[2].to_bits(), a[2].to_bits());
+        }
+        let a = make(f32::from_bits(1), [1., 0., 0.5, 1.]);
+        let b = make(f32::MAX, [0., 1., 0.5, 1.]);
+        assert_eq!(line_color(a, b, 0.5), Some(a.color));
+        assert_eq!(line_color(b, a, 0.5), Some(a.color));
+        assert_eq!(line_color(a, b, 0.), Some(a.color));
+        assert_eq!(line_color(a, b, 1.), Some(b.color));
+        assert!(line_color(make(0., a.color), b, 0.5).is_none());
+        assert!(line_color(a, make(f32::INFINITY, b.color), 0.5).is_none());
+        assert!(line_color(a, b, f32::NAN).is_none());
+    }
+
+    #[test]
+    fn raw_mesh_and_debug_line_perspective_rgba_matches_constant_sample() {
+        // Actual output routes: ordinary mesh LineList, scene-tested debug, and
+        // always-on-top debug. For a unique DDA-covered interior pixel, an
+        // independently computed homogeneous color must equal a constant-color
+        // line rendered at identical geometry and depth. Include near-only
+        // clipping, endpoint reversal, varying alpha, constant, and equal W.
+        const SIZE: u32 = 128;
+        let eye = Vec3::ZERO;
+        let projection = Mat4::perspective_rh_zo(std::f32::consts::FRAC_PI_2, 1., 1., 16.).unwrap();
+        let node = Scene::new().add_root(Node::new("raw line")).unwrap();
+        for mode in 0..3 {
+            for near_clip in [false, true] {
+                for reverse in [false, true] {
+                    for varying_alpha in [false, true] {
+                        let mut endpoints = if near_clip {
+                            [Vec3::new(-0.45, 0., -0.5), Vec3::new(1.6, 0., -4.)]
+                        } else {
+                            [Vec3::new(-0.6, 0., -1.5), Vec3::new(2.4, 0., -4.)]
+                        };
+                        let mut colors = [
+                            [1., 0., 0.25, if varying_alpha { 0.25 } else { 1. }],
+                            [0., 1., 0.25, if varying_alpha { 0.75 } else { 1. }],
+                        ];
+                        if reverse {
+                            endpoints.reverse();
+                            colors.reverse();
+                        }
+                        let render = |ends: [Vec3; 2], colors: [[f32; 4]; 2]| {
+                            let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, eye);
+                            frame.clear = [0., 0., 0., 1.];
+                            frame.post_process.tone_map = ToneMapMode::Linear;
+                            if mode == 0 {
+                                let vertices = ends.map(|position| Vertex {
+                                    position,
+                                    normal: Vec3::Z,
+                                    uv: [0., 0.],
+                                });
+                                let mesh = MeshData::from_lines(vertices.to_vec(), vec![0, 1])
+                                    .unwrap()
+                                    .with_colors(colors.to_vec())
+                                    .unwrap();
+                                let material = Material {
+                                    base_color: [1.; 4],
+                                    unlit: true,
+                                    blend: varying_alpha,
+                                    ..Default::default()
+                                };
+                                frame.draws.push(
+                                    Draw::new(
+                                        node,
+                                        Arc::new(mesh),
+                                        Arc::new(material),
+                                        Mat4::IDENTITY,
+                                    )
+                                    .unwrap(),
+                                );
+                            } else {
+                                frame.debug_lines.push(crate::DebugLineBatch {
+                                    vertices: ends
+                                        .into_iter()
+                                        .zip(colors)
+                                        .map(|(position, color)| crate::DebugLineVertex {
+                                            position: position.to_array(),
+                                            color,
+                                        })
+                                        .collect(),
+                                    depth_test: mode == 1,
+                                });
+                            }
+                            let mut image = SoftwareFramebuffer::new(SIZE, SIZE).unwrap();
+                            image.render_with_workers(&frame, 1).unwrap();
+                            image
+                        };
+                        let corners = std::array::from_fn(|i| Corner {
+                            clip: projection.transform_vec4([
+                                endpoints[i].x,
+                                endpoints[i].y,
+                                endpoints[i].z,
+                                1.,
+                            ]),
+                            color: colors[i],
+                            ..Corner::default()
+                        });
+                        let [a, b] = corners;
+                        let (a, b) = clip_segment(a, b).expect("visible near-only segment");
+                        let sx = |c: Corner| (c.clip[0] / c.clip[3] * 0.5 + 0.5) * SIZE as f32;
+                        let (ax, bx) = (sx(a), sx(b));
+                        let steps = (bx - ax).abs().ceil().max(1.) as usize;
+                        let px = |s: usize| {
+                            (ax + (bx - ax) * (s as f32 / steps as f32)).floor() as usize
+                        };
+                        // Choose a unique sample near the middle, not a pixel
+                        // with two DDA visits (which matters for alpha blending).
+                        let step = (steps / 3..2 * steps / 3)
+                            .find(|&s| (0..=steps).filter(|&i| px(i) == px(s)).count() == 1)
+                            .unwrap();
+                        let t = f64::from(step as f32 / steps as f32);
+                        let qa = (1. - t) / f64::from(a.clip[3]);
+                        let qb = t / f64::from(b.clip[3]);
+                        let expected: [f32; 4] = std::array::from_fn(|i| {
+                            ((f64::from(a.color[i]) * qa + f64::from(b.color[i]) * qb) / (qa + qb))
+                                as f32
+                        });
+                        let actual = render(endpoints, colors);
+                        let control = render(endpoints, [expected; 2]);
+                        let index = (SIZE as usize / 2) * SIZE as usize + px(step);
+                        assert_eq!(
+                            actual.pixels()[index],
+                            control.pixels()[index],
+                            "mode={mode}, clipped={near_clip}, reversed={reverse}, alpha={varying_alpha}"
+                        );
+                        assert!(
+                            actual
+                                .depth()
+                                .iter()
+                                .zip(control.depth())
+                                .all(|(a, b)| a.to_bits() == b.to_bits())
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn perspective_splat_sort_depth_is_not_the_radius_clamp() {
+        let projection = Mat4::perspective_rh_zo(1., 1., 0.001, 1.).unwrap();
+        let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
+        let record = |d: f32| crate::SplatRecord {
+            position: [0., 0., -d],
+            opacity: 0.5,
+            scale_or_conic: [0.001; 3],
+            radius_px: 1.0,
+            rotation: [0., 0., 0., 1.],
+            color: [1., 0., 0., 0.5],
+        };
+        frame.splat_batches.push(crate::SplatBatch {
+            splats: vec![record(0.02), record(0.04)].into(),
+            projected: false,
+            model: Mat4::IDENTITY,
+        });
+        let splats = project_splats(&frame, 64, 64);
+        assert_eq!(splats.len(), 2);
+        assert_eq!(splats[0].sort_depth, 0.04);
+        assert_eq!(splats[1].sort_depth, 0.02);
+        // Both still use the original .05 radius stabilization.
+        assert_eq!(splats[0].radius_px, splats[1].radius_px);
+        assert!(splats[0].ndc_z > splats[1].ndc_z);
+    }
+
+    #[test]
+    fn only_caster_fit_shadow_maps_test_receivers_beyond_far_plane() {
+        let mut csm = CpuCsm {
+            cascades: vec![CpuCascade {
+                split_far: 10.0,
+                light_vp: Mat4::IDENTITY,
+                texel_size: 0.01,
+                resolution: 4,
+                depth: vec![0.5; 16],
+            }],
+            caster_fit: false,
+            depth_bias: 0.001,
+            normal_bias: 0.0,
+        };
+        let sample = |csm: &CpuCsm, z: f32| csm.sample_cascade(0, Vec3::Z * z, Vec3::Z, 1.0);
+        // True perspective/camera-slice bounds remain strict.
+        assert_eq!(sample(&csm, 1.25), 1.0);
+        assert_eq!(sample(&csm, 0.75), 0.0);
+        csm.caster_fit = true;
+        assert_eq!(sample(&csm, 1.25), 0.0);
+        assert_eq!(sample(&csm, -0.25), 1.0);
+        csm.cascades[0].depth.fill(1.0);
+        assert_eq!(sample(&csm, 1.25), 1.0);
+    }
+
+    #[test]
+    fn small_nonzero_morph_weights_deform_position_normal_and_tangent() {
+        let mesh = MeshData::plane(1., 1.).unwrap();
+        let count = mesh.vertices().len();
+        let mesh = Arc::new(
+            mesh.with_tangents(vec![[1., 0., 0., -1.]; count])
+                .unwrap()
+                .with_morph_targets(vec![tria_geometry::MorphTarget {
+                    position_deltas: vec![[4e6, 0., 0.]; count],
+                    normal_deltas: vec![[1e6, 0., -1e6]; count],
+                    tangent_deltas: vec![[-1e6, 1e6, 0.]; count],
+                    ..Default::default()
+                }])
+                .unwrap(),
+        );
+        let node = Scene::new().add_root(Node::new("morph streams")).unwrap();
+        let frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for w in [0., -0., 5e-7, -5e-7, 1e-6, -1e-6, 0.5] {
+            let draw = Draw::new(
+                node,
+                mesh.clone(),
+                Arc::new(Material::default()),
+                Mat4::IDENTITY,
+            )
+            .unwrap()
+            .with_morph_weights(vec![w]);
+            for ((pos, norm, tangent), source) in deform_vertices(&frame, &draw)
+                .into_iter()
+                .zip(mesh.vertices())
+            {
+                assert_eq!(pos, source.position + Vec3::new(4e6, 0., 0.) * w);
+                assert_eq!(norm, source.normal + Vec3::new(1e6, 0., -1e6) * w);
+                assert_eq!(tangent, [1. - 1e6 * w, 1e6 * w, 0., -1.]);
+            }
+        }
+    }
+
+    fn band_grid(n: u32, extent: f32, z: impl Fn(f32, f32) -> f32) -> (Vec<Vertex>, Vec<u32>) {
+        let mut vertices = Vec::new();
+        let mut indices = Vec::new();
+        for j in 0..=n {
+            for i in 0..=n {
+                let x = (i as f32 / n as f32 * 2. - 1.) * extent;
+                let y = (j as f32 / n as f32 * 2. - 1.) * extent;
+                vertices.push(Vertex {
+                    position: Vec3::new(x, y, z(x, y)),
+                    normal: Vec3::Z,
+                    uv: [i as f32 / n as f32, j as f32 / n as f32],
+                });
+            }
+        }
+        for j in 0..n {
+            for i in 0..n {
+                let a = j * (n + 1) + i;
+                indices.extend([a, a + 1, a + n + 2, a, a + n + 2, a + n + 1]);
+            }
+        }
+        (vertices, indices)
+    }
+
+    fn band_draw(frame: &mut Frame, mesh: MeshData, material: Material, selected: bool) {
+        let node = Scene::new()
+            .add_root(Node::new("band-index fixture"))
+            .unwrap();
+        frame.draws.push(
+            Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY)
+                .unwrap()
+                .with_selected(selected),
+        );
+    }
+
+    fn make_band_index(
+        frame: &Frame,
+        draw: usize,
+        size: [usize; 2],
+        workers: usize,
+        budget: &BandIndexBudget,
+    ) -> Option<BandTriangleIndex> {
+        let vp = frame.unjittered_view_projection();
+        let draw = &frame.draws[draw];
+        let mesh = ScreenMesh::new(frame, draw, vp, size).unwrap();
+        BandTriangleIndex::new(&mesh, draw, size, workers, budget)
+    }
+
+    fn check_worker_parity(frame: &Frame, size: [u32; 2]) {
+        let mut oracle = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
+        oracle.render_with_workers(frame, 1).unwrap();
+        for workers in [0, 2, 4, 8, 17] {
+            let mut actual = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
+            actual.render_with_workers(frame, workers).unwrap();
+            assert_eq!(
+                actual.rgba8(),
+                oracle.rgba8(),
+                "color: size {size:?}, workers {workers}"
+            );
+            assert!(
+                actual
+                    .depth()
+                    .iter()
+                    .zip(oracle.depth())
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "depth: size {size:?}, workers {workers}"
+            );
+        }
+    }
+
+    #[test]
+    fn row_index_merges_large_fallback_with_small_triangles_in_paint_order() {
+        let (mut vertices, mut indices) = band_grid(28, 1., |_, _| 0.5);
+        let mut colors = vec![[0.05, 0.8, 0.15, 1.]; vertices.len()];
+        // Three large overlapping translucent triangles, interleaved with the
+        // grid rather than placed at its beginning/end. Full-screen fallback
+        // candidates must be merged by the original primitive ordinal.
+        for (i, color) in [[1., 0., 0., 1.], [0., 0., 1., 1.], [1., 1., 0., 1.]]
+            .into_iter()
+            .enumerate()
+        {
+            let a = vertices.len() as u32;
+            for (x, y) in [(-5., -4.), (5., -4.), (0., 5.)] {
+                vertices.push(Vertex {
+                    position: Vec3::new(x, y, 0.5),
+                    normal: Vec3::Z,
+                    uv: [x, y],
+                });
+                colors.push(color);
+            }
+            let at = (indices.len() / 3) * (i + 1) / 4 * 3;
+            indices.splice(at..at, [a, a + 1, a + 2]);
+        }
+        let mesh = MeshData::from_vertices(vertices, indices)
+            .unwrap()
+            .with_colors(colors)
+            .unwrap();
+        let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        f.clear = [0., 0., 0., 1.];
+        band_draw(
+            &mut f,
+            mesh,
+            Material {
+                unlit: true,
+                blend: true,
+                base_color: [1., 1., 1., 0.35],
+                ..Default::default()
+            },
+            false,
+        );
+        let size = [79, 129];
+        let budget = BandIndexBudget::new();
+        let index = make_band_index(&f, 0, size, 8, &budget).expect("dense mixed index");
+        assert_eq!(index.fallback.len(), 3);
+        let triangles = f.draws[0].mesh.triangle_count();
+        assert!(index.reference_count <= BAND_INDEX_MAX_REFS_PER_TRIANGLE * triangles);
+        assert!(index.reference_count <= budget.references && index.cells.len() <= budget.cells);
+        for i in 0..index.cells.len() {
+            let mut visits = Vec::new();
+            index.visit((index.first_band + i) * index.band_height, |id| {
+                visits.push(id)
+            });
+            assert!(visits.windows(2).all(|ids| ids[0] < ids[1]));
+            for &id in &index.fallback {
+                assert!(visits.contains(&(id as usize)));
+            }
+        }
+        let no_refs = BandIndexBudget {
+            references: 0,
+            cells: budget.cells,
+        };
+        assert!(make_band_index(&f, 0, size, 8, &no_refs).is_none());
+        let no_cells = BandIndexBudget {
+            references: budget.references,
+            cells: 0,
+        };
+        assert!(make_band_index(&f, 0, size, 8, &no_cells).is_none());
+        assert!(make_band_index(&f, 0, size, 1, &budget).is_none());
+        check_worker_parity(&f, size.map(|v| v as u32));
+        check_worker_parity(&f, [1, 129]); // odd very thin target
+        check_worker_parity(&f, [129, 1]); // one-band bypass
+    }
+
+    #[test]
+    fn row_index_uses_exact_perspective_clipping_and_selection_geometry() {
+        let size = [113, 97];
+        let eye = Vec3::Z * 2.;
+        let camera =
+            tria_camera::PerspectiveCamera::new(eye, Vec3::ZERO, Vec3::Y, 1., 113. / 97., 0.1, 8.)
+                .unwrap();
+        let mut f = Frame::new_with_camera(
+            camera.view_matrix().unwrap(),
+            camera.projection_matrix().unwrap(),
+            eye,
+        );
+        // Cross the eye and near planes and extend off both image sides.
+        let (vertices, indices) = band_grid(40, 1.2, |x, _| 1.9 + x * 0.5);
+        let mesh = MeshData::from_vertices(vertices, indices).unwrap();
+        f.post_process.outline_width = 3.;
+        let texture = crate::Texture::new(
+            2,
+            2,
+            vec![
+                255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255,
+            ],
+        )
+        .unwrap();
+        band_draw(
+            &mut f,
+            mesh,
+            Material {
+                unlit: true,
+                double_sided: true,
+                texture: Some(Arc::new(texture)),
+                alpha_cutoff: Some(0.5),
+                ..Default::default()
+            },
+            true,
+        );
+        assert!(make_band_index(&f, 0, size, 8, &BandIndexBudget::new()).is_some());
+        check_worker_parity(&f, size.map(|v| v as u32));
+    }
+
+    #[test]
+    fn row_index_covers_large_styled_sprite_and_dash_batches() {
+        let size = [97, 129];
+        let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let mut dots = Vec::new();
+        let mut colors = Vec::new();
+        for y in 0..32 {
+            for x in 0..32 {
+                dots.push(Vertex {
+                    position: Vec3::new(x as f32 / 15.5 - 1., y as f32 / 15.5 - 1., 0.5),
+                    normal: Vec3::Z,
+                    uv: [0., 0.],
+                });
+                colors.push([x as f32 / 31., 1. - y as f32 / 31., 0.65, 0.6]);
+            }
+        }
+        let ids = (0..dots.len() as u32).collect();
+        let mesh = MeshData::from_points(dots, ids)
+            .unwrap()
+            .with_colors(colors)
+            .unwrap();
+        band_draw(
+            &mut f,
+            mesh,
+            Material {
+                blend: true,
+                point: Some(crate::PointStyle {
+                    size: [9., 6.],
+                    rotation: 0.3,
+                    anchor: [0.1, 0.7],
+                    units: crate::SizeUnit::Pixels,
+                }),
+                ..Default::default()
+            },
+            false,
+        );
+        let mut verts = Vec::new();
+        let mut ids = Vec::new();
+        for i in 0..48 {
+            let y = i as f32 / 23.5 - 1.;
+            let a = verts.len() as u32;
+            verts.push(Vertex {
+                position: Vec3::new(-1., y, 0.35),
+                normal: Vec3::Z,
+                uv: [0., 0.],
+            });
+            verts.push(Vertex {
+                position: Vec3::new(1., y + 0.03, 0.35),
+                normal: Vec3::Z,
+                uv: [1., 0.],
+            });
+            ids.extend([a, a + 1]);
+        }
+        band_draw(
+            &mut f,
+            MeshData::from_lines(verts, ids).unwrap(),
+            Material {
+                base_color: [0.9, 0.1, 0.8, 0.5],
+                blend: true,
+                line: Some(crate::LineStyle {
+                    width: 4.0,
+                    dash: 0.09,
+                    gap: 0.04,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            false,
+        );
+        for i in 0..2 {
+            assert!(
+                make_band_index(&f, i, size, 8, &BandIndexBudget::new()).is_some(),
+                "style {i}"
+            );
+        }
+        check_worker_parity(&f, size.map(|v| v as u32));
+    }
+
+    #[test]
+    fn row_index_declines_low_poly_and_all_fullscreen_geometry() {
+        let size = [256, 256];
+        let (vertices, _) = band_grid(1, 1., |_, _| 0.5);
+        let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let mesh = MeshData::from_vertices(vertices.clone(), vec![0, 1, 3, 0, 3, 2]).unwrap();
+        band_draw(&mut f, mesh, Material::default(), false);
+        let ids = (0..1280).flat_map(|_| [0, 1, 3]).collect();
+        band_draw(
+            &mut f,
+            MeshData::from_vertices(vertices, ids).unwrap(),
+            Material::default(),
+            false,
+        );
+        for i in 0..2 {
+            assert!(make_band_index(&f, i, size, 8, &BandIndexBudget::new()).is_none());
+        }
+    }
+
+    #[test]
+    fn row_index_counts_for_release_workloads() {
+        // Deterministic work counts of the actual index used by the timing
+        // harness; not instrumentation in the hot raster path.
+        let size = [512, 512];
+        for (name, extent, slope) in [("dense", 1., 0.), ("clipped", 1.4, 0.75)] {
+            let (vertices, indices) = band_grid(256, extent, |x, _| 0.5 + slope * x);
+            let mesh = MeshData::from_vertices(vertices, indices).unwrap();
+            let n = mesh.triangle_count();
+            let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.);
+            band_draw(
+                &mut f,
+                mesh,
+                Material {
+                    unlit: true,
+                    ..Default::default()
+                },
+                false,
+            );
+            for workers in [2, 4, 8] {
+                let ix = make_band_index(&f, 0, size, workers, &BandIndexBudget::new()).unwrap();
+                let raster_visits = ix.cells.iter().map(Vec::len).sum::<usize>()
+                    + ix.fallback.len() * ix.cells.len();
+                let old = n * ix.cells.len();
+                let new = n + raster_visits;
+                assert!(new * 4 < old || workers == 2);
+                assert!(new * 2 < old);
+                println!(
+                    "{name} workers={workers} bands={} old_scans={old} build_scans={n} indexed_scans={raster_visits} total_scans={new} refs={} fallback={}",
+                    ix.cells.len(),
+                    ix.reference_count,
+                    ix.fallback.len()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn stereo_cpu_cascades_contain_actual_frustum_edges() {
+        let center =
+            tria_camera::PerspectiveCamera::new(Vec3::ZERO, -Vec3::Z, Vec3::Y, 1., 2., 0.1, 20.)
+                .unwrap();
+        let cfg = CsmSettings {
+            max_distance: 20.,
+            resolution: 64,
+            ..Default::default()
+        };
+        for convergence in [None, Some(0.16), Some(4.0)] {
+            let stereo = tria_camera::StereoCamera::new(center, 0.064, convergence).unwrap();
+            for eye in stereo.views() {
+                let f =
+                    Frame::new_with_camera(eye.view_matrix(), eye.projection_matrix(), eye.eye());
+                let csm = CpuCsm::build(&f, cfg, -Vec3::Y, 1);
+                for (i, c) in csm.cascades.iter().enumerate() {
+                    for x in [-0.99, 0.99] {
+                        for y in [-0.99, 0., 0.99] {
+                            let r = eye.ray_from_ndc(x, y).unwrap();
+                            let z = -0.995 * c.split_far;
+                            let world = r.at((z - r.origin().z) / r.direction().z);
+                            let light = c.light_vp.transform_point(world).unwrap();
+                            assert!(
+                                light.x.abs() <= 1.
+                                    && light.y.abs() <= 1.
+                                    && (0.0..=1.).contains(&light.z),
+                                "eye {:?}, convergence {convergence:?}, split {i}, x {x} y {y}: {light:?}",
+                                eye.eye()
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn srgb_table_equals_the_curve() {
@@ -2076,6 +4190,7 @@ mod tests {
             u: b * du[0] - a * du[1],
             v: b * dv[0] - a * dv[1],
             winding: a.cross(b),
+            static_tangent_inverse_transpose: None,
         };
         let close = |axes: Option<[Vec3; 2]>, expected: [Vec3; 2]| {
             let axes = axes.unwrap();
@@ -2107,6 +4222,64 @@ mod tests {
             surface_tangents(Vec3::Z, [3.0, 0.0, 0.0, -1.0], &stretched),
             [Vec3::X, -Vec3::Y],
         );
+    }
+
+    #[test]
+    fn contracted_static_tangent_restoration_preserves_cancellation_and_degeneracy() {
+        let inverse = Mat4::from_scale(Vec3::new(4.0, 0.5, 4.0));
+        let legacy = UvSlope {
+            u: Vec3::Y * 0.25,
+            v: -Vec3::X,
+            winding: Vec3::Z,
+            static_tangent_inverse_transpose: None,
+        };
+        let restored = UvSlope {
+            static_tangent_inverse_transpose: Some(&inverse),
+            ..legacy
+        };
+        let fallback = surface_tangents(Vec3::Z, [0.0; 4], &legacy).unwrap();
+        assert_eq!(fallback, [Vec3::X * 0.25, -Vec3::Y]);
+        assert_eq!(
+            surface_tangents(Vec3::Z, [0.25, 0.0, 0.0, 1.0], &restored),
+            Some([Vec3::X, Vec3::Y])
+        );
+        assert_eq!(
+            surface_tangents(Vec3::Z, [0.25, 0.0, 0.0, -1.0], &restored),
+            Some([Vec3::X, -Vec3::Y])
+        );
+        // Local cancellation at/below the existing strict threshold,
+        // an explicit zero tangent and a parallel-to-normal axis.
+        for tangent in [
+            [0.125, 0.0, 0.0, 1.0],
+            [0.0625, 0.0, 0.0, 1.0],
+            [0.0, 0.0, 0.0, 1.0],
+            [0.0, 0.4, 0.0, 1.0],
+            [0.0, 0.0, 0.25, 1.0],
+        ] {
+            assert_eq!(
+                surface_tangents(Vec3::Z, tangent, &restored),
+                Some(fallback)
+            );
+        }
+        // Previously accepted high-world branch remains exact even
+        // when its source magnitude is smaller than the old threshold.
+        let high = [0.0, 0.75, 0.0, -1.0];
+        assert_eq!(
+            surface_tangents(Vec3::Z, high, &restored),
+            surface_tangents(Vec3::Z, high, &legacy)
+        );
+        let invalid = Mat4::from_scale(Vec3::new(f32::NAN, 1.0, 1.0));
+        let huge_inverse = Mat4::from_scale(Vec3::new(1e12, 1.0, 1.0));
+        for (matrix, tangent) in [
+            (&invalid, [0.25, 0.0, 0.0, 1.0]),
+            (&huge_inverse, [1e-11, 0.0, 0.0, 1.0]),
+        ] {
+            let slope = UvSlope {
+                static_tangent_inverse_transpose: Some(matrix),
+                ..legacy
+            };
+            assert_eq!(surface_tangents(Vec3::Z, tangent, &slope), Some(fallback));
+        }
     }
 
     #[test]

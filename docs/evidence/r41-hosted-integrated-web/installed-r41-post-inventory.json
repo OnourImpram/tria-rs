@@ -1,0 +1,10 @@
+{
+  "installedMembers": 65,
+  "sameAllBytesAfterAll92NodeCasesAndTwelveNamedTypeCompilerCases": true,
+  "newR41NodeCases": 4,
+  "sourceAndInstalledR41WitnessesExact": true,
+  "newR41NamedTypeCases": 6,
+  "newR41PublicDeclarationResolutionRows": 12,
+  "archiveSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+  "scope": "actual fresh installed CPU both modules and strict public TypeScript consumers, no actual browser or hardware GPU claim"
+}

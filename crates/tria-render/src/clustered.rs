@@ -182,7 +182,7 @@ pub struct PhysicalMaterialV5 {
     pub metallic: f32,
     /// Perceptual roughness in `[0.04, 1]`.
     pub roughness: f32,
-    /// Index of refraction (default `1.5`).
+    /// Index of refraction (0 for legacy specular-glossiness, otherwise >= 1, default 1.5).
     pub ior: f32,
     /// Fabric sheen intensity in `[0, 1]`.
     pub sheen: f32,
@@ -268,7 +268,7 @@ pub fn evaluate_physical_brdf(
     let v_dot_h = v.dot(h).max(0.0);
     let n_dot_v = n.dot(v).max(1e-4);
 
-    let ior = mat.ior.max(1.0);
+    let ior = crate::surface::effective_ior(mat.ior);
     let f0_dielectric = ((ior - 1.0) / (ior + 1.0)).powi(2);
     let m = mat.metallic.clamp(0.0, 1.0);
     let f0 = [

@@ -1,0 +1,425 @@
+{
+  "schema": 1,
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "scope": "Actual final freshly bound installed R40 GL2; exact raw restoration state; no physical hardware or synthetic event claim",
+  "cases": [
+    {
+      "case": "late-invalid",
+      "status": "LATE_INVALID_REJECTED_ATOMICALLY",
+      "actualMax": 8192,
+      "invalid": [
+        8193,
+        1
+      ],
+      "adapter": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "barrierObserved": true,
+      "readyError": {
+        "name": "TriaGpuError",
+        "code": "invalid_size",
+        "message": "invalid 8193\u00d71 texture (limit 8192 per axis)"
+      },
+      "nativeEvents": [
+        {
+          "type": "webglcontextlost",
+          "isTrusted": true,
+          "cancelable": true,
+          "defaultPrevented": true,
+          "nativeLost": true,
+          "sdkState": "lost",
+          "callbackCount": 1,
+          "ms": 1779.8999999999942
+        },
+        {
+          "type": "webglcontextrestored",
+          "isTrusted": true,
+          "cancelable": true,
+          "defaultPrevented": false,
+          "nativeLost": false,
+          "sdkState": "lost",
+          "callbackCount": 1,
+          "ms": 1922.7999999999884
+        }
+      ],
+      "queueDesired": [
+        8193,
+        1
+      ],
+      "settledState": "lost",
+      "settledError": {
+        "name": "TriaGpuError",
+        "code": "invalid_size",
+        "message": "invalid 8193\u00d71 texture (limit 8192 per axis)"
+      },
+      "settledDesired": [
+        8193,
+        1
+      ],
+      "settledCanvas": [
+        65,
+        65
+      ],
+      "frames": [
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            2,
+            4
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        {
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "size": [
+            97,
+            65
+          ],
+          "frames": [
+            4,
+            6
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        },
+        {
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "size": [
+            97,
+            65
+          ],
+          "frames": [
+            0,
+            2
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        }
+      ],
+      "allRawSha256": {
+        "case-report.json": "5d7a620255284fb64ef70f3e9ca4cc7ed115e57318d1e4d5f8a2fee20586e999",
+        "initial-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "initial-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "initial.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "initial.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+        "ready-invalid-control-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "ready-invalid-control-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "ready-invalid-control.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "ready-invalid-control.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+        "valid-recovery-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "valid-recovery-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "valid-recovery.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+        "valid-recovery.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e",
+        "fresh-reference-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "fresh-reference-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "fresh-reference.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+        "fresh-reference.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+      }
+    },
+    {
+      "case": "late-valid",
+      "status": "VALID_LATE_RESTORED",
+      "actualMax": 8192,
+      "invalid": [
+        8193,
+        1
+      ],
+      "adapter": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "barrierObserved": true,
+      "readyError": {
+        "name": "TriaGpuError",
+        "code": "invalid_size",
+        "message": "invalid 8193\u00d71 texture (limit 8192 per axis)"
+      },
+      "nativeEvents": [
+        {
+          "type": "webglcontextlost",
+          "isTrusted": true,
+          "cancelable": true,
+          "defaultPrevented": true,
+          "nativeLost": true,
+          "sdkState": "lost",
+          "callbackCount": 1,
+          "ms": 1620.8999999999942
+        },
+        {
+          "type": "webglcontextrestored",
+          "isTrusted": true,
+          "cancelable": true,
+          "defaultPrevented": false,
+          "nativeLost": false,
+          "sdkState": "lost",
+          "callbackCount": 1,
+          "ms": 1764
+        }
+      ],
+      "queueDesired": [
+        97,
+        65
+      ],
+      "settledState": "ready",
+      "settledError": null,
+      "settledDesired": [
+        97,
+        65
+      ],
+      "settledCanvas": [
+        97,
+        65
+      ],
+      "frames": [
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            2,
+            4
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        {
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "size": [
+            97,
+            65
+          ],
+          "frames": [
+            4,
+            6
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        },
+        {
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "size": [
+            97,
+            65
+          ],
+          "frames": [
+            0,
+            2
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        }
+      ],
+      "allRawSha256": {
+        "case-report.json": "b889de38b84f8942c868eb2dca735db34583792c09c55a7151df3c8b66573e12",
+        "initial-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "initial-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "initial.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "initial.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+        "ready-invalid-control-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "ready-invalid-control-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "ready-invalid-control.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "ready-invalid-control.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+        "restored-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "restored-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "restored.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+        "restored.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e",
+        "fresh-reference-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "fresh-reference-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+        "fresh-reference.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+        "fresh-reference.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+      }
+    },
+    {
+      "case": "unchanged",
+      "status": "UNCHANGED_RESTORED",
+      "actualMax": 8192,
+      "invalid": [
+        8193,
+        1
+      ],
+      "adapter": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "barrierObserved": true,
+      "readyError": {
+        "name": "TriaGpuError",
+        "code": "invalid_size",
+        "message": "invalid 8193\u00d71 texture (limit 8192 per axis)"
+      },
+      "nativeEvents": [
+        {
+          "type": "webglcontextlost",
+          "isTrusted": true,
+          "cancelable": true,
+          "defaultPrevented": true,
+          "nativeLost": true,
+          "sdkState": "lost",
+          "callbackCount": 1,
+          "ms": 1672.800000000003
+        },
+        {
+          "type": "webglcontextrestored",
+          "isTrusted": true,
+          "cancelable": true,
+          "defaultPrevented": false,
+          "nativeLost": false,
+          "sdkState": "lost",
+          "callbackCount": 1,
+          "ms": 1815.5
+        }
+      ],
+      "queueDesired": [
+        65,
+        65
+      ],
+      "settledState": "ready",
+      "settledError": null,
+      "settledDesired": [
+        65,
+        65
+      ],
+      "settledCanvas": [
+        65,
+        65
+      ],
+      "frames": [
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            2,
+            4
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            4,
+            6
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        {
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "size": [
+            65,
+            65
+          ],
+          "frames": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        }
+      ],
+      "allRawSha256": {
+        "case-report.json": "20480e69ea3512f1d80d329f38900cb1442ab8af06dee5ba200228aee65f9355",
+        "initial-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "initial-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "initial.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "initial.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+        "ready-invalid-control-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "ready-invalid-control-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "ready-invalid-control.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "ready-invalid-control.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+        "restored-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "restored-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "restored.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "restored.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+        "fresh-reference-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "fresh-reference-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+        "fresh-reference.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+        "fresh-reference.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+      }
+    }
+  ],
+  "originalExit": 0,
+  "rawReportSha256": "888ab4d7e0d84fd59818af0e7fac70acb87793e06310bae7e3d4377926a16f1f",
+  "rawStatus": "OBSERVED_LATE_INVALID_REJECTED_ATOMICALLY",
+  "browser": "151.0.7922.34",
+  "actualCases": 3,
+  "healthyControls": 2,
+  "actualPngFiles": 12,
+  "actualRgbaFiles": 24,
+  "actualSceneFiles": 12,
+  "logSha256": "f69602136d292df11cd2e4caf2444fb8b6b300311557e7b7e4076e3dd30eefce"
+}

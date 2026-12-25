@@ -1,0 +1,224 @@
+{
+  "scope": "Exact original provider ZIPs audited read-only; classifier replay, not a new product runtime",
+  "common": "d0555936863adf454fa232f2e0ae8fb04f06af80",
+  "commonTree": "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d",
+  "helper": "bb50786e0bc87689776e7613967d6ef58d1ca68c",
+  "helperTree": "29c591845ffcad037201117e3bdf80be38667667",
+  "helperWorkflow": {
+    "bytes": 41545,
+    "sha256": "08909b4d7ad938305a480706ec30f8cc2ea343a65efad7155d6de46f4dbd0157",
+    "blob": "22cea49f92e68ffc384e22e06f22e9f3eb4d54ac"
+  },
+  "final": "1f5a977e8ba2483683a30eb0477fcaf36140da16",
+  "sourcePinRows": 21,
+  "exactCommonSourceBytes": true,
+  "assetGuardInlineExact": {
+    "bytes": 13315,
+    "sha256": "ec3a789e7d8bee38b1184128ee95d0cbb142a81e8bb687e46211ac6dbd71b972",
+    "blob": "e2a809f375283bff123e6e9f3f988699a13dcd1a"
+  },
+  "rendererGuard": {
+    "path": "scripts/verify-r40-orthographic-transparency.py",
+    "bytes": 11507,
+    "sha256": "bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e",
+    "blob": "0cb5c641f9fd2e44397fcef0d1c748979b6f86fd"
+  },
+  "sharedFilesByteIdenticalAllThree": {
+    "source.txt": {
+      "bytes": 205,
+      "sha256": "f78d059c28d2936e853cbba7375d0d3647ec4e9415dbce2b1e55dd9f36221c81",
+      "blob": "20d236571faeea6c76fe1678a022472f39303042"
+    },
+    "source-paths.txt": {
+      "bytes": 981,
+      "sha256": "1521b96df01a03975cc8a3227b710a9313223eb92e14f54c2ac96fbafd077b7b",
+      "blob": "e7056a6a2611ef8ae896c3d38b2248eba390f7f6"
+    },
+    "source-pins.tsv": {
+      "bytes": 3470,
+      "sha256": "977c74122b78f997916492f663ffa96377b0019bbb23abdabfdd261ca3567918",
+      "blob": "d6030c2c927517f366a152ba7e5de42fa78291f6"
+    },
+    "helper-paths.txt": {
+      "bytes": 76,
+      "sha256": "7e30e4b0527d1381b08c4e6c000339388ad138597221352e815fd43bc3fee924",
+      "blob": "34e7c41c6c742781e15711a5aff8fe8a03e22db5"
+    },
+    "launch-head.txt": {
+      "bytes": 41,
+      "sha256": "4de1208fd34a0fb70fef708bf46eb8579b35fb52d6ec4805bb09540ba67263bb",
+      "blob": "84befd52a0899b5fd9a888706bb174b867f4df75"
+    },
+    "toolchain.txt": {
+      "bytes": 235,
+      "sha256": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372",
+      "blob": "5ed913ecda4c78de8f7f7cb6b142fbfdd85d7f2c"
+    }
+  },
+  "scopes": {
+    "cpu": {
+      "job": 159856390249,
+      "artifact": 17819193987,
+      "bytes": 8667,
+      "sha256": "dd7ef6067edf8e075d0377d202f5325c8f6e3ee9167814c6188e47b0b99230ab",
+      "entries": 11,
+      "log": "renderer.log",
+      "exit": "renderer.exit",
+      "name": "tria-r40-render-cpu-baseline",
+      "run": 51711464604,
+      "cargoOriginalExit": 101,
+      "classification": "confirmed_guarded_red",
+      "strictClassifierReplay": true,
+      "manifestRows": 10,
+      "counts": {
+        "witnesses": 6,
+        "controls": 16,
+        "targetFaults": 6,
+        "adapterRows": 0
+      },
+      "nonSharedFiles": {
+        "SHA256SUMS": {
+          "bytes": 830,
+          "sha256": "c0da5546365fb8aefcd6c4bdbd787e836b2802542fa92d075fb3d74f24edf92d",
+          "blob": "d7e8a101913bad675a619755e267a3e27ef40440"
+        },
+        "backend.txt": {
+          "bytes": 4,
+          "sha256": "ec4da0371f9d54eb519310a617bb6c6e2d6438e9585182441749d7f42335214a",
+          "blob": "40a991e2f3a14c1ee6683ac0ddf11159ac5578e6"
+        },
+        "classification.json": {
+          "bytes": 9600,
+          "sha256": "24bfd9dd0dd31d703adaf22c586382cef64699ced65066d987b8ebeefdb4adde",
+          "blob": "09218661562a90e95b0f11682c79273f0bbcdfde"
+        },
+        "renderer.exit": {
+          "bytes": 4,
+          "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "blob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb"
+        },
+        "renderer.log": {
+          "bytes": 17412,
+          "sha256": "8753cdce6fdc27f13f7cd369c1af26d79471c019598144d6cbf7908b2984489c",
+          "blob": "7732aa8dcdef390a6656053c513b2278d1786db1"
+        }
+      }
+    },
+    "gpu": {
+      "job": 159856390190,
+      "artifact": 17818758517,
+      "bytes": 10119,
+      "sha256": "903756f32a528ad9e0f93df19fb1aa43f3d47b80588f48146206a3626b4bd6fd",
+      "entries": 14,
+      "log": "renderer.log",
+      "exit": "renderer.exit",
+      "name": "tria-r40-render-gpu-baseline",
+      "run": 51711464604,
+      "cargoOriginalExit": 101,
+      "classification": "confirmed_guarded_red",
+      "strictClassifierReplay": true,
+      "manifestRows": 13,
+      "counts": {
+        "witnesses": 12,
+        "controls": 42,
+        "targetFaults": 12,
+        "adapterRows": 3
+      },
+      "nonSharedFiles": {
+        "SHA256SUMS": {
+          "bytes": 1088,
+          "sha256": "5199c60f7bbad1603d98adace439895e7eca3cdeff4665cae507886ddc27e480",
+          "blob": "d4c3ab5638dfad32313acc339fce590c96a9dfbb"
+        },
+        "backend.txt": {
+          "bytes": 4,
+          "sha256": "da780dfc9dd82877e51effbd3f7432fe62aecc318badcb3d55e3642166162ff2",
+          "blob": "927fa94a8de658e0837d29cdd8af7c10094a6c5a"
+        },
+        "classification.json": {
+          "bytes": 23451,
+          "sha256": "262e45c75ffa66785ee0f4c045aa85256e4682cef2940fde73b4a6834ca6eea2",
+          "blob": "89a4f58dd7f01c12f0a6bcbf7722823bb975c7b4"
+        },
+        "renderer.exit": {
+          "bytes": 4,
+          "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "blob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb"
+        },
+        "renderer.log": {
+          "bytes": 25944,
+          "sha256": "c0afd7ad2a72e902e443c384dfc89f3b71f898773672525fa1d79e1b3593f364",
+          "blob": "758167f88484567213715d6db21ff1c3fbb06f3e"
+        },
+        "vulkan-icd.json": {
+          "bytes": 135,
+          "sha256": "70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398",
+          "blob": "7b376aa515be27bb7d7fca9872064fc3a70be989"
+        },
+        "vulkan-icd.sha256": {
+          "bytes": 103,
+          "sha256": "2d6dc537fcf5d73f7482aaf626a1b3cea8a980ee1562877ccb13513485989b88",
+          "blob": "0d3c2dfa56613906995f97f7d7c8d0eb98c5f389"
+        },
+        "vulkan-packages.log": {
+          "bytes": 96,
+          "sha256": "e4a21dd92e0a2d89e347065a81227e0e6a8d4369a81a33b66c7e6f9ec00fdeda",
+          "blob": "c8d6ac042f75be6df65c4042381377ac2ca5e6f9"
+        }
+      }
+    },
+    "assets": {
+      "job": 159856390220,
+      "artifact": 17819825708,
+      "bytes": 12477,
+      "sha256": "bf51f730fd5a642b1faeab0953144e86aa976baa92c8ca5ae8b393e363d8763e",
+      "entries": 12,
+      "log": "assets.log",
+      "exit": "assets.exit",
+      "name": "tria-r40-assets-baseline",
+      "run": 51711464604,
+      "cargoOriginalExit": 101,
+      "classification": "confirmed_documented_compatibility_gap",
+      "strictClassifierReplay": true,
+      "manifestRows": 11,
+      "counts": {
+        "positive": 6,
+        "targetFaults": 8,
+        "nativeGuardPureSelfTests": 17
+      },
+      "nonSharedFiles": {
+        "SHA256SUMS": {
+          "bytes": 918,
+          "sha256": "92d681682275000ad8aecfae42e68a7caaceda81adf39992ef8ed219b62fe8c1",
+          "blob": "77e9c649dab5763527e79944c08a9f07c108a696"
+        },
+        "asset-guard.py": {
+          "bytes": 13315,
+          "sha256": "ec3a789e7d8bee38b1184128ee95d0cbb142a81e8bb687e46211ac6dbd71b972",
+          "blob": "e2a809f375283bff123e6e9f3f988699a13dcd1a"
+        },
+        "assets.exit": {
+          "bytes": 4,
+          "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "blob": "398050c62c882fa5ebc8d8aaa2e730e70790beeb"
+        },
+        "assets.log": {
+          "bytes": 11477,
+          "sha256": "1ea13d8f7e722e2eca0cb74a81991efcc4e4f1fe8056b1adea404141c2006828",
+          "blob": "9999551e639401b35bcee5507cba1dde9d7b4333"
+        },
+        "classification.json": {
+          "bytes": 7524,
+          "sha256": "9ee319930bf32eb5dfdb21531bc984477fa7e7468401a7699085925c8d10b71a",
+          "blob": "bdb87c4aa98ae49f3bb48f2da8bfc2289f065475"
+        },
+        "guard-self-test.json": {
+          "bytes": 549,
+          "sha256": "787104c271ca528e34279d8d18d33242c78ce158856e61e730811b648a56d6be",
+          "blob": "cdd468854ca9a94de7d30f0df36a887905402a46"
+        }
+      }
+    }
+  },
+  "allReplayExact": true
+}

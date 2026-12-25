@@ -1,0 +1,13 @@
+✔ CPU: texture read failure releases the scratch image and preserves live pixels (15.515756ms)
+✔ CPU: texture draw failure releases the scratch image and preserves live pixels (1.361219ms)
+✔ GPU module: texture read failure releases the scratch image and preserves live pixels (17.666229ms)
+✔ GPU module: texture draw failure releases the scratch image and preserves live pixels (1.628664ms)
+✔ a scratch reset exception does not mask the image error and the cache is recreated (0.9319ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 251.77525

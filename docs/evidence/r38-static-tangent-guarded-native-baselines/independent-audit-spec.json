@@ -1,0 +1,46 @@
+{
+  "source": [
+    "e41773bb494dd4d2e8c4f283062f294362bf85c7",
+    "040421301b461bb7a85ac865c2c3d67634c5f6c4",
+    "58eaa7fb9463174b0f5016a80c0ca83383078588",
+    "53d497e44c8118fd09dfbd5014df9d9d7f082819",
+    "ad9391c249681ae1e474d73f525ccce0743fa429"
+  ],
+  "hashes": [
+    "8bc5d981b8c9eca443f450109d143d249cdf88d953aec0fdbdb2505e876ff7b3  crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+    "e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade  crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+    "508fc152e6ecbd838888846e6862d87b0391df6eaf3b673bad2767ae042f9c22  crates/tria/tests/r38_gltf_default_material.rs",
+    "6649fa86cfdeb164d11ca370777c1a8961e201d853e89cf6995c1a8d5ceb0251  docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md",
+    "144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d  packages/tria-web/test/r38-default-material-raw.test.mjs",
+    "b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d  packages/tria-web/test/r38-legacy-texture-owner.test.mjs",
+    "e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca  scripts/verify-r38-legacy-texture-owner.py",
+    "52c6884120305140086f84991dc09ca00f8faf69e989ea11c25da0a948a98402  scripts/verify-r38-shared-relocation-receipt.py",
+    "09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a  scripts/verify-webgpu-reentrant-loss-resize-receipt.py",
+    "ee3a8bb3ba617d79af9fc36f9db16d15cb37ef28ea6f9aca8e8455d07a77bd5f  scripts/verify-webgpu-reentrant-loss-resize.cjs"
+  ],
+  "git": [
+    "100644 blob 41b0dd23e5417dc3bc7a86ea6f3814de3ba2e25c\tcrates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+    "100644 blob c668b053556bffda7c98d8e4752972379648a363\tcrates/tria-wgpu/tests/r38_static_small_tangent.rs",
+    "100644 blob 04c04d3496c33f463c4d29a724af684160cb2867\tcrates/tria/tests/r38_gltf_default_material.rs",
+    "100644 blob 6c145ac4f585603c4262e90397dd6c76478637cc\tdocs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md",
+    "100644 blob 50824e504116176e40671d3db644707b0a57d472\tpackages/tria-web/test/r38-default-material-raw.test.mjs",
+    "100644 blob 9710d68872b43877c567a8880acd5509593116f3\tpackages/tria-web/test/r38-legacy-texture-owner.test.mjs",
+    "100644 blob 2118742ede3787869a58e8dadc4f1a8a889a756b\tscripts/verify-r38-legacy-texture-owner.py",
+    "100644 blob 6d8d96b6a5030435a1b86868d6467e762daa2856\tscripts/verify-r38-shared-relocation-receipt.py",
+    "100644 blob bbbd4d040b126d5f4243ca0c17ce62938fa81618\tscripts/verify-webgpu-reentrant-loss-resize-receipt.py",
+    "100644 blob 5fd1c1a19e2482c7be81d46c407d725e4e40dd47\tscripts/verify-webgpu-reentrant-loss-resize.cjs"
+  ],
+  "guard_sha": "9d1a0e24b2bd0d1ec87934ed2c97e85c5ec0192f8d2c4047c4fff160775d7d30",
+  "modes": {
+    "cpu": {
+      "bytes": 14849,
+      "sha": "78bc8c0cd9ffc009c7c421be9a38264977779f8ca84b4ec04b4f51f5f613a1eb",
+      "markers": 52
+    },
+    "gpu": {
+      "bytes": 17133,
+      "sha": "b8ffa8800dafd7b4735901befedd617c82754564cd6b65b1a74e88105aef48c7",
+      "markers": 157
+    }
+  }
+}

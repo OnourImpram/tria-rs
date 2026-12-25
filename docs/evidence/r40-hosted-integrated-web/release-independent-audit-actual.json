@@ -1,0 +1,55 @@
+{
+  "scope": "Independent immutable actual archive, exact helper, direct Git inputs and pure guard replay; no new build or runtime.",
+  "source": "42b72ee86f9f196d18907980d4de66056026e03c",
+  "tree": "f959b0595333e811af9968dfc07052afda35e2da",
+  "helper": "aed21f77f92d67c2e9e47584dc682fc06a76712a",
+  "helperSha256": "ae597f41d6d4ec07431385f6a8f59afe4832b194228281c63a067151610d1b4f",
+  "providerArtifact": 17820588441,
+  "outerSha256": "c94cb25ed6bee875bfe6ee76c4e839df98a48c1877785d8dedbe299be990097a",
+  "zipMembers": 239,
+  "manifestRows": 238,
+  "sourceTreePins": 167,
+  "postSourcePins": 199,
+  "closureInputs": {
+    "source_snapshot": 208,
+    "studio_inputs": 188,
+    "crate_inputs": 419
+  },
+  "bindingOutputs": 11,
+  "nativeFacade": {
+    "minimal": {
+      "passed": 230,
+      "harnesses": 37,
+      "r40Guard": "observed_no_gap",
+      "guardSha256": "ec073f766b047ed7fee85afc9b1f335086de9906d8a971a6d504673bcaf933a8"
+    },
+    "default": {
+      "passed": 239,
+      "harnesses": 37,
+      "r40Guard": "observed_no_gap",
+      "guardSha256": "ec073f766b047ed7fee85afc9b1f335086de9906d8a971a6d504673bcaf933a8"
+    }
+  },
+  "assets": {
+    "default": 103,
+    "no-default": 97,
+    "all-features": 112
+  },
+  "hostRawEachFiltered": 69,
+  "pythonActual": 70,
+  "offlineActualTest": true,
+  "stageOrdinaryRewrittenRows": 386,
+  "stageGeneratedRows": 75,
+  "stageGeneratedSha256": "deb7da4f05092fb7a15edfaa5e5e056160aeaf56e759f4bfa1446fb58b59d8c6",
+  "sourceSDK": 354,
+  "installedSDK": 88,
+  "npmMembers": 65,
+  "npmSha256": "e743e641a575b38215aba157d3c839aae2cd02f7ff0be4ac03a9d827f9bc7727",
+  "npmReportSha256": "0cbbeba174c06bb76796952fa8bed9a0204e7ddd70d2b644ca0c3329e4c7b365",
+  "distDelta": [
+    "dist/images.js",
+    "dist/images.js.map",
+    "dist/types.d.ts"
+  ],
+  "allExact": true
+}

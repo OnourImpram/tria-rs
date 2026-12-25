@@ -52,6 +52,15 @@ fn compile_wgsl_to_glsl_es300(
 }
 
 #[test]
+fn styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback() {
+    let source = include_str!("../shaders/flat.wgsl");
+    compile_wgsl_to_glsl_es300(source, "vs_flat", naga::ShaderStage::Vertex).unwrap();
+    let glsl = compile_wgsl_to_glsl_es300(source, "fs_flat", naga::ShaderStage::Fragment).unwrap();
+    assert!(glsl.contains("textureLod"), "{glsl}");
+    assert!(glsl.contains("dFdx") && glsl.contains("dFdy"), "{glsl}");
+}
+
+#[test]
 fn validate_all_six_live_wgsl_shaders_with_naga() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
     let expected = [
@@ -262,9 +271,15 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
     let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
     let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
 
-    let cases: [(&str, &str, &str, naga::ShaderStage); 18] = [
+    let cases: [(&str, &str, &str, naga::ShaderStage); 19] = [
         ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
         ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
+        (
+            "pbr_tier1",
+            &pbr_t1,
+            "fs_selection",
+            naga::ShaderStage::Fragment,
+        ),
         (
             "pbr_tier1",
             &pbr_t1,
@@ -423,4 +438,98 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
             glsl.len()
         );
     }
+}
+
+#[test]
+fn static_source_tangent_private_interface_lowers_to_es300() {
+    let source = tria_wgpu::compose_pbr_wgsl(tria_wgpu::RenderTier::WebGl2Downlevel);
+    let module = wgsl::parse_str(&source).unwrap();
+    Validator::new(ValidationFlags::all(), Capabilities::empty())
+        .validate(&module)
+        .unwrap();
+    let (out_ty, out) = module
+        .types
+        .iter()
+        .find(|(_, ty)| ty.name.as_deref() == Some("VertexOut"))
+        .unwrap();
+    let naga::TypeInner::Struct { members, .. } = &out.inner else {
+        panic!("VertexOut must remain a structure");
+    };
+    let mut locations = Vec::new();
+    let mut components = 0;
+    for member in members {
+        let Some(naga::Binding::Location { location, .. }) = &member.binding else {
+            continue;
+        };
+        locations.push(*location);
+        components += match module.types[member.ty].inner {
+            naga::TypeInner::Scalar(_) => 1,
+            naga::TypeInner::Vector { size, .. } => match size {
+                naga::VectorSize::Bi => 2,
+                naga::VectorSize::Tri => 3,
+                naga::VectorSize::Quad => 4,
+            },
+            _ => panic!("unexpected interstage type"),
+        };
+        if *location == 3 {
+            assert_eq!(member.name.as_deref(), Some("uv"));
+            assert!(matches!(
+                module.types[member.ty].inner,
+                naga::TypeInner::Vector {
+                    size: naga::VectorSize::Quad,
+                    scalar: naga::Scalar {
+                        kind: naga::ScalarKind::Float,
+                        width: 4,
+                    },
+                }
+            ));
+        }
+        if *location == 8 {
+            assert_eq!(member.name.as_deref(), Some("static_source_tangent"));
+            assert!(matches!(
+                &member.binding,
+                Some(naga::Binding::Location {
+                    interpolation: Some(naga::Interpolation::Perspective),
+                    sampling: Some(naga::Sampling::Center),
+                    ..
+                })
+            ));
+            assert!(matches!(
+                module.types[member.ty].inner,
+                naga::TypeInner::Vector {
+                    size: naga::VectorSize::Tri,
+                    scalar: naga::Scalar {
+                        kind: naga::ScalarKind::Float,
+                        width: 4,
+                    },
+                }
+            ));
+        }
+    }
+    assert_eq!(locations, (0..9).collect::<Vec<_>>());
+    assert_eq!(components, 25);
+    let vertex = module
+        .entry_points
+        .iter()
+        .find(|entry| entry.name == "vs_main")
+        .unwrap();
+    assert_eq!(vertex.function.result.as_ref().unwrap().ty, out_ty);
+    for entry in ["fs_main", "fs_selection", "fs_primitive"] {
+        let fragment = module
+            .entry_points
+            .iter()
+            .find(|point| point.name == entry)
+            .unwrap();
+        assert_eq!(fragment.function.arguments[0].ty, out_ty);
+        let glsl = compile_wgsl_to_glsl_es300(&source, entry, naga::ShaderStage::Fragment).unwrap();
+        assert!(glsl.contains("#version 300 es"));
+        if entry == "fs_main" {
+            // The finite positive squared-length check uses a scalar
+            // bitcast, available in the GLSL ES300 target.
+            assert!(glsl.contains("floatBitsToUint"));
+        }
+    }
+    let glsl = compile_wgsl_to_glsl_es300(&source, "vs_main", naga::ShaderStage::Vertex).unwrap();
+    assert!(glsl.contains("#version 300 es"));
+    println!("R38_TANGENT_INTERFACE locations=9 components=25 perspective_center=true es300=4");
 }

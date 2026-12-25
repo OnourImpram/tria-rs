@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "scope": "Installed public TypeScript declarations only, no application execution.",
+  "node": "v24.22.3",
+  "compiler": "Version 6.0.2",
+  "cases": [
+    {
+      "mode": "bundler",
+      "kind": "existing",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "6f8ab349bb5daff3100fc81461399362c0e2c2541851b1ed8af63a2249ffbb3f",
+      "configSha256": "34372f88efafea3e41b573c89f2e31ab1cd504d4c7bd2ce6fd36e0b7d84a13d5",
+      "stdoutSha256": "8a5f99c0852e2e7d54b4a1d72963916a0792b27735ca704b39833c9a25d1910e",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "bundler",
+      "kind": "target",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "dd8d035133017770ed7b71a035131d7b13852f4f774ca1b478812a1d49c14c9d",
+      "configSha256": "338640531f75826291c0f3fc74b14c8adb6230a738bac3ff1a849b0160a69841",
+      "stdoutSha256": "614161fa73eee4513e3d9f986ba743a29f7f3afe3bcf2a553a72ff1239c2b1b7",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "bundler",
+      "kind": "invalid",
+      "exit": 2,
+      "diagnostics": [
+        [
+          "r41-edges-invalid.ts",
+          5,
+          21,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          6,
+          25,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          7,
+          23,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          8,
+          27,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ]
+      ],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "5964350fdf62f885726fb09aa9883bebd1492f005018e38b947d10313459011a",
+      "configSha256": "462b59d1fc1041b32c98b0f424357c00a3df46f83e36709895cae32c479819f7",
+      "stdoutSha256": "4f4e6f6e28fcf3920877367316f84ff44de7b8bc2003f19ac96dae32fc9cfc21",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "existing",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "6f8ab349bb5daff3100fc81461399362c0e2c2541851b1ed8af63a2249ffbb3f",
+      "configSha256": "14aa4cfed25a2d6b8b832bdfbc370c474f0cada506aa8a4cc5d1a40ac70d25fd",
+      "stdoutSha256": "09b84d21e14bfa69e66312adfb821b8e3d0a53b45a6f501b34b8fe3091e96f88",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "target",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "dd8d035133017770ed7b71a035131d7b13852f4f774ca1b478812a1d49c14c9d",
+      "configSha256": "0d7e27a599770bf56031248e83a239d46abf10a94976283fa2d0e80e65c96e92",
+      "stdoutSha256": "35d027a1fad7f78c5fb9d4f7b1f81fcf62b2af7d275c450399747332117aa4b3",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "invalid",
+      "exit": 2,
+      "diagnostics": [
+        [
+          "r41-edges-invalid.ts",
+          5,
+          21,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          6,
+          25,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          7,
+          23,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          8,
+          27,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ]
+      ],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "5964350fdf62f885726fb09aa9883bebd1492f005018e38b947d10313459011a",
+      "configSha256": "7c92851e2813bea01be0370af94513617c17b4b30309258374d15aabd05a7490",
+      "stdoutSha256": "4449e697d0d4f6df3ba6724468ca5af96cf9be99890f1fee774987f6852e32ca",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "originalExit": 0
+}

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: CPU: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+ok 1 - CPU: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+  ---
+  duration_ms: 5.617734
+  type: 'test'
+  ...
+# Subtest: GPU module: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+ok 2 - GPU module: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+  ---
+  duration_ms: 3.307691
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 105.556555

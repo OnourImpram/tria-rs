@@ -1,0 +1,1 @@
+web build inputs changed; regenerate artifacts: crates/tria-physics/src/joint.rs, crates/tria-render/src/raster.rs, crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl, scripts/package.py

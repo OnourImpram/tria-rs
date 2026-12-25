@@ -9,7 +9,7 @@ use std::{
 use tria::{
     animation::{Clip, Interpolation, Skin, Track},
     export::{ExportError, GlbExport},
-    geometry::{MorphTarget, Topology, Vertex},
+    geometry::{MeshError, MorphTarget, Topology, Vertex},
     prelude::*,
     render::{DirectionalLight, LightingRig, PointLight, SpotLight, TextureTransform},
 };
@@ -565,7 +565,7 @@ fn varied_stages_come_back_the_same() {
 }
 
 /// One field of a valid stage gets a value it may not be able to hold.
-fn spoil(case: &mut Case, r: &mut Random) {
+fn spoil(case: &mut Case, r: &mut Random) -> Result<(), MeshError> {
     let bad = r.pick(&HOSTILE);
     let stage = &mut case.stage;
     let roots = stage.scene.roots().to_vec();
@@ -655,9 +655,18 @@ fn spoil(case: &mut Case, r: &mut Random) {
                     stage.set_node_morph_weights(node, vec![r.pick(&HOSTILE)]);
                 }
                 14 if bad.is_finite() => {
-                    shape = shape
-                        .with_skinning(vec![[7, 0, 0, 7]; count], vec![[bad, 0.0, 0.0, bad]; count])
-                        .unwrap();
+                    let attempted = shape.with_skinning(
+                        vec![[7, 0, 0, 7]; count],
+                        vec![[bad, 0.0, 0.0, bad]; count],
+                    );
+                    if bad < 0.0 || !(bad + bad).is_finite() {
+                        // The geometry API now rejects these invalid totals
+                        // before export. Count only the expected named error;
+                        // other errors or unexpected acceptance still fail.
+                        assert_eq!(attempted.unwrap_err(), MeshError::InvalidSkinWeights);
+                        return Err(MeshError::InvalidSkinWeights);
+                    }
+                    shape = attempted.expect("valid nonnegative finite weight total");
                 }
                 _ => {}
             }
@@ -673,15 +682,21 @@ fn spoil(case: &mut Case, r: &mut Random) {
             }
         }
     }
+    Ok(())
 }
 
 #[test]
 fn a_bad_value_is_either_named_or_written_in_a_valid_form() {
-    let (mut named, mut written) = (0, 0);
+    let (mut named, mut written, mut rejected_at_ingestion) = (0, 0, 0);
     for seed in 1..=3000 {
         let mut r = Random(0x9e37_79b9_7f4a_7c15_u64.wrapping_mul(seed) | 1);
         let mut case = case(&mut r);
-        spoil(&mut case, &mut r);
+        if let Err(error) = spoil(&mut case, &mut r) {
+            assert_eq!(error, MeshError::InvalidSkinWeights);
+            assert!(error.to_string().contains("skin weights"));
+            rejected_at_ingestion += 1;
+            continue;
+        }
         match case.export() {
             Ok(bytes) => {
                 Imported::glb(&bytes).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
@@ -698,7 +713,13 @@ fn a_bad_value_is_either_named_or_written_in_a_valid_form() {
             Err(other) => panic!("seed {seed}: {other}"),
         }
     }
-    assert!(named > 500 && written > 500, "{named} {written}");
+    assert!(
+        named > 500 && written > 500 && rejected_at_ingestion > 0,
+        "export rejected {named}, written {written}, ingestion rejected {rejected_at_ingestion}"
+    );
+    println!(
+        "hostile GLB seeds: export rejected {named}, valid write/read {written}, named ingestion rejection {rejected_at_ingestion}"
+    );
 }
 
 fn with_light(edit: impl FnOnce(&mut Stage)) -> Result<Imported, ExportError> {

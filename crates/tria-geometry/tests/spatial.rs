@@ -212,3 +212,81 @@ fn bounds_hierarchy_prunes_far_groups_and_ignores_invalid_callback_distances() {
     assert_eq!(result, Some((2, 3.0)));
     assert!(visits <= 4);
 }
+
+#[test]
+fn bvh_group_pairs_match_filtered_unrestricted_traversal() {
+    use tria_geometry::{Aabb, BoundsBvh};
+    use tria_math::Vec3;
+    for n in [0, 1, 4, 8, 101, 300] {
+        let bounds = |id: usize| {
+            let center = Vec3::new((id % 13) as f32, (id % 7) as f32, (id % 9) as f32) * 0.5;
+            Aabb::new(center - Vec3::ONE, center + Vec3::ONE).unwrap()
+        };
+        let groups = |id: usize| {
+            // Deliberately asymmetric and overlapping group memberships.
+            let i = id % 11;
+            if i == 0 {
+                (0, 0)
+            } else {
+                (
+                    (1_u64 << (i % 4)) | (1_u64 << ((i + 1) % 5)),
+                    1_u64 << ((i + 2) % 5),
+                )
+            }
+        };
+        let tree = BoundsBvh::new((0..n).map(|id| (id, bounds(id))));
+        let mut expected = Vec::new();
+        tree.pairs(|a, b| {
+            let (ma, pa) = groups(a);
+            let (mb, pb) = groups(b);
+            if ma & pb != 0 || mb & pa != 0 {
+                expected.push((a.min(b), a.max(b)));
+            }
+        });
+        let mut actual = Vec::new();
+        tree.pairs_with_groups(groups, |a, b| actual.push((a.min(b), a.max(b))));
+        actual.sort_unstable();
+        expected.sort_unstable();
+        assert_eq!(actual, expected, "count {n}");
+        assert!(actual.windows(2).all(|pair| pair[0] != pair[1]));
+        tree.pairs_with_groups(
+            |_| (1, 0),
+            |_, _| panic!("incompatible groups must never visit"),
+        );
+    }
+}
+
+#[test]
+fn precise_bvh_entry_orders_true_parameters_and_prunes_far_branches() {
+    use tria_geometry::{Aabb, BoundsBvh};
+    use tria_math::Vec3;
+    let mut positions = vec![0.03_f32, -0.02, -0.02];
+    positions.extend((1..130).map(|i| i as f32));
+    let tree = BoundsBvh::new(positions.iter().enumerate().map(|(id, &x)| {
+        let a = Vec3::new(x, -1., -1.);
+        let b = Vec3::new(x, 1., 1.);
+        (id, Aabb::new(a, b).unwrap())
+    }));
+    let mut evaluated = 0;
+    let hit = tree.nearest_by_entry(
+        |b| Some(1_000_000.0 + f64::from(b.min().x)),
+        |id| {
+            evaluated += 1;
+            Some((1_000_000.0 + f64::from(positions[id]), id))
+        },
+    );
+    assert_eq!(hit, Some((1, 1)));
+    assert!(
+        evaluated < 20,
+        "evaluated {evaluated} of {} leaves",
+        positions.len()
+    );
+    assert!(
+        tree.nearest_by_entry(|_| None, |_| Some((0., ())))
+            .is_none()
+    );
+    assert!(
+        tree.nearest_by_entry(|_| Some(0.), |_| Some((f64::NAN, ())))
+            .is_none()
+    );
+}

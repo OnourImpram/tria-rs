@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Pack tracked sources, audit exact bytes, then typecheck and draw from the installed tarball."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import tempfile
+from package import project
+from web_sources import verify_current
+from npm_package_inventory import expected_members, verify_tarball
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "packages/tria-web"
+
+def check_png(output, witness, width, height):
+    image=(output / witness["image"]).read_bytes()
+    assert image.startswith(b"\x89PNG\r\n\x1a\n") and image[12:16]==b"IHDR"
+    assert struct.unpack(">II", image[16:24])==(width,height)
+    assert hashlib.sha256(image).hexdigest()==witness["pngSha256"]
+
+
+def check_packed_types(stage, consumer):
+    shutil.copy2(ROOT / "scripts/npm_consumer_types.ts", consumer / "type-smoke.ts")
+    compiler=stage / "node_modules/typescript/bin/tsc"
+    for module, resolution in (("ESNext","Bundler"),("NodeNext","NodeNext")):
+        config={"compilerOptions":{"target":"ES2022","module":module,"moduleResolution":resolution,
+                 "lib":["ES2022","DOM"],"strict":True,"skipLibCheck":False,"noEmit":True,"types":[]},
+                "files":["type-smoke.ts"]}
+        (consumer / "tsconfig.json").write_text(json.dumps(config))
+        subprocess.run(["node",str(compiler),"--project",str(consumer / "tsconfig.json")],cwd=consumer,check=True)
+        print("Packed strict declarations passed:",resolution)
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
+    target = args.parse_args().out.resolve()
+    sources=dict(project())
+    verify_current(ROOT, set(sources), require_tracked=True)
+    target.mkdir(parents=True, exist_ok=True)
+    report_path=target / "web-package-report.json"
+    report_path.unlink(missing_ok=True)
+    npm=shutil.which("npm")
+    prefix=PACKAGE.relative_to(ROOT).as_posix()+"/"
+    package_sources={name.removeprefix(prefix):path for name,path in sources.items() if name.startswith(prefix)}
+    with tempfile.TemporaryDirectory() as folder:
+        stage = Path(folder) / "package"
+        # An untracked file in examples/src, or old compiled output, is not a
+        # release input. The project inventory already verifies regular paths.
+        for name,path in package_sources.items():
+            destination=stage / name
+            destination.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(path,destination)
+        assert not (stage / "dist").exists()
+        meta=json.loads((stage/"package.json").read_text())
+        expected=expected_members(package_sources,meta)
+        subprocess.run([npm,"ci","--ignore-scripts","--no-audit","--no-fund"],cwd=stage,check=True)
+        subprocess.run([npm,"pack","--pack-destination",str(target),"--silent"],cwd=stage,check=True)
+        name=meta["name"].removeprefix("@").replace("/","-")+"-"+meta["version"]+".tgz"
+        archive=target/name
+        package_report=verify_tarball(archive,stage,expected)
+        package_report["name"]=meta["name"]
+        package_report["version"]=meta["version"]
+        package_report["toolchain"]={
+            "node":subprocess.check_output(["node","--version"],text=True).strip(),
+            "npm":subprocess.check_output([npm,"--version"],text=True).strip(),
+            "typescript":subprocess.check_output(["node",str(stage / "node_modules/typescript/bin/tsc"),"--version"],text=True).strip(),
+        }
+        consumer=Path(folder)/"consumer"
+        consumer.mkdir()
+        (consumer/"package.json").write_text('{"name":"tria-tarball-test","private":true,"type":"module"}')
+        subprocess.run([npm,"install","--offline","--ignore-scripts","--no-audit","--no-fund",str(archive)],
+                       cwd=consumer,check=True)
+        check_packed_types(stage,consumer)
+        (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
+  const {initTriaSync,TriaEngine}=await import(entry);
+  initTriaSync(readFileSync(new URL(import.meta.resolve('@tria-rs/web/wasm/'+wasm+'_bg.wasm'))));
+  const e=new TriaEngine(48,48);
+  e.camera.lookAt({eye:[0,0,4],target:[0,0,0]});
+  e.scene.addPrimitive('ball','sphere',e.materials.create({baseColor:[1,0.3,0.1,1]}));
+  const bytes=e.renderCpu();
+  assert.equal(bytes.length,48*48*4);
+  assert.notDeepEqual([...bytes.slice(0,3)],[...bytes.slice((24*48+24)*4,(24*48+24)*4+3)]);
+  e.dispose();
+  console.log(entry+': tarball import, WASM init, 48x48 render passed');
+}
+""", encoding="utf8")
+        subprocess.run(["node","run.mjs"],cwd=consumer,check=True)
+        examples=consumer / "node_modules/@tria-rs/web/examples"
+        # Compare the fixture-free CPU quickstart from the clean built source
+        # stage against the exact installed package; both use public exports.
+        first_source=Path(folder) / "first-source"
+        first_output=consumer / "first-output"
+        subprocess.run(["node",str(stage / "examples/first.mjs"),str(first_source)],cwd=stage,check=True)
+        subprocess.run(["node",str(examples / "first.mjs"),str(first_output)],cwd=consumer,check=True)
+        first=json.loads((first_output / "witness.json").read_text())
+        assert first==json.loads((first_source / "witness.json").read_text())
+        assert first["backend"]=="cpu" and first["viewport"]==[192,144]
+        assert 0<first["changedPixels"]<192*144 and first["hit"]["node"]=="Copper sphere"
+        assert first["hit"]["primitive"]["kind"]=="triangle" and first["pixel"]==[96,72]
+        lo,hi=first["pixelBounds"]["min"],first["pixelBounds"]["max"]
+        assert 0<lo[0]<=hi[0]<191 and 0<lo[1]<=hi[1]<143
+        check_png(first_output,first,192,144)
+        assert (first_output/first["image"]).read_bytes()==(first_source/first["image"]).read_bytes()
+        package_report["firstCpuWitness"]=first
+        print("Packed fixture-free CPU quickstart: exact source/installed PNG and JSON")
+        sizes=json.loads(subprocess.check_output(["node",str(examples / "wasm-size.mjs")],cwd=consumer,text=True))
+        packed_by_path={entry["path"]:entry for entry in package_report["files"]}
+        for kind,file in (("cpu","tria_wasm_bg.wasm"),("gpu","tria_wasm_gpu_bg.wasm")):
+            measured=sizes[kind]
+            assert measured["file"]==file
+            packed=packed_by_path["wasm/"+file]
+            assert measured["bytes"]==packed["bytes"] and measured["sha256"]==packed["sha256"]
+            assert measured["gzipBytes"]>0
+        package_report["wasm"]=sizes
+        # Exercise the documented first-use command against the actual installed
+        # package, not its source entry point or a copied WASM-only fixture.
+        fixture=ROOT / "crates/tria-assets/fixtures/ribbon.glb"
+        output=consumer / "ribbon-output"
+        example=consumer / "node_modules/@tria-rs/web/examples/ribbon.mjs"
+        subprocess.run(["node", str(example), str(fixture), str(output)], cwd=consumer, check=True)
+        report=json.loads((output / "witness.json").read_text())
+        assert report["backend"]=="cpu" and report["viewport"]==[192,144]
+        assert report["asset"]=={"bytes":fixture.stat().st_size,
+                                "sha256":hashlib.sha256(fixture.read_bytes()).hexdigest(), "warnings":[]}
+        assert report["clip"]=={"name":"Lift and billow", "duration":1}
+        poses=report["poses"]
+        assert [(p["time"],p["liftY"],p["bounds"]["size"]) for p in poses]==[
+            (0,0,[2,1,0]), (.5,.5,[2,1.5,.5]), (1,1,[2,2,1])]
+        assert [p["hit"] for p in poses]==[
+            {"node":"Ribbon","primitive":{"kind":"triangle","index":i}} for i in range(3)]
+        assert all(0<p["changedPixels"]<=192*144 for p in poses)
+        for pose in poses:
+            lo,hi=pose["pixelBounds"]["min"],pose["pixelBounds"]["max"]
+            assert 0<lo[0]<=hi[0]<191 and 0<lo[1]<=hi[1]<143
+        assert len({p["rgbaSha256"] for p in poses})==3
+        assert len({p["pngSha256"] for p in poses})==3
+        for pose in poses:
+            check_png(output,pose,192,144)
+        package_report["ribbonWitness"]=report
+        print("Packed ribbon example: CPU PNGs, all three pose bounds and geometric picks passed")
+        report_path.write_text(json.dumps(package_report,indent=2)+"\n")
+        print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "
+              f"{package_report['unpackedBytes']} unpacked, {len(package_report['files'])} files)")
+        print("Byte-derived package/WASM report:",report_path)
+if __name__=="__main__":
+    main()

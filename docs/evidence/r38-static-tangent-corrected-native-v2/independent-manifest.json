@@ -1,0 +1,795 @@
+{
+  "source": "fa0494e225db41032e06999a5949accff0782a96",
+  "source_tree": "e66af97437ddb83e35fc9a648fbcd0d893b52cef",
+  "source_parent": "4aeeddb178cc1c1b6cec968cdfe0e7742b26b2e4",
+  "helper": "882dfab31a610f8595dd8c2de1e0ffa260e5c1a9",
+  "helper_tree": "8605fe8d0f5d2afa8c997d112e84ea794c008284",
+  "run": 51692916523,
+  "job": 159795491630,
+  "hosted_job_status": "success",
+  "artifact": {
+    "id": 17811961510,
+    "bytes": 77250,
+    "sha256": "ec89605fad9ddcc16ade6ec3c79c43827dc419a9a5183bb5d9b5314937f9ab50",
+    "zip_members": 59,
+    "manifest_entries": 58,
+    "crc": true
+  },
+  "source_pins": 123,
+  "actual_rc": {
+    "primary-cpu": 0,
+    "primary-gpu": 0,
+    "compat-cpu": 0,
+    "compat-gpu": 0,
+    "view-cpu": 0,
+    "view-gpu": 0,
+    "tangent-cpu": 0,
+    "tangent-gpu": 0,
+    "zero-cpu": 0,
+    "zero-gpu": 0,
+    "cpu-lib": 0,
+    "gpu-lib": 0,
+    "stylized": 0,
+    "shader-es300": 0,
+    "clippy-render": 0,
+    "clippy-gpu": 0,
+    "fmt-render": 0,
+    "fmt-gpu": 0
+  },
+  "actual_results": {
+    "primary-cpu": {
+      "exit": 0,
+      "log_sha256": "6f56216801ff45216763a5f54ad3860ae8b12e67a3dc542ca0a8328f6d724427",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.29s"
+      ]
+    },
+    "primary-gpu": {
+      "exit": 0,
+      "log_sha256": "b0131539a270d4a49c6f87f2299f32c50a3b5b3198db7cf6930981f65d90f38e",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 9.82s"
+      ]
+    },
+    "compat-cpu": {
+      "exit": 0,
+      "log_sha256": "4f57fbb3505b72db969bc6046b41e6fa4debe90d4fb760acf8d0eb9e6e7177c7",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.05s"
+      ]
+    },
+    "compat-gpu": {
+      "exit": 0,
+      "log_sha256": "3dd6f7b2dd33a8ad48744131a9245d1fb96c0001d453da5c728560a2afcfaae2",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.44s"
+      ]
+    },
+    "view-cpu": {
+      "exit": 0,
+      "log_sha256": "25055d50bd42e5f3e5b29fc2ff15297de2894e48b5ac666800af0840229a9459",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.21s"
+      ]
+    },
+    "view-gpu": {
+      "exit": 0,
+      "log_sha256": "59bb7fa2c6139a5e6b8d2d7cc659b0a06c1b520608f49956b55393badc15ba3e",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.76s"
+      ]
+    },
+    "tangent-cpu": {
+      "exit": 0,
+      "log_sha256": "c5c478e0e8bf43aa310274cf714708e9e77ba1c991c7ba5cb0e3bcd0a8ec014c",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.14s"
+      ]
+    },
+    "tangent-gpu": {
+      "exit": 0,
+      "log_sha256": "c403da66c072330894db83d6f0b5bb7c5c53fe535cb1b67828c45efa053b241c",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.58s"
+      ]
+    },
+    "zero-cpu": {
+      "exit": 0,
+      "log_sha256": "16ef402c9de35411dd1b73bbf1f2964e7e92f753b92d26f85111a4853cad0a3d",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.02s"
+      ]
+    },
+    "zero-gpu": {
+      "exit": 0,
+      "log_sha256": "49111854228b7e2007ff354100504198efd1ad2436524f3c1f83a094073d1586",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.40s"
+      ]
+    },
+    "cpu-lib": {
+      "exit": 0,
+      "log_sha256": "6783ff69e82efb45fa9f14ee4699d68a6c646dd68103cb72b0eeb237f319ee22",
+      "test_results": [
+        "test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.68s"
+      ]
+    },
+    "gpu-lib": {
+      "exit": 0,
+      "log_sha256": "3eb0662da42b68aeea32aef8c5e10a04f1f806146fdaf430d1b07db41a4ff589",
+      "test_results": [
+        "test result: ok. 43 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+      ]
+    },
+    "stylized": {
+      "exit": 0,
+      "log_sha256": "c5b35bf906790c2f5994f4e1685b821186a8273a064446206f554bf0fd0dfd70",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 2.27s"
+      ]
+    },
+    "shader-es300": {
+      "exit": 0,
+      "log_sha256": "f9e43f0c0ddb2b79f35ed511e033a2b3c4e43351b4b08614a08dc26be5fbcede",
+      "test_results": [
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s"
+      ]
+    },
+    "clippy-render": {
+      "exit": 0,
+      "log_sha256": "55e07ed029fe2bdf96c719bffcb618a31d06064b889a346c1663e3a534cab9f8",
+      "test_results": []
+    },
+    "clippy-gpu": {
+      "exit": 0,
+      "log_sha256": "81f462c1943bd1ac405ee3e9ffaff2c95ba8fedca0b0cb64dd7656fa6d01dfc1",
+      "test_results": []
+    },
+    "fmt-render": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_results": []
+    },
+    "fmt-gpu": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "test_results": []
+    }
+  },
+  "actual_primary_and_prior_classifier_replays": {
+    "primary-cpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "2eaa817f2398484f81122ea9f77e450b2ecabc1273043fe67efd7c1df66bcf00"
+    },
+    "primary-gpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "9ce644d8a06b04726a9d8b31c41b6dff91fe04a017dff9d8990d89085d20bb68"
+    },
+    "view-cpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "6134cf2352a7a01ec846e9e4a275381ec912fdba026899b14b0f506ada18ba55"
+    },
+    "view-gpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "ab6d9b80aa0ed83d9327402b3497a7d52a270ba9ffa915f3e869d374efa1766b"
+    },
+    "tangent-cpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "378d2c405d8602f21052477ca20e741b3387b8cc194822cdb51d6aab64d65455"
+    },
+    "tangent-gpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "e01ff11c8f73a7beb3796cac4f697b872f9f601a6849d62528c0acd8b18552c7"
+    }
+  },
+  "wrapper_replay_error": null,
+  "wrapper_guard_markers": [
+    "R38_CORRECTED_PRIMARY_EXACT cpu_witnesses=15 cpu_controls=36 gpu_witnesses=45 gpu_controls=108 adapters=3",
+    "R38_CORRECTED_PRIOR_VIEW_EXACT cpu_witnesses=15 cpu_controls=43 cpu_refs=3 gpu_witnesses=45 gpu_controls=129 gpu_refs=9 adapters=3",
+    "R38_CORRECTED_PRIOR_TANGENT_EXACT cpu_witnesses=8 cpu_controls=18 gpu_witnesses=24 gpu_controls=54 adapters=3",
+    "R38_CORRECTED_COMPAT_EXACT cpu_controls=9 gpu_controls=27 adapters=3",
+    "R38_CORRECTED_PRIOR_ZERO_HAND_EXACT cpu_controls=6 gpu_controls=18 adapters=3",
+    "R38_CORRECTED_LIB_AND_ABI_EXACT cpu_lib=97 gpu_lib=43 ignored=15 cpu_named=7 gpu_named=3",
+    "R38_CORRECTED_PERSPECTIVE_MATERIAL_CONTROLS_EXACT modes=2 cases=10",
+    "R38_CORRECTED_SHADER_EXACT wgsl=6 es300_entries=19 tests=7 private_locations=9 private_components=23",
+    "R38_CORRECTED_SCOPED_GATES_GREEN"
+  ],
+  "wrapper_receipt_sha256": "557e5a6d8fa05486e789ce281b7cb7350001c5d2a166d681b1e95bd68fe09635",
+  "wrapper_receipts_byte_exact": [
+    "correction-receipt.json",
+    "primary-cpu-classification.json",
+    "primary-gpu-classification.json",
+    "tangent-cpu-classification.json",
+    "tangent-gpu-classification.json",
+    "view-cpu-classification.json",
+    "view-gpu-classification.json"
+  ],
+  "whole_wrapper_stdout_exact": true,
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nPython 3.12.16\n",
+  "environment": "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json\nVK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\nXDG_RUNTIME_DIR=/home/runner/work/_temp/r38-native-xdg\n",
+  "mesa": "libgl1-mesa-dri:amd64\t25.2.8-0ubuntu0.24.04.5\nmesa-vulkan-drivers:amd64\t25.2.8-0ubuntu0.24.04.5\n",
+  "comparison_to_original_v1": {
+    "section_exact": {
+      "primary": true,
+      "compat": true,
+      "view": false,
+      "tangent": true,
+      "zero": true,
+      "cpu_lib": true,
+      "gpu_lib": true,
+      "cpu_named": true,
+      "gpu_named": true,
+      "stylized": false,
+      "shader_summary": true,
+      "shader_tests": true,
+      "wgsl": true,
+      "es300": true
+    },
+    "view_diff": [
+      {
+        "key": [
+          "GPU WebGpuFull samples=1",
+          "z_zoom",
+          "0",
+          "pbr"
+        ],
+        "before": {
+          "key": [
+            "GPU WebGpuFull samples=1",
+            "z_zoom",
+            "0",
+            "pbr"
+          ],
+          "coverage": 2304,
+          "reference_diff": 0,
+          "legacy_diff": 2156,
+          "separation": 2156,
+          "same_vp": true,
+          "depth": "na",
+          "pick": "na",
+          "worker": "na",
+          "actual": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "expected": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "legacy": [
+            153,
+            153,
+            153,
+            255
+          ]
+        },
+        "after": {
+          "key": [
+            "GPU WebGpuFull samples=1",
+            "z_zoom",
+            "0",
+            "pbr"
+          ],
+          "coverage": 2304,
+          "reference_diff": 0,
+          "legacy_diff": 2180,
+          "separation": 2180,
+          "same_vp": true,
+          "depth": "na",
+          "pick": "na",
+          "worker": "na",
+          "actual": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "expected": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "legacy": [
+            153,
+            153,
+            153,
+            255
+          ]
+        }
+      },
+      {
+        "key": [
+          "GPU WebGpuFull samples=4",
+          "z_zoom",
+          "0",
+          "pbr"
+        ],
+        "before": {
+          "key": [
+            "GPU WebGpuFull samples=4",
+            "z_zoom",
+            "0",
+            "pbr"
+          ],
+          "coverage": 2304,
+          "reference_diff": 0,
+          "legacy_diff": 2156,
+          "separation": 2156,
+          "same_vp": true,
+          "depth": "na",
+          "pick": "na",
+          "worker": "na",
+          "actual": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "expected": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "legacy": [
+            153,
+            153,
+            153,
+            255
+          ]
+        },
+        "after": {
+          "key": [
+            "GPU WebGpuFull samples=4",
+            "z_zoom",
+            "0",
+            "pbr"
+          ],
+          "coverage": 2304,
+          "reference_diff": 0,
+          "legacy_diff": 2180,
+          "separation": 2180,
+          "same_vp": true,
+          "depth": "na",
+          "pick": "na",
+          "worker": "na",
+          "actual": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "expected": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "legacy": [
+            153,
+            153,
+            153,
+            255
+          ]
+        }
+      },
+      {
+        "key": [
+          "GPU WebGl2Downlevel samples=1",
+          "z_zoom",
+          "0",
+          "pbr"
+        ],
+        "before": {
+          "key": [
+            "GPU WebGl2Downlevel samples=1",
+            "z_zoom",
+            "0",
+            "pbr"
+          ],
+          "coverage": 2304,
+          "reference_diff": 0,
+          "legacy_diff": 2156,
+          "separation": 2156,
+          "same_vp": true,
+          "depth": "na",
+          "pick": "na",
+          "worker": "na",
+          "actual": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "expected": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "legacy": [
+            153,
+            153,
+            153,
+            255
+          ]
+        },
+        "after": {
+          "key": [
+            "GPU WebGl2Downlevel samples=1",
+            "z_zoom",
+            "0",
+            "pbr"
+          ],
+          "coverage": 2304,
+          "reference_diff": 0,
+          "legacy_diff": 2180,
+          "separation": 2180,
+          "same_vp": true,
+          "depth": "na",
+          "pick": "na",
+          "worker": "na",
+          "actual": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "expected": [
+            153,
+            153,
+            153,
+            255
+          ],
+          "legacy": [
+            153,
+            153,
+            153,
+            255
+          ]
+        }
+      }
+    ],
+    "stylized_diff": [
+      [
+        [
+          "Vulkan · 1×",
+          "toon lamps",
+          "0.078",
+          "0.080"
+        ],
+        [
+          "Vulkan · 1×",
+          "toon lamps",
+          "0.090",
+          "0.090"
+        ]
+      ],
+      [
+        [
+          "Vulkan · 1×",
+          "toon window",
+          "0.033",
+          "0.069"
+        ],
+        [
+          "Vulkan · 1×",
+          "toon window",
+          "0.039",
+          "0.078"
+        ]
+      ],
+      [
+        [
+          "Vulkan · 1×",
+          "matcap ramp",
+          "0.043",
+          "0.074"
+        ],
+        [
+          "Vulkan · 1×",
+          "matcap ramp",
+          "0.045",
+          "0.079"
+        ]
+      ],
+      [
+        [
+          "Vulkan · 1×",
+          "normal",
+          "0.046",
+          "0.086"
+        ],
+        [
+          "Vulkan · 1×",
+          "normal",
+          "0.047",
+          "0.091"
+        ]
+      ],
+      [
+        [
+          "Vulkan · 1×",
+          "normal filmic",
+          "0.052",
+          "0.087"
+        ],
+        [
+          "Vulkan · 1×",
+          "normal filmic",
+          "0.076",
+          "0.088"
+        ]
+      ],
+      [
+        [
+          "Vulkan · 1×",
+          "normal map",
+          "0.049",
+          "0.099"
+        ],
+        [
+          "Vulkan · 1×",
+          "normal map",
+          "0.050",
+          "0.102"
+        ]
+      ],
+      [
+        [
+          "Vulkan · 1×",
+          "with tangents",
+          "0.046",
+          "0.085"
+        ],
+        [
+          "Vulkan · 1×",
+          "with tangents",
+          "0.047",
+          "0.088"
+        ]
+      ],
+      [
+        [
+          "Vulkan · 1×",
+          "depth",
+          "0.045",
+          "0.083"
+        ],
+        [
+          "Vulkan · 1×",
+          "depth",
+          "0.044",
+          "0.075"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "toon lamps",
+          "0.078",
+          "0.080"
+        ],
+        [
+          "Vulkan · Tier1",
+          "toon lamps",
+          "0.090",
+          "0.090"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "toon window",
+          "0.033",
+          "0.069"
+        ],
+        [
+          "Vulkan · Tier1",
+          "toon window",
+          "0.039",
+          "0.078"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "matcap ramp",
+          "0.043",
+          "0.074"
+        ],
+        [
+          "Vulkan · Tier1",
+          "matcap ramp",
+          "0.045",
+          "0.079"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "normal",
+          "0.046",
+          "0.086"
+        ],
+        [
+          "Vulkan · Tier1",
+          "normal",
+          "0.047",
+          "0.091"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "normal filmic",
+          "0.052",
+          "0.087"
+        ],
+        [
+          "Vulkan · Tier1",
+          "normal filmic",
+          "0.076",
+          "0.088"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "normal map",
+          "0.049",
+          "0.099"
+        ],
+        [
+          "Vulkan · Tier1",
+          "normal map",
+          "0.050",
+          "0.102"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "with tangents",
+          "0.046",
+          "0.085"
+        ],
+        [
+          "Vulkan · Tier1",
+          "with tangents",
+          "0.047",
+          "0.088"
+        ]
+      ],
+      [
+        [
+          "Vulkan · Tier1",
+          "depth",
+          "0.045",
+          "0.083"
+        ],
+        [
+          "Vulkan · Tier1",
+          "depth",
+          "0.044",
+          "0.075"
+        ]
+      ]
+    ],
+    "es300_diff": [],
+    "markers_equal": 635,
+    "marker_diffs": [
+      {
+        "index": 336,
+        "before": "R37_ORTHO_VIEW_WITNESS GPU WebGpuFull samples=1 case=z_zoom shift=0 kind=pbr coverage=2304 same_vp=true reference_diff=0 legacy_diff=2156 separation=2156 depth=na pick=na worker=na actual=[153, 153, 153, 255] expected=[153, 153, 153, 255] legacy=[153, 153, 153, 255]",
+        "after": "R37_ORTHO_VIEW_WITNESS GPU WebGpuFull samples=1 case=z_zoom shift=0 kind=pbr coverage=2304 same_vp=true reference_diff=0 legacy_diff=2180 separation=2180 depth=na pick=na worker=na actual=[153, 153, 153, 255] expected=[153, 153, 153, 255] legacy=[153, 153, 153, 255]"
+      },
+      {
+        "index": 398,
+        "before": "R37_ORTHO_VIEW_WITNESS GPU WebGpuFull samples=4 case=z_zoom shift=0 kind=pbr coverage=2304 same_vp=true reference_diff=0 legacy_diff=2156 separation=2156 depth=na pick=na worker=na actual=[153, 153, 153, 255] expected=[153, 153, 153, 255] legacy=[153, 153, 153, 255]",
+        "after": "R37_ORTHO_VIEW_WITNESS GPU WebGpuFull samples=4 case=z_zoom shift=0 kind=pbr coverage=2304 same_vp=true reference_diff=0 legacy_diff=2180 separation=2180 depth=na pick=na worker=na actual=[153, 153, 153, 255] expected=[153, 153, 153, 255] legacy=[153, 153, 153, 255]"
+      },
+      {
+        "index": 460,
+        "before": "R37_ORTHO_VIEW_WITNESS GPU WebGl2Downlevel samples=1 case=z_zoom shift=0 kind=pbr coverage=2304 same_vp=true reference_diff=0 legacy_diff=2156 separation=2156 depth=na pick=na worker=na actual=[153, 153, 153, 255] expected=[153, 153, 153, 255] legacy=[153, 153, 153, 255]",
+        "after": "R37_ORTHO_VIEW_WITNESS GPU WebGl2Downlevel samples=1 case=z_zoom shift=0 kind=pbr coverage=2304 same_vp=true reference_diff=0 legacy_diff=2180 separation=2180 depth=na pick=na worker=na actual=[153, 153, 153, 255] expected=[153, 153, 153, 255] legacy=[153, 153, 153, 255]"
+      }
+    ],
+    "v2_raw_host_exact": true,
+    "max_stylized": 0.212
+  },
+  "raw_marker_count": 638,
+  "marker_counts_and_hashes": {
+    "primary-cpu": {
+      "count": 52,
+      "sha256": "e557094d3a2d9ce7379fd69614e4a5ab5fa692ba60917c88799407490ff23fb1"
+    },
+    "primary-gpu": {
+      "count": 157,
+      "sha256": "0d9ad99f812237943b5d4b0da162b37288b5e3cbd4d7cc4551d57c1e5f0024df"
+    },
+    "compat-cpu": {
+      "count": 10,
+      "sha256": "b2695468ac32314e5ffb02b0071a42b9132ed708922976e127b9fcfa46ff0b8c"
+    },
+    "compat-gpu": {
+      "count": 31,
+      "sha256": "735889af315675613b7c9c57c3d91e790362a05b2980dc59e18dccf7b0ce31e4"
+    },
+    "view-cpu": {
+      "count": 62,
+      "sha256": "adae8bcb185752cb9b08127d6baa2f15da533eb3967b80b4521b379bbc4fe2a2"
+    },
+    "view-gpu": {
+      "count": 187,
+      "sha256": "3538656dde38190efb654e06b976b702049a77640c2b4a8c883ddd19fa843360"
+    },
+    "tangent-cpu": {
+      "count": 27,
+      "sha256": "3aa8db93d3d7ee6a7e0e434446e2e448070b787b2c1832a3f5570ee14a0f5943"
+    },
+    "tangent-gpu": {
+      "count": 82,
+      "sha256": "7fd5974e2866da3c0f5406e8d449bf349905beb4cca01c5466b915838530e94f"
+    },
+    "zero-cpu": {
+      "count": 7,
+      "sha256": "332ae4a669331f4c1bc269631d45ed65b004ce4434cf2a3a8501075cf20d202f"
+    },
+    "zero-gpu": {
+      "count": 22,
+      "sha256": "39df606ee1177a7ad1f7e705c83829634f2c3ac00b71912a4800a469d88fd6cb"
+    },
+    "cpu-lib": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gpu-lib": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stylized": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shader-es300": {
+      "count": 1,
+      "sha256": "71e594449c1e1e9d652b5b64a5a21fbcd5ab605e1c598a1f8d307e5bfb0d0785"
+    },
+    "clippy-render": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy-gpu": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fmt-render": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fmt-gpu": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "audit_script_sha256": "9b1850332f0486628b67e62b5303c657c79c07da67f03adfefb44504d7b46929",
+  "scope": "Exact formatted integrated pre-promotion source, all18 actual native runtime and strict lint/format exits0. Same-backend exact ordinary static tangent/cancellation/bound pose and prior controls, software Vulkan only; no final bound release/browser, physical GPU, universal parity, image bytes across independent runs or performance claim."
+}

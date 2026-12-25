@@ -1,0 +1,69 @@
+{
+  "scope": "native CPU base RGBA8 storage and stage-from-asset import duration, not RSS or GPU memory/upload",
+  "baseline_commit": "73bf6b51f1db8788d572d644f0d91fabb792dbac",
+  "implementation": "R8 immutable level-zero backing and per-source/opacity decode cache",
+  "machine": {
+    "architecture": "x86_64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "visible_logical_cpus": 9,
+    "environment": "shared cloud executor"
+  },
+  "command": "cargo run --locked --offline -p tria --no-default-features --features assets --example texture_view_bench",
+  "build": {
+    "profile": "dev",
+    "opt_level": 0,
+    "debug_info": 0,
+    "incremental": false,
+    "build_jobs": 2
+  },
+  "fixture": {
+    "format": "synthetic glTF JSON, generated external PNG, triangle geometry",
+    "width": 1024,
+    "height": 1024,
+    "encoded_png_bytes": 100620,
+    "base_rgba_bytes": 4194304,
+    "views": "one image under 1 or 9 combinations of Repeat, ClampToEdge, MirroredRepeat",
+    "alpha": "all source alpha bytes are 255"
+  },
+  "method": {
+    "timed_phase": "Imported::from_asset, using already parsed assets",
+    "warmup_imports_per_workload": 1,
+    "recorded_imports_per_workload": 6,
+    "ordering": "alternates one-view/nine-view imports per iteration",
+    "base_allocations": "count distinct live Texture::rgba().as_ptr() values",
+    "unit": "microseconds"
+  },
+  "baseline": {
+    "one_view": {
+      "logical_bytes": 4194304,
+      "unique_base_bytes": 4194304,
+      "unique_base_allocations": 1,
+      "samples_us": [43762, 41924, 85643, 54107, 46140, 44586],
+      "median_us": 45363
+    },
+    "nine_views": {
+      "logical_bytes": 37748736,
+      "unique_base_bytes": 37748736,
+      "unique_base_allocations": 9,
+      "samples_us": [520610, 444081, 449780, 786059, 486915, 396803],
+      "median_us": 468347
+    }
+  },
+  "optimized": {
+    "one_view": {
+      "logical_bytes": 4194304,
+      "unique_base_bytes": 4194304,
+      "unique_base_allocations": 1,
+      "samples_us": [44667, 43884, 44973, 43652, 43238, 44433],
+      "median_us": 44158
+    },
+    "nine_views": {
+      "logical_bytes": 37748736,
+      "unique_base_bytes": 4194304,
+      "unique_base_allocations": 1,
+      "samples_us": [43619, 42382, 43054, 45741, 41913, 43433],
+      "median_us": 43243
+    }
+  },
+  "interpretation": "For this fixture, nine views share one 4 MiB CPU base allocation instead of nine (36 MiB). Logical texture-view budget remains 36 MiB. Median nine-view import time was approximately 10.83x lower in these debug runs; this is not a release or general asset benchmark. Mip and GPU resources are not included."
+}

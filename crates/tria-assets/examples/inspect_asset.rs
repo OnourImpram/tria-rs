@@ -61,7 +61,7 @@ fn inspect(asset: Asset, exercise: bool) -> Result<(), Box<dyn Error>> {
                 }
             }
             for p in &geometry.primitives {
-                let shape = if weights.is_empty() {
+                let shape = if p.morph_targets.is_empty() {
                     None
                 } else {
                     morphed += 1;

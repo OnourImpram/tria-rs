@@ -472,13 +472,16 @@ impl GpuCanvas {
         }
     }
 
-    /// Render the current `Studio` frame to the GPU surface and record real `Stats`.
+    /// Render and present the current `Studio` frame, recording real `Stats`.
+    ///
+    /// Returns false if the surface skipped the frame (e.g. a timeout). Callers
+    /// must retain their dirty flag and retry, rather than publishing a completed frame.
     pub fn draw(
         &mut self,
         studio: &mut Studio,
         width: u32,
         height: u32,
-    ) -> std::result::Result<(), JsValue> {
+    ) -> std::result::Result<bool, JsValue> {
         if self.size != (width, height) {
             self.presenter.resize(width, height).map_err(js)?;
             self.size = (width, height);
@@ -490,7 +493,9 @@ impl GpuCanvas {
             studio.triangles = stats.triangles as usize;
             studio.resident_meshes = stats.resident_meshes;
             studio.resident_textures = stats.resident_textures;
+            Ok(true)
+        } else {
+            Ok(false)
         }
-        Ok(())
     }
 }

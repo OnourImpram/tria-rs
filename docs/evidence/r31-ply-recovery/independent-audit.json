@@ -1,0 +1,749 @@
+{
+  "archiveBytes": 104985,
+  "archiveSha256": "7da54b9cf828721a5c9f4ed655fb19493b80e43eec1bb727b24d3aba0b0ad7b3",
+  "zipFiles": 57,
+  "manifestRows": 56,
+  "jobConclusion": "success",
+  "receiptPass": true,
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "webgpu": "success",
+    "webgl2": "success"
+  },
+  "inputVerified": true,
+  "backends": {
+    "webgpu": {
+      "exit": 0,
+      "reportPresent": true,
+      "frames": [
+        {
+          "stage": "initial",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 0,
+            "after": 2,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "same-size-restored",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 3,
+            "after": 5,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "resized-reprojected",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 5,
+            "after": 7,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+            "nonBlank": 825,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0",
+            "nonBlank": 799,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "ef9ff0460cd905b795d4def195268543d4fb4db6e4c3a59204f4594238edd8c9"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "fresh-reference",
+          "reported": {
+            "owner": "fresh-reference",
+            "width": 97,
+            "height": 65,
+            "before": 0,
+            "after": 2,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+            "nonBlank": 825,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0",
+            "nonBlank": 799,
+            "center": [
+              211,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "ef9ff0460cd905b795d4def195268543d4fb4db6e4c3a59204f4594238edd8c9"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "returned-original",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 7,
+            "after": 9,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgpu",
+            "label": "WebGPU \u00b7 1\u00d7",
+            "fence": "webgpu"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        }
+      ],
+      "orphanPngs": [],
+      "errors": [],
+      "reportedPass": true,
+      "reportedError": null,
+      "reached": "webgpuReturn",
+      "profile": "software-vulkan-headful",
+      "mode": "headful-x11",
+      "browser": "151.0.7922.34",
+      "nativeDiagnostic": {
+        "state": "ready",
+        "error": null,
+        "backend": "webgpu",
+        "callbackOrder": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "contextEvents": [],
+        "deviceCount": 2,
+        "firstLoss": {
+          "index": 5,
+          "ms": 2220.9000000000087,
+          "kind": "device-lost",
+          "device": 1,
+          "reason": "destroyed",
+          "message": "Device was destroyed.",
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": null,
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": null,
+              "serial": 0,
+              "hidden": false,
+              "width": 65,
+              "height": 65
+            },
+            "cpu": null
+          }
+        },
+        "firstError": null,
+        "events": [
+          {
+            "kind": "canvas-configure-call",
+            "index": 1,
+            "device": null,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "configured",
+            "index": 2,
+            "device": 1,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "device-destroy-call",
+            "index": 3,
+            "device": 1,
+            "context": null,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "device-destroy-returned",
+            "index": 4,
+            "device": 1,
+            "context": null,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "device-lost",
+            "index": 5,
+            "device": 1,
+            "context": null,
+            "reason": "destroyed",
+            "message": "Device was destroyed."
+          },
+          {
+            "kind": "canvas-configure-call",
+            "index": 6,
+            "device": null,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "configured",
+            "index": 7,
+            "device": 1,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "device-destroy-call",
+            "index": 8,
+            "device": 1,
+            "context": null,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "device-destroy-returned",
+            "index": 9,
+            "device": 1,
+            "context": null,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "canvas-configure-call",
+            "index": 10,
+            "device": null,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "configured",
+            "index": 11,
+            "device": 2,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "canvas-configure-call",
+            "index": 12,
+            "device": null,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "configured",
+            "index": 13,
+            "device": 2,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "canvas-configure-call",
+            "index": 14,
+            "device": null,
+            "context": 1,
+            "reason": null,
+            "message": null
+          },
+          {
+            "kind": "configured",
+            "index": 15,
+            "device": 2,
+            "context": 1,
+            "reason": null,
+            "message": null
+          }
+        ]
+      },
+      "transport": {
+        "sourceBytes": 1774,
+        "offset": 5,
+        "paddedBytes": 1786,
+        "senderDetached": true,
+        "receiverDetached": true,
+        "returnedStorageCleared": true
+      },
+      "operationSummary": [
+        {
+          "name": "loss-first-resize",
+          "lossReason": "destroyed",
+          "beforeTrace": 2,
+          "sdkStateBeforeResize": "ready",
+          "configureCallsBeforeResize": 1,
+          "resizeError": null,
+          "resizeState": "lost",
+          "resizeErrorState": {
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "desired": [
+            97,
+            65
+          ],
+          "configureCallsAfterResize": 2,
+          "lostRender": {
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "detachedRejection": {
+            "code": null,
+            "message": "Cannot perform Construct on a detached ArrayBuffer"
+          },
+          "malformedRejection": {
+            "code": null,
+            "message": "incorrect 3dgs binary payload size"
+          },
+          "width": 65,
+          "height": 65,
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825
+          }
+        },
+        {
+          "name": "restore-suspended",
+          "callbacks": [
+            "lost:device_lost",
+            "restored"
+          ],
+          "desired": [
+            0,
+            0
+          ],
+          "engineSize": [
+            65,
+            65
+          ]
+        }
+      ],
+      "operationErrors": [
+        {
+          "name": "webgpu-native-loss-first-resize",
+          "error": null,
+          "nativeResult": {
+            "lossReason": "destroyed",
+            "beforeTrace": 2,
+            "sdkStateBeforeResize": "ready",
+            "configureCallsBeforeResize": 1,
+            "resizeError": null,
+            "resizeState": "lost",
+            "resizeErrorState": {
+              "code": "device_lost",
+              "message": "graphics device lost: Device was destroyed."
+            },
+            "desired": [
+              97,
+              65
+            ],
+            "configureCallsAfterResize": 2,
+            "lostRender": {
+              "code": "device_lost",
+              "message": "graphics device lost: Device was destroyed."
+            },
+            "detachedRejection": {
+              "code": null,
+              "message": "Cannot perform Construct on a detached ArrayBuffer"
+            },
+            "malformedRejection": {
+              "code": null,
+              "message": "incorrect 3dgs binary payload size"
+            }
+          },
+          "before": {
+            "state": "ready",
+            "requestedSize": [
+              65,
+              65
+            ],
+            "engineSize": [
+              65,
+              65
+            ],
+            "telemetry": {
+              "version": "1.0.0",
+              "frame_count": 2,
+              "width": 65,
+              "height": 65,
+              "nodes": 0,
+              "draws": 0,
+              "triangles": 0,
+              "physics_bodies": 0,
+              "active_particles": 0,
+              "splats": 1,
+              "shaders": 0
+            }
+          },
+          "after": {
+            "state": "lost",
+            "requestedSize": [
+              97,
+              65
+            ],
+            "engineSize": [
+              65,
+              65
+            ],
+            "telemetry": {
+              "version": "1.0.0",
+              "frame_count": 3,
+              "width": 65,
+              "height": 65,
+              "nodes": 0,
+              "draws": 0,
+              "triangles": 0,
+              "physics_bodies": 0,
+              "active_particles": 0,
+              "splats": 1,
+              "shaders": 0
+            }
+          }
+        }
+      ],
+      "lostCpu": {
+        "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+        "nonBlank": 825,
+        "center": [
+          137,
+          179,
+          179,
+          255
+        ]
+      },
+      "actualConfigureDelta": 1,
+      "classification": "actual verifier green; independently decoded all full stages"
+    },
+    "webgl2": {
+      "exit": 0,
+      "reportPresent": true,
+      "frames": [
+        {
+          "stage": "initial",
+          "reported": {
+            "owner": "original",
+            "width": 65,
+            "height": 65,
+            "before": 0,
+            "after": 2,
+            "resident": 1,
+            "degree": 3,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b",
+            "nonBlank": 799,
+            "center": [
+              137,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "89cefa63c217dcf9ee8acf6c8c0f1974b8fcd907f12d7dcfbbde64ecf5fe93f0"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "restored-blank",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 3,
+            "after": 5,
+            "resident": 1,
+            "degree": 1,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "pngSha256": "f66685a8018127cec6433d7eb28d7ec128bb61902504691d1317895e94a14181"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "replacement-projected",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 5,
+            "after": 7,
+            "resident": 1,
+            "degree": 1,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "4eeb7c5eb828f5256f604bfe299f08034a00fce8d542468f24fb2a8206853f6c",
+            "nonBlank": 825,
+            "center": [
+              153,
+              179,
+              179,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "e6da32e135e4627f67f68ddee18707fb1adcd823a7d4265d19f45af8b7adb385",
+            "nonBlank": 799,
+            "center": [
+              153,
+              179,
+              179,
+              255
+            ],
+            "pngSha256": "0e2935c0c38f3fbed14049cd7ddafe26b3b41272289c693897f17fb6a0245040"
+          },
+          "independentPngDecodeExact": true
+        },
+        {
+          "stage": "import-retired",
+          "reported": {
+            "owner": "original",
+            "width": 97,
+            "height": 65,
+            "before": 7,
+            "after": 9,
+            "resident": 0,
+            "degree": 0,
+            "backend": "webgl2",
+            "label": "WebGL2 \u00b7 GLES HDR",
+            "fence": "webgl2"
+          },
+          "cpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ]
+          },
+          "gpu": {
+            "sha256": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+            "nonBlank": 0,
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "pngSha256": "f66685a8018127cec6433d7eb28d7ec128bb61902504691d1317895e94a14181"
+          },
+          "independentPngDecodeExact": true
+        }
+      ],
+      "orphanPngs": [],
+      "errors": [],
+      "reportedPass": true,
+      "reportedError": null,
+      "reached": "webgl2ImportRetire",
+      "profile": "default",
+      "mode": "headless",
+      "browser": "151.0.7922.34",
+      "nativeDiagnostic": {
+        "state": "ready",
+        "error": null,
+        "backend": "webgl2",
+        "callbackOrder": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "contextEvents": [
+          "native-lost",
+          "native-restored"
+        ],
+        "deviceCount": 0,
+        "firstLoss": null,
+        "firstError": null,
+        "events": []
+      },
+      "transport": null,
+      "operationSummary": [
+        {
+          "name": "loss-replacement",
+          "nativeLostError": 37442,
+          "premature": {
+            "code": "device_lost",
+            "message": "the browser has not given the WebGL2 context back, wait for its webglcontextrestored event"
+          },
+          "malformed": {
+            "code": null,
+            "message": "incorrect 3dgs binary payload size"
+          },
+          "width": 65,
+          "height": 65,
+          "cpu": {
+            "sha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "nonBlank": 0
+          }
+        }
+      ],
+      "operationErrors": [],
+      "lostCpu": {
+        "sha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+        "nonBlank": 0,
+        "center": [
+          0,
+          0,
+          0,
+          255
+        ]
+      },
+      "classification": "actual verifier green; independently decoded all full stages"
+    }
+  },
+  "errors": []
+}

@@ -23,16 +23,8 @@ pub fn tonemap_aces(rgb: [f32; 3]) -> [f32; 3] {
 /// AgX filmic tone-mapping curve matching `post_v4.wgsl`.
 #[must_use]
 pub fn tonemap_agx(rgb: [f32; 3]) -> [f32; 3] {
-    let x = rgb.map(|c| c.max(0.0));
-    let v = [
-        (0.842_479 * x[0] + 0.078_434 * x[1] + 0.079_224 * x[2]).max(1e-6),
-        (0.042_328 * x[0] + 0.878_469 * x[1] + 0.079_166 * x[2]).max(1e-6),
-        (0.042_376 * x[0] + 0.078_434 * x[1] + 0.879_143 * x[2]).max(1e-6),
-    ];
-    v.map(|c| {
-        let logged = ((c.log2() + 12.473_93) / 16.5).clamp(0.0, 1.0);
-        (logged * logged * (3.0 - 2.0 * logged)).clamp(0.0, 1.0)
-    })
+    let [r, g, b] = rgb;
+    tria_math::Color::rgb(r, g, b).agx_tonemap().to_rgb_array()
 }
 
 /// Global Reinhard tone-mapping operator `x / (x + 1)`.
@@ -261,6 +253,30 @@ mod tests {
     fn close(a: [f32; 3], b: [f32; 3]) {
         for (x, y) in a.iter().zip(b) {
             assert!((x - y).abs() < 1e-4, "{a:?} is not {b:?}");
+        }
+    }
+
+    #[test]
+    fn agx_matches_independent_linear_srgb_reference() {
+        // Binary64 evaluation of three.js r188 AgXToneMapping, exposure 1. The
+        // reference used its four separate column-major matrices, not Tria's code.
+        // Non-neutral colors expose a transpose or a missing gamut conversion.
+        for (input, expected) in [
+            ([0.0; 3], [0.0; 3]),
+            ([0.18; 3], [0.214549, 0.214502, 0.214499]),
+            ([1.0, 0.0, 0.0], [0.723276, 0.105847, 0.066736]),
+            ([0.0, 1.0, 0.0], [0.234997, 0.584542, 0.130356]),
+            ([0.0, 0.0, 1.0], [0.034013, 0.135471, 0.730010]),
+            ([4.0, 0.5, 0.01], [0.990849, 0.522830, 0.313858]),
+            ([0.0, 0.01, 8.0], [0.390195, 0.561763, 1.0]),
+            ([-0.1, 0.5, 2.0], [0.141879, 0.498671, 0.827240]),
+            ([1000.0; 3], [0.996978, 0.996879, 0.996779]),
+        ] {
+            close(apply_tone_map(input, ToneMapMode::AgX), expected);
+            let [r, g, b] = input;
+            let result = tria_math::Color::new(r, g, b, 0.375).agx_tonemap();
+            close(result.to_rgb_array(), expected);
+            assert_eq!(result.a, 0.375, "tone mapping must not affect alpha");
         }
     }
 

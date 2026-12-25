@@ -30,7 +30,7 @@ pub struct Asset {
     pub warnings: Vec<String>,
 }
 
-/// A named collection of independently materialized triangle primitives.
+/// A named collection of independently materialized mesh primitives.
 #[derive(Debug, Clone)]
 pub struct Mesh {
     /// Source mesh, object or group name.
@@ -44,18 +44,22 @@ pub struct Mesh {
 /// One draw's geometry and optional material.
 #[derive(Debug, Clone)]
 pub struct Primitive {
-    /// Indexed triangles with positions, normals and primary UVs.
+    /// Indexed triangles, lines or points with positions, normals and primary UVs.
     pub mesh: MeshData,
     /// Source material index, or the default material.
     pub material: Option<usize>,
-    /// Every glTF UV set as the file stores it. The mesh holds a copy of the set that
-    /// [`Material::uv_set`] names, also without a transform: [`Material::uv`] has those.
+    /// Decoded glTF UV sets aligned to the imported vertices (including any
+    /// flat-normal expansion). The mesh holds the set named by [`Material::uv_set`]
+    /// without applying [`Material::uv`] transforms.
     pub uv_sets: std::collections::BTreeMap<usize, Vec<[f32; 2]>>,
     /// Optional linear RGBA vertex colors aligned with [`MeshData::vertices`].
     pub colors: Option<Vec<[f32; 4]>>,
     /// First four bone influences for each vertex, if present.
     pub influences: Option<Vec<SkinWeights>>,
-    /// Vertex displacements in the same order as the mesh's default weights.
+    /// Position/normal displacements in the same order as the mesh's default weights.
+    /// Empty for a targetless (static) primitive, even when a sibling primitive
+    /// has morph targets. Target names and tangent deltas are retained in
+    /// [`MeshData::morph_targets`].
     pub morph_targets: Vec<MorphTarget>,
     /// Whether to regenerate triangle normals after applying morph offsets.
     pub flat_normals: bool,
@@ -157,7 +161,7 @@ pub struct Material {
     pub occlusion_texture: Option<usize>,
     /// sRGB emissive texture index.
     pub emissive_texture: Option<usize>,
-    /// Normal map XY scale (`>= 0.0`, default `1.0`).
+    /// Finite signed normal map XY scale (default `1.0`). Negative reverses XY.
     pub normal_scale: f32,
     /// Ambient occlusion blend strength in `[0.0, 1.0]` (default `1.0`).
     pub occlusion_strength: f32,
@@ -195,6 +199,10 @@ impl Material {
     /// one that of the first of the normal, metallic-roughness, occlusion and emissive textures.
     #[must_use]
     pub fn uv_set(&self) -> usize {
+        self.primary_uv().set
+    }
+    /// Coordinates and transform of the slot selected by [`Self::uv_set`].
+    pub(crate) fn primary_uv(&self) -> UvTransform {
         let used = [
             (self.base_color_texture, self.uv.base_color),
             (self.normal_texture, self.uv.normal),
@@ -203,7 +211,7 @@ impl Material {
             (self.emissive_texture, self.uv.emissive),
         ];
         let first = used.into_iter().find(|(texture, _)| texture.is_some());
-        first.map_or(0, |(_, uv)| uv.set)
+        first.map_or_else(UvTransform::default, |(_, uv)| uv)
     }
     /// Returns `emissive * pbr_extensions.emissive_strength` without clamping values above `1.0`.
     #[must_use]

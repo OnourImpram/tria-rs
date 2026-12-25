@@ -1,0 +1,953 @@
+{
+  "scope": "actual standalone native lifecycle controls, not Apple cause/repair",
+  "rows": [
+    {
+      "mode": "configured-device",
+      "browser": "151.0.7922.34",
+      "profile": "software-vulkan-headful",
+      "browserMode": "headful-x11",
+      "headless": false,
+      "args": [
+        "--enable-unsafe-webgpu",
+        "--enable-unsafe-swiftshader",
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--use-vulkan=swiftshader",
+        "--ozone-platform=x11"
+      ],
+      "result": {
+        "kind": "webgpu",
+        "serial": 1,
+        "ms": 19.60000000000582
+      },
+      "pixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "frameState": {
+        "id": "gpu",
+        "backend": "WebGPU control",
+        "scene": "0",
+        "serial": 1,
+        "hidden": false,
+        "documentHidden": false,
+        "opacity": "1",
+        "display": "inline",
+        "visibility": "visible",
+        "rect": [
+          64,
+          64
+        ],
+        "physical": [
+          64,
+          64
+        ]
+      },
+      "diagnostics": {
+        "schema": 1,
+        "deviceCount": 1,
+        "contextCount": 1,
+        "eventCount": 8,
+        "dropped": 0,
+        "hooks": {
+          "deviceDestroy": "installed",
+          "canvasConfigure": "installed",
+          "canvasUnconfigure": "installed",
+          "studioFree": "not-installed-yet",
+          "gpuCanvasFree": "not-installed-yet"
+        },
+        "firstCalls": {
+          "canvas-configure-call": {
+            "index": 1,
+            "ms": 209.09999999999127,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": null,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:4:165)     at async <anonymous>:337:30",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          "device-destroy-call": {
+            "index": 4,
+            "ms": 392,
+            "kind": "device-destroy-call",
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:3:6)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          "canvas-unconfigure-call": {
+            "index": 7,
+            "ms": 406.6999999999971,
+            "kind": "canvas-unconfigure-call",
+            "context": 1,
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:126:48     at GPUCanvasContext.value [as unconfigure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:1:57)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          }
+        },
+        "callCounts": {
+          "canvas-configure-call": 1,
+          "device-destroy-call": 1,
+          "canvas-unconfigure-call": 1
+        },
+        "firstError": {
+          "index": 3,
+          "ms": 388.1999999999971,
+          "kind": "uncaptured-error",
+          "device": 1,
+          "errorType": "GPUValidationError",
+          "message": "Buffer usages (BufferUsage::(MapRead|Vertex)) is invalid. If a buffer usage contains BufferUsage::MapRead the only other allowed usage is BufferUsage::CopyDst.  - While calling [Device].CreateBuffer([BufferDescriptor \"\"Tria diagnostic validation control\"\"]). ",
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": "WebGPU control",
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": "0",
+              "serial": 1,
+              "hidden": false,
+              "width": 64,
+              "height": 64
+            },
+            "cpu": null
+          }
+        },
+        "firstLoss": {
+          "index": 6,
+          "ms": 392.1999999999971,
+          "kind": "device-lost",
+          "device": 1,
+          "reason": "destroyed",
+          "message": "Device was destroyed.",
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": "WebGPU control",
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": "0",
+              "serial": 1,
+              "hidden": false,
+              "width": 64,
+              "height": 64
+            },
+            "cpu": null
+          }
+        },
+        "events": [
+          {
+            "index": 1,
+            "ms": 209.09999999999127,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": null,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:4:165)     at async <anonymous>:337:30",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 2,
+            "ms": 209.5,
+            "kind": "configured",
+            "context": 1,
+            "device": 1,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 3,
+            "ms": 388.1999999999971,
+            "kind": "uncaptured-error",
+            "device": 1,
+            "errorType": "GPUValidationError",
+            "message": "Buffer usages (BufferUsage::(MapRead|Vertex)) is invalid. If a buffer usage contains BufferUsage::MapRead the only other allowed usage is BufferUsage::CopyDst.  - While calling [Device].CreateBuffer([BufferDescriptor \"\"Tria diagnostic validation control\"\"]). ",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 4,
+            "ms": 392,
+            "kind": "device-destroy-call",
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:3:6)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 5,
+            "ms": 392.09999999999127,
+            "kind": "device-destroy-returned",
+            "device": 1,
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 6,
+            "ms": 392.1999999999971,
+            "kind": "device-lost",
+            "device": 1,
+            "reason": "destroyed",
+            "message": "Device was destroyed.",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 7,
+            "ms": 406.6999999999971,
+            "kind": "canvas-unconfigure-call",
+            "context": 1,
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:126:48     at GPUCanvasContext.value [as unconfigure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:1:57)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 8,
+            "ms": 406.8999999999942,
+            "kind": "canvas-unconfigure-returned",
+            "context": 1,
+            "device": 1,
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          }
+        ],
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": "WebGPU control",
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": "0",
+            "serial": 1,
+            "hidden": false,
+            "width": 64,
+            "height": 64
+          },
+          "cpu": null
+        }
+      }
+    },
+    {
+      "mode": "configuration-observer",
+      "browser": "151.0.7922.34",
+      "profile": "software-vulkan-headful",
+      "browserMode": "headful-x11",
+      "headless": false,
+      "args": [
+        "--enable-unsafe-webgpu",
+        "--enable-unsafe-swiftshader",
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--use-vulkan=swiftshader",
+        "--ozone-platform=x11"
+      ],
+      "result": {
+        "kind": "webgpu",
+        "serial": 1,
+        "ms": 4
+      },
+      "pixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "frameState": {
+        "id": "gpu",
+        "backend": "WebGPU control",
+        "scene": "0",
+        "serial": 1,
+        "hidden": false,
+        "documentHidden": false,
+        "opacity": "1",
+        "display": "inline",
+        "visibility": "visible",
+        "rect": [
+          64,
+          64
+        ],
+        "physical": [
+          64,
+          64
+        ]
+      },
+      "diagnostics": {
+        "schema": 1,
+        "deviceCount": 1,
+        "contextCount": 1,
+        "eventCount": 8,
+        "dropped": 0,
+        "hooks": {
+          "deviceDestroy": "installed",
+          "canvasConfigure": "installed",
+          "canvasUnconfigure": "installed",
+          "studioFree": "not-installed-yet",
+          "gpuCanvasFree": "not-installed-yet"
+        },
+        "firstCalls": {
+          "canvas-configure-call": {
+            "index": 1,
+            "ms": 217.40000000000873,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": null,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:4:165)     at async <anonymous>:337:30",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          "device-destroy-call": {
+            "index": 4,
+            "ms": 388.8000000000029,
+            "kind": "device-destroy-call",
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:3:6)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          "canvas-unconfigure-call": {
+            "index": 7,
+            "ms": 393,
+            "kind": "canvas-unconfigure-call",
+            "context": 1,
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:126:48     at GPUCanvasContext.value [as unconfigure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:1:57)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          }
+        },
+        "callCounts": {
+          "canvas-configure-call": 1,
+          "device-destroy-call": 1,
+          "canvas-unconfigure-call": 1
+        },
+        "firstError": {
+          "index": 3,
+          "ms": 385.6000000000058,
+          "kind": "uncaptured-error",
+          "device": 1,
+          "errorType": "GPUValidationError",
+          "message": "Buffer usages (BufferUsage::(MapRead|Vertex)) is invalid. If a buffer usage contains BufferUsage::MapRead the only other allowed usage is BufferUsage::CopyDst.  - While calling [Device].CreateBuffer([BufferDescriptor \"\"Tria diagnostic validation control\"\"]). ",
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": "WebGPU control",
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": "0",
+              "serial": 1,
+              "hidden": false,
+              "width": 64,
+              "height": 64
+            },
+            "cpu": null
+          }
+        },
+        "firstLoss": {
+          "index": 6,
+          "ms": 388.90000000000873,
+          "kind": "device-lost",
+          "device": 1,
+          "reason": "destroyed",
+          "message": "Device was destroyed.",
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": "WebGPU control",
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": "0",
+              "serial": 1,
+              "hidden": false,
+              "width": 64,
+              "height": 64
+            },
+            "cpu": null
+          }
+        },
+        "events": [
+          {
+            "index": 1,
+            "ms": 217.40000000000873,
+            "kind": "canvas-configure-call",
+            "context": 1,
+            "previousDevice": null,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:4:165)     at async <anonymous>:337:30",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 2,
+            "ms": 217.6999999999971,
+            "kind": "configured",
+            "context": 1,
+            "device": 1,
+            "format": "rgba8unorm",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 3,
+            "ms": 385.6000000000058,
+            "kind": "uncaptured-error",
+            "device": 1,
+            "errorType": "GPUValidationError",
+            "message": "Buffer usages (BufferUsage::(MapRead|Vertex)) is invalid. If a buffer usage contains BufferUsage::MapRead the only other allowed usage is BufferUsage::CopyDst.  - While calling [Device].CreateBuffer([BufferDescriptor \"\"Tria diagnostic validation control\"\"]). ",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 4,
+            "ms": 388.8000000000029,
+            "kind": "device-destroy-call",
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:3:6)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 5,
+            "ms": 388.8000000000029,
+            "kind": "device-destroy-returned",
+            "device": 1,
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 6,
+            "ms": 388.90000000000873,
+            "kind": "device-lost",
+            "device": 1,
+            "reason": "destroyed",
+            "message": "Device was destroyed.",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 7,
+            "ms": 393,
+            "kind": "canvas-unconfigure-call",
+            "context": 1,
+            "device": 1,
+            "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:126:48     at GPUCanvasContext.value [as unconfigure] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:1:57)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          },
+          {
+            "index": 8,
+            "ms": 393,
+            "kind": "canvas-unconfigure-returned",
+            "context": 1,
+            "device": 1,
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": "WebGPU control",
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": "0",
+                "serial": 1,
+                "hidden": false,
+                "width": 64,
+                "height": 64
+              },
+              "cpu": null
+            }
+          }
+        ],
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": "WebGPU control",
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": "0",
+            "serial": 1,
+            "hidden": false,
+            "width": 64,
+            "height": 64
+          },
+          "cpu": null
+        }
+      }
+    },
+    {
+      "mode": "webgl2",
+      "browser": "151.0.7922.34",
+      "profile": "default",
+      "browserMode": "headless",
+      "headless": true,
+      "args": [
+        "--enable-unsafe-webgpu",
+        "--enable-unsafe-swiftshader",
+        "--ignore-gpu-blocklist",
+        "--use-gl=angle",
+        "--use-angle=swiftshader"
+      ],
+      "result": {
+        "kind": "webgl2",
+        "serial": 1,
+        "ms": 0.10000000000582077
+      },
+      "pixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "frameState": {
+        "id": "gpu",
+        "backend": "WebGL2 control",
+        "scene": "0",
+        "serial": 1,
+        "hidden": false,
+        "documentHidden": false,
+        "opacity": "1",
+        "display": "inline",
+        "visibility": "visible",
+        "rect": [
+          64,
+          64
+        ],
+        "physical": [
+          64,
+          64
+        ]
+      },
+      "diagnostics": {
+        "schema": 1,
+        "deviceCount": 0,
+        "contextCount": 0,
+        "eventCount": 0,
+        "dropped": 0,
+        "hooks": {
+          "deviceDestroy": "installed",
+          "canvasConfigure": "installed",
+          "canvasUnconfigure": "installed",
+          "studioFree": "not-installed-yet",
+          "gpuCanvasFree": "not-installed-yet"
+        },
+        "firstCalls": {},
+        "callCounts": {},
+        "firstError": null,
+        "firstLoss": null,
+        "events": [],
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": "WebGL2 control",
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": "0",
+            "serial": 1,
+            "hidden": false,
+            "width": 64,
+            "height": 64
+          },
+          "cpu": null
+        }
+      }
+    }
+  ]
+}

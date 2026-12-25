@@ -1,0 +1,153 @@
+{
+  "outerBytes": 16172,
+  "outerSha256": "4bd01ff0ab848778813a541c0f2c0d77de984ac92cbde57c7f2c847ff4868a22",
+  "members": 20,
+  "digests": 19,
+  "crc": true,
+  "source": [
+    "c66e5abb52cbdc55a22a7fe88e4ab3e3e6c0232e",
+    "b9b00f0dc1621550da0a4669321b7190a627efc8",
+    "8ca60d5a7e43a9c95836d947854c91bd7502d228",
+    "f8707737bd96012dafbcadcb52ab1fd351e33e47",
+    "258a56d7ad69765b8b188646ea9910d7703a5a38"
+  ],
+  "sourcePins": 53,
+  "sourcePinsSha256": "65df31421eb0abc059687275070e27c99db8af35a040d141b4587205fb77f1d2",
+  "sourcePinBytesAndModesCompared": true,
+  "exits": {
+    "assets": 0,
+    "facade-glb": 0,
+    "facade-obj": 0,
+    "fmt-assets": 1,
+    "strict-assets": 0,
+    "supplemental-area": 0
+  },
+  "actualGuard": {
+    "status": "observed_no_gap",
+    "exit": 0,
+    "rows": [
+      [
+        "r39_control_obj_authored_normals_and_mesh_boundaries",
+        "ok"
+      ],
+      [
+        "r39_control_obj_authored_smooth_stage_and_glb_reference",
+        "ok"
+      ],
+      [
+        "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+        "ok"
+      ],
+      [
+        "r39_control_obj_same_batch_smoothing_and_material_source",
+        "ok"
+      ],
+      [
+        "r39_control_obj_uv_color_and_exact_budget",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_across_material_switch",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_across_repeated_material",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_across_uv_color_material_seam",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_exported_glb",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_facade_stage",
+        "ok"
+      ]
+    ]
+  },
+  "byteIdenticalGuardReplaySha256": "68ff1da05b2efe1cffee90dc506be9677a166ac2a9cce7bdfd231f35ef4e65fc",
+  "regressionControls": {
+    "supplemental-area": {
+      "count": 1,
+      "names": [
+        "r39_obj_unequal_area_nonadjacent_smoothing_groups"
+      ],
+      "sha256": "514188dfadf6b459d250730da0980b198315b479d190659d0be963c88034db69"
+    },
+    "facade-obj": {
+      "count": 9,
+      "names": [
+        "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+        "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+        "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+        "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+        "r37_obj_color_late_first_color_and_next_material_batch_reset",
+        "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+        "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+        "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+        "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference"
+      ],
+      "sha256": "e002b4ecba067a1c96fc8b424f08229169c1ad0d2fdf7b9269e3e4a28d479a69"
+    },
+    "facade-glb": {
+      "count": 9,
+      "names": [
+        "a_bad_value_is_either_named_or_written_in_a_valid_form",
+        "a_hard_spot_edge_and_a_right_angle_stay_within_the_rules",
+        "a_mesh_without_normals_opens_at_any_size",
+        "a_node_that_cannot_be_placed_is_named",
+        "a_texture_transform_moves_its_own_map_and_no_other",
+        "images_are_written_in_the_color_space_of_their_slot",
+        "joints_of_a_skin_share_a_root",
+        "light_errors_name_the_light_the_field_and_the_limit",
+        "varied_stages_come_back_the_same"
+      ],
+      "sha256": "be9a8285d4704180d4d1b4471c1708cc0b7622436289edd2a5e5492ff97024ab"
+    }
+  },
+  "lintFooter": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 12.08s",
+  "formatLogSha256": "9047978b00fe83b85c8bab28ea816efd3e0541d4bd0bb62d68cddbeecb1cd9f6",
+  "formatHunks": [
+    [
+      "crates/tria/tests/r39_obj_smoothing_material_seam.rs",
+      "13"
+    ],
+    [
+      "crates/tria/tests/r39_obj_smoothing_material_seam.rs",
+      "67"
+    ],
+    [
+      "crates/tria/tests/r39_obj_smoothing_material_seam.rs",
+      "286"
+    ],
+    [
+      "crates/tria/tests/r39_obj_smoothing_unequal_area.rs",
+      "25"
+    ]
+  ],
+  "memberDigests": {
+    "assets-classification.json": "68ff1da05b2efe1cffee90dc506be9677a166ac2a9cce7bdfd231f35ef4e65fc",
+    "assets-guard.py": "063ba24557d53f0ab1abd55f16c23c2b87b500ffaec584aeaaa26027c83603bc",
+    "assets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "assets.log": "a222a559bea394d72c8e572d175649b13342f989e16e58222fb3d6dc585ea873",
+    "facade-glb.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "facade-glb.log": "be9a8285d4704180d4d1b4471c1708cc0b7622436289edd2a5e5492ff97024ab",
+    "facade-obj.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "facade-obj.log": "e002b4ecba067a1c96fc8b424f08229169c1ad0d2fdf7b9269e3e4a28d479a69",
+    "fmt-assets.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "fmt-assets.log": "9047978b00fe83b85c8bab28ea816efd3e0541d4bd0bb62d68cddbeecb1cd9f6",
+    "helper-paths.txt": "a413b7729e962e0715c8129bbea33e141545853f51525e92902d17fced7503c0",
+    "source-paths.txt": "21da02c24043928b41225c075280e50605c99ca2c57c908eec714389f36aca31",
+    "source-pins.tsv": "65df31421eb0abc059687275070e27c99db8af35a040d141b4587205fb77f1d2",
+    "source.txt": "15c8e005caccd6ee6d2cd9e0bfe571766d588398cd9a268e427b9963956e8a61",
+    "strict-assets.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "strict-assets.log": "384fab48f11536a17def09012839f5e04d0b472bfed34dcb847656e11d721bf9",
+    "supplemental-area.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "supplemental-area.log": "514188dfadf6b459d250730da0980b198315b479d190659d0be963c88034db69",
+    "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+  },
+  "fmtLog": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria/tests/r39_obj_smoothing_material_seam.rs:13:\n const MTL: &[u8] = b\"newmtl A\\nKd 0.8 0.3 0.2\\nnewmtl B\\nKd 0.2 0.3 0.8\\n\";\n const A: [f32; 4] = [0.8, 0.3, 0.2, 1.];\n const B: [f32; 4] = [0.2, 0.3, 0.8, 1.];\n-const HARD: [[f32; 3]; 4] = [\n-    [0., 0., 1.],\n-    [0., 0., 1.],\n-    [0., 1., 0.],\n-    [0., 1., 0.],\n-];\n+const HARD: [[f32; 3]; 4] = [[0., 0., 1.], [0., 0., 1.], [0., 1., 0.], [0., 1., 0.]];\n \n fn parse(source: &str, limits: Limits) -> (Result<Asset, AssetError>, Vec<String>) {\n     let mut resolved = Vec::new();\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria/tests/r39_obj_smoothing_material_seam.rs:67:\n }\n \n fn close(a: [f32; 3], b: [f32; 3]) -> bool {\n-    a.into_iter()\n-        .zip(b)\n-        .all(|(x, y)| (x - y).abs() < 1e-6)\n+    a.into_iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)\n }\n \n fn reference() -> [[f32; 3]; 4] {\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria/tests/r39_obj_smoothing_material_seam.rs:286:\n     assert_face(meshes[0], [Vec3::ZERO, Vec3::X, Vec3::Y]);\n     assert_face(meshes[1], [Vec3::X, Vec3::ZERO, Vec3::Z]);\n     for (limits, error, resolved) in [\n-        (Limits { max_vertices: 5, ..exact }, AssetError::Limit(\"vertices\"), true),\n-        (Limits { max_indices: 5, ..exact }, AssetError::Limit(\"triangle indices\"), true),\n-        (Limits { max_entries: 3, ..exact }, AssetError::Limit(\"OBJ batches\"), true),\n-        (Limits { max_file_bytes: SPLIT.len() - 1, ..exact }, AssetError::Limit(\"OBJ bytes\"), false),\n-        (Limits { max_buffer_bytes: MTL.len() - 1, ..exact }, AssetError::Limit(\"material library bytes\"), true),\n+        (\n+            Limits {\n+                max_vertices: 5,\n+                ..exact\n+            },\n+            AssetError::Limit(\"vertices\"),\n+            true,\n+        ),\n+        (\n+            Limits {\n+                max_indices: 5,\n+                ..exact\n+            },\n+            AssetError::Limit(\"triangle indices\"),\n+            true,\n+        ),\n+        (\n+            Limits {\n+                max_entries: 3,\n+                ..exact\n+            },\n+            AssetError::Limit(\"OBJ batches\"),\n+            true,\n+        ),\n+        (\n+            Limits {\n+                max_file_bytes: SPLIT.len() - 1,\n+                ..exact\n+            },\n+            AssetError::Limit(\"OBJ bytes\"),\n+            false,\n+        ),\n+        (\n+            Limits {\n+                max_buffer_bytes: MTL.len() - 1,\n+                ..exact\n+            },\n+            AssetError::Limit(\"material library bytes\"),\n+            true,\n+        ),\n     ] {\n         let (out, calls) = parse(SPLIT, limits);\n         assert_eq!(out.unwrap_err(), error);\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria/tests/r39_obj_smoothing_unequal_area.rs:25:\n }\n \n fn close(a: [f32; 3], b: [f32; 3]) -> bool {\n-    a.into_iter()\n-        .zip(b)\n-        .all(|(x, y)| (x - y).abs() < 1e-6)\n+    a.into_iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)\n }\n \n #[test]\n"
+}

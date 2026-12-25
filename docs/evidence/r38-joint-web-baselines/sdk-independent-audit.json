@@ -1,0 +1,340 @@
+{
+  "schema": 1,
+  "verified": true,
+  "scope": "Independent actual R38 legacy texture owner guarded baseline on both installed CPU-capable R37 modules; safe spy blocked all attempts before native glue; no new runtime, no crash/leak claim. Separate joint browser classification inconclusive, overall job failed, completed owner lane independently valid.",
+  "workflowRun": 51689154057,
+  "job": 159783046540,
+  "artifact": 17809318397,
+  "archiveBytes": 80841,
+  "archiveSha256": "d48150c4b20994ee725b2dc4f2acd0d1769d85a5746bba637fb8cbae40e200fe",
+  "archiveEntries": 71,
+  "manifestRows": 70,
+  "freshEntries": 178,
+  "npmMembers": 65,
+  "npmArchiveSha256": "f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae",
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "originalTestSha256": "b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d",
+  "adaptedTestSha256": "35a16a54f8fc89343761bfc5704a3207b3ad3e73d713fc4783e6786ba1d319f3",
+  "inverseExact": true,
+  "guardSha256": "e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca",
+  "receiptSha256": "309132b9281d3a490d18ea1b4838ad709bc4a2517fa74ba58e0e9dfd7047e151",
+  "originalExit": 1,
+  "actual": {
+    "schema": 1,
+    "classification": "confirmed_guarded_red",
+    "classificationVerified": true,
+    "targetPass": false,
+    "originalExit": 1,
+    "actualEntries": 2,
+    "actualPositiveTests": 2,
+    "actualTargetTests": 6,
+    "tapSummary": {
+      "tests": 8,
+      "pass": 2,
+      "fail": 6,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "witnesses": [
+      {
+        "entry": "base",
+        "phase": "already-disposed",
+        "resultOk": false,
+        "errorName": "Error",
+        "errorMessage": "R38 stale legacy upload blocked before native glue",
+        "interceptedSentinel": true,
+        "counts": {
+          "fetches": 1,
+          "bodyReads": 1,
+          "decodes": 1,
+          "dataReads": 1,
+          "rawAttempts": 1,
+          "closes": 1
+        },
+        "fetchArgs": [
+          {
+            "argc": 1,
+            "initUndefined": true
+          }
+        ],
+        "events": [
+          "owner-dispose",
+          "fetch",
+          "body-read",
+          "decode-enter",
+          "pixels-read",
+          "raw-upload-blocked",
+          "bitmap-close"
+        ],
+        "nativeForwarded": 0,
+        "targetInitialPixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthyFrames": [
+          1,
+          2
+        ],
+        "healthyPickBefore": 0,
+        "healthyPickAfter": 0,
+        "liveUploadControl": true
+      },
+      {
+        "entry": "base",
+        "phase": "during-fetch",
+        "resultOk": false,
+        "errorName": "Error",
+        "errorMessage": "R38 stale legacy upload blocked before native glue",
+        "interceptedSentinel": true,
+        "counts": {
+          "fetches": 1,
+          "bodyReads": 1,
+          "decodes": 1,
+          "dataReads": 1,
+          "rawAttempts": 1,
+          "closes": 1
+        },
+        "fetchArgs": [
+          {
+            "argc": 1,
+            "initUndefined": true
+          }
+        ],
+        "events": [
+          "fetch",
+          "owner-dispose",
+          "body-read",
+          "decode-enter",
+          "pixels-read",
+          "raw-upload-blocked",
+          "bitmap-close"
+        ],
+        "nativeForwarded": 0,
+        "targetInitialPixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthyFrames": [
+          1,
+          2
+        ],
+        "healthyPickBefore": 0,
+        "healthyPickAfter": 0,
+        "liveUploadControl": true
+      },
+      {
+        "entry": "base",
+        "phase": "during-decode",
+        "resultOk": false,
+        "errorName": "Error",
+        "errorMessage": "R38 stale legacy upload blocked before native glue",
+        "interceptedSentinel": true,
+        "counts": {
+          "fetches": 1,
+          "bodyReads": 1,
+          "decodes": 1,
+          "dataReads": 1,
+          "rawAttempts": 1,
+          "closes": 1
+        },
+        "fetchArgs": [
+          {
+            "argc": 1,
+            "initUndefined": true
+          }
+        ],
+        "events": [
+          "fetch",
+          "body-read",
+          "decode-enter",
+          "owner-dispose",
+          "bitmap-deliver",
+          "pixels-read",
+          "raw-upload-blocked",
+          "bitmap-close"
+        ],
+        "nativeForwarded": 0,
+        "targetInitialPixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthyFrames": [
+          1,
+          2
+        ],
+        "healthyPickBefore": 0,
+        "healthyPickAfter": 0,
+        "liveUploadControl": true
+      },
+      {
+        "entry": "asset-module",
+        "phase": "already-disposed",
+        "resultOk": false,
+        "errorName": "Error",
+        "errorMessage": "R38 stale legacy upload blocked before native glue",
+        "interceptedSentinel": true,
+        "counts": {
+          "fetches": 1,
+          "bodyReads": 1,
+          "decodes": 1,
+          "dataReads": 1,
+          "rawAttempts": 1,
+          "closes": 1
+        },
+        "fetchArgs": [
+          {
+            "argc": 1,
+            "initUndefined": true
+          }
+        ],
+        "events": [
+          "owner-dispose",
+          "fetch",
+          "body-read",
+          "decode-enter",
+          "pixels-read",
+          "raw-upload-blocked",
+          "bitmap-close"
+        ],
+        "nativeForwarded": 0,
+        "targetInitialPixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthyFrames": [
+          1,
+          2
+        ],
+        "healthyPickBefore": 0,
+        "healthyPickAfter": 0,
+        "liveUploadControl": true
+      },
+      {
+        "entry": "asset-module",
+        "phase": "during-fetch",
+        "resultOk": false,
+        "errorName": "Error",
+        "errorMessage": "R38 stale legacy upload blocked before native glue",
+        "interceptedSentinel": true,
+        "counts": {
+          "fetches": 1,
+          "bodyReads": 1,
+          "decodes": 1,
+          "dataReads": 1,
+          "rawAttempts": 1,
+          "closes": 1
+        },
+        "fetchArgs": [
+          {
+            "argc": 1,
+            "initUndefined": true
+          }
+        ],
+        "events": [
+          "fetch",
+          "owner-dispose",
+          "body-read",
+          "decode-enter",
+          "pixels-read",
+          "raw-upload-blocked",
+          "bitmap-close"
+        ],
+        "nativeForwarded": 0,
+        "targetInitialPixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthyFrames": [
+          1,
+          2
+        ],
+        "healthyPickBefore": 0,
+        "healthyPickAfter": 0,
+        "liveUploadControl": true
+      },
+      {
+        "entry": "asset-module",
+        "phase": "during-decode",
+        "resultOk": false,
+        "errorName": "Error",
+        "errorMessage": "R38 stale legacy upload blocked before native glue",
+        "interceptedSentinel": true,
+        "counts": {
+          "fetches": 1,
+          "bodyReads": 1,
+          "decodes": 1,
+          "dataReads": 1,
+          "rawAttempts": 1,
+          "closes": 1
+        },
+        "fetchArgs": [
+          {
+            "argc": 1,
+            "initUndefined": true
+          }
+        ],
+        "events": [
+          "fetch",
+          "body-read",
+          "decode-enter",
+          "owner-dispose",
+          "bitmap-deliver",
+          "pixels-read",
+          "raw-upload-blocked",
+          "bitmap-close"
+        ],
+        "nativeForwarded": 0,
+        "targetInitialPixel": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "healthyBefore": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthyAfter": "cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374",
+        "healthySceneBefore": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthySceneAfter": "98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544",
+        "healthyFrames": [
+          1,
+          2
+        ],
+        "healthyPickBefore": 0,
+        "healthyPickAfter": 0,
+        "liveUploadControl": true
+      }
+    ],
+    "logSha256": "3acfb61d6da5e105ae33e1285093ddcd38e477f5fb516a3e685572c80c8558b1"
+  }
+}

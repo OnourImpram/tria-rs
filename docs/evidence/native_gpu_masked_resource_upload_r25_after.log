@@ -1,0 +1,28 @@
+   Compiling tria-wgpu v1.0.0 (<WORKSPACE>/tria-r25-webgpu/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 3.87s
+     Running unittests src/lib.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/8af3b5f0f18145fb/out/tria_wgpu-8af3b5f0f18145fb)
+
+running 3 tests
+test gpu::constrained_limit_tests::fully_masked_custom_shader_resources_remain_uncompiled_until_revealed ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGpuFull: masked custom uploads (0, 0), reveal (1, 1), cold masked (1, 1); no hidden shader compilation, typed invalid frame controls and exact real sampled color
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGl2Downlevel: masked custom uploads (0, 0), reveal (1, 1), cold masked (1, 1); no hidden shader compilation, typed invalid frame controls and exact real sampled color
+ok
+test gpu::constrained_limit_tests::fully_masked_oversized_mesh_does_not_reject_visible_frame ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGpuFull: oversized masked visible=true caster=false, exact green peer without upload
+tier WebGpuFull: oversized masked visible=false caster=true, exact green peer without upload
+tier WebGpuFull: oversized masked visible=true caster=true, exact green peer without upload
+tier WebGpuFull: revealed 205920B correctly rejected; limit 131072
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGl2Downlevel: oversized masked visible=true caster=false, exact green peer without upload
+tier WebGl2Downlevel: oversized masked visible=false caster=true, exact green peer without upload
+tier WebGl2Downlevel: oversized masked visible=true caster=true, exact green peer without upload
+tier WebGl2Downlevel: revealed 205920B correctly rejected; limit 131072
+ok
+test gpu::constrained_limit_tests::fully_masked_resources_are_not_uploaded_until_revealed ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGpuFull: masked uploads/resident (0, 0, 1, 1), reveal uploads (1, 1), cleared masked uploads/resident (1, 1, 1, 1); exact peer/reveal and live-owner/Weak retirement controls
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGl2Downlevel: masked uploads/resident (0, 0, 1, 1), reveal uploads (1, 1), cleared masked uploads/resident (1, 1, 1, 1); exact peer/reveal and live-owner/Weak retirement controls
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 41 filtered out; finished in 8.98s

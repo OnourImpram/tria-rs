@@ -1,0 +1,132 @@
+{
+  "workflowRuns": {
+    "workflow_runs": [
+      {
+        "id": 51736185282,
+        "name": "R42 dedicated cold-vendor verification (temporary)",
+        "status": "completed",
+        "conclusion": "success",
+        "run_number": 1,
+        "jobs_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/runs/51736185282/jobs",
+        "logs_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/runs/51736185282/logs",
+        "workflow_id": 467698902
+      }
+    ]
+  },
+  "workflowJobs": {
+    "jobs": [
+      {
+        "id": 159936253830,
+        "name": "offline-vendor",
+        "status": "completed",
+        "conclusion": "success",
+        "run_id": 51736185282,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Exact normalized source and independent locked-inventory pins",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Documented toolchain and native development prerequisites",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Online lock-exact union vendoring (all five workspaces)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Official actual cold nine host/WASM checks and post inventory",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Seal actual reports even on failure (no vendor/cache/archive upload)",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Run actions/upload-artifact@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Post Run actions/setup-python@v5",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 17
+          },
+          {
+            "name": "Post Run actions/checkout@v4",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 18
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 19
+          }
+        ]
+      }
+    ]
+  },
+  "workflowArtifacts": {
+    "artifacts": [
+      {
+        "id": 17828374537,
+        "name": "tria-r42-cold-vendor",
+        "size_in_bytes": 108703,
+        "url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17828374537",
+        "archive_download_url": "https://api.github.com/repos/OnourImpram/tria-rs/actions/artifacts/17828374537/zip",
+        "expired": false,
+        "created_at": "2026-12-25T06:07:25Z",
+        "expires_at": "2027-01-24T06:07:24Z",
+        "updated_at": "2026-12-25T06:07:25Z",
+        "digest": "sha256:2415055a4579f47acf4071518f3deb986b7c1b38a3d2f059e2fa2f6da44fc016",
+        "workflow_run": {
+          "id": 51736185282,
+          "repository_id": 1506126806,
+          "head_repository_id": 1506126806,
+          "head_branch": "hezarfen/r42-cold-vendor",
+          "head_sha": "642f221dd4a89f674d46058b67a16621007d3215"
+        }
+      }
+    ]
+  },
+  "helperFile": {
+    "path": ".github/workflows/r42-cold-vendor.yml",
+    "blob": "714b9e998d50af9a994d27520e07f4e1d94de7ce",
+    "bytes": 19028,
+    "sha256": "1afa12bc7fd296a9f48de3a4c13ddfc4eecaaa33099a241daa0d4b8108e76cc3",
+    "exactRemoteBase64Readback": true
+  }
+}

@@ -1,0 +1,277 @@
+Found 'package.json' at '/tmp/tmp.Vq7fwExyHQ/package.json'.
+======== Resolving module '@tria-rs/web' from '/tmp/tmp.Vq7fwExyHQ/r35-offscreen-type-offscreen.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+File '/tmp/tmp.Vq7fwExyHQ/package.json' exists according to earlier cached lookups.
+Loading module '@tria-rs/web' from 'node_modules' folder, target file types: TypeScript, JavaScript, Declaration, JSON.
+Searching all ancestor node_modules directories for preferred extensions: TypeScript, Declaration.
+Found 'package.json' at '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json'.
+Entering conditional exports.
+Matched 'exports' condition 'types'.
+Using 'exports' subpath '.' with target './dist/index.d.ts'.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts' exists - use it as a name resolution result.
+'package.json' does not have a 'peerDependencies' field.
+Resolved under condition 'types'.
+Exiting conditional exports.
+Resolving real path for '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts', result '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts'.
+======== Module name '@tria-rs/web' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts' with Package ID '@tria-rs/web/dist/index.d.ts@1.0.0'. ========
+======== Resolving module '@tria-rs/web/gpu' from '/tmp/tmp.Vq7fwExyHQ/r35-offscreen-type-offscreen.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+File '/tmp/tmp.Vq7fwExyHQ/package.json' exists according to earlier cached lookups.
+Loading module '@tria-rs/web/gpu' from 'node_modules' folder, target file types: TypeScript, JavaScript, Declaration, JSON.
+Searching all ancestor node_modules directories for preferred extensions: TypeScript, Declaration.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+Entering conditional exports.
+Matched 'exports' condition 'types'.
+Using 'exports' subpath './gpu' with target './dist/gpu.d.ts'.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts' exists - use it as a name resolution result.
+Resolved under condition 'types'.
+Exiting conditional exports.
+Resolving real path for '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts', result '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts'.
+======== Module name '@tria-rs/web/gpu' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts' with Package ID '@tria-rs/web/dist/gpu.d.ts@1.0.0'. ========
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/package.json' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Resolving module '../wasm/tria_wasm.js' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+Loading module as file / folder, candidate module location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.js', target file types: TypeScript, JavaScript, Declaration, JSON.
+File name '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.js' has a '.js' extension - stripping it.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.ts' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.tsx' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.d.ts' exists - use it as a name resolution result.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Module name '../wasm/tria_wasm.js' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.d.ts' with Package ID '@tria-rs/web/wasm/tria_wasm.d.ts@1.0.0'. ========
+======== Resolving module './engine.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+Loading module as file / folder, candidate module location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.ts', target file types: TypeScript, JavaScript, Declaration, JSON.
+File name '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.ts' has a '.ts' extension - stripping it.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.ts' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.tsx' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.d.ts' exists - use it as a name resolution result.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Module name './engine.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.d.ts' with Package ID '@tria-rs/web/dist/engine.d.ts@1.0.0'. ========
+======== Resolving module './controls.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+Loading module as file / folder, candidate module location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.ts', target file types: TypeScript, JavaScript, Declaration, JSON.
+File name '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.ts' has a '.ts' extension - stripping it.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.ts' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.tsx' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.d.ts' exists - use it as a name resolution result.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Module name './controls.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.d.ts' with Package ID '@tria-rs/web/dist/controls.d.ts@1.0.0'. ========
+======== Resolving module './options.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+Loading module as file / folder, candidate module location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.ts', target file types: TypeScript, JavaScript, Declaration, JSON.
+File name '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.ts' has a '.ts' extension - stripping it.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.ts' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.tsx' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.d.ts' exists - use it as a name resolution result.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Module name './options.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.d.ts' with Package ID '@tria-rs/web/dist/options.d.ts@1.0.0'. ========
+======== Resolving module './types.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/index.d.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+Loading module as file / folder, candidate module location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.ts', target file types: TypeScript, JavaScript, Declaration, JSON.
+File name '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.ts' has a '.ts' extension - stripping it.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.ts' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.tsx' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.d.ts' exists - use it as a name resolution result.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Module name './types.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.d.ts' with Package ID '@tria-rs/web/dist/types.d.ts@1.0.0'. ========
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/package.json' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/package.json' does not exist according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist.
+Found 'package.json' at '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json'.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+======== Resolving module '../wasm/tria_wasm.js' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.d.ts'. ========
+Resolution for module '../wasm/tria_wasm.js' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name '../wasm/tria_wasm.js' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.d.ts' with Package ID '@tria-rs/web/wasm/tria_wasm.d.ts@1.0.0'. ========
+======== Resolving module './controls.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.d.ts'. ========
+Resolution for module './controls.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './controls.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.d.ts' with Package ID '@tria-rs/web/dist/controls.d.ts@1.0.0'. ========
+======== Resolving module './options.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.d.ts'. ========
+Resolution for module './options.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './options.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.d.ts' with Package ID '@tria-rs/web/dist/options.d.ts@1.0.0'. ========
+======== Resolving module './types.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.d.ts'. ========
+Resolution for module './types.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './types.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.d.ts' with Package ID '@tria-rs/web/dist/types.d.ts@1.0.0'. ========
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/package.json' does not exist according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Resolving module '../wasm/tria_wasm.js' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.d.ts'. ========
+Resolution for module '../wasm/tria_wasm.js' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name '../wasm/tria_wasm.js' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm.d.ts' with Package ID '@tria-rs/web/wasm/tria_wasm.d.ts@1.0.0'. ========
+======== Resolving module './types.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.d.ts'. ========
+Resolution for module './types.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './types.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.d.ts' with Package ID '@tria-rs/web/dist/types.d.ts@1.0.0'. ========
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/package.json' does not exist according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/package.json' does not exist according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Resolving module './types.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.d.ts'. ========
+Resolution for module './types.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './types.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.d.ts' with Package ID '@tria-rs/web/dist/types.d.ts@1.0.0'. ========
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/package.json' does not exist according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Resolving module '../wasm/tria_wasm_gpu.js' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+Loading module as file / folder, candidate module location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm_gpu.js', target file types: TypeScript, JavaScript, Declaration, JSON.
+File name '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm_gpu.js' has a '.js' extension - stripping it.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm_gpu.ts' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm_gpu.tsx' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm_gpu.d.ts' exists - use it as a name resolution result.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Module name '../wasm/tria_wasm_gpu.js' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm_gpu.d.ts' with Package ID '@tria-rs/web/wasm/tria_wasm_gpu.d.ts@1.0.0'. ========
+======== Resolving module './engine.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts'. ========
+Resolution for module './engine.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './engine.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/engine.d.ts' with Package ID '@tria-rs/web/dist/engine.d.ts@1.0.0'. ========
+======== Resolving module './models.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts'. ========
+Explicitly specified module resolution kind: 'NodeNext'.
+Resolving in ESM mode with conditions 'import', 'types', 'node'.
+Loading module as file / folder, candidate module location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.ts', target file types: TypeScript, JavaScript, Declaration, JSON.
+File name '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.ts' has a '.ts' extension - stripping it.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.ts' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.tsx' does not exist.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.d.ts' exists - use it as a name resolution result.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Module name './models.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.d.ts' with Package ID '@tria-rs/web/dist/models.d.ts@1.0.0'. ========
+======== Resolving module './types.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts'. ========
+Resolution for module './types.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './types.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.d.ts' with Package ID '@tria-rs/web/dist/types.d.ts@1.0.0'. ========
+======== Resolving module './controls.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts'. ========
+Resolution for module './controls.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './controls.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/controls.d.ts' with Package ID '@tria-rs/web/dist/controls.d.ts@1.0.0'. ========
+======== Resolving module './options.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/gpu.d.ts'. ========
+Resolution for module './options.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './options.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/options.d.ts' with Package ID '@tria-rs/web/dist/options.d.ts@1.0.0'. ========
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/package.json' does not exist according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/package.json' does not exist according to earlier cached lookups.
+File '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/package.json' exists according to earlier cached lookups.
+======== Resolving module '../wasm/tria_wasm_gpu.js' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.d.ts'. ========
+Resolution for module '../wasm/tria_wasm_gpu.js' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name '../wasm/tria_wasm_gpu.js' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/wasm/tria_wasm_gpu.d.ts' with Package ID '@tria-rs/web/wasm/tria_wasm_gpu.d.ts@1.0.0'. ========
+======== Resolving module './types.ts' from '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/models.d.ts'. ========
+Resolution for module './types.ts' was found in cache from location '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist'.
+======== Module name './types.ts' was successfully resolved to '/tmp/tmp.Vq7fwExyHQ/node_modules/@tria-rs/web/dist/types.d.ts' with Package ID '@tria-rs/web/dist/types.d.ts@1.0.0'. ========
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/lib/package.json' does not exist according to earlier cached lookups.
+File '/home/runner/work/tria-rs/tria-rs/packages/tria-web/node_modules/typescript/package.json' exists according to earlier cached lookups.

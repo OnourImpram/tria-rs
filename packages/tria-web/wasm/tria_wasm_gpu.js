@@ -600,16 +600,32 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1786(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1786(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1998(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1998(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_2660(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2660(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1664(arg0, arg1, arg2) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.__wasm_bindgen_func_elem_1664(retptr, arg0, arg1, addHeapObject(arg2));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
 }
 
-function __wasm_bindgen_func_elem_8219(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8219(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_2873(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2873(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_8362(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8362(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -696,6 +712,7 @@ export class GpuRenderer {
      *
      * If WebGPU is not usable the canvas is untouched, so the same one can be opened
      * with WebGL2. `shadow_size` 0 draws no shadow for scenes without cascades.
+     * Positive `shadow_size` values below 16 use 16 texels.
      * @param {HTMLCanvasElement | OffscreenCanvas} canvas
      * @param {string} backend
      * @param {number} width
@@ -917,6 +934,35 @@ export class TriaEngine {
         }
     }
     /**
+     * Geometric selection at the center of a viewport pixel (top-left origin).
+     *
+     * Returns `[node id, primitive tag, ordinal, depth, x, y, z, u, v]` or
+     * an empty list. Tag 0 is a mesh triangle, tag 1 a viewport-expanded
+     * triangle of a styled line or sprite. Ignores alpha and custom shader
+     * displacement; does not cover unstyled lines/points, splats or particles.
+     * @param {number} x
+     * @param {number} y
+     * @returns {Float64Array}
+     */
+    pick_pixel(x, y) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_pick_pixel(retptr, this.__wbg_ptr, x, y);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 8, 8);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Node above `id`, if any.
      * @param {number} id
      * @returns {number | undefined}
@@ -1076,7 +1122,8 @@ export class TriaEngine {
         }
     }
     /**
-     * Shows one mesh at a node in place of what it showed.
+     * Shows one mesh at a node in place of what it showed, detaching the old
+     * mesh's skin and morph animation bindings (not the node's transform).
      * @param {number} id
      * @param {number} geometry
      * @param {number} material
@@ -1549,6 +1596,43 @@ export class TriaEngine {
         }
     }
     /**
+     * Adds an RGBA image with the given sampling filter. `nearest` uses
+     * mip level zero on both renderers; `linear` keeps the default behavior.
+     * @param {number} width
+     * @param {number} height
+     * @param {Uint8Array} rgba
+     * @param {string} space
+     * @param {string} wrap_u
+     * @param {string} wrap_v
+     * @param {string} sampling
+     * @returns {number}
+     */
+    create_texture_with_filter(width, height, rgba, space, wrap_u, wrap_v, sampling) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(space, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passStringToWasm0(wrap_u, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len2 = WASM_VECTOR_LEN;
+            const ptr3 = passStringToWasm0(wrap_v, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len3 = WASM_VECTOR_LEN;
+            const ptr4 = passStringToWasm0(sampling, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len4 = WASM_VECTOR_LEN;
+            wasm.triaengine_create_texture_with_filter(retptr, this.__wbg_ptr, width, height, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
      * has no vertices.
      * @param {number} id
@@ -1568,6 +1652,28 @@ export class TriaEngine {
             var v1 = getArrayF64FromWasm0(r0, r1).slice();
             wasm.__wbindgen_export4(r0, r1 * 8, 8);
             return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Derives independent local-space border and crease lines from a triangle mesh.
+     * Uses its stored base positions, not a posed instance. The angle is in radians.
+     * @param {number} id
+     * @param {number} angle_radians
+     * @returns {number}
+     */
+    geometry_edges(id, angle_radians) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_geometry_edges(retptr, this.__wbg_ptr, id, angle_radians);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -1692,6 +1798,31 @@ export class TriaEngine {
                 throw takeObject(r1);
             }
             return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
+     * camera ray through NDC (positive Y is up), starting on the near plane.
+     * @param {number} ndc_x
+     * @param {number} ndc_y
+     * @returns {Float32Array}
+     */
+    camera_ray(ndc_x, ndc_y) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_camera_ray(retptr, this.__wbg_ptr, ndc_x, ndc_y);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -1822,6 +1953,14 @@ export class TriaEngine {
         }
     }
     /**
+     * Whether the native pointer controls are still active after a scene import.
+     * @returns {boolean}
+     */
+    camera_controls_active() {
+        const ret = wasm.triaengine_camera_controls_active(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * Advances animations and camera controls. Returns whether anything still moves.
      * @param {number} dt
      * @returns {boolean}
@@ -1837,6 +1976,359 @@ export class TriaEngine {
                 throw takeObject(r1);
             }
             return r0 !== 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The authored world-up vector of the current perspective camera.
+     * @returns {Float32Array}
+     */
+    camera_up() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_camera_up(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+     * A nonsingular sheared parent still permits position synchronization, retaining the node's
+     * local rotation when a parent TRS cannot be recovered. Singular parents keep their pose.
+     * @param {number} dt
+     * @returns {number}
+     */
+    step_physics(dt) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_step_physics(retptr, this.__wbg_ptr, dt);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} hx
+     * @param {number} hy
+     * @param {number} hz
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_box(node_idx, hx, hy, hz, mass) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_box(retptr, this.__wbg_ptr, node_idx, hx, hy, hz, mass);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Casts a world-space ray against the solid physics colliders, not the visible scene.
+     * Returns the stable body id, distance, hit point xyz and outward normal xyz (or no values).
+     * @param {Float32Array} origin
+     * @param {Float32Array} direction
+     * @param {number} max_distance
+     * @returns {Float64Array}
+     */
+    raycast_physics(origin, direction, max_distance) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(origin, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(direction, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_raycast_physics(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, max_distance);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v3 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 8, 8);
+            return v3;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Takes a snapshot of a triangle geometry as one-sided, fixed world-space terrain.
+     * Rotation is an xyzw quaternion. The collider lasts until scene replacement or disposal.
+     * @param {number} geometry
+     * @param {Float32Array} position
+     * @param {Float32Array} rotation
+     * @returns {number}
+     */
+    add_physics_mesh(geometry, position, rotation) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(position, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(rotation, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_add_physics_mesh(retptr, this.__wbg_ptr, geometry, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Holds two bodies together at a world-space anchor; they can rotate freely.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor
+     * @returns {number}
+     */
+    join_physics_ball(a, b, anchor) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(anchor, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_join_physics_ball(retptr, this.__wbg_ptr, a, b, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Adds a static horizontal ground plane at `y` to the physics world.
+     * @param {number} y
+     * @returns {number}
+     */
+    add_physics_ground(y) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_ground(retptr, this.__wbg_ptr, y);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} radius
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_sphere(node_idx, radius, mass) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_sphere(retptr, this.__wbg_ptr, node_idx, radius, mass);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Pins two bodies at the world-space anchor, permitting rotation around the given world axis.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor
+     * @param {Float32Array} axis
+     * @returns {number}
+     */
+    join_physics_hinge(a, b, anchor, axis) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(anchor, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(axis, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_join_physics_hinge(retptr, this.__wbg_ptr, a, b, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Binds a capsule along the node's local +Y axis. Half height is half the cylinder length,
+     * excluding the hemispheres. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} radius
+     * @param {number} half_height
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_capsule(node_idx, radius, half_height, mass) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_capsule(retptr, this.__wbg_ptr, node_idx, radius, half_height, mass);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Releases the joint and wakes both its bodies.
+     * @param {number} joint
+     */
+    remove_physics_joint(joint) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_remove_physics_joint(retptr, this.__wbg_ptr, joint);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Holds the initial distance between two distinct world-space anchor points.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor_a
+     * @param {Float32Array} anchor_b
+     * @returns {number}
+     */
+    join_physics_distance(a, b, anchor_a, anchor_b) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(anchor_a, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(anchor_b, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_join_physics_distance(retptr, this.__wbg_ptr, a, b, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Changes the named fields of a material, or of a new one without `id`. Returns its id.
+     *
+     * `names` is separated by commas and `values` holds the numbers of each field in turn.
+     * An error changes nothing.
+     * @param {number | null | undefined} id
+     * @param {string} names
+     * @param {Float64Array} values
+     * @returns {number}
+     */
+    set_material(id, names, values) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(names, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF64ToWasm0(values, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_material(retptr, this.__wbg_ptr, isLikeNone(id) ? 0x100000001 : (id) >>> 0, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Numbers of the named fields of a material, in the form that `set_material` takes.
+     * @param {number} id
+     * @param {string} names
+     * @returns {Float64Array}
+     */
+    material_values(id, names) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(names, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_material_values(retptr, this.__wbg_ptr, id, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 8, 8);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Frees a material. It must not be in use.
+     * @param {number} id
+     */
+    remove_material(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_remove_material(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -1891,6 +2383,8 @@ export class TriaEngine {
     }
     /**
      * Lets a light follow a node, or stand still again without one.
+     * Detaching keeps the stored values; callers that want the current world
+     * pose before a draw can obtain it with `light_resolved_values`.
      * @param {number} id
      * @param {number | null} [node]
      */
@@ -1992,6 +2486,31 @@ export class TriaEngine {
             if (r1) {
                 throw takeObject(r0);
             }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Numbers of one light at its current node-resolved pose, without drawing
+     * or changing the live rig. The regular `light_values` remain the stored
+     * values for edits and rollback. Only this light's node is resolved.
+     * @param {number} id
+     * @returns {Float32Array}
+     */
+    light_resolved_values(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_light_resolved_values(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -2187,6 +2706,59 @@ export class TriaEngine {
         }
     }
     /**
+     * Starts a clip at a precise f64 clock, mapping playback before sampling.
+     * An invalid sample leaves the prior actions and scene pose unchanged.
+     * @param {number} id
+     * @param {number} clip
+     * @param {string} mode
+     * @param {number} speed
+     * @param {number} start
+     * @param {number} fade
+     */
+    play_clip_at(id, clip, mode, speed, start, fade) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(mode, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_play_clip_at(retptr, this.__wbg_ptr, id, clip, ptr0, len0, speed, start, fade);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Loads a binary glTF file whose external resources are in `files`.
+     * @param {Uint8Array} bytes
+     * @param {Map<string, Uint8Array>} files
+     * @param {string} name
+     * @param {boolean} lights
+     * @returns {number}
+     */
+    load_glb_with(bytes, files, name, lights) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_load_glb_with(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(files), ptr1, len1, lights);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
+    }
+    /**
      * What the file asked for and the engine left out.
      * @param {number} id
      * @returns {string[]}
@@ -2275,7 +2847,33 @@ export class TriaEngine {
         }
     }
     /**
-     * Material names of the file.
+     * Validates binary glTF metadata and returns unique literal external resource names.
+     * The container and embedded BIN are checked without resolving or importing sidecars.
+     * @param {Uint8Array} bytes
+     * @returns {string[]}
+     */
+    glb_dependency_names(bytes) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_glb_dependency_names(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayJsValueFromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Material names of the file whose imported material is still live.
      * @param {number} id
      * @returns {string[]}
      */
@@ -2293,6 +2891,32 @@ export class TriaEngine {
             var v1 = getArrayJsValueFromWasm0(r0, r1).slice();
             wasm.__wbindgen_export4(r0, r1 * 4, 4);
             return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Validates glTF metadata using the native import limits and returns unique
+     * literal external resource names, before any Web transport or scene change.
+     * @param {string} json
+     * @returns {string[]}
+     */
+    gltf_dependency_names(json) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_gltf_dependency_names(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayJsValueFromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v2;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -2353,7 +2977,7 @@ export class TriaEngine {
     }
     /**
      * Starts a clip and fades all others out over `fade` seconds. A clip that already plays
-     * takes the new settings.
+     * takes the new settings. Kept with its original f32-start signature.
      * @param {number} id
      * @param {number} clip
      * @param {string} mode
@@ -2367,78 +2991,6 @@ export class TriaEngine {
             const ptr0 = passStringToWasm0(mode, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.triaengine_play_clip(retptr, this.__wbg_ptr, id, clip, ptr0, len0, speed, start, fade);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Changes the named fields of a material, or of a new one without `id`. Returns its id.
-     *
-     * `names` is separated by commas and `values` holds the numbers of each field in turn.
-     * An error changes nothing.
-     * @param {number | null | undefined} id
-     * @param {string} names
-     * @param {Float64Array} values
-     * @returns {number}
-     */
-    set_material(id, names, values) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(names, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArrayF64ToWasm0(values, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.triaengine_set_material(retptr, this.__wbg_ptr, isLikeNone(id) ? 0x100000001 : (id) >>> 0, ptr0, len0, ptr1, len1);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Numbers of the named fields of a material, in the form that `set_material` takes.
-     * @param {number} id
-     * @param {string} names
-     * @returns {Float64Array}
-     */
-    material_values(id, names) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(names, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.triaengine_material_values(retptr, this.__wbg_ptr, id, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            var v2 = getArrayF64FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export4(r0, r1 * 8, 8);
-            return v2;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Frees a material. It must not be in use.
-     * @param {number} id
-     */
-    remove_material(id) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_remove_material(retptr, this.__wbg_ptr, id);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             if (r1) {
@@ -2539,26 +3091,6 @@ export class TriaEngine {
         }
     }
     /**
-     * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
-     * @param {number} dt
-     * @returns {number}
-     */
-    step_physics(dt) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_step_physics(retptr, this.__wbg_ptr, dt);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
      * Renders a frame and returns the WASM linear memory pointer to the internal RGBA8 pixels
      * for zero-copy `Uint8ClampedArray` blitting.
      * @returns {number}
@@ -2599,30 +3131,6 @@ export class TriaEngine {
         }
     }
     /**
-     * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
-     * @param {number} node_idx
-     * @param {number} hx
-     * @param {number} hy
-     * @param {number} hz
-     * @param {number} mass
-     * @returns {number}
-     */
-    add_physics_box(node_idx, hx, hy, hz, mass) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_add_physics_box(retptr, this.__wbg_ptr, node_idx, hx, hy, hz, mass);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
      * Returns the compiled WGSL text for a registered shader handle index.
      * @param {number} shader_id
      * @returns {string | undefined}
@@ -2639,6 +3147,31 @@ export class TriaEngine {
                 wasm.__wbindgen_export4(r0, r1 * 1, 1);
             }
             return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Loads one strict standard float32 3DGS PLY cloud, retaining spherical harmonics.
+     * Failed input preserves the prior cloud and projected batches. Successful input
+     * clears old batches; explicitly project with the desired camera before drawing.
+     * @param {Uint8Array} bytes
+     * @param {number} max_splats
+     * @returns {number}
+     */
+    load_splats_ply(bytes, max_splats) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_load_splats_ply(retptr, this.__wbg_ptr, ptr0, len0, max_splats);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -2662,6 +3195,14 @@ export class TriaEngine {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
+    }
+    /**
+     * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
+     * @returns {number}
+     */
+    splat_sh_degree() {
+        const ret = wasm.triaengine_splat_sh_degree(this.__wbg_ptr);
+        return ret;
     }
     /**
      * Enables procedural studio Image-Based Lighting.
@@ -2710,7 +3251,8 @@ export class TriaEngine {
     }
     /**
      * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
-     * The camera keeps the aspect ratio of this viewport.
+     * The camera keeps the aspect ratio of this viewport. Runtime-only
+     * particle emitters and splat clouds from the previous scene are discarded.
      * @param {string} json
      * @returns {number}
      */
@@ -2720,48 +3262,6 @@ export class TriaEngine {
             const ptr0 = passStringToWasm0(json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.triaengine_import_scene_json(retptr, this.__wbg_ptr, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Adds a static horizontal ground plane at `y` to the physics world.
-     * @param {number} y
-     * @returns {number}
-     */
-    add_physics_ground(y) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_add_physics_ground(retptr, this.__wbg_ptr, y);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
-     * @param {number} node_idx
-     * @param {number} radius
-     * @param {number} mass
-     * @returns {number}
-     */
-    add_physics_sphere(node_idx, radius, mass) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_add_physics_sphere(retptr, this.__wbg_ptr, node_idx, radius, mass);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -2791,6 +3291,36 @@ export class TriaEngine {
                 throw takeObject(r1);
             }
             return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Updates the perspective camera with an explicit world-up vector.
+     * Invalid poses or an incompatible active orbit leave the previous
+     * camera and controls intact.
+     * @param {Float32Array} eye
+     * @param {Float32Array} target
+     * @param {Float32Array} up
+     * @param {number} fov_y
+     * @param {number} near
+     * @param {number} far
+     */
+    set_camera_with_up(eye, target, up, fov_y, near, far) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(eye, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(target, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passArrayF32ToWasm0(up, wasm.__wbindgen_export);
+            const len2 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_camera_with_up(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, fov_y, near, far);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -2918,6 +3448,7 @@ export class TriaEngine {
     /**
      * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
      * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+     * Counts records; if a live id occurs more than once, its last record wins.
      * @param {Uint32Array} ids
      * @param {Float32Array} matrices
      * @returns {number}
@@ -2930,6 +3461,34 @@ export class TriaEngine {
             const ptr1 = passArrayF32ToWasm0(matrices, wasm.__wbindgen_export);
             const len1 = WASM_VECTOR_LEN;
             wasm.triaengine_update_instances_batch(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Packed local TRS update. Each id receives 10 floats: position xyz,
+     * rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+     * authored components and supports zero scale. A bad record changes
+     * nothing. Counts records; the last record for a duplicate live id wins.
+     * @param {Uint32Array} ids
+     * @param {Float32Array} transforms
+     * @returns {number}
+     */
+    update_transforms_batch(ids, transforms) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray32ToWasm0(ids, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(transforms, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_update_transforms_batch(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -3471,6 +4030,10 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_cullFace_d252825e1fc8de51 = function(arg0, arg1) {
         getObject(arg0).cullFace(arg1 >>> 0);
     };
+    imports.wbg.__wbg_defineProperty_e0e0b9b078c2118c = function() { return handleError(function (arg0, arg1, arg2) {
+        const ret = Reflect.defineProperty(getObject(arg0), getObject(arg1), getObject(arg2));
+        return ret;
+    }, arguments) };
     imports.wbg.__wbg_deleteBuffer_12e435724ee42b31 = function(arg0, arg1) {
         getObject(arg0).deleteBuffer(getObject(arg1));
     };
@@ -3489,6 +4052,10 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_deleteProgram_57e178b9a4712e5d = function(arg0, arg1) {
         getObject(arg0).deleteProgram(getObject(arg1));
     };
+    imports.wbg.__wbg_deleteProperty_42a98e7a6d307b6e = function() { return handleError(function (arg0, arg1) {
+        const ret = Reflect.deleteProperty(getObject(arg0), getObject(arg1));
+        return ret;
+    }, arguments) };
     imports.wbg.__wbg_deleteQuery_94d936dab6a7fc39 = function(arg0, arg1) {
         getObject(arg0).deleteQuery(getObject(arg1));
     };
@@ -3697,6 +4264,10 @@ function __wbg_get_imports() {
     }, arguments) };
     imports.wbg.__wbg_getMappedRange_86d4a434bceeb7fc = function() { return handleError(function (arg0, arg1, arg2) {
         const ret = getObject(arg0).getMappedRange(arg1, arg2);
+        return addHeapObject(ret);
+    }, arguments) };
+    imports.wbg.__wbg_getOwnPropertyDescriptor_cd878277266fae7f = function() { return handleError(function (arg0, arg1) {
+        const ret = Reflect.getOwnPropertyDescriptor(getObject(arg0), getObject(arg1));
         return addHeapObject(ret);
     }, arguments) };
     imports.wbg.__wbg_getParameter_1b50ca7ab8b81a6c = function() { return handleError(function (arg0, arg1) {
@@ -4100,7 +4671,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8219(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8362(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -5064,6 +5635,16 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
+    imports.wbg.__wbindgen_cast_468edea832b15dba = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 120, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 216, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1912, __wasm_bindgen_func_elem_1998);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_68c1de2a41e5062c = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 486, function: Function { arguments: [Externref], shim_idx: 487, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2864, __wasm_bindgen_func_elem_2873);
+        return addHeapObject(ret);
+    };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
         // Cast intrinsic for `Ref(Slice(U32)) -> NamedExternref("Uint32Array")`.
         const ret = getArrayU32FromWasm0(arg0, arg1);
@@ -5074,19 +5655,14 @@ function __wbg_get_imports() {
         const ret = getArrayI32FromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_9dcb84b614991925 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 103, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 199, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1698, __wasm_bindgen_func_elem_1786);
+    imports.wbg.__wbindgen_cast_966fb8fc0cce3974 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 55, function: Function { arguments: [Externref], shim_idx: 60, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1571, __wasm_bindgen_func_elem_1664);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
         // Cast intrinsic for `Ref(Slice(U16)) -> NamedExternref("Uint16Array")`.
         const ret = getArrayU16FromWasm0(arg0, arg1);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_c105e0f4e08916b2 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 475, function: Function { arguments: [Externref], shim_idx: 476, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2651, __wasm_bindgen_func_elem_2660);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_cb9088102bce6b30 = function(arg0, arg1) {

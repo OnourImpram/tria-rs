@@ -121,7 +121,30 @@ fn fs_hiz_downsample(in: FsIn) -> @location(0) vec4<f32> {
     let d10 = textureLoad(t_hiz_src, c10, 0).r;
     let d01 = textureLoad(t_hiz_src, c01, 0).r;
     let d11 = textureLoad(t_hiz_src, c11, 0).r;
-    return vec4<f32>(min(min(d00, d10), min(d01, d11)), 0.0, 0.0, 1.0);
+    var d = min(min(d00, d10), min(d01, d11));
+
+    // The next mip is floor-half (minimum one). With normalized UV lookup,
+    // an odd extent S = 2D + 1 overlaps source cells [2i, 2i + 3) in every
+    // destination bin i. Include that third cell on each odd axis; the
+    // original four samples remain sufficient for even or unit extents.
+    let upper = src_dim - vec2<i32>(1);
+    let extra_x = src_dim.x > 1 && src_dim.x % 2 == 1;
+    let extra_y = src_dim.y > 1 && src_dim.y % 2 == 1;
+    if (extra_x) {
+        let c20 = clamp(base + vec2<i32>(2, 0), vec2<i32>(0), upper);
+        let c21 = clamp(base + vec2<i32>(2, 1), vec2<i32>(0), upper);
+        d = min(d, min(textureLoad(t_hiz_src, c20, 0).r, textureLoad(t_hiz_src, c21, 0).r));
+    }
+    if (extra_y) {
+        let c02 = clamp(base + vec2<i32>(0, 2), vec2<i32>(0), upper);
+        let c12 = clamp(base + vec2<i32>(1, 2), vec2<i32>(0), upper);
+        d = min(d, min(textureLoad(t_hiz_src, c02, 0).r, textureLoad(t_hiz_src, c12, 0).r));
+        if (extra_x) {
+            let c22 = clamp(base + vec2<i32>(2, 2), vec2<i32>(0), upper);
+            d = min(d, textureLoad(t_hiz_src, c22, 0).r);
+        }
+    }
+    return vec4<f32>(d, 0.0, 0.0, 1.0);
 }
 
 // === 2. Rg16Float Motion Velocity Pass ===
@@ -183,14 +206,21 @@ fn fs_ssr(in: FsIn) -> @location(0) vec4<f32> {
         return base_col;
     }
 
-    let max_dist = max(u_adv.pass_params.z, 0.5);
+    // The validated positive distance is a ceiling, not a minimum reach.
+    let max_dist = u_adv.pass_params.z;
     let step_len = max_dist / 24.0;
+    // A represented zero step cannot produce a positive ray march.
+    if (step_len <= 0.0) {
+        return base_col;
+    }
     var hit_uv = vec2<f32>(-1.0);
     var prev_pos = p0 + view_n * 0.03;
     let max_mip = i32(max(u_adv.froxel_dims.w, 1u)) - 1;
 
     for (var i: i32 = 1; i <= 24; i = i + 1) {
-        let march_pos = p0 + view_n * 0.03 + refl_dir * (f32(i) * step_len);
+        // The last rounded f32 step must not exceed the authored ceiling.
+        let march_distance = min(f32(i) * step_len, max_dist);
+        let march_pos = p0 + view_n * 0.03 + refl_dir * march_distance;
         if (march_pos.z >= -u_adv.camera_pos_near.w) {
             break;
         }

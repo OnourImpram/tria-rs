@@ -1,0 +1,4 @@
+{
+  "encoding": "utf-8",
+  "text": "    Finished `test` profile [unoptimized] target(s) in 0.07s\n     Running unittests src/lib.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/c65f2eb946830249/out/tria_wgpu-c65f2eb946830249)\n\nrunning 1 test\ntest gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection ... temporal owner mask: portable rejection retained valid TAA/froxel read views; successful masked submission advanced both\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.92s\n\n"
+}

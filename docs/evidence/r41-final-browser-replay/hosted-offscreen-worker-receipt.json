@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "scope": "Actual final fresh installed R41 CPU OffscreenCanvas workers; GPU-capable asset module CPU path only. No GPU renderer or type-consumer execution in this receipt.",
+  "classificationVerified": true,
+  "targetPass": true,
+  "classification": "actual_final_offscreen_worker_verified",
+  "worker": {
+    "status": "actual_worker_runtime_supported",
+    "verified": true,
+    "originalExit": 0,
+    "browser": "151.0.7922.34",
+    "node": "v24.22.3",
+    "workers": 2,
+    "pixelPhases": 8,
+    "rawRgbaFiles": 16,
+    "actualServerRequests": 22,
+    "cases": [
+      {
+        "entry": "cpu",
+        "phases": [
+          {
+            "name": "first-red",
+            "size": [
+              64,
+              48
+            ],
+            "center": [
+              255,
+              0,
+              0,
+              255
+            ],
+            "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+            "frameBefore": 0,
+            "frameAfter": 2
+          },
+          {
+            "name": "repeat-red",
+            "size": [
+              64,
+              48
+            ],
+            "center": [
+              255,
+              0,
+              0,
+              255
+            ],
+            "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+            "frameBefore": 2,
+            "frameAfter": 4
+          },
+          {
+            "name": "same-size-blue",
+            "size": [
+              64,
+              48
+            ],
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+            "frameBefore": 4,
+            "frameAfter": 6
+          },
+          {
+            "name": "resized-blue",
+            "size": [
+              72,
+              40
+            ],
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+            "frameBefore": 6,
+            "frameAfter": 8
+          }
+        ]
+      },
+      {
+        "entry": "asset-module",
+        "phases": [
+          {
+            "name": "first-red",
+            "size": [
+              64,
+              48
+            ],
+            "center": [
+              255,
+              0,
+              0,
+              255
+            ],
+            "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+            "frameBefore": 0,
+            "frameAfter": 2
+          },
+          {
+            "name": "repeat-red",
+            "size": [
+              64,
+              48
+            ],
+            "center": [
+              255,
+              0,
+              0,
+              255
+            ],
+            "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+            "frameBefore": 2,
+            "frameAfter": 4
+          },
+          {
+            "name": "same-size-blue",
+            "size": [
+              64,
+              48
+            ],
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+            "frameBefore": 4,
+            "frameAfter": 6
+          },
+          {
+            "name": "resized-blue",
+            "size": [
+              72,
+              40
+            ],
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+            "frameBefore": 6,
+            "frameAfter": 8
+          }
+        ]
+      }
+    ],
+    "fileSha256": {
+      "cpu-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+      "asset-module-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+      "cpu-case.json": "0acd8ac5efdba3a164a191748127a9b2ee9e0105b57e91fcc3781664590ccb6d",
+      "report.json": "5da85e1d1b0146dac1c38e0a18f801422154034de1ae11f472a54f53cffd6097",
+      "cpu-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+      "cpu-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "asset-module-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "asset-module-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "asset-module-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "asset-module-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "asset-module-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+      "cpu-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+      "asset-module-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+      "cpu-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+      "cpu-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "asset-module-case.json": "68b88562b41a8b571151f836f5661053211cbb3124a8a6d79de94d9d8279deb1",
+      "cpu-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "cpu-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+      "asset-module-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67"
+    }
+  },
+  "identity": {
+    "reference": {
+      "commit": "af0a66214dbf975bb8ef6104b16689741ac92ee1",
+      "tree": "d5354284229f1abd31f354b1ce154867319aee81",
+      "buildSource": "695afb75262afed5602b714bb01743a6a91108cf",
+      "freshRun": 51727724871,
+      "freshJob": 159909222473,
+      "artifactId": 17825753237,
+      "zipSha256": "6e1efb0207f045ab00dc81b7cf960f6eb3b86e449cab4440865c484fd578ae2d",
+      "npmSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+      "bindingInputs": 209,
+      "bindingOutputs": 11,
+      "bindingInputSha256": "fd757f9829a6578de341ef776e404570d5c8d54247a4f1d9b525b1858edc9d23",
+      "engineBlob": "17e5d5c58d8efa7d1f8a0b0bf71708ce54a75c5b",
+      "engineJs": "3aa8ffd82cd5588629ab6be3575c9063e3d680b8bbcd1ce187335b656ff8ca1b",
+      "engineDts": "1c6b9196506da0995ff12ba6ee47c23985572c75a9ca4266b352fbc917c9b4b6"
+    },
+    "engineBlob": "17e5d5c58d8efa7d1f8a0b0bf71708ce54a75c5b",
+    "engineJs": "3aa8ffd82cd5588629ab6be3575c9063e3d680b8bbcd1ce187335b656ff8ca1b",
+    "engineDts": "1c6b9196506da0995ff12ba6ee47c23985572c75a9ca4266b352fbc917c9b4b6",
+    "publicSignature": "renderToCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): void;",
+    "files": {
+      "package.json": {
+        "bytes": 1455,
+        "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+      },
+      "dist/index.d.ts": {
+        "bytes": 3078,
+        "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+      },
+      "dist/gpu.d.ts": {
+        "bytes": 5038,
+        "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+      },
+      "dist/index.js": {
+        "bytes": 6330,
+        "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+      },
+      "dist/gpu.js": {
+        "bytes": 17247,
+        "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+      },
+      "dist/controls.js": {
+        "bytes": 12079,
+        "sha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+      },
+      "wasm/tria_wasm.js": {
+        "bytes": 75250,
+        "sha256": "2cc365ae67950543b584fc79d1daa34b90becd7ddc4706255c54a09d05ee3933"
+      },
+      "wasm/tria_wasm_gpu.js": {
+        "bytes": 251911,
+        "sha256": "b23807d7963cbe31d52ca84e8ae0beac58d5b75db9446c85356cc6da3df72c97"
+      },
+      "wasm/tria_wasm_bg.wasm": {
+        "bytes": 1552151,
+        "sha256": "000f197d02ae7aa6dcbbcdff5e72bb6efb65a7e86a60bdb76d4e2e4e130f8593"
+      },
+      "wasm/tria_wasm_gpu_bg.wasm": {
+        "bytes": 4716624,
+        "sha256": "663c6f357941e0c1926aa22aaacc565d5979e1b37f829cd1e3b31532a1c86bc4"
+      },
+      "wasm/BUILD_BINDING.json": {
+        "bytes": 26019,
+        "sha256": "7ff99990cafa9fd103bc46f4913acdeea53ab5b1ca57a5a6450cf8986d2c03ea"
+      },
+      "wasm/SOURCES.sha256": {
+        "bytes": 21832,
+        "sha256": "1bb660226a46506c75877a8ee7be6bfe9c5f3022eb3ea5371971818cf7d87fb9"
+      },
+      "src/engine.ts": {
+        "bytes": 69266,
+        "sha256": "dca30a7771b8bceae4a1d085d4e5b8036a08f1bc0b4375308d5e58dc057b94e5"
+      },
+      "dist/engine.js": {
+        "bytes": 65437,
+        "sha256": "3aa8ffd82cd5588629ab6be3575c9063e3d680b8bbcd1ce187335b656ff8ca1b"
+      },
+      "dist/engine.d.ts": {
+        "bytes": 26473,
+        "sha256": "1c6b9196506da0995ff12ba6ee47c23985572c75a9ca4266b352fbc917c9b4b6"
+      }
+    }
+  },
+  "parserSha256": "99e7f94b727eeb8757fdb6b46b396db4cd998908a52887fd411d7094879e9e3f",
+  "adapterReceiptSha256": "36214593da22f97123be569abf46ff42a8a4782cf4e36f8a3d145ada40b2374e",
+  "inputReceiptSha256": "920eea6d07acaf3dd2e19cbb59daedd96004da8ffd1073244363649dcbde6cb6",
+  "originalExit": 0,
+  "rawReportSha256": "5da85e1d1b0146dac1c38e0a18f801422154034de1ae11f472a54f53cffd6097",
+  "logSha256": "a3bbcf525851e7d21a33494c737883e8a55f412e9d0f838e8f8e88290585a8c2",
+  "boundCommit": "af0a66214dbf975bb8ef6104b16689741ac92ee1",
+  "boundTree": "d5354284229f1abd31f354b1ce154867319aee81",
+  "artifactSha256": "6e1efb0207f045ab00dc81b7cf960f6eb3b86e449cab4440865c484fd578ae2d",
+  "npmArchiveSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+  "bindingSha256": "7ff99990cafa9fd103bc46f4913acdeea53ab5b1ca57a5a6450cf8986d2c03ea",
+  "workflowHead": "68fb437367372ef68bb8d09685dcb8c64d1a85e2",
+  "workflowRun": "51730339142",
+  "installedPackageOnly": true,
+  "recompiledInThisJob": false
+}

@@ -1,0 +1,281 @@
+{
+  "canonicalCopies": [
+    {
+      "bytes": 10605,
+      "crate": "tria",
+      "local": "AGENTS.md",
+      "sha256": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af",
+      "source": "AGENTS.md"
+    },
+    {
+      "bytes": 2524,
+      "crate": "tria",
+      "local": "fixtures/blender_shape_keys.glb",
+      "sha256": "f3d7579f935788bd5deaa59f1a592ce9eb924d76a9416c25eb758948ef62ae24",
+      "source": "crates/tria-assets/fixtures/blender_shape_keys.glb"
+    },
+    {
+      "bytes": 1620,
+      "crate": "tria",
+      "local": "fixtures/draco_mixed_uv_color.glb",
+      "sha256": "5c23bc8cfa3f5465ac2d68b88c88a2873af588fe96becd519d056b8423fd7dca",
+      "source": "crates/tria-assets/fixtures/draco_mixed_uv_color.glb"
+    },
+    {
+      "bytes": 1075720,
+      "crate": "tria",
+      "local": "fixtures/gallery.glb",
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+      "source": "crates/tria-assets/fixtures/gallery.glb"
+    },
+    {
+      "bytes": 2232,
+      "crate": "tria",
+      "local": "fixtures/r13_basis_mixed.glb",
+      "sha256": "f74ae4c7b4e0d1595ec2845814f0f28797cee2ef94d70f4bf73a69ef805b1d0f",
+      "source": "crates/tria-assets/fixtures/r13_basis_mixed.glb"
+    },
+    {
+      "bytes": 2664,
+      "crate": "tria",
+      "local": "fixtures/ribbon.glb",
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+      "source": "crates/tria-assets/fixtures/ribbon.glb"
+    },
+    {
+      "bytes": 25430,
+      "crate": "tria",
+      "local": "fixtures/scene.schema.json",
+      "sha256": "84a701f0fc728a8d549a3bc3a72c46aac0c8dfccf0844075b6dba39fc0f1ca81",
+      "source": "docs/scene.schema.json"
+    },
+    {
+      "bytes": 1075720,
+      "crate": "tria-wasm",
+      "local": "fixtures/gallery.glb",
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+      "source": "crates/tria-assets/fixtures/gallery.glb"
+    },
+    {
+      "bytes": 2664,
+      "crate": "tria-wasm",
+      "local": "fixtures/ribbon.glb",
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+      "source": "crates/tria-assets/fixtures/ribbon.glb"
+    },
+    {
+      "bytes": 1075720,
+      "crate": "tria-wgpu",
+      "local": "fixtures/gallery.glb",
+      "sha256": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+      "source": "crates/tria-assets/fixtures/gallery.glb"
+    },
+    {
+      "bytes": 2664,
+      "crate": "tria-wgpu",
+      "local": "fixtures/ribbon.glb",
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+      "source": "crates/tria-assets/fixtures/ribbon.glb"
+    },
+    {
+      "bytes": 4677,
+      "crate": "tria-wgpu",
+      "local": "tests/support/r28_point_shadow_seam.rs",
+      "sha256": "9eeeee8d6e51530c46b57e978a3510cd631287ea2723f144273ed39ba1459824",
+      "source": "crates/tria-render/tests/support/r28_point_shadow_seam.rs"
+    },
+    {
+      "bytes": 6268,
+      "crate": "tria-wgpu",
+      "local": "tests/support/r29_raw_mask.rs",
+      "sha256": "6df2317549fd7b4aebc2f558d39dcf78b9cca71c870ec116daee0e98bf27216c",
+      "source": "crates/tria-render/tests/support/r29_raw_mask.rs"
+    }
+  ],
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "expectedRows": [
+    [
+      [
+        "tria",
+        "examples/atlas.rs",
+        "crates/tria-assets/fixtures/gallery.glb",
+        "fixtures/gallery.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "src/lib.rs",
+        "AGENTS.md",
+        "AGENTS.md"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/cli.rs",
+        "AGENTS.md",
+        "AGENTS.md"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/cli.rs",
+        "docs/scene.schema.json",
+        "fixtures/scene.schema.json"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/draco_mixed_roundtrip.rs",
+        "crates/tria-assets/fixtures/draco_mixed_uv_color.glb",
+        "fixtures/draco_mixed_uv_color.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/motion.rs",
+        "crates/tria-assets/fixtures/ribbon.glb",
+        "fixtures/ribbon.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/r13_asset_interchange_soak.rs",
+        "crates/tria-assets/fixtures/r13_basis_mixed.glb",
+        "fixtures/r13_basis_mixed.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/red_assets_r4.rs",
+        "crates/tria-assets/fixtures/ribbon.glb",
+        "fixtures/ribbon.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/red_shape_authoring_r7.rs",
+        "crates/tria-assets/fixtures/blender_shape_keys.glb",
+        "fixtures/blender_shape_keys.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/red_shape_authoring_r7.rs",
+        "crates/tria-assets/fixtures/ribbon.glb",
+        "fixtures/ribbon.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/scene_to_pixels.rs",
+        "crates/tria-assets/fixtures/gallery.glb",
+        "fixtures/gallery.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria",
+        "tests/v1_assets_motion.rs",
+        "crates/tria-assets/fixtures/ribbon.glb",
+        "fixtures/ribbon.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria-wasm",
+        "src/engine_tests.rs",
+        "crates/tria-assets/fixtures/gallery.glb",
+        "fixtures/gallery.glb"
+      ],
+      3
+    ],
+    [
+      [
+        "tria-wasm",
+        "src/engine_tests.rs",
+        "crates/tria-assets/fixtures/ribbon.glb",
+        "fixtures/ribbon.glb"
+      ],
+      7
+    ],
+    [
+      [
+        "tria-wgpu",
+        "examples/viewer.rs",
+        "crates/tria-assets/fixtures/gallery.glb",
+        "fixtures/gallery.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria-wgpu",
+        "examples/viewer.rs",
+        "crates/tria-assets/fixtures/ribbon.glb",
+        "fixtures/ribbon.glb"
+      ],
+      1
+    ],
+    [
+      [
+        "tria-wgpu",
+        "tests/r28_point_shadow_seam_gpu.rs",
+        "crates/tria-render/tests/support/r28_point_shadow_seam.rs",
+        "tests/support/r28_point_shadow_seam.rs"
+      ],
+      1
+    ],
+    [
+      [
+        "tria-wgpu",
+        "tests/r29_raw_mask_gpu.rs",
+        "crates/tria-render/tests/support/r29_raw_mask.rs",
+        "tests/support/r29_raw_mask.rs"
+      ],
+      1
+    ]
+  ],
+  "mutantOldArtifactError": "Shared include receipt mismatch: missing tria / examples/atlas.rs / crates/tria-assets/fixtures/gallery.glb / fixtures/gallery.glb (count 1); unexpected ",
+  "mutantOldArtifactGate": "rejected",
+  "mutantReportSha256": "3a7c4d83b08c1f83d52a3b1f6e573514523b22ea028fc4a5fafa4dd9c8218d21",
+  "mutationOnly": "dist/crate-check.json",
+  "originalAndMutantBinaryOutputsIdentical": true,
+  "originalArchiveAndSourceUnchanged": true,
+  "originalArchiveBytes": 21776238,
+  "originalArchiveSha256": "bea5b96d2c4b2737369f6d3ab079f6503180cdf7c03f29ff6ad6285b2c449c5a",
+  "originalArtifactCount": 22,
+  "originalReportSha256": "7b8e12225b83efdd13bb3afae9f9db2986a70070e21cc738396959fca2e69975",
+  "originalSourceFiles": 2499,
+  "removedCount": 1,
+  "removedOccurrence": [
+    "tria",
+    "examples/atlas.rs",
+    "crates/tria-assets/fixtures/gallery.glb",
+    "fixtures/gallery.glb"
+  ],
+  "rewrittenConsumerFiles": 14,
+  "sharedOccurrences": 26
+}

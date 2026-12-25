@@ -1,0 +1,48 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-physics v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-physics)
+    Finished `test` profile [unoptimized] target(s) in 0.16s
+     Running tests/r27_woken_static_contacts.rs (target/debug/build/tria-physics/f18902e169449547/out/r27_woken_static_contacts-f18902e169449547)
+
+running 8 tests
+test energetic_wake_without_restored_fixed_support_does_not_reset_source_timer ... ok
+Box joint=false reverse=false kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[12.0, 12.0], manual=[12.0, 12.0]
+Mesh joint=false reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.01171875, 0.01171875], manual=[0.01171875, 0.01171875]
+StationaryKinematic joint=false reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.01171875, 0.01171875], manual=[0.01171875, 0.01171875]
+Plane joint=false reverse=false kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.0, 12.0], manual=[0.0, 12.0]
+Box joint=true reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+Mesh joint=true reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+Box joint=true reverse=false kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[6.0, 6.0, 12.0], manual=[6.0, 6.0, 12.0]
+StationaryKinematic joint=true reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+Mesh joint=false reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.01171875, 0.01171875], manual=[0.01171875, 0.01171875]
+StationaryKinematic joint=false reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.01171875, 0.01171875], manual=[0.01171875, 0.01171875]
+Plane joint=true reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+Plane joint=true reverse=false kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[6.0, 6.0, 12.0], manual=[6.0, 6.0, 12.0]
+Box joint=false reverse=true kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[12.0, 12.0], manual=[12.0, 12.0]
+Plane joint=false reverse=true kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.0, 12.0], manual=[0.0, 12.0]
+Mesh joint=true reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+StationaryKinematic joint=true reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+test newly_woken_fixed_mesh_contacts_use_same_pair_ordering ... ok
+Box joint=true reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+test already_eligible_stationary_kinematic_contact_is_not_duplicated ... ok
+Box joint=false reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.01171875, 0.01171875], manual=[0.01171875, 0.01171875]
+Box joint=true reverse=true kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[6.0, 6.0, 12.0], manual=[6.0, 6.0, 12.0]
+Plane joint=false reverse=false kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.0, 0.01171875], manual=[0.0, 0.01171875]
+Box joint=false reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.01171875, 0.01171875], manual=[0.01171875, 0.01171875]
+Plane joint=false reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.0, 0.01171875], manual=[0.0, 0.01171875]
+Plane joint=true reverse=true kinematic_striker=false: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[0.22525406, 0.22525406, 0.45050812], manual=[0.22525406, 0.22525406, 0.45050812]
+test newly_woken_single_body_rechecks_fixed_box_and_plane_contacts_once ... ok
+Plane joint=true reverse=true kinematic_striker=true: overlap=0.0050001144, contacts=2/2, wall=1/1, vx=[6.0, 6.0, 12.0], manual=[6.0, 6.0, 12.0]
+test restored_static_contacts_still_exclude_directly_joined_pair ... ok
+test new_kinematic_hit_restores_fixed_supports_without_a_second_wake_pass ... ok
+test newly_woken_joint_peer_rechecks_fixed_box_and_plane_contacts_once ... ok
+test restored_support_wake_timers_allow_resting_stack_to_stay_asleep ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s

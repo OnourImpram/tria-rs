@@ -191,10 +191,12 @@ pub fn decode_hdr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
     })
 }
 
-/// Decodes an OpenEXR (`.exr`) floating-point image into linear RGB `f32` pixels under `limits`.
+/// Decodes the first flat OpenEXR (`.exr`) part containing RGB channels
+/// into linear RGB `f32` pixels under `limits`. Alpha is ignored.
 ///
-/// Reads EXR header metadata first and validates `width`, `height`, and pixel budget BEFORE
-/// allocating any pixel buffer so crafted oversized headers cannot trigger OOM.
+/// Reads metadata and selects the same part as the pixel reader before
+/// validating its dimensions and allocating pixel storage. Other parts may
+/// use different dimensions; they are not decoded or included in the output.
 pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded EXR bytes"));
@@ -204,10 +206,30 @@ pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
     }
     let meta = exr::meta::MetaData::read_from_buffered(std::io::Cursor::new(bytes), false)
         .map_err(|e| AssetError::Decode(format!("EXR header parse failed: {e}")))?;
+
+    // The library reads chunk offset tables for all parts, including those it
+    // skips during pixel decoding. Their eight-byte entries must fit the input
+    // even when non-color parts have large declared dimensions.
+    let offset_bytes = meta.headers.iter().try_fold(0_usize, |sum, header| {
+        sum.checked_add(header.chunk_count.checked_mul(8)?)
+    });
+    if offset_bytes.is_none_or(|n| n > bytes.len()) {
+        return Err(AssetError::Invalid("EXR chunk offset table exceeds input"));
+    }
+
+    use exr::prelude::{ReadChannels, ReadLayers};
+    // Reuse the library's own part-selection predicate with zero-sized pixel
+    // storage. This avoids checking metadata for a different part than the
+    // one first_valid_layer() actually decodes (e.g. Z before beauty RGB).
+    let selector = exr::prelude::read()
+        .no_deep_data()
+        .largest_resolution_level()
+        .rgba_channels(|_, _| (), |_, _, _: (f32, f32, f32, f32)| {});
     let header = meta
         .headers
-        .first()
-        .ok_or_else(|| AssetError::Decode("EXR contains no image headers".into()))?;
+        .iter()
+        .find(|header| selector.create_channels_reader(header).is_ok())
+        .ok_or_else(|| AssetError::Decode("EXR contains no flat RGB layer".into()))?;
     let layer_size = header.layer_size;
     let width =
         u32::try_from(layer_size.width()).map_err(|_| AssetError::Limit("EXR image dimensions"))?;
@@ -229,32 +251,32 @@ pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
 
     let w = width as usize;
     let h = height as usize;
-    use exr::prelude::ReadChannels;
-    use exr::prelude::ReadLayers;
     let image = exr::prelude::read()
         .no_deep_data()
         .largest_resolution_level()
         .rgba_channels(
             move |resolution, _| {
-                let rw = resolution.width().min(w);
-                let rh = resolution.height().min(h);
-                let mut buf = Vec::new();
-                let target = rw.saturating_mul(rh).saturating_mul(3).min(out_len);
-                if buf.try_reserve_exact(target).is_ok() {
-                    buf.resize(target, 0.0_f32);
+                // Defensive check against inconsistent metadata before any pixel
+                // storage is allocated; never clamp or crop a mismatched part.
+                if resolution != layer_size {
+                    return None;
                 }
-                buf
+                let mut buf = Vec::new();
+                buf.try_reserve_exact(out_len).ok()?;
+                buf.resize(out_len, 0.0_f32);
+                Some(buf)
             },
             move |buf, pos, (r, g, b, _a): (f32, f32, f32, f32)| {
                 let x = pos.x();
                 let y = pos.y();
-                if x < w && y < h {
+                if let Some(buf) = buf
+                    && x < w
+                    && y < h
+                {
                     let off = (y * w + x) * 3;
-                    if off + 2 < buf.len() {
-                        buf[off] = if r.is_finite() { r.max(0.0) } else { 0.0 };
-                        buf[off + 1] = if g.is_finite() { g.max(0.0) } else { 0.0 };
-                        buf[off + 2] = if b.is_finite() { b.max(0.0) } else { 0.0 };
-                    }
+                    buf[off] = if r.is_finite() { r.max(0.0) } else { 0.0 };
+                    buf[off + 1] = if g.is_finite() { g.max(0.0) } else { 0.0 };
+                    buf[off + 2] = if b.is_finite() { b.max(0.0) } else { 0.0 };
                 }
             },
         )
@@ -263,7 +285,16 @@ pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
         .from_buffered(std::io::Cursor::new(bytes))
         .map_err(|e| AssetError::Decode(format!("EXR decode failed: {e}")))?;
 
-    let data = image.layer_data.channel_data.pixels;
+    if image.layer_data.size != layer_size {
+        return Err(AssetError::Invalid(
+            "EXR selected layer resolution mismatch",
+        ));
+    }
+    let data = image
+        .layer_data
+        .channel_data
+        .pixels
+        .ok_or(AssetError::Limit("EXR output allocation"))?;
     if data.len() != out_len {
         return Err(AssetError::Decode(
             "EXR decoded pixel count mismatch".into(),
@@ -482,35 +513,246 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
 #[cfg(feature = "ktx2")]
 pub(crate) const KTX2_MAGIC: &[u8; 12] = b"\xabKTX 20\xbb\r\n\x1a\n";
 
-/// Decodes a KTX2 container (including BasisLZ/ETC1S and UASTC supercompression) into
-/// top-left origin RGBA8 pixels (mip level 0) under `limits`.
+// Check sizes before ktx-rs loads or inflates any image data. In particular,
+// ZLIB/ZSTD loading otherwise reserves the declared uncompressedByteLength
+// before comparing it to the actual decompressed length.
 #[cfg(feature = "ktx2")]
-pub fn decode_ktx2(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
-    use ktx::KtxTexture;
+fn bounded_ktx2(bytes: &[u8], limits: Limits) -> Result<ktx::Texture2> {
+    use ktx::dfd::khr_df::{KHR_DF_MODEL_ETC1S, KHR_DF_MODEL_RGBSDA, KHR_DF_MODEL_UASTC};
+    use ktx::ktxint::{KtxHeader2, LEVEL_INDEX_ENTRY_SIZE, LevelIndexEntry, ktx_check_header2};
+    use ktx::{KTX2_HEADER_SIZE, SupercmpScheme, VkFormat};
+
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded KTX2 bytes"));
     }
     if !bytes.starts_with(KTX2_MAGIC) {
         return Err(AssetError::Decode("invalid KTX2 magic".into()));
     }
-    let mut tex =
-        ktx::Texture2::create_from_memory(bytes, ktx::KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT)
-            .map_err(|e| AssetError::Decode(format!("KTX2 parse failed: {e:?}")))?;
-
-    let width = tex.base_width;
-    let height = tex.base_height;
-    if width == 0 || height == 0 {
+    let mut header = KtxHeader2::from_bytes(
+        bytes
+            .first_chunk::<KTX2_HEADER_SIZE>()
+            .ok_or(AssetError::Invalid("truncated KTX2 header"))?,
+    );
+    let width = header.pixel_width;
+    let height = header.pixel_height.max(1);
+    if width == 0 {
         return Err(AssetError::Decode("zero-sized KTX2 image".into()));
     }
     if width > limits.max_image_dimension || height > limits.max_image_dimension {
         return Err(AssetError::Limit("KTX2 image dimensions"));
     }
-    let pixel_count = (width as usize)
+    (width as usize)
         .checked_mul(height as usize)
         .filter(|&n| n <= limits.max_image_pixels)
         .ok_or(AssetError::Limit("KTX2 image pixels"))?;
-    let expected_rgba = pixel_count
-        .checked_mul(4)
+    // The APIs return a single 2D RGBA image or 2D GPU mip chain; loading
+    // additional faces, slices or layers is unnecessary and not budgeted.
+    if header.pixel_depth > 1 || header.layer_count > 1 || header.face_count != 1 {
+        return Err(AssetError::Unsupported("KTX2 multiple image planes".into()));
+    }
+    let declared_levels = header.level_count;
+    ktx_check_header2(&mut header)
+        .map_err(|e| AssetError::Decode(format!("KTX2 header: {e:?}")))?;
+    // check_header2 normalizes levelCount=0 to one stored level and validates
+    // the maximum possible mip count for these dimensions.
+    let levels = header.level_count;
+    let table_end = (levels as usize)
+        .checked_mul(LEVEL_INDEX_ENTRY_SIZE)
+        .and_then(|n| KTX2_HEADER_SIZE.checked_add(n))
+        .filter(|&end| end <= bytes.len())
+        .ok_or(AssetError::Invalid("KTX2 level index outside input"))?;
+
+    // All metadata buffers must be backed by encoded input. Check offsets
+    // and lengths, including on wasm32, before calling the library.
+    let span = |offset: u64, len: u64, after: usize| {
+        let start = usize::try_from(offset).ok()?;
+        let len = usize::try_from(len).ok()?;
+        if len == 0 || start < after {
+            return None;
+        }
+        let end = start.checked_add(len)?;
+        bytes.get(start..end).map(|data| (data, end))
+    };
+    let dfd_index = header.data_format_descriptor;
+    let (dfd, mut metadata_end) = span(
+        dfd_index.byte_offset.into(),
+        dfd_index.byte_length.into(),
+        table_end,
+    )
+    .ok_or(AssetError::Invalid("KTX2 DFD outside input"))?;
+    for (offset, len) in [
+        (
+            u64::from(header.key_value_data.byte_offset),
+            u64::from(header.key_value_data.byte_length),
+        ),
+        (
+            header.supercompression_global_data.byte_offset,
+            header.supercompression_global_data.byte_length,
+        ),
+    ] {
+        if len == 0 {
+            if offset != 0 {
+                return Err(AssetError::Invalid("KTX2 zero-length metadata offset"));
+            }
+        } else {
+            metadata_end = span(offset, len, metadata_end)
+                .ok_or(AssetError::Invalid("KTX2 metadata outside input"))?
+                .1;
+        }
+    }
+    // Only the known color formats of these APIs have a defined size bound.
+    // Read the basic DFD header from a checked byte range. The full library
+    // parser still verifies descriptors and compressed bitstreams.
+    let descriptor = dfd
+        .first_chunk::<28>()
+        .ok_or(AssetError::Invalid("KTX2 basic DFD"))?;
+    let model = u32::from(descriptor[12]);
+    let scheme = header.supercompression_scheme;
+    let rgba = matches!(
+        header.vk_format,
+        VkFormat::R8G8B8A8_UNORM | VkFormat::R8G8B8A8_SRGB
+    ) && model == KHR_DF_MODEL_RGBSDA;
+    let etc1s = header.vk_format == VkFormat::UNDEFINED
+        && model == KHR_DF_MODEL_ETC1S
+        && scheme == SupercmpScheme::BASIS_LZ;
+    let uastc = header.vk_format == VkFormat::UNDEFINED && model == KHR_DF_MODEL_UASTC;
+    let ordinary_scheme = matches!(
+        scheme,
+        SupercmpScheme::NONE | SupercmpScheme::ZSTD | SupercmpScheme::ZLIB
+    );
+    if !(etc1s || ((rgba || uastc) && ordinary_scheme)) || header.type_size != 1 {
+        return Err(AssetError::Unsupported(
+            "KTX2 unsupported color format or supercompression".into(),
+        ));
+    }
+    if (etc1s || uastc) && declared_levels == 0 {
+        return Err(AssetError::Invalid("KTX2 block texture mip count"));
+    }
+
+    // Validate the bounded basic descriptor's actual block byte size, as
+    // the library uses it for post-inflation alignment. Using its own format
+    // parser preserves older supercompressed DFDs with zeroed bytesPlane.
+    let block_size = usize::from(u16::from_le_bytes([descriptor[10], descriptor[11]]));
+    let basic_end = 4 + block_size;
+    let sample_count = block_size
+        .checked_sub(24)
+        .filter(|n| n % 16 == 0)
+        .map(|n| n / 16);
+    if (rgba && sample_count != Some(4))
+        || (uastc && sample_count != Some(1))
+        || (etc1s && !matches!(sample_count, Some(1 | 2)))
+        || u32::from_le_bytes(descriptor[..4].try_into().expect("four bytes")) as usize != dfd.len()
+    {
+        return Err(AssetError::Invalid("KTX2 basic DFD layout"));
+    }
+    let basic = dfd
+        .get(..basic_end)
+        .ok_or(AssetError::Invalid("KTX2 basic DFD size"))?;
+    let mut words = basic
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|word| u32::from_le_bytes(*word))
+        .collect::<Vec<_>>();
+    words[0] = basic_end as u32;
+    let format = ktx::formatsize::FormatSize::init_from_dfd(&mut words)
+        .map_err(|e| AssetError::Decode(format!("KTX2 DFD: {e:?}")))?;
+    let block_width = if rgba { 1 } else { 4 };
+    if format.block_width != block_width
+        || format.block_height != block_width
+        || format.block_depth != 1
+        || (rgba && format.block_size_in_bits != 32)
+        || (uastc && format.block_size_in_bits != 128)
+    {
+        return Err(AssetError::Invalid("KTX2 color block layout"));
+    }
+
+    // Compute the exact size of all ordinary levels, including the small
+    // mip tail of block-compressed images. BasisLZ has no declared inflated
+    // size: its transcode targets have dimensions/block sizes bounded here.
+    let mut rgba_total = 0_usize;
+    let mut block_total = 0_usize;
+    let mut previous_start = bytes.len();
+    for (level, entry) in bytes[KTX2_HEADER_SIZE..table_end]
+        .as_chunks::<LEVEL_INDEX_ENTRY_SIZE>()
+        .0
+        .iter()
+        .enumerate()
+    {
+        let info = LevelIndexEntry::from_bytes(entry).expect("complete level entry");
+        let (data, end) = span(info.byte_offset, info.byte_length, metadata_end)
+            .filter(|(_, end)| *end <= previous_start)
+            .ok_or(AssetError::Invalid(
+                "KTX2 level outside input or overlapping",
+            ))?;
+        previous_start = end - data.len();
+        let w = (width >> level).max(1) as usize;
+        let h = (height >> level).max(1) as usize;
+        let rgba_bytes = w
+            .checked_mul(h)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or(AssetError::Limit("KTX2 mip allocation"))?;
+        let block_bytes = w
+            .div_ceil(4)
+            .checked_mul(h.div_ceil(4))
+            .and_then(|n| n.checked_mul(16))
+            .ok_or(AssetError::Limit("KTX2 mip allocation"))?;
+        rgba_total = rgba_total
+            .checked_add(rgba_bytes)
+            .filter(|&n| n <= isize::MAX as usize)
+            .ok_or(AssetError::Limit("KTX2 mip allocation"))?;
+        block_total = block_total
+            .checked_add(block_bytes)
+            .filter(|&n| n <= isize::MAX as usize)
+            .ok_or(AssetError::Limit("KTX2 mip allocation"))?;
+
+        if etc1s {
+            if info.uncompressed_byte_length != 0 {
+                return Err(AssetError::Invalid("KTX2 BasisLZ uncompressed byte length"));
+            }
+        } else {
+            let expected = if rgba { rgba_bytes } else { block_bytes } as u64;
+            if info.uncompressed_byte_length > expected {
+                return Err(AssetError::Limit("KTX2 decoded level bytes"));
+            }
+            if info.uncompressed_byte_length != expected
+                || (scheme == SupercmpScheme::NONE && info.byte_length != expected)
+            {
+                return Err(AssetError::Invalid("KTX2 level byte length"));
+            }
+        }
+    }
+
+    let tex = ktx::Texture2::create_from_memory(bytes, ktx::KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT)
+        .map_err(|e| AssetError::Decode(format!("KTX2 parse failed: {e:?}")))?;
+    if tex.base_width != width
+        || tex.base_height != height
+        || tex.num_levels != levels
+        || tex.num_layers != 1
+        || tex.num_faces != 1
+        || tex.base_depth != 1
+    {
+        return Err(AssetError::Invalid("KTX2 decoded layout mismatch"));
+    }
+    Ok(tex)
+}
+
+/// Decodes a KTX2 container (including BasisLZ/ETC1S and UASTC supercompression) into
+/// top-left origin RGBA8 pixels (mip level 0) under `limits`.
+/// Only a single image plane with a known RGBA8 or LDR Basis layout is supported;
+/// container sizes are checked before loading or inflating any image data.
+#[cfg(feature = "ktx2")]
+pub fn decode_ktx2(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
+    use ktx::KtxTexture;
+    let mut tex = bounded_ktx2(bytes, limits)?;
+
+    let width = tex.base_width;
+    let height = tex.base_height;
+    // checked by bounded_ktx2 before loading, and confirmed against the
+    // library's resulting dimensions.
+    let expected_rgba = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|n| n.checked_mul(4))
         .ok_or(AssetError::Limit("KTX2 output allocation"))?;
 
     if tex.needs_transcoding() {
@@ -571,6 +813,8 @@ pub struct CompressedKtx2Image {
 
 /// Transcodes a KTX2 BasisLZ/ETC1S or UASTC container directly into GPU block-compressed
 /// mipmap bytes (`BC7`, `ETC2`, or `ASTC 4x4`) without RGBA8 CPU expansion.
+/// Only a single image plane with a known LDR Basis layout is supported;
+/// container sizes are checked before loading or inflating any image data.
 #[cfg(feature = "ktx2")]
 pub fn decode_ktx2_compressed(
     bytes: &[u8],
@@ -578,28 +822,12 @@ pub fn decode_ktx2_compressed(
     limits: Limits,
 ) -> Result<CompressedKtx2Image> {
     use ktx::KtxTexture;
-    if bytes.len() > limits.max_buffer_bytes {
-        return Err(AssetError::Limit("encoded KTX2 bytes"));
-    }
-    if !bytes.starts_with(KTX2_MAGIC) {
-        return Err(AssetError::Decode("invalid KTX2 magic".into()));
-    }
-    let mut tex =
-        ktx::Texture2::create_from_memory(bytes, ktx::KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT)
-            .map_err(|e| AssetError::Decode(format!("KTX2 parse failed: {e:?}")))?;
+    let mut tex = bounded_ktx2(bytes, limits)?;
 
     let width = tex.base_width;
     let height = tex.base_height;
-    if width == 0 || height == 0 {
-        return Err(AssetError::Decode("zero-sized KTX2 image".into()));
-    }
-    if width > limits.max_image_dimension || height > limits.max_image_dimension {
-        return Err(AssetError::Limit("KTX2 image dimensions"));
-    }
-    let _pixel_count = (width as usize)
-        .checked_mul(height as usize)
-        .filter(|&n| n <= limits.max_image_pixels)
-        .ok_or(AssetError::Limit("KTX2 image pixels"))?;
+    // bounded_ktx2 has already validated the base dimensions and all
+    // declared mip sizes before the decoder constructs any image storage.
 
     let fmt = match target {
         Ktx2CompressedTarget::Bc7Rgba => ktx::defs::TranscodeFmt::BC7_RGBA,

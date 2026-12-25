@@ -1,0 +1,871 @@
+{
+  "schema": 1,
+  "workflowRun": "51618612137",
+  "workflowHead": "34803d9e81bc0d1e85b9822925399f9b1f1ea44a",
+  "boundR30Commit": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+  "boundR30Tree": "c7677939335651373fbabb54dfa66cfa505ea697",
+  "testSourceCommit": "c8966f22a294a7d765c00b18971dfbee6ca65938",
+  "testSourceTree": "ce62d788022023daa49bf75feb0e3b570a6bd4e2",
+  "recoveryVerifierBlob": "84bde0d26a346cc32abdd9dfe85edadfa0b9dc44",
+  "freshArtifactSha256": "efe9f523321a638ed23455b4bc4e77ca1236c0ca9b635ed960332eee1e8260bf",
+  "expectedVisibleStages": {
+    "webgpu": 5,
+    "webgl2": 4
+  },
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "webgpu": "success",
+    "webgl2": "success"
+  },
+  "backends": {
+    "webgpu": {
+      "exit": 0,
+      "reportPresent": true,
+      "reportedFrames": 5,
+      "verifiedRawStages": 5,
+      "pass": true,
+      "retainedFiles": [
+        "webgpu-fresh-reference-cpu.rgba",
+        "webgpu-fresh-reference-gpu.rgba",
+        "webgpu-fresh-reference.png",
+        "webgpu-initial-cpu.rgba",
+        "webgpu-initial-gpu.rgba",
+        "webgpu-initial.png",
+        "webgpu-lost-retained-cpu.rgba",
+        "webgpu-recovery-report.json",
+        "webgpu-resized-reprojected-cpu.rgba",
+        "webgpu-resized-reprojected-gpu.rgba",
+        "webgpu-resized-reprojected.png",
+        "webgpu-returned-original-cpu.rgba",
+        "webgpu-returned-original-gpu.rgba",
+        "webgpu-returned-original.png",
+        "webgpu-same-size-restored-cpu.rgba",
+        "webgpu-same-size-restored-gpu.rgba",
+        "webgpu-same-size-restored.png"
+      ],
+      "reportedPass": true,
+      "reportedError": null,
+      "reached": "webgpuReturn",
+      "browser": "151.0.7922.34",
+      "profile": "software-vulkan-headful",
+      "mode": "headful-x11",
+      "reportedOperations": [
+        {
+          "name": "loss-first-resize",
+          "lossReason": "destroyed",
+          "beforeTrace": 2,
+          "sdkStateBeforeResize": "ready",
+          "configureCallsBeforeResize": 1,
+          "resizeError": null,
+          "resizeState": "lost",
+          "resizeErrorState": {
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "desired": [
+            97,
+            65
+          ],
+          "configureCallsAfterResize": 2,
+          "lostRender": {
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "detachedRejection": {
+            "code": null,
+            "message": "Cannot perform Construct on a detached ArrayBuffer"
+          },
+          "malformedRejection": {
+            "code": null,
+            "message": "incorrect 3dgs binary payload size"
+          },
+          "width": 65,
+          "height": 65,
+          "cpu": {
+            "sha256": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+            "nonBlank": 825
+          }
+        },
+        {
+          "name": "restore-suspended",
+          "callbacks": [
+            "lost:device_lost",
+            "restored"
+          ],
+          "desired": [
+            0,
+            0
+          ],
+          "engineSize": [
+            65,
+            65
+          ]
+        }
+      ],
+      "failureOrFinalState": {
+        "backend": "webgpu",
+        "label": "WebGPU \u00b7 1\u00d7",
+        "state": "ready",
+        "error": null,
+        "requestedSize": [
+          65,
+          65
+        ],
+        "canvasSize": [
+          65,
+          65
+        ],
+        "engineSize": [
+          65,
+          65
+        ],
+        "telemetry": {
+          "version": "1.0.0",
+          "frame_count": 9,
+          "width": 65,
+          "height": 65,
+          "nodes": 0,
+          "draws": 0,
+          "triangles": 0,
+          "physics_bodies": 0,
+          "active_particles": 0,
+          "splats": 1,
+          "shaders": 0
+        },
+        "degree": 3,
+        "callbacks": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "contextEvents": [],
+        "transport": {
+          "sourceBytes": 1774,
+          "offset": 5,
+          "paddedBytes": 1786,
+          "senderDetached": true,
+          "receiverDetached": true,
+          "returnedStorageCleared": true
+        },
+        "diagnostic": {
+          "schema": 1,
+          "deviceCount": 2,
+          "contextCount": 1,
+          "eventCount": 15,
+          "dropped": 0,
+          "hooks": {
+            "deviceDestroy": "installed",
+            "canvasConfigure": "installed",
+            "canvasUnconfigure": "installed",
+            "studioFree": "not-installed-yet",
+            "gpuCanvasFree": "not-installed-yet"
+          },
+          "firstCalls": {
+            "canvas-configure-call": {
+              "index": 1,
+              "ms": 1826.4000000000087,
+              "kind": "canvas-configure-call",
+              "context": 1,
+              "previousDevice": null,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3803:25     at handleError (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3802:72)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2992]:0x2cfd4a     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4395]:0x330442     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x1271b1     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[632]:0xaa821",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            "device-destroy-call": {
+              "index": 3,
+              "ms": 2220.5,
+              "kind": "device-destroy-call",
+              "device": 1,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:207:38)     at operation (eval at evaluate (:311:30), <anonymous>:91:32)     at Object.webgpuLoseResize (eval at evaluate (:311:30), <anonymous>:204:39)     at eval (eval at evaluate (:311:30), <anonymous>:1:25)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            }
+          },
+          "callCounts": {
+            "canvas-configure-call": 5,
+            "device-destroy-call": 2
+          },
+          "firstError": null,
+          "firstLoss": {
+            "index": 5,
+            "ms": 2220.9000000000087,
+            "kind": "device-lost",
+            "device": 1,
+            "reason": "destroyed",
+            "message": "Device was destroyed.",
+            "state": {
+              "scene": null,
+              "name": null,
+              "backend": null,
+              "engine": null,
+              "preset": null,
+              "shaderStage": null,
+              "notice": null,
+              "noticeHidden": null,
+              "documentHidden": false,
+              "gpu": {
+                "scene": null,
+                "serial": 0,
+                "hidden": false,
+                "width": 65,
+                "height": 65
+              },
+              "cpu": null
+            }
+          },
+          "events": [
+            {
+              "index": 1,
+              "ms": 1826.4000000000087,
+              "kind": "canvas-configure-call",
+              "context": 1,
+              "previousDevice": null,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3803:25     at handleError (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3802:72)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2992]:0x2cfd4a     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4395]:0x330442     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x1271b1     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[632]:0xaa821",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 2,
+              "ms": 1827.199999999997,
+              "kind": "configured",
+              "context": 1,
+              "device": 1,
+              "format": "rgba8unorm",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 3,
+              "ms": 2220.5,
+              "kind": "device-destroy-call",
+              "device": 1,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at eval (eval at evaluate (:311:30), <anonymous>:207:38)     at operation (eval at evaluate (:311:30), <anonymous>:91:32)     at Object.webgpuLoseResize (eval at evaluate (:311:30), <anonymous>:204:39)     at eval (eval at evaluate (:311:30), <anonymous>:1:25)     at UtilityScript.evaluate (<anonymous>:313:16)     at UtilityScript.<anonymous> (<anonymous>:1:44)",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 4,
+              "ms": 2220.5,
+              "kind": "device-destroy-returned",
+              "device": 1,
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 5,
+              "ms": 2220.9000000000087,
+              "kind": "device-lost",
+              "device": 1,
+              "reason": "destroyed",
+              "message": "Device was destroyed.",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 6,
+              "ms": 2236,
+              "kind": "canvas-configure-call",
+              "context": 1,
+              "previousDevice": 1,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3803:25     at handleError (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3802:72)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2992]:0x2cfd4a     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4395]:0x330442     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x1271b1     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7417]:0x3a6577",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 97,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 7,
+              "ms": 2236.100000000006,
+              "kind": "configured",
+              "context": 1,
+              "device": 1,
+              "format": "rgba8unorm",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 97,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 8,
+              "ms": 2236.600000000006,
+              "kind": "device-destroy-call",
+              "device": 1,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at <anonymous>:109:80     at GPUDevice.value [as destroy] (<anonymous>:100:23)     at imports.wbg.__wbg_destroy_03141fb0548f2932 (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:4009:25)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[12426]:0x3e8781     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[11021]:0x3e2669     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[9698]:0x3d4d55     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7419]:0x3a6679     at GpuRenderer.free (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:708:14)     at #lose (http://127.0.0.1:44849/dist/gpu.js:352:20)",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 97,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 9,
+              "ms": 2236.600000000006,
+              "kind": "device-destroy-returned",
+              "device": 1,
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 97,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 10,
+              "ms": 3660.4000000000087,
+              "kind": "canvas-configure-call",
+              "context": 1,
+              "previousDevice": 1,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3803:25     at handleError (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3802:72)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2992]:0x2cfd4a     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4395]:0x330442     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x1271b1     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7417]:0x3a6577",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 11,
+              "ms": 3660.800000000003,
+              "kind": "configured",
+              "context": 1,
+              "device": 2,
+              "format": "rgba8unorm",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 12,
+              "ms": 3931.300000000003,
+              "kind": "canvas-configure-call",
+              "context": 1,
+              "previousDevice": 2,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3803:25     at handleError (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3802:72)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2992]:0x2cfd4a     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4395]:0x330442     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x1271b1     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7417]:0x3a6577",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 97,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 13,
+              "ms": 3931.4000000000087,
+              "kind": "configured",
+              "context": 1,
+              "device": 2,
+              "format": "rgba8unorm",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 97,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 14,
+              "ms": 4384,
+              "kind": "canvas-configure-call",
+              "context": 1,
+              "previousDevice": 2,
+              "stack": "Error     at callStack (<anonymous>:87:23)     at configuration (<anonymous>:116:56)     at GPUCanvasContext.value [as configure] (<anonymous>:100:23)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3803:25     at handleError (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:184:18)     at imports.wbg.__wbg_configure_ad5aa321838c8e3b (http://127.0.0.1:44849/wasm/tria_wasm_gpu.js:3802:72)     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[2992]:0x2cfd4a     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[4395]:0x330442     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[763]:0x1271b1     at http://127.0.0.1:44849/wasm/tria_wasm_gpu_bg.wasm:wasm-function[7417]:0x3a6577",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            },
+            {
+              "index": 15,
+              "ms": 4384,
+              "kind": "configured",
+              "context": 1,
+              "device": 2,
+              "format": "rgba8unorm",
+              "state": {
+                "scene": null,
+                "name": null,
+                "backend": null,
+                "engine": null,
+                "preset": null,
+                "shaderStage": null,
+                "notice": null,
+                "noticeHidden": null,
+                "documentHidden": false,
+                "gpu": {
+                  "scene": null,
+                  "serial": 0,
+                  "hidden": false,
+                  "width": 65,
+                  "height": 65
+                },
+                "cpu": null
+              }
+            }
+          ],
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": null,
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": null,
+              "serial": 0,
+              "hidden": false,
+              "width": 65,
+              "height": 65
+            },
+            "cpu": null
+          }
+        }
+      },
+      "stageHashes": {
+        "initial": {
+          "cpu": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+          "gpu": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b"
+        },
+        "same-size-restored": {
+          "cpu": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+          "gpu": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b"
+        },
+        "resized-reprojected": {
+          "cpu": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+          "gpu": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0"
+        },
+        "fresh-reference": {
+          "cpu": "7e5545caaefd4c14c6a43b50be96f9604a2a89c1a63db797c6ac35a075321be2",
+          "gpu": "f6c04bdd7d7429cfbf3ae3a931dd87448397d8aab398a18160b703e0407764e0"
+        },
+        "returned-original": {
+          "cpu": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+          "gpu": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b"
+        }
+      },
+      "nativeLoss": {
+        "reason": "destroyed",
+        "oldDevice": 1,
+        "newDevice": 2,
+        "configureCallsBeforeResize": 1,
+        "configureCallsAfterResize": 2,
+        "sdkStateBeforeResize": "ready",
+        "typedResizeState": "lost"
+      },
+      "transfer": {
+        "sourceBytes": 1774,
+        "offset": 5,
+        "paddedBytes": 1786,
+        "senderDetached": true,
+        "receiverDetached": true,
+        "returnedStorageCleared": true
+      }
+    },
+    "webgl2": {
+      "exit": 0,
+      "reportPresent": true,
+      "reportedFrames": 4,
+      "verifiedRawStages": 4,
+      "pass": true,
+      "retainedFiles": [
+        "webgl2-import-retired-cpu.rgba",
+        "webgl2-import-retired-gpu.rgba",
+        "webgl2-import-retired.png",
+        "webgl2-initial-cpu.rgba",
+        "webgl2-initial-gpu.rgba",
+        "webgl2-initial.png",
+        "webgl2-lost-replacement-cpu.rgba",
+        "webgl2-recovery-report.json",
+        "webgl2-replacement-projected-cpu.rgba",
+        "webgl2-replacement-projected-gpu.rgba",
+        "webgl2-replacement-projected.png",
+        "webgl2-restored-blank-cpu.rgba",
+        "webgl2-restored-blank-gpu.rgba",
+        "webgl2-restored-blank.png"
+      ],
+      "reportedPass": true,
+      "reportedError": null,
+      "reached": "webgl2ImportRetire",
+      "browser": "151.0.7922.34",
+      "profile": "default",
+      "mode": "headless",
+      "reportedOperations": [
+        {
+          "name": "loss-replacement",
+          "nativeLostError": 37442,
+          "premature": {
+            "code": "device_lost",
+            "message": "the browser has not given the WebGL2 context back, wait for its webglcontextrestored event"
+          },
+          "malformed": {
+            "code": null,
+            "message": "incorrect 3dgs binary payload size"
+          },
+          "width": 65,
+          "height": 65,
+          "cpu": {
+            "sha256": "7af40e487bf2d9bfb76267f5725868c514b8a5dade5dfb402ea83507e49dcfc6",
+            "nonBlank": 0
+          }
+        }
+      ],
+      "failureOrFinalState": {
+        "backend": "webgl2",
+        "label": "WebGL2 \u00b7 GLES HDR",
+        "state": "ready",
+        "error": null,
+        "requestedSize": [
+          97,
+          65
+        ],
+        "canvasSize": [
+          97,
+          65
+        ],
+        "engineSize": [
+          97,
+          65
+        ],
+        "telemetry": {
+          "version": "1.0.0",
+          "frame_count": 9,
+          "width": 97,
+          "height": 65,
+          "nodes": 0,
+          "draws": 0,
+          "triangles": 0,
+          "physics_bodies": 0,
+          "active_particles": 0,
+          "splats": 0,
+          "shaders": 0
+        },
+        "degree": 0,
+        "callbacks": [
+          "lost:device_lost",
+          "restored"
+        ],
+        "contextEvents": [
+          "native-lost",
+          "native-restored"
+        ],
+        "diagnostic": {
+          "schema": 1,
+          "deviceCount": 0,
+          "contextCount": 0,
+          "eventCount": 0,
+          "dropped": 0,
+          "hooks": {
+            "deviceDestroy": "installed",
+            "canvasConfigure": "installed",
+            "canvasUnconfigure": "installed",
+            "studioFree": "not-installed-yet",
+            "gpuCanvasFree": "not-installed-yet"
+          },
+          "firstCalls": {},
+          "callCounts": {},
+          "firstError": null,
+          "firstLoss": null,
+          "events": [],
+          "state": {
+            "scene": null,
+            "name": null,
+            "backend": null,
+            "engine": null,
+            "preset": null,
+            "shaderStage": null,
+            "notice": null,
+            "noticeHidden": null,
+            "documentHidden": false,
+            "gpu": {
+              "scene": null,
+              "serial": 0,
+              "hidden": false,
+              "width": 97,
+              "height": 65
+            },
+            "cpu": null
+          }
+        }
+      },
+      "stageHashes": {
+        "initial": {
+          "cpu": "dd27cf94c8c0711bacf9ea39e4648f50ce8af36b24e69d97a2e190f9c08a853a",
+          "gpu": "7100c969857e2028017d06fce770cc87969ad1b947cb2cf125ccfcdda5d1c70b"
+        },
+        "restored-blank": {
+          "cpu": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+          "gpu": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873"
+        },
+        "replacement-projected": {
+          "cpu": "4eeb7c5eb828f5256f604bfe299f08034a00fce8d542468f24fb2a8206853f6c",
+          "gpu": "e6da32e135e4627f67f68ddee18707fb1adcd823a7d4265d19f45af8b7adb385"
+        },
+        "import-retired": {
+          "cpu": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873",
+          "gpu": "6120c58b2ff55643fb21fc4d03cce54c910f2e8de24d28fb2d475e74ab891873"
+        }
+      },
+      "nativeLoss": {
+        "contextEvents": [
+          "native-lost",
+          "native-restored"
+        ],
+        "intentionalLostError": 37442,
+        "prematureRestore": "device_lost"
+      }
+    }
+  },
+  "qualification": "Actual hosted software-browser recovery fixture. No physical hardware, performance or presumed-red claim.",
+  "pass": true
+}

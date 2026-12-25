@@ -1,6 +1,6 @@
 use super::{Reader, data_uri, raw};
 use crate::{
-    AlphaMode, Asset, AssetError, GltfPunctualLight, Image, Limits, Material,
+    AlphaMode, Asset, AssetError, GltfPunctualLight, GltfTextureFilter, Image, Limits, Material,
     MaterialPbrExtensions, Result, Texture, WrapMode, charge,
 };
 use crate::{MaterialUv, UvTransform};
@@ -15,19 +15,37 @@ fn wrapping(code: Option<u32>) -> Result<WrapMode> {
     }
 }
 
+pub(super) enum ImageSource<'a> {
+    EmbeddedUri(&'a str),
+    External(&'a str),
+    BufferView(usize),
+}
+
+// Classify the source without resolving or decoding it. Dependency inspection
+// and full import must agree on which image declarations name external bytes.
+pub(super) fn image_source(image: &raw::Image) -> Result<ImageSource<'_>> {
+    match (image.uri.as_deref(), image.buffer_view) {
+        (Some(uri), None) if uri.starts_with("data:") => Ok(ImageSource::EmbeddedUri(uri)),
+        (Some(uri), None) => Ok(ImageSource::External(uri)),
+        (None, Some(index)) if image.mime_type.is_some() => Ok(ImageSource::BufferView(index)),
+        _ => Err(AssetError::Invalid("image source or MIME type")),
+    }
+}
+
 pub(super) fn load<'a>(
     doc: &raw::Document,
     reader: &Reader<'_>,
     asset: &mut Asset,
     limits: &mut Limits,
     resolve: &mut impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+    mut texture_filters: Option<&mut Vec<GltfTextureFilter>>,
 ) -> Result<()> {
     for image in &doc.images {
-        let source = match (&image.uri, image.buffer_view) {
-            (Some(uri), None) if uri.starts_with("data:") => {
+        let source = match image_source(image)? {
+            ImageSource::EmbeddedUri(uri) => {
                 Image::Encoded(data_uri(uri, &mut limits.max_buffer_bytes)?)
             }
-            (Some(uri), None) => {
+            ImageSource::External(uri) => {
                 if let Some(bytes) = resolve(uri) {
                     charge(
                         &mut limits.max_buffer_bytes,
@@ -36,10 +54,10 @@ pub(super) fn load<'a>(
                     )?;
                     Image::Encoded(bytes.into_owned())
                 } else {
-                    Image::External(uri.clone())
+                    Image::External(uri.to_owned())
                 }
             }
-            (None, Some(index)) if image.mime_type.is_some() => {
+            ImageSource::BufferView(index) => {
                 let bytes = reader.image(index)?;
                 charge(
                     &mut limits.max_buffer_bytes,
@@ -48,7 +66,6 @@ pub(super) fn load<'a>(
                 )?;
                 Image::Encoded(bytes.to_vec())
             }
-            _ => return Err(AssetError::Invalid("image source or MIME type")),
         };
         asset.images.push(source);
     }
@@ -58,11 +75,19 @@ pub(super) fn load<'a>(
             ext.get("source")
                 .and_then(|s| s.as_u64())
                 .and_then(|i| usize::try_from(i).ok())
-        } else if let Some(ext) = texture.extensions.get("EXT_texture_avif") {
+        } else if let Some(ext) = texture.extensions.get("EXT_texture_avif")
+            && (texture.source.is_none()
+                || doc
+                    .extensions_required
+                    .iter()
+                    .any(|e| e == "EXT_texture_avif"))
+        {
             ext.get("source")
                 .and_then(|s| s.as_u64())
                 .and_then(|i| usize::try_from(i).ok())
-        } else if let Some(ext) = texture.extensions.get("KHR_texture_basisu") {
+        } else if let Some(ext) = texture.extensions.get("KHR_texture_basisu")
+            && (cfg!(feature = "ktx2") || texture.source.is_none())
+        {
             ext.get("source")
                 .and_then(|s| s.as_u64())
                 .and_then(|i| usize::try_from(i).ok())
@@ -80,6 +105,25 @@ pub(super) fn load<'a>(
                 .ok_or(AssetError::Invalid("sampler index"))?,
             None => &default_sampler,
         };
+        // Only an explicitly authored exact pair maps to the existing native nearest
+        // level-zero policy. The legacy wrapping-only route retains its warning.
+        let nearest = sampler.mag_filter == Some(9728) && sampler.min_filter == Some(9728);
+        if let Some(filters) = texture_filters.as_mut() {
+            filters.push(if nearest {
+                GltfTextureFilter::Nearest
+            } else {
+                GltfTextureFilter::Linear
+            });
+        }
+        if !(nearest && texture_filters.is_some())
+            && (sampler.mag_filter.is_some_and(|f| f != 9729)
+                || sampler.min_filter.is_some_and(|f| f != 9987))
+        {
+            asset.warnings.push(format!(
+                "texture {} has a non-default sampler filter; import retains only wrapping (rendering uses the default linear filter)",
+                asset.textures.len()
+            ));
+        }
         asset.textures.push(Texture {
             image,
             wrap_s: wrapping(sampler.wrap_s)?,
@@ -113,10 +157,9 @@ pub(super) fn load<'a>(
             .as_ref()
             .and_then(|t| t.strength)
             .unwrap_or(1.0);
-        if !normal_scale.is_finite()
-            || normal_scale < 0.0
-            || !(0.0..=1.0).contains(&occlusion_strength)
-        {
+        // glTF normalTexture.scale is signed; only occlusion strength
+        // has the unit-interval restriction.
+        if !normal_scale.is_finite() || !(0.0..=1.0).contains(&occlusion_strength) {
             return Err(AssetError::Invalid("material texture scale out of range"));
         }
         let material = Material {

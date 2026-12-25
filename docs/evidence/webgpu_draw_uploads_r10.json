@@ -1,0 +1,1074 @@
+{
+  "pass": true,
+  "baseline": false,
+  "browser": "156.0.8078.79",
+  "label": "WebGPU \u00b7 1\u00d7",
+  "frames": [
+    {
+      "phase": "warm",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 112.20000000018626,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": {
+            "offset": 0,
+            "bytes": 16384
+          },
+          "writes": [
+            {
+              "label": "Tria draw_ids",
+              "offset": 0,
+              "bytes": 16384,
+              "capacity": 16384
+            }
+          ]
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "aa765eed571f5a099a940d2fa3b75b1d0621d3668c13c8ef25cc1248f8e0167f",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 0,
+            "bytes": 655360
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 0,
+              "bytes": 655360,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [
+        {
+          "label": "Tria draw_ids",
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "capacity": 1048576
+        }
+      ]
+    },
+    {
+      "phase": "warm",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 17.699999999254942,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "aa765eed571f5a099a940d2fa3b75b1d0621d3668c13c8ef25cc1248f8e0167f",
+          "capacity": 1048576,
+          "plan": null,
+          "writes": []
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3038,
+        "sha256": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21"
+      }
+    },
+    {
+      "phase": "static",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 32,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "aa765eed571f5a099a940d2fa3b75b1d0621d3668c13c8ef25cc1248f8e0167f",
+          "capacity": 1048576,
+          "plan": null,
+          "writes": []
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "static",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 26.09999999962747,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "aa765eed571f5a099a940d2fa3b75b1d0621d3668c13c8ef25cc1248f8e0167f",
+          "capacity": 1048576,
+          "plan": null,
+          "writes": []
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "static",
+      "i": 2,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 8.700000000186265,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "aa765eed571f5a099a940d2fa3b75b1d0621d3668c13c8ef25cc1248f8e0167f",
+          "capacity": 1048576,
+          "plan": null,
+          "writes": []
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3038,
+        "sha256": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21"
+      }
+    },
+    {
+      "phase": "camera",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 26,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "719c7a467a16419cb45a810ddff8b8e925d39a7c67f3b10c290a03ab915a143e",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 0,
+            "bytes": 655360
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 0,
+              "bytes": 655360,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "camera",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 21.90000000037253,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "079dd2436955816a2c71fe294ce5273a68aed5b29a2b4867d88af9de389ac582",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 0,
+            "bytes": 654400
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 0,
+              "bytes": 654400,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "camera",
+      "i": 2,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 14.700000000186265,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "f7f06767e085d3ee88f0930f1c93eee96f5311c7a0cc14053d725d55760d5cdc",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 320,
+            "bytes": 653120
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 320,
+              "bytes": 653120,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3010,
+        "sha256": "804efcb71f79cfa62c6fca8591a062438c7b673cb50462aa459c3f0bf3d583b6"
+      }
+    },
+    {
+      "phase": "contiguous",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 37.200000000186265,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "fefd7bc5cdf8552d8b8d9a02b0aefc326b433fccd318b7eaf9b8b5125c8c2a70",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 494400,
+            "bytes": 160800
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 494400,
+              "bytes": 160800,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "contiguous",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 19.699999999254942,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "c87411e2207818c191a340d4c0294db375a6d5ba5d29dc57ad7465364d6ddc1d",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 490560,
+            "bytes": 164640
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 490560,
+              "bytes": 164640,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "contiguous",
+      "i": 2,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 53.90000000037253,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "40af5f32910ec06a602978271eab5758a5d5ae0e241290132b95cf752f8cbafe",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 487040,
+            "bytes": 168160
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 487040,
+              "bytes": 168160,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3027,
+        "sha256": "6ce9289bad5d6f5fc9c4c49b0b0150078f5c26ab428a52c8d08f5b1be119c5b8"
+      }
+    },
+    {
+      "phase": "scattered",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 10.399999999441206,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "9548deb6a8dd82c6a273d8d0063220d756049955cab4c647da884e4e6c083d54",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 83840,
+            "bytes": 571520
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 83840,
+              "bytes": 571520,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "scattered",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 24.100000000558794,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "34d7340c0dabf36b2a2bc4b044b12610e176548e98c19f475ebca07d03ab151b",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 83520,
+            "bytes": 571840
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 83520,
+              "bytes": 571840,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": []
+    },
+    {
+      "phase": "scattered",
+      "i": 2,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 14.5,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "cca12d6dfc853197b7af8e926747f99f32822a2e40c38dd18398f06f1fea134f",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 83200,
+            "bytes": 572160
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 83200,
+              "bytes": 572160,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3015,
+        "sha256": "2f0bfd56f7b1992fd4aeec23e9d328701e4949537f6593ea5c7355626995a158"
+      }
+    },
+    {
+      "phase": "material",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 23.799999999813735,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "cca12d6dfc853197b7af8e926747f99f32822a2e40c38dd18398f06f1fea134f",
+          "capacity": 1048576,
+          "plan": null,
+          "writes": []
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3015,
+        "sha256": "48bc0aadc49991a703ca3fc3aa9d8b1ab13464c00758ccd50e81f7cfdcf6f541"
+      }
+    },
+    {
+      "phase": "shrink",
+      "i": 0,
+      "stats": {
+        "instances": 2048,
+        "triangles": 2048,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 13.299999999813735,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 8192,
+          "activeHash": "cc76b029564c7257d6c27e130546ac40603f1e3ae5efc1106b2656294f599ec5",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 327680,
+          "activeHash": "faa68405debe67e3f0d2cfbb5c83a7f4d14b2fb2d59a1f15ec8fe1d832e29381",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 160,
+            "bytes": 327520
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 160,
+              "bytes": 327520,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 1526,
+        "sha256": "fdd1eacf32212160a0801dc5961e5b15cd375b19db3ac37c540b1b730f7703e7"
+      }
+    },
+    {
+      "phase": "grow",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 14.899999999441206,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 16384,
+          "activeHash": "6b0751ba5e64fc9c13ddfb44778fa7d6a1f7d7aa9d6a5e38a1f0a1502c3fb9e3",
+          "capacity": 16384,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 655360,
+          "activeHash": "cca12d6dfc853197b7af8e926747f99f32822a2e40c38dd18398f06f1fea134f",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 160,
+            "bytes": 655200
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 160,
+              "bytes": 655200,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3015,
+        "sha256": "48bc0aadc49991a703ca3fc3aa9d8b1ab13464c00758ccd50e81f7cfdcf6f541"
+      }
+    },
+    {
+      "phase": "append-5000",
+      "i": 0,
+      "stats": {
+        "instances": 5000,
+        "triangles": 5000,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 11.099999999627471,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 20000,
+          "activeHash": "0bd2462cf373e94a14dfa9528ee8d28ca4e3fadde843c5391001b206b986c2cf",
+          "capacity": 32768,
+          "plan": {
+            "offset": 0,
+            "bytes": 20000
+          },
+          "writes": [
+            {
+              "label": "Tria draw_ids",
+              "offset": 0,
+              "bytes": 20000,
+              "capacity": 32768
+            }
+          ]
+        },
+        "Tria draw_records": {
+          "activeBytes": 800000,
+          "activeHash": "2b478d071582b69dcab6b522e9e855ccae8a281050456a20c3de8585cd512849",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 151360,
+            "bytes": 648640
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 151360,
+              "bytes": 648640,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [
+        {
+          "label": "Tria draw_ids",
+          "capacity": 32768
+        }
+      ],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3031,
+        "sha256": "cb71fe317740dc91fbdc5df3bfd4a37263c40815be8048a1e3bd4fbf590c643e"
+      }
+    },
+    {
+      "phase": "append-5200",
+      "i": 0,
+      "stats": {
+        "instances": 5200,
+        "triangles": 5200,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 62.89999999944121,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 20800,
+          "activeHash": "cdb2f39b2411c2171c2487b349c12c8866ed36a0e8c5199289c7498839ffce30",
+          "capacity": 32768,
+          "plan": {
+            "offset": 20000,
+            "bytes": 800
+          },
+          "writes": [
+            {
+              "label": "Tria draw_ids",
+              "offset": 20000,
+              "bytes": 800,
+              "capacity": 32768
+            }
+          ]
+        },
+        "Tria draw_records": {
+          "activeBytes": 832000,
+          "activeHash": "102a523833c07572fde3052905ee3438380d15c5eef29e5ba0358825f198384e",
+          "capacity": 1048576,
+          "plan": {
+            "offset": 100480,
+            "bytes": 731520
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 100480,
+              "bytes": 731520,
+              "capacity": 1048576
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3115,
+        "sha256": "bfba480c7e4da714a7fa26890692721d74c7c54110f9db565453a7f08d9db128"
+      }
+    },
+    {
+      "phase": "append-6600",
+      "i": 0,
+      "stats": {
+        "instances": 6600,
+        "triangles": 6600,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 73.3999999994412,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 26400,
+          "activeHash": "7e978b6d79afa30162682309679cac688fe69174b4bf6f71b05a053bb5565067",
+          "capacity": 32768,
+          "plan": {
+            "offset": 20800,
+            "bytes": 5600
+          },
+          "writes": [
+            {
+              "label": "Tria draw_ids",
+              "offset": 20800,
+              "bytes": 5600,
+              "capacity": 32768
+            }
+          ]
+        },
+        "Tria draw_records": {
+          "activeBytes": 1056000,
+          "activeHash": "57b8f44db2a3910a3a92f9c6fb579905eda6020cb61538f2c591d87d77193a9d",
+          "capacity": 2097152,
+          "plan": {
+            "offset": 0,
+            "bytes": 1056000
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 0,
+              "bytes": 1056000,
+              "capacity": 2097152
+            }
+          ]
+        }
+      },
+      "allocations": [
+        {
+          "label": "Tria draw_records",
+          "capacity": 2097152
+        }
+      ],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3279,
+        "sha256": "412b3fad8ff4f181731ae6f4f3e33b49bdefb47fdbd92efe9e6e4cec8f3a0ca0"
+      }
+    },
+    {
+      "phase": "empty",
+      "i": 0,
+      "stats": {
+        "instances": 0,
+        "triangles": 0,
+        "drawCalls": 0,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 1,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 4,
+          "activeHash": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
+          "capacity": 32768,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 160,
+          "activeHash": "b393978842a0fa3d3e1470196f098f473f9678e72463cb65ec4ab5581856c2e4",
+          "capacity": 2097152,
+          "plan": {
+            "offset": 0,
+            "bytes": 160
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 0,
+              "bytes": 160,
+              "capacity": 2097152
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 0,
+        "sha256": "49f6ff9b24c008dc281f9b5e78644c12d9398ed5af3a3160620a88edbb117b00"
+      }
+    },
+    {
+      "phase": "restore",
+      "i": 0,
+      "stats": {
+        "instances": 6600,
+        "triangles": 6600,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 20,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 26400,
+          "activeHash": "7e978b6d79afa30162682309679cac688fe69174b4bf6f71b05a053bb5565067",
+          "capacity": 32768,
+          "plan": null,
+          "writes": []
+        },
+        "Tria draw_records": {
+          "activeBytes": 1056000,
+          "activeHash": "57b8f44db2a3910a3a92f9c6fb579905eda6020cb61538f2c591d87d77193a9d",
+          "capacity": 2097152,
+          "plan": {
+            "offset": 0,
+            "bytes": 1056000
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 0,
+              "bytes": 1056000,
+              "capacity": 2097152
+            }
+          ]
+        }
+      },
+      "allocations": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3279,
+        "sha256": "412b3fad8ff4f181731ae6f4f3e33b49bdefb47fdbd92efe9e6e4cec8f3a0ca0"
+      }
+    },
+    {
+      "phase": "device-renew",
+      "i": 0,
+      "stats": {
+        "instances": 6600,
+        "triangles": 6600,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 25.5,
+      "results": {
+        "Tria draw_ids": {
+          "activeBytes": 26400,
+          "activeHash": "7e978b6d79afa30162682309679cac688fe69174b4bf6f71b05a053bb5565067",
+          "capacity": 32768,
+          "plan": {
+            "offset": 0,
+            "bytes": 26400
+          },
+          "writes": [
+            {
+              "label": "Tria draw_ids",
+              "offset": 0,
+              "bytes": 26400,
+              "capacity": 32768
+            }
+          ]
+        },
+        "Tria draw_records": {
+          "activeBytes": 1056000,
+          "activeHash": "57b8f44db2a3910a3a92f9c6fb579905eda6020cb61538f2c591d87d77193a9d",
+          "capacity": 2097152,
+          "plan": {
+            "offset": 0,
+            "bytes": 1056000
+          },
+          "writes": [
+            {
+              "label": "Tria draw_records",
+              "offset": 0,
+              "bytes": 1056000,
+              "capacity": 2097152
+            }
+          ]
+        }
+      },
+      "allocations": [
+        {
+          "label": "Tria draw_ids",
+          "capacity": 32768
+        },
+        {
+          "label": "Tria draw_records",
+          "capacity": 2097152
+        }
+      ],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3279,
+        "sha256": "412b3fad8ff4f181731ae6f4f3e33b49bdefb47fdbd92efe9e6e4cec8f3a0ca0"
+      }
+    }
+  ],
+  "scope": "Actual Chromium software Vulkan WebGPU, native queue instrumentation and fences. Final regenerated portability-fixed R10 binary; not a physical GPU throughput measurement.",
+  "source_and_wasm_revision": "b2c810ecaee4db8ed64cb823ff7f27fed2a6eef7",
+  "gpu_wasm_sha256": "ecb3a3ac7c9eb9c39b355dee2230fe822cca2d73cad51208d7d20a86c327ea5b",
+  "cpu_wasm_sha256": "d2908b675bd03351ae425570868ca4a2364c266573ccef4f1ea7c0463e2421af",
+  "verifier_sha256": "6e16737de425e66681cfcdd3fca970f1acde563d931a59a61a0b71d76c70fcf2",
+  "baseline_source_and_wasm_revision": "5040c5b0119443240f1d170463cc4ce30f524f94",
+  "phase_full_raw_rgba_hashes": {
+    "warm:1": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21",
+    "static:2": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21",
+    "camera:2": "804efcb71f79cfa62c6fca8591a062438c7b673cb50462aa459c3f0bf3d583b6",
+    "contiguous:2": "6ce9289bad5d6f5fc9c4c49b0b0150078f5c26ab428a52c8d08f5b1be119c5b8",
+    "scattered:2": "2f0bfd56f7b1992fd4aeec23e9d328701e4949537f6593ea5c7355626995a158",
+    "material:0": "48bc0aadc49991a703ca3fc3aa9d8b1ab13464c00758ccd50e81f7cfdcf6f541",
+    "shrink:0": "fdd1eacf32212160a0801dc5961e5b15cd375b19db3ac37c540b1b730f7703e7",
+    "grow:0": "48bc0aadc49991a703ca3fc3aa9d8b1ab13464c00758ccd50e81f7cfdcf6f541",
+    "append-5000:0": "cb71fe317740dc91fbdc5df3bfd4a37263c40815be8048a1e3bd4fbf590c643e",
+    "append-5200:0": "bfba480c7e4da714a7fa26890692721d74c7c54110f9db565453a7f08d9db128",
+    "append-6600:0": "412b3fad8ff4f181731ae6f4f3e33b49bdefb47fdbd92efe9e6e4cec8f3a0ca0",
+    "empty:0": "49f6ff9b24c008dc281f9b5e78644c12d9398ed5af3a3160620a88edbb117b00",
+    "restore:0": "412b3fad8ff4f181731ae6f4f3e33b49bdefb47fdbd92efe9e6e4cec8f3a0ca0",
+    "device-renew:0": "412b3fad8ff4f181731ae6f4f3e33b49bdefb47fdbd92efe9e6e4cec8f3a0ca0"
+  },
+  "totals": {
+    "Tria draw_ids": {
+      "baselineBytes": 390340,
+      "actualBytes": 69184,
+      "reductionPct": 82.2759645437311
+    },
+    "Tria draw_records": {
+      "baselineBytes": 15613600,
+      "actualBytes": 10358400,
+      "reductionPct": 33.65783675769841
+    }
+  }
+}

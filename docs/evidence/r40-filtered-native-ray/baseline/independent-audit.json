@@ -1,0 +1,328 @@
+{
+  "run": 51711464604,
+  "source": "d0555936863adf454fa232f2e0ae8fb04f06af80",
+  "tree": "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d",
+  "parent": "1f5a977e8ba2483683a30eb0477fcaf36140da16",
+  "helper": "bb50786e0bc87689776e7613967d6ef58d1ca68c",
+  "helper_tree": "29c591845ffcad037201117e3bdf80be38667667",
+  "helper_workflow_sha256": "08909b4d7ad938305a480706ec30f8cc2ea343a65efad7155d6de46f4dbd0157",
+  "guard_sha256": "3a07fe86cf3a8acf0ea28e5e9f6ae90824b70129d384b0a66125765a61d669df",
+  "preflight_sha256": "25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b",
+  "profiles": {
+    "debug": {
+      "artifact": 17819850446,
+      "job": 159856390323,
+      "bytes": 8521,
+      "sha256": "e7fd67b4708a11a7933afb0235c50a76b8c101e2c954a40c0063c6eb0e46af2e",
+      "members": 15,
+      "manifest_members": 14,
+      "crc": true,
+      "source_pins": 21,
+      "manifest_sha256": "479ad8085a8861a29f236e974f883d297032a28b10a814135001373c2c57d1a9",
+      "classification_sha256": "96189a5eafab9082645cf4065eb5c1f4aa3b18354acbecbf364aa04b68d01e02",
+      "replay_byte_exact": true,
+      "legacy_runtime_exit": 0,
+      "legacy_test_counts": [
+        3,
+        0,
+        0
+      ],
+      "controller_rows": 24,
+      "precise_controls": 3,
+      "surface_rows": 4,
+      "invalid_controls": 6,
+      "legacy_raw_log_sha256": "1c7d63dff770c26ed49a643e408ef3ac2f99b3ad6a6f41eeedf9139de752b14f",
+      "api_compile_exit": 101,
+      "api_stdout_sha256": "aa58b49c793e244bf6044f35944bee7746fc8faf8659401bb4b36d96ef723bab",
+      "api_stderr_sha256": "c6de9439b371f2f4e644f4f41b4e70e0c1c7f71d0a0f3d9a63ec7e5dc3c6ead9",
+      "diagnostic": {
+        "code": "E0599",
+        "target": "r40_filtered_raycast",
+        "primary_line": 15,
+        "message": "no method named `raycast_filtered` found for reference `&PhysicsWorld` in the current scope"
+      },
+      "marker_rows": 34,
+      "all_member_hashes": {
+        "api.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "api.jsonl": "aa58b49c793e244bf6044f35944bee7746fc8faf8659401bb4b36d96ef723bab",
+        "api.stderr": "c6de9439b371f2f4e644f4f41b4e70e0c1c7f71d0a0f3d9a63ec7e5dc3c6ead9",
+        "classification.json": "96189a5eafab9082645cf4065eb5c1f4aa3b18354acbecbf364aa04b68d01e02",
+        "guard-self-test.log": "25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b",
+        "helper-paths.txt": "7e30e4b0527d1381b08c4e6c000339388ad138597221352e815fd43bc3fee924",
+        "launch-head.txt": "4de1208fd34a0fb70fef708bf46eb8579b35fb52d6ec4805bb09540ba67263bb",
+        "legacy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "legacy.log": "1c7d63dff770c26ed49a643e408ef3ac2f99b3ad6a6f41eeedf9139de752b14f",
+        "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+        "source-paths.txt": "1521b96df01a03975cc8a3227b710a9313223eb92e14f54c2ac96fbafd077b7b",
+        "source-pins.tsv": "977c74122b78f997916492f663ffa96377b0019bbb23abdabfdd261ca3567918",
+        "source.txt": "f78d059c28d2936e853cbba7375d0d3647ec4e9415dbce2b1e55dd9f36221c81",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    },
+    "release": {
+      "artifact": 17819412304,
+      "job": 159856390231,
+      "bytes": 8523,
+      "sha256": "67b12c3dbdde2d0c70bda7246f461cc063706b3a7531a16e88255c9244cafa24",
+      "members": 15,
+      "manifest_members": 14,
+      "crc": true,
+      "source_pins": 21,
+      "manifest_sha256": "c2fc93af50cdb4a619f87f4379fbd2761e00d26414b08f067f54ca1b921c6f30",
+      "classification_sha256": "6599e93e3bbbf940645985bf9b182e186f90aaad31ce8f2c969ff1bcc3ac59dd",
+      "replay_byte_exact": true,
+      "legacy_runtime_exit": 0,
+      "legacy_test_counts": [
+        3,
+        0,
+        0
+      ],
+      "controller_rows": 24,
+      "precise_controls": 3,
+      "surface_rows": 4,
+      "invalid_controls": 6,
+      "legacy_raw_log_sha256": "ab8e723f768cad90139de88a864894aef026b72b4123851e3a976150c47b1a37",
+      "api_compile_exit": 101,
+      "api_stdout_sha256": "5eb1193aa70961a16916c64bd578a180bc702fd1718e4a82bc594d5699f76672",
+      "api_stderr_sha256": "c6de9439b371f2f4e644f4f41b4e70e0c1c7f71d0a0f3d9a63ec7e5dc3c6ead9",
+      "diagnostic": {
+        "code": "E0599",
+        "target": "r40_filtered_raycast",
+        "primary_line": 15,
+        "message": "no method named `raycast_filtered` found for reference `&PhysicsWorld` in the current scope"
+      },
+      "marker_rows": 34,
+      "all_member_hashes": {
+        "api.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "api.jsonl": "5eb1193aa70961a16916c64bd578a180bc702fd1718e4a82bc594d5699f76672",
+        "api.stderr": "c6de9439b371f2f4e644f4f41b4e70e0c1c7f71d0a0f3d9a63ec7e5dc3c6ead9",
+        "classification.json": "6599e93e3bbbf940645985bf9b182e186f90aaad31ce8f2c969ff1bcc3ac59dd",
+        "guard-self-test.log": "25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b",
+        "helper-paths.txt": "7e30e4b0527d1381b08c4e6c000339388ad138597221352e815fd43bc3fee924",
+        "launch-head.txt": "4de1208fd34a0fb70fef708bf46eb8579b35fb52d6ec4805bb09540ba67263bb",
+        "legacy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "legacy.log": "ab8e723f768cad90139de88a864894aef026b72b4123851e3a976150c47b1a37",
+        "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+        "source-paths.txt": "1521b96df01a03975cc8a3227b710a9313223eb92e14f54c2ac96fbafd077b7b",
+        "source-pins.tsv": "977c74122b78f997916492f663ffa96377b0019bbb23abdabfdd261ca3567918",
+        "source.txt": "f78d059c28d2936e853cbba7375d0d3647ec4e9415dbce2b1e55dd9f36221c81",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    }
+  },
+  "common_result": {
+    "legacy": {
+      "runtime_exit": 0,
+      "tests": [
+        "legacy_controller_self_hit_and_support_geometry",
+        "legacy_precise_ray_selection_and_cutoff",
+        "legacy_two_sided_surface_and_invalid_queries"
+      ],
+      "controller_rows": [
+        [
+          "sphere",
+          "false",
+          "false",
+          "false",
+          "0.75"
+        ],
+        [
+          "sphere",
+          "false",
+          "false",
+          "true",
+          "0.6875"
+        ],
+        [
+          "sphere",
+          "false",
+          "true",
+          "false",
+          "0.75"
+        ],
+        [
+          "sphere",
+          "false",
+          "true",
+          "true",
+          "0.6875"
+        ],
+        [
+          "sphere",
+          "true",
+          "false",
+          "false",
+          "0.75"
+        ],
+        [
+          "sphere",
+          "true",
+          "false",
+          "true",
+          "0.6875"
+        ],
+        [
+          "sphere",
+          "true",
+          "true",
+          "false",
+          "0.75"
+        ],
+        [
+          "sphere",
+          "true",
+          "true",
+          "true",
+          "0.6875"
+        ],
+        [
+          "box",
+          "false",
+          "false",
+          "false",
+          "0.75"
+        ],
+        [
+          "box",
+          "false",
+          "false",
+          "true",
+          "0.6875"
+        ],
+        [
+          "box",
+          "false",
+          "true",
+          "false",
+          "0.75"
+        ],
+        [
+          "box",
+          "false",
+          "true",
+          "true",
+          "0.6875"
+        ],
+        [
+          "box",
+          "true",
+          "false",
+          "false",
+          "0.75"
+        ],
+        [
+          "box",
+          "true",
+          "false",
+          "true",
+          "0.6875"
+        ],
+        [
+          "box",
+          "true",
+          "true",
+          "false",
+          "0.75"
+        ],
+        [
+          "box",
+          "true",
+          "true",
+          "true",
+          "0.6875"
+        ],
+        [
+          "capsule",
+          "false",
+          "false",
+          "false",
+          "0.75"
+        ],
+        [
+          "capsule",
+          "false",
+          "false",
+          "true",
+          "0.6875"
+        ],
+        [
+          "capsule",
+          "false",
+          "true",
+          "false",
+          "0.75"
+        ],
+        [
+          "capsule",
+          "false",
+          "true",
+          "true",
+          "0.6875"
+        ],
+        [
+          "capsule",
+          "true",
+          "false",
+          "false",
+          "0.75"
+        ],
+        [
+          "capsule",
+          "true",
+          "false",
+          "true",
+          "0.6875"
+        ],
+        [
+          "capsule",
+          "true",
+          "true",
+          "false",
+          "0.75"
+        ],
+        [
+          "capsule",
+          "true",
+          "true",
+          "true",
+          "0.6875"
+        ]
+      ],
+      "precise_controls": [
+        "rounded_tie=true true_nearer=true",
+        "true_past_cutoff=true",
+        "exact_tie_first_id=true"
+      ],
+      "surface_rows": [
+        [
+          "false",
+          "-1"
+        ],
+        [
+          "false",
+          "1"
+        ],
+        [
+          "true",
+          "-1"
+        ],
+        [
+          "true",
+          "1"
+        ]
+      ],
+      "invalid_controls": 6
+    },
+    "api": {
+      "exit": 101,
+      "status": "expected_additive_method_absent",
+      "code": "E0599",
+      "primary_line": 15,
+      "probe_target": "r40_filtered_raycast"
+    },
+    "verdict": "legacy_positive_api_absent"
+  },
+  "all_34_legacy_markers_identical": true,
+  "legacy_marker_sha256": "a212b28580dd0c6282c896187655115ed29fa005fd46e0b25688b43ae2d9cf7a",
+  "scope": "Actual positive legacy runtime and exact separate missing additive API observation; no legacy runtime defect, no new API runtime or fix claim."
+}

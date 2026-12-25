@@ -1,0 +1,2 @@
+    Checking tria-wasm v1.0.0 (<repo>/crates/tria-wasm)
+    Finished `dev` profile [unoptimized] target(s) in 1.79s

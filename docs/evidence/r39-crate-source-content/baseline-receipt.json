@@ -1,0 +1,154 @@
+{
+  "classification": "confirmed_guarded_red",
+  "classificationVerified": true,
+  "targetPass": false,
+  "final": "69b8a755554b7fd90c144fede2c0e7d691866d0d",
+  "tree": "3890c8cd37ad6c0988068bda9f99a21178ca29c3",
+  "innerBytes": 23653780,
+  "innerSha256": "0ca4794d4a4f1cca1fa145d660b72ce939fcc0556cb6d77803690be6dd19b76e",
+  "scope": "disposable local nested crate/source content consistency; no authenticity claim",
+  "originalGate": {
+    "accepted": true,
+    "count": 22,
+    "members": [
+      "dist/Tria-Studio.html",
+      "dist/Tria-Studio.html.build.json",
+      "dist/crate-check.json",
+      "dist/crates/tria-1.0.0.crate",
+      "dist/crates/tria-animation-1.0.0.crate",
+      "dist/crates/tria-assets-1.0.0.crate",
+      "dist/crates/tria-audio-1.0.0.crate",
+      "dist/crates/tria-camera-1.0.0.crate",
+      "dist/crates/tria-extras-1.0.0.crate",
+      "dist/crates/tria-geometry-1.0.0.crate",
+      "dist/crates/tria-lod-1.0.0.crate",
+      "dist/crates/tria-math-1.0.0.crate",
+      "dist/crates/tria-particles-1.0.0.crate",
+      "dist/crates/tria-physics-1.0.0.crate",
+      "dist/crates/tria-render-1.0.0.crate",
+      "dist/crates/tria-scene-1.0.0.crate",
+      "dist/crates/tria-shader-1.0.0.crate",
+      "dist/crates/tria-shadows-1.0.0.crate",
+      "dist/crates/tria-splats-1.0.0.crate",
+      "dist/crates/tria-text-1.0.0.crate",
+      "dist/crates/tria-wasm-1.0.0.crate",
+      "dist/crates/tria-wgpu-1.0.0.crate"
+    ]
+  },
+  "mutantGate": {
+    "accepted": true,
+    "count": 22,
+    "members": [
+      "dist/Tria-Studio.html",
+      "dist/Tria-Studio.html.build.json",
+      "dist/crate-check.json",
+      "dist/crates/tria-1.0.0.crate",
+      "dist/crates/tria-animation-1.0.0.crate",
+      "dist/crates/tria-assets-1.0.0.crate",
+      "dist/crates/tria-audio-1.0.0.crate",
+      "dist/crates/tria-camera-1.0.0.crate",
+      "dist/crates/tria-extras-1.0.0.crate",
+      "dist/crates/tria-geometry-1.0.0.crate",
+      "dist/crates/tria-lod-1.0.0.crate",
+      "dist/crates/tria-math-1.0.0.crate",
+      "dist/crates/tria-particles-1.0.0.crate",
+      "dist/crates/tria-physics-1.0.0.crate",
+      "dist/crates/tria-render-1.0.0.crate",
+      "dist/crates/tria-scene-1.0.0.crate",
+      "dist/crates/tria-shader-1.0.0.crate",
+      "dist/crates/tria-shadows-1.0.0.crate",
+      "dist/crates/tria-splats-1.0.0.crate",
+      "dist/crates/tria-text-1.0.0.crate",
+      "dist/crates/tria-wasm-1.0.0.crate",
+      "dist/crates/tria-wgpu-1.0.0.crate"
+    ]
+  },
+  "restoredGate": {
+    "accepted": true,
+    "count": 22,
+    "members": [
+      "dist/Tria-Studio.html",
+      "dist/Tria-Studio.html.build.json",
+      "dist/crate-check.json",
+      "dist/crates/tria-1.0.0.crate",
+      "dist/crates/tria-animation-1.0.0.crate",
+      "dist/crates/tria-assets-1.0.0.crate",
+      "dist/crates/tria-audio-1.0.0.crate",
+      "dist/crates/tria-camera-1.0.0.crate",
+      "dist/crates/tria-extras-1.0.0.crate",
+      "dist/crates/tria-geometry-1.0.0.crate",
+      "dist/crates/tria-lod-1.0.0.crate",
+      "dist/crates/tria-math-1.0.0.crate",
+      "dist/crates/tria-particles-1.0.0.crate",
+      "dist/crates/tria-physics-1.0.0.crate",
+      "dist/crates/tria-render-1.0.0.crate",
+      "dist/crates/tria-scene-1.0.0.crate",
+      "dist/crates/tria-shader-1.0.0.crate",
+      "dist/crates/tria-shadows-1.0.0.crate",
+      "dist/crates/tria-splats-1.0.0.crate",
+      "dist/crates/tria-text-1.0.0.crate",
+      "dist/crates/tria-wasm-1.0.0.crate",
+      "dist/crates/tria-wgpu-1.0.0.crate"
+    ]
+  },
+  "fullExactSourceCount": 2839,
+  "sourceDigest": "54790ca90595b57e85702484eaab495e87515fdc5d145e91eeb9b0733734fdd1",
+  "expectedCrateInventories": 19,
+  "exactSourceMemberCount": 446,
+  "categoryCounts": {
+    "canonical": 13,
+    "canonical-license": 38,
+    "generated-readme": 18,
+    "ordinary": 363,
+    "rewritten": 14
+  },
+  "completeOriginalByteRowsSha256": "f65dffa40c926d4a6f8a9e41f2b9767379c136c7a9cfd704349ee103ce57341b",
+  "completeMutantByteRowsSha256": "d2da585fb8896f7b2bd811ddd2463f30c00d6faa20bd54f77fee59fbded88960",
+  "sharedOccurrenceCount": 26,
+  "rewrittenConsumerCount": 14,
+  "exactCanonicalCopies": 13,
+  "mismatch": [
+    {
+      "archive": "dist/crates/tria-physics-1.0.0.crate",
+      "member": "tests/r38_distance_joint_zero_gap.rs",
+      "source": "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "category": "ordinary",
+      "expectedBytes": 16525,
+      "expectedSha256": "d1a4a3ef80e05f2780c2050a61725a954862eac07db04dbfa3a40293fae82723",
+      "actualBytes": 16525,
+      "actualSha256": "ea570230edc2fd4c77c955e0207833737eeb6db9e33092ade05829d12857076d"
+    }
+  ],
+  "changedExtractedFiles": [
+    "dist/crate-check.json",
+    "dist/crates/tria-physics-1.0.0.crate"
+  ],
+  "targetBlob": "c5be46c21cabd7de9275e99c79e9ae3a25cbf119",
+  "targetOriginalLine": "//! Distinct finite body centers give an ordinary movable separation",
+  "targetMutantLine": "//! Distinct finite body centers give an explicit movable separation",
+  "originalNested": {
+    "bytes": 177585,
+    "sha256": "dcc0d14ae851744485ca4afc5ddcc3e765b9ab0c1e93b5a6197d41de3527963d"
+  },
+  "mutantNested": {
+    "bytes": 177386,
+    "sha256": "5389dff6a1648edf894a2544ecfd6ec36fb486ea2251fe059e98057671f4bbdd"
+  },
+  "nestedMembers": 52,
+  "nestedMetadataSha256": "17636a3528ca449616cc4fe73031ad263a508993d3b831f61cf5c1f443e2583b",
+  "originalReport": {
+    "bytes": 58068,
+    "sha256": "63ef579a363a48153402a9d9c535f02013ee2d60db64e2de1e21db56252248bc"
+  },
+  "mutantReport": {
+    "bytes": 58068,
+    "sha256": "2c3a34a7ea61d6b7713c8fac4b0047464c17e23b2a6a5ce6971388afa22ec073"
+  },
+  "onlyReportSemanticChanges": [
+    "sha256.tria-physics",
+    "binding.outputs.dist/crates/tria-physics-1.0.0.crate"
+  ],
+  "restoredOriginalInventory": true,
+  "originalInnerUnchanged": true,
+  "expectedDenial": "Tracked crate member bytes differ in tria-physics-1.0.0.crate: tests/r38_distance_joint_zero_gap.rs"
+}

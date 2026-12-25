@@ -1,0 +1,221 @@
+{
+  "status": "PASS",
+  "scope": "Exact actual installed R30 npm CPU PLY replay on both public module variants. No GPU device, browser, build or benchmark.",
+  "sourceCommit": "12480113842e2fc53a88d96aa76bfde30dd6ecb4",
+  "finalBoundCandidate": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+  "artifactId": 17777869713,
+  "artifactSha256": "efe9f523321a638ed23455b4bc4e77ca1236c0ca9b635ed960332eee1e8260bf",
+  "archiveSha256": "2e32296bc792fcb596745695353a5c5053920a909a2fcf22c54ddfffa44674a1",
+  "bindingInputSha256": "1b17f0ed6db8f717a5c82ec480d7b05dd6a6eef1175dbebe61adc01f081449a3",
+  "installedFilesExactlyVerified": 61,
+  "node": "v24.24.0",
+  "npm": "11.21.3",
+  "sourceTestSha256": "d3c7b4d7e2c52e23a550e4f3fc1267793d55a7ab98393e07f1ecfab2bb7ecbad",
+  "adaptedTestSha256": "ac2521cb7e4de1aa6ef60075901f016cfb1dfc99ed9f36778d26d3aa84d75c95",
+  "exactChangedLines": [
+    {
+      "line": 7,
+      "source": "import * as cpu from \"../src/index.ts\";",
+      "installed": "import * as cpu from \"@tria-rs/web\";"
+    },
+    {
+      "line": 8,
+      "source": "import * as gpu from \"../src/gpu.ts\";",
+      "installed": "import * as gpu from \"@tria-rs/web/gpu\";"
+    },
+    {
+      "line": 28,
+      "source": "  mod.initTriaSync(readFileSync(new URL(\"../wasm/\"+file,import.meta.url)));",
+      "installed": "  mod.initTriaSync(readFileSync(new URL(import.meta.resolve(\"@tria-rs/web/wasm/\"+file))));"
+    }
+  ],
+  "adapterPureTests": {
+    "pass": 5,
+    "fail": 0,
+    "scope": "pure logical/source-resolution controls"
+  },
+  "installedRuntime": {
+    "pass": 6,
+    "fail": 0,
+    "skip": 0,
+    "cpu": 3,
+    "assetEnabledCpu": 3,
+    "sourceWitnessRecordsExact": 8,
+    "witness": [
+      {
+        "module": "cpu",
+        "degree": 0,
+        "front": [
+          178,
+          178,
+          178,
+          255
+        ],
+        "back": [
+          178,
+          178,
+          178,
+          255
+        ],
+        "frontSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+        "backSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+        "frontChanged": 1004,
+        "backChanged": 1004
+      },
+      {
+        "module": "cpu",
+        "degree": 1,
+        "front": [
+          152,
+          178,
+          178,
+          255
+        ],
+        "back": [
+          200,
+          178,
+          178,
+          255
+        ],
+        "frontSha256": "5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e",
+        "backSha256": "273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be",
+        "frontChanged": 1004,
+        "backChanged": 1004
+      },
+      {
+        "module": "cpu",
+        "degree": 3,
+        "front": [
+          137,
+          178,
+          178,
+          255
+        ],
+        "back": [
+          210,
+          178,
+          178,
+          255
+        ],
+        "frontSha256": "aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916",
+        "backSha256": "19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e",
+        "frontChanged": 1004,
+        "backChanged": 1004
+      },
+      {
+        "module": "cpu",
+        "degree": 2,
+        "positive": 193,
+        "reflected": 158,
+        "antipodal": 193
+      },
+      {
+        "module": "gpu-feature CPU",
+        "degree": 0,
+        "front": [
+          178,
+          178,
+          178,
+          255
+        ],
+        "back": [
+          178,
+          178,
+          178,
+          255
+        ],
+        "frontSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+        "backSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+        "frontChanged": 1004,
+        "backChanged": 1004
+      },
+      {
+        "module": "gpu-feature CPU",
+        "degree": 1,
+        "front": [
+          152,
+          178,
+          178,
+          255
+        ],
+        "back": [
+          200,
+          178,
+          178,
+          255
+        ],
+        "frontSha256": "5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e",
+        "backSha256": "273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be",
+        "frontChanged": 1004,
+        "backChanged": 1004
+      },
+      {
+        "module": "gpu-feature CPU",
+        "degree": 3,
+        "front": [
+          137,
+          178,
+          178,
+          255
+        ],
+        "back": [
+          210,
+          178,
+          178,
+          255
+        ],
+        "frontSha256": "aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916",
+        "backSha256": "19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e",
+        "frontChanged": 1004,
+        "backChanged": 1004
+      },
+      {
+        "module": "gpu-feature CPU",
+        "degree": 2,
+        "positive": 193,
+        "reflected": 158,
+        "antipodal": 193
+      }
+    ]
+  },
+  "runtimeResolvedFiles": {
+    "@tria-rs/web": {
+      "path": "dist/index.js",
+      "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    },
+    "@tria-rs/web/gpu": {
+      "path": "dist/gpu.js",
+      "sha256": "549c030169f485ff2fef7066b4e6387dafb949e96bcf88b2e48ff491367841e8"
+    },
+    "@tria-rs/web/wasm/tria_wasm_bg.wasm": {
+      "path": "wasm/tria_wasm_bg.wasm",
+      "sha256": "b91b0bde260919ba9fe394b7c8085ebd08f83ed9853f9fc42064248b60ce1379"
+    },
+    "@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm": {
+      "path": "wasm/tria_wasm_gpu_bg.wasm",
+      "sha256": "b6fd0c2c0ff9aca54b097cfe1b4d4b54cb61ca09758a1570db250d0414af4e5d"
+    }
+  },
+  "targetedInstalledPlyTypecheck": {
+    "status": "NOT RUN",
+    "reason": "no existing verified TypeScript 6.0.2 compiler found locally; no toolchain provision authorized. Emitted PLY declarations separately byte-verified; hosted generic NodeNext/Bundler packed consumer checks passed but did not invoke PLY."
+  },
+  "adapterTestFirst": "Expected ERR_MODULE_NOT_FOUND before adapter implementation, then 5 pure tests pass.",
+  "rawFileDigests": {
+    "consumer/installed-ply.test.mjs": "ac2521cb7e4de1aa6ef60075901f016cfb1dfc99ed9f36778d26d3aa84d75c95",
+    "consumer/ply-types.mts": "14793c9db1628f463c63b31fd298cedfe9437cfd311534723a1a9d577d970e45",
+    "consumer/resolution-probe.mjs": "e55263f5fa3b8ce98b4b089a3cca653a2e9aa2648076e5ed5747f76cd28c5f49",
+    "consumer/tsconfig.bundler.json": "e7e10c6f3069bd55594ccf92fd639b63c9aa3a1c13c10548ca071cbdb2fba105",
+    "consumer/tsconfig.nodenext.json": "5dff2bf97c99273344594b6f8f251db4173bdcad593422fdbf2f3ab5c5e7e89d",
+    "evidence/adapter-provenance.json": "bfd9569021398a907007f6753fb5603e61e0b6d0bfba98b930de41f8be316088",
+    "evidence/adapter-pure-tests.log": "1e31b13f5656d43616776ff3a78799f6548879d16b7b444faac93a2e899a4800",
+    "evidence/installed-ply.log": "4eefac08834b2d40d2456a9d675b1392338683988f2893caa281b3eca06003d4",
+    "evidence/offline-install.log": "255286af4201f6a4db1347b693cb8596f1d38bf42de886513ea56f1f01303964",
+    "evidence/runtime-resolution.json": "2f94c0e947982426b857e55e79fbd37d1c4145c9c134aa99a99d079c1971325c",
+    "evidence/source-ply-sdk.log": "1bd60b3345b39b3a5b26411815c22938cb2bca1b0a2edd156a22519e8806874d",
+    "evidence/web-package-report.json": "f981d380c4eb3501348f8e956d4aecfb3624ba0936d285f5e1468449f0137594",
+    "installed-ply-adapter.mjs": "e7026fe883ea972ab002d32ea7a4900f3a78be54748e7bbf1d7810532d7c1187",
+    "r30-splats-ply.test.mjs": "d3c7b4d7e2c52e23a550e4f3fc1267793d55a7ab98393e07f1ecfab2bb7ecbad",
+    "test-installed-ply-adapter.mjs": "dad5c002b1f20074dc0526c5ad4833c750b2356b46716c3e635fbd1f58f374fd"
+  }
+}

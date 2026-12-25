@@ -1,0 +1,31 @@
+{
+  "pass": true,
+  "source_base": "b2c810ecaee4db8ed64cb823ff7f27fed2a6eef7",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "scope": "Native Vulkan software adapter. Both full and forced downlevel; exact RGBA parity and actual bind group residency; no physical GPU performance claim.",
+  "commands": [
+    "WGPU_BACKEND=vulkan cargo test --manifest-path crates/tria-wgpu/Cargo.toml --lib material_groups::tests",
+    "WGPU_BACKEND=vulkan cargo test --manifest-path crates/tria-wgpu/Cargo.toml --lib cache::residency_tests -- --ignored",
+    "cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --lib --tests -- -D warnings"
+  ],
+  "pure_tests": 4,
+  "actual_native_gpu_tests": 3,
+  "actual_active_set": 289,
+  "actual_retained_after_single_active": 257,
+  "actual_rgba_frames_per_tier": 21,
+  "strict_clippy": true,
+  "logs": {
+    "pure": {
+      "sha256": "44f38cc3c61a64ff0f61ddf3a3715aa344a7a68e5c1238d8d08b8b8165ab3577",
+      "terminal_summary": "   Compiling tria-wgpu v1.0.0 (/workspace/scratch/d5abfbe329c6/tria-r11-webgpu/crates/tria-wgpu)\n    Finished `test` profile [unoptimized] target(s) in 2.99s\n     Running unittests src/lib.rs (/workspace/scratch/d5abfbe329c6/tria-target-gpuint/debug/build/tria-wgpu/2b3d685037e21406/out/tria_wgpu-2b3d685037e21406)\n\nrunning 4 tests\ntest material_groups::tests::rollover_never_mistakes_old_groups_for_current_and_ties_are_deterministic ... ok\ntest material_groups::tests::oldest_inactive_groups_are_evicted_and_recent_revisits_are_reused ... ok\ntest material_groups::tests::immediate_retirement_in_every_slot_and_reset_work_across_frames ... ok\ntest material_groups::tests::inactive_budget_never_evicts_active_groups_and_counts_duplicate_passes_once ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s\n"
+    },
+    "native": {
+      "sha256": "ffa07e7d2b1661cc814a3a394143c1420593c5c16b46b13aec7199dddeeccaaa",
+      "terminal_summary": "    Finished `test` profile [unoptimized] target(s) in 0.08s\n     Running unittests src/lib.rs (/workspace/scratch/d5abfbe329c6/tria-target-gpuint/debug/build/tria-wgpu/2b3d685037e21406/out/tria_wgpu-2b3d685037e21406)\n\nrunning 3 tests\ntest cache::residency_tests::texture_replacement_and_resize_preserve_other_pixels_and_residency ... ok\ntest cache::residency_tests::retiring_a_texture_invalidates_only_its_bind_groups ... ok\ntest cache::residency_tests::historical_material_group_retention_is_bounded_on_both_tiers ... ok\n\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 26 filtered out; finished in 7.59s\n"
+    },
+    "clippy": {
+      "sha256": "821c1bc9c7976b52589fab26ecb7cbd53e6cabf4c6ca6d2cb7cf68a5811bb8f2",
+      "terminal_summary": "    Checking tria-wgpu v1.0.0 (/workspace/scratch/d5abfbe329c6/tria-r11-webgpu/crates/tria-wgpu)\n    Finished `dev` profile [unoptimized] target(s) in 2.62s"
+    }
+  }
+}

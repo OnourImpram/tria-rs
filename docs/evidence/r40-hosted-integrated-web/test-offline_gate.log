@@ -1,0 +1,6 @@
+test_five_real_workspaces_and_missing_standalone_vendor_dependency (__main__.ColdCargoControl.test_five_real_workspaces_and_missing_standalone_vendor_dependency) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.761s
+
+OK

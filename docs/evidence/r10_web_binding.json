@@ -1,0 +1,124 @@
+{
+  "pinned_revision": "80b3141c9a7aae91ad0fa5590c238ddbaa113f48",
+  "baseline": {
+    "check": {
+      "exit": 0,
+      "output": "The web package matches 192 source files"
+    },
+    "versions": "tria_wasm 1.0.0\ntria_wasm_gpu 1.0.0",
+    "wasm_sha256": {
+      "tria_wasm_bg.wasm": "7335987be4f1444d6124da0abb4bc65e6268b838b15c0b2e2af437980fd842e0",
+      "tria_wasm_gpu_bg.wasm": "097978a12d1cf3dcc002b25cce8af47a219e7251506ba58e613b9efb63ee57e5"
+    }
+  },
+  "stale_semantic_control": {
+    "source_semantic_mutation": "append -r10-control to the exported Rust tria_wasm_version while keeping manifests and both Wasm binaries unchanged",
+    "old_check": {
+      "exit": 1,
+      "output": "The web package is older than its sources. Run with --build. Changed: crates/tria-wasm/src/lib.rs"
+    },
+    "manual_update": {
+      "exit": 0,
+      "output": "Recorded 192 files\ntria_wasm_bg.wasm 1389062 bytes\ntria_wasm_gpu_bg.wasm 4566702 bytes"
+    },
+    "rechecked": {
+      "exit": 0,
+      "output": "The web package matches 192 source files"
+    },
+    "actual_cpu_gpu_versions": "tria_wasm 1.0.0\ntria_wasm_gpu 1.0.0",
+    "wasm_bytes_unchanged": true
+  },
+  "missing_input_coverage": {
+    "crates/tria-wgpu/README.md": {
+      "exit": 0,
+      "output": "The web package matches 192 source files"
+    },
+    "rust-toolchain.toml": {
+      "exit": 0,
+      "output": "The web package matches 192 source files"
+    },
+    "scripts/web_sources.py": {
+      "exit": 0,
+      "output": "The web package matches 192 source files"
+    },
+    "manual_extra_output": {
+      "update": {
+        "exit": 0,
+        "output": "Recorded 193 files\ntria_wasm_bg.wasm 1389062 bytes\ntria_wasm_gpu_bg.wasm 4566702 bytes"
+      },
+      "check": {
+        "exit": 0,
+        "output": "The web package matches 193 source files"
+      }
+    }
+  },
+  "restored_check": {
+    "exit": 0,
+    "output": "The web package matches 192 source files"
+  },
+  "new_gate_real_old_wasm_control": {
+    "manual_update": {
+      "exit": 0,
+      "output": "Manual/unverified Web binding: input/output integrity only. Release and CI require --build; local check: --allow-manual.\nBound 203 source files and 11 generated files"
+    },
+    "strict_recheck": {
+      "exit": 1,
+      "output": "web release requires a fresh build binding; run the build command"
+    },
+    "explicit_integrity_recheck": {
+      "exit": 0,
+      "output": "Manual/unverified Web binding: input/output integrity only. Release and CI require --build; local check: --allow-manual.\nBound 203 source files and 11 generated files"
+    },
+    "npm_prepack_binding": {
+      "exit": 1,
+      "output": "Web npm release requires a fresh build binding; run python3 scripts/web_sources.py --build"
+    },
+    "actual_cpu_gpu_versions": {
+      "exit": 0,
+      "output": "tria_wasm 1.0.0\ntria_wasm_gpu 1.0.0"
+    },
+    "unchanged_wasm_bytes": true,
+    "recorded_mode": "manual_unverified",
+    "bound_input_count": 203,
+    "bound_output_count": 11,
+    "explicit_manual_stale_controls": {
+      "crates/tria-wgpu/README.md": {
+        "exit": 1,
+        "output": "web build inputs changed; regenerate artifacts: crates/tria-wgpu/README.md"
+      },
+      "rust-toolchain.toml": {
+        "exit": 1,
+        "output": "web build inputs changed; regenerate artifacts: rust-toolchain.toml"
+      },
+      "scripts/web_sources.py": {
+        "exit": 1,
+        "output": "web build inputs changed; regenerate artifacts: scripts/web_sources.py"
+      }
+    },
+    "extra_output_manual_update": {
+      "exit": 1,
+      "output": "Web generated file inventory mismatch: missing ; unexpected r10-synthetic-extra.txt"
+    },
+    "artifact_tamper": {
+      "exit": 1,
+      "output": "web artifact checksum or inventory changed; regenerate artifacts"
+    },
+    "legacy_strict_after_restore": {
+      "exit": 1,
+      "output": "Web build binding missing (legacy stamp). Run --build; --update is local manual integrity only."
+    }
+  },
+  "tests": {
+    "test_web_sources.py": {
+      "passed": 9,
+      "scope": "synthetic fresh/manual records, exact inventory, stale inputs, npm output-only and checkout source checks, ZIP with all three bindings, byte-identical extracted repack and atomic rejection, fresh preflight accepts only known missing outputs, untracked compile tree and build script rejected"
+    },
+    "test_package_inventory.py": {
+      "passed": 11
+    },
+    "test_release_quality.py": {
+      "passed": 9
+    }
+  },
+  "scope": "Old committed real CPU/GPU modules tested under semantic same-version mutation. No fresh Web build was performed in this isolated control; the integration build must generate and validate production binding. Synthetic metadata exercises the validators only, not compiler claims."
+}

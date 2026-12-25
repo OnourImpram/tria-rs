@@ -1,0 +1,611 @@
+{
+  "production_source_revision": "765ec24",
+  "scope": "Final R5 integrated source includes both flat and PBR/alpha constant-UV repairs. Browser and native GPU evidence is from software adapters; no physical GPU/mobile claim. The independently tested GPU checkout has identical crates and SDK source (git diff against 8f40e195 empty).",
+  "core": {
+    "debug_passed": 566,
+    "release_passed": 566,
+    "no_default_passed": 82,
+    "failed": 0,
+    "clippy_all_targets": "pass"
+  },
+  "wasm_native": {
+    "passed": 39,
+    "failed": 0,
+    "clippy": "pass"
+  },
+  "gpu": {
+    "native_nonadapter_passed": 22,
+    "adapter_executed_passed": 39,
+    "adapter_failed": 0,
+    "parity_scenes": 31,
+    "clippy_all_features_all_targets": "pass",
+    "adapter": "Mesa 25.0.7-2+deb13u1 llvmpipe LLVM 19.1.7, Vulkan",
+    "wide_lines_mean_before": 15.550197916666667,
+    "wide_lines_mean_after": 0.0839,
+    "constant_uv_pbr_address_modes": "original regression passed; both tiers constant UV alpha/shadow/outline regression passed"
+  },
+  "web": {
+    "tests_passed": 76,
+    "failed": 0,
+    "cpu_wasm_bytes": 1350362,
+    "gpu_wasm_bytes": 4508464,
+    "source_files": 190,
+    "license_crates": 78,
+    "tarball_consumers": [
+      "@tria-rs/web",
+      "@tria-rs/web/gpu (CPU renderer)"
+    ]
+  },
+  "studio": {
+    "bytes": 3116431,
+    "sha256": "9b7bd40257577ceff06472bb70ef08f470a4bffab6cd9122179cbeba1d7cdcfb",
+    "desktop_chromium_mobile_emulation": true
+  },
+  "browser": {
+    "webgl2": {
+      "backend": "WebGL2 \u00b7 GLES HDR \u00b7 770 triangles",
+      "requestedBackend": "webgl2",
+      "pixels": {
+        "colors": 782,
+        "coverage": 0.4814453125,
+        "occupiedCells": 10,
+        "width": 1360,
+        "height": 840,
+        "sha256": "5a6034aa763a361301aa65b0589cc182fdf1678d997815f680e75bab16a88b1a"
+      },
+      "browser": "chromium",
+      "browserVersion": "156.0.8078.79",
+      "profile": "default",
+      "platform": "linux",
+      "errors": [],
+      "external": []
+    },
+    "webgpu": {
+      "backend": "WebGPU \u00b7 4\u00d7 MSAA \u00b7 770 triangles",
+      "requestedBackend": "webgpu",
+      "pixels": {
+        "colors": 789,
+        "coverage": 0.4818522135416667,
+        "occupiedCells": 10,
+        "width": 1360,
+        "height": 840,
+        "sha256": "e2b3a4641055be12b3a7395cccf7814aebf2d6941cc5eccd3a2b760f0c595c0f"
+      },
+      "browser": "chromium",
+      "browserVersion": "156.0.8078.79",
+      "profile": "software-vulkan",
+      "platform": "linux",
+      "errors": [],
+      "external": []
+    },
+    "studio-webgl2": {
+      "version": "1.0.0",
+      "browser": "chromium",
+      "browserVersion": "156.0.8078.79",
+      "mobile": true,
+      "deviceEvidence": "desktop-browser mobile viewport emulation; not physical iOS/Android",
+      "browserProfile": "default",
+      "sceneEvidence": [
+        {
+          "index": 0,
+          "name": "glTF PBR Gallery",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 3116,
+            "coverage": 0.3167317708333333,
+            "occupiedCells": 12,
+            "width": 390,
+            "height": 457,
+            "sha256": "b6b59adfa577f51cbb9e585cce75a22695a3ff10fc6066a7cbddfde2d645b0b8"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 1,
+          "name": "Physical PBR Matrix",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 5767,
+            "coverage": 0.65087890625,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "0c8dda98b8ead62c997fdd85ef9cd19357b47f97e5c39eebd0429b9f1f0f9c85"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 2,
+          "name": "4-Cascade CSM Shadows",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 2949,
+            "coverage": 0.875732421875,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "80e755f89f86c2e0faec1b1d0eb50311eec862e293fcc9859632cf190480a20e"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 3,
+          "name": "Clustered Forward+ (64 Lights)",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 8487,
+            "coverage": 0.7383626302083334,
+            "occupiedCells": 15,
+            "width": 390,
+            "height": 457,
+            "sha256": "ac3790230ec5afb2db808214509ed01f23deae92647f50cd55ab905c8ad4132d"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 4,
+          "name": "GPU Skinning, Morph & IK",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 1167,
+            "coverage": 0.6149088541666666,
+            "occupiedCells": 13,
+            "width": 390,
+            "height": 457,
+            "sha256": "dd354c9a7300cc99241b7016ee443380eb46133ba0f693fb6ab4b69b30cb8e01"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 5,
+          "name": "6-DOF Physics Sandbox",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 1879,
+            "coverage": 0.7102864583333334,
+            "occupiedCells": 14,
+            "width": 390,
+            "height": 457,
+            "sha256": "78d36511d18a4bae2eac4ee86aeb187eb7cfaf57b9b5d756966bc5a3b6e1f691"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 6,
+          "name": "3D Gaussian Splatting",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 1710,
+            "coverage": 0.2535807291666667,
+            "occupiedCells": 10,
+            "width": 390,
+            "height": 457,
+            "sha256": "dd4e574ed843cd037f982cfce993aa65b5260298add55da153b28b8d11fde5f7"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 7,
+          "name": "Live Shader Graph",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 3068,
+            "coverage": 0.5419921875,
+            "occupiedCells": 14,
+            "width": 390,
+            "height": 457,
+            "sha256": "e3cb7e11e83eb4b0c5ce527b1abc12d1ee86b8c380060016b29e46f9428592d1"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 8,
+          "name": "Deterministic Particles",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 2502,
+            "coverage": 0.74658203125,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "f868b6fcd5cf791fc7f5253505736cef3eef21d4a411282679fe7978254652b2"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 9,
+          "name": "SDF/fBm Terrain + QEM LOD + Octree",
+          "backend": "WebGL2 \u00b7 GLES HDR",
+          "pixels": {
+            "colors": 5163,
+            "coverage": 0.78564453125,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "6196363069e4c4f133487c6a742b75a996938cf82a151ae38ff2ba8693d06912"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        }
+      ],
+      "platform": "linux-x64",
+      "backend": "WebGL2 \u00b7 GLES HDR",
+      "sha256": "9b7bd40257577ceff06472bb70ef08f470a4bffab6cd9122179cbeba1d7cdcfb",
+      "pixelTest": null,
+      "gallery": [
+        "WebGL2 \u00b7 GLES HDR",
+        "16",
+        "16",
+        "36,552"
+      ],
+      "hit": "skipped",
+      "scenesPassed": 10,
+      "scenesVerified": 10,
+      "errors": [],
+      "external_requests": [],
+      "external": []
+    },
+    "studio-webgpu": {
+      "version": "1.0.0",
+      "browser": "chromium",
+      "browserVersion": "156.0.8078.79",
+      "mobile": true,
+      "deviceEvidence": "desktop-browser mobile viewport emulation; not physical iOS/Android",
+      "browserProfile": "software-vulkan",
+      "sceneEvidence": [
+        {
+          "index": 0,
+          "name": "glTF PBR Gallery",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 3180,
+            "coverage": 0.3201497395833333,
+            "occupiedCells": 12,
+            "width": 390,
+            "height": 457,
+            "sha256": "14c58c780328ad7af02683c3c875ad410c20c50bbd00b694a7d09a4521eea3d3"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 1,
+          "name": "Physical PBR Matrix",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 5831,
+            "coverage": 0.6529134114583334,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "122a265ce39abb126e9373d0004165d5a3ff1e835ee75aec3d50956be45b064a"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 2,
+          "name": "4-Cascade CSM Shadows",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 3157,
+            "coverage": 0.8776041666666666,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "fadeb47d994839e736247df745c66b9bc654afcb99f926abc573192515ab9e27"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 3,
+          "name": "Clustered Forward+ (64 Lights)",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 8519,
+            "coverage": 0.737060546875,
+            "occupiedCells": 15,
+            "width": 390,
+            "height": 457,
+            "sha256": "f0769d289a7d053eb661f2b03f0a74c3171e6baa52fe1f13958d53b02528b77d"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 4,
+          "name": "GPU Skinning, Morph & IK",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 1302,
+            "coverage": 0.616943359375,
+            "occupiedCells": 13,
+            "width": 390,
+            "height": 457,
+            "sha256": "2021c940170a22a88787c81267c5f2e8e660e4251620f90d95417619f38e583a"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 5,
+          "name": "6-DOF Physics Sandbox",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 2082,
+            "coverage": 0.710693359375,
+            "occupiedCells": 14,
+            "width": 390,
+            "height": 457,
+            "sha256": "7e8c66a747f534939abc4a90436a5c1adf4c4369f20dbd91adb3f8c33b4b0d47"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 6,
+          "name": "3D Gaussian Splatting",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 1877,
+            "coverage": 0.2594401041666667,
+            "occupiedCells": 10,
+            "width": 390,
+            "height": 457,
+            "sha256": "9f07601bc5eb96f3b9d945bf9d2cd682b1865faf589a728a29cb29fee5338944"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 7,
+          "name": "Live Shader Graph",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 3120,
+            "coverage": 0.542236328125,
+            "occupiedCells": 14,
+            "width": 390,
+            "height": 457,
+            "sha256": "3825752ee57e20e0967523fa2fdbb7858ed33655def2cd52c2de3f51fbce4e09"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 8,
+          "name": "Deterministic Particles",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 2542,
+            "coverage": 0.747802734375,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "bc49f553926b2b96a1940f36ee8272754f65b0af07461f1a51468699c81b9d14"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        },
+        {
+          "index": 9,
+          "name": "SDF/fBm Terrain + QEM LOD + Octree",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "pixels": {
+            "colors": 5694,
+            "coverage": 0.80712890625,
+            "occupiedCells": 16,
+            "width": 390,
+            "height": 457,
+            "sha256": "ba3276d7f94143846c324f8f3b98cbab47059d5d7b2fa16e7554772326b3de09"
+          },
+          "layout": {
+            "expected": 390,
+            "document": 390,
+            "viewport": 390
+          }
+        }
+      ],
+      "platform": "linux-x64",
+      "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+      "sha256": "9b7bd40257577ceff06472bb70ef08f470a4bffab6cd9122179cbeba1d7cdcfb",
+      "pixelTest": null,
+      "gallery": [
+        "WebGPU \u00b7 4\u00d7 MSAA",
+        "16",
+        "16",
+        "36,552"
+      ],
+      "hit": "skipped",
+      "scenesPassed": 10,
+      "scenesVerified": 10,
+      "errors": [],
+      "external_requests": [],
+      "external": []
+    },
+    "lifecycle": [
+      {
+        "browser": "156.0.8078.79",
+        "profile": "linux-vulkan",
+        "cases": [
+          "raw",
+          "manual",
+          "auto",
+          "budget",
+          "churn",
+          "handover"
+        ]
+      },
+      {
+        "case": "raw",
+        "pass": true,
+        "fenced": 70
+      },
+      {
+        "case": "manual",
+        "pass": true,
+        "fenced": 67,
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ]
+      },
+      {
+        "case": "auto",
+        "pass": true,
+        "fenced": 67,
+        "events": [
+          "lost:device_lost",
+          "restored"
+        ]
+      },
+      {
+        "case": "budget",
+        "pass": true,
+        "fenced": 5,
+        "events": [
+          "lost:device_lost",
+          "restored",
+          "lost:device_lost",
+          "restored",
+          "lost:device_lost",
+          "restored",
+          "lost:device_lost",
+          "restored"
+        ]
+      },
+      {
+        "case": "churn",
+        "pass": true,
+        "fenced": 4,
+        "events": []
+      },
+      {
+        "case": "handover",
+        "pass": true,
+        "fenced": 4,
+        "events": [
+          "lost:device_lost"
+        ]
+      }
+    ],
+    "earlier_R5_flat_negative_controls": {
+      "WebGL2": "1 color, 0 coverage; rejected",
+      "WebGPU": "1 color, 0 coverage; rejected",
+      "note": "Pixel gate unchanged in final GPU shader repair"
+    }
+  },
+  "blender": {
+    "simple_triangles": 530,
+    "simple_render_checksum": "6e95f310f7c9f354",
+    "animated_ribbon_exercise": {
+      "animations": 1,
+      "decoded_images": 0,
+      "deformed_primitives": 1,
+      "materials": 1,
+      "mesh_instances": 1,
+      "meshes": 1,
+      "morphed_primitives": 1,
+      "nodes": 5,
+      "samples": 2,
+      "skins": 1,
+      "textures": 0,
+      "triangles": 4,
+      "vertices": 8,
+      "warnings": []
+    }
+  },
+  "crate_archive_check": {
+    "version": "1.0.0",
+    "sha256": {
+      "tria": "8b673ed7b8c08dad1282edb811692899f87edd3a45f2b707d292c66c6bff1ff1",
+      "tria-animation": "ee6262fc7363e1a5778df895ad99286883de88a316fe2a6fce6324f7d989b19c",
+      "tria-assets": "6158859351e3f31620f85fef22e7bf20dc9b9aab92b700f5131fd627a9e626ff",
+      "tria-audio": "7ec5e46346db53a0b25b0c167f77cf2b0dd96f4b15ceb26b58a4de46d8289bc1",
+      "tria-camera": "3b770fe74f8ef8d628269d1e8db6fad069250ab94b96cc76bd37ae8b1dff97a9",
+      "tria-extras": "b6e61632092339a0800a2039606b789964a3742ee51c1488619db95d1128bfe5",
+      "tria-geometry": "454d98db53e817671f823aaa10a90114f7d6b07b5a0896595d208c7061ba873c",
+      "tria-lod": "b638b66e12a8bd89805e03d3f2f199361451d428e900a8e1618811fa528bbad8",
+      "tria-math": "4610823cd67e64fe9408d33ef49af37ce3132c554861ebdb0e045c5d70b5c9b9",
+      "tria-particles": "40b7c525abc85225eb5e170ac5a9e07c760fa51c7f209471ea28c2ff6ac73c9a",
+      "tria-physics": "dcc94b37c317676fc67302beb895a79ca7485947257487eed3ee1594f7687037",
+      "tria-render": "7c4c5e1c1ea1728a9a68ce7c03a87a2e63396a64e07fec2565543f2708869aac",
+      "tria-scene": "18ea4290e22240bf269ed374821d452a3c07bb9a881e3fc3990904d590ca9a4e",
+      "tria-shader": "da6813941c53c21b13dc26399737409c10ea0b70692dbac6dce557250baec54f",
+      "tria-shadows": "c44664cfa393131964b4745b896a576c3890048c439bc46330cdb2ecd22edb45",
+      "tria-splats": "f38f31549b9ab3f79d8b66c4d0e9e773a79e87f64c3d38a2089bcf949973d684",
+      "tria-text": "e74139f72bb22e3173fb9dec29cfa35a64c3a0cda24e2a8c6df8d470c8598832",
+      "tria-wasm": "d37482cdbed3767d1de78e25c262cbbfa3f42621badc2c14f6b5abaf390c4b4d",
+      "tria-wgpu": "300fd879fdb6261e4aa26a85d32cf238626ab3c07d360ac5f518ab25688e36b7"
+    },
+    "extracted_consumer": "passed"
+  },
+  "known_distribution_gap": "Extracted library consumer passes; R6 separately addresses archive-local doctests and viewer/WASM test fixtures. No claim those extra archive-local targets passed R5."
+}

@@ -1,0 +1,322 @@
+{
+  "schema": 1,
+  "verified": true,
+  "scope": "actual isolated corrected TS canvas view on original R33 WASM, native WebGL2/CPU blit; no final integrated R34 or hardware claim",
+  "archiveBytes": 122267,
+  "archiveSha256": "0db1f1d868ecd89f0e5dce3efc48ecbae4656e9c129e5f9c3fff82f24ee4a2eb",
+  "manifestSha256": "462fb735dd4b4f1342a2ab2ab75b9f53c132c908b3f983edb01b016492309677",
+  "files": 90,
+  "manifestFiles": 89,
+  "workflowRun": 51656380628,
+  "job": 159674670758,
+  "artifact": 17796288393,
+  "jointReceiptSha256": "b560a7ea72c49bf07b41754bc41fc9354f131685dd3be8eaa88b6dcae0ec98ff",
+  "canvasReceiptSha256": "3525a2be85b2721d9d7e94aa31528d65d1b2bf78bf69208d0d4ea44c59d3b193",
+  "orbitReceiptSha256": "8ba310b1e1531bc0f1b1a224958e3d75876c45f75b80ee4653a4cad2a11ef01d",
+  "inputReceiptSha256": "efdcca8a6679ce38c2c8ba1cf8e10b2206e469a17e70419d594712d46e560543",
+  "canvasReportSha256": "d6879896e47b569478159d5e1feaf0b67f28e35e17b272790a7a08e82da71d6a",
+  "canvasLogSha256": "0e144221b6a65de3a2934a813d6e2b383285d4b1794dd4d36581df4797eb837e",
+  "browser": "151.0.7922.34",
+  "canvasClassification": "OBSERVED_NO_HARM",
+  "canvasTargetPass": true,
+  "compileReceiptSha256": "ac120ca0e2ebeda0c0a658705f32c124c26d85319b2456e4ac8e90e9b444702c",
+  "combinedChanges": [
+    "dist/controls.js",
+    "dist/controls.js.map",
+    "dist/engine.js",
+    "dist/engine.js.map",
+    "src/controls.ts",
+    "src/engine.ts"
+  ],
+  "compiledMembers": {
+    "dist/controls.js": {
+      "bytes": 11810,
+      "sha256": "77418399bb0bca65e4a7974326349b69dc65e94199249c371d5af663ddb63000"
+    },
+    "dist/controls.js.map": {
+      "bytes": 10974,
+      "sha256": "44609b468ab67b1cdd6595819e978c41ff3d3ff00edf17705aa7da345513496b"
+    },
+    "dist/engine.js": {
+      "bytes": 62697,
+      "sha256": "c182d89a0674b70115dde745a25ff745a0795391d5d07aa8b059051ebfc319bb"
+    },
+    "dist/engine.js.map": {
+      "bytes": 56059,
+      "sha256": "3818c7a3638b3408b86e8fdcd49c2f9085d38737767d323bcdb5066fedb19cac"
+    },
+    "src/controls.ts": {
+      "bytes": 11747,
+      "sha256": "681b5004dc0d2b55cc9f3f6d2f206b6e73ec67ac96080bfe003e1d4cfe22fe3c"
+    },
+    "src/engine.ts": {
+      "bytes": 66494,
+      "sha256": "5e4c7cbef1688482b915e993750db31c8e2accfcc7ff83acc14b354ff2b2883c"
+    }
+  },
+  "verifiedOriginalNpmMembers": 65,
+  "verifiedUnchangedWasmMembers": 10,
+  "nodeControls": 17,
+  "rawRgbaFiles": 18,
+  "sceneFiles": 22,
+  "cases": [
+    {
+      "module": "cpu",
+      "adapter": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "unmaskedVendor": "Google Inc. (Google)"
+      },
+      "rawImages": [
+        {
+          "file": "canvas/cpu-reference.rgba",
+          "bytes": 16384,
+          "sha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+          "colors": {
+            "000000ff": 3840,
+            "0000ffff": 256
+          }
+        },
+        {
+          "file": "canvas/cpu-validInitial.rgba",
+          "bytes": 16384,
+          "sha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+          "colors": {
+            "000000ff": 3840,
+            "0000ffff": 256
+          }
+        },
+        {
+          "file": "canvas/cpu-validFinal.rgba",
+          "bytes": 16384,
+          "sha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+          "colors": {
+            "000000ff": 3840,
+            "0000ffff": 256
+          }
+        },
+        {
+          "file": "canvas/cpu-changed-before.rgba",
+          "bytes": 25220,
+          "sha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+          "colors": {
+            "ff0000ff": 6305
+          }
+        },
+        {
+          "file": "canvas/cpu-changed-after.rgba",
+          "bytes": 25220,
+          "sha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+          "colors": {
+            "ff0000ff": 6305
+          }
+        },
+        {
+          "file": "canvas/cpu-changed-recovered.rgba",
+          "bytes": 25220,
+          "sha256": "dedafb9db36541c513d4ef293f2584c159e20e5e3e075df132e380e0d7119977",
+          "colors": {
+            "00ff00ff": 6305
+          }
+        },
+        {
+          "file": "canvas/cpu-same-before.rgba",
+          "bytes": 16384,
+          "sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+          "colors": {
+            "ff0000ff": 4096
+          }
+        },
+        {
+          "file": "canvas/cpu-same-after.rgba",
+          "bytes": 16384,
+          "sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+          "colors": {
+            "ff0000ff": 4096
+          }
+        },
+        {
+          "file": "canvas/cpu-same-recovered.rgba",
+          "bytes": 16384,
+          "sha256": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+          "colors": {
+            "00ff00ff": 4096
+          }
+        }
+      ],
+      "scenes": 11,
+      "sceneSha256": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+      "validFramePairs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "rejectedFramePairs": [
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "changedExtent": [
+        [
+          97,
+          65
+        ],
+        [
+          97,
+          65
+        ]
+      ],
+      "sameExtent": [
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ]
+      ]
+    },
+    {
+      "module": "gpu-entry-cpu",
+      "adapter": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "vendor": "WebKit",
+        "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "unmaskedVendor": "Google Inc. (Google)"
+      },
+      "rawImages": [
+        {
+          "file": "canvas/gpu-entry-cpu-reference.rgba",
+          "bytes": 16384,
+          "sha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+          "colors": {
+            "000000ff": 3840,
+            "0000ffff": 256
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-validInitial.rgba",
+          "bytes": 16384,
+          "sha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+          "colors": {
+            "000000ff": 3840,
+            "0000ffff": 256
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-validFinal.rgba",
+          "bytes": 16384,
+          "sha256": "b8b3ee74bf0b8f2881521ee85e33eefde07750f4d1f9a04936898a5eb6e15fcb",
+          "colors": {
+            "000000ff": 3840,
+            "0000ffff": 256
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-changed-before.rgba",
+          "bytes": 25220,
+          "sha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+          "colors": {
+            "ff0000ff": 6305
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-changed-after.rgba",
+          "bytes": 25220,
+          "sha256": "0d314a8732c35ceb6289c50f35192e9417e4bf4ee81b0fe3ad4db7567a6c616f",
+          "colors": {
+            "ff0000ff": 6305
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-changed-recovered.rgba",
+          "bytes": 25220,
+          "sha256": "dedafb9db36541c513d4ef293f2584c159e20e5e3e075df132e380e0d7119977",
+          "colors": {
+            "00ff00ff": 6305
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-same-before.rgba",
+          "bytes": 16384,
+          "sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+          "colors": {
+            "ff0000ff": 4096
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-same-after.rgba",
+          "bytes": 16384,
+          "sha256": "0bcc07de1631aa0395013f35790f719bd754f61e4bb2847a86fdc2365d3d8d63",
+          "colors": {
+            "ff0000ff": 4096
+          }
+        },
+        {
+          "file": "canvas/gpu-entry-cpu-same-recovered.rgba",
+          "bytes": 16384,
+          "sha256": "3d558540e8c59a9e6915aaa700c8d714c8927167920bf0bcf84c4ece2589f368",
+          "colors": {
+            "00ff00ff": 4096
+          }
+        }
+      ],
+      "scenes": 11,
+      "sceneSha256": "3f9533493c024b808044c5b7795f8c2402b7d1cb34a2edbb6596736cd5f66788",
+      "validFramePairs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "rejectedFramePairs": [
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "changedExtent": [
+        [
+          97,
+          65
+        ],
+        [
+          97,
+          65
+        ]
+      ],
+      "sameExtent": [
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ]
+      ]
+    }
+  ]
+}

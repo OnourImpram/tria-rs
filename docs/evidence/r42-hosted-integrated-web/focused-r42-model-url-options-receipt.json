@@ -1,0 +1,4778 @@
+{
+  "schema": 1,
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "logSha256": "6bb9a4858db69c593200309e959c3df7e9d4ee496601a72356d80ae3afbde402",
+  "originalExit": 0,
+  "contractQualification": "Documented requested filename default with explicit undefined, and stable structurally valid model option getters across direct and URL loading. No async caller mutation promise. Actual asset-enabled module, CPU rendering only.",
+  "fixture": {
+    "gltf": {
+      "bytes": 717,
+      "sha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+    },
+    "glb": {
+      "bytes": 676,
+      "sha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+    }
+  },
+  "tapSummary": {
+    "tests": 6,
+    "suites": 0,
+    "pass": 6,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "positiveTests": 2,
+  "targetTests": 4,
+  "fullRgbaBuffers": 26,
+  "fullSceneDocuments": 26,
+  "variants": [
+    "control",
+    "green",
+    "green",
+    "control",
+    "green",
+    "green"
+  ],
+  "witnesses": [
+    {
+      "format": "gltf",
+      "case": "controls",
+      "label": "direct-plain",
+      "record": {
+        "route": "direct",
+        "mode": "plain-visible",
+        "keys": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "inherited": [],
+        "request": [],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "controls",
+      "label": "direct-getter",
+      "record": {
+        "route": "direct",
+        "mode": "getter-visible",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "controls",
+      "label": "url-plain",
+      "record": {
+        "route": "url",
+        "mode": "plain-visible",
+        "keys": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "controls",
+      "label": "direct-hidden",
+      "record": {
+        "route": "direct",
+        "mode": "getter-hidden",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "controls",
+      "label": "url-hidden",
+      "record": {
+        "route": "url",
+        "mode": "plain-hidden",
+        "keys": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "controls",
+      "label": "url-unnamed",
+      "record": {
+        "route": "url",
+        "mode": "absent",
+        "keys": [],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "model.gltf",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "model.gltf",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "adf36e13a447b115e87bd0e701be8fa4101930fb714cc3cff2001c7ebd8da6bb"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "adf36e13a447b115e87bd0e701be8fa4101930fb714cc3cff2001c7ebd8da6bb"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "controls",
+      "label": "url-empty",
+      "record": {
+        "route": "url",
+        "mode": "empty",
+        "keys": [
+          "name"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "964a21d59c53fd7623b9c4c91c97a7d3475b558b515836c4789df209698a192c"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "964a21d59c53fd7623b9c4c91c97a7d3475b558b515836c4789df209698a192c"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "getters",
+      "label": "direct-visible",
+      "record": {
+        "route": "direct",
+        "mode": "getter-visible",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "getters",
+      "label": "url-visible",
+      "record": {
+        "route": "url",
+        "mode": "getter-visible",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "getters",
+      "label": "direct-hidden",
+      "record": {
+        "route": "direct",
+        "mode": "getter-hidden",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "getters",
+      "label": "url-hidden",
+      "record": {
+        "route": "url",
+        "mode": "getter-hidden",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "default",
+      "label": "url-absent",
+      "record": {
+        "route": "url",
+        "mode": "absent",
+        "keys": [],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "model.gltf",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "model.gltf",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "adf36e13a447b115e87bd0e701be8fa4101930fb714cc3cff2001c7ebd8da6bb"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "adf36e13a447b115e87bd0e701be8fa4101930fb714cc3cff2001c7ebd8da6bb"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    },
+    {
+      "format": "gltf",
+      "case": "default",
+      "label": "url-undefined",
+      "record": {
+        "route": "url",
+        "mode": "undefined",
+        "keys": [
+          "name"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.gltf?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.gltf",
+            "sourceBytes": 717,
+            "sourceSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 717,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_gltf",
+          "inputBytes": 717,
+          "inputSha256": "76e4ea8203a55ee38a0e6be8331d7e57b40fe8ae2e1ed656bf3f666bfb0754d0",
+          "name": "model.gltf",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "model.gltf",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "adf36e13a447b115e87bd0e701be8fa4101930fb714cc3cff2001c7ebd8da6bb"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "adf36e13a447b115e87bd0e701be8fa4101930fb714cc3cff2001c7ebd8da6bb"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    },
+    {
+      "format": "glb",
+      "case": "controls",
+      "label": "direct-plain",
+      "record": {
+        "route": "direct",
+        "mode": "plain-visible",
+        "keys": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "inherited": [],
+        "request": [],
+        "progress": [],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "glb",
+      "case": "controls",
+      "label": "direct-getter",
+      "record": {
+        "route": "direct",
+        "mode": "getter-visible",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "glb",
+      "case": "controls",
+      "label": "url-plain",
+      "record": {
+        "route": "url",
+        "mode": "plain-visible",
+        "keys": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "glb",
+      "case": "controls",
+      "label": "direct-hidden",
+      "record": {
+        "route": "direct",
+        "mode": "getter-hidden",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "glb",
+      "case": "controls",
+      "label": "url-hidden",
+      "record": {
+        "route": "url",
+        "mode": "plain-hidden",
+        "keys": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "glb",
+      "case": "controls",
+      "label": "url-unnamed",
+      "record": {
+        "route": "url",
+        "mode": "absent",
+        "keys": [],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "model.glb",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "model.glb",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "f0f5e609357ef783d36f581d9053b83d5bd35d8ac1aef0859fa98208129159fa"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "f0f5e609357ef783d36f581d9053b83d5bd35d8ac1aef0859fa98208129159fa"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    },
+    {
+      "format": "glb",
+      "case": "controls",
+      "label": "url-empty",
+      "record": {
+        "route": "url",
+        "mode": "empty",
+        "keys": [
+          "name"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "964a21d59c53fd7623b9c4c91c97a7d3475b558b515836c4789df209698a192c"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "964a21d59c53fd7623b9c4c91c97a7d3475b558b515836c4789df209698a192c"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    },
+    {
+      "format": "glb",
+      "case": "getters",
+      "label": "direct-visible",
+      "record": {
+        "route": "direct",
+        "mode": "getter-visible",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "glb",
+      "case": "getters",
+      "label": "url-visible",
+      "record": {
+        "route": "url",
+        "mode": "getter-visible",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "0a35cbbf982cfe421f34bbb697f96fe57ce7e0674b38852de50b4308f6c74032"
+        },
+        "rgbaSha256": "6e29cc0eb0f45c5b03a595b2c40db0451eb59a9aa9383a085c47ceb9375570b1",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          2,
+          null
+        ],
+        "red": 16,
+        "black": 1008
+      }
+    },
+    {
+      "format": "glb",
+      "case": "getters",
+      "label": "direct-hidden",
+      "record": {
+        "route": "direct",
+        "mode": "getter-hidden",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [],
+        "progress": [],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "glb",
+      "case": "getters",
+      "label": "url-hidden",
+      "record": {
+        "route": "url",
+        "mode": "getter-hidden",
+        "keys": [],
+        "inherited": [
+          "lights",
+          "name",
+          "parent",
+          "position",
+          "rotation",
+          "scale",
+          "visible"
+        ],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "placed asset",
+          "lights": false,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "placed asset",
+        "above": 0,
+        "meshAbove": 1,
+        "visible": false,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            0.5,
+            0.5,
+            0.5
+          ]
+        },
+        "world": [
+          1,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            0.75,
+            -0.25,
+            0
+          ],
+          "max": [
+            1.25,
+            0.25,
+            0
+          ],
+          "center": [
+            1,
+            0,
+            0
+          ],
+          "size": [
+            0.5,
+            0.5,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [
+          1
+        ],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "1bbdc525ad9f7e0ddf1013f50d3b71e2b3b0d6a16bc27c9dd2c2f098a06096ee"
+        },
+        "rgbaSha256": "df894663e850afa3619ed3d3825d9d1c6520f15fcd76aac25c4407c405fa8cfe",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          null,
+          null,
+          null
+        ],
+        "red": 0,
+        "black": 1024
+      }
+    },
+    {
+      "format": "glb",
+      "case": "default",
+      "label": "url-absent",
+      "record": {
+        "route": "url",
+        "mode": "absent",
+        "keys": [],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "model.glb",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "model.glb",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "f0f5e609357ef783d36f581d9053b83d5bd35d8ac1aef0859fa98208129159fa"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "f0f5e609357ef783d36f581d9053b83d5bd35d8ac1aef0859fa98208129159fa"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    },
+    {
+      "format": "glb",
+      "case": "default",
+      "label": "url-undefined",
+      "record": {
+        "route": "url",
+        "mode": "undefined",
+        "keys": [
+          "name"
+        ],
+        "inherited": [],
+        "request": [
+          {
+            "requested": "https://fixture.invalid/requested/model.glb?rev=1",
+            "returned": "https://fixture.invalid/retrieved/other.glb",
+            "sourceBytes": 676,
+            "sourceSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 676,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          }
+        ],
+        "raw": {
+          "method": "load_glb",
+          "inputBytes": 676,
+          "inputSha256": "7081c9ce5ca4b2148f5d7f9b5760501e49ce7e9551eb0c1f651c33e7fe358bf7",
+          "name": "model.glb",
+          "lights": true,
+          "files": []
+        },
+        "parent": 0,
+        "root": 1,
+        "mesh": 2,
+        "name": "model.glb",
+        "above": null,
+        "meshAbove": 1,
+        "visible": true,
+        "meshVisible": true,
+        "local": {
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "scale": [
+            1,
+            1,
+            1
+          ]
+        },
+        "world": [
+          0,
+          0,
+          0
+        ],
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.5,
+            0
+          ],
+          "max": [
+            0.5,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            1,
+            1,
+            0
+          ]
+        },
+        "geometry": {
+          "vertices": 6,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        },
+        "materials": [
+          0
+        ],
+        "ids": [
+          0,
+          1,
+          2
+        ],
+        "parentChildren": [],
+        "rootChildren": [
+          2
+        ],
+        "before": {
+          "frame": 0,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "f0f5e609357ef783d36f581d9053b83d5bd35d8ac1aef0859fa98208129159fa"
+        },
+        "after": {
+          "frame": 1,
+          "nodes": 3,
+          "width": 32,
+          "height": 32,
+          "sceneSha256": "f0f5e609357ef783d36f581d9053b83d5bd35d8ac1aef0859fa98208129159fa"
+        },
+        "rgbaSha256": "1533f09a2968a24a39de8f03d41d22b273102d7a8bea45a709b528e83a032341",
+        "rgbaBytes": 4096,
+        "colors": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "picks": [
+          2,
+          null,
+          null
+        ],
+        "red": 36,
+        "black": 988
+      }
+    }
+  ]
+}

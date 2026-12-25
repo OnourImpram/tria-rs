@@ -1,0 +1,265 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @tria-rs/web@1.0.0 test
+> node --test test/*.test.mjs
+
+✔ CPU: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids (22.639596ms)
+✔ CPU: constrain bodies, remove joints and collide with fixed geometry (34.675458ms)
+✔ CPU: own geometry is shown, changed and freed (28.326931ms)
+✔ CPU: creating and removing takes no memory in the long run (1184.618373ms)
+✔ CPU: textures come from bytes, change and wrap (11.141609ms)
+✔ CPU: images, canvases, videos and addresses become textures (4.543095ms)
+✔ CPU: lines have a width and sprites a size (8.699163ms)
+✔ CPU: every material option is read back as it was set (22.367674ms)
+✔ CPU: a wrong material option names the right one (9.797425ms)
+✔ CPU: lights are added, changed, shadowed and removed (142.404213ms)
+✔ CPU: groups, names, parents, transforms and bounds (3.803675ms)
+✔ CPU: pixels to nodes and points to pixels (1.5659ms)
+✔ CPU: pointer, wheel and touch move the camera until dispose() (2.864274ms)
+✔ CPU: the loop counts time, rests while hidden and ends (2.350848ms)
+✔ CPU: image effects are set, read back and drawn (7.516344ms)
+✔ CPU: an imported scene has ids that work (7.530665ms)
+✔ CPU: colors from CSS (0.746459ms)
+✔ draws, picks, exports and imports on the CPU (2.437178ms)
+✔ a wrong value fails at the call, as an Error that names it (2.985207ms)
+✔ a failed batch moves nothing (0.454518ms)
+✔ create() before initTria() says so (2.079537ms)
+▶ with the module loaded
+  ✔ the engine of the GPU module also draws on the CPU (28.508646ms)
+  ✔ arguments are checked (0.887463ms)
+  ✔ no browser is a clear error for every backend (20.648423ms)
+  ✔ a WebGPU browser without an adapter or device leaves the canvas to WebGL2 (20.233405ms)
+  ✔ draws through a stand-in for WebGPU that takes every call (242.094885ms)
+  ▶ life cycle around a lost device
+    ✔ WebGPU comes back by itself (2.90135ms)
+    ✔ one canvas has a single pending or live owner (1.147376ms)
+    ✔ sizes that wrap to smaller wasm u32 values are rejected (0.657976ms)
+    ✔ canceled WebGL2 restore holds ownership until it drains (6.791076ms)
+    ✔ a late WebGPU restore cannot rebind a freed canvas (1.078462ms)
+    ✔ a device that keeps dying is given up (6.464942ms)
+    ✔ a failed restore is thrown by the next render (1.618178ms)
+    ✔ WebGL2 waits for the browser to give the context back (2.032966ms)
+    ✔ without autoRestore the loss is thrown until restore() (0.812109ms)
+    ✔ an engine of the CPU module is refused by name (18.457998ms)
+  ✔ life cycle around a lost device (45.865269ms)
+✔ with the module loaded (530.786171ms)
+✔ GPU module: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids (20.066864ms)
+✔ GPU module: constrain bodies, remove joints and collide with fixed geometry (15.619263ms)
+✔ GPU module: own geometry is shown, changed and freed (11.688857ms)
+✔ GPU module: creating and removing takes no memory in the long run (1658.107122ms)
+✔ GPU module: textures come from bytes, change and wrap (3.758197ms)
+✔ GPU module: images, canvases, videos and addresses become textures (4.788755ms)
+✔ GPU module: lines have a width and sprites a size (5.303024ms)
+✔ GPU module: every material option is read back as it was set (8.588466ms)
+✔ GPU module: a wrong material option names the right one (4.369621ms)
+✔ GPU module: lights are added, changed, shadowed and removed (121.235873ms)
+✔ GPU module: groups, names, parents, transforms and bounds (6.0401ms)
+✔ GPU module: pixels to nodes and points to pixels (2.146849ms)
+✔ GPU module: pointer, wheel and touch move the camera until dispose() (3.87999ms)
+✔ GPU module: the loop counts time, rests while hidden and ends (1.290032ms)
+✔ GPU module: image effects are set, read back and drawn (8.542556ms)
+✔ GPU module: an imported scene has ids that work (7.978973ms)
+✔ GPU module: colors from CSS (0.69362ms)
+✔ index: initialization concurrent (613.370525ms)
+✔ index: initialization sync-overlap (271.012421ms)
+✔ index: initialization failure-retry (350.211227ms)
+✔ gpu: initialization concurrent (327.472921ms)
+✔ gpu: initialization sync-overlap (279.263881ms)
+✔ gpu: initialization failure-retry (280.163612ms)
+✔ a GLB brings nodes, bounds, materials and clips (76.149803ms)
+✔ clips play, pause, seek, fade and stop (5.719454ms)
+✔ a .gltf gets its files from a resolver (26.765509ms)
+✔ load() downloads a file and what is next to it (14.396293ms)
+✔ loading and removing models takes no memory in the long run (965.950561ms)
+✔ CPU: ordinary geometry still accepts an authored vertex-count change (9.684554ms)
+✔ GPU module: ordinary geometry still accepts an authored vertex-count change (6.890196ms)
+✔ imported deformation streams survive same-count edits; impossible resizing is atomic (28.718384ms)
+✔ mesh replacement detaches only old skin and morph bindings after validation (6.021321ms)
+✔ file material lookup keeps live name/id pairs, and returns undefined for retired materials (50.493753ms)
+✔ CPU: successful scene import retires runtime emitters and splats, failed import does not (47.447523ms)
+✔ GPU module: successful scene import retires runtime emitters and splats, failed import does not (34.030211ms)
+✔ CPU: viewport construction does not truncate or wrap JavaScript dimensions (9.059668ms)
+✔ CPU: malformed resize leaves viewport, camera and rendered pixels intact (29.333154ms)
+✔ CPU: invalid image dimensions cannot create or replace a live texture by wrapping (5.517098ms)
+✔ GPU module: viewport construction does not truncate or wrap JavaScript dimensions (3.028893ms)
+✔ GPU module: malformed resize leaves viewport, camera and rendered pixels intact (36.110849ms)
+✔ GPU module: invalid image dimensions cannot create or replace a live texture by wrapping (6.831587ms)
+✔ oversized browser drawable is rejected before scratch canvas allocation (0.596593ms)
+✔ CPU: deterministic mixed resource, import and disposal soak (97.977811ms)
+ℹ 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1507328,1507328,1507328
+✔ GPU module: deterministic mixed resource, import and disposal soak (113.448775ms)
+ℹ 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1966080,1966080,1966080
+✔ asset GPU module: repeated cross-model mesh replacement and shared-resource retirement (83.753188ms)
+ℹ 10 two-model lifetimes; original/replacement SHA256 dfc551990f6b46f3fb856d6ccbaa7fc6f72fd0b7df536744d91f265cfe2fe24f / 060038fe5a9a168bb9449519fddf905e909fbbb3af3f44d993a52cea519de85d; max WASM bytes 1966080
+✔ CPU: mixed resource and effect cycles survive failed imports and scene replacement (12.587847ms)
+ℹ 6 imports with live geometry, material, texture, particles and splats
+✔ asset GPU module: all three R10–R12 lifecycle contracts across six live scene replacements (66.384066ms)
+ℹ 6 live asset scenes replaced with no retained effects, resources or old pixels
+✔ CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (40.381652ms)
+✔ CPU: a nonzero mass must not silently become static through f32 underflow (3.323098ms)
+✔ CPU: ordinary, static and representable extreme masses preserve valid motion (1.065211ms)
+✔ GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (35.862203ms)
+✔ GPU module: a nonzero mass must not silently become static through f32 underflow (0.694871ms)
+✔ GPU module: ordinary, static and representable extreme masses preserve valid motion (0.768502ms)
+✔ CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state (11.881749ms)
+✔ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.991951ms)
+✔ CPU: successful same-element orbit replacement transfers one listener/style owner (0.717155ms)
+✔ CPU: direct orbit constructors respect ownership on independent raw engines (0.706169ms)
+✔ GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state (7.466818ms)
+✔ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.746399ms)
+✔ GPU module: successful same-element orbit replacement transfers one listener/style owner (0.442449ms)
+✔ GPU module: direct orbit constructors respect ownership on independent raw engines (0.948535ms)
+✔ CPU: invalid line size is not the explicit null/removal sentinel (18.412791ms)
+✔ CPU: invalid point size is not the explicit null/removal sentinel (2.889041ms)
+✔ GPU module: invalid line size is not the explicit null/removal sentinel (16.215165ms)
+✔ GPU module: invalid point size is not the explicit null/removal sentinel (3.017516ms)
+✔ CPU: exact zero-height capsule matches spherical fixed-front mesh sweep (14.549284ms)
+✔ GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep (11.399609ms)
+✔ CPU: texture read failure releases the scratch image and preserves live pixels (40.909124ms)
+✔ CPU: texture draw failure releases the scratch image and preserves live pixels (1.208028ms)
+✔ GPU module: texture read failure releases the scratch image and preserves live pixels (17.795476ms)
+✔ GPU module: texture draw failure releases the scratch image and preserves live pixels (1.545959ms)
+✔ a scratch reset exception does not mask the image error and the cache is recreated (0.719639ms)
+✔ CPU: Uint8Array from another realm creates an exact RGBA subarray (53.031477ms)
+✔ CPU: Uint8Array from another realm updates an exact RGBA subarray (2.455355ms)
+✔ CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray (1.526109ms)
+✔ CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray (1.504457ms)
+✔ CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture (10.978917ms)
+✔ GPU module: Uint8Array from another realm creates an exact RGBA subarray (22.96564ms)
+✔ GPU module: Uint8Array from another realm updates an exact RGBA subarray (3.880832ms)
+✔ GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray (1.974969ms)
+✔ GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray (6.001149ms)
+✔ GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture (17.032001ms)
+✖ CPU: attached lights export their current world pose without requiring a draw (19.499074ms)
+✖ CPU: saving a moved attached light imports the exact current picture, not the preceding draw (25.546264ms)
+✔ CPU: invalid composed transform rejects export and leaves live lights and frame untouched (3.067271ms)
+✖ GPU module: attached lights export their current world pose without requiring a draw (8.427532ms)
+✖ GPU module: saving a moved attached light imports the exact current picture, not the preceding draw (27.137342ms)
+✔ GPU module: invalid composed transform rejects export and leaves live lights and frame untouched (5.350144ms)
+✔ CPU: pixel query samples the coverage of wide and dashed lines without a rendered frame (36.984111ms)
+✔ CPU: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping (9.083044ms)
+✔ CPU: nearest and linear textures do not alias and filter survives byte/size updates (6.015642ms)
+✔ CPU: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch (4.68599ms)
+✔ GPU-capable: pixel query samples the coverage of wide and dashed lines without a rendered frame (19.224258ms)
+✔ GPU-capable: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping (9.297969ms)
+✔ GPU-capable: nearest and linear textures do not alias and filter survives byte/size updates (5.444629ms)
+✔ GPU-capable: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch (1.6716ms)
+✔ GPU-capable: pixel query follows the current skinned and morphed ribbon pose (20.014244ms)
+✔ CPU: explicit camera up enables a top-down plan and screen rays without replacing live handles (55.009024ms)
+✔ CPU: camera up and projection validation are transactional and rolled orientation is readable (7.088296ms)
+✔ CPU: incompatible orbit transitions are atomic and successful imports release stale DOM controls (3.560928ms)
+✔ GPU-capable: explicit camera up enables a top-down plan and screen rays without replacing live handles (30.622124ms)
+✔ GPU-capable: camera up and projection validation are transactional and rolled orientation is readable (7.309901ms)
+✔ GPU-capable: incompatible orbit transitions are atomic and successful imports release stale DOM controls (2.94085ms)
+✔ CPU: matrix batches reject malformed ids and values before wasm conversion (10.925651ms)
+✔ CPU: individual transform setters validate numeric tuples and scalars without coercion (2.444438ms)
+✔ CPU: packed TRS updates preserve exact authored components and local hierarchy semantics (5.558932ms)
+✔ CPU: invalid later TRS records reject the whole batch, duplicates use the last record (7.840824ms)
+✔ CPU: 10000-record typed TRS batch updates every node with no truncation (98.324636ms)
+✔ GPU-capable: matrix batches reject malformed ids and values before wasm conversion (10.226839ms)
+✔ GPU-capable: individual transform setters validate numeric tuples and scalars without coercion (1.358526ms)
+✔ GPU-capable: packed TRS updates preserve exact authored components and local hierarchy semantics (4.817669ms)
+✔ GPU-capable: invalid later TRS records reject the whole batch, duplicates use the last record (15.618372ms)
+✔ GPU-capable: 10000-record typed TRS batch updates every node with no truncation (70.615789ms)
+✔ model playback maps the precise clock before f32 sampling, and zero-duration clips stay still (29.326945ms)
+✔ rejected playback options, times, speeds and fades leave the previous state intact (5.218927ms)
+✔ a rejected sampled morph leaves the preceding model pose and clock, and a bad tick changes no other model (20.538527ms)
+(node:182) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the README has eleven examples next to three.js (1.252796ms)
+✔ every TypeScript block of the README compiles (2734.715548ms)
+✔ the published types have a comment everywhere and no any (1569.171974ms)
+✔ the examples of the table run in their order (49.06639ms)
+✔ the resource ownership example runs on both emitted engines (15.991004ms)
+✔ the standalone CPU page example renders, exports PNG and saves structural JSON (170.807593ms)
+✔ the GPU error example handles no backend without hiding other errors (7.158866ms)
+✔ canonical JSON does not carry texture bindings or preserve the old resource IDs (34.029495ms)
+✔ model clocks require a playing clip and JSON is not an animation-session save (6.053769ms)
+✔ fixed mesh front sweep and two-sided ray semantics match the terrain documentation (17.028363ms)
+✔ CPU: older shader ID stays invalid after compiling a shader in replacement scene (11.709968ms)
+✔ CPU: syncing a static child uses the new pose of its dynamic ancestor (10.255963ms)
+✔ CPU: capsule queries do not report an internal hemisphere seam or miss from inside (0.410792ms)
+✔ CPU: long ray parallel to but outside a sphere misses in representable coordinates (0.243458ms)
+✔ CPU: rejected light edit leaves shadow state unchanged (4.760864ms)
+✔ GPU-module CPU backend: older shader ID stays invalid after compiling a shader in replacement scene (11.723108ms)
+✔ GPU-module CPU backend: syncing a static child uses the new pose of its dynamic ancestor (6.24576ms)
+✔ GPU-module CPU backend: capsule queries do not report an internal hemisphere seam or miss from inside (1.174798ms)
+✔ GPU-module CPU backend: long ray parallel to but outside a sphere misses in representable coordinates (0.266463ms)
+✔ GPU-module CPU backend: rejected light edit leaves shadow state unchanged (5.816851ms)
+✔ rejected model placement preserves the incoming engine sun (13.564975ms)
+✔ second model does not move the skinned mesh detached from a removed first model (21.553192ms)
+✔ positive controls: terrain snapshot stays live after geometry removal; import invalidates bodies (3.974734ms)
+✔ model suns follow their nodes, restore the previous live owner, and respect user overrides (4.029397ms)
+✔ retiring selected nodes plateaus in WASM memory just like retiring unselected nodes (88.063415ms)
+ℹ tests 179
+ℹ suites 0
+ℹ pass 175
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6749.763693
+
+✖ failing tests:
+
+test at test/r23-attached-light-export.test.mjs:20:3
+✖ CPU: attached lights export their current world pose without requiring a draw (19.499074ms)
+  AssertionError [ERR_ASSERTION]: 1,0,0 != 0,0,1
+      at near (file://<repo>/packages/tria-web/test/r23-attached-light-export.test.mjs:12:50)
+      at TestContext.<anonymous> (file://<repo>/packages/tria-web/test/r23-attached-light-export.test.mjs:33:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/r23-attached-light-export.test.mjs:75:3
+✖ CPU: saving a moved attached light imports the exact current picture, not the preceding draw (25.546264ms)
+  AssertionError [ERR_ASSERTION]: save must not use the previous light position: imported 132,132,132,255, current 0,0,0,255
+      at TestContext.<anonymous> (file://<repo>/packages/tria-web/test/r23-attached-light-export.test.mjs:96:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/r23-attached-light-export.test.mjs:20:3
+✖ GPU module: attached lights export their current world pose without requiring a draw (8.427532ms)
+  AssertionError [ERR_ASSERTION]: 1,0,0 != 0,0,1
+      at near (file://<repo>/packages/tria-web/test/r23-attached-light-export.test.mjs:12:50)
+      at TestContext.<anonymous> (file://<repo>/packages/tria-web/test/r23-attached-light-export.test.mjs:33:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test/r23-attached-light-export.test.mjs:75:3
+✖ GPU module: saving a moved attached light imports the exact current picture, not the preceding draw (27.137342ms)
+  AssertionError [ERR_ASSERTION]: save must not use the previous light position: imported 132,132,132,255, current 0,0,0,255
+      at TestContext.<anonymous> (file://<repo>/packages/tria-web/test/r23-attached-light-export.test.mjs:96:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

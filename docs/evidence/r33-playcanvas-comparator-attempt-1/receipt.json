@@ -1,0 +1,215 @@
+{
+  "scope": "Pre-device helper local bundled fflate route omission; no actual renderer, no Tria defect.",
+  "run": 51647208052,
+  "job": 159644017060,
+  "artifact": 17792342910,
+  "source": {
+    "helper": "cdaf271b74b47cd46750f0b84d64d072e1b042cf",
+    "parent": "1ead168a45d7d98de54a97176d5e61e9584982f4",
+    "parent_tree": "3bf924b14ecbe0bfb42866ce862550e2d6f7ed94",
+    "r32": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+    "r32_tree": "16434b943721271697573126157a31fe11f302b4",
+    "run_id": "51647208052",
+    "attempt": "1"
+  },
+  "inputs": {
+    "originalArchive": {
+      "artifact": 17790614146,
+      "run": 51644553178,
+      "bytes": 21374,
+      "sha256": "6a6713a8d09bf1fe9f459a5457c57089115967591c1da787ede5de34b1718424"
+    },
+    "ply": {
+      "bytes": 1774,
+      "sha256": "4b09c439070339a711329d307ec15d2130389ad576e0121def67b1962de35972",
+      "count": 1,
+      "shDegree": 3
+    },
+    "officialEngine": {
+      "version": "2.24.3",
+      "source": "2e89103f489f54078202535e498b5eefc7e261cc",
+      "url": "https://registry.npmjs.org/playcanvas/-/playcanvas-2.24.3.tgz",
+      "bytes": 13352427,
+      "sha256": "eef45e6e249d0595bad064a763886aaba4493a839a5bdca8b6eea24de31fa5ac",
+      "integrity": "sha512-ai+kWEg3ERFk4ktSmPe/bN+fBb0PObWp1rZI1dixaDbv1NxP6SkwHKVHn9YoKNBNxCJqYs1DCpAicO+HAQ904A==",
+      "license": "MIT",
+      "servedEsmFiles": 2777,
+      "servedEsmBytes": 9535785
+    },
+    "historicalTriaCpu": {
+      "scope": "Actual installed R32 Tria asset-enabled module CPU only",
+      "moduleSha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+      "bindingSha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+      "results": [
+        {
+          "name": "front",
+          "eye": [
+            0,
+            0,
+            3
+          ],
+          "analyticRawColor": [
+            0.278784,
+            0.5,
+            0.5
+          ],
+          "projected": 1,
+          "degree": 3,
+          "center": [
+            137,
+            179,
+            179,
+            255
+          ],
+          "redBlue": 0.7653631284916201,
+          "greenBlue": 1,
+          "changed": 369,
+          "centroid": [
+            32,
+            32
+          ],
+          "moments": [
+            63.05874240399948,
+            -60.73637029694436,
+            63.05874240399948
+          ],
+          "correlation": -0.9631712904742638,
+          "verticalRatio": 1,
+          "rgbaSha256": "58b698b8ad1b4eaae335bc668a930a793f80809591e73a3bc89644c6a944b4ef",
+          "pngSha256": "f9b250494bb5c6c03645e231eb21044b2619a249bb62f0d87755054dc3648434"
+        },
+        {
+          "name": "back",
+          "eye": [
+            0,
+            0,
+            -3
+          ],
+          "analyticRawColor": [
+            0.721216,
+            0.5,
+            0.5
+          ],
+          "projected": 1,
+          "degree": 3,
+          "center": [
+            211,
+            179,
+            179,
+            255
+          ],
+          "redBlue": 1.1787709497206704,
+          "greenBlue": 1,
+          "changed": 369,
+          "centroid": [
+            32,
+            32
+          ],
+          "moments": [
+            63.05874240399948,
+            60.73637029694436,
+            63.05874240399948
+          ],
+          "correlation": 0.9631712904742638,
+          "verticalRatio": 1,
+          "rgbaSha256": "2550278c851fc868a1fea2ac174625589148ec6e1c8e2b3db84875f5938fd7bf",
+          "pngSha256": "2a36c9b7913005c15f14401acd5a36d14a13f2f61d6c4dd5f97765840945398b"
+        },
+        {
+          "name": "side",
+          "eye": [
+            3,
+            0,
+            0
+          ],
+          "analyticRawColor": [
+            0.5,
+            0.5586323,
+            0.5
+          ],
+          "projected": 1,
+          "degree": 3,
+          "center": [
+            179,
+            188,
+            179,
+            255
+          ],
+          "redBlue": 1,
+          "greenBlue": 1.0502793296089385,
+          "changed": 363,
+          "centroid": [
+            32,
+            32
+          ],
+          "moments": [
+            4.403742258532086,
+            0,
+            63.06505029208943
+          ],
+          "correlation": 0,
+          "verticalRatio": 14.320785956513067,
+          "rgbaSha256": "483b4f45106949443c13695ff131a9e5491c2bd28110397112f6fae2080fbece",
+          "pngSha256": "fdf1889670a98f4243860500ad54fc22d54d812f0992cdc4299211c926b73ee8"
+        }
+      ]
+    },
+    "noSerializerReexecution": true,
+    "noTriaReexecution": true
+  },
+  "status": "browser\t1\t0\n",
+  "actualBrowserLog": "page.waitForFunction: Timeout 45000ms exceeded.\n    at main (/home/runner/work/tria-rs/tria-rs/scripts/r33-playcanvas-comparator.cjs:85:16)\npage.waitForFunction: Timeout 45000ms exceeded.\n    at main (/home/runner/work/tria-rs/tria-rs/scripts/r33-playcanvas-comparator.cjs:85:16)\n",
+  "archiveBytes": 20223,
+  "sha256": "93ff668b248079ab14b5981661518f75c2ebd7473abc9751a55ddb898436b780",
+  "archiveCrcPassed": true,
+  "memberCount": 13,
+  "memberHashes": {
+    "actual-browser.log": "187750a8381b512cf4f095f8a6d2ab8eff892d29f5c639df89f3d87dc7a18998",
+    "browser-receipt.json": "bece18f82693ac52c3a25fcc280287f94070c866be74b002521b62ef7de9b2c8",
+    "browser-setup.log": "1ae110eb351fcb72f711d6adacbe6e1d50238c176a4f3064497cecc59b45093a",
+    "inputs.json": "ffba05aa886bc69e2860e699639fda81c32a084ba64a3e342e1cbf7f9535b2e7",
+    "playcanvas-package.json": "6c76f780a09b4e6d522fdc73c00ec06c05a807d092fa24fc9a472f1c5dee4623",
+    "playwright-dependencies.json": "008f0a45c5ee892ad9b04dc2a386d5fcd5f4c69aea73bde594a477ac745f202c",
+    "prepare.log": "80d193e7cc98761c1edb9108de4be7da3d09fa6db88320dbd3f72af9617e2594",
+    "source-files.sha256": "3acccf2ef2ce026a961c60e541e652892c38466db951d3adff3acc39a5fde5d6",
+    "source-receipt.json": "25513f11b2952191be5386f60aa228011e9d7d590d604cf382e5274c9b8aa56a",
+    "source-setup.log": "0cf9b54bcede61dd9f0dd8d22f3a18ddef3b42aad5a6ee7950f5c642605a0d69",
+    "status.tsv": "a59c5c9b4bdb27c9ecae67173d89f6105b34c31e72c29cb49fd18f6ba8ff0ba8",
+    "vulkan-icd-path.txt": "2dcfb6ed2d56b4d44372cf65fbd7567fc28688f2282706ea4d5b2648a1138853"
+  },
+  "browser": {
+    "scope": "Actual independent PlayCanvas engine only; software adapter, raster CPU sorting, WebGPU drawing; no editor, Tria rerun or speed comparison",
+    "allThreeActualFencedFrames": false,
+    "frames": [],
+    "errors": [
+      "console: Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "nonLoopbackRequests": [],
+    "httpFailures": [
+      {
+        "url": "/modules/fflate/esm/browser.js",
+        "error": "Error: unapproved server path"
+      },
+      {
+        "url": "http://127.0.0.1:44921/modules/fflate/esm/browser.js",
+        "status": 404
+      },
+      {
+        "url": "http://127.0.0.1:44921/modules/fflate/esm/browser.js",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "browser": null,
+    "failure": "page.waitForFunction: Timeout 45000ms exceeded.\n    at main (/home/runner/work/tria-rs/tria-rs/scripts/r33-playcanvas-comparator.cjs:85:16)",
+    "consoleMessages": [
+      {
+        "type": "error",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      }
+    ],
+    "uniqueRequests": 1284,
+    "exactMissing": 1
+  },
+  "proposedCorrectedHelper": "08db75cbe83f4cce112230655b303c6a10b5a0e1",
+  "proposedCorrectedTree": "3b46dfd917b664ff929ea5823c787ea887d25330"
+}

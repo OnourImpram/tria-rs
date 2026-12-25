@@ -1,0 +1,159 @@
+{
+  "scope": "actual fresh offline-installed public declaration compilation only; no browser/worker runtime claim",
+  "compiler": "6.0.2",
+  "cases": [
+    {
+      "mode": "bundler",
+      "kind": "html",
+      "exit": 0,
+      "sourceSha256": "6aedf429606c074415ef93e8b26de15c7694f114198f928a482d4e9f7969718f",
+      "configSha256": "52046fc2104b39cadd6f36a72a27db42167b9db3c3eda17c832403b73a4e4a3a",
+      "stdoutSha256": "4eeb9eb104cec8af58d9fe3a5ac81812320765d2b5d69d76dd32e68599d5fad6",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "bundler",
+      "kind": "offscreen",
+      "exit": 0,
+      "sourceSha256": "b151c446b456849ee0b92c38d3075926234b8afc5263c2a42fcbb0e7aeb97320",
+      "configSha256": "ae68ad2dad7d1540e5c720534b93fd94be26d1bf88c9462f1cb453079e51d144",
+      "stdoutSha256": "08fead0660990b1a1e448e3f97929dd46a041c90f80215eba22f13467c66588a",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "bundler",
+      "kind": "invalid",
+      "exit": 2,
+      "sourceSha256": "c6b32a0e5a9899447c06b00be18cb33427f17b641d8805005f10827007609189",
+      "configSha256": "60cd15b881ae9e303959a2d097fcbcffd488976b9109680444f3bcf216cf6653",
+      "stdoutSha256": "980e90f49ec1c04718f01979b45ddfab96559e7716c5a0601f5a8442f48720ae",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "html",
+      "exit": 0,
+      "sourceSha256": "6aedf429606c074415ef93e8b26de15c7694f114198f928a482d4e9f7969718f",
+      "configSha256": "4f74e17905b7df26cfa097d76fe2000b763b8fef04c6eaa3dbdfc3a11717cd25",
+      "stdoutSha256": "a10371ef7b27b019f7fbac36436d91a6f0eb4a79691fa3442728ea4736cdd1ef",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "offscreen",
+      "exit": 0,
+      "sourceSha256": "b151c446b456849ee0b92c38d3075926234b8afc5263c2a42fcbb0e7aeb97320",
+      "configSha256": "59e585562659ae143b4b966908da7e913a91a0f51d9b29d593b02069bcb32115",
+      "stdoutSha256": "f871e54cf308ad4b3cb55c35290fa0a2915e781462313a3f706c514c673af534",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnostics": [],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "invalid",
+      "exit": 2,
+      "sourceSha256": "c6b32a0e5a9899447c06b00be18cb33427f17b641d8805005f10827007609189",
+      "configSha256": "b01534a9a798eb12c0e05c34b4185435381c7c60b5644e60aa9a472281a78ace",
+      "stdoutSha256": "7b9a50a86ba5ddf245c4b0cf93f646d96ab3c60c1c6f8f3efcff44f0fd18d4ed",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ],
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ]
+    }
+  ],
+  "positiveCases": 4,
+  "negativeCases": 2,
+  "publicResolutionRows": 12
+}

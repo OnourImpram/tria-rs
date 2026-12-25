@@ -1,0 +1,104 @@
+{
+  "source": "b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e",
+  "tree": "3eb4b16c448f11515ce714fec7aed9f95cfeda85",
+  "helper": "642f221dd4a89f674d46058b67a16621007d3215",
+  "helperTree": "8de27c72079547cd2036561d851d7273e8f2806a",
+  "helperSha256": "1afa12bc7fd296a9f48de3a4c13ddfc4eecaaa33099a241daa0d4b8108e76cc3",
+  "runId": 51736185282,
+  "jobId": 159936253830,
+  "artifactId": 17828374537,
+  "providerConclusion": "success",
+  "archiveBytes": 108703,
+  "archiveSha256": "2415055a4579f47acf4071518f3deb986b7c1b38a3d2f059e2fa2f6da44fc016",
+  "zipMembers": 31,
+  "verifiedMemberHashes": 30,
+  "manifestSha256": "b17dba0613617c3af3cfa925d9d6a18b682026d4e432ee599249fbae005a85b6",
+  "actualSourcePins": 15,
+  "lockUnionSha256": "15229e7073b9e8a1bcf9b5bec105e695ab000265d7df409dc48b8ae3e6f57d2f",
+  "registryPackages": 277,
+  "workspaceCounts": [
+    65,
+    268,
+    164,
+    170,
+    60
+  ],
+  "sourceGuardExact": true,
+  "actualOriginalExits": {
+    "vendor": 0,
+    "offline": 0,
+    "inventory-after": 0
+  },
+  "actualOfficialStatus": "passed",
+  "actualGateRows": [
+    {
+      "name": "core-host",
+      "command": "cargo test --locked --offline --manifest-path Cargo.toml --workspace --all-features",
+      "exit": 0
+    },
+    {
+      "name": "core-minimal",
+      "command": "cargo test --locked --offline --manifest-path Cargo.toml -p tria --no-default-features",
+      "exit": 0
+    },
+    {
+      "name": "gpu-host",
+      "command": "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets",
+      "exit": 0
+    },
+    {
+      "name": "gpu-webgl-wasm",
+      "command": "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown",
+      "exit": 0
+    },
+    {
+      "name": "wasm-host",
+      "command": "cargo test --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib",
+      "exit": 0
+    },
+    {
+      "name": "wasm-target",
+      "command": "cargo check --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+      "exit": 0
+    },
+    {
+      "name": "studio-target",
+      "command": "cargo check --locked --offline --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+      "exit": 0
+    },
+    {
+      "name": "game-host",
+      "command": "cargo test --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features",
+      "exit": 0
+    },
+    {
+      "name": "game-target",
+      "command": "cargo check --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+      "exit": 0
+    }
+  ],
+  "actualVendorSummary": {
+    "status": "passed",
+    "registry_packages": 277,
+    "verified_files": 15679,
+    "verified_bytes": 442869738,
+    "scope": "vendor metadata and locked checksums, not a security review"
+  },
+  "status": "verified_actual_cold_vendor",
+  "allExact": true,
+  "officialReportSha256": "868bf0471225e935ab773ee940a2f9a2e56f88b752c48d06fcf724a9396a51f0",
+  "officialPostInventorySha256": "d166c70877fda3933e8920b9f80a5264530596a84d5a2c2c07d96c4ea0c99367",
+  "cargoConfigSha256": "77e9219c27274120197571fd165cbe4121963b5ad3bc0b20b383c86ef0ce6c2b",
+  "metadataSnapshotSha256": "a0d3de244353e87af8e2a89e7131992e8bf9f785b23455c3862b01d339121c6a",
+  "actualIndependentReceiptSha256": "a8df1cce98a1a6c1c4a171969cf13df37b4b80dddb857274b5835fad11a47f9d",
+  "guardReplayByteExact": true,
+  "toolchain": {
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8",
+    "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)"
+  },
+  "emptyCargoHome": true,
+  "emptyTargetDir": true,
+  "cargoOffline": true,
+  "actualRawOfficialLogSha256": "81e5777e92adaa073f7ff0aaa79b38087b409c9db8dc1baa61dd03cb041c2c48",
+  "scope": "Actual Cargo locked/offline host and wasm32 checks after online vendor fetch; not physical targets, security review, OS-network isolation, or a vendored release ZIP."
+}

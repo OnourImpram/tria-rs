@@ -45,6 +45,11 @@ test("with the module loaded", async (t) => {
     await assert.rejects(GpuRenderer.create({}), gpuError("invalid_canvas"));
     await assert.rejects(GpuRenderer.create(new Canvas(), { backend: "vulkan" }), gpuError("invalid_options"));
     await assert.rejects(GpuRenderer.create(new Canvas(), { shadowMapSize: -1 }), gpuError("invalid_options"));
+    await assert.rejects(GpuRenderer.create(new Canvas(), { shadowMapSize: 2 ** 32 }), gpuError("invalid_options"));
+    await assert.rejects(GpuRenderer.create(new Canvas(), { samples: 2 ** 32 + 4 }), gpuError("invalid_options"));
+    const oversized = new Canvas();
+    oversized.width = 2 ** 32;
+    await assert.rejects(GpuRenderer.create(oversized), gpuError("invalid_size"));
   });
 
   await t.test("no browser is a clear error for every backend", async () => {
@@ -279,6 +284,108 @@ test("with the module loaded", async (t) => {
       assert.equal(Raw.opened[1].freed, true);
       assert.throws(() => renderer.render(engine), gpuError("freed"));
       await assert.rejects(renderer.restore(), gpuError("freed"));
+      engine.dispose();
+    });
+
+    await t.test("one canvas has a single pending or live owner", async () => {
+      const canvas = new Canvas();
+      const createRaw = RawRenderer.create;
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      RawRenderer.create = async (...args) => {
+        RawRenderer.create = createRaw;
+        await gate;
+        return createRaw(...args);
+      };
+      const first = GpuRenderer.create(canvas);
+      await assert.rejects(GpuRenderer.create(canvas), gpuError("canvas_in_use"));
+      release();
+      const a = await first;
+      await assert.rejects(GpuRenderer.create(canvas, { backend: "webgl2" }), gpuError("canvas_in_use"));
+      assert.equal(Raw.opened.length, 1);
+      a.free();
+      // An old owner's repeated free and rejected restore must not unreserve B's canvas.
+      const b = await GpuRenderer.create(canvas);
+      a.free();
+      await assert.rejects(a.restore(), gpuError("freed"));
+      await assert.rejects(GpuRenderer.create(canvas), gpuError("canvas_in_use"));
+      b.free();
+      Raw.fail = Object.assign(new Error("not available"), { code: "adapter_unavailable" });
+      await assert.rejects(GpuRenderer.create(canvas, { backend: "webgpu" }), gpuError("adapter_unavailable"));
+      Raw.fail = null;
+      (await GpuRenderer.create(canvas)).free();
+    });
+
+    await t.test("sizes that wrap to smaller wasm u32 values are rejected", async () => {
+      const renderer = await GpuRenderer.create(new Canvas());
+      const raw = Raw.opened.at(-1);
+      const before = raw.size;
+      for (const size of [2 ** 32, 2 ** 32 + 64, Number.MAX_SAFE_INTEGER]) {
+        assert.throws(() => renderer.resize(size, 30), gpuError("invalid_size"));
+        assert.throws(() => renderer.resize(40, size), gpuError("invalid_size"));
+      }
+      assert.equal(raw.size, before);
+      assert.deepEqual([renderer.width, renderer.height], [40, 30]);
+      renderer.free();
+    });
+
+    await t.test("canceled WebGL2 restore holds ownership until it drains", async () => {
+      const canvas = new Canvas();
+      const a = await GpuRenderer.create(canvas, { backend: "webgl2", autoRestore: false });
+      const createRaw = RawRenderer.create;
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      RawRenderer.create = async (...args) => {
+        RawRenderer.create = createRaw;
+        await gate;
+        return createRaw(...args);
+      };
+      canvas.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
+      const pending = a.restore();
+      a.free();
+      await assert.rejects(GpuRenderer.create(canvas, { backend: "webgl2" }), gpuError("canvas_in_use"));
+      release();
+      await assert.rejects(pending, gpuError("freed"));
+      const b = await GpuRenderer.create(canvas, { backend: "webgl2" });
+      a.free();
+      await assert.rejects(a.restore(), gpuError("freed"));
+      await assert.rejects(GpuRenderer.create(canvas, { backend: "webgl2" }), gpuError("canvas_in_use"));
+      b.free();
+    });
+
+    await t.test("a late WebGPU restore cannot rebind a freed canvas", async () => {
+      const createRaw = RawRenderer.create;
+      const canvas = new Canvas();
+      const engine = new TriaEngine(4, 4);
+      const a = await GpuRenderer.create(canvas);
+      let release;
+      const gate = new Promise((resolve) => { release = resolve; });
+      let bound = Raw.opened[0];
+      RawRenderer.create = async (canvas, backend, width, height) => {
+        RawRenderer.create = createRaw;
+        await gate;
+        const raw = await createRaw(canvas, backend, width, height);
+        // Presenter configures the canvas for every non-zero initial size or resize.
+        if (width && height) bound = raw;
+        const resize = raw.resize.bind(raw);
+        raw.resize = (w, h) => { if (w && h) bound = raw; resize(w, h); };
+        return raw;
+      };
+      Raw.opened[0].next = lost();
+      assert.equal(a.render(engine), null);
+      const pending = a.restore();
+      a.free();
+      const b = await GpuRenderer.create(canvas);
+      const current = Raw.opened.at(-1);
+      bound = current;
+      release();
+      await assert.rejects(pending, gpuError("freed"));
+      assert.equal(bound, current, "pending A must never configure B's live canvas");
+      assert.equal(Raw.opened.at(-1).freed, true, "late device was released");
+      assert.ok(b.render(engine));
+      a.free();
+      await assert.rejects(GpuRenderer.create(canvas), gpuError("canvas_in_use"));
+      b.free();
       engine.dispose();
     });
 

@@ -1,0 +1,158 @@
+{
+  "scope": "Actual corrected-v1 originals; only independent receipt replay performed here. No new product runtime, no formatter success claimed for renderer.",
+  "archiveCRCAndOuterVerified": false,
+  "source": "3e4497620c6d8baa21d9a3b6942c5156c993fb45",
+  "tree": "eaac6c88f90c4159f94ac5be26b8586b26fe5dde",
+  "helper": "165f32de07ae485e5b6243abe89110f9707e742a",
+  "helperWorkflowSha256": "6f90bf1dfa0bd219bad4c9bf59b6a9b569e6568a4c109101f92719eaa9a1a5a6",
+  "run": 51713616505,
+  "sourcePins": 147,
+  "sharedMemberCopies": 6,
+  "lanes": {
+    "cpu": {
+      "provider": {
+        "job": 159863334246,
+        "artifact": 17819578622,
+        "bytes": 24863,
+        "sha256": "8d24d1df0e243aee380ec0052781fd6a9026603e636593b7a259394edd28cda5",
+        "entries": 19,
+        "wrapper": "failure",
+        "name": "tria-r40-render-cpu-corrected"
+      },
+      "manifestSha256": "c702554dcae7857a4d2885b595aed4bd3e7933e2cb68ed596af04dbea544079f",
+      "members": 19,
+      "replayedGuardSha256": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+      "observedStatus": "confirmed_no_gap",
+      "actualExits": {
+        "all-lib": 0,
+        "r32-cpu": 0,
+        "renderer": 0,
+        "strict-clippy": 0,
+        "strict-fmt": 1
+      },
+      "nativeSummaries": {
+        "all-lib": {
+          "passed": 99,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "r32-cpu": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 2
+        },
+        "renderer": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 1
+        }
+      }
+    },
+    "gpu": {
+      "provider": {
+        "job": 159863334497,
+        "artifact": 17819804661,
+        "bytes": 40251,
+        "sha256": "eadc59609e7f04f0e78faa23d03400c1a8f6121c6476bb53f8358e669f3de50c",
+        "entries": 30,
+        "wrapper": "failure",
+        "name": "tria-r40-render-gpu-corrected"
+      },
+      "manifestSha256": "4df6c406d6ac60601f942e12df49b0bef5dc44e38e2e19384d01080881a73dbd",
+      "members": 30,
+      "replayedGuardSha256": "cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9",
+      "observedStatus": "confirmed_no_gap",
+      "actualExits": {
+        "all-lib": 0,
+        "dual-uv-gpu": 0,
+        "r32-cache": 0,
+        "r32-gpu": 0,
+        "renderer": 0,
+        "shader-es300": 0,
+        "strict-clippy": 0,
+        "strict-fmt": 1,
+        "temporal-native": 0
+      },
+      "nativeSummaries": {
+        "all-lib": {
+          "passed": 46,
+          "ignored": 16,
+          "filtered": 0
+        },
+        "dual-uv-gpu": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "r32-cache": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 2
+        },
+        "r32-gpu": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 2
+        },
+        "renderer": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 1
+        },
+        "shader-es300": {
+          "passed": 7,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "temporal-native": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 61
+        }
+      }
+    },
+    "assets": {
+      "provider": {
+        "job": 159863334210,
+        "artifact": 17820342779,
+        "bytes": 26340,
+        "sha256": "5c1c6e9c186acdb427975c4c3a1da0157b67bcf35194716acd47607b5acfa593",
+        "entries": 19,
+        "wrapper": "success",
+        "name": "tria-r40-assets-corrected"
+      },
+      "manifestSha256": "0775ed62657f6f7cc2b146481c8e21eae88a51c4da6c9669e0ad14ea0ddf231f",
+      "members": 19,
+      "replayedGuardSha256": "c80ffdb2ff444d12b0e08ad6e6542cbb4d1cc5aaf730f1682035c15bc25d2e2e",
+      "observedStatus": "observed_no_gap",
+      "actualExits": {
+        "assets": 0,
+        "no-assets": 0,
+        "prior-gltf": 0,
+        "raw-host": 0
+      },
+      "nativeSummaries": {
+        "assets": {
+          "passed": 14,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "no-assets": {
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "prior-gltf": {
+          "passed": 6,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "raw-host": {
+          "passed": 70,
+          "ignored": 0,
+          "filtered": 0
+        }
+      }
+    }
+  }
+}

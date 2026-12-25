@@ -1,0 +1,32 @@
+✖ CPU scratch: first CSS curve (460.789874ms)
+✖ CPU scratch: first 3D curve (313.265524ms)
+✔ CPU scratch: memory growth (460.767685ms)
+✔ CPU scratch: scratch capacity and fallback (263.870254ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 2
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1712.919236
+
+✖ failing tests:
+
+test at test/r27-scratch-lifecycle.test.mjs:11:5
+✖ CPU scratch: first CSS curve (460.789874ms)
+  TypeError [Error]: Cannot perform Construct on a detached ArrayBuffer
+      at new Float64Array (<anonymous>)
+      at refreshViewsIfGrown (./packages/tria-web/src/index.ts:59:19)
+      at Module.sampleCurvesBatch (./packages/tria-web/src/index.ts:110:3)
+      at ./packages/tria-web/test/r27-scratch-lifecycle.test.mjs:50:23
+
+test at test/r27-scratch-lifecycle.test.mjs:11:5
+✖ CPU scratch: first 3D curve (313.265524ms)
+  TypeError [Error]: Cannot perform Construct on a detached ArrayBuffer
+      at new Float64Array (<anonymous>)
+      at refreshViewsIfGrown (./packages/tria-web/src/index.ts:59:19)
+      at Module.bezier3dBatch (./packages/tria-web/src/index.ts:123:3)
+      at ./packages/tria-web/test/r27-scratch-lifecycle.test.mjs:55:23
+
+exit=1

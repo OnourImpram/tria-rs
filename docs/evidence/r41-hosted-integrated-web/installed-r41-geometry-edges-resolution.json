@@ -1,0 +1,29 @@
+{
+  "scope": "four actual fresh package module/WASM resolutions, no source aliases",
+  "rows": [
+    {
+      "specifier": "@tria-rs/web",
+      "member": "dist/index.js",
+      "bytes": 6330,
+      "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "member": "dist/gpu.js",
+      "bytes": 17247,
+      "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+    },
+    {
+      "specifier": "@tria-rs/web/wasm/tria_wasm_bg.wasm",
+      "member": "wasm/tria_wasm_bg.wasm",
+      "bytes": 1552151,
+      "sha256": "000f197d02ae7aa6dcbbcdff5e72bb6efb65a7e86a60bdb76d4e2e4e130f8593"
+    },
+    {
+      "specifier": "@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm",
+      "member": "wasm/tria_wasm_gpu_bg.wasm",
+      "bytes": 4716624,
+      "sha256": "663c6f357941e0c1926aa22aaacc565d5979e1b37f829cd1e3b31532a1c86bc4"
+    }
+  ]
+}

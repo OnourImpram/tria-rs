@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: webgpu: explicit render of a disposed engine rejects before the raw renderer boundary
+ok 1 - webgpu: explicit render of a disposed engine rejects before the raw renderer boundary
+  ---
+  duration_ms: 19.822103
+  type: 'test'
+  ...
+# Subtest: webgl2: explicit render of a disposed engine rejects before the raw renderer boundary
+ok 2 - webgl2: explicit render of a disposed engine rejects before the raw renderer boundary
+  ---
+  duration_ms: 1.996967
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108.80982

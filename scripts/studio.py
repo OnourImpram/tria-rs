@@ -11,7 +11,9 @@ import os
 import subprocess
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[1]
+from package import ROOT, STUDIO, project
+from artifact_inputs import input_snapshot, build_options, tool_versions, make_binding, file_sha
+
 APP = ROOT / "apps/studio"
 TARGET = "wasm32-unknown-unknown"
 
@@ -19,27 +21,42 @@ TARGET = "wasm32-unknown-unknown"
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "dist/Tria-Studio.html")
-    parser.add_argument("--no-build", action="store_true", help="Use current release Wasm")
+    parser.add_argument("--no-build", action="store_true", help="Use current Wasm for preview; not a release binding")
+    parser.add_argument("--report", type=Path, help="Build binding report (default: <output>.build.json)")
     options = parser.parse_args()
     manifest = ["--manifest-path", str(APP / "Cargo.toml"), "--locked"]
+    sources = list(project())
+    prepared_inputs = input_snapshot(ROOT, {name for name, _ in sources}, "studio")
+    report_path = options.report or options.output.with_name(options.output.name + ".build.json")
+    tracked_paths = {path for _, path in sources}
+    if options.output.resolve() in tracked_paths or report_path.resolve() in tracked_paths or report_path.resolve()==options.output.resolve():
+        raise ValueError("Studio output or binding overlaps a source or each other")
+    env = dict(os.environ)
+    home = str(Path.home())
+    # Cargo's encoded flags keep remap paths with spaces as single arguments.
+    encoded = env.get("CARGO_ENCODED_RUSTFLAGS")
+    flags = encoded.split("\x1f") if encoded else env.get("RUSTFLAGS", "").split()
+    flags.extend([f"--remap-path-prefix={ROOT}=/tria", f"--remap-path-prefix={home}=/home"])
+    env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(flags)
+    env.pop("RUSTFLAGS", None)
+    recorded_options = build_options(ROOT, env, "studio")
+    versions = tool_versions(ROOT, env, "studio")
     if not options.no_build:
-        env = dict(os.environ)
-        home = str(Path.home())
-        remap = f"--remap-path-prefix={ROOT}=/tria --remap-path-prefix={home}=/home"
-        env["RUSTFLAGS"] = (env.get("RUSTFLAGS", "") + " " + remap).strip()
         subprocess.run(
             ["cargo", "build", *manifest, "--lib", "--release", "--target", TARGET],
             check=True,
             env=env,
+            cwd=ROOT,
         )
     target = Path(
         json.loads(
             subprocess.check_output(
-                ["cargo", "metadata", *manifest, "--format-version", "1", "--no-deps"]
+                ["cargo", "metadata", *manifest, "--format-version", "1", "--no-deps"], cwd=ROOT, env=env
             )
         )["target_directory"]
     )
     wasm = target / TARGET / "release/tria_studio.wasm"
+    compiled_wasm_sha = file_sha(wasm)
     with tempfile.TemporaryDirectory() as pkg:
         subprocess.run(
             [
@@ -54,6 +71,8 @@ def main() -> None:
                 str(wasm),
             ],
             check=True,
+            cwd=ROOT,
+            env=env,
         )
         js = (Path(pkg) / "studio.js").read_text(encoding="utf8")
         raw_wasm = (Path(pkg) / "studio_bg.wasm").read_bytes()
@@ -79,8 +98,17 @@ def main() -> None:
         raise SystemExit(
             f"Studio bundle {len(raw_bytes)} bytes exceeds 8.0 MiB budget ({max_bundle_bytes} bytes)"
         )
+    inputs_after = input_snapshot(ROOT, {name for name, _ in project()}, "studio")
+    if prepared_inputs != inputs_after or file_sha(wasm) != compiled_wasm_sha or build_options(ROOT, env, "studio") != recorded_options:
+        raise ValueError("Studio build inputs changed while generating artifact; rerun")
     options.output.write_bytes(raw_bytes)
     sha256 = hashlib.sha256(raw_bytes).hexdigest()
+    binding = make_binding("studio", prepared_inputs, {STUDIO: sha256}, versions, recorded_options,
+                           mode="reused_wasm_unverified" if options.no_build else "fresh_build")
+    binding["compiled_wasm_sha256"] = compiled_wasm_sha
+    binding["embedded_wasm_sha256"] = hashlib.sha256(raw_wasm).hexdigest()
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(binding, indent=2) + "\n", encoding="utf8", newline="\n")
     print(f"{options.output} {len(raw_bytes)} bytes sha256={sha256}")
 
 

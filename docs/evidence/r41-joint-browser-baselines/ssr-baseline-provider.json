@@ -1,0 +1,12 @@
+{
+  "run": 51723206495,
+  "job": 159894575491,
+  "head": "178e529d4c2c0c54bf96f45570141888c5baa51e",
+  "tree": "7427d04a96fc294c9be9dd193a28a6960ba1b627",
+  "conclusion": "failure",
+  "artifact": 17824425773,
+  "bytes": 193647,
+  "sha256": "720237056c11c6f95ba1909a61e2ce983e70cb25cd8b1f468879c0e2e690e5e6",
+  "zipMembers": 155,
+  "manifestSha256": "f7497b3f6d8cf3484cb748ff61460c2da9edf53d32ced0de53fd96cc32b386ce"
+}

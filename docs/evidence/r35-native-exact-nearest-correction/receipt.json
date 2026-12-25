@@ -1,0 +1,1045 @@
+{
+  "scope": "Actual native runtime and strict lints passed; wrapper failed fmt. Exact owner formatter-only normalization unrerun; integrated fresh strict and SDK runtime pending.",
+  "baseline": {
+    "run": 51663507003,
+    "job": 159698246221,
+    "artifact": 17800316295,
+    "bytes": 7950,
+    "sha256": "49844be3d222a1432c0c93b4d9abff7dd09e39081f03c44262987e1c52862314",
+    "receiptSha256": "860384db102ff0c6164869ffdac2617f518367097371ef8cffed70e8bc3169ef",
+    "status": "Independent actual strict 5 positives 5 desired red, RC101, original common baseline owned by release. No duplicate archive."
+  },
+  "run": 51664991305,
+  "job": 159703148554,
+  "helper": {
+    "commit": "64e8f93ea24ec65195900ce24d57ac27d76acd5d",
+    "tree": "f256aa6235f3720d9bca7b4ad7f7e7cf327c58b2"
+  },
+  "source": {
+    "commit": "a85e05b9549d2806e31894223774359daf9e819d",
+    "tree": "74313648f4faa57e09bd581df7e14e85a830f964",
+    "parent": "a1d4f39848511f132490359a2126d284608c3c60",
+    "parentTree": "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+    "paths": [
+      {
+        "path": "crates/tria-assets/src/gltf/mod.rs",
+        "mode": "100644",
+        "anchor": "cd0bcd05105555ab4e557e431714b6ce1cd63c20",
+        "bytes": 25585,
+        "gitBlob": "4a63d567338f581b44d1cc7bcf7425ade156b866",
+        "sha256": "5f1c3260e6f3c022dd85834c59fca95bf92cee0fa70ca9f27542a57c8fafeba1"
+      },
+      {
+        "path": "crates/tria-assets/src/lib.rs",
+        "mode": "100644",
+        "anchor": "f25e3a9c9d3dd0265b79936f644e48dc0a4ee22d",
+        "bytes": 5725,
+        "gitBlob": "295e6a6b351dd55e08fc6315d6710bcc9606f3ed",
+        "sha256": "d59266192f18fc446f43d12d5f0065fef549d5d63650384b4287b8c6f49c55ef"
+      },
+      {
+        "path": "crates/tria-assets/src/gltf/material.rs",
+        "mode": "100644",
+        "anchor": "43994ad9f736465035ea1bd2d5d0e99a248bcca2",
+        "bytes": 9882,
+        "gitBlob": "bdfcbfa1b50f1fc83749d85ce23baa25ef59c911",
+        "sha256": "643fa72163cce8bc665669b1d02afaf99d1bfc5efa4d4ff8f01c95ab97eb94e9"
+      },
+      {
+        "path": "crates/tria/src/import.rs",
+        "mode": "100644",
+        "anchor": "0a4044c2d06cf568c004018de6f188d3818bce91",
+        "bytes": 27511,
+        "gitBlob": "15b945777a441a57b26169ae51bd6626e849e671",
+        "sha256": "f18f3fe5d1becd6b72e6fc1a1734c81ba791401cc7a0076e9efe66421bf37130"
+      },
+      {
+        "path": "crates/tria-wasm/src/models.rs",
+        "mode": "100644",
+        "anchor": "e83ea2124dc28121c6a847e57c2a315ffeb4881b",
+        "bytes": 35894,
+        "gitBlob": "39ff64c98b035bacbb5b987ace140c239a6c4a03",
+        "sha256": "603f0ecbdfbccecd5b0e03dd7fddb67622c667a76fa99ee3afbe39a6dbbf721a"
+      },
+      {
+        "path": "crates/tria-render/src/frame.rs",
+        "mode": "100644",
+        "anchor": "ae7310f93c1af9901ff64b2f899534c02c4a667a",
+        "bytes": 155288,
+        "gitBlob": "b322c14b21243280f8d46c419e165fed4cf22a67",
+        "sha256": "a896d49da10537b102d1d2abee41864f93c63db0cd2746a6b5e5b5efa3baf56c"
+      },
+      {
+        "path": "crates/tria-wasm/src/engine_tests.rs",
+        "mode": "100644",
+        "anchor": "fa1363b5e1f5086c89dafbbbcab54ed08e0ab328",
+        "bytes": 112144,
+        "gitBlob": "dbcc7b5bd54e88dcbee058abb933fe2f6fa17808",
+        "sha256": "f9498343ec2842d83f8a1ae9d8553ab5ceb7fbdb9b80f8fe07bbe88944dccfed"
+      },
+      {
+        "path": "docs/ASSETS.md",
+        "mode": "100644",
+        "anchor": "ee1c503af9eefe19e9808c841c6922f4f4d49f4b",
+        "bytes": 43667,
+        "gitBlob": "70ed88b230c7b22db0c6f3d8bd82508346bebf2d",
+        "sha256": "c9edc6ca11d3bb13b6718857f664e30c943f8a0e67bdac5211dbbdcb15b109a6"
+      },
+      {
+        "path": "packages/tria-web/test/r35-exact-nearest-sampler.test.mjs",
+        "mode": "100644",
+        "anchor": null,
+        "bytes": 4604,
+        "gitBlob": "b52184904e87ea75fa01eb7aa91e6643e4aa9eb3",
+        "sha256": "d111326013829cb6b47d4012b7de671dc47ed7deabc4a54655be4ed077643fcf"
+      }
+    ],
+    "originalFixtureBlob": "a7e3c81afda08c2c0589ea3a85a5e5d2e9eb846b"
+  },
+  "originalArchive": {
+    "artifactId": 17800073095,
+    "bytes": 50988,
+    "sha256": "dfd3c8f308c163181aeab075a61e1d416740b294a4dd1c0bc0930db3ca382e90",
+    "gitBlob": "051808c2e509729362b732625818c31e66606139",
+    "memberCount": 67,
+    "memberDigests": 66,
+    "classifierSha256": "cc16edcb466d18e0bb1b87a942930009402ca892dfff7d03a6c8720d311197e2",
+    "fmtNativeSha256": "517ba794b7b79c6d337213189b58562b516e18acdfe590af99fdad6a3e455e79",
+    "fmtHostSha256": "de1454041a4ee6cc868d07a6391f63936f80f967533947975839953c45e6fd09"
+  },
+  "actual": {
+    "status": "failed",
+    "tests": {
+      "facade-minimal-named": {
+        "exit": 0,
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1,
+        "namedRows": [
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ]
+        ]
+      },
+      "facade-default-named": {
+        "exit": 0,
+        "passed": 10,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1,
+        "namedRows": [
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ]
+        ]
+      },
+      "facade-no-assets-named": {
+        "exit": 0,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1
+      },
+      "facade-minimal": {
+        "exit": 0,
+        "passed": 188,
+        "failed": 0,
+        "ignored": 1,
+        "harnesses": 32,
+        "namedRows": [
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ]
+        ]
+      },
+      "facade-default": {
+        "exit": 0,
+        "passed": 197,
+        "failed": 0,
+        "ignored": 1,
+        "harnesses": 32,
+        "namedRows": [
+          [
+            "r35_exact_nearest_fixture_preserves_linear_peer",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_budget_counts_both_logical_views",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_equal_sampling_views_share_one_budget",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_glb_consumes_native_authored_sampler",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_views_are_independent_but_share_texels",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_native_export_already_encodes_both_pairs",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+            "ok"
+          ],
+          [
+            "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+            "ok"
+          ]
+        ]
+      },
+      "assets-default": {
+        "exit": 0,
+        "passed": 91,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 16
+      },
+      "assets-minimal": {
+        "exit": 0,
+        "passed": 85,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 16
+      },
+      "assets-all": {
+        "exit": 0,
+        "passed": 100,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 16
+      },
+      "host-raw-named": {
+        "exit": 0,
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "harnesses": 1
+      },
+      "clippy-facade-minimal": {
+        "exit": 0
+      },
+      "clippy-facade-default": {
+        "exit": 0
+      },
+      "clippy-facade-no-assets": {
+        "exit": 0
+      },
+      "clippy-assets-default": {
+        "exit": 0
+      },
+      "clippy-assets-minimal": {
+        "exit": 0
+      },
+      "clippy-assets-all": {
+        "exit": 0
+      },
+      "clippy-host-assets": {
+        "exit": 0
+      },
+      "fmt-native": {
+        "exit": 1
+      },
+      "fmt-host": {
+        "exit": 1
+      },
+      "tree-clean": {
+        "exit": 0
+      }
+    },
+    "issues": [
+      "fmt-native: exit 1",
+      "fmt-host: exit 1"
+    ]
+  },
+  "fullHarnessVectors": {
+    "facade-minimal-named": [
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    "facade-default-named": [
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    "facade-no-assets-named": [
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "facade-minimal": [
+      [
+        35,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        11,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        9,
+        0,
+        0
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        8,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        12,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        8,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        13,
+        0,
+        0
+      ],
+      [
+        9,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    "facade-default": [
+      [
+        36,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        11,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        9,
+        0,
+        0
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        8,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        13,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        8,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        13,
+        0,
+        0
+      ],
+      [
+        9,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ]
+    ],
+    "assets-default": [
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        13,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        11,
+        0,
+        0
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    "assets-minimal": [
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        13,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    "assets-all": [
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        0
+      ],
+      [
+        13,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        10,
+        0,
+        0
+      ],
+      [
+        5,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        7,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        12,
+        0,
+        0
+      ],
+      [
+        6,
+        0,
+        0
+      ],
+      [
+        4,
+        0,
+        0
+      ]
+    ],
+    "host-raw-named": [
+      [
+        1,
+        0,
+        0
+      ]
+    ]
+  },
+  "formatterNormalization": {
+    "commit": "d9e8ff08794697d39546b6022d251a655d1abce4",
+    "tree": "6a80767977502b5a6b9f000a6191c30d1541b611",
+    "ownerHunks": [
+      {
+        "path": "crates/tria/src/import.rs",
+        "line": 330
+      },
+      {
+        "path": "crates/tria/tests/r35_exact_nearest_sampler.rs",
+        "line": 49
+      },
+      {
+        "path": "crates/tria/tests/r35_exact_nearest_sampler.rs",
+        "line": 110
+      },
+      {
+        "path": "crates/tria/tests/r35_exact_nearest_sampler.rs",
+        "line": 191
+      },
+      {
+        "path": "crates/tria/tests/r35_exact_nearest_sampler.rs",
+        "line": 214
+      },
+      {
+        "path": "crates/tria/tests/r35_exact_nearest_sampler.rs",
+        "line": 231
+      },
+      {
+        "path": "crates/tria-assets/src/gltf/material.rs",
+        "line": 1
+      }
+    ],
+    "changes": [
+      {
+        "path": "crates/tria/src/import.rs",
+        "mode": "100644",
+        "anchor": "15b945777a441a57b26169ae51bd6626e849e671",
+        "bytes": 27499,
+        "gitBlob": "0ac291e707914f0a005191d9a8ddff917f377c1d",
+        "sha256": "4be005edc484e9111ff8e6d55c31621c2f60039af84b87dc7980bb81956396a5"
+      },
+      {
+        "path": "crates/tria/tests/r35_exact_nearest_sampler.rs",
+        "mode": "100644",
+        "anchor": "a7e3c81afda08c2c0589ea3a85a5e5d2e9eb846b",
+        "bytes": 13077,
+        "gitBlob": "9830551c622d24a2a3aff08d45c5ca0cc580782d",
+        "sha256": "b61aaa8e6f6567dbc388f582bf4b8dde267d79523387589f0d582022cfce0158"
+      },
+      {
+        "path": "crates/tria-assets/src/gltf/material.rs",
+        "mode": "100644",
+        "anchor": "bdfcbfa1b50f1fc83749d85ce23baa25ef59c911",
+        "bytes": 9882,
+        "gitBlob": "8e0af7beb33254d0251f4442014e471c772d9f54",
+        "sha256": "136c890ed6fd74bb364f24c6d6a54b325fab1fba9ea738212b22eec39a963aa5"
+      }
+    ],
+    "qualifications": "Exact emitted raw formatter contexts, all unique, whitespace-normalized source identical. Physics and renderer reflows excluded from this owner commit. No separate runtime after format-only change."
+  },
+  "webTest": {
+    "path": "packages/tria-web/test/r35-exact-nearest-sampler.test.mjs",
+    "status": "Source only; Node syntax and analytical interior points/sRGB controls checked, fresh SDK actual test pending."
+  }
+}

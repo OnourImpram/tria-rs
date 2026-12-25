@@ -104,9 +104,9 @@ fn geometry_streams_and_morph_targets_populate_mesh_data() {
     let mnrm_off = bytes.len();
     push_f32(&mut bytes, &[0.0, 0.1, 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 0.0]);
     let mtan_off = bytes.len();
-    push_f32(&mut bytes, &[0.1, 0.0, 0.0, 0.1, 0.0, 0.0, 0.1, 0.0, 0.0]);
+    push_f32(&mut bytes, &[0.1, 2.0, 0.0, 0.1, 2.0, 0.0, 0.1, 2.0, 0.0]);
 
-    let doc = json!({
+    let mut doc = json!({
         "asset": { "version": "2.0" },
         "buffers": [{ "uri": "g.bin", "byteLength": bytes.len() }],
         "bufferViews": [
@@ -159,7 +159,38 @@ fn geometry_streams_and_morph_targets_populate_mesh_data() {
     assert_eq!(mesh.weights().unwrap()[0], [1.0, 0.0, 0.0, 0.0]);
     assert_eq!(mesh.morph_targets().len(), 1);
     assert_eq!(mesh.morph_targets()[0].name.as_deref(), Some("lift"));
-    assert_eq!(mesh.morph_targets()[0].tangent_deltas[0], [0.1, 0.0, 0.0]);
+    assert_eq!(mesh.morph_targets()[0].tangent_deltas[0], [0.1, 2.0, 0.0]);
+
+    let primitive = &asset.meshes[0].primitives[0];
+    let bent = primitive.morphed(&[0.5]).unwrap();
+    assert_eq!(bent.tangents().unwrap()[0], [1.05, 1.0, 0.0, 1.0]);
+    assert_eq!(bent.colors(), mesh.colors());
+    assert_eq!(bent.uv1(), mesh.uv1());
+    assert!(
+        bent.morph_targets().is_empty(),
+        "a baked pose must not be applied twice"
+    );
+    assert_eq!(
+        primitive.morphed(&[-0.5]).unwrap().tangents().unwrap()[0],
+        [0.95, -1.0, 0.0, 1.0]
+    );
+    assert_eq!(mesh.tangents().unwrap()[0], [1.0, 0.0, 0.0, 1.0]);
+    assert!(
+        primitive.morphed(&[f32::MAX]).is_err(),
+        "finite weights may still overflow tangent components"
+    );
+
+    doc["meshes"][0]["primitives"][0]["attributes"]
+        .as_object_mut()
+        .unwrap()
+        .remove("TANGENT");
+    let invalid = load_gltf_with(doc.to_string().as_bytes(), Limits::default(), |u| {
+        (u == "g.bin").then_some(bytes.as_slice())
+    });
+    assert!(matches!(
+        invalid,
+        Err(AssetError::Invalid("morph tangent without base tangent"))
+    ));
 }
 
 #[test]

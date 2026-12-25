@@ -1,0 +1,370 @@
+{
+  "schema": 1,
+  "scope": "independent read-only original-artifact verification; failure remains; no retry outcome/no causal attribution/no release acceptance",
+  "provider": {
+    "repo": "OnourImpram/tria-rs",
+    "run": 51718368212,
+    "job": 159878774756,
+    "artifact": 17822851984,
+    "bytes": 8434149,
+    "sha256": "2f9f775f44cd08b5f90ab9d49a76beafbc31d8ad4f8ff6c5288234c160c42f7e",
+    "zipMembers": 22,
+    "crcVerified": true,
+    "memberBytes": 9589728
+  },
+  "source": {
+    "commit": "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9",
+    "tree": "aebc9276aad0ab4cf0e75bda904a1238936015f0",
+    "studioFreshInputs": 188,
+    "allInputHashesExact": true,
+    "studioInputAggregate": "3e037f07ee550b5adfe557c208962f780ec9138000a3a5559054db62f67cda5b",
+    "htmlSha256": "30d5126ac50bf386289f822a9cc521fc1bac65d043731ef8170050e9f92fd95b",
+    "bindingSha256": "93feb7990b409ad93b5fc299724f7bd865f91b7971e31b88eda9a2b9b45a5f65",
+    "compiledWasmSha256": "f73cd5da76d9e447505754d9506679393c9b4258370dbf8a2c45850795837b89",
+    "embeddedWasmSha256": "8ba9eceab9ab0946348f0e648a2e238b49522759d782170aac9a61b1badd4014",
+    "toolchain": {
+      "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: aarch64-apple-darwin\nrelease: 1.101.0\nLLVM version: 23.1.8",
+      "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+      "wasm-bindgen": "wasm-bindgen 0.2.105",
+      "python": "3.12.10",
+      "zlib": "1.2.12"
+    }
+  },
+  "environment": {
+    "runnerImage": "macos-26-arm64",
+    "runnerImageVersion": "20261215.0569.1",
+    "webkit": "26.5",
+    "playwrightWebkitRevision": "2336",
+    "profile": "default headless",
+    "nativeMetalAdapter": "Apple Paravirtual device"
+  },
+  "nativeMetalReadback": {
+    "status": "PASS",
+    "passed": 12,
+    "failed": 0
+  },
+  "diagnostic": {
+    "sha256": "45e09b5dd744a819e6471ba15d79e490167d460d2e645948383fe419f6c0d542",
+    "providerLogJsonValueExact": true,
+    "phase": "before-browser-cleanup",
+    "firstError": null,
+    "firstLoss": {
+      "index": 20,
+      "ms": 18504,
+      "kind": "device-lost",
+      "device": 1,
+      "reason": "destroyed",
+      "message": "",
+      "state": {
+        "scene": "SCENE 08 / 10",
+        "name": "Live Shader Graph",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "7",
+          "serial": 23,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    "firstGpuCanvasFree": {
+      "index": 21,
+      "ms": 18585,
+      "kind": "gpu-canvas-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:153:59 value@web-inspector://bootstrap.js:116:23 renderFrame@http://127.0.0.1:49211/Tria-Studio.html:7186:32 tick@http://127.0.0.1:49211/Tria-Studio.html:7234:18",
+      "state": {
+        "scene": "SCENE 08 / 10",
+        "name": "Live Shader Graph",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "6",
+        "shaderStage": "VERT + FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "7",
+          "serial": 23,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    "callCounts": {
+      "canvas-configure-call": 2,
+      "studio-free-call": 7,
+      "gpu-canvas-free-call": 1
+    },
+    "eventKinds": {
+      "notice": 2,
+      "canvas-configure-call": 2,
+      "configured": 2,
+      "studio-free-call": 7,
+      "studio-free-returned": 7,
+      "device-lost": 1,
+      "gpu-canvas-free-call": 1,
+      "gpu-canvas-free-returned": 1
+    },
+    "finalState": {
+      "scene": "SCENE 08 / 10",
+      "name": "Live Shader Graph",
+      "backend": "CPU · Rust/WASM",
+      "engine": "cpu",
+      "preset": "6",
+      "shaderStage": "VERT + FRAG",
+      "notice": "GPU frame error; switched to CPU/WASM fallback (re-select GPU to retry). graphics device lost: browser WebGPU device unavailable",
+      "noticeHidden": false,
+      "documentHidden": false,
+      "gpu": {
+        "scene": "7",
+        "serial": 23,
+        "hidden": true,
+        "width": 993,
+        "height": 784
+      },
+      "cpu": {
+        "scene": "7",
+        "serial": 24,
+        "hidden": false,
+        "width": 720,
+        "height": 569
+      }
+    },
+    "failure": "Backend changed while capturing scene 7: CPU · Rust/WASM"
+  },
+  "canonicalCanvasCount": 7,
+  "canonicalCanvasHashesDistinct": true,
+  "rejectedCaptureCount": 6,
+  "allMembers": [
+    {
+      "path": "Tria-Studio.html",
+      "bytes": 3183140,
+      "sha256": "30d5126ac50bf386289f822a9cc521fc1bac65d043731ef8170050e9f92fd95b"
+    },
+    {
+      "path": "macos-metal-readback.log",
+      "bytes": 2645,
+      "sha256": "1f3ded2422bc0853c465411ad9a51065378bd71c57cebbd06929b9d8afc79afe"
+    },
+    {
+      "path": "macos-metal-status.txt",
+      "bytes": 19,
+      "sha256": "0b69bf7841d047a96ad7072adad5a57fd077eb5ed2300b62927dcaca1c556b71"
+    },
+    {
+      "path": "Tria-Studio.html.build.json",
+      "bytes": 22212,
+      "sha256": "93feb7990b409ad93b5fc299724f7bd865f91b7971e31b88eda9a2b9b45a5f65"
+    },
+    {
+      "path": "test-macos-webkit/canvas-01-attempt1.png",
+      "bytes": 15377,
+      "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-01.png",
+      "bytes": 467166,
+      "sha256": "7d7b6b7844cef7f6f7cc4a201cea5e08751ee37fc67fd9ea5507bab2fe17d5ee",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-02-attempt1.png",
+      "bytes": 15377,
+      "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-02.png",
+      "bytes": 522036,
+      "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-03-attempt1.png",
+      "bytes": 522036,
+      "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-03.png",
+      "bytes": 513112,
+      "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-04-attempt1.png",
+      "bytes": 513112,
+      "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-04.png",
+      "bytes": 648039,
+      "sha256": "f222925ab4bcdc588ae1d47ffd3b14b82130f87f1dbe3d283172788e7793c178",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-05-attempt1.png",
+      "bytes": 513112,
+      "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-05.png",
+      "bytes": 213754,
+      "sha256": "d8fe496582702ac9dfde7237771bdd62c96cbe8c1bbccc07a97d3e48b6292eb5",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-06.png",
+      "bytes": 297992,
+      "sha256": "9556b558675f6fe2f828fef6d5b7cf62111351b33346d7e88c2dc933c5b3d173",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-07-attempt1.png",
+      "bytes": 296680,
+      "sha256": "852a276847226b2e802aa377ae20b58c2d6fd2c2bfe2beb7feb3d36b438a4fdb",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/canvas-07.png",
+      "bytes": 216625,
+      "sha256": "3421d63632dc3369addabe4f24a41f03b2fccfcb354094816e7faf72ac1831fa",
+      "dimensions": [
+        993,
+        784
+      ]
+    },
+    {
+      "path": "test-macos-webkit/studio-01-gallery.png",
+      "bytes": 123142,
+      "sha256": "579e768140c6d0720a91abf1f1f533a19a1fcc02e2e89bca628dec677702edaa",
+      "dimensions": [
+        1360,
+        840
+      ]
+    },
+    {
+      "path": "test-macos-webkit/studio-04.png",
+      "bytes": 634853,
+      "sha256": "d3be2b364ee9cd038973c4eab90dc5c45e916e3a6b4e05b2f441cc17e8105926",
+      "dimensions": [
+        1360,
+        840
+      ]
+    },
+    {
+      "path": "test-macos-webkit/studio-06.png",
+      "bytes": 425575,
+      "sha256": "5d625909ba882166edf373cf8655c82514fec82f4b115702d4aa79b270c4ad0a",
+      "dimensions": [
+        1360,
+        840
+      ]
+    },
+    {
+      "path": "test-macos-webkit/studio-07.png",
+      "bytes": 419190,
+      "sha256": "9a8f3e1b2c5d5b42df78e10ddcff24cfc6bf4ec8d4c604d5e984da34a3b7c945",
+      "dimensions": [
+        1360,
+        840
+      ]
+    },
+    {
+      "path": "test-macos-webkit/studio-failure-diagnostics.json",
+      "bytes": 24534,
+      "sha256": "45e09b5dd744a819e6471ba15d79e490167d460d2e645948383fe419f6c0d542"
+    }
+  ],
+  "priorR39": {
+    "commit": "1f5a977e8ba2483683a30eb0477fcaf36140da16",
+    "jobs": [
+      {
+        "run": 51706232419,
+        "job": 159839182103,
+        "result": "success"
+      },
+      {
+        "run": 51709618345,
+        "job": 159850410806,
+        "result": "success"
+      }
+    ],
+    "unchangedSourceBlobs": {
+      "apps/studio/index.html": "955f4e99999b09e3e0292328956f6360ca4722a9",
+      "apps/studio/src/browser.rs": "842f7ad4b39d528cc9ae3dc436d1808c0ec97c89",
+      "apps/studio/src/scenes.rs": "142a7dcc2cf04be71ea7191698732ed48b066177",
+      "scripts/browser-smoke.cjs": "0aea074c685075bfb6f26b5beedbc9aed1d4630d",
+      "scripts/browser-evidence.cjs": "c189c62d9235fd914066b3b852f0fa5fa06a6c3f",
+      ".github/workflows/ci.yml": "6970f699fae3860ebb90243dfc1cc3b2ac8ee12c"
+    },
+    "sameRunnerImageAndWebkitRevision": true
+  },
+  "priorAnalogousR27": {
+    "run": 51587941569,
+    "job": 159445880884,
+    "sourceNote": "docs/STUDIO_GPU_LIFECYCLE_TRACE.md",
+    "observed": "same scene7 preset0 FRAG serial23 destroyed/empty before preset6 fallback; later strict replay passed; causal root unknown"
+  }
+}

@@ -1,0 +1,36 @@
+   Compiling tria-math v1.0.0 (./crates/tria-math)
+   Compiling tria-shader v1.0.0 (./crates/tria-shader)
+   Compiling tria-geometry v1.0.0 (./crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (./crates/tria-scene)
+   Compiling tria-audio v1.0.0 (./crates/tria-audio)
+   Compiling tria-particles v1.0.0 (./crates/tria-particles)
+   Compiling tria-camera v1.0.0 (./crates/tria-camera)
+   Compiling tria-render v1.0.0 (./crates/tria-render)
+   Compiling tria-lod v1.0.0 (./crates/tria-lod)
+   Compiling tria-splats v1.0.0 (./crates/tria-splats)
+   Compiling tria-physics v1.0.0 (./crates/tria-physics)
+   Compiling tria-animation v1.0.0 (./crates/tria-animation)
+   Compiling tria-assets v1.0.0 (./crates/tria-assets)
+   Compiling tria-extras v1.0.0 (./crates/tria-extras)
+   Compiling tria-shadows v1.0.0 (./crates/tria-shadows)
+   Compiling tria-text v1.0.0 (./crates/tria-text)
+   Compiling tria v1.0.0 (./crates/tria)
+   Compiling tria-wasm v1.0.0 (./crates/tria-wasm)
+    Finished `test` profile [unoptimized] target(s) in 16.83s
+     Running unittests src/lib.rs (<host-target>/debug/build/tria-wasm/5177446548df7f6c/out/tria_wasm-5177446548df7f6c)
+
+running 1 test
+
+thread 'engine_tests::physics_syncs_position_through_invertible_shear_and_retains_local_rotation' (279) panicked at src/engine_tests.rs:1444:9:
+visible center must match collider
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test engine_tests::physics_syncs_position_through_invertible_shear_and_retains_local_rotation ... FAILED
+
+failures:
+
+failures:
+    engine_tests::physics_syncs_position_through_invertible_shear_and_retains_local_rotation
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`

@@ -1,0 +1,28 @@
+    Finished `test` profile [unoptimized] target(s) in 0.11s
+     Running unittests src/lib.rs (<target>/debug/build/tria-wgpu/7b90bc20f141b6c4/out/tria_wgpu-7b90bc20f141b6c4)
+
+running 3 tests
+test gpu::constrained_limit_tests::rejected_late_upload_rebinds_next_valid_frame_on_both_tiers ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGpuFull, warm capacity Some(1024), new capacity Some(4096), late error Some(BufferTooLarge { size: 134400, max: 131072 })
+actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGpuFull successful valid follow draw stats Stats { instances: 20, triangles: 40, color_draws: 1, shadow_draws: 0, mesh_uploads: 0, texture_uploads: 0, resident_meshes: 1, resident_textures: 0 }, old binding reused false, warm coverage 30, follow coverage 616, reference coverage 616
+tier WebGpuFull, same-device automatic rebind coverage 616 matches fresh reference, warm group reused on next frame
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGl2Downlevel, warm capacity None, new capacity None, late error Some(BufferTooLarge { size: 134400, max: 131072 })
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+tier WebGl2Downlevel successful valid follow draw stats Stats { instances: 20, triangles: 40, color_draws: 1, shadow_draws: 0, mesh_uploads: 0, texture_uploads: 0, resident_meshes: 1, resident_textures: 0 }, old binding reused false, warm coverage 30, follow coverage 616, reference coverage 616
+tier WebGl2Downlevel, same-device automatic rebind coverage 616 matches fresh reference, warm group reused on next frame
+ok
+test gpu::constrained_limit_tests::whole_morph_binding_rejects_only_oversized_payload_and_recovers ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+morph boundary 49,152B exact; oversized 49,344B typed error: BufferTooLarge { size: 49344, max: 49152 }
+same-device valid morph and ordinary draw recovery exact without clear_cache
+ok
+test gpu::constrained_limit_tests::whole_storage_growth_respects_actual_limit_and_recovers ... actual device tier WebGpuFull, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+valid 40,000B payload, capped allocation Some(49152), coverage 616, exact fresh reference
+above binding limit: BufferTooLarge { size: 64000, max: 49152 }; allocation Some(49152)
+same-device valid 250 and 1-draw recovery exact without clear_cache
+actual device tier WebGl2Downlevel, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, storage_limit 49152, buffer_limit 131072
+forced downlevel valid 400 draws, exact reference coverage 616
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 10.80s

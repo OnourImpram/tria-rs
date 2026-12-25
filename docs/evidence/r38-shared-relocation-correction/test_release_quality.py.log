@@ -1,0 +1,19 @@
+....................E...
+======================================================================
+ERROR: test_source_package_retains_checkout_line_endings (__main__.ProjectInventoryTests.test_source_package_retains_checkout_line_endings)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tria-r38-release-python-v_0p00fh/tria-rs/scripts/test_release_quality.py", line 94, in test_source_package_retains_checkout_line_endings
+    self.assertIn(".gitattributes", {name for name, _ in project()})
+                                                         ^^^^^^^^^
+  File "/tmp/tria-r38-release-python-v_0p00fh/tria-rs/scripts/package.py", line 109, in project
+    names = archive_sources(root)
+            ^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tria-r38-release-python-v_0p00fh/tria-rs/scripts/package.py", line 87, in archive_sources
+    raise ValueError('Archived source changed: ' + name)
+ValueError: Archived source changed: scripts/package.py
+
+----------------------------------------------------------------------
+Ran 24 tests in 0.196s
+
+FAILED (errors=1)

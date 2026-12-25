@@ -22,6 +22,11 @@ pub(crate) struct Controls {
 }
 
 fn start(settings: Settings, camera: &PerspectiveCamera) -> Result<Controls> {
+    if camera.up().try_normalize() != Some(Vec3::Y) {
+        return Err(Failure(
+            "orbit controls require a +Y-up camera; end orbit before choosing a different up direction".into(),
+        ));
+    }
     let mut pointer = PointerControls::new(camera).map_err(|_: CameraError| {
         Failure("camera controls need a view that is not straight up or down".into())
     })?;
@@ -55,6 +60,27 @@ impl TriaEngine {
         all
     }
 
+    /// The authored world-up vector of the current perspective camera.
+    #[must_use]
+    pub fn camera_up(&self) -> Vec<f32> {
+        self.camera.up().to_array().to_vec()
+    }
+
+    /// Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
+    /// camera ray through NDC (positive Y is up), starting on the near plane.
+    pub fn camera_ray(&self, ndc_x: f32, ndc_y: f32) -> Result<Vec<f32>> {
+        let ray = self.camera.ray_from_ndc(ndc_x, ndc_y)?;
+        let mut values = ray.origin().to_array().to_vec();
+        values.extend(ray.direction().to_array());
+        Ok(values)
+    }
+
+    /// Whether the native pointer controls are still active after a scene import.
+    #[must_use]
+    pub fn camera_controls_active(&self) -> bool {
+        self.controls.is_some()
+    }
+
     /// Moves the camera along its view direction until a node, or the scene, fits into the
     /// picture, `margin` times as far as needed. Returns false if there is no mesh.
     pub fn fit_camera(&mut self, id: Option<u32>, margin: f32) -> Result<bool> {
@@ -73,7 +99,7 @@ impl TriaEngine {
             .try_normalize()
             .unwrap_or(Vec3::Z);
         // The planes leave room to orbit and to zoom out.
-        self.camera = PerspectiveCamera::new(
+        let next = PerspectiveCamera::new(
             center + back * distance,
             center,
             camera.up(),
@@ -82,7 +108,8 @@ impl TriaEngine {
             distance * 0.01,
             distance * 20.0,
         )?;
-        self.restart_controls()?;
+        let old = std::mem::replace(&mut self.camera, next);
+        self.restart_controls().inspect_err(|_| self.camera = old)?;
         Ok(true)
     }
 
@@ -100,6 +127,11 @@ impl TriaEngine {
     ) -> Result<()> {
         crate::nonnegative("smoothing", &[smoothing])?;
         finite("autoRotate", &[auto_rotate])?;
+        // Positive infinity is the documented unbounded default. NaN must
+        // not turn into that same bound through f32::min.
+        if max_distance.is_nan() {
+            return Err("`maxDistance` is NaN, expected a positive distance or infinity".into());
+        }
         let settings = Settings {
             smoothing,
             auto_rotate,

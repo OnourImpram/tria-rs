@@ -9,6 +9,7 @@ use tria_math::{Mat3, Quat, Vec3};
 use crate::{
     BodyId, ColliderShape, ContactManifold, RaycastHit, RigidBody,
     mesh::{Block, Touch, TriangleMesh, thin_out},
+    precision::{Wide, entry_distance},
 };
 
 /// Computes the 3 orthonormal world axes of a rigid body.
@@ -24,6 +25,18 @@ pub(crate) fn capsule_segment(body: &RigidBody, half_height: f32) -> (Vec3, Vec3
     (body.position - offset, body.position + offset)
 }
 
+/// The spherical limit of a capsule has exactly the same collision geometry
+/// as a sphere. Keep the public body shape and its pose unchanged.
+pub(crate) fn spherical_geometry(shape: ColliderShape) -> ColliderShape {
+    match shape {
+        ColliderShape::Capsule {
+            radius,
+            half_height: 0.0,
+        } => ColliderShape::Sphere { radius },
+        _ => shape,
+    }
+}
+
 /// Collects all narrowphase contact points between `(a, ba)` and `(b, bb)`.
 ///
 /// Every emitted manifold has `body_a = a`, `body_b = b`, and `normal` pointing
@@ -37,7 +50,7 @@ pub(crate) fn collide_pair(
     out: &mut Vec<ContactManifold>,
 ) {
     let start = out.len();
-    match (ba.shape, bb.shape) {
+    match (spherical_geometry(ba.shape), spherical_geometry(bb.shape)) {
         (ColliderShape::Sphere { radius: ra }, ColliderShape::Sphere { radius: rb }) => {
             if let Some(m) = sphere_sphere(a, ba.position, ra, b, bb.position, rb) {
                 out.push(m);
@@ -175,7 +188,7 @@ fn mesh_contacts(
     let turn = |v: Vec3| back.rotate_vec3(v).unwrap_or(v);
     let local = |p: Vec3| turn(p - ba.position);
     let mut touches = Vec::new();
-    match bb.shape {
+    match spherical_geometry(bb.shape) {
         ColliderShape::Sphere { radius } => mesh.ball(local(bb.position), radius, &mut touches),
         ColliderShape::Capsule {
             radius,
@@ -205,6 +218,42 @@ fn mesh_contacts(
     }));
 }
 
+/// Mesh, box and rounded-shape contacts on a sphere have an analytic radial lever arm.
+/// Reconstruct it without subtracting large world coordinates (which could
+/// otherwise add spurious torque or weaken the response of a tiny sphere).
+/// The arm changes sign for an interior or sunken sphere.
+pub(crate) fn contact_arms(c: &ContactManifold, bodies: &[RigidBody]) -> (Vec3, Vec3) {
+    let (a, b) = (&bodies[c.body_a.0], &bodies[c.body_b.0]);
+    let mut ra = c.point - a.position;
+    let mut rb = c.point - b.position;
+    match (spherical_geometry(a.shape), spherical_geometry(b.shape)) {
+        (
+            ColliderShape::Sphere { radius: radius_a },
+            ColliderShape::Sphere { radius: radius_b },
+        ) => {
+            // The shared midpoint of the two radial witnesses is on the
+            // center line. Recover both arms locally: subtracting a rounded
+            // world point can otherwise invent a normal-impulse torque.
+            ra = c.normal * (radius_a - 0.5 * c.penetration);
+            rb = -c.normal * (radius_b - 0.5 * c.penetration);
+        }
+        (ColliderShape::Sphere { radius }, ColliderShape::Mesh(_) | ColliderShape::Box { .. }) => {
+            ra = c.normal * (radius - c.penetration);
+        }
+        (ColliderShape::Mesh(_) | ColliderShape::Box { .. }, ColliderShape::Sphere { radius }) => {
+            rb = -c.normal * (radius - c.penetration);
+        }
+        (ColliderShape::Sphere { radius }, ColliderShape::Capsule { .. }) => {
+            ra = c.normal * (radius - 0.5 * c.penetration);
+        }
+        (ColliderShape::Capsule { .. }, ColliderShape::Sphere { radius }) => {
+            rb = -c.normal * (radius - 0.5 * c.penetration);
+        }
+        _ => {}
+    }
+    (ra, rb)
+}
+
 fn flip_range(out: &mut [ContactManifold], start: usize, a: BodyId, b: BodyId) {
     for m in &mut out[start..] {
         m.body_a = a;
@@ -221,22 +270,58 @@ fn sphere_sphere(
     pb: Vec3,
     rb: f32,
 ) -> Option<ContactManifold> {
-    let delta = pb - pa;
-    let dist_sq = delta.length_squared();
-    let min_d = ra + rb;
-    if dist_sq < min_d * min_d {
-        let dist = dist_sq.sqrt();
-        let normal = delta.try_normalize().unwrap_or(Vec3::Y);
-        Some(ContactManifold {
-            body_a: a,
-            body_b: b,
-            normal,
-            penetration: min_d - dist,
-            point: pa + normal * (ra - 0.5 * (min_d - dist)),
-        })
-    } else {
-        None
+    let base = Wide::from(pa);
+    rounded_axes_contact(
+        [a, b],
+        base,
+        [Wide::from(Vec3::ZERO), Wide::from(pb) - base],
+        [ra, rb],
+        Wide::from(Vec3::Y),
+    )
+}
+
+// The f32 plane projection may lose an overlap or create one during
+// tangential translation. Only override an opposite legacy predicate
+// when both the represented unit-normal convention and geometric
+// radius cutoff have the same proven side. Retain ambiguous cases.
+fn sphere_plane_disagreement(
+    center: Vec3,
+    normal: Vec3,
+    offset: f32,
+    radius: f32,
+    legacy: f32,
+) -> Option<f64> {
+    if !(center.is_finite()
+        && normal.is_finite()
+        && offset.is_finite()
+        && radius.is_finite()
+        && radius > 0.0
+        && legacy.is_finite())
+    {
+        return None;
     }
+    // Every product of two represented finite f32 values is exact in
+    // f64. The subsequent sums/differences may still lose precision.
+    let p = center.to_array().map(f64::from);
+    let n = normal.to_array().map(f64::from);
+    let terms = [p[0] * n[0], p[1] * n[1], p[2] * n[2]];
+    let offset = f64::from(offset);
+    let r = f64::from(radius);
+    let projected = terms[0] + terms[1] + terms[2] - offset;
+    if !projected.is_finite() || (projected < r) == (legacy < radius) {
+        return None;
+    }
+    // The plane contract supplies a unit normal, rounded to f32.
+    // An authored nonunit normal lies outside this narrow correction.
+    // Include its residual length error in the cutoff uncertainty so
+    // a rounding-only difference near exact tangency cannot flip it.
+    let length_error = (Wide(n).length() - 1.0).abs();
+    if !length_error.is_finite() || length_error > 8.0 * f64::from(f32::EPSILON) {
+        return None;
+    }
+    let scale = terms.into_iter().map(f64::abs).sum::<f64>() + offset.abs() + r;
+    let uncertainty = 16.0 * f64::EPSILON * scale + r * length_error;
+    ((projected - r).abs() > uncertainty).then_some(projected)
 }
 
 fn sphere_plane(
@@ -248,6 +333,23 @@ fn sphere_plane(
     offset: f32,
 ) -> Option<ContactManifold> {
     let dist = pa.dot(normal) - offset;
+    if let Some(projected) = sphere_plane_disagreement(pa, normal, offset, radius, dist) {
+        let r = f64::from(radius);
+        if projected >= r {
+            return None;
+        }
+        let penetration = (r - projected) as f32;
+        let point = (Wide::from(pa) - Wide::from(normal) * projected).narrow();
+        return (penetration > 0.0 && penetration.is_finite() && point.is_finite()).then_some(
+            ContactManifold {
+                body_a: a,
+                body_b: b,
+                normal: -normal,
+                penetration,
+                point,
+            },
+        );
+    }
     if dist < radius {
         Some(ContactManifold {
             body_a: a,
@@ -328,19 +430,31 @@ fn capsule_plane(
     }
 }
 
-fn closest_point_on_obb(point: Vec3, center: Vec3, axes: &[Vec3; 3], half: Vec3) -> (Vec3, Vec3) {
-    let rel = point - center;
-    let hx = half.x;
-    let hy = half.y;
-    let hz = half.z;
-    let local = Vec3::new(rel.dot(axes[0]), rel.dot(axes[1]), rel.dot(axes[2]));
-    let clamped = Vec3::new(
-        local.x.clamp(-hx, hx),
-        local.y.clamp(-hy, hy),
-        local.z.clamp(-hz, hz),
-    );
-    let world = center + axes[0] * clamped.x + axes[1] * clamped.y + axes[2] * clamped.z;
-    (world, local)
+/// A contact of a rounded shape's centerline witness and a local box.
+/// For an external witness the exact separation selects the finite feature;
+/// for an interior witness the normal points opposite the exit direction,
+/// and the point is on the nearest *actual* face in that exit direction.
+fn rounded_box_feature(
+    center: Wide,
+    closest: Wide,
+    half: Wide,
+    radius: f64,
+) -> Option<(Wide, f64, Wide)> {
+    let diff = closest - center;
+    let distance = diff.length();
+    if distance > radius {
+        return None;
+    }
+    if distance > 0.0 {
+        return Some((diff / distance, radius - distance, closest));
+    }
+    let depth = half - Wide(center.0.map(f64::abs));
+    let axis = (0..3).min_by(|&i, &j| depth.0[i].total_cmp(&depth.0[j]))?;
+    let mut outward = [0.0; 3];
+    outward[axis] = if center.0[axis] >= 0.0 { 1.0 } else { -1.0 };
+    let outward = Wide(outward);
+    let face_dist = depth.0[axis].max(0.0);
+    Some((-outward, radius + face_dist, center + outward * face_dist))
 }
 
 fn sphere_obb(
@@ -351,41 +465,98 @@ fn sphere_obb(
     box_body: &RigidBody,
     half: Vec3,
 ) -> Option<ContactManifold> {
-    let axes = body_axes(box_body);
-    let (closest, local) = closest_point_on_obb(sphere_pos, box_body.position, &axes, half);
-    let diff = closest - sphere_pos;
-    let dist_sq = diff.length_squared();
-    if dist_sq > radius * radius {
+    if !(sphere_pos.is_finite()
+        && box_body.position.is_finite()
+        && half.is_finite()
+        && half.x > 0.0
+        && half.y > 0.0
+        && half.z > 0.0
+        && radius.is_finite()
+        && radius > 0.0)
+    {
         return None;
     }
-    if dist_sq > 1e-10 {
-        let dist = dist_sq.sqrt();
-        let normal = diff / dist; // from sphere (a) toward box (b)
-        return Some(ContactManifold {
-            body_a: a,
-            body_b: b,
-            normal,
-            penetration: radius - dist,
-            point: closest,
-        });
+    let basis = Mat3::from_quat(box_body.rotation).ok()?;
+    let axes = [basis.col(0), basis.col(1), basis.col(2)].map(Wide::from);
+    // Widen before subtracting and retain the local closest feature. A
+    // rounded world-space closest point can otherwise move the feature by
+    // more than the radius of a tiny sphere, or alter its normal completely.
+    let relative = Wide::from(sphere_pos) - Wide::from(box_body.position);
+    let center = Wide(axes.map(|axis| axis.dot(relative)));
+    let half = Wide::from(half);
+    let closest = Wide(core::array::from_fn(|i| {
+        center.0[i].clamp(-half.0[i], half.0[i])
+    }));
+    let (normal, penetration, point) =
+        rounded_box_feature(center, closest, half, f64::from(radius))?;
+    let world = |v: Wide| axes[0] * v.0[0] + axes[1] * v.0[1] + axes[2] * v.0[2];
+    let point = (Wide::from(box_body.position) + world(point)).narrow();
+    let penetration = penetration as f32;
+    if !(point.is_finite() && penetration.is_finite()) {
+        return None;
     }
-    // Sphere center lies inside the box: push out along nearest face.
-    let dx = half.x - local.x.abs();
-    let dy = half.y - local.y.abs();
-    let dz = half.z - local.z.abs();
-    let (face_normal, face_dist) = if dx <= dy && dx <= dz {
-        (axes[0] * if local.x >= 0.0 { -1.0 } else { 1.0 }, dx)
-    } else if dy <= dz {
-        (axes[1] * if local.y >= 0.0 { -1.0 } else { 1.0 }, dy)
-    } else {
-        (axes[2] * if local.z >= 0.0 { -1.0 } else { 1.0 }, dz)
-    };
     Some(ContactManifold {
         body_a: a,
         body_b: b,
-        normal: face_normal,
-        penetration: radius + face_dist,
-        point: sphere_pos + face_normal * face_dist,
+        normal: world(normal).unit()?.narrow(),
+        penetration,
+        point,
+    })
+}
+
+fn capsule_axis(body: &RigidBody) -> Option<Wide> {
+    Wide::from(body.rotation.rotate_vec3(Vec3::Y)?).unit()
+}
+
+/// Select a direction perpendicular to a nondegenerate centerline when the
+/// closest points coincide. Sliding along a long, overlapping capsule axis
+/// cannot resolve its radial penetration.
+fn radial_axis(axis: Wide) -> Wide {
+    let reference = if axis.0[0].abs() < 0.7 {
+        Vec3::X
+    } else {
+        Vec3::Y
+    };
+    axis.cross(Wide::from(reference))
+        .unit()
+        .unwrap_or(Wide::from(Vec3::Z))
+}
+
+/// Rounded-segment witness contact in a shared relative frame. Only narrow the
+/// final world point; rounding each endpoint first loses local geometry at
+/// large translations.
+fn rounded_axes_contact(
+    ids: [BodyId; 2],
+    base: Wide,
+    points: [Wide; 2],
+    radii: [f32; 2],
+    coincident_normal: Wide,
+) -> Option<ContactManifold> {
+    if !base.finite()
+        || !points.iter().all(|p| p.finite())
+        || !radii.iter().all(|r| r.is_finite() && *r > 0.0)
+    {
+        return None;
+    }
+    let [ra, rb] = radii.map(f64::from);
+    let delta = points[1] - points[0];
+    let distance = delta.length();
+    let penetration = ra + rb - distance;
+    if penetration <= 0.0 {
+        return None;
+    }
+    let normal = delta.unit().unwrap_or(coincident_normal);
+    let point = (base + points[0] + normal * (ra - 0.5 * penetration)).narrow();
+    let penetration = penetration as f32;
+    if !(point.is_finite() && penetration.is_finite()) {
+        return None;
+    }
+    Some(ContactManifold {
+        body_a: ids[0],
+        body_b: ids[1],
+        normal: normal.narrow(),
+        penetration,
+        point,
     })
 }
 
@@ -398,19 +569,89 @@ fn capsule_sphere(
     sphere_pos: Vec3,
     sphere_radius: f32,
 ) -> Option<ContactManifold> {
-    let (p0, p1) = capsule_segment(cap_body, half_height);
-    let closest = closest_point_on_segment(sphere_pos, p0, p1);
-    sphere_sphere(a, closest, radius, b, sphere_pos, sphere_radius)
+    if !half_height.is_finite() || half_height < 0.0 {
+        return None;
+    }
+    let axis = capsule_axis(cap_body)?;
+    let base = Wide::from(cap_body.position);
+    let relative = Wide::from(sphere_pos) - base;
+    let h = f64::from(half_height);
+    let closest = axis * relative.dot(axis).clamp(-h, h);
+    let fallback = if h == 0.0 {
+        Wide::from(Vec3::Y)
+    } else {
+        radial_axis(axis)
+    };
+    rounded_axes_contact(
+        [a, b],
+        base,
+        [closest, relative],
+        [radius, sphere_radius],
+        fallback,
+    )
 }
 
-fn closest_point_on_segment(p: Vec3, a: Vec3, b: Vec3) -> Vec3 {
-    let ab = b - a;
-    let len_sq = ab.length_squared();
-    if len_sq <= 1e-12 {
-        return a;
+/// Exact finite-segment closest candidates in relative coordinates: include
+/// each endpoint's projection onto the other segment and the unconstrained
+/// interior line-pair minimum when both parameters are in range. The
+/// cross-product denominator avoids catastrophic cancellation of
+/// |a|²|b|²-(a·b)² for nearly parallel segments.
+fn closest_wide_segments(
+    a0: Wide,
+    a1: Wide,
+    b0: Wide,
+    b1: Wide,
+    exactly_parallel: bool,
+) -> (Wide, Wide) {
+    let (d, e) = (a1 - a0, b1 - b0);
+    let (dd, ee) = (d.dot(d), e.dot(e));
+    let cross = d.cross(e);
+    let denominator = cross.dot(cross);
+    let project = |p: Wide, start: Wide, along: Wide, length_sq: f64| {
+        if length_sq > 0.0 {
+            start + along * ((p - start).dot(along) / length_sq).clamp(0.0, 1.0)
+        } else {
+            start
+        }
+    };
+    // Parallel segments can share a whole interval of equally close points.
+    // Use its midpoint rather than an arbitrary extremity that would apply
+    // a normal impulse at a long lever arm for symmetric side-by-side contact.
+    if (exactly_parallel || denominator == 0.0) && dd > 0.0 && ee > 0.0 {
+        let (s0, s1) = ((b0 - a0).dot(d) / dd, (b1 - a0).dot(d) / dd);
+        let lo = s0.min(s1).max(0.0);
+        let hi = s0.max(s1).min(1.0);
+        if lo <= hi {
+            let pa = a0 + d * ((lo + hi) * 0.5);
+            return (pa, project(pa, b0, e, ee));
+        }
     }
-    let t = ((p - a).dot(ab) / len_sq).clamp(0.0, 1.0);
-    a + ab * t
+    let mut best = (a0, project(a0, b0, e, ee));
+    let mut best_sq = (best.1 - best.0).dot(best.1 - best.0);
+    let mut consider = |p: Wide, q: Wide| {
+        let diff = q - p;
+        let distance_sq = diff.dot(diff);
+        if distance_sq < best_sq {
+            best = (p, q);
+            best_sq = distance_sq;
+        }
+    };
+    // Include the exact interior minimum, including finite-segment
+    // boundaries. Endpoint cases below are also needed when this pair lies
+    // outside either segment or the lines are parallel.
+    if denominator > 0.0 {
+        let r = a0 - b0;
+        let s = e.cross(r).dot(cross) / denominator;
+        let t = d.cross(r).dot(cross) / denominator;
+        if (0.0..=1.0).contains(&s) && (0.0..=1.0).contains(&t) {
+            consider(a0 + d * s, b0 + e * t);
+        }
+    }
+    consider(a1, project(a1, b0, e, ee));
+    for p in [b0, b1] {
+        consider(project(p, a0, d, dd), p);
+    }
+    best
 }
 
 /// Exact closest points between segments `(p1, q1)` and `(p2, q2)` (Ericson §5.1.9).
@@ -464,10 +705,132 @@ fn capsule_capsule(
     rb: f32,
     hb: f32,
 ) -> Option<ContactManifold> {
-    let (p1, q1) = capsule_segment(ba, ha);
-    let (p2, q2) = capsule_segment(bb, hb);
-    let (c1, c2) = closest_points_segments(p1, q1, p2, q2);
-    sphere_sphere(a, c1, ra, b, c2, rb)
+    if !ha.is_finite() || !hb.is_finite() || ha < 0.0 || hb < 0.0 {
+        return None;
+    }
+    let base = Wide::from(ba.position);
+    let relative = Wide::from(bb.position) - base;
+    let u = capsule_axis(ba)?;
+    let v = capsule_axis(bb)?;
+    let (pa, pb) = (u * f64::from(ha), v * f64::from(hb));
+    let axis_cross = u.cross(v);
+    // Evaluate exact parallelism on the axes, before endpoint construction
+    // can add roundoff from relative positions and unequal lengths.
+    let exactly_parallel = axis_cross.dot(axis_cross) == 0.0;
+    let (c1, c2) = closest_wide_segments(-pa, pa, relative - pb, relative + pb, exactly_parallel);
+    let fallback = if ha > 0.0 && hb > 0.0 {
+        axis_cross.unit().unwrap_or_else(|| radial_axis(u))
+    } else if ha > 0.0 {
+        radial_axis(u)
+    } else if hb > 0.0 {
+        radial_axis(v)
+    } else {
+        Wide::from(Vec3::Y)
+    };
+    rounded_axes_contact([a, b], base, [c1, c2], [ra, rb], fallback)
+}
+
+/// Closest points between a finite segment and a local axis-aligned box.
+/// Squared clearance on each interval between the six slab crossings is a
+/// convex quadratic. Evaluate its clamped stationary point and all breakpoints
+/// instead of using a finite number of alternating projections.
+fn closest_segment_box(p0: Wide, p1: Wide, half: Wide) -> (Wide, Wide) {
+    let delta = p1 - p0;
+    let mut breaks = [0.0; 8];
+    breaks[1] = 1.0;
+    let mut count = 2;
+    for i in 0..3 {
+        if delta.0[i] != 0.0 {
+            for side in [-half.0[i], half.0[i]] {
+                let t = (side - p0.0[i]) / delta.0[i];
+                if t > 0.0 && t < 1.0 {
+                    breaks[count] = t;
+                    count += 1;
+                }
+            }
+        }
+    }
+    let breaks = &mut breaks[..count];
+    breaks.sort_unstable_by(f64::total_cmp);
+    let witness = |t: f64| {
+        let segment = p0 + delta * t;
+        let on_box = Wide(core::array::from_fn(|i| {
+            segment.0[i].clamp(-half.0[i], half.0[i])
+        }));
+        let diff = on_box - segment;
+        (segment, on_box, diff.dot(diff))
+    };
+    let mut best = (f64::INFINITY, 0.0, p0, p0);
+    let mut consider = |t: f64| {
+        let (segment, on_box, distance_sq) = witness(t);
+        // For a segment that intersects the box, prefer an interior witness
+        // rather than an entry point on a slab. The subsequent response is a
+        // representative nearest-face contact, not a deep-overlap MTV.
+        let interior = half
+            .0
+            .into_iter()
+            .zip(segment.0)
+            .map(|(h, x)| h - x.abs())
+            .fold(f64::INFINITY, f64::min);
+        if distance_sq < best.0 || (distance_sq == 0.0 && best.0 == 0.0 && interior > best.1) {
+            best = (distance_sq, interior, segment, on_box);
+        }
+        distance_sq
+    };
+    for &t in breaks.iter() {
+        consider(t);
+    }
+    let mut flat = (f64::INFINITY, 0.0_f64, 0.0_f64);
+    for interval in breaks.windows(2) {
+        let (lo, hi) = (interval[0], interval[1]);
+        if lo == hi {
+            continue;
+        }
+        let mid = (lo + hi) * 0.5;
+        let at = p0 + delta * mid;
+        let (mut a, mut b) = (0.0, 0.0);
+        for i in 0..3 {
+            let edge = if at.0[i] < -half.0[i] {
+                -half.0[i]
+            } else if at.0[i] > half.0[i] {
+                half.0[i]
+            } else {
+                continue;
+            };
+            a += delta.0[i] * delta.0[i];
+            b += delta.0[i] * (p0.0[i] - edge);
+        }
+        if a > 0.0 {
+            consider((-b / a).clamp(lo, hi));
+        } else {
+            let distance_sq = consider(mid);
+            // A zero quadratic coefficient means that the exterior
+            // coordinates are constant on this interval. Retain its exact
+            // positive-clearance minimum, not an angle/distance tolerance.
+            if a == 0.0 && distance_sq > 0.0 && distance_sq.is_finite() {
+                if distance_sq < flat.0 {
+                    flat = (distance_sq, lo, hi);
+                } else if distance_sq == flat.0 {
+                    // Equal minimizing intervals of this convex distance
+                    // form a connected interval, including slab breakpoints.
+                    flat.1 = flat.1.min(lo);
+                    flat.2 = flat.2.max(hi);
+                }
+            }
+        }
+    }
+    // Only a flat interval at the actual nonzero global minimum replaces
+    // the legacy witness. Its midpoint is a representative contact that
+    // does not pick an arbitrary end of the same capsule on axial reversal.
+    // Unique minima and the zero-clearance/deep-overlap heuristic are
+    // unchanged. Recheck the represented distance before using the point.
+    if flat.0 == best.0 && best.0 > 0.0 && flat.1 < flat.2 {
+        let (segment, on_box, distance_sq) = witness((flat.1 + flat.2) * 0.5);
+        if distance_sq == best.0 {
+            return (segment, on_box);
+        }
+    }
+    (best.2, best.3)
 }
 
 fn capsule_obb(
@@ -479,25 +842,41 @@ fn capsule_obb(
     box_body: &RigidBody,
     half: Vec3,
 ) -> Option<ContactManifold> {
-    let (p0, p1) = capsule_segment(cap_body, half_height);
-    let axes = body_axes(box_body);
-    let mut best_seg = p0;
-    let mut best_dist_sq = f32::INFINITY;
-
-    for seed in [p0, (p0 + p1) * 0.5, p1] {
-        let mut s = seed;
-        for _ in 0..4 {
-            let (bp, _) = closest_point_on_obb(s, box_body.position, &axes, half);
-            s = closest_point_on_segment(bp, p0, p1);
-        }
-        let (bp, _) = closest_point_on_obb(s, box_body.position, &axes, half);
-        let d2 = (bp - s).length_squared();
-        if d2 < best_dist_sq {
-            best_dist_sq = d2;
-            best_seg = s;
-        }
+    if !(cap_body.position.is_finite()
+        && box_body.position.is_finite()
+        && half.is_finite()
+        && half.x > 0.0
+        && half.y > 0.0
+        && half.z > 0.0
+        && radius.is_finite()
+        && radius > 0.0
+        && half_height.is_finite()
+        && half_height >= 0.0)
+    {
+        return None;
     }
-    sphere_obb(a, best_seg, radius, b, box_body, half)
+    let basis = Mat3::from_quat(box_body.rotation).ok()?;
+    let axes = [basis.col(0), basis.col(1), basis.col(2)].map(Wide::from);
+    let local = |v: Wide| Wide(axes.map(|axis| axis.dot(v)));
+    let world = |v: Wide| axes[0] * v.0[0] + axes[1] * v.0[1] + axes[2] * v.0[2];
+    // Widen before subtraction and construct the segment in box-local
+    // coordinates; subtracting rounded world-space endpoints can lose a
+    // small contact in a translated scene.
+    let center = local(Wide::from(cap_body.position) - Wide::from(box_body.position));
+    let up = Wide::from(cap_body.rotation.rotate_vec3(Vec3::Y)?).unit()?;
+    let reach = local(up) * f64::from(half_height);
+    let h = Wide::from(half);
+    let (segment, on_box) = closest_segment_box(center - reach, center + reach, h);
+    // If the axis intersects the box, this remains a representative
+    // nearest-face contact, not a whole-capsule deep-overlap MTV.
+    let (normal, penetration, point) = rounded_box_feature(segment, on_box, h, f64::from(radius))?;
+    Some(ContactManifold {
+        body_a: a,
+        body_b: b,
+        normal: world(normal).unit()?.narrow(),
+        penetration: penetration as f32,
+        point: (Wide::from(box_body.position) + world(point)).narrow(),
+    })
 }
 
 fn support_obb(center: Vec3, axes: &[Vec3; 3], half: Vec3, dir: Vec3) -> Vec3 {
@@ -592,11 +971,173 @@ fn supporting_edge(
     (mid - ext, mid + ext)
 }
 
+/// A skipped near-parallel edge direction may still separate the boxes.
+/// Prove separation only; never promote it to a contact response axis.
+/// The same finite direction must separate both the represented f32-axis
+/// support geometry and the normalized represented-quaternion geometry.
+/// Otherwise preserve the existing near-parallel skip.
+fn skipped_cross_separates(
+    ba: &RigidBody,
+    bb: &RigidBody,
+    ha: Vec3,
+    hb: Vec3,
+    axes_a: &[Vec3; 3],
+    axes_b: &[Vec3; 3],
+    (ea, eb): (usize, usize),
+) -> bool {
+    let half_a = Wide::from(ha);
+    let half_b = Wide::from(hb);
+    let delta = Wide::from(bb.position) - Wide::from(ba.position);
+    if !(delta.finite()
+        && half_a.finite()
+        && half_b.finite()
+        && half_a.0.iter().chain(&half_b.0).all(|&h| h > 0.0))
+    {
+        return false;
+    }
+    let a = (*axes_a).map(Wide::from);
+    let b = (*axes_b).map(Wide::from);
+    let Some(axis) = a[ea].cross(b[eb]).unit() else {
+        return false;
+    };
+    // Any finite direction proves separation if the support intervals are
+    // disjoint. Use relative represented centers, and reject only a gap
+    // comfortably greater than the rounding scale of these f64 projections.
+    let scale = delta.0.iter().map(|x| x.abs()).sum::<f64>()
+        + half_a.0.iter().chain(&half_b.0).sum::<f64>();
+    let margin = 512.0 * f64::EPSILON * scale;
+    let distance = delta.dot(axis).abs();
+    let radius = |axes: [Wide; 3], half: Wide| {
+        axes.iter()
+            .zip(half.0)
+            .map(|(u, h)| h * u.dot(axis).abs())
+            .sum::<f64>()
+    };
+    let separates = |a: [Wide; 3], b: [Wide; 3]| {
+        let support = radius(a, half_a) + radius(b, half_b);
+        distance.is_finite()
+            && support.is_finite()
+            && margin.is_finite()
+            && distance - support > margin
+    };
+    if !separates(a, b) {
+        return false;
+    }
+    // Only a positive first proof pays for the independently normalized
+    // quaternion axes. A disagreement or invalid rotation is inconclusive.
+    let [ax, ay, az] = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| Wide::from(v).rotate(ba.rotation));
+    let [bx, by, bz] = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| Wide::from(v).rotate(bb.rotation));
+    let (Some(ax), Some(ay), Some(az), Some(bx), Some(by), Some(bz)) = (ax, ay, az, bx, by, bz)
+    else {
+        return false;
+    };
+    separates([ax, ay, az], [bx, by, bz])
+}
+
 #[derive(Clone, Copy)]
 enum SatAxisKind {
     FaceA(usize),
     FaceB(usize),
     EdgeEdge(usize, usize),
+}
+
+/// Pick a spatially distributed four-vertex subset only for finite,
+/// equal-positive-depth flat face contacts. The clipped polygon is cyclic
+/// and has at most eight corners. Unequal depths, small manifolds and
+/// questionable represented geometry keep the old depth-priority path.
+///
+/// For a convex polygon, maximizing projected quadrilateral area retains
+/// broad support rather than four consecutive points on one side. Relative
+/// f64 coordinates avoid world-offset cancellation; an exact area tie
+/// retains the first combination in the original cyclic index order.
+fn flat_face_support_subset(
+    clipped: &[(f32, ContactManifold)],
+    normal: Vec3,
+) -> Option<[usize; 4]> {
+    let n = clipped.len();
+    if !(5..=8).contains(&n) {
+        return None;
+    }
+    let depth = clipped[0].0;
+    if !(depth.is_finite() && depth > 0.0 && clipped.iter().all(|&(d, _)| d == depth)) {
+        return None;
+    }
+
+    let axis = Wide::from(normal);
+    let axis_length = axis.length();
+    if !(axis.finite() && axis_length.is_finite() && axis_length > 0.0) {
+        return None;
+    }
+    let origin = Wide::from(clipped[0].1.point);
+    let mut relative = [Wide([0.0; 3]); 8];
+    let mut extent = 0.0_f64;
+    for (dst, (_, contact)) in relative.iter_mut().zip(clipped) {
+        *dst = Wide::from(contact.point) - origin;
+        if !dst.finite() {
+            return None;
+        }
+        extent = extent.max(dst.length());
+    }
+    let points = &relative[..n];
+    if !(extent.is_finite() && extent > 0.0) {
+        return None;
+    }
+    // Equal represented depths are necessary, not sufficient for a safe
+    // reduction. Keep a conservative local coplanarity guard, allowing
+    // ordinary f32 contact point/normal rounding (not world-scale error).
+    let plane_tolerance = 16.0 * f64::from(f32::EPSILON) * extent * axis_length;
+    if points.iter().any(|p| p.dot(axis).abs() > plane_tolerance) {
+        return None;
+    }
+
+    // The order came from convex face clipping. Require a strictly convex
+    // projected polygon before using its cyclic index order; duplicate,
+    // collinear or uncertain points retain legacy selection.
+    let winding = (points[1] - points[0])
+        .cross(points[2] - points[0])
+        .dot(axis);
+    if !winding.is_finite() || winding == 0.0 {
+        return None;
+    }
+    for (i, &start) in points.iter().enumerate() {
+        let j = (i + 1) % n;
+        let edge = points[j] - start;
+        for (k, &point) in points.iter().enumerate() {
+            if k == i || k == j {
+                continue;
+            }
+            let side = edge.cross(point - start).dot(axis);
+            if !side.is_finite()
+                || side == 0.0
+                || side.is_sign_positive() != winding.is_sign_positive()
+            {
+                return None;
+            }
+        }
+    }
+
+    // The cyclic order also fixes the quadrilateral triangulation and the
+    // response ordering of the selected contacts. At most C(8,4)=70
+    // combinations, only on the exceptional tied face path, no allocation.
+    let mut best = None;
+    let mut largest = 0.0;
+    for i in 0..n - 3 {
+        for j in i + 1..n - 2 {
+            for k in j + 1..n - 1 {
+                for l in k + 1..n {
+                    let a = points[j] - points[i];
+                    let b = points[k] - points[i];
+                    let c = points[l] - points[i];
+                    let area = (a.cross(b) + b.cross(c)).dot(axis).abs();
+                    if area.is_finite() && area > largest {
+                        largest = area;
+                        best = Some([i, j, k, l]);
+                    }
+                }
+            }
+        }
+    }
+    best
 }
 
 /// Full 15-axis Separating Axis Theorem (SAT) OBB-OBB narrowphase with
@@ -627,7 +1168,16 @@ fn obb_obb_sat(
      -> bool {
         let len_sq = raw.length_squared();
         if len_sq < 1e-6 {
-            return true; // Near-parallel cross-product axis; ignore.
+            // Exactly zero represented directions keep the old fast path.
+            // A nonzero near-parallel edge direction can only reject a
+            // separated pair; overlapping pairs keep the old axis ranking.
+            if raw != Vec3::ZERO
+                && let SatAxisKind::EdgeEdge(ea, eb) = kind
+                && skipped_cross_separates(ba, bb, ha, hb, &axes_a, &axes_b, (ea, eb))
+            {
+                return false;
+            }
+            return true;
         }
         let mut axis = raw / len_sq.sqrt();
         if axis.dot(delta) < 0.0 {
@@ -772,8 +1322,12 @@ fn obb_obb_sat(
                 });
             } else {
                 clipped.sort_by(|x, y| y.0.total_cmp(&x.0));
-                for (_, m) in clipped.into_iter().take(4) {
-                    out.push(m);
+                if let Some(indices) = flat_face_support_subset(&clipped, best_axis) {
+                    out.extend(indices.map(|i| clipped[i].1));
+                } else {
+                    for (_, m) in clipped.into_iter().take(4) {
+                        out.push(m);
+                    }
                 }
             }
         }
@@ -785,10 +1339,10 @@ pub(crate) fn raycast_body(
     id: BodyId,
     body: &RigidBody,
     meshes: &[Arc<TriangleMesh>],
-    origin: Vec3,
-    dir: Vec3,
-    max_dist: f32,
-) -> Option<RaycastHit> {
+    origin: Wide,
+    dir: Wide,
+    max_dist: f64,
+) -> Option<(f64, RaycastHit)> {
     let hit = match body.shape {
         ColliderShape::Sphere { radius } => ray_sphere(origin, dir, body.position, radius),
         ColliderShape::Plane { normal, offset } => ray_plane(origin, dir, normal, offset),
@@ -799,72 +1353,81 @@ pub(crate) fn raycast_body(
         } => ray_capsule(origin, dir, body, radius, half_height),
         ColliderShape::Mesh(id) => {
             let back = unturned(body);
-            let start = back.rotate_vec3(origin - body.position)?;
-            let (distance, normal) = meshes.get(id.0)?.raycast(start, back.rotate_vec3(dir)?)?;
-            Some((distance, body.rotation.rotate_vec3(normal)?))
+            let start = (origin - Wide::from(body.position)).rotate(back)?;
+            let along = dir.rotate(back)?;
+            let (distance, normal) = meshes.get(id.0)?.raycast_precise(start, along, max_dist)?;
+            Some((distance, Wide::from(normal).rotate(body.rotation)?.narrow()))
         }
     }?;
-    (hit.0 >= 0.0 && hit.0 <= max_dist).then(|| RaycastHit {
-        body: id,
-        distance: hit.0,
-        point: origin + dir * hit.0,
-        normal: hit.1,
-    })
+    if !hit.0.is_finite() || hit.0 < 0.0 || hit.0 > max_dist {
+        return None;
+    }
+    // Reconstruct the point before rounding the public distance. For long
+    // rays the surface point can remain representable even when the f32
+    // distance has fewer significant bits than the shape's radius.
+    let point = (origin + dir * hit.0).narrow();
+    point.is_finite().then_some((
+        hit.0,
+        RaycastHit {
+            body: id,
+            distance: hit.0 as f32,
+            point,
+            normal: hit.1.try_normalize()?,
+        },
+    ))
 }
 
-fn ray_sphere(origin: Vec3, dir: Vec3, center: Vec3, radius: f32) -> Option<(f32, Vec3)> {
-    let oc = origin - center;
-    let b = oc.dot(dir);
-    let c = oc.length_squared() - radius * radius;
-    if c > 0.0 && b > 0.0 {
-        return None;
-    }
-    let disc = b * b - c;
-    if disc < 0.0 {
-        return None;
-    }
-    let t = (-b - disc.sqrt()).max(0.0);
-    let n = ((origin + dir * t) - center)
-        .try_normalize()
-        .unwrap_or(Vec3::Y);
-    Some((t, n))
+fn ray_sphere(origin: Wide, dir: Wide, center: Vec3, radius: f32) -> Option<(f64, Vec3)> {
+    let offset = origin - Wide::from(center);
+    let t = entry_distance(offset, dir, f64::from(radius))?;
+    let normal = (offset + dir * t).unit().map_or(Vec3::Y, Wide::narrow);
+    Some((t, normal))
 }
 
-fn ray_plane(origin: Vec3, dir: Vec3, normal: Vec3, offset: f32) -> Option<(f32, Vec3)> {
-    let denom = normal.dot(dir);
-    if denom.abs() <= 1e-7 {
+fn ray_plane(origin: Wide, dir: Wide, normal: Vec3, offset: f32) -> Option<(f64, Vec3)> {
+    let n = Wide::from(normal);
+    let denom = n.dot(dir);
+    if denom == 0.0 || !denom.is_finite() || !offset.is_finite() {
         return None;
     }
-    let t = (offset - normal.dot(origin)) / denom;
-    if t < 0.0 {
+    let t = (f64::from(offset) - n.dot(origin)) / denom;
+    if t < 0.0 || !t.is_finite() {
         return None;
     }
-    let out_n = if denom < 0.0 { normal } else { -normal };
-    Some((t, out_n))
+    Some((t, if denom < 0.0 { normal } else { -normal }))
 }
 
-fn ray_obb(origin: Vec3, dir: Vec3, body: &RigidBody, half: Vec3) -> Option<(f32, Vec3)> {
-    let axes = body_axes(body);
-    let rel = origin - body.position;
-    let lo = Vec3::new(rel.dot(axes[0]), rel.dot(axes[1]), rel.dot(axes[2]));
-    let ld = Vec3::new(dir.dot(axes[0]), dir.dot(axes[1]), dir.dot(axes[2]));
-    let h = [half.x, half.y, half.z];
-    let o = lo.to_array();
-    let d = ld.to_array();
+fn ray_obb(origin: Wide, dir: Wide, body: &RigidBody, half: Vec3) -> Option<(f64, Vec3)> {
+    if !(body.position.is_finite()
+        && half.is_finite()
+        && half.x > 0.0
+        && half.y > 0.0
+        && half.z > 0.0)
+    {
+        return None;
+    }
+    let axes = Mat3::from_quat(body.rotation).ok()?;
+    let axes = [axes.col(0), axes.col(1), axes.col(2)];
+    let rel = origin - Wide::from(body.position);
+    let o = axes.map(|a| rel.dot(Wide::from(a)));
+    let d = axes.map(|a| dir.dot(Wide::from(a)));
+    let h = half.to_array().map(f64::from);
 
-    let mut t_min = 0.0_f32;
-    let mut t_max = f32::INFINITY;
-    let mut hit_normal = Vec3::Y;
+    let mut t_min = 0.0_f64;
+    let mut t_max = f64::INFINITY;
+    // When the origin is inside, choose the nearest face as a representative
+    // outward direction. This also gives a consistent normal at distance zero.
+    let nearest = (0..3).min_by(|&a, &b| (h[a] - o[a].abs()).total_cmp(&(h[b] - o[b].abs())))?;
+    let mut hit_normal = axes[nearest] * if o[nearest] >= 0.0 { 1.0 } else { -1.0 };
 
     for i in 0..3 {
-        if d[i].abs() <= 1e-8 {
+        if d[i] == 0.0 {
             if o[i] < -h[i] || o[i] > h[i] {
                 return None;
             }
         } else {
-            let inv = 1.0 / d[i];
-            let mut t1 = (-h[i] - o[i]) * inv;
-            let mut t2 = (h[i] - o[i]) * inv;
+            let mut t1 = (-h[i] - o[i]) / d[i];
+            let mut t2 = (h[i] - o[i]) / d[i];
             let mut n_sign = -1.0_f32;
             if t1 > t2 {
                 core::mem::swap(&mut t1, &mut t2);
@@ -880,54 +1443,484 @@ fn ray_obb(origin: Vec3, dir: Vec3, body: &RigidBody, half: Vec3) -> Option<(f32
             }
         }
     }
-    if t_min >= 0.0 {
-        Some((t_min, hit_normal))
-    } else {
-        None
-    }
+    Some((t_min, hit_normal))
 }
 
 fn ray_capsule(
-    origin: Vec3,
-    dir: Vec3,
+    origin: Wide,
+    dir: Wide,
     body: &RigidBody,
     radius: f32,
     half_height: f32,
-) -> Option<(f32, Vec3)> {
-    let (p0, p1) = capsule_segment(body, half_height);
-    let mut best: Option<(f32, Vec3)> = None;
-    let mut consider = |cand: Option<(f32, Vec3)>| {
-        if let Some((t, n)) = cand
-            && t >= 0.0
+) -> Option<(f64, Vec3)> {
+    let r = f64::from(radius);
+    let half = f64::from(half_height);
+    if !(body.position.is_finite() && r > 0.0 && r.is_finite() && half >= 0.0 && half.is_finite()) {
+        return None;
+    }
+    let up = capsule_axis(body)?;
+    let rel = origin - Wide::from(body.position);
+    let radial = |p: Wide| p - up * p.dot(up);
+    let from_axis = rel - up * rel.dot(up).clamp(-half, half);
+    if from_axis.dot(from_axis) <= r * r {
+        let fallback = if up.0[0].abs() < 0.8 {
+            Vec3::X
+        } else {
+            Vec3::Z
+        };
+        let normal = from_axis
+            .unit()
+            .or_else(|| radial(Wide::from(fallback)).unit())?;
+        return Some((0.0, normal.narrow()));
+    }
+
+    let mut best: Option<(f64, Wide)> = None;
+    let mut consider = |t: f64, normal: Wide| {
+        if let Some(normal) = normal.unit()
             && best.is_none_or(|(bt, _)| t < bt)
         {
-            best = Some((t, n));
+            best = Some((t, normal));
         }
     };
-    consider(ray_sphere(origin, dir, p0, radius));
-    consider(ray_sphere(origin, dir, p1, radius));
+    // Cylinder and hemispheres are restricted to their respective axial
+    // ranges; a cap's interior hemisphere is not an exterior hit.
+    if let Some(t) = entry_distance(radial(rel), radial(dir), r) {
+        let hit = rel + dir * t;
+        if hit.dot(up).abs() <= half {
+            consider(t, radial(hit));
+        }
+    }
+    for sign in [-1.0, 1.0] {
+        let offset = rel - up * (sign * half);
+        if let Some(t) = entry_distance(offset, dir, r) {
+            let normal = offset + dir * t;
+            // Roundoff can put an exact seam root on either hemisphere's rim.
+            if normal.dot(up) * sign >= -64.0 * f64::EPSILON * (rel.length() + t + r) {
+                consider(t, normal);
+            }
+        }
+    }
+    best.map(|(t, n)| (t, n.narrow()))
+}
 
-    let up = body.rotation.rotate_vec3(Vec3::Y).unwrap_or(Vec3::Y);
-    let rel = origin - body.position;
-    let d_perp = dir - up * dir.dot(up);
-    let r_perp = rel - up * rel.dot(up);
-    let a = d_perp.dot(d_perp);
-    if a > 1e-10 {
-        let b = d_perp.dot(r_perp);
-        let c = r_perp.dot(r_perp) - radius * radius;
-        let disc = b * b - a * c;
-        if disc >= 0.0 {
-            let t = (-b - disc.sqrt()) / a;
-            if t >= 0.0 {
-                let hit = origin + dir * t;
-                let y = (hit - body.position).dot(up);
-                if y.abs() <= half_height {
-                    let axis_pt = body.position + up * y;
-                    let n = (hit - axis_pt).try_normalize().unwrap_or(up);
-                    consider(Some((t, n)));
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn octagonal_face_contacts(
+        normal: Vec3,
+        point: impl Fn(f32, f32) -> Vec3,
+    ) -> Vec<(f32, ContactManifold)> {
+        [
+            (-0.5, -1.0),
+            (-1.0, -0.5),
+            (-1.0, 0.5),
+            (-0.5, 1.0),
+            (0.5, 1.0),
+            (1.0, 0.5),
+            (1.0, -0.5),
+            (0.5, -1.0),
+        ]
+        .map(|(x, z)| {
+            let depth = 0.25;
+            (
+                depth,
+                ContactManifold {
+                    body_a: BodyId(0),
+                    body_b: BodyId(1),
+                    normal,
+                    penetration: depth,
+                    point: point(x, z),
+                },
+            )
+        })
+        .to_vec()
+    }
+
+    #[test]
+    fn flat_face_support_subset_maximizes_area_and_keeps_cyclic_ties() {
+        // This exact binary octagon has two maximum-area alternating
+        // quadrilaterals. Keep the earliest cyclic index combination.
+        // Exercise both windings, a translated origin and an oblique plane.
+        for origin in [Vec3::ZERO, Vec3::new(8192.0, -4096.0, 16384.0)] {
+            for oblique in [false, true] {
+                let normal = if oblique {
+                    Vec3::new(1.0, 1.0, 0.0).try_normalize().unwrap()
+                } else {
+                    Vec3::Y
+                };
+                let mut points = octagonal_face_contacts(normal, |x, z| {
+                    origin + Vec3::new(x, if oblique { -x } else { 0.0 }, z)
+                });
+                for reverse in [false, true] {
+                    if reverse {
+                        points.reverse();
+                    }
+                    for axis in [normal, -normal] {
+                        let picked = flat_face_support_subset(&points, axis).unwrap();
+                        assert_eq!(picked, [0, 2, 4, 6]);
+                        let centered = picked
+                            .into_iter()
+                            .fold(Vec3::ZERO, |sum, i| sum + (points[i].1.point - origin));
+                        assert_eq!(centered, Vec3::ZERO);
+                    }
                 }
             }
         }
     }
-    best
+
+    #[test]
+    fn flat_face_support_subset_preserves_unequal_depth_small_and_untrusted_geometry() {
+        let original = octagonal_face_contacts(Vec3::Y, |x, z| Vec3::new(x, 0.0, z));
+        // Four points, unequal depths, and zero-depth ties always keep old
+        // priority. The caller's original sorting/selection is untouched.
+        assert_eq!(flat_face_support_subset(&original[..4], Vec3::Y), None);
+        let mut unequal = original.clone();
+        unequal[0].0 = 0.5;
+        unequal[0].1.penetration = 0.5;
+        assert_eq!(flat_face_support_subset(&unequal, Vec3::Y), None);
+        let mut zero = original.clone();
+        for (depth, contact) in &mut zero {
+            *depth = 0.0;
+            contact.penetration = 0.0;
+        }
+        assert_eq!(flat_face_support_subset(&zero, Vec3::Y), None);
+
+        let mut duplicate = original.clone();
+        duplicate[1].1.point = duplicate[0].1.point;
+        assert_eq!(flat_face_support_subset(&duplicate, Vec3::Y), None);
+        let mut unordered = original.clone();
+        unordered.swap(1, 5);
+        assert_eq!(flat_face_support_subset(&unordered, Vec3::Y), None);
+        let mut out_of_plane = original.clone();
+        out_of_plane[1].1.point.y = 0.125;
+        assert_eq!(flat_face_support_subset(&out_of_plane, Vec3::Y), None);
+        let mut invalid = original.clone();
+        invalid[1].1.point.x = f32::NAN;
+        assert_eq!(flat_face_support_subset(&invalid, Vec3::Y), None);
+        assert_eq!(flat_face_support_subset(&original, Vec3::ZERO), None);
+        let mut oversized = original.clone();
+        oversized.push(original[0]);
+        assert_eq!(flat_face_support_subset(&oversized, Vec3::Y), None);
+    }
+
+    #[test]
+    fn spherical_plane_disagreements_use_only_proven_wide_predicates() {
+        let n = f32::from_bits(0x3f35_04f3);
+        let normal = Vec3::new(n, n, 0.0);
+        let radius = 0.125;
+        for (delta, offset, overlaps) in [
+            (51.0 / 64.0, 897.0 / 2048.0, false),
+            (59.0 / 32.0, 2415.0 / 2048.0, true),
+        ] {
+            let projected = f64::from(delta) * f64::from(n) - f64::from(offset);
+            for t in [0.0, 32768.0, -32768.0] {
+                let center = Vec3::new(t, -t + delta, 0.0);
+                let legacy = center.dot(normal) - offset;
+                let precise = sphere_plane_disagreement(center, normal, offset, radius, legacy);
+                assert_eq!(precise, (t != 0.0).then_some(projected));
+                let contact = sphere_plane(BodyId(0), center, radius, BodyId(1), normal, offset);
+                assert_eq!(contact.is_some(), overlaps);
+                if let Some(c) = contact {
+                    if t == 0.0 {
+                        // The old retained contact must be unchanged.
+                        assert_eq!(c.penetration.to_bits(), (radius - legacy).to_bits());
+                        assert_eq!(c.point, center - normal * legacy);
+                    } else {
+                        assert_eq!(c.penetration, (f64::from(radius) - projected) as f32);
+                        assert_eq!(
+                            c.point,
+                            (Wide::from(center) - Wide::from(normal) * projected).narrow()
+                        );
+                    }
+                    assert_eq!(c.normal, -normal);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn spherical_plane_disagreement_keeps_ambiguous_and_invalid_cases() {
+        let n = f32::from_bits(0x3f35_04f3);
+        let normal = Vec3::new(n, n, 0.0);
+        let radius = 0.125;
+        // The widened unnormalized projection lies just inside, but
+        // the represented plane's geometric cutoff lies outside.
+        let center = Vec3::new(
+            f32::from_bits(0x3e35_042a),
+            f32::from_bits(0x3649_539c),
+            0.0,
+        );
+        let legacy = center.dot(normal);
+        let wide_n = Wide::from(normal);
+        let projected = Wide::from(center).dot(wide_n);
+        assert_eq!(legacy, radius);
+        assert!(projected < f64::from(radius));
+        assert!(projected >= f64::from(radius) * wide_n.length());
+        assert!(sphere_plane_disagreement(center, normal, 0.0, radius, legacy).is_none());
+
+        // A small apparent discrepancy after very large cancelling
+        // products is within the conservative f64 accumulation bound.
+        let h = 2.0_f32.powi(56);
+        let center = Vec3::new(h, -h, 51.0 / 64.0);
+        let large_n = Vec3::new(0.5, 0.5, n);
+        let offset = center.dot(large_n) - radius;
+        let legacy = center.dot(large_n) - offset;
+        assert_eq!(legacy, radius);
+        assert!(
+            Wide::from(center).dot(Wide::from(large_n)) - f64::from(offset) < f64::from(radius)
+        );
+        assert!(sphere_plane_disagreement(center, large_n, offset, radius, legacy).is_none());
+
+        // This same finite disagreement with an authored nonunit normal
+        // is outside the supported unit-normal contract.
+        let center = Vec3::new(32768.0, -32768.0 + 59.0 / 32.0, 0.0);
+        let nonunit = normal * 2.0;
+        let offset = 2.0 * (2415.0 / 2048.0) + radius;
+        let legacy = center.dot(nonunit) - offset;
+        assert!(legacy > radius);
+        assert!(
+            Wide::from(center).dot(Wide::from(nonunit)) - f64::from(offset) < f64::from(radius)
+        );
+        assert!(sphere_plane_disagreement(center, nonunit, offset, radius, legacy).is_none());
+
+        for (p, n, offset, r, legacy) in [
+            (Vec3::splat(f32::NAN), normal, 0.0, radius, 0.0),
+            (center, Vec3::splat(f32::INFINITY), 0.0, radius, 0.0),
+            (center, normal, f32::NAN, radius, 0.0),
+            (center, normal, 0.0, 0.0, 0.0),
+            (center, normal, 0.0, f32::INFINITY, 0.0),
+            (center, normal, 0.0, radius, f32::NAN),
+        ] {
+            assert!(sphere_plane_disagreement(p, n, offset, r, legacy).is_none());
+        }
+    }
+
+    #[test]
+    fn external_flat_box_witness_centers_full_clipped_and_two_slab_intervals() {
+        // Exact binary geometry. Only the exterior coordinates are constant;
+        // the minimizing interval can be clipped by one or two other slabs.
+        let cases = [
+            (
+                [1.25, -1.0, 0.0],
+                [1.25, 1.0, 0.0],
+                [1.0, 2.0, 1.0],
+                [1.25, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+            ),
+            (
+                [1.25, -0.75, 0.0],
+                [1.25, 1.25, 0.0],
+                [1.0, 0.5, 1.0],
+                [1.25, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+            ),
+            (
+                [1.25, -2.0, -0.5],
+                [1.25, 2.0, 1.5],
+                [1.0, 0.75, 0.75],
+                [1.25, -0.125, 0.4375],
+                [1.0, -0.125, 0.4375],
+            ),
+            (
+                [1.25, -0.75, 1.125],
+                [1.25, 1.25, 1.125],
+                [1.0, 0.5, 1.0],
+                [1.25, 0.0, 1.125],
+                [1.0, 0.0, 1.0],
+            ),
+        ];
+        for scale in [2.0_f64.powi(-24), 1.0, 2.0_f64.powi(24)] {
+            let scaled = |v| Wide(v) * scale;
+            for (p, q, half, expected_segment, expected_box) in cases {
+                let (p, q, half) = (scaled(p), scaled(q), scaled(half));
+                for (a, b) in [(p, q), (q, p)] {
+                    let (segment, on_box) = closest_segment_box(a, b, half);
+                    assert_eq!(segment.0, scaled(expected_segment).0);
+                    assert_eq!(on_box.0, scaled(expected_box).0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn external_box_witness_preserves_nonflat_unique_minima() {
+        let half = Wide([1.0; 3]);
+        // A very small but nonzero exterior slope must not be treated
+        // as parallel by an epsilon. The nearer endpoint is unique.
+        let p = Wide([1.25, -0.5, 0.0]);
+        let q = Wide([1.25 + 2.0_f64.powi(-30), 0.5, 0.0]);
+        for (a, b) in [(p, q), (q, p)] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, p.0);
+            assert_eq!(on_box.0, [1.0, -0.5, 0.0]);
+        }
+        // Strictly convex distance to an exterior box edge has a
+        // unique interior stationary point, not a flat interval.
+        let p = Wide([1.125, 0.0, 1.375]);
+        let q = Wide([1.375, 0.0, 1.125]);
+        for (a, b) in [(p, q), (q, p)] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, [1.25, 0.0, 1.25]);
+            assert_eq!(on_box.0, [1.0, 0.0, 1.0]);
+        }
+    }
+
+    #[test]
+    fn box_witness_preserves_zero_clearance_and_degenerate_segment() {
+        let half = Wide([0.5, 2.0, 0.5]);
+        let p = Wide([0.125, -1.0, 0.0]);
+        let q = Wide([0.125, 1.0, 0.0]);
+        // Equal interior scores retain the original first endpoint.
+        for (a, b) in [(p, q), (q, p)] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, a.0);
+            assert_eq!(on_box.0, a.0);
+        }
+        // Entry/exit points yield to the old more-interior witness.
+        let half = Wide([1.0; 3]);
+        for (a, b) in [
+            (Wide([-2.0, 0.0, 0.0]), Wide([2.0, 0.0, 0.0])),
+            (Wide([2.0, 0.0, 0.0]), Wide([-2.0, 0.0, 0.0])),
+        ] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, [0.0; 3]);
+            assert_eq!(on_box.0, [0.0; 3]);
+        }
+        for (p, expected) in [
+            (Wide([1.25, 0.5, 0.25]), [1.0, 0.5, 0.25]),
+            (Wide([0.125, 0.25, 0.5]), [0.125, 0.25, 0.5]),
+        ] {
+            let (segment, on_box) = closest_segment_box(p, p, half);
+            assert_eq!(segment.0, p.0);
+            assert_eq!(on_box.0, expected);
+        }
+    }
+
+    // The extra SAT path is separation-only even when its edge directions
+    // are very close. Cover represented scales and translations without
+    // introducing a tolerance tied to the world origin.
+    #[test]
+    fn skipped_cross_proves_near_parallel_separation_without_rejecting_touch() {
+        for scale in [0.125, 1., 8.] {
+            let half = Vec3::new(1., 0.01, 0.01) * scale;
+            for origin in [Vec3::ZERO, Vec3::new(-2., 3., 4.) * scale] {
+                let a = RigidBody::static_box(origin, half);
+                let aa = body_axes(&a);
+                let mut b = RigidBody::static_box(origin, half);
+                b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+                let bb = body_axes(&b);
+                let raw = aa[0].cross(bb[0]);
+                assert!(raw != Vec3::ZERO && raw.length_squared() < 1e-6);
+                b.position = origin + Vec3::new(0., -0.02025, 0.02025) * scale;
+                assert!(skipped_cross_separates(
+                    &a,
+                    &b,
+                    half,
+                    half,
+                    &aa,
+                    &bb,
+                    (0, 0)
+                ));
+                assert!(skipped_cross_separates(
+                    &b,
+                    &a,
+                    half,
+                    half,
+                    &bb,
+                    &aa,
+                    (0, 0)
+                ));
+                b.position = origin + Vec3::new(0., -0.01975, 0.01975) * scale;
+                assert!(!skipped_cross_separates(
+                    &a,
+                    &b,
+                    half,
+                    half,
+                    &aa,
+                    &bb,
+                    (0, 0)
+                ));
+            }
+            // Exactly touching in the relative represented input (avoid
+            // translation rounding in this deliberately zero-gap control).
+            let a = RigidBody::static_box(Vec3::ZERO, half);
+            let mut b = RigidBody::static_box(Vec3::new(0., -0.02, 0.02) * scale, half);
+            b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+            let aa = body_axes(&a);
+            let bb = body_axes(&b);
+            assert!(!skipped_cross_separates(
+                &a,
+                &b,
+                half,
+                half,
+                &aa,
+                &bb,
+                (0, 0)
+            ));
+            b.rotation = Quat::IDENTITY;
+            assert!(!skipped_cross_separates(
+                &a,
+                &b,
+                half,
+                half,
+                &aa,
+                &aa,
+                (0, 0)
+            ));
+        }
+    }
+
+    #[test]
+    fn skipped_cross_requires_both_support_proofs_and_finite_geometry() {
+        let half = Vec3::new(1., 0.01, 0.01);
+        let a = RigidBody::static_box(Vec3::ZERO, half);
+        let mut b = RigidBody::static_box(Vec3::new(0., -0.02025, 0.02025), half);
+        b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+        let aa = body_axes(&a);
+        let bb = body_axes(&b);
+        assert!(skipped_cross_separates(
+            &a,
+            &b,
+            half,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
+        // A deliberately inconsistent represented-axis witness cannot
+        // reject geometry whose normalized quaternion support overlaps this
+        // candidate interval. The second proof is not optional.
+        b.rotation = Quat::new(1., 0., 0.00128, 0.00128);
+        assert!(!skipped_cross_separates(
+            &a,
+            &b,
+            half,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
+        b.rotation = Quat::new(f32::NAN, 0., 0., 0.);
+        assert!(!skipped_cross_separates(
+            &a,
+            &b,
+            half,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
+        b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+        let invalid = Vec3::new(1., f32::NAN, 0.01);
+        assert!(!skipped_cross_separates(
+            &a,
+            &b,
+            invalid,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
+    }
 }

@@ -30,7 +30,8 @@ pub const FLAT_WGSL: &str = include_str!("../shaders/flat.wgsl");
 pub struct CsmUniformV5 {
     /// Four light view-projection matrices (WebGPU `[0, 1]` Z).
     pub light_vp: [[[f32; 4]; 4]; 4],
-    /// View-space far split depths for cascades 0..3.
+    /// View-space far split depths for cascades 0..3. For a single caster-fit
+    /// map with no camera slice, the first entry is negative.
     pub split_depths: [f32; 4],
     /// `[depth_bias, normal_bias, rcp_resolution, cascade_count as f32]`.
     pub bias_params: [f32; 4],
@@ -50,11 +51,11 @@ pub struct CsmUniformV5 {
 pub struct PhysicalMaterialUniformV5 {
     /// Linear RGBA base color tint.
     pub base_color: [f32; 4],
-    /// `xyz` = `emissive * emissive_strength`, `w` = `alpha_cutoff` (`< 0.0` keeps the alpha, for blending).
+    /// `xyz` = `emissive * emissive_strength`, `w` = cutoff (>= 0), alpha coverage (-1), or optical-only (-2).
     pub emissive_cutoff: [f32; 4],
     /// `[metallic, roughness, normal_scale, occlusion_strength]`.
     pub pbr_params: [f32; 4],
-    /// `[clearcoat, clearcoat_roughness, ior, transmission]`.
+    /// `[clearcoat, clearcoat_roughness, effective_ior, transmission]` (legacy authored zero mapped to large finite IOR).
     pub clearcoat_ior_trans: [f32; 4],
     /// `xyz` = `sheen_color`, `w` = `sheen_roughness`.
     pub sheen_color_rough: [f32; 4],
@@ -62,7 +63,11 @@ pub struct PhysicalMaterialUniformV5 {
     pub iridescence_params: [f32; 4],
     /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
-    /// slot), bit9=receives no shadows. `y`: bands of toon shading, 0 for every other model.
+    /// slot), bit9=receives no shadows, bit10=occlusion uses the complementary
+    /// UV stream, bit11=emissive uses it. `y`: bands of toon shading, 0 for every other model.
+    /// `z`: exact constant decoded texture alpha proof for an explicit MASK (0/1).
+    /// `w`: raw color MASK mode, 0=off, 1=constant line, 2=exact line segment bounds,
+    /// 3=exact singleton point value. Other records leave it zero.
     pub flags: [u32; 4],
     /// Base color UV transform `[offset_x, offset_y, scale_x, scale_y]`.
     pub uv_base: [f32; 4],
@@ -78,7 +83,8 @@ pub struct PhysicalMaterialUniformV5 {
     pub uv_rot0: [f32; 4],
     /// `x` = emissive UV rotation in radians, `yzw` = `specular_color`.
     pub uv_rot1: [f32; 4],
-    /// `[anisotropy, cos(anisotropy_rotation), sin(anisotropy_rotation), 0.0]`.
+    /// `[anisotropy, cos(anisotropy_rotation), sin(anisotropy_rotation), exact_mask_texture_alpha]`.
+    /// The last lane is used only when `flags.z` proves uniform decoded alpha.
     pub anisotropy: [f32; 4],
 }
 
@@ -92,11 +98,14 @@ pub struct DrawRecordV5 {
     pub normal: [[f32; 4]; 4],
     /// `[material_index, skin_offset, skin_count, morph_weight_offset]`.
     pub meta: [u32; 4],
-    /// `[morph_target_count, vertex_count, 0, 0]`.
+    /// `[morph_target_count, vertex_count, constant_mask_vertex_alpha, raw_mask_line_bounds]`.
+    /// Both flags are 0 or 1 (exact in integer storage and Tier1 numeric f32
+    /// data textures). Marked raw line vertices encode original vertex ID
+    /// halves and segment alpha extrema in otherwise unused UV streams.
     pub morph_meta: [u32; 4],
 }
 
-/// Global frame, camera, sun, fog, and Clustered Forward+ parameters (`304` bytes).
+/// Global frame, camera, sun, fog, and Clustered Forward+ parameters (`272` bytes).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct GlobalsV5 {
@@ -120,7 +129,8 @@ pub struct GlobalsV5 {
     pub cluster_params: [u32; 4],
     /// `[cluster_near, cluster_far, viewport_w, viewport_h]`.
     pub cluster_depth: [f32; 4],
-    /// `[total_dynamic_lights, rect_lights, directional_lights, 0]`.
+    /// `[total_dynamic_lights, rect_lights, directional_lights, orthographic_mesh_view]`.
+    /// The last word is a private validated parallel-view flag (0/1), not a light count.
     pub light_counts: [u32; 4],
 }
 

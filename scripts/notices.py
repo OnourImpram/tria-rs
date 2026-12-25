@@ -6,10 +6,12 @@ Without arguments it writes docs/DEPENDENCIES.csv and docs/STUDIO-LICENSES.txt f
 file with the lockfile and the crates, and changes nothing.
 
 The texts come from the crates in the local cargo registry, or from a folder made by cargo
-vendor. A crate that ships no text is listed as such. Texts are never written by hand.
+vendor. Missing archive texts use hash-checked, revision-pinned supplements in
+scripts/license-sources. An unresolved WebAssembly dependency blocks release.
 """
 from pathlib import Path
-import argparse,csv,html,os,re,subprocess,sys,tomllib
+import argparse,csv,hashlib,html,json,os,re,subprocess,sys,tomllib
+from functools import cache
 from collections import defaultdict
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -19,6 +21,7 @@ WEB_MANIFEST=ROOT/'crates/tria-wasm/Cargo.toml'
 FILES=('license','licence','notice','copying','unlicense','copyright')
 RUST='THE RUST STANDARD LIBRARY'
 # Crates of the standard library that a module for this target contains.
+SUPPLEMENTS=ROOT/'scripts/license-sources'
 RUST_CRATES=('cfg-if','dlmalloc','hashbrown','memchr','rustc-demangle')
 RULE='\n\n'+'='*80+'\n\n'
 
@@ -69,6 +72,28 @@ def texts(place):
         found.append((named,(place/named).read_text(encoding='utf8',errors='replace').strip()))
     return found
 
+@cache
+def supplemental_sources():
+    return {(e['crate'],e['version']):e for e in json.loads((SUPPLEMENTS/'sources.json').read_text(encoding='utf8'))}
+
+def notice_texts(place,name,version,checksum):
+    """Prefer archive texts; otherwise use a reviewed supplement for that exact archive only."""
+    supplied=texts(place)
+    if supplied:return supplied
+    entry=supplemental_sources().get((name,version))
+    if entry is None:return []
+    if entry['registry_sha256']!=checksum or entry['license']!=package(place)['license']:
+        raise ValueError(f'Supplement does not match the locked {name} {version} archive')
+    found=[]
+    for file,source in sorted(entry['files'].items()):
+        data=(SUPPLEMENTS/f'{name}-{version}'/file).read_bytes()
+        if hashlib.sha256(data).hexdigest()!=source['sha256']:
+            raise ValueError(f'Changed supplemental text: {name} {version} / {file}')
+        attribution=source.get('note','from the upstream source revision')
+        found.append((f"{file} ({attribution}; {source['url']})",
+                      data.decode('utf8').replace('\r\n','\n').strip()))
+    return found
+
 class Notices:
     """Texts with the crates that supply them. Texts that differ in spacing alone are one."""
     def __init__(self):
@@ -117,7 +142,7 @@ def web(vendor):
         key=f'{name} {version}'
         modules='both modules' if (name,version) in cpu else 'GPU module'
         index.append(f"{key} | {p['license']} | {modules} | {p.get('repository','')} | sha256 {sums[name,version]}")
-        found=texts(place)
+        found=notice_texts(place,name,version,sums[name,version])
         for file,body in found:notices.add(f'{key} / {file}',body)
         if not found:missing.append(f"{key} | {p['license']} | {', '.join(p.get('authors',[])) or 'no authors named'} | {p.get('repository','')}")
     head=['THIRD-PARTY SOFTWARE IN @tria-rs/web\n\n'
@@ -128,11 +153,13 @@ def web(vendor):
         'CRATES\n\nname and version | licence | file | repository | checksum on crates.io\n\n'+'\n'.join(index)]
     if missing:
         head.append('CRATES WITHOUT A LICENCE TEXT\n\nThese name their licence and supply no text. The repository has it.\n\n'+'\n'.join(missing))
-    head.append('NOTICES\n\nAs supplied by the crates. Each text follows the files that hold it.')
+    head.append('NOTICES\n\nFrom the published crates or the pinned supplemental sources named below each crate.')
     return RULE.join([*head,*notices.blocks()])+RULE,missing,len(index)
 
 def write_web(vendor,check):
     crates,missing,count=web(vendor)
+    if missing:
+        sys.exit('Missing licence texts (review exact upstream sources): '+', '.join(missing))
     old=WEB.read_text(encoding='utf8') if WEB.is_file() else ''
     before,_,kept=old.partition(RUST)
     if check:
@@ -162,7 +189,7 @@ def studio(vendor):
         if (name,version) not in wasm:continue
         key=f'{name} v{version}'
         index.append(key+' | '+p['license']+' | '+p.get('repository',''))
-        for file,body in texts(place):notices.add(key+' / '+file,body)
+        for file,body in notice_texts(place,name,version,checksum):notices.add(key+' / '+file,body)
     # Written last, so a crate that is missing leaves the files alone.
     with (ROOT/'docs/DEPENDENCIES.csv').open('w',encoding='utf8',newline='') as stream:
         csv.writer(stream,lineterminator='\n').writerows(rows)

@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: R32 GLB raw entry points are assets-only and retain native magic and sidecar checks
+ok 1 - R32 GLB raw entry points are assets-only and retain native magic and sidecar checks
+  ---
+  duration_ms: 11.47992
+  type: 'test'
+  ...
+# Subtest: R32 URL preflight keeps no-sidecar GLB progress and accepts external-only GLB without BIN
+ok 2 - R32 URL preflight keeps no-sidecar GLB progress and accepts external-only GLB without BIN
+  ---
+  duration_ms: 26.862692
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 124.805103

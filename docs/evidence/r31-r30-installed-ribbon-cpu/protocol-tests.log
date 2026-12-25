@@ -1,0 +1,27 @@
+✔ predeclared fixture and camera pose constants are exact (6.432095ms)
+✔ deterministic injected protocol times separate phases and only approved cycles (98.524752ms)
+✔ wrong fixture and wrong bound module bytes reject before use (2.553527ms)
+✔ preflight rejects blank before warm-up or measured frames (2.25334ms)
+✔ preflight rejects clipped before warm-up or measured frames (2.06602ms)
+✔ preflight rejects duplicate before warm-up or measured frames (3.214353ms)
+✔ preflight rejects bounds before warm-up or measured frames (3.760367ms)
+✔ preflight rejects lift before warm-up or measured frames (1.13376ms)
+✔ preflight rejects triangle before warm-up or measured frames (1.776028ms)
+✔ preflight rejects node before warm-up or measured frames (1.682509ms)
+✔ preflight rejects short-frame before warm-up or measured frames (4.27674ms)
+✔ preflight rejects picked-background before warm-up or measured frames (4.759662ms)
+✔ failed warm-up prevents any steady clock readings; failed timed frame prevents a report (14.938251ms)
+✔ invalid process metric cannot become a report (0.588648ms)
+✔ installed binding demands fresh manifest and actual raw glue/WASM digests (0.954234ms)
+✔ WASM linear memory growth is observed, not inferred from process metrics or disposal (93.009839ms)
+✔ invalid clock ending engine creation still disposes the created engine (1.000623ms)
+✔ archive receipt matches exact local archive, package identity, and all used JS/WASM bytes (3.269108ms)
+✔ CLI without a real local installation fails without producing a timing report (203.454325ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 674.649505

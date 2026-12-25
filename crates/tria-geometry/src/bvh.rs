@@ -207,6 +207,67 @@ impl BoundsBvh {
         nearest.map(|(_, id, hit)| (id, hit))
     }
 
+    /// Finds the nearest exact hit using caller-provided f64 entry bounds
+    /// and hit parameters. This permits a relative-coordinate or transformed
+    /// query to keep its precise parameter until final result conversion.
+    ///
+    /// Return a nonnegative conservative lower bound from `entry`, or
+    /// `None` when the box cannot intersect the query. The object callback
+    /// returns the true hit parameter and its payload. Nonfinite or negative
+    /// parameters are ignored, and equal hits prefer the smaller object ID.
+    #[must_use]
+    pub fn nearest_by_entry<T>(
+        &self,
+        entry: impl Fn(Aabb) -> Option<f64>,
+        mut query: impl FnMut(usize) -> Option<(f64, T)>,
+    ) -> Option<(usize, T)> {
+        let root = self.nodes.len().checked_sub(1)?;
+        let bound = |i: usize| {
+            entry(self.nodes[i].bounds)
+                .filter(|n| n.is_finite() && *n >= 0.0)
+                .map(|n| (n, i))
+        };
+        let mut open = vec![bound(root)?];
+        let mut best: Option<(f64, usize, T)> = None;
+        while let Some((near, index)) = open.pop() {
+            // Preserve equal-distance branches in the presence of a little
+            // floating-point rounding in the conservative entry calculation.
+            if best
+                .as_ref()
+                .is_some_and(|&(d, _, _)| near > d + 32.0 * f64::EPSILON * d.max(1.0))
+            {
+                continue;
+            }
+            match self.nodes[index].contents {
+                Contents::Leaf { start, count } => {
+                    for &id in &self.ids[start..start + count] {
+                        if let Some((distance, hit)) = query(id)
+                            && distance.is_finite()
+                            && distance >= 0.0
+                            && best.as_ref().is_none_or(|&(d, old, _)| {
+                                distance < d || (distance == d && id < old)
+                            })
+                        {
+                            best = Some((distance, id, hit));
+                        }
+                    }
+                }
+                Contents::Branch { left, right } => {
+                    let mut pair = [bound(left), bound(right)];
+                    if let [Some((a, _)), Some((b, _))] = pair
+                        && a > b
+                    {
+                        pair.swap(0, 1);
+                    }
+                    // LIFO stack: visit the nearer box first, then prune the
+                    // farther one if its entry exceeds the exact hit.
+                    open.extend(pair.into_iter().rev().flatten());
+                }
+            }
+        }
+        best.map(|(_, id, hit)| (id, hit))
+    }
+
     /// Visits the IDs in every leaf whose box `touches` accepts, until `visit` returns
     /// `false`. A leaf may hold objects whose own box would not be accepted, so `visit`
     /// tests them.
@@ -252,10 +313,57 @@ impl BoundsBvh {
     ///
     /// The work grows with the objects and the overlaps between them, wherever they are
     /// and however much their sizes differ.
-    pub fn pairs(&self, mut visit: impl FnMut(usize, usize)) {
+    pub fn pairs(&self, visit: impl FnMut(usize, usize)) {
+        self.pairs_impl(|_, _| true, |_, _| true, visit);
+    }
+
+    /// Visits only pairs with compatible groups, pruning incompatible subtrees
+    /// before traversing their Cartesian products.
+    ///
+    /// The callback supplies each object's (membership mask, accepted partner
+    /// mask), with up to 64 independent group bits. An unordered pair is
+    /// compatible when either membership mask intersects the other's accepted
+    /// partner mask. A zero mask contributes no bits. Like [`Self::pairs`], this
+    /// checks leaf bounds, so callers still check individual object bounds.
+    /// No ordering is imposed; each compatible pair is visited at most once.
+    pub fn pairs_with_groups(
+        &self,
+        groups: impl Fn(usize) -> (u64, u64),
+        visit: impl FnMut(usize, usize),
+    ) {
+        let entries: Vec<_> = self.ids.iter().map(|&id| groups(id)).collect();
+        let union = |a: (u64, u64), b: (u64, u64)| (a.0 | b.0, a.1 | b.1);
+        let mut nodes = Vec::with_capacity(self.nodes.len());
+        // Nodes are stored in postorder, so each child mask is ready first.
+        for node in &self.nodes {
+            nodes.push(match node.contents {
+                Contents::Branch { left, right } => union(nodes[left], nodes[right]),
+                Contents::Leaf { start, count } => entries[start..start + count]
+                    .iter()
+                    .copied()
+                    .fold((0, 0), union),
+            });
+        }
+        let compatible = |a: (u64, u64), b: (u64, u64)| (a.0 & b.1) != 0 || (b.0 & a.1) != 0;
+        self.pairs_impl(
+            |a, b| compatible(nodes[a], nodes[b]),
+            |a, b| compatible(entries[a], entries[b]),
+            visit,
+        );
+    }
+
+    fn pairs_impl(
+        &self,
+        accept_nodes: impl Fn(usize, usize) -> bool,
+        accept_entries: impl Fn(usize, usize) -> bool,
+        mut visit: impl FnMut(usize, usize),
+    ) {
         let mut open: Vec<[usize; 2]> = Vec::new();
         open.extend(self.nodes.len().checked_sub(1).map(|root| [root; 2]));
         while let Some([a, b]) = open.pop() {
+            if !accept_nodes(a, b) {
+                continue;
+            }
             let (one, two) = (self.nodes[a], self.nodes[b]);
             if a == b {
                 match one.contents {
@@ -264,8 +372,12 @@ impl BoundsBvh {
                     }
                     Contents::Leaf { start, count } => {
                         let ids = &self.ids[start..start + count];
-                        for (i, id) in ids.iter().enumerate() {
-                            ids[..i].iter().for_each(|other| visit(*other, *id));
+                        for (i, &id) in ids.iter().enumerate() {
+                            ids[..i].iter().enumerate().for_each(|(j, &other)| {
+                                if accept_entries(start + j, start + i) {
+                                    visit(other, id);
+                                }
+                            });
                         }
                     }
                 }
@@ -282,9 +394,11 @@ impl BoundsBvh {
                         count: length,
                     },
                 ) => {
-                    for id in &self.ids[start..start + count] {
-                        for other in &self.ids[from..from + length] {
-                            visit(*id, *other);
+                    for (i, &id) in self.ids[start..start + count].iter().enumerate() {
+                        for (j, &other) in self.ids[from..from + length].iter().enumerate() {
+                            if accept_entries(start + i, from + j) {
+                                visit(id, other);
+                            }
                         }
                     }
                 }
@@ -363,27 +477,56 @@ impl BoundsBvh {
     }
 }
 
-/// Balanced, median-split bounding volume hierarchy borrowing an immutable mesh.
+#[derive(Clone, Debug)]
+enum IndexedMesh<'a> {
+    Borrowed(&'a MeshData),
+    Owned(std::sync::Arc<MeshData>),
+}
+
+impl IndexedMesh<'_> {
+    fn get(&self) -> &MeshData {
+        match self {
+            Self::Borrowed(mesh) => mesh,
+            Self::Owned(mesh) => mesh,
+        }
+    }
+}
+
+/// Balanced, median-split bounding volume hierarchy over an immutable mesh.
 ///
 /// Queries are allocation-free. Rebuild after deformation. An empty mesh
 /// creates an empty tree whose queries always return `None`.
 #[derive(Clone, Debug)]
 pub struct MeshBvh<'a> {
-    mesh: &'a MeshData,
+    mesh: IndexedMesh<'a>,
     tree: BoundsBvh,
 }
 
+impl MeshBvh<'static> {
+    /// Owns and indexes a mesh, e.g. a baked pose with no separate owner.
+    /// Cloning the tree still shares its immutable mesh data.
+    #[must_use]
+    pub fn from_owned(mesh: MeshData) -> Self {
+        Self::build(IndexedMesh::Owned(std::sync::Arc::new(mesh)))
+    }
+}
+
 impl<'a> MeshBvh<'a> {
-    /// Builds once without altering the mesh or reordering its index buffer.
+    /// Borrows and indexes a mesh without altering it or reordering its indices.
     #[must_use]
     pub fn new(mesh: &'a MeshData) -> Self {
+        Self::build(IndexedMesh::Borrowed(mesh))
+    }
+
+    fn build(source: IndexedMesh<'a>) -> Self {
+        let mesh = source.get();
         let tree = BoundsBvh::new((0..mesh.triangle_count()).map(|triangle| {
             let [a, b, c] = mesh.triangle(triangle).map(|v| v.position);
             let bounds =
                 Aabb::new(a.min(b).min(c), a.max(b).max(c)).expect("finite mesh positions");
             (triangle, bounds)
         }));
-        Self { mesh, tree }
+        Self { mesh: source, tree }
     }
 
     /// Number of branch and leaf nodes.
@@ -397,7 +540,7 @@ impl<'a> MeshBvh<'a> {
     pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
         self.tree
             .nearest(ray, |id| {
-                self.mesh.hit(id, ray).map(|hit| (hit.distance, hit))
+                self.mesh.get().hit(id, ray).map(|hit| (hit.distance, hit))
             })
             .map(|(_, hit)| hit)
     }

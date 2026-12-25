@@ -1,0 +1,28 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Updating crates.io index
+   Compiling tria-math v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-math)
+   Compiling tria-geometry v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-scene)
+   Compiling tria-camera v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-camera)
+   Compiling tria-render v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-render)
+    Finished `test` profile [unoptimized] target(s) in 5.70s
+     Running tests/r28_point_shadow_seam.rs (target/debug/build/tria-render/2e8f53c5620ab030/out/r28_point_shadow_seam-2e8f53c5620ab030)
+
+running 2 tests
+test tilted_receivers_cross_the_point_shadow_overscan_after_normal_bias ... ok
+tilted seam +X: open=[192, 192, 192, 255] blocker_no_shadow=[192, 192, 192, 255] blocked=[0, 0, 0, 255]
+tilted seam -X: open=[192, 192, 192, 255] blocker_no_shadow=[192, 192, 192, 255] blocked=[0, 0, 0, 255]
+away from seam: open=[217, 217, 217, 255] blocker_no_shadow=[217, 217, 217, 255] blocked=[0, 0, 0, 255]
+horizontal floor with overscan: open=[237, 237, 237, 255] blocker_no_shadow=[237, 237, 237, 255] blocked=[0, 0, 0, 255]
+same tilted receiver, spot: open=[192, 192, 192, 255] blocker_no_shadow=[192, 192, 192, 255] blocked=[0, 0, 0, 255]
+test point_shadow_seam_and_ordinary_controls_match_a_fully_occluded_receiver ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s

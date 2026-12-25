@@ -8,8 +8,13 @@ const { pathToFileURL } = require('node:url');
 const { extname, resolve, sep } = require('node:path');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
+const {inspectCanvas, inspectStudioCanvas, assertBackend, assertWidth} = require('./browser-evidence.cjs');
+const {installStudioGpuFence,studioFailureDiagnostics,installStudioFreeTracing} = require('./studio-gpu-fence.cjs');
+const {browserLaunchOptions}=require('./browser-launch.cjs');
 
 const browserName = (process.env.TRIA_BROWSER || 'chromium').toLowerCase();
+const launch=browserLaunchOptions(browserName,process.platform,process.env);
+const chromeProfile=launch.profile;
 const mobileMode = process.env.TRIA_MOBILE === '1';
 const urlHash = process.env.TRIA_HASH || (mobileMode ? '#cpu' : '');
 const expectBackend = process.env.TRIA_EXPECT_BACKEND ? new RegExp(process.env.TRIA_EXPECT_BACKEND) : /WebGPU|WebGL2|CPU/;
@@ -19,9 +24,6 @@ const htmlPath = resolve('dist/Tria-Studio.html');
 const output = resolve(process.argv[2] || 'dist/test');
 mkdirSync(output, { recursive: true });
 
-if (!['chromium', 'firefox', 'webkit'].includes(browserName)) {
-  throw new Error(`Unsupported TRIA_BROWSER=${browserName}`);
-}
 
 const expectedNames = [
   'glTF PBR Gallery',
@@ -81,17 +83,12 @@ async function smokeWebPackage(page, url) {
   console.log(`[${browserName}] @tria-rs/web/gpu, backend=${backend}: ${status}`);
   assert.match(status, /triangles/);
   assert.match(status, expectBackend);
-  const shot = await page.screenshot({ path: resolve(output, 'web-gpu.png') });
-  const colors = await page.evaluate(async data => {
-    const img = new Image();
-    img.src = 'data:image/png;base64,' + data;
-    await img.decode();
-    const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    return new Set(new Uint32Array(ctx.getImageData(0, 0, img.width, img.height).data.buffer)).size;
-  }, shot.toString('base64'));
-  console.log('Colors on the screen:', colors);
-  assert(colors > 200, 'the canvas looks empty');
+  const canvas = page.locator('#view');
+  // Negative control: keep the genuine backend, telemetry and HUD; remove only the drawn image.
+  if (process.env.TRIA_FLAT_CONTROL==='1') await canvas.evaluate(el=>{ el.style.opacity='0'; });
+  const pixels=await inspectCanvas(page,canvas,resolve(output,'web-gpu.png'),'web');
+  console.log('Canvas evidence:',pixels);
+  return {backend:status,requestedBackend:backend,pixels};
 }
 
 (async () => {
@@ -100,37 +97,11 @@ async function smokeWebPackage(page, url) {
   const local = webPackage ? await startPackageServer() : useHttp ? await startLocalServer(htmlBytes) : null;
   const target = local ? local.url : pathToFileURL(htmlPath).href;
 
-  const launchOpts = {
-    executablePath: browserName === 'chromium' ? (process.env.CHROME_BIN || undefined) : undefined,
-  };
-  if (browserName === 'chromium') {
-    if (process.platform === 'win32') {
-      launchOpts.channel = 'chromium';
-      launchOpts.args = [
-        '--enable-unsafe-webgpu',
-        '--enable-unsafe-swiftshader',
-        '--ignore-gpu-blocklist',
-        '--use-gl=angle',
-        '--use-angle=swiftshader',
-      ];
-    } else {
-      launchOpts.args = [
-        '--enable-unsafe-webgpu',
-        '--enable-unsafe-swiftshader',
-        '--use-angle=vulkan',
-        '--enable-features=Vulkan',
-        '--use-vulkan=swiftshader',
-        '--disable-vulkan-surface',
-      ];
-    }
-  } else if (browserName === 'firefox') {
-    launchOpts.firefoxUserPrefs = {
-      'webgl.force-enabled': true,
-    };
-  }
-
-  const browser = await playwright[browserName].launch(launchOpts);
+  console.log('Browser launch profile:', JSON.stringify({profile:chromeProfile,mode:launch.mode,
+    headless:launch.options.headless,args:launch.options.args||[]}));
+  let browser, page, requestedScene = 0;
   try {
+    browser=await playwright[browserName].launch(launch.options);
     const contextOpts = {
       viewport: mobileMode ? { width: 390, height: 844 } : { width: 1360, height: 840 },
       reducedMotion: 'reduce',
@@ -140,7 +111,7 @@ async function smokeWebPackage(page, url) {
       contextOpts.hasTouch = true;
     }
     const context = await browser.newContext(contextOpts);
-    const page = await context.newPage();
+    page = await context.newPage();
     page.setDefaultTimeout(60000);
     const errors = [];
     const external = [];
@@ -160,9 +131,12 @@ async function smokeWebPackage(page, url) {
     });
 
     if (webPackage) {
-      await smokeWebPackage(page, target);
+      const result=await smokeWebPackage(page, target);
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);
+      writeFileSync(resolve(output,'smoke-report.json'),JSON.stringify({...result,browser:browserName,
+        browserVersion:browser.version(),profile:chromeProfile,browserMode:launch.mode,headless:launch.options.headless,
+        browserArgs:launch.options.args||[],platform:os.platform(),errors,external},null,2)+'\n');
       return;
     }
 
@@ -179,6 +153,7 @@ async function smokeWebPackage(page, url) {
     };
     const counts = async () => Promise.all(['backend', 'instances', 'draw', 'tri'].map(read));
 
+    await installStudioGpuFence(page);
     await page.goto(target + urlHash);
     try {
       await wait('instances', '16');
@@ -187,10 +162,38 @@ async function smokeWebPackage(page, url) {
       throw e;
     }
 
+    console.log('Studio lifecycle hook status:',JSON.stringify(await installStudioFreeTracing(page)));
     const gallery = await counts();
     const noticeText = (await read('notice')).trim();
     console.log(`[${browserName}${mobileMode ? ':mobile' : ''}${urlHash}] Scene 01 (glTF PBR Gallery):`, gallery, noticeText ? `notice=${noticeText}` : '');
-    assert.match(gallery[0], expectBackend);
+    const scenes=[];
+    const verifyWidth=async (scene)=>{
+      // innerWidth can itself expand to the overflowing content on mobile. Compare to the
+      // emulated viewport we actually requested, not to another measurement of that overflow.
+      const expected=page.viewportSize().width;
+      const dimensions=await page.evaluate(()=>({document:document.documentElement.scrollWidth,
+        viewport:document.getElementById('viewport').getBoundingClientRect().width}));
+      assertWidth(dimensions,expected,scene);
+      return {expected,...dimensions};
+    };
+    const verifyScene=async (i)=>{
+      await page.waitForFunction(index=>['cpu','gpu'].some(id=>{
+        const c=document.getElementById(id);
+        return c && !c.hidden && c.dataset.renderedScene===String(index);
+      }),i);
+      const label=await read('backend');
+      assertBackend(label,expectBackend,gallery[0],i);
+      const id=label.includes('CPU') ? 'cpu' : 'gpu';
+      const canvas=page.locator('#'+id);
+      if(i===0 && process.env.TRIA_FLAT_CONTROL==='1') await canvas.evaluate(el=>{el.style.opacity='0';});
+      const pixels=await inspectStudioCanvas(page,canvas,resolve(output,'canvas-'+String(i+1).padStart(2,'0')+'.png'),i,label,
+        scenes.map(entry=>entry.pixels.sha256));
+      assert(!scenes.some(entry=>entry.pixels.sha256===pixels.sha256),'Identical canvas across distinct scenes: '+i);
+      assertBackend(await read('backend'),expectBackend,gallery[0],i);
+      const layout=mobileMode ? await verifyWidth(expectedNames[i]) : undefined;
+      scenes.push({index:i,name:expectedNames[i],backend:label,pixels,layout});
+    };
+    await verifyScene(0);
     await snap('studio-01-gallery');
 
     let hit = 'skipped';
@@ -253,6 +256,7 @@ async function smokeWebPackage(page, url) {
 
     // Exercise ALL 10 Rust-rendered showcase scenes
     for (let i = 1; i < expectedNames.length; i++) {
+      requestedScene=i;
       const btn = page.locator('#choices button').nth(i);
       await btn.scrollIntoViewIfNeeded();
       await btn.click();
@@ -276,6 +280,7 @@ async function smokeWebPackage(page, url) {
         await page.selectOption('#lod-mode', '3'); // Force LOD2
         await page.selectOption('#lod-mode', '0'); // Auto Octree + QEM
       }
+      await verifyScene(i);
       if (!mobileMode && (i === 3 || i === 5 || i === 6 || i === 7 || i === 9)) {
         await snap(`studio-${String(i + 1).padStart(2, '0')}`);
       }
@@ -328,10 +333,10 @@ async function smokeWebPackage(page, url) {
       await page.reload();
       await wait('backend', 'CPU');
       await wait('instances', '16');
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await verifyWidth('responsive layout');
       await snap('studio-mobile');
     } else if (mobileMode) {
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await verifyWidth('responsive layout');
       await snap('studio-mobile');
     }
 
@@ -343,14 +348,17 @@ async function smokeWebPackage(page, url) {
       browser: browserName,
       browserVersion: browser.version(),
       mobile: mobileMode,
+      deviceEvidence: mobileMode ? 'desktop-browser mobile viewport emulation; not physical iOS/Android' : 'desktop browser',
+      browserProfile: chromeProfile, browserMode:launch.mode, headless:launch.options.headless,
+      browserArgs:launch.options.args||[], sceneEvidence:scenes,
       platform: `${os.platform()}-${os.arch()}`,
       backend: gallery[0],
       sha256,
       pixelTest,
       gallery,
       hit,
-      scenesPassed: expectedNames.length,
-      scenesVerified: expectedNames.length,
+      scenesPassed: scenes.length,
+      scenesVerified: scenes.length,
       errors,
       external_requests: external,
       external,
@@ -360,11 +368,23 @@ async function smokeWebPackage(page, url) {
       writeFileSync(resolve(output, 'browser.json'), JSON.stringify(report, null, 2) + '\n');
     }
     console.log(report);
-  } finally {
-    await browser.close();
-    if (local) {
-      local.server.close();
+  } catch(error) {
+    if(!webPackage && page){
+      // Supplementary snapshot before intentional browser cleanup;
+      // the failed backend/pixel assertion remains authoritative.
+      try{
+        const diagnostics={schema:1,phase:'before-browser-cleanup',requestedScene,
+          expectedName:expectedNames[requestedScene],artifactSha256:sha256,
+          failure:String(error?.message??error).replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,1024),
+          ...(await studioFailureDiagnostics(page))};
+        writeFileSync(resolve(output,'studio-failure-diagnostics.json'),JSON.stringify(diagnostics,null,2)+'\n');
+        console.error('Studio failure diagnostics:',JSON.stringify(diagnostics));
+      }catch{/* Never replace the failed gate with a diagnostic failure. */}
     }
+    throw error;
+  } finally {
+    try { if (browser) await browser.close(); }
+    finally { if (local) local.server.close(); }
   }
 })().catch(e => {
   console.error(e);

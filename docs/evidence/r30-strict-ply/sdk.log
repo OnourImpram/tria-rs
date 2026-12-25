@@ -1,0 +1,36 @@
+✔ CPU: successful scene import retires runtime emitters and splats, failed import does not (23.643167ms)
+✔ GPU module: successful scene import retires runtime emitters and splats, failed import does not (20.526003ms)
+R30_SH_WITNESS {"module":"cpu","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+R30_SH_WITNESS {"module":"cpu","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+R30_SH_WITNESS {"module":"cpu","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+R30_SH_WITNESS {"module":"cpu","degree":2,"positive":193,"reflected":158,"antipodal":193}
+R30_SH_WITNESS {"module":"gpu-feature CPU","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+R30_SH_WITNESS {"module":"gpu-feature CPU","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+R30_SH_WITNESS {"module":"gpu-feature CPU","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+R30_SH_WITNESS {"module":"gpu-feature CPU","degree":2,"positive":193,"reflected":158,"antipodal":193}
+✔ cpu: PLY preserves spherical harmonics across explicit camera projection (44.574619ms)
+✔ cpu: degree-2 xy basis changes reflected view but not antipodal sign (1.672614ms)
+✔ cpu: malformed PLY and invalid caps do not replace cloud or projected pixels (21.080697ms)
+✔ gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection (26.377036ms)
+✔ gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign (1.371294ms)
+✔ gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels (18.310465ms)
+(node:9727) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the README has eleven examples next to three.js (1.034791ms)
+✔ every TypeScript block of the README compiles (1434.550623ms)
+✔ the published types have a comment everywhere and no any (682.966375ms)
+✔ the examples of the table run in their order (62.201963ms)
+✔ the resource ownership example runs on both emitted engines (12.586693ms)
+✔ the standalone CPU page example renders, exports PNG and saves structural JSON (107.938663ms)
+✔ the GPU error example handles no backend without hiding other errors (5.159667ms)
+✔ canonical JSON does not carry texture bindings or preserve the old resource IDs (22.990122ms)
+✔ model clocks require a playing clip and JSON is not an animation-session save (3.621542ms)
+✔ fixed mesh front sweep and two-sided ray semantics match the terrain documentation (15.548412ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2532.749464

@@ -3,12 +3,8 @@
 // `clustered_pbr_v5.wgsl`. The same math in Rust is in `tria-render`, files
 // `local_shadows.rs` and `local_lights.rs`.
 
-// First shadow view of a light, moved on to the cube face along `d` for point lights.
-fn local_shadow_slot(light: GpuLight, d: vec3<f32>) -> i32 {
-    let first = i32(light.spot_angles.z + 0.5) - 1;
-    if (light.position_or_dir.w > 1.5) {
-        return first;
-    }
+// Cube face along d for a point light, in the same order as the CPU views.
+fn local_shadow_face(d: vec3<f32>) -> i32 {
     let a = abs(d);
     var axis = 4;
     var value = d.z;
@@ -19,16 +15,23 @@ fn local_shadow_slot(light: GpuLight, d: vec3<f32>) -> i32 {
         axis = 2;
         value = d.y;
     }
-    return first + axis + select(0, 1, value < 0.0);
+    return axis + select(0, 1, value < 0.0);
 }
 
 fn local_shadow(light: GpuLight, world_pos: vec3<f32>, n: vec3<f32>, l: vec3<f32>, dist: f32) -> f32 {
-    let slot = local_shadow_slot(light, -l);
-    let info = u_csm.local_info[slot]; // texel at distance 1, bias, 0, 0
+    // Every face of a point light shares the same texel size and bias.
+    let first = i32(light.spot_angles.z + 0.5) - 1;
+    let info = u_csm.local_info[first]; // texel at distance 1, bias, 0, 0
     let step_uv = u_csm.local_params.x;
     let nl = saturate(dot(n, l));
     let slope = sqrt(max(1.0 - nl * nl, 0.0));
     let q = world_pos + n * (3.0 * info.x * dist * slope) + l * info.y;
+    // Choose the face after applying the normal offset. At cube seams the
+    // actual receiver can lie beyond even the original face's overscan.
+    var slot = first;
+    if (light.position_or_dir.w <= 1.5) {
+        slot = slot + local_shadow_face(q - light.position_or_dir.xyz);
+    }
     let clip = u_csm.local_vp[slot] * vec4<f32>(q, 1.0);
     if (clip.w <= 0.0 || abs(clip.x) > clip.w || abs(clip.y) > clip.w || clip.z < 0.0 || clip.z > clip.w) {
         return 1.0;

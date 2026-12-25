@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized] target(s) in 0.11s
+     Running unittests src/lib.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/0bc82820305772ad/out/tria_wgpu-0bc82820305772ad)
+
+running 1 test
+test gpu::post_residency_tests::post_handles_reuse_graph_and_both_ping_pong_views_then_retire ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 11.45s

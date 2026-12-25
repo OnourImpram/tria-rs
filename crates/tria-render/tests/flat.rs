@@ -5,7 +5,7 @@ use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
     AddressMode, Fog, LineStyle, Material, PointStyle, SizeUnit, SoftwareFramebuffer, Stage,
-    Texture,
+    Texture, TextureFilter,
 };
 use tria_scene::{Node, NodeId};
 
@@ -322,4 +322,29 @@ fn lines_and_points_of_one_pixel_glow_like_wide_ones() {
             "{colors:?}"
         );
     }
+}
+
+#[test]
+fn nearest_pixel_art_has_no_interpolated_colors() {
+    let base = Texture::new(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
+    let picture = |filter| {
+        let mut stage = Stage::default();
+        add(
+            &mut stage,
+            MeshData::plane(4.0, 4.0).unwrap(),
+            Material {
+                texture: Some(Arc::new(base.clone().with_filter(filter))),
+                unlit: true,
+                ..Default::default()
+            },
+            Vec3::ZERO,
+        );
+        Picture::new(&stage)
+    };
+    let nearest = picture(TextureFilter::Nearest);
+    assert_eq!(nearest.count([255, 0, 0, 255]), 800);
+    assert_eq!(nearest.count([0, 255, 0, 255]), 800);
+    let linear = picture(TextureFilter::Linear);
+    let mixed = linear.at(-0.05, 0.05);
+    assert!(mixed[0] > 100 && mixed[1] > 100);
 }

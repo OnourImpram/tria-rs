@@ -1,0 +1,16 @@
+2e21823830a4a0a53d5670a12d83e1795a1ca9d1
+a8b8e26072f3226e1a1ede77961648f19658d8ff
+249ad264d8368138f5a47b3aaa7417c2599c607e
+d450d26c820a7f9b572ced2aa3dc895841cc9bcb
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-unknown-linux-gnu
+release: 1.100.1
+LLVM version: 23.1.5
+5ec60933e0c32700e29c10dc2cbb4ceff5bf8246eb6bf000b1ee53fce8daa1bf  scripts/package.py
+92e9d9c6eff7ed67db31908f626b8120b0ba569e23638d0b036b0bad93e3329f  scripts/artifact_inputs.py
+641cd95d58a38f8365c8937ed3ec094cee6e0f578a1d3a6ce98285c084a4e661  scripts/crate_bundle.py
+07bb2c6fdd3e10cf1af7140dc5d06b38f9c10337be03cd54e85343a36adc0e41  scripts/test_release_quality.py
+f7fec11335bae4de886f562eb2230415570374be8666f896bd6dd6bafefd5748  docs/RELEASE_VALIDATION.md

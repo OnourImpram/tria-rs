@@ -51,6 +51,7 @@ pub struct GpuRenderer {
     /// The canvas context, only on WebGL2. WebGPU reports a loss through the presenter.
     webgl: Option<WebGl2RenderingContext>,
     size: (u32, u32),
+    temporal_owner: crate::SubmittedTemporalOwner,
 }
 
 #[wasm_bindgen]
@@ -59,6 +60,7 @@ impl GpuRenderer {
     ///
     /// If WebGPU is not usable the canvas is untouched, so the same one can be opened
     /// with WebGL2. `shadow_size` 0 draws no shadow for scenes without cascades.
+    /// Positive `shadow_size` values below 16 use 16 texels.
     pub async fn create(
         #[wasm_bindgen(unchecked_param_type = "HTMLCanvasElement | OffscreenCanvas")]
         canvas: JsValue,
@@ -108,6 +110,7 @@ impl GpuRenderer {
             presenter,
             webgl,
             size: (width, height),
+            temporal_owner: crate::SubmittedTemporalOwner::default(),
         })
     }
 
@@ -130,11 +133,33 @@ impl GpuRenderer {
         if width == 0 || height == 0 {
             return Ok(Vec::new());
         }
+        // Reject an already observed WebGPU loss before changing this live
+        // engine's viewport or taking its snapshot. Keep one-shot backend
+        // diagnostics at the existing presenter/frame admission boundary.
+        if self.webgl.is_none() {
+            self.presenter
+                .renderer()
+                .check_device_loss()
+                .map_err(gpu_err)?;
+        }
         engine.set_viewport(width, height)?;
         let frame = engine.snapshot()?;
-        let Some(stats) = self.presenter.render(&frame).map_err(gpu_err)? else {
+        let rendered = if self.webgl.is_some() {
+            self.presenter.render(&frame)
+        } else {
+            self.presenter.render_with_temporal_history(
+                &frame,
+                self.temporal_owner.reuses(&engine.temporal_identity),
+            )
+        };
+        let Some(stats) = rendered.map_err(gpu_err)? else {
             return Ok(Vec::new());
         };
+        // Only a submitted/presented frame owns the resulting history. A
+        // portable failure, busy surface or zero-size draw does not replace it.
+        if self.webgl.is_none() {
+            self.temporal_owner.submitted(&engine.temporal_identity);
+        }
         engine.frame_count += 1;
         Ok(vec![
             f64::from(stats.instances),

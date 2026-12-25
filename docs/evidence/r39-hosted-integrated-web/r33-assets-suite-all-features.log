@@ -1,0 +1,230 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling twox-hash v2.1.5
+   Compiling zstd-pure-rs v0.2.0
+   Compiling ruzstd v0.9.1
+   Compiling ktx-rs v4.4.4
+   Compiling tria-assets v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-assets)
+    Finished `test` profile [unoptimized] target(s) in 14.06s
+     Running unittests src/lib.rs (target/debug/build/tria-assets/90ba6a440b0c3c5b/out/tria_assets-90ba6a440b0c3c5b)
+
+running 6 tests
+test gltf::meshopt::tests::decodes_index_sequence_and_color_filter ... ok
+test gltf::meshopt::tests::rejects_malformed_headers_strides_and_overflows ... ok
+test gltf::meshopt::tests::matches_reference_meshopt_decoder_on_coffeemat_and_facecap ... ok
+test gltf_extensions::tests::inspects_khr_extensions_structurally_without_false_positives ... ok
+test gltf_extensions::tests::parses_typed_material_extensions_and_emissive_strength_unclamped ... ok
+test image_decoders::tests::decode_exr_roundtrips_linear_hdr_and_enforces_limits_before_allocation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/animation.rs (target/debug/build/tria-assets/64d05a421bdcabf4/out/animation-64d05a421bdcabf4)
+
+running 4 tests
+test shared_timestamps_are_valid_across_tracks_but_not_within_a_track ... ok
+test step_only_morph_has_no_spurious_transform_tracks ... ok
+test longer_cubic_morph_controls_clip_duration_and_repeat_time ... ok
+test joint_references_key_lengths_and_skin_bindings_are_checked ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/draco_mixed.rs (target/debug/build/tria-assets/b6c013f7d651f299/out/draco_mixed-b6c013f7d651f299)
+
+running 6 tests
+test core_normal_and_tangent_can_accompany_compressed_position ... ok
+test actual_mixed_triangle_retains_uv_color_transform_and_pixels ... ok
+test flat_expansion_remaps_mixed_uv_color_and_skin_by_decoded_vertex ... ok
+test mixed_tangent_without_authored_normals_is_ignored_but_still_validated ... ok
+test optional_draco_uses_the_same_core_fallback_when_decoder_is_disabled ... ok
+test mixed_and_compressed_accessor_metadata_and_bounds_are_checked ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/gallery.rs (target/debug/build/tria-assets/0a879835851a88d2/out/gallery-0a879835851a88d2)
+
+running 2 tests
+test animated_ribbon_morphs_then_skins_at_known_times ... ok
+test textured_orrery_instantiates_twice_without_duplicating_mesh_resources ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/gltf.rs (target/debug/build/tria-assets/38803712215bc48e/out/gltf-38803712215bc48e)
+
+running 13 tests
+test glb_container_checks_order_padding_duplicates_and_extensions ... ok
+test data_uri_and_unindexed_fan_with_flat_shading ... ok
+test hierarchy_rejects_detached_cycles_and_edited_duplicates ... ok
+test all_unsigned_index_widths_reject_the_reserved_restart_index ... ok
+test limits_apply_before_sparse_expansion_base64_or_duplicate_primitive_allocation ... ok
+test required_extensions_fail_before_uri_resolution_optional_extensions_warn ... ok
+test required_uv_transform_uses_overridden_set_in_scale_rotate_translate_order ... ok
+test signed_quantization_requires_a_declared_extension ... ok
+test sparse_positions_override_a_zero_base_in_strict_order ... ok
+test packed_instance_attributes_preserve_the_authored_parent ... ok
+test triangle_strip_preserves_normalized_attributes_and_instancing ... ok
+test invalid_bounds_counts_strides_and_references_fail_closed ... ok
+test deterministic_container_mutations_do_not_panic_or_create_broken_meshes ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/inverse_bind_accessors.rs (target/debug/build/tria-assets/f15470aee78c0875/out/inverse_bind_accessors-f15470aee78c0875)
+
+running 5 tests
+test shared_accessor_resolves_each_prefix_and_absent_binds_still_use_identity ... ok
+test longer_dense_accessor_retains_joint_prefix_and_same_animation ... ok
+test declared_count_charged_to_cumulative_sample_budget ... ok
+test short_truncated_or_nonfinite_dense_accessors_still_fail ... ok
+test sparse_suffix_is_valid_but_all_indices_and_values_are_checked ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ktx2_bounds.rs (target/debug/build/tria-assets/c0efe72f3a2a1a40/out/ktx2_bounds-c0efe72f3a2a1a40)
+
+running 7 tests
+test malformed_header_table_and_metadata_fail_closed ... ok
+test forged_inflated_lengths_are_rejected_before_rgba_or_gpu_load ... ok
+test raw_zstd_and_zlib_keep_exact_rgba_and_mip_tail ... ok
+test valid_large_source_still_rejects_tight_dimensions_and_pixels ... ok
+test zero_level_count_for_uncompressed_source_keeps_single_stored_level ... ok
+test legacy_supercompressed_zero_dfd_planes_are_still_supported ... ok
+test real_basis_and_uastc_mip_chains_transcode_to_all_supported_targets ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/r13_asset_soak.rs (target/debug/build/tria-assets/66c8ef9ad230201a/out/r13_asset_soak-66c8ef9ad230201a)
+
+running 3 tests
+test structured_gltf_and_glb_count_span_and_budget_failures_keep_native_signature ... ok
+test ktx_soak::ktx_structural_and_payload_soak_preserves_valid_control ... ok
+test glb_progressive_truncation_and_deterministic_single_bit_soak ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/r31_gltf_dependency_manifest.rs (target/debug/build/tria-assets/d43b619d2ec46600/out/r31_gltf_dependency_manifest-d43b619d2ec46600)
+
+running 10 tests
+test declared_lower_bound_checked_without_allocating_the_declared_data ... ok
+test literal_unique_dependencies_follow_first_occurrence_without_path_normalization ... ok
+test glb_embedded_bin_and_image_do_not_become_external_dependencies ... ok
+test feature_gated_required_extension_declarations_match_native_importer ... ok
+test logical_declared_lower_bound_charges_each_buffer_even_when_transport_deduplicates ... ok
+test meshopt_no_uri_fallback_placeholder_is_not_an_external_dependency ... ok
+test malformed_resource_source_metadata_rejects_without_external_resolution ... ok
+test source_and_metadata_limits_precede_the_dependency_list ... ok
+test unknown_required_rejects_before_dependencies_and_legacy_resolver_optional_keeps_core ... ok
+test metadata_does_not_decode_images_or_replace_final_payload_validation ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r32_glb_dependency_manifest.rs (target/debug/build/tria-assets/d6f50eac188be6cc/out/r32_glb_dependency_manifest-d6f50eac188be6cc)
+
+running 5 tests
+test glb_without_bin_external_buffers_work_and_nonfirst_embedded_buffer_rejects ... ok
+test glb_logical_lower_bound_includes_bin_and_repeated_declarations ... ok
+test glb_bin_validation_checks_short_long_nonzero_and_missing_padding ... ok
+test glb_meshopt_fallback_placeholder_is_not_charged_as_bin ... ok
+test required_extension_rejection_precedes_bin_checks_and_json_metadata_stays_deferred ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r33_meshopt_fallback.rs (target/debug/build/tria-assets/dab6bdbc77795f8a/out/r33_meshopt_fallback-dab6bdbc77795f8a)
+
+running 7 tests
+test r32_controls_plain_tagged_meshopt_triangle_and_exact_budget ... ok
+test r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback ... ok
+test r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry ... ok
+test r33_desired_meshopt_parent_buffer_index_is_checked ... ok
+test r33_desired_meshopt_declared_parent_span_is_checked ... ok
+test r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged ... ok
+test r33_desired_untagged_required_meshopt_json_matches_tagged ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r36_mesh_extras_any_json.rs (target/debug/build/tria-assets/c3418ecaa88f96b0/out/r36_mesh_extras_any_json-c3418ecaa88f96b0)
+
+running 12 tests
+test r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged ... ok
+test r36_mesh_extras_boolean_is_legal ... ok
+test r36_mesh_extras_array_does_not_invent_target_names ... ok
+test r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits ... ok
+test r36_mesh_extras_heterogeneous_array_is_legal ... ok
+test r36_mesh_extras_named_morph_object_preserves_unicode_name ... ok
+test r36_mesh_extras_null_is_legal ... ok
+test r36_mesh_extras_number_is_legal ... ok
+test r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored ... ok
+test r36_mesh_extras_omitted_and_unknown_object_preserve_geometry ... ok
+test r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict ... ok
+test r36_mesh_extras_string_is_legal ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_exr_r6.rs (target/debug/build/tria-assets/ac43e6f5fa1a4ad6/out/red_exr_r6-ac43e6f5fa1a4ad6)
+
+running 7 tests
+test exr_impossible_offset_table_is_rejected_before_pixel_decode ... ok
+test exr_limits_apply_to_selected_rgb_layer_not_metadata_part ... ok
+test exr_missing_rgb_and_truncated_data_fail_cleanly ... ok
+test exr_dimensions_and_pixels_match_first_rgb_layer ... ok
+test exr_smaller_rgb_layer_without_tight_limits_is_not_lost ... ok
+test exr_two_rgb_parts_use_first_color_layer ... ok
+test selected_exr_part_obeys_exact_limits_regardless_of_other_part_size ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/textures.rs (target/debug/build/tria-assets/2000ae58945bad7d/out/textures-2000ae58945bad7d)
+
+running 3 tests
+test repeated_image_copies_debit_the_aggregate_limit ... ok
+test geometry_loading_does_not_force_texture_decoding ... ok
+test explicit_png_jpeg_and_webp_decoding_preserves_row_order ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/v1_extensions.rs (target/debug/build/tria-assets/359983b30b6be0f9/out/v1_extensions-359983b30b6be0f9)
+
+running 12 tests
+test hdr_decoder_handles_flat_and_rle_and_rejects_malformed ... ok
+test draco_primitive_rejects_malformed_stream_and_missing_view ... ok
+test ktx2_decoder_rejects_bad_magic_and_truncated_container ... ok
+test duplicate_animation_key_times_gated_by_limits_flag ... ok
+test meshopt_fallback_rejects_malformed_and_missing_extension ... ok
+test geometry_streams_and_morph_targets_populate_mesh_data ... ok
+test ignored_extension_textures_are_reported ... ok
+test non_triangle_modes_build_line_and_point_topologies ... ok
+test normalized_animation_rotation_and_weights_outputs_decode_and_reject_unnormalized ... ok
+test punctual_lights_and_material_extensions_parse_with_validation ... ok
+test real_threejs_hdr_and_tga_corpus_if_present ... ok
+test tga_decoder_handles_uncompressed_rle_and_reports_short_payload ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wavefront.rs (target/debug/build/tria-assets/309063c5d0a3b14e/out/wavefront-309063c5d0a3b14e)
+
+running 6 tests
+test invalid_corner_forms_are_reported_on_their_own_line ... ok
+test resolver_is_explicit_and_unresolved_images_remain_opaque ... ok
+test concave_sign_keeps_winding_area_uvs_and_materials ... ok
+test global_obj_budgets_cover_all_groups_and_all_face_corners ... ok
+test separate_indices_smoothing_and_color_seams ... ok
+test vertex_colors_survive_our_own_writer ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tria_assets
+
+running 4 tests
+test crates/tria-assets/src/gltf/mod.rs - gltf::inspect_gltf_dependencies (line 209) ... ok
+test crates/tria-assets/src/gltf/mod.rs - gltf::load_gltf_with (line 93) ... ok
+test crates/tria-assets/src/lib.rs - (line 8) ... ok
+test crates/tria-assets/src/gltf/mod.rs - gltf::load_gltf_from (line 113) ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.26s; merged doctests compilation took 0.26s

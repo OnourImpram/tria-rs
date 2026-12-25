@@ -1,0 +1,11 @@
+{
+  "archiveSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+  "sourceBytes": 11464,
+  "sourceSha256": "c43dece92ee56d9ff65f3d7456203fdc7f103ec5efeb8c07a8bf5112e5e50f1a",
+  "adaptedBytes": 11492,
+  "adaptedSha256": "2739e8a04ab68a04c73a647b888a2e54e2cf5049ae435833b495eccd2cde990a",
+  "inverseExact": true,
+  "literalReplacements": 4,
+  "installedMembers": 65,
+  "declaredTests": 4
+}

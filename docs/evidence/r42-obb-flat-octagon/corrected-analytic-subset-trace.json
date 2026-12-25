@@ -1,0 +1,204 @@
+{
+  "scope": "pure maximum-area subset applied to independent polygon of actual baseline represented inputs; not corrected native",
+  "rows": 12,
+  "margin_range": [
+    0.7653668750705755,
+    0.7653668750705755
+  ],
+  "max_abs_vy": 0.0,
+  "max_omega": 1.927141617885203e-17,
+  "controls": [
+    {
+      "id": [
+        -45,
+        "origin",
+        false
+      ],
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.8936153102316892e-17
+    },
+    {
+      "id": [
+        -45,
+        "origin",
+        true
+      ],
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.8936153102316892e-17
+    },
+    {
+      "id": [
+        -45,
+        "positive",
+        false
+      ],
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.8936153102316892e-17
+    },
+    {
+      "id": [
+        -45,
+        "positive",
+        true
+      ],
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.8936153102316892e-17
+    },
+    {
+      "id": [
+        -45,
+        "negative",
+        false
+      ],
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.8936153102316892e-17
+    },
+    {
+      "id": [
+        -45,
+        "negative",
+        true
+      ],
+      "indices": [
+        0,
+        2,
+        4,
+        6
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.8936153102316892e-17
+    },
+    {
+      "id": [
+        45,
+        "origin",
+        false
+      ],
+      "indices": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.927141617885203e-17
+    },
+    {
+      "id": [
+        45,
+        "origin",
+        true
+      ],
+      "indices": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.927141617885203e-17
+    },
+    {
+      "id": [
+        45,
+        "positive",
+        false
+      ],
+      "indices": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.927141617885203e-17
+    },
+    {
+      "id": [
+        45,
+        "positive",
+        true
+      ],
+      "indices": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.927141617885203e-17
+    },
+    {
+      "id": [
+        45,
+        "negative",
+        false
+      ],
+      "indices": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.927141617885203e-17
+    },
+    {
+      "id": [
+        45,
+        "negative",
+        true
+      ],
+      "indices": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "margin": 0.7653668750705755,
+      "vy": 0.0,
+      "omega": 1.927141617885203e-17
+    }
+  ]
+}

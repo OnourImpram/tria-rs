@@ -1,0 +1,12 @@
+{
+  "status": "PREPARED ONLY",
+  "sourceSha256": "d3c7b4d7e2c52e23a550e4f3fc1267793d55a7ab98393e07f1ecfab2bb7ecbad",
+  "adaptedSha256": "ac2521cb7e4de1aa6ef60075901f016cfb1dfc99ed9f36778d26d3aa84d75c95",
+  "outputSha256": {
+    "installed-ply.test.mjs": "ac2521cb7e4de1aa6ef60075901f016cfb1dfc99ed9f36778d26d3aa84d75c95",
+    "ply-types.mts": "14793c9db1628f463c63b31fd298cedfe9437cfd311534723a1a9d577d970e45",
+    "tsconfig.nodenext.json": "5dff2bf97c99273344594b6f8f251db4173bdcad593422fdbf2f3ab5c5e7e89d",
+    "tsconfig.bundler.json": "e7e10c6f3069bd55594ccf92fd639b63c9aa3a1c13c10548ca071cbdb2fba105",
+    "resolution-probe.mjs": "e55263f5fa3b8ce98b4b089a3cca653a2e9aa2648076e5ed5747f76cd28c5f49"
+  }
+}

@@ -138,13 +138,25 @@ impl Tables {
     }
 }
 
+type SmoothSums = HashMap<(usize, u32), Vec3>;
+
 #[derive(Default)]
 struct Batch {
     ids: HashMap<Corner, u32>,
-    smooth: HashMap<(usize, u32), Vec3>,
     vertices: Vec<Vertex>,
     colors: Option<Vec<[f32; 4]>>,
     indices: Vec<u32>,
+}
+
+// Material changes retire the corner deduplication table, but not the
+// surrounding object's smoothing group. Keep only the smooth output vertices'
+// source keys until all faces of this mesh have contributed their areas.
+struct PendingBatch {
+    vertices: Vec<Vertex>,
+    colors: Option<Vec<[f32; 4]>>,
+    indices: Vec<u32>,
+    material: Option<usize>,
+    smooth_vertices: Vec<(u32, (usize, u32))>,
 }
 
 impl Batch {
@@ -155,6 +167,7 @@ impl Batch {
         line: usize,
         limits: &mut Limits,
         work: &mut usize,
+        smooth: &mut SmoothSums,
     ) -> Result<()> {
         if face.len() < 3 {
             return Err(malformed(line, "face needs at least three corners"));
@@ -168,7 +181,7 @@ impl Batch {
         let mut ids = Vec::with_capacity(face.len());
         for &corner in face {
             if let Normal::Smooth(group) = corner.normal {
-                *self.smooth.entry((corner.position, group)).or_default() += area;
+                *smooth.entry((corner.position, group)).or_default() += area;
             }
             if let Some(&id) = self.ids.get(&corner) {
                 ids.push(id);
@@ -206,7 +219,7 @@ impl Batch {
 
     fn flush(
         &mut self,
-        mesh: &mut Mesh,
+        pending: &mut Vec<PendingBatch>,
         material: Option<usize>,
         limits: &mut Limits,
     ) -> Result<()> {
@@ -214,32 +227,63 @@ impl Batch {
             return Ok(());
         }
         charge(&mut limits.max_entries, 1, "OBJ batches")?;
-        for (corner, &id) in &self.ids {
-            if let Normal::Smooth(group) = corner.normal {
-                let sum = self.smooth[&(corner.position, group)];
-                if !sum.is_finite() {
-                    return Err(AssetError::Invalid("smooth normal overflow"));
-                }
-                self.vertices[id as usize].normal = sum.try_normalize().unwrap_or(Vec3::ZERO);
-            }
-        }
         let data = std::mem::take(self);
-        let geometry = MeshData::from_vertices(data.vertices, data.indices)
-            .map_err(|_| AssetError::Invalid("OBJ mesh"))?;
-        mesh.primitives.push(Primitive {
-            mesh: geometry,
-            uv_sets: Default::default(),
-            material,
+        let smooth_vertices = data
+            .ids
+            .into_iter()
+            .filter_map(|(corner, id)| match corner.normal {
+                Normal::Smooth(group) => Some((id, (corner.position, group))),
+                _ => None,
+            })
+            .collect();
+        pending.push(PendingBatch {
+            vertices: data.vertices,
             colors: data.colors,
-            influences: None,
-            morph_targets: Vec::new(),
-            flat_normals: false,
+            indices: data.indices,
+            material,
+            smooth_vertices,
         });
         Ok(())
     }
 }
 
-fn finish_mesh(asset: &mut Asset, mesh: Mesh) {
+impl PendingBatch {
+    fn finish(mut self, smooth: &SmoothSums) -> Result<Primitive> {
+        for (id, key) in self.smooth_vertices {
+            let sum = smooth[&key];
+            if !sum.is_finite() {
+                return Err(AssetError::Invalid("smooth normal overflow"));
+            }
+            self.vertices[id as usize].normal = sum.try_normalize().unwrap_or(Vec3::ZERO);
+        }
+        let mut geometry = MeshData::from_vertices(self.vertices, self.indices)
+            .map_err(|_| AssetError::Invalid("OBJ mesh"))?;
+        // Keep the legacy asset sidecar and the native render mesh aligned.
+        geometry
+            .set_colors(self.colors.clone())
+            .map_err(|_| AssetError::Invalid("OBJ vertex colors"))?;
+        Ok(Primitive {
+            mesh: geometry,
+            uv_sets: Default::default(),
+            material: self.material,
+            colors: self.colors,
+            influences: None,
+            morph_targets: Vec::new(),
+            flat_normals: false,
+        })
+    }
+}
+
+fn finish_mesh(
+    asset: &mut Asset,
+    mut mesh: Mesh,
+    pending: &mut Vec<PendingBatch>,
+    smooth: &mut SmoothSums,
+) -> Result<()> {
+    for batch in pending.drain(..) {
+        mesh.primitives.push(batch.finish(smooth)?);
+    }
+    smooth.clear();
     if !mesh.primitives.is_empty() {
         asset.nodes.push(AssetNode {
             name: mesh.name.clone(),
@@ -252,6 +296,7 @@ fn finish_mesh(asset: &mut Asset, mesh: Mesh) {
         });
         asset.meshes.push(mesh);
     }
+    Ok(())
 }
 
 /// Import a Wavefront OBJ polygon mesh with default limits. Missing material
@@ -276,6 +321,8 @@ pub fn load_obj_with<'a>(
     let mut src = Tables::default();
     let mut library = mtl::Library::default();
     let mut batch = Batch::default();
+    let mut pending = Vec::new();
+    let mut smooth = SmoothSums::new();
     let mut smoothing = 0;
     let mut material = None;
     let empty = |name: &str| Mesh {
@@ -305,15 +352,15 @@ pub fn load_obj_with<'a>(
                 }
             }
             "usemtl" => {
-                batch.flush(&mut mesh, material, &mut limits)?;
+                batch.flush(&mut pending, material, &mut limits)?;
                 if args.is_empty() {
                     return Err(malformed(line, "empty material name"));
                 }
                 material = Some(library.id(&mut asset, args, &mut limits)?);
             }
             "o" | "g" => {
-                batch.flush(&mut mesh, material, &mut limits)?;
-                finish_mesh(&mut asset, mesh);
+                batch.flush(&mut pending, material, &mut limits)?;
+                finish_mesh(&mut asset, mesh, &mut pending, &mut smooth)?;
                 mesh = empty(args);
             }
             "f" => {
@@ -324,13 +371,13 @@ pub fn load_obj_with<'a>(
                     }
                     face.push(src.corner(token, smoothing, line)?);
                 }
-                batch.push(&face, &src, line, &mut limits, &mut work)?;
+                batch.push(&face, &src, line, &mut limits, &mut work, &mut smooth)?;
             }
             _ => (),
         }
     }
-    batch.flush(&mut mesh, material, &mut limits)?;
-    finish_mesh(&mut asset, mesh);
+    batch.flush(&mut pending, material, &mut limits)?;
+    finish_mesh(&mut asset, mesh, &mut pending, &mut smooth)?;
     if asset.meshes.is_empty() {
         return Err(AssetError::Invalid("OBJ contains no faces"));
     }

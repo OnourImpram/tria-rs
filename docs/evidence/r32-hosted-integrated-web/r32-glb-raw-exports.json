@@ -1,0 +1,35 @@
+{
+  "scope": "fresh raw ABI export split; no renderer or GPU execution",
+  "rows": [
+    {
+      "path": "./wasm/tria_wasm_bg.wasm",
+      "sha256": "d8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3",
+      "bytes": 1524797,
+      "exports": [
+        {
+          "name": "triaengine_glb_dependency_names",
+          "present": false
+        },
+        {
+          "name": "triaengine_load_glb_with",
+          "present": false
+        }
+      ]
+    },
+    {
+      "path": "./wasm/tria_wasm_gpu_bg.wasm",
+      "sha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+      "bytes": 4677249,
+      "exports": [
+        {
+          "name": "triaengine_glb_dependency_names",
+          "present": true
+        },
+        {
+          "name": "triaengine_load_glb_with",
+          "present": true
+        }
+      ]
+    }
+  ]
+}

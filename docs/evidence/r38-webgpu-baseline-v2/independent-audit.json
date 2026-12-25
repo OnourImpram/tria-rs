@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "run": "51689855919",
+  "job": 159785346205,
+  "helper": "c02a51ba0f968be9058d6fa4968d1d1ee23be7e2",
+  "source": "401c57cdf49b7e8b324fd72ed9f781c5d4236671",
+  "artifact": 17811016273,
+  "originalBytes": 110709,
+  "originalSha256": "d736863e6281fc7f92923d6ae4d4a8ce37cbac0363c1ac4159eac345d5beaf5d",
+  "zipFiles": 112,
+  "manifestRows": 111,
+  "manifestSha256": "485edee23726e5796071f7be72fc69509e2d0c7e1af33b5cb341a20894438cde",
+  "verifiedOriginalPackageMembers": 65,
+  "freshSha256": "61b700f92a1ae23603ed693e09e5bcc7349f36059adbf0b010e187eea5f266a5",
+  "npmSha256": "f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae",
+  "classification": "confirmed_guarded_red",
+  "targetPass": false,
+  "originalExit": 1,
+  "originalGuardReplayByteExact": true,
+  "guardSha256": "09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a",
+  "receiptSha256": "4dedd8daed872caa17367053dccae8b6a55e0fb929d15c1fd5bc556fa0c19a2b",
+  "actualPngDecodeExact": 18,
+  "actualRgbaFiles": 36,
+  "cases": [
+    {
+      "case": "nested-on-lost",
+      "classification": "confirmed_guarded_red",
+      "callbackEntry": [
+        65,
+        65
+      ],
+      "innerReturn": [
+        81,
+        49
+      ],
+      "outerReturn": [
+        97,
+        65
+      ],
+      "finalDesired": [
+        97,
+        65
+      ],
+      "restoredExtent": [
+        97,
+        65
+      ],
+      "sequence": [
+        "outer-start",
+        "lost-enter",
+        "inner-return",
+        "outer-return",
+        "restored"
+      ],
+      "nativeDevices": [
+        1,
+        2,
+        3
+      ],
+      "frames": [
+        {
+          "name": "initial",
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+          "scene": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+        },
+        {
+          "name": "ordinary-outer",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        },
+        {
+          "name": "ordinary-return",
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+          "scene": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+        },
+        {
+          "name": "restored",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        },
+        {
+          "name": "reference-inner",
+          "extent": [
+            81,
+            49
+          ],
+          "cpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "gpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+          "scene": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869"
+        },
+        {
+          "name": "reference-outer",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        }
+      ],
+      "nativeLoss": {
+        "index": 9,
+        "ms": 3233.899999999994,
+        "kind": "device-lost",
+        "device": 1,
+        "reason": "destroyed",
+        "message": "Device was destroyed.",
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": null,
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": null,
+            "serial": 0,
+            "hidden": false,
+            "width": 65,
+            "height": 65
+          },
+          "cpu": null
+        }
+      },
+      "actualRawFileCount": 25
+    },
+    {
+      "case": "no-nested",
+      "classification": "healthy_control",
+      "callbackEntry": [
+        65,
+        65
+      ],
+      "innerReturn": null,
+      "outerReturn": [
+        97,
+        65
+      ],
+      "finalDesired": [
+        97,
+        65
+      ],
+      "restoredExtent": [
+        97,
+        65
+      ],
+      "sequence": [
+        "outer-start",
+        "lost-enter",
+        "outer-return",
+        "restored"
+      ],
+      "nativeDevices": [
+        1,
+        2,
+        3
+      ],
+      "frames": [
+        {
+          "name": "initial",
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+          "scene": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+        },
+        {
+          "name": "ordinary-outer",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        },
+        {
+          "name": "ordinary-return",
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+          "scene": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+        },
+        {
+          "name": "restored",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        },
+        {
+          "name": "reference-inner",
+          "extent": [
+            81,
+            49
+          ],
+          "cpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "gpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+          "scene": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869"
+        },
+        {
+          "name": "reference-outer",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        }
+      ],
+      "nativeLoss": {
+        "index": 9,
+        "ms": 2586.3000000000175,
+        "kind": "device-lost",
+        "device": 1,
+        "reason": "destroyed",
+        "message": "Device was destroyed.",
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": null,
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": null,
+            "serial": 0,
+            "hidden": false,
+            "width": 65,
+            "height": 65
+          },
+          "cpu": null
+        }
+      },
+      "actualRawFileCount": 25
+    },
+    {
+      "case": "post-return",
+      "classification": "healthy_control",
+      "callbackEntry": [
+        65,
+        65
+      ],
+      "innerReturn": null,
+      "outerReturn": [
+        97,
+        65
+      ],
+      "finalDesired": [
+        81,
+        49
+      ],
+      "restoredExtent": [
+        81,
+        49
+      ],
+      "sequence": [
+        "outer-start",
+        "lost-enter",
+        "outer-return",
+        "post-return-resize",
+        "restored"
+      ],
+      "nativeDevices": [
+        1,
+        2,
+        3
+      ],
+      "frames": [
+        {
+          "name": "initial",
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+          "scene": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+        },
+        {
+          "name": "ordinary-outer",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        },
+        {
+          "name": "ordinary-return",
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+          "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+          "scene": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+        },
+        {
+          "name": "restored",
+          "extent": [
+            81,
+            49
+          ],
+          "cpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "gpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+          "scene": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869"
+        },
+        {
+          "name": "reference-inner",
+          "extent": [
+            81,
+            49
+          ],
+          "cpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "gpu": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+          "png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+          "scene": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869"
+        },
+        {
+          "name": "reference-outer",
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "gpu": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+          "png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+          "scene": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+        }
+      ],
+      "nativeLoss": {
+        "index": 9,
+        "ms": 2667.7999999999884,
+        "kind": "device-lost",
+        "device": 1,
+        "reason": "destroyed",
+        "message": "Device was destroyed.",
+        "state": {
+          "scene": null,
+          "name": null,
+          "backend": null,
+          "engine": null,
+          "preset": null,
+          "shaderStage": null,
+          "notice": null,
+          "noticeHidden": null,
+          "documentHidden": false,
+          "gpu": {
+            "scene": null,
+            "serial": 0,
+            "hidden": false,
+            "width": 65,
+            "height": 65
+          },
+          "cpu": null
+        }
+      },
+      "actualRawFileCount": 25
+    }
+  ],
+  "scope": "Archive-only independent audit of actual software-browser WebGPU diagnostic. No hardware/physical performance claim, no product/browser re-execution."
+}

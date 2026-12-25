@@ -1,0 +1,69 @@
+{
+  "actualSdk": 336,
+  "allExact": true,
+  "animationActual": 7,
+  "animationCustomControlExact": true,
+  "artifact": 17807723431,
+  "bothDeclarationsExact": true,
+  "bytes": 180025,
+  "causalViews": {
+    "animation": {
+      "delta": [
+        "dist/controls.js",
+        "dist/controls.js.map",
+        "dist/engine.js",
+        "src/controls.ts",
+        "src/engine.ts"
+      ],
+      "engineJs": [
+        64005,
+        "e19cd9120f7f049b8cbc5a0eb3a6dfe724c73250903a8967a5aa4e965853e679"
+      ],
+      "originalEngineMapRetained": true
+    },
+    "csm": {
+      "delta": [
+        "dist/engine.js",
+        "src/engine.ts"
+      ],
+      "engineJs": [
+        64452,
+        "39fc2b47929f5d55fc78ffcc015bd1b4838cfac8550fc08e291bb75e925d3440"
+      ],
+      "originalEngineMapRetained": true
+    }
+  },
+  "combinedDistChanged": [
+    "dist/controls.js",
+    "dist/controls.js.map",
+    "dist/engine.js",
+    "dist/engine.js.map"
+  ],
+  "combinedEmitted": {
+    "dist/controls.js": [
+      12079,
+      "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+    ],
+    "dist/controls.js.map": [
+      11114,
+      "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+    ],
+    "dist/engine.js": [
+      64488,
+      "fe90a785aee325f4631d143ce8559e5f4078fbfed8791ab20ecc66253d72078f"
+    ],
+    "dist/engine.js.map": [
+      57165,
+      "c31f40a36610c808d044491aed82c38b1e32e00c936f5ab8964edc5e0927fd01"
+    ]
+  },
+  "csmActual": 10,
+  "csmAllEightRgbaExact": true,
+  "manifestRows": 52,
+  "manifestSha256": "24fac3f90ca20d07c22a40f83987da67d79371e57f2e22f76c3b8cdccba1dea6",
+  "members": 53,
+  "priorNpm65Exact": true,
+  "retainedRendererLoop": 5,
+  "sha256": "11cc8def4386b894ef0cf3eace858c88ede62e21b1fb3b26572ccdf9d7ef6b16",
+  "sourceAndActualEmitInverseExact": true
+}

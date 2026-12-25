@@ -22,6 +22,7 @@ import init, {
 } from "../wasm/tria_wasm.js";
 
 import { EngineBase } from "./engine.ts";
+import { checkViewportDimensions } from "./options.ts";
 
 export { FrameLoop, OrbitControls } from "./controls.ts";
 export {
@@ -42,6 +43,7 @@ export { rgb } from "./options.ts";
 export type * from "./types.ts";
 
 let initialized = false;
+let initializing: Promise<void> | null = null;
 const MAX_SCRATCH_CURVES = 4096;
 let cachedBuf: ArrayBufferLike | null = null;
 let curveInView: Float64Array | null = null;
@@ -53,31 +55,46 @@ let instView: Float32Array | null = null;
 function refreshViewsIfGrown(): void {
   const mem = wasm_memory();
   if (cachedBuf !== mem.buffer || !curveInView || !curveOutView || !bezier3dInView || !bezier3dOutView || !instView) {
-    cachedBuf = mem.buffer;
-    curveInView = new Float64Array(cachedBuf, bench_curve_in_ptr(), MAX_SCRATCH_CURVES * 5);
-    curveOutView = new Float64Array(cachedBuf, bench_curve_out_ptr(), MAX_SCRATCH_CURVES);
-    bezier3dInView = new Float64Array(cachedBuf, bench_bezier3d_in_ptr(), MAX_SCRATCH_CURVES * 13);
-    bezier3dOutView = new Float64Array(cachedBuf, bench_bezier3d_out_ptr(), MAX_SCRATCH_CURVES * 3);
-    instView = new Float32Array(cachedBuf, bench_instances_ptr(), 160_000);
+    // The first pointer lookup lazily allocates the resident benchmark state,
+    // which may grow WASM memory and detach the original buffer. Resolve all
+    // offsets before capturing the buffer used by the refreshed views.
+    const curveInPtr = bench_curve_in_ptr();
+    const curveOutPtr = bench_curve_out_ptr();
+    const bezier3dInPtr = bench_bezier3d_in_ptr();
+    const bezier3dOutPtr = bench_bezier3d_out_ptr();
+    const instPtr = bench_instances_ptr();
+    const buffer = mem.buffer;
+    curveInView = new Float64Array(buffer, curveInPtr, MAX_SCRATCH_CURVES * 5);
+    curveOutView = new Float64Array(buffer, curveOutPtr, MAX_SCRATCH_CURVES);
+    bezier3dInView = new Float64Array(buffer, bezier3dInPtr, MAX_SCRATCH_CURVES * 13);
+    bezier3dOutView = new Float64Array(buffer, bezier3dOutPtr, MAX_SCRATCH_CURVES * 3);
+    instView = new Float32Array(buffer, instPtr, 160_000);
+    cachedBuf = buffer;
   }
 }
 
 /**
  * Initializes the Tria.rs WebAssembly module asynchronously (browser or bundler).
- * Safe to call multiple times; subsequent calls are no-ops.
+ * Concurrent calls share the first initialization; later calls are no-ops.
  */
-export async function initTria(moduleOrPath?: InitInput): Promise<void> {
-  if (initialized) return;
-  await init(moduleOrPath === undefined ? undefined : { module_or_path: moduleOrPath });
-  initialized = true;
+export function initTria(moduleOrPath?: InitInput): Promise<void> {
+  if (initialized) return Promise.resolve();
+  // wasm-bindgen's generated initializer is not single-flight. A second completion
+  // would replace its heap and invalidate every engine created in the meantime.
+  initializing ??= init(moduleOrPath === undefined ? undefined : { module_or_path: moduleOrPath })
+    .then(() => { initialized = true; })
+    .finally(() => { initializing = null; });
+  return initializing;
 }
 
 /**
  * Initializes the Tria.rs WebAssembly module synchronously from compiled bytes or a `WebAssembly.Module`
  * (ideal for Node ESM and zero-overhead test/benchmark runners).
+ * Throws if asynchronous initialization is already pending; await `initTria()` instead.
  */
 export function initTriaSync(moduleBytes: BufferSource | WebAssembly.Module): void {
   if (initialized) return;
+  if (initializing) throw new Error("Asynchronous Tria initialization is in progress; await initTria()");
   initSync({ module: moduleBytes });
   initialized = true;
 }
@@ -159,6 +176,7 @@ export function stepParticles100k(dt: number): number {
  */
 export class TriaEngine extends EngineBase {
   constructor(width: number, height: number) {
+    checkViewportDimensions(width, height);
     super(new WasmTriaEngine(width, height), wasm_memory);
   }
 }

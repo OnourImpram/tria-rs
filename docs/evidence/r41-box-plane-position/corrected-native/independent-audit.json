@@ -1,0 +1,303 @@
+{
+  "scope": "independent exact corrected native original ZIP replay, not new native execution",
+  "source": [
+    "4f3f124821c8998c816ed80ce088a196384a6ec3",
+    "f125cd803a38923fa284ae892f335b9209899803",
+    "2dc9797f6ab28bcfef9e469e6612320314151ccf",
+    "b0c36a6fa728b1f1b294dea8580751c0fc8de442",
+    "71dbd9751874f5eb94763a9fd4f7e972f99d9e23"
+  ],
+  "source_pin_count": 109,
+  "profiles": {
+    "debug": {
+      "artifact": 17824778261,
+      "job": 159901596584,
+      "bytes": 51603,
+      "sha256": "5f5b191a4e62e6ded0c318596742e83d4d328c0b021f58dee601f49714afb727",
+      "blob": "1a9387ae52455342682bfb023011f0bcc0be2374",
+      "manifest_members": 26,
+      "members": 27,
+      "manifest_sha256": "8152019ab69b5981a0e638160a58c3ef4996f814058ddd73a877a1100d0c927a",
+      "actual_exits": {
+        "all-physics": 0,
+        "clippy-physics": 0,
+        "corrected-guard": 0,
+        "fmt-physics": 0,
+        "guard-self-test-compare": 0,
+        "guard-self-test": 0,
+        "original-guard": 0,
+        "physics": 0
+      },
+      "classification_sha256": "19dc439cb9a57919c801f3827b680fdde78c5b1e5e843df879fdd0e89ad94111",
+      "corrected_regression_sha256": "6c2a15321314f61c89dc22289e6bcc6a0fb34a95c03723e0dc0ae20dbad70ad8",
+      "original_guard_byte_exact_replay": true,
+      "corrected_guard_byte_exact_replay": true,
+      "candidate_ranges": {
+        "deep_1": {
+          "first": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second_contacts": [
+            4
+          ]
+        },
+        "deep_1_5": {
+          "first": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second_contacts": [
+            4
+          ]
+        },
+        "deep_2": {
+          "first": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second_contacts": [
+            4
+          ]
+        }
+      },
+      "corrected": {
+        "verdict": "corrected_guard_and_full_regression_green",
+        "profile": "debug",
+        "actual_exits": {
+          "target": 0,
+          "all-physics": 0
+        },
+        "guard": {
+          "verdict": "confirmed_no_gap",
+          "rc": 0,
+          "row_count": 240,
+          "controls": 168,
+          "candidates": 72,
+          "control_rows_sha256": "55f4ec0809b54e34eb94d74cd76c204e0f04d6fc6fe757587a85661a2144494c",
+          "stable_inputs_sha256": "a754e44436aacd5bba66c56660bfc1bf47744fd9b3e4657d73efff0d2923048a",
+          "rows_sha256": "315bd4c5fce2b256e2917ea4e21a7b9d60e76d55aef777536e134e5ac61156ba",
+          "actual_max_candidate_gap": -0.004999995
+        },
+        "full_counts": [
+          250,
+          0,
+          5
+        ],
+        "prior_markers": [
+          {
+            "pattern": "R(?:3[1-9])(?:_| )[^\\n]+",
+            "rows": 747,
+            "sha256": "cf023cd3223a17611f93580653dfb6c5a3962784d9849aa6c6c244931c66dcca"
+          },
+          {
+            "pattern": "R40_LEGACY_[^\\n]+",
+            "rows": 34,
+            "sha256": "a212b28580dd0c6282c896187655115ed29fa005fd46e0b25688b43ae2d9cf7a"
+          },
+          {
+            "pattern": "R40_FILTER_[^\\n]+",
+            "rows": 272,
+            "sha256": "398ecfd037cb1c92536bd29d6c216aa136c4dbd12df80c26733e779536c99e99"
+          }
+        ],
+        "current_marker_count": 241,
+        "current_marker_sha256": "e5c66300379020000c95aa5beb31816edece64dbdfd36a58100160b9edf413d0",
+        "previous_named": 251,
+        "current_named": 255,
+        "new_named": [
+          "box_plane_position_correction_does_not_eject_finite_box",
+          "contact_impulse::tests::fixed_box_plane_cap_counts_only_current_pair_after_other_manifold_translation",
+          "contact_impulse::tests::fixed_box_plane_cap_preserves_represented_ordinary_rows_and_caps_oblique_progress",
+          "contact_impulse::tests::fixed_box_plane_cap_rejects_rounding_past_budget_without_partial_commit"
+        ],
+        "prior_zip_sha256": "9536a5b5a427fc0bf0a5c6008a6bbdb5eb571e5fd72af4f8cb75d9eac8af5384"
+      },
+      "fmt_empty": true,
+      "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+      "member_sha256": {
+        "all-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "all-physics.log": "504468aa294fa7c3bf1044d7c3edd1fdb1b14bc208c14a57195dca14a14c146d",
+        "classification.json": "19dc439cb9a57919c801f3827b680fdde78c5b1e5e843df879fdd0e89ad94111",
+        "clippy-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "clippy-physics.log": "419fca6a7fe7fcf09df0b494baa9af46220d9bd42c557d71f731c96b96abfd79",
+        "corrected-guard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "corrected-guard.log": "6c2a15321314f61c89dc22289e6bcc6a0fb34a95c03723e0dc0ae20dbad70ad8",
+        "corrected-regression.json": "6c2a15321314f61c89dc22289e6bcc6a0fb34a95c03723e0dc0ae20dbad70ad8",
+        "fmt-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "fmt-physics.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "guard-self-test-compare.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "guard-self-test-compare.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "guard-self-test.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "guard-self-test.log": "d2152e5edd09cc411fdd54b37fff123aad076173dd2c8c2cc545b21bb07de5bd",
+        "helper-paths.txt": "f12a840aa5fee6e38c915e4c962cb02718645b8168fb365922ffbb9121d2652f",
+        "launch-head.txt": "6aff320ad461fa9839e1d1333ad9182a629aadddc3f1eb6f1d599f31d81189df",
+        "original-guard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "original-guard.log": "2e8eb1cbe46642845ce57f859e99f9b3ee83bda17f8c013f73b6afcd7f7dd159",
+        "physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "physics.log": "45d47172ac334d9ddd981e420a136f34305a85ae08e88f9ad89666aea3a578c6",
+        "prior-r40.sha256": "15c570f413819cd5a98b9cc70e4169bb7f88d603d95ff0a42ff57a65092b8572",
+        "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+        "source-paths.txt": "7fb52b0c3aeaf95ce73620621fa852af531955adcb861e522e273561c20085ba",
+        "source-pins.tsv": "58fa2d3243c5d1bbd4282079e696d4bb9c126744438f65edbe7a7abf89cfed13",
+        "source.txt": "de4cd6650d9120a5f0c503f38ac4477847b0a672c2664d644a84c33dc06abd75",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    },
+    "release": {
+      "artifact": 17824704424,
+      "job": 159901596571,
+      "bytes": 50661,
+      "sha256": "7078e903bd8c2decbd038241174e5a1b133b6ec7710c2d5fe61a1b10e52122e4",
+      "blob": "fe8874810eebd1444a1aa0726e62c449dc90f7af",
+      "manifest_members": 22,
+      "members": 23,
+      "manifest_sha256": "348bb253951ac969f7148954cde9017bae3a43f81453c0bb6c26d4a7febae44d",
+      "actual_exits": {
+        "all-physics": 0,
+        "corrected-guard": 0,
+        "guard-self-test-compare": 0,
+        "guard-self-test": 0,
+        "original-guard": 0,
+        "physics": 0
+      },
+      "classification_sha256": "19dc439cb9a57919c801f3827b680fdde78c5b1e5e843df879fdd0e89ad94111",
+      "corrected_regression_sha256": "8f260467b1a0a6f142f5fbc54e2e5a741e4af0f7f048d86631cf329b27159336",
+      "original_guard_byte_exact_replay": true,
+      "corrected_guard_byte_exact_replay": true,
+      "candidate_ranges": {
+        "deep_1": {
+          "first": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second_contacts": [
+            4
+          ]
+        },
+        "deep_1_5": {
+          "first": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second_contacts": [
+            4
+          ]
+        },
+        "deep_2": {
+          "first": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second": [
+            -0.005000114,
+            -0.004999995
+          ],
+          "second_contacts": [
+            4
+          ]
+        }
+      },
+      "corrected": {
+        "verdict": "corrected_guard_and_full_regression_green",
+        "profile": "release",
+        "actual_exits": {
+          "target": 0,
+          "all-physics": 0
+        },
+        "guard": {
+          "verdict": "confirmed_no_gap",
+          "rc": 0,
+          "row_count": 240,
+          "controls": 168,
+          "candidates": 72,
+          "control_rows_sha256": "55f4ec0809b54e34eb94d74cd76c204e0f04d6fc6fe757587a85661a2144494c",
+          "stable_inputs_sha256": "a754e44436aacd5bba66c56660bfc1bf47744fd9b3e4657d73efff0d2923048a",
+          "rows_sha256": "315bd4c5fce2b256e2917ea4e21a7b9d60e76d55aef777536e134e5ac61156ba",
+          "actual_max_candidate_gap": -0.004999995
+        },
+        "full_counts": [
+          250,
+          0,
+          5
+        ],
+        "prior_markers": [
+          {
+            "pattern": "R(?:3[1-9])(?:_| )[^\\n]+",
+            "rows": 747,
+            "sha256": "cf023cd3223a17611f93580653dfb6c5a3962784d9849aa6c6c244931c66dcca"
+          },
+          {
+            "pattern": "R40_LEGACY_[^\\n]+",
+            "rows": 34,
+            "sha256": "a212b28580dd0c6282c896187655115ed29fa005fd46e0b25688b43ae2d9cf7a"
+          },
+          {
+            "pattern": "R40_FILTER_[^\\n]+",
+            "rows": 272,
+            "sha256": "398ecfd037cb1c92536bd29d6c216aa136c4dbd12df80c26733e779536c99e99"
+          }
+        ],
+        "current_marker_count": 241,
+        "current_marker_sha256": "e5c66300379020000c95aa5beb31816edece64dbdfd36a58100160b9edf413d0",
+        "previous_named": 251,
+        "current_named": 255,
+        "new_named": [
+          "box_plane_position_correction_does_not_eject_finite_box",
+          "contact_impulse::tests::fixed_box_plane_cap_counts_only_current_pair_after_other_manifold_translation",
+          "contact_impulse::tests::fixed_box_plane_cap_preserves_represented_ordinary_rows_and_caps_oblique_progress",
+          "contact_impulse::tests::fixed_box_plane_cap_rejects_rounding_past_budget_without_partial_commit"
+        ],
+        "prior_zip_sha256": "46b2790b6c3153f996195e9f11e8ac114d141e8f2ea2ad23cc584695179dec1f"
+      },
+      "fmt_empty": null,
+      "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+      "member_sha256": {
+        "all-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "all-physics.log": "ca056b99eaf92130f31c33458def75efd5ee288d396a0c89d1677e9accbb7ba5",
+        "classification.json": "19dc439cb9a57919c801f3827b680fdde78c5b1e5e843df879fdd0e89ad94111",
+        "corrected-guard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "corrected-guard.log": "8f260467b1a0a6f142f5fbc54e2e5a741e4af0f7f048d86631cf329b27159336",
+        "corrected-regression.json": "8f260467b1a0a6f142f5fbc54e2e5a741e4af0f7f048d86631cf329b27159336",
+        "guard-self-test-compare.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "guard-self-test-compare.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "guard-self-test.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "guard-self-test.log": "d2152e5edd09cc411fdd54b37fff123aad076173dd2c8c2cc545b21bb07de5bd",
+        "helper-paths.txt": "f12a840aa5fee6e38c915e4c962cb02718645b8168fb365922ffbb9121d2652f",
+        "launch-head.txt": "6aff320ad461fa9839e1d1333ad9182a629aadddc3f1eb6f1d599f31d81189df",
+        "original-guard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "original-guard.log": "2e8eb1cbe46642845ce57f859e99f9b3ee83bda17f8c013f73b6afcd7f7dd159",
+        "physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "physics.log": "c767841de38e01487e1c81917d55d06648bfc935f2ab85d556a56d5f60d6f059",
+        "prior-r40.sha256": "761f8ec4368b2b8be8a2299ac5e5a007cff190135745d85675ed99f5ba0b5044",
+        "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+        "source-paths.txt": "7fb52b0c3aeaf95ce73620621fa852af531955adcb861e522e273561c20085ba",
+        "source-pins.tsv": "58fa2d3243c5d1bbd4282079e696d4bb9c126744438f65edbe7a7abf89cfed13",
+        "source.txt": "de4cd6650d9120a5f0c503f38ac4477847b0a672c2664d644a84c33dc06abd75",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    }
+  },
+  "both_profiles_identical_guarded_rows": true,
+  "verdict": "actual_corrected_both_profiles_full_strict_green"
+}

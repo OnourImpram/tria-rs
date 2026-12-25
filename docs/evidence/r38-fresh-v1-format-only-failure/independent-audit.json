@@ -1,0 +1,146 @@
+{
+  "scope": "Independent offline inspection of one shared actual failed-workflow original. No test execution by the replay, no product change, no fresh Web result.",
+  "run": 51692986527,
+  "job": 159795725432,
+  "artifact": 17811886502,
+  "steps": {
+    "coreClippy": "success",
+    "formatCore": "failure",
+    "allLaterRuntime": "skipped",
+    "failureArtifactUpload": "success"
+  },
+  "archive": {
+    "bytes": 20395,
+    "sha256": "1269881ec10826e46e4d72620b3e5b51426bf004168997037772ad49d5fee127",
+    "uniqueMembers": 10,
+    "crcVerified": true,
+    "members": [
+      {
+        "path": "clippy-toolchain.log",
+        "bytes": 237,
+        "sha256": "361633a56b89c7b4791bbdebf251ae2be1d8e03de45a865b89fb772b1bba484b"
+      },
+      {
+        "path": "core-clippy.log",
+        "bytes": 5778,
+        "sha256": "cf512fcd3486ab213c96ce71aa5b4f3f5f12e4bceb68ee219463b109a79bd3b9"
+      },
+      {
+        "path": "format-core.log",
+        "bytes": 7764,
+        "sha256": "e9c33686a2c2ed5e503a5b73a955cd0210fef8c60efce2bf5da1412c9c857a2e"
+      },
+      {
+        "path": "helper-paths.txt",
+        "bytes": 68,
+        "sha256": "1833c02573174f2002aa09c76d9a372e4a7c4dc9f8f3499dc791c545d237ee7b"
+      },
+      {
+        "path": "joined-source-paths.txt",
+        "bytes": 7986,
+        "sha256": "07661d62e7534332c2ab6ea89b6092f856930e2671136849ce30045e32b8231f"
+      },
+      {
+        "path": "joined-source-pins.sha256",
+        "bytes": 16104,
+        "sha256": "947c8b473f3033c18ac195613aa698c5b8b124c69540dd3d222727da98b3b0d6"
+      },
+      {
+        "path": "rustup-update.log",
+        "bytes": 562,
+        "sha256": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa"
+      },
+      {
+        "path": "rustup-wasm-target.log",
+        "bytes": 73,
+        "sha256": "2c90ce2f37a4e805799561f45e5eab35adbca700c521ce98f460e97aa5aa7d24"
+      },
+      {
+        "path": "source-sha256.txt",
+        "bytes": 20201,
+        "sha256": "589efe8812669c1a85aa15ff6dad08aca765d4dbc1f51a731b4738d2f776521c"
+      },
+      {
+        "path": "source.txt",
+        "bytes": 470,
+        "sha256": "ccb06546f52e2a2de9da509c77c4da736f0c7851f20f7db78332cdcee64b3548"
+      }
+    ]
+  },
+  "source": [
+    "4290ec8dca627c049bfe05d4ac7cdf343494db9f",
+    "1b9b7ede5194ce4c169a0a42569553d0f20e5cb0",
+    "fa0494e225db41032e06999a5949accff0782a96",
+    "e66af97437ddb83e35fc9a648fbcd0d893b52cef",
+    "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "binary: rustc",
+    "commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25",
+    "commit-date: 2026-12-22",
+    "host: x86_64-unknown-linux-gnu",
+    "release: 1.101.0",
+    "LLVM version: 23.1.8",
+    "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+    "clippy 0.1.101 (4fe83d837d 2026-12-22)",
+    "v24.22.3",
+    "11.19.1",
+    "Python 3.12.16"
+  ],
+  "pins": 162,
+  "clippyFooter": "    Finished `dev` profile [unoptimized] target(s) in 29.09s",
+  "cargoManifestWarnings": [
+    "warning: unused field `authors` in `workspace.package`",
+    "warning: workspace (manifest) generated 1 warning"
+  ],
+  "formatter": {
+    "rawLogSha256": "e9c33686a2c2ed5e503a5b73a955cd0210fef8c60efce2bf5da1412c9c857a2e",
+    "exactAllHunksEchoedHostedLog": true,
+    "uniqueBeforeContext": true,
+    "unchangedNonWhitespace": true,
+    "sourceObject": {
+      "sha": "d55de736fbfe953dd08545937e8ac6243c4eaf86",
+      "tree": "93c43269c3bad391630c75f351c78b0f9f8d1b44",
+      "parent": "fa0494e225db41032e06999a5949accff0782a96",
+      "parentTree": "e66af97437ddb83e35fc9a648fbcd0d893b52cef",
+      "path": "crates/tria/tests/r38_gltf_default_material.rs",
+      "mode": "100644",
+      "before": {
+        "bytes": 11766,
+        "gitBlob": "08bc26a2302adbbb838ec67ee463f80484f46314",
+        "sha256": "26f09cd67360857ad9b346f2868833deb8d48ab17f37f02ca48ac60c59d8da6e"
+      },
+      "after": {
+        "bytes": 12150,
+        "gitBlob": "732344c59ee444ed237c73711d8dce222a92b025",
+        "sha256": "1ed03cd26aee09b575ee3e955b5c02cc3532ef5c8aa337c50fbfe795ca81e446"
+      },
+      "compare": [
+        {
+          "filename": "crates/tria/tests/r38_gltf_default_material.rs",
+          "status": "modified",
+          "additions": 70,
+          "deletions": 25,
+          "changes": 95,
+          "previous_filename": null
+        }
+      ],
+      "hunks": [
+        50,
+        86,
+        95,
+        107,
+        147,
+        206,
+        223,
+        234,
+        246,
+        254,
+        262,
+        269,
+        284
+      ],
+      "sameNonWhitespace": true,
+      "verifiedOriginal": true,
+      "scope": "Exact thirteen hosted formatter-only hunks; no ref/workflow or runtime; original strict Clippy passed and wrapper failed formatting."
+    }
+  }
+}

@@ -8,6 +8,8 @@ use std::collections::HashMap;
 use tria_geometry::{Aabb, BoundsBvh, MeshData, Ray};
 use tria_math::Vec3;
 
+use crate::precision::{Wide, entry_distance};
+
 /// Cosine of the angle up to which a direction still counts as square to a neighbor.
 const SQUARE: f32 = 1e-3;
 
@@ -46,6 +48,14 @@ pub(crate) struct Touch {
     pub normal: Vec3,
     pub depth: f32,
     pub point: Vec3,
+}
+
+/// An analytic impact on the mesh, retaining the precise travel parameter and
+/// the actual finite feature instead of recovering the contact from a rounded pose.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SweepHit {
+    pub distance: f64,
+    pub touch: Touch,
 }
 
 /// A box in the space of the mesh.
@@ -145,23 +155,209 @@ impl TriangleMesh {
     /// Whether the surface around `region` falls away from `direction` on all sides, so that
     /// nothing next to it is closer.
     fn closest(&self, triangle: &Triangle, region: Region, direction: Vec3) -> bool {
+        self.closest_with_tolerance(triangle, region, direction, SQUARE)
+    }
+
+    fn closest_with_tolerance(
+        &self,
+        triangle: &Triangle,
+        region: Region,
+        direction: Vec3,
+        tolerance: f32,
+    ) -> bool {
         let (start, end) = match region {
             Region::Face => return true,
             Region::Edge(k) => triangle.edges[k],
             Region::Corner(k) => triangle.points[k],
         };
         let ways = &self.ways[start as usize..end as usize];
-        ways.iter().all(|way| way.dot(direction) <= SQUARE)
+        ways.iter().all(|way| way.dot(direction) <= tolerance)
     }
 
-    /// The first hit of a ray from either side: distance and normal towards the ray.
-    pub fn raycast(&self, origin: Vec3, direction: Vec3) -> Option<(f32, Vec3)> {
+    /// Two-sided physics ray query with the relative origin and parameter
+    /// kept in f64. Near-first BVH traversal still prunes distant branches.
+    /// This does not replace the separate one-sided center-crossing fallback.
+    pub(crate) fn raycast_precise(
+        &self,
+        origin: Wide,
+        direction: Wide,
+        limit: f64,
+    ) -> Option<(f64, Vec3)> {
+        let (_, hit) = self.tree.nearest_by_entry(
+            |bounds| {
+                ray_bounds_entry(origin, direction, bounds)
+                    .filter(|&near| near <= limit + 32.0 * f64::EPSILON * limit.max(1.0))
+            },
+            |i| {
+                let triangle = &self.triangles[i];
+                let distance = precise_triangle_distance(origin, direction, triangle.corners)?;
+                if distance > limit {
+                    return None;
+                }
+                let normal = if Wide::from(triangle.normal).dot(direction) < 0.0 {
+                    triangle.normal
+                } else {
+                    -triangle.normal
+                };
+                Some((distance, (distance, normal)))
+            },
+        )?;
+        Some(hit)
+    }
+
+    /// The nearest front face along a finite center path. A closer back face must not
+    /// hide a front face behind it (unlike filtering a two-sided raycast afterwards).
+    pub(crate) fn front_hit(
+        &self,
+        origin: Vec3,
+        direction: Vec3,
+        limit: f32,
+    ) -> Option<(f32, Vec3)> {
+        // This fallback only considers a finite center path. An unrelated
+        // floor should not trigger a tree traversal on every fast step.
+        let end = origin + direction * limit;
+        if !Aabb::new(origin.min(end), origin.max(end))?.touches(self.bounds) {
+            return None;
+        }
+        self.ray_hit(origin, direction, limit, true)
+    }
+
+    /// First entry of a moving sphere into the front side of a mesh. The swept
+    /// bounds limit the triangle set, then each candidate contributes its face,
+    /// edge cylinders and vertex spheres. The discrete contact feature and
+    /// adjacency checks are reused with a tighter sweep tolerance, so internal
+    /// seams do not report impacts on a nearly tangent trajectory.
+    pub(crate) fn sphere_hit(
+        &self,
+        origin: Vec3,
+        direction: Vec3,
+        limit: f64,
+        radius: f32,
+    ) -> Option<SweepHit> {
+        if !(radius > 0.0 && radius.is_finite() && limit.is_finite() && limit >= 0.0) {
+            return None;
+        }
+        let direction = Wide::from(direction);
+        let origin = Wide::from(origin);
+        let end = (origin + direction * limit).narrow();
+        let origin32 = origin.narrow();
+        // Outward-round the bounds by one representable coordinate. A radius
+        // smaller than a world-coordinate ULP must not remove a boundary candidate.
+        let reach = Vec3::splat(radius);
+        let low = (origin32.min(end) - reach).to_array().map(f32::next_down);
+        let high = (origin32.max(end) + reach).to_array().map(f32::next_up);
+        let bounds = Aabb::new(
+            Vec3::new(low[0], low[1], low[2]),
+            Vec3::new(high[0], high[1], high[2]),
+        )?;
+        if !bounds.touches(self.bounds) {
+            return None;
+        }
+        let r = f64::from(radius);
+        let mut best: Option<SweepHit> = None;
+        self.near(bounds, |t| {
+            // Widen *before* subtracting. Absolute mesh coordinates and the
+            // origin may be far away even for a short local impact.
+            let base = Wide::from(t.corners[0]);
+            let corners = t.corners.map(|v| Wide::from(v) - base);
+            let from = origin - base;
+            let Some(front) = corners[1].cross(corners[2]).unit() else {
+                return;
+            };
+            let mut consider = |distance: f64, initial: bool| {
+                if !distance.is_finite()
+                    || distance < 0.0
+                    || distance > limit
+                    || best.is_some_and(|b| distance > b.distance)
+                {
+                    return;
+                }
+                let center = from + direction * distance;
+                let (point, region) = closest_wide(center, corners, front);
+                let away = center - point;
+                let separation = away.length();
+                // Accept only a true root against the finite triangle. The
+                // tolerance covers f64 reconstruction, not a percentage of
+                // radius (which can turn actual clearance into a collision).
+                let roundoff = 64.0 * f64::EPSILON * (from.length() + distance + r) + r * 1e-10;
+                if (initial && separation > r) || (!initial && (separation - r).abs() > roundoff) {
+                    return;
+                }
+                let normal = if region == Region::Face {
+                    front
+                } else {
+                    away.unit().unwrap_or(front)
+                };
+                if away.dot(front) < 0.0
+                    || normal.dot(front) <= 0.0
+                    // Preserve one-sidedness and do not arrest tangencies or
+                    // numerical seam noise when moving along the surface.
+                    || direction.dot(normal) >= -1e-5
+                    || !self.closest_with_tolerance(
+                        t,
+                        region,
+                        normal.narrow(),
+                        8.0 * f32::EPSILON,
+                    )
+                {
+                    return;
+                }
+                let touch = Touch {
+                    normal: normal.narrow(),
+                    depth: (r - separation).max(0.0) as f32,
+                    point: (point + base).narrow(),
+                };
+                // Equal-time candidates retain triangle order, except that a
+                // genuinely deeper starting overlap takes precedence.
+                if best.is_none_or(|b| {
+                    distance < b.distance || (distance == b.distance && touch.depth > b.touch.depth)
+                }) {
+                    best = Some(SweepHit { distance, touch });
+                }
+            };
+            consider(0.0, true);
+            let facing = direction.dot(front);
+            if facing < 0.0 {
+                consider((r - from.dot(front)) / facing, false);
+            }
+            for k in 0..3 {
+                let offset = from - corners[k];
+                if let Some(d) = entry_distance(offset, direction, r) {
+                    consider(d, false);
+                }
+                let edge = corners[(k + 1) % 3] - corners[k];
+                if let Some(edge) = edge.unit() {
+                    let perpendicular = |v: Wide| v - edge * v.dot(edge);
+                    if let Some(d) =
+                        entry_distance(perpendicular(offset), perpendicular(direction), r)
+                    {
+                        consider(d, false);
+                    }
+                }
+            }
+        });
+        best
+    }
+
+    fn ray_hit(
+        &self,
+        origin: Vec3,
+        direction: Vec3,
+        limit: f32,
+        front_only: bool,
+    ) -> Option<(f32, Vec3)> {
         let ray = Ray::new(origin, direction)?;
         let (_, hit) = self.tree.nearest(ray, |i| {
             let t = &self.triangles[i];
+            let front = t.normal.dot(direction) < 0.0;
+            if front_only && !front {
+                return None;
+            }
             let [a, b, c] = t.corners;
             let hit = ray.intersect_triangle(a, b, c)?;
-            let front = t.normal.dot(direction) < 0.0;
+            if hit.distance > limit {
+                return None;
+            }
             let normal = if front { t.normal } else { -t.normal };
             Some((hit.distance, (hit.distance, normal)))
         })?;
@@ -230,8 +426,53 @@ impl TriangleMesh {
         }
     }
 
+    /// Recover a strictly interior contact on an exposed mesh boundary
+    /// edge if the legacy capsule path did not produce a contact.
+    fn precise_exposed_edge(
+        &self,
+        t: &Triangle,
+        k: usize,
+        a: Vec3,
+        b: Vec3,
+        radius: f32,
+        out: &mut Vec<Touch>,
+    ) {
+        let (start, end) = t.edges[k];
+        // A single incident face is an exposed edge. Do not expand
+        // shared-edge, crease, seam or nonmanifold contact behavior.
+        if end - start != 1 {
+            return;
+        }
+        let (p, q) = (t.corners[k], t.corners[(k + 1) % 3]);
+        let Some((point, away, distance)) = precise_interior_edge(a, b, p, q, radius) else {
+            return;
+        };
+        let normal = if distance > f64::from(radius) * 1e-4 {
+            (away / distance).narrow()
+        } else {
+            t.normal
+        };
+        let point = point.narrow();
+        let depth = (f64::from(radius) - distance) as f32;
+        let region = Region::Edge(k);
+        if point.is_finite()
+            && normal.is_finite()
+            && depth.is_finite()
+            && depth > 0.0
+            && normal.dot(t.normal) > 0.0
+            && self.closest(t, region, normal)
+        {
+            out.push(Touch {
+                normal,
+                depth,
+                point,
+            });
+        }
+    }
+
     /// Contacts of a capsule between the centers `a` and `b` of its ends. One whose axis runs
-    /// through a face is pushed back out.
+    /// through a face is pushed back out. Recover omitted exposed boundary-edge
+    /// contacts only if the legacy cap, corner, edge and plane paths have no touch.
     pub fn capsule(&self, a: Vec3, b: Vec3, radius: f32, out: &mut Vec<Touch>) {
         let first = out.len();
         self.ball(a, radius, out);
@@ -246,6 +487,10 @@ impl TriangleMesh {
         let Some(bounds) = Aabb::new(a.min(b) - reach, a.max(b) + reach) else {
             return;
         };
+        // Keep recovered touches separate. If any legacy feature (even
+        // a later triangle or the face-crossing fallback) succeeds, retain
+        // that manifold unchanged. Reuse this existing candidate traversal.
+        let mut recovered = Vec::new();
         self.near(bounds, |t| {
             for k in 0..3 {
                 let (p, q) = (t.corners[k], t.corners[(k + 1) % 3]);
@@ -264,6 +509,9 @@ impl TriangleMesh {
                     let point = p + edge * e;
                     let away = a + along * s - point;
                     self.rounded(t, Region::Edge(k), away, point, radius, out);
+                }
+                if out.len() == first {
+                    self.precise_exposed_edge(t, k, a, b, radius, &mut recovered);
                 }
             }
         });
@@ -291,7 +539,11 @@ impl TriangleMesh {
                 });
             }
         });
-        out.extend(sunk);
+        if let Some(sunk) = sunk {
+            out.push(sunk);
+        } else {
+            out.extend(recovered);
+        }
     }
 
     /// Contacts of a box. One whose center went through a face by less than its own reach is
@@ -385,7 +637,7 @@ impl TriangleMesh {
                 if across.length_squared() < 1e-6 * edge.length_squared() {
                     continue;
                 }
-                let Some(ways) = across.try_normalize().map(&spans) else {
+                let Some(ways) = across.try_normalize().map(spans) else {
                     continue;
                 };
                 let Some(ways) = ways else {
@@ -504,6 +756,64 @@ fn cut(polygon: &[Vec3], normal: Vec3, offset: f32) -> Vec<Vec3> {
     out
 }
 
+/// Conservative slab entry for the represented mesh bounds.
+fn ray_bounds_entry(origin: Wide, direction: Wide, bounds: Aabb) -> Option<f64> {
+    let (low, high) = (Wide::from(bounds.min()), Wide::from(bounds.max()));
+    let (mut near, mut far) = (0.0_f64, f64::INFINITY);
+    for i in 0..3 {
+        let (o, d) = (origin.0[i], direction.0[i]);
+        if d == 0.0 {
+            if o < low.0[i] || o > high.0[i] {
+                return None;
+            }
+        } else {
+            let a = (low.0[i] - o) / d;
+            let b = (high.0[i] - o) / d;
+            near = near.max(a.min(b));
+            far = far.min(a.max(b));
+            if near > far {
+                return None;
+            }
+        }
+    }
+    near.is_finite().then_some(near)
+}
+
+/// Same ray-aligned edge-function construction as geometry's triangle ray
+/// test, but without narrowing the transformed origin or the hit distance.
+/// Opposite shared edges use identical products with their signs reversed.
+fn precise_triangle_distance(origin: Wide, direction: Wide, corners: [Vec3; 3]) -> Option<f64> {
+    let d = direction.0;
+    let mut z = 0;
+    if d[1].abs() > d[z].abs() {
+        z = 1;
+    }
+    if d[2].abs() > d[z].abs() {
+        z = 2;
+    }
+    if d[z] == 0.0 {
+        return None;
+    }
+    let x = (z + 1) % 3;
+    let y = (z + 2) % 3;
+    let [a, b, c] = corners.map(|p| {
+        let p = (Wide::from(p) - origin).0;
+        let t = p[z] / d[z];
+        [p[x] - t * d[x], p[y] - t * d[y], t]
+    });
+    let edge = |p: [f64; 3], q: [f64; 3]| p[0] * q[1] - p[1] * q[0];
+    let weights = [edge(b, c), edge(c, a), edge(a, b)];
+    if weights.iter().any(|&w| w < 0.0) && weights.iter().any(|&w| w > 0.0) {
+        return None;
+    }
+    let denominator = weights.iter().sum::<f64>();
+    if denominator == 0.0 || !denominator.is_finite() {
+        return None;
+    }
+    let t = (weights[0] * a[2] + weights[1] * b[2] + weights[2] * c[2]) / denominator;
+    (t.is_finite() && t >= 0.0).then_some(t)
+}
+
 /// Shares along the lines `p + d * s` and `q + e * t` where they come closest, or `None` for
 /// parallel lines.
 fn crossing(p: Vec3, d: Vec3, q: Vec3, e: Vec3) -> Option<(f32, f32)> {
@@ -515,6 +825,52 @@ fn crossing(p: Vec3, d: Vec3, q: Vec3, e: Vec3) -> Option<(f32, f32)> {
     }
     let (dr, er) = (d.dot(r), e.dot(r));
     Some(((de * er - dr * ee) / square, (dd * er - de * dr) / square))
+}
+
+/// A finite, strictly interior segment/edge witness within the capsule radius.
+/// Form the relative directions from the represented endpoints in f64. The
+/// cross-product denominator avoids the cancellation in the dot determinant.
+/// Use the actual relative witness separation rather than treating two
+/// infinite lines as intersecting or rounding their points independently.
+fn precise_interior_edge(
+    a: Vec3,
+    b: Vec3,
+    p: Vec3,
+    q: Vec3,
+    radius: f32,
+) -> Option<(Wide, Wide, f64)> {
+    let [a, b, p, q] = [a, b, p, q].map(Wide::from);
+    let radius = f64::from(radius);
+    if !(radius > 0.0 && radius.is_finite() && [a, b, p, q].iter().all(|v| v.finite())) {
+        return None;
+    }
+    // Cheap conservative interval rejection on represented endpoints.
+    // This does not affect the existing BVH or legacy f32 candidates.
+    for i in 0..3 {
+        let lo = a.0[i].min(b.0[i]);
+        let hi = a.0[i].max(b.0[i]);
+        let edge_lo = p.0[i].min(q.0[i]);
+        let edge_hi = p.0[i].max(q.0[i]);
+        if edge_lo - hi >= radius || lo - edge_hi >= radius {
+            return None;
+        }
+    }
+    let (d, e, r) = (b - a, q - p, a - p);
+    let cross = d.cross(e);
+    let square = cross.dot(cross);
+    if !(square > 0.0 && square.is_finite()) {
+        return None;
+    }
+    let s = -r.cross(e).dot(cross) / square;
+    let t = -r.cross(d).dot(cross) / square;
+    if !(s > 0.0 && s < 1.0 && t > 0.0 && t < 1.0) {
+        return None;
+    }
+    let point = p + e * t;
+    let away = r + d * s - e * t;
+    let distance = away.length();
+    (point.finite() && away.finite() && distance.is_finite() && distance < radius)
+        .then_some((point, away, distance))
 }
 
 /// Closest point of a triangle and the part it lies on (Ericson, 2005, section 5.1.5).
@@ -549,6 +905,37 @@ fn closest_on_triangle(p: Vec3, t: &Triangle) -> (Vec3, Region) {
     (p - t.normal * ap.dot(t.normal), Region::Face)
 }
 
+/// Double-precision closest feature for sweeps, in triangle-relative coordinates.
+fn closest_wide(p: Wide, [a, b, c]: [Wide; 3], normal: Wide) -> (Wide, Region) {
+    let (ab, ac) = (b - a, c - a);
+    let ap = p - a;
+    let (d1, d2) = (ab.dot(ap), ac.dot(ap));
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return (a, Region::Corner(0));
+    }
+    let bp = p - b;
+    let (d3, d4) = (ab.dot(bp), ac.dot(bp));
+    if d3 >= 0.0 && d4 <= d3 {
+        return (b, Region::Corner(1));
+    }
+    if d1 * d4 - d3 * d2 <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        return (a + ab * (d1 / (d1 - d3)), Region::Edge(0));
+    }
+    let cp = p - c;
+    let (d5, d6) = (ab.dot(cp), ac.dot(cp));
+    if d6 >= 0.0 && d5 <= d6 {
+        return (c, Region::Corner(2));
+    }
+    if d5 * d2 - d1 * d6 <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        return (a + ac * (d2 / (d2 - d6)), Region::Edge(2));
+    }
+    if d3 * d6 - d5 * d4 <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0 {
+        let share = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        return (b + (c - b) * share, Region::Edge(1));
+    }
+    (p - normal * ap.dot(normal), Region::Face)
+}
+
 /// Keeps at most four contacts for each direction, far apart from each other. More of them
 /// cost time and push several times.
 pub(crate) fn thin_out(touches: &mut Vec<Touch>) {
@@ -577,4 +964,107 @@ pub(crate) fn thin_out(touches: &mut Vec<Touch>) {
         }
     }
     *touches = kept;
+}
+
+#[cfg(test)]
+mod exposed_edge_tests {
+    use super::*;
+
+    #[test]
+    fn precise_exposed_crossing_resolves_represented_near_parallel_interior() {
+        let a = Vec3::new(-5.0, 0.0175, -0.0225);
+        let b = Vec3::new(5.0, 0.0225, -0.0175);
+        let p = Vec3::X * 10.0;
+        let q = -p;
+        let radius = 0.02839;
+        assert!(crossing(a, b - a, p, q - p).is_none());
+        // Symmetric represented endpoints have a closest midpoint at x=0.
+        let y = (f64::from(a.y) + f64::from(b.y)) * 0.5;
+        let z = (f64::from(a.z) + f64::from(b.z)) * 0.5;
+        let expected = y.hypot(z);
+        for (a, b) in [(a, b), (b, a)] {
+            for (p, q) in [(p, q), (q, p)] {
+                let (point, away, distance) = precise_interior_edge(a, b, p, q, radius).unwrap();
+                assert!(point.length() < 1e-8);
+                assert!(away.0[0].abs() < 1e-8);
+                assert!((away.0[1] - y).abs() < 1e-10);
+                assert!((away.0[2] - z).abs() < 1e-10);
+                assert!((distance - expected).abs() < 1e-10);
+            }
+        }
+        assert!(precise_interior_edge(a, b, p, q, 0.0282).is_none());
+    }
+
+    #[test]
+    fn precise_exposed_crossing_handles_finite_wide_scale_arithmetic() {
+        // Direct arithmetic helper controls, not a claim about admission
+        // or complete simulation of shapes at these scales.
+        for scale in [1e-25_f32, 1.0, 1e19] {
+            let a = Vec3::new(-scale, scale, 0.0);
+            let b = Vec3::new(scale, scale, 0.0);
+            let p = -Vec3::Z * scale;
+            let q = Vec3::Z * scale;
+            let (point, away, distance) = precise_interior_edge(a, b, p, q, 2.0 * scale).unwrap();
+            assert_eq!(point.0, [0.0; 3]);
+            assert_eq!(away.0, [0.0, f64::from(scale), 0.0]);
+            assert!((distance / f64::from(scale) - 1.0).abs() < 1e-15);
+        }
+    }
+
+    #[test]
+    fn precise_exposed_crossing_rejects_noninterior_parallel_and_invalid_inputs() {
+        let a = Vec3::new(-1.0, 1.0, 0.0);
+        let b = Vec3::new(1.0, 1.0, 0.0);
+        let p = -Vec3::Z;
+        let q = Vec3::Z;
+        assert!(precise_interior_edge(a, b, p, q, 1.0).is_none());
+        assert!(precise_interior_edge(a, b, p, q, 1.0_f32.next_up()).is_some());
+        assert!(precise_interior_edge(a, b, -Vec3::X, Vec3::X, 2.0).is_none());
+        assert!(precise_interior_edge(a, a, p, q, 2.0).is_none());
+        assert!(precise_interior_edge(a, b, p, p, 2.0).is_none());
+        // Both boundary cases intersect the infinite lines but put a
+        // parameter on an endpoint, which belongs to the legacy paths.
+        assert!(precise_interior_edge(Vec3::ZERO, Vec3::X, -Vec3::Y, Vec3::Y, 1.0).is_none());
+        assert!(precise_interior_edge(-Vec3::X, Vec3::X, Vec3::ZERO, Vec3::Y, 1.0).is_none());
+        for invalid in [-1.0, 0.0, f32::INFINITY, f32::NAN] {
+            assert!(precise_interior_edge(a, b, p, q, invalid).is_none());
+        }
+        assert!(precise_interior_edge(Vec3::new(f32::NAN, 0.0, 0.0), b, p, q, 2.0).is_none());
+        assert!(precise_interior_edge(a, b, p, Vec3::new(0.0, f32::INFINITY, 0.0), 2.0).is_none());
+    }
+
+    #[test]
+    fn precise_exposed_recovery_keeps_existing_cap_manifold() {
+        let a = Vec3::new(-5.0, 0.0175, -0.0225);
+        let b = Vec3::new(5.0, 0.0225, -0.0175);
+        let radius = 0.02839;
+        let edge = [Vec3::X * 10.0, -Vec3::X * 10.0, Vec3::Z * 10.0];
+        let support = [
+            Vec3::new(-4.0, 0.0, -0.5),
+            Vec3::new(-6.0, 0.0, -0.5),
+            Vec3::new(-5.0, 0.0, 0.5),
+        ];
+        let built = |vertices, indices| {
+            TriangleMesh::new(&MeshData::from_positions(vertices, indices).unwrap()).unwrap()
+        };
+        let edge_only = built(edge.to_vec(), vec![0, 1, 2]);
+        let support_only = built(support.to_vec(), vec![0, 1, 2]);
+        let both = built([edge, support].concat(), vec![0, 1, 2, 3, 4, 5]);
+        let mut recovered = Vec::new();
+        edge_only.capsule(a, b, radius, &mut recovered);
+        assert_eq!(recovered.len(), 1);
+        let mut legacy = Vec::new();
+        support_only.capsule(a, b, radius, &mut legacy);
+        assert!(!legacy.is_empty());
+        assert!(legacy.iter().any(|c| c.normal == Vec3::Y));
+        let mut actual = Vec::new();
+        both.capsule(a, b, radius, &mut actual);
+        let fields = |touches: &[Touch]| {
+            touches
+                .iter()
+                .map(|c| (c.normal, c.depth, c.point))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(fields(&actual), fields(&legacy));
+    }
 }

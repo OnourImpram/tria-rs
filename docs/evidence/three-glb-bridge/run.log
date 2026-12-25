@@ -1,0 +1,7 @@
+lo               UNKNOWN        127.0.0.1/8 ::1/128 
+Verified Three.js r188 GLB bridge via actual installed Tria CPU SDK: 61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579 { node: 'BridgeTriangle', primitive: { kind: 'triangle', index: 0 } } {
+  min: [ -0.5, -0.75, 0 ],
+  max: [ 1.5, 0.75, 0 ],
+  center: [ 0.5, 0, 0 ],
+  size: [ 2, 1.5, 0 ]
+} c9604144b79816ef2bdf77730d5807778955325689254c7d8f6137426514d913

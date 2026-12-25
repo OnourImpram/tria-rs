@@ -1,0 +1,18 @@
+# R38 independently audited static authored tangent guarded native baselines
+
+The two original hosted renderer ZIPs in this directory are preserved byte-for-byte once. They are **guard-valid actual red evidence**, not corrected renderer passes. The exact test-only common source is `58eaa7fb9463174b0f5016a80c0ca83383078588`, tree `53d497e44c8118fd09dfbd5014df9d9d7f082819` (direct test-only child of prior accepted R37); helper `e41773bb494dd4d2e8c4f283062f294362bf85c7`, tree `040421301b461bb7a85ac865c2c3d67634c5f6c4`, verified exact source and 10 fixture/guard path pins before testing.
+
+[Actual GitHub workflow run](https://github.com/OnourImpram/tria-rs/actions/runs/51689153188).
+
+| Actual lane | Native test exit | Complete witnesses / positives | Exact original artifact |
+|---|---|---|---|
+| CPU, job 159783043401 | 101 expected terminal assertion | 15/36, all15 desired discrepancies exact legacy; depth, pick and worker controls | 17809528757, 14,849 B, SHA-256 `78bc8c0cd9ffc009c7c421be9a38264977779f8ca84b4ec04b4f51f5f613a1eb` |
+| GPU, job 159783043238 | 101 expected terminal assertion | 45/108, all45 desired discrepancies exact legacy, three actual adapters | 17809173704, 17,133 B, SHA-256 `b8ffa8800dafd7b4735901befedd617c82754564cd6b65b1a74e88105aef48c7` |
+
+The wrappers independently classified both actual tests as `confirmed_guarded_red`; no early guard/compilation/adapter failure. Original CPU/GPU `*-classification.json` receipts, raw logs, actual exit, exact classifier, toolchain, source inventories and original content manifests remain inside the corresponding ZIPs. The archived classifier was executed independently on each original log, and both receipt JSON bytes matched exactly (CPU `839354db4d4b1a7fb72a3cd89017c8ba1690d665ad29bfce6e4a8de2e8fa113f`, GPU `4fb6a764624c15386a8d897987b587568b01c24ccda7ce0f4f754c064b2ed046`). All 209 guarded raw marker lines exactly matched actual hosted logs. CRC and all internal SHA-256 entries passed (CPU 15 ZIP members/14 manifest, GPU 17/16). A concise independent manifest contains exact fingerprints and representative numeric rows; it does not replace the complete raw receipts inside the originals.
+
+Actual Rust 1.101.0. GPU used actual CPU llvmpipe Vulkan (Mesa 25.2.8, LLVM 20.1.2), explicit lvp ICD, HDR Rgba16Float, Full 1×, Full 4×, Tier 1. Ordinary authored unit tangent under static contraction matched the wrong fallback exactly: normal X 168 versus independently baked230, mirrored X87 versus25; CPU PBR [144,132,100] versus [211,194,149], software GPU [144,132,100] versus [211,193,149]. Both explicit cancellation controls differ only in512 covered pixels; same-draw nonuniform mixed-axis case differs only in768 left-patch pixels, the right cancelling patch remaining exact. All independent positive controls are retained in the actual fixture and receipts.
+
+`renderer-guard.py` is the exact original owner strict parser, and `independent-raw-audit.py` plus `independent-audit-spec.json` are the exact independently executed archive verification sources. To replay independently from this directory, copy (not repack) the canonical ZIPs to a scratch folder named `tria-evidence/r38-render-cpu-baseline.zip` and `tria-evidence/r38-render-gpu-baseline.zip` relative to an isolated working directory, then execute the audit script with the JSON spec on stdin. Its output is independent raw receipt replay, not a new native rendering run.
+
+No physical GPU, browser behavior, arbitrary deformation, broad cross-backend pixel parity, extreme-scale or performance claim. Corrected and integrated actual gates are separate.

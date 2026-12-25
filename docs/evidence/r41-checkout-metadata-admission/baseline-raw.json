@@ -1,0 +1,220 @@
+{
+  "scope": "Exact original UTF-8 raw bytes retained losslessly once; encode each text value to recover original member.",
+  "members": {
+    "bundle-link-verify-control.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "text": "1\n"
+    },
+    "bundle-link-verify-control.state.json": {
+      "bytes": 2563,
+      "sha256": "a7b750aaa28b709154883372b3a855f3d53d953d0d3b6fe088efd2e053e9e68a",
+      "text": "{\n  \"verb\": \"--checkout\",\n  \"exit\": 1,\n  \"stdoutSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stderrSha256\": \"a40d628c0942feffff363b8fc4ee25e62a6ed5eb8822be3aaf1789c83bf51492\",\n  \"stdoutBytes\": 0,\n  \"stderrBytes\": 26,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 28,\n      \"sha256\": \"18969a46c968990b2c718fa22f4d0f1a29409dda671e441fde3d1230e26c5ae8\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 28,\n      \"sha256\": \"18969a46c968990b2c718fa22f4d0f1a29409dda671e441fde3d1230e26c5ae8\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": []\n}\n"
+    },
+    "bundle-link-verify-control.stderr.log": {
+      "bytes": 26,
+      "sha256": "a40d628c0942feffff363b8fc4ee25e62a6ed5eb8822be3aaf1789c83bf51492",
+      "text": "Malformed SHA256SUMS line\n"
+    },
+    "bundle-link-verify-control.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "bundle-link-write.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "text": "1\n"
+    },
+    "bundle-link-write.state.json": {
+      "bytes": 2620,
+      "sha256": "19abe6db140ef2d37b7b612674e339a059bc7a60a632abaa2a04b446b8fd3b89",
+      "text": "{\n  \"verb\": \"--write-checkout\",\n  \"exit\": 1,\n  \"stdoutSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stderrSha256\": \"cd6825821532c6deb0178192947c7f7fde788ac30e213902912f155ea330e6da\",\n  \"stdoutBytes\": 0,\n  \"stderrBytes\": 41,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 28,\n      \"sha256\": \"18969a46c968990b2c718fa22f4d0f1a29409dda671e441fde3d1230e26c5ae8\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": [\n    \"checkout/SHA256SUMS\",\n    \"sentinel.txt\"\n  ]\n}\n"
+    },
+    "bundle-link-write.stderr.log": {
+      "bytes": 41,
+      "sha256": "cd6825821532c6deb0178192947c7f7fde788ac30e213902912f155ea330e6da",
+      "text": "Missing or non-regular file: BUNDLE.json\n"
+    },
+    "bundle-link-write.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "checksum-directory-verify-control.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "text": "1\n"
+    },
+    "checksum-directory-verify-control.state.json": {
+      "bytes": 2843,
+      "sha256": "a8f919a1ff5cfb0e2ef02db21f92f67304105e941122fbfc62e6288ab2665c70",
+      "text": "{\n  \"verb\": \"--checkout\",\n  \"exit\": 1,\n  \"stdoutSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stderrSha256\": \"1de62deb560356f21fa42a4be57d87ba67c46f6ad953f69713083d4454bfb40a\",\n  \"stdoutBytes\": 0,\n  \"stderrBytes\": 40,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"bf5053b200fe65fe5458535f4fa1f547817511f46c227a87b03b7a7f24d010a2\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/SHA256SUMS/child.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 56,\n      \"sha256\": \"375bf5cb005ac176c32901082c9bee962528f8c85c04a11b48a541580e012cb1\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"bf5053b200fe65fe5458535f4fa1f547817511f46c227a87b03b7a7f24d010a2\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/SHA256SUMS/child.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 56,\n      \"sha256\": \"375bf5cb005ac176c32901082c9bee962528f8c85c04a11b48a541580e012cb1\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": []\n}\n"
+    },
+    "checksum-directory-verify-control.stderr.log": {
+      "bytes": 40,
+      "sha256": "1de62deb560356f21fa42a4be57d87ba67c46f6ad953f69713083d4454bfb40a",
+      "text": "Missing or non-regular file: SHA256SUMS\n"
+    },
+    "checksum-directory-verify-control.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "checksum-directory-write.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "text": "1\n"
+    },
+    "checksum-directory-write.state.json": {
+      "bytes": 2881,
+      "sha256": "dfdcb3d1c863fb3a031971aae2bf2413e2cb54d04c710e60c6ccb49ffb0475ae",
+      "text": "{\n  \"verb\": \"--write-checkout\",\n  \"exit\": 1,\n  \"stdoutSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stderrSha256\": \"280b3921271ba024a892da848312df3a38a55c4cfcbe9a1242837d84fc20ee77\",\n  \"stdoutBytes\": 0,\n  \"stderrBytes\": 109,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"bf5053b200fe65fe5458535f4fa1f547817511f46c227a87b03b7a7f24d010a2\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/SHA256SUMS/child.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 56,\n      \"sha256\": \"375bf5cb005ac176c32901082c9bee962528f8c85c04a11b48a541580e012cb1\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/SHA256SUMS/child.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 56,\n      \"sha256\": \"375bf5cb005ac176c32901082c9bee962528f8c85c04a11b48a541580e012cb1\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": [\n    \"checkout/BUNDLE.json\"\n  ]\n}\n"
+    },
+    "checksum-directory-write.stderr.log": {
+      "bytes": 109,
+      "sha256": "280b3921271ba024a892da848312df3a38a55c4cfcbe9a1242837d84fc20ee77",
+      "text": "[Errno 21] Is a directory: '/tmp/tria-r41-checkout-metadata-8u652n_a/checksum-directory/checkout/SHA256SUMS'\n"
+    },
+    "checksum-directory-write.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "checksum-link-verify-control.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "text": "1\n"
+    },
+    "checksum-link-verify-control.state.json": {
+      "bytes": 2563,
+      "sha256": "f36ac19a01d2f8c09ed84a3c0cb3b4a75aea15a7421ec971a6d2fa06b307f1fd",
+      "text": "{\n  \"verb\": \"--checkout\",\n  \"exit\": 1,\n  \"stdoutSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stderrSha256\": \"1de62deb560356f21fa42a4be57d87ba67c46f6ad953f69713083d4454bfb40a\",\n  \"stdoutBytes\": 0,\n  \"stderrBytes\": 40,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"bf5053b200fe65fe5458535f4fa1f547817511f46c227a87b03b7a7f24d010a2\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"bf5053b200fe65fe5458535f4fa1f547817511f46c227a87b03b7a7f24d010a2\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": []\n}\n"
+    },
+    "checksum-link-verify-control.stderr.log": {
+      "bytes": 40,
+      "sha256": "1de62deb560356f21fa42a4be57d87ba67c46f6ad953f69713083d4454bfb40a",
+      "text": "Missing or non-regular file: SHA256SUMS\n"
+    },
+    "checksum-link-verify-control.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "checksum-link-write.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "text": "1\n"
+    },
+    "checksum-link-write.state.json": {
+      "bytes": 2621,
+      "sha256": "0ea3c78b048f1910adfc9cce3a7c517e95daaeb115ac7ac0d5f290456fc09ea3",
+      "text": "{\n  \"verb\": \"--write-checkout\",\n  \"exit\": 1,\n  \"stdoutSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stderrSha256\": \"1de62deb560356f21fa42a4be57d87ba67c46f6ad953f69713083d4454bfb40a\",\n  \"stdoutBytes\": 0,\n  \"stderrBytes\": 40,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"bf5053b200fe65fe5458535f4fa1f547817511f46c227a87b03b7a7f24d010a2\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"symlink\",\n      \"target\": \"../sentinel.txt\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": [\n    \"checkout/BUNDLE.json\",\n    \"sentinel.txt\"\n  ]\n}\n"
+    },
+    "checksum-link-write.stderr.log": {
+      "bytes": 40,
+      "sha256": "1de62deb560356f21fa42a4be57d87ba67c46f6ad953f69713083d4454bfb40a",
+      "text": "Missing or non-regular file: SHA256SUMS\n"
+    },
+    "checksum-link-write.stdout.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "missing-verify.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "missing-verify.state.json": {
+      "bytes": 2703,
+      "sha256": "1cce128f2fae64c2540bd19a78d6ce29112f86b434c1c8620b1afb2e4eaafe60",
+      "text": "{\n  \"verb\": \"--checkout\",\n  \"exit\": 0,\n  \"stdoutSha256\": \"f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d\",\n  \"stderrSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stdoutBytes\": 50,\n  \"stderrBytes\": 0,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": []\n}\n"
+    },
+    "missing-verify.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "missing-verify.stdout.log": {
+      "bytes": 50,
+      "sha256": "f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d",
+      "text": "Matched all 4 SHA-256 digests and bundle counters\n"
+    },
+    "missing-write.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "missing-write.state.json": {
+      "bytes": 2437,
+      "sha256": "a7caa58cc80bceae2aef85ad0d9694e80bf506ce7b4658f30cf074da15bfde7f",
+      "text": "{\n  \"verb\": \"--write-checkout\",\n  \"exit\": 0,\n  \"stdoutSha256\": \"f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d\",\n  \"stderrSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stdoutBytes\": 50,\n  \"stderrBytes\": 0,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": [\n    \"checkout/BUNDLE.json\",\n    \"checkout/SHA256SUMS\"\n  ]\n}\n"
+    },
+    "missing-write.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "missing-write.stdout.log": {
+      "bytes": 50,
+      "sha256": "f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d",
+      "text": "Matched all 4 SHA-256 digests and bundle counters\n"
+    },
+    "receipt.json": {
+      "bytes": 3551,
+      "sha256": "0fce11d76710a73d307bf92ef17d4945fae52f05300342dc239e07b664126d72",
+      "text": "{\n  \"scope\": \"actual isolated synthetic checkout CLI, no external sentinel or candidate mutation\",\n  \"baseline\": \"f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9\",\n  \"verifierSha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\",\n  \"positiveControls\": [\n    {\n      \"case\": \"regular-stale\",\n      \"outcome\": \"positive_pass\",\n      \"writeExit\": 0,\n      \"verifyExit\": 0,\n      \"changedPaths\": [\n        \"checkout/BUNDLE.json\",\n        \"checkout/SHA256SUMS\"\n      ],\n      \"exactIndependentMetadata\": true,\n      \"indexUnchanged\": true\n    },\n    {\n      \"case\": \"missing\",\n      \"outcome\": \"positive_pass\",\n      \"writeExit\": 0,\n      \"verifyExit\": 0,\n      \"changedPaths\": [\n        \"checkout/BUNDLE.json\",\n        \"checkout/SHA256SUMS\"\n      ],\n      \"exactIndependentMetadata\": true,\n      \"indexUnchanged\": true\n    }\n  ],\n  \"targetCases\": [\n    {\n      \"case\": \"bundle-link\",\n      \"outcome\": \"write_before_refusal\",\n      \"verifyControlExit\": 1,\n      \"writeExit\": 1,\n      \"invalidDestination\": \"BUNDLE.json\",\n      \"changedPaths\": [\n        \"checkout/SHA256SUMS\",\n        \"sentinel.txt\"\n      ],\n      \"beforeSentinel\": {\n        \"kind\": \"regular\",\n        \"bytes\": 70,\n        \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n      },\n      \"afterSentinel\": {\n        \"kind\": \"regular\",\n        \"bytes\": 150,\n        \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n      },\n      \"readOnlyControlUnchanged\": true,\n      \"indexUnchanged\": true\n    },\n    {\n      \"case\": \"checksum-link\",\n      \"outcome\": \"write_before_refusal\",\n      \"verifyControlExit\": 1,\n      \"writeExit\": 1,\n      \"invalidDestination\": \"SHA256SUMS\",\n      \"changedPaths\": [\n        \"checkout/BUNDLE.json\",\n        \"sentinel.txt\"\n      ],\n      \"beforeSentinel\": {\n        \"kind\": \"regular\",\n        \"bytes\": 70,\n        \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n      },\n      \"afterSentinel\": {\n        \"kind\": \"regular\",\n        \"bytes\": 322,\n        \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n      },\n      \"readOnlyControlUnchanged\": true,\n      \"indexUnchanged\": true\n    },\n    {\n      \"case\": \"checksum-directory\",\n      \"outcome\": \"write_before_refusal\",\n      \"verifyControlExit\": 1,\n      \"writeExit\": 1,\n      \"invalidDestination\": \"SHA256SUMS\",\n      \"changedPaths\": [\n        \"checkout/BUNDLE.json\"\n      ],\n      \"beforeSentinel\": {\n        \"kind\": \"regular\",\n        \"bytes\": 70,\n        \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n      },\n      \"afterSentinel\": {\n        \"kind\": \"regular\",\n        \"bytes\": 70,\n        \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n      },\n      \"readOnlyControlUnchanged\": true,\n      \"indexUnchanged\": true\n    }\n  ],\n  \"expectedMetadata\": {\n    \"BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    }\n  },\n  \"expectedCounters\": {\n    \"project_files\": 3,\n    \"project_bytes\": 7249,\n    \"rust_files\": 1,\n    \"rust_lines\": 3,\n    \"rust_bytes\": 39,\n    \"vendor_files\": 0,\n    \"vendor_bytes\": 0\n  },\n  \"classification\": \"confirmed_guarded_red\",\n  \"classificationVerified\": true,\n  \"targetPass\": false,\n  \"healthyControls\": 5,\n  \"targetCasesCount\": 3,\n  \"exit\": 1\n}\n"
+    },
+    "regular-stale-verify.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "regular-stale-verify.state.json": {
+      "bytes": 2703,
+      "sha256": "1cce128f2fae64c2540bd19a78d6ce29112f86b434c1c8620b1afb2e4eaafe60",
+      "text": "{\n  \"verb\": \"--checkout\",\n  \"exit\": 0,\n  \"stdoutSha256\": \"f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d\",\n  \"stderrSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stdoutBytes\": 50,\n  \"stderrBytes\": 0,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": []\n}\n"
+    },
+    "regular-stale-verify.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "regular-stale-verify.stdout.log": {
+      "bytes": 50,
+      "sha256": "f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d",
+      "text": "Matched all 4 SHA-256 digests and bundle counters\n"
+    },
+    "regular-stale-write.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "text": "0\n"
+    },
+    "regular-stale-write.state.json": {
+      "bytes": 2764,
+      "sha256": "766900826e55f9d1cd8474880a922dbdaeef47144ddeb12516e80f931c3ef3ee",
+      "text": "{\n  \"verb\": \"--write-checkout\",\n  \"exit\": 0,\n  \"stdoutSha256\": \"f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d\",\n  \"stderrSha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n  \"stdoutBytes\": 50,\n  \"stderrBytes\": 0,\n  \"indexSha256\": \"4ddaf2d59a236af950946a52e921b8302be1210489a8f8cbcf39ba16c6f6969d\",\n  \"before\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"bf5053b200fe65fe5458535f4fa1f547817511f46c227a87b03b7a7f24d010a2\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 28,\n      \"sha256\": \"18969a46c968990b2c718fa22f4d0f1a29409dda671e441fde3d1230e26c5ae8\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"after\": {\n    \"checkout\": {\n      \"kind\": \"directory\"\n    },\n    \"sentinel.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 70,\n      \"sha256\": \"00a78883e17ddcf99d5d3ab0eb32b7ac11f4dfaeb606085bc8d6bf4f676ac5b5\"\n    },\n    \"checkout/BUNDLE.json\": {\n      \"kind\": \"regular\",\n      \"bytes\": 150,\n      \"sha256\": \"b612edad5ec67b240a478427c873ae4700f9c47e079a42685afb778a5cd72579\"\n    },\n    \"checkout/SHA256SUMS\": {\n      \"kind\": \"regular\",\n      \"bytes\": 322,\n      \"sha256\": \"f78f92f19e3fea765970dc441c7ffc460a572c7e8a8478c338dda489124bd7da\"\n    },\n    \"checkout/notes.txt\": {\n      \"kind\": \"regular\",\n      \"bytes\": 26,\n      \"sha256\": \"92e80872f83ff1f1f575e8a234de2afbec40f2dac0425c7ffea5ffc276cb9cad\"\n    },\n    \"checkout/scripts\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/src\": {\n      \"kind\": \"directory\"\n    },\n    \"checkout/scripts/verify_bundle.py\": {\n      \"kind\": \"regular\",\n      \"bytes\": 7184,\n      \"sha256\": \"6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13\"\n    },\n    \"checkout/src/lib.rs\": {\n      \"kind\": \"regular\",\n      \"bytes\": 39,\n      \"sha256\": \"64d599e2fba4c0b908c7cd29d152bc45937658e007c70cd98ef27960ef8e4879\"\n    }\n  },\n  \"changedPaths\": [\n    \"checkout/BUNDLE.json\",\n    \"checkout/SHA256SUMS\"\n  ]\n}\n"
+    },
+    "regular-stale-write.stderr.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    "regular-stale-write.stdout.log": {
+      "bytes": 50,
+      "sha256": "f120b7991ad0fa543cededc9cf2e49b99d43deab6cb955a84e942277afd09e0d",
+      "text": "Matched all 4 SHA-256 digests and bundle counters\n"
+    },
+    "r41-checkout-metadata-baseline-actual.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "text": "1\n"
+    },
+    "r41-checkout-metadata-baseline-actual.log": {
+      "bytes": 398,
+      "sha256": "5b919d9d1599c5617c8f8f68059525b70d766b9bb781fb75b2550d808b7ba3b1",
+      "text": "R41_CHECKOUT_METADATA_CONTROL regular-stale positive_pass\nR41_CHECKOUT_METADATA_CONTROL missing positive_pass\nR41_CHECKOUT_METADATA_TARGET bundle-link write_before_refusal\nR41_CHECKOUT_METADATA_TARGET checksum-link write_before_refusal\nR41_CHECKOUT_METADATA_TARGET checksum-directory write_before_refusal\nR41_CHECKOUT_METADATA_SUMMARY confirmed_guarded_red healthy_controls=5 target_cases=3 exit=1\n"
+    }
+  }
+}

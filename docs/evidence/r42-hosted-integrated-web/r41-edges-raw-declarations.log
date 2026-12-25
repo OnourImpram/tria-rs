@@ -1,0 +1,4 @@
+packages/tria-web/wasm/tria_wasm.d.ts
+  geometry_edges(id: number, angle_radians: number): number;
+packages/tria-web/wasm/tria_wasm_gpu.d.ts
+  geometry_edges(id: number, angle_radians: number): number;

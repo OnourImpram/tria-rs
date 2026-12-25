@@ -1,0 +1,7 @@
+    Finished `test` profile [unoptimized] target(s) in 0.05s
+     Running unittests src/lib.rs (crates/tria-wasm/target/debug/build/tria-wasm/b42af2541769c92a/out/tria_wasm-b42af2541769c92a)
+
+running 1 test
+test engine_tests::r40_secondary_uv_view_survives_raw_texture_and_geometry_updates ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 69 filtered out; finished in 0.01s

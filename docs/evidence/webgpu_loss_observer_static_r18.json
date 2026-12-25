@@ -1,0 +1,19 @@
+{
+  "pass": true,
+  "source_base": "eef071d41ef6403067ee2bef7a634b1539a151a0",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "target": "wasm32-unknown-unknown",
+  "features": [
+    "default",
+    "webgl"
+  ],
+  "flags": [
+    "--emit=metadata",
+    "-C target-feature=+simd128",
+    "--deny warnings",
+    "--forbid unsafe_code"
+  ],
+  "scope": "Static typecheck using existing read-only dependency metadata from the integrated GPU target; no codegen, no generated WASM, no root target writes. Actual browser checks of corrected implementation await regeneration.",
+  "raw_log_sha256": "d5e0fc0652771fe394df2af858e78a2d95090d6dff7f3e6f3eadfe0249ae9875",
+  "root_target_written": false
+}

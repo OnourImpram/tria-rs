@@ -1,0 +1,121 @@
+{
+  "scope": "Exact current package.py CLI on existing self-authored synthetic product fixture and new local vendor fixture; no Cargo build, real registry package, network, source edit or hosted run",
+  "source": "87f1dda81389d229e918d66cf5da1478eabcdc6a",
+  "packageSha256": "b8a3169bc5e0e3c05703fa7d4eac683b6c941cec7b0b43125e9702b881d4eeea",
+  "dependencyInventorySha256": "80e7cd54f21c9f7b6e506118e092912822026091731580beb29c265ba3426f00",
+  "healthy": {
+    "sourceVendorGate": {
+      "accepted": true,
+      "receipt": {
+        "status": "passed",
+        "registry_packages": 1,
+        "verified_files": 2,
+        "verified_bytes": 83,
+        "scope": "vendor metadata and locked checksums, not a security review"
+      }
+    },
+    "package": {
+      "exit": 0,
+      "stdout": "{\n  \"project_files\": 31,\n  \"project_bytes\": 76284,\n  \"rust_files\": 2,\n  \"rust_lines\": 2,\n  \"rust_bytes\": 77,\n  \"vendor_files\": 3,\n  \"vendor_bytes\": 337,\n  \"archive_entries\": 37,\n  \"zip_bytes\": 34313,\n  \"sha256\": \"5ad3c8bc22e8b1b9def20cc3b4727590414f729e0ac3b239ad640abf95fbdd96\"\n}\n",
+      "stderr": "",
+      "sentinelRetained": false,
+      "verifyArchiveDigests": 36,
+      "vendoredMembers": [
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/.cargo-checksum.json",
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/Cargo.toml",
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/src/lib.rs"
+      ],
+      "cargoManifestIncluded": true,
+      "extractedVendorGate": {
+        "accepted": true,
+        "receipt": {
+          "status": "passed",
+          "registry_packages": 1,
+          "verified_files": 2,
+          "verified_bytes": 83,
+          "scope": "vendor metadata and locked checksums, not a security review"
+        }
+      },
+      "archiveSha256": "5ad3c8bc22e8b1b9def20cc3b4727590414f729e0ac3b239ad640abf95fbdd96"
+    }
+  },
+  "tamperedListedPositiveRejection": {
+    "sourceVendorGate": {
+      "accepted": false,
+      "error": "Vendor file checksum mismatch: r42-vendor-fixture-1.0.0/src/lib.rs"
+    },
+    "package": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "src/lib.rs\n",
+      "sentinelRetained": true
+    }
+  },
+  "omittedManifest": {
+    "sourceVendorGate": {
+      "accepted": false,
+      "error": "Vendor file inventory mismatch: r42-vendor-fixture-1.0.0: Cargo.toml"
+    },
+    "package": {
+      "exit": 0,
+      "stdout": "{\n  \"project_files\": 31,\n  \"project_bytes\": 76284,\n  \"rust_files\": 2,\n  \"rust_lines\": 2,\n  \"rust_bytes\": 77,\n  \"vendor_files\": 2,\n  \"vendor_bytes\": 203,\n  \"archive_entries\": 36,\n  \"zip_bytes\": 33985,\n  \"sha256\": \"11d03b1a3885d2747be1bcf4535d93c67d5a08d127374ee2b307e24f1257fabe\"\n}\n",
+      "stderr": "",
+      "sentinelRetained": false,
+      "verifyArchiveDigests": 35,
+      "vendoredMembers": [
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/.cargo-checksum.json",
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/src/lib.rs"
+      ],
+      "cargoManifestIncluded": false,
+      "extractedVendorGate": {
+        "accepted": true,
+        "receipt": {
+          "status": "passed",
+          "registry_packages": 1,
+          "verified_files": 1,
+          "verified_bytes": 31,
+          "scope": "vendor metadata and locked checksums, not a security review"
+        }
+      },
+      "archiveSha256": "11d03b1a3885d2747be1bcf4535d93c67d5a08d127374ee2b307e24f1257fabe"
+    },
+    "sourceManifestStillExact": true
+  },
+  "restored": {
+    "sourceVendorGate": {
+      "accepted": true,
+      "receipt": {
+        "status": "passed",
+        "registry_packages": 1,
+        "verified_files": 2,
+        "verified_bytes": 83,
+        "scope": "vendor metadata and locked checksums, not a security review"
+      }
+    },
+    "package": {
+      "exit": 0,
+      "stdout": "{\n  \"project_files\": 31,\n  \"project_bytes\": 76284,\n  \"rust_files\": 2,\n  \"rust_lines\": 2,\n  \"rust_bytes\": 77,\n  \"vendor_files\": 3,\n  \"vendor_bytes\": 337,\n  \"archive_entries\": 37,\n  \"zip_bytes\": 34313,\n  \"sha256\": \"5ad3c8bc22e8b1b9def20cc3b4727590414f729e0ac3b239ad640abf95fbdd96\"\n}\n",
+      "stderr": "",
+      "sentinelRetained": false,
+      "verifyArchiveDigests": 36,
+      "vendoredMembers": [
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/.cargo-checksum.json",
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/Cargo.toml",
+        "tria-rs/vendor/r42-vendor-fixture-1.0.0/src/lib.rs"
+      ],
+      "cargoManifestIncluded": true,
+      "extractedVendorGate": {
+        "accepted": true,
+        "receipt": {
+          "status": "passed",
+          "registry_packages": 1,
+          "verified_files": 2,
+          "verified_bytes": 83,
+          "scope": "vendor metadata and locked checksums, not a security review"
+        }
+      },
+      "archiveSha256": "5ad3c8bc22e8b1b9def20cc3b4727590414f729e0ac3b239ad640abf95fbdd96"
+    }
+  },
+  "confirmedVendorAdmissionGap": true
+}

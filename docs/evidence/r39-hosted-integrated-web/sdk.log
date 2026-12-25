@@ -1,0 +1,2179 @@
+TAP version 13
+# Subtest: CPU: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+ok 1 - CPU: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+  ---
+  duration_ms: 12.557439
+  type: 'test'
+  ...
+# Subtest: CPU: constrain bodies, remove joints and collide with fixed geometry
+ok 2 - CPU: constrain bodies, remove joints and collide with fixed geometry
+  ---
+  duration_ms: 15.494398
+  type: 'test'
+  ...
+# Subtest: CPU: own geometry is shown, changed and freed
+ok 3 - CPU: own geometry is shown, changed and freed
+  ---
+  duration_ms: 20.667797
+  type: 'test'
+  ...
+# Subtest: CPU: creating and removing takes no memory in the long run
+ok 4 - CPU: creating and removing takes no memory in the long run
+  ---
+  duration_ms: 645.810968
+  type: 'test'
+  ...
+# Subtest: CPU: textures come from bytes, change and wrap
+ok 5 - CPU: textures come from bytes, change and wrap
+  ---
+  duration_ms: 3.727353
+  type: 'test'
+  ...
+# Subtest: CPU: images, canvases, videos and addresses become textures
+ok 6 - CPU: images, canvases, videos and addresses become textures
+  ---
+  duration_ms: 23.222448
+  type: 'test'
+  ...
+# Subtest: CPU: lines have a width and sprites a size
+ok 7 - CPU: lines have a width and sprites a size
+  ---
+  duration_ms: 4.464347
+  type: 'test'
+  ...
+# Subtest: CPU: every material option is read back as it was set
+ok 8 - CPU: every material option is read back as it was set
+  ---
+  duration_ms: 6.140761
+  type: 'test'
+  ...
+# Subtest: CPU: signed normal scale reads back exactly and rejects nonfinite updates atomically
+ok 9 - CPU: signed normal scale reads back exactly and rejects nonfinite updates atomically
+  ---
+  duration_ms: 1.088345
+  type: 'test'
+  ...
+# Subtest: CPU: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+ok 10 - CPU: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+  ---
+  duration_ms: 3.133702
+  type: 'test'
+  ...
+# Subtest: CPU: a wrong material option names the right one
+ok 11 - CPU: a wrong material option names the right one
+  ---
+  duration_ms: 3.208359
+  type: 'test'
+  ...
+# Subtest: CPU: lights are added, changed, shadowed and removed
+ok 12 - CPU: lights are added, changed, shadowed and removed
+  ---
+  duration_ms: 63.017894
+  type: 'test'
+  ...
+# Subtest: CPU: groups, names, parents, transforms and bounds
+ok 13 - CPU: groups, names, parents, transforms and bounds
+  ---
+  duration_ms: 3.24861
+  type: 'test'
+  ...
+# Subtest: CPU: pixels to nodes and points to pixels
+ok 14 - CPU: pixels to nodes and points to pixels
+  ---
+  duration_ms: 1.197149
+  type: 'test'
+  ...
+# Subtest: CPU: pointer, wheel and touch move the camera until dispose()
+ok 15 - CPU: pointer, wheel and touch move the camera until dispose()
+  ---
+  duration_ms: 2.503744
+  type: 'test'
+  ...
+# Subtest: CPU: the loop counts time, rests while hidden and ends
+ok 16 - CPU: the loop counts time, rests while hidden and ends
+  ---
+  duration_ms: 1.127604
+  type: 'test'
+  ...
+# Subtest: CPU: image effects are set, read back and drawn
+ok 17 - CPU: image effects are set, read back and drawn
+  ---
+  duration_ms: 6.855291
+  type: 'test'
+  ...
+# Subtest: CPU: an imported scene has ids that work
+ok 18 - CPU: an imported scene has ids that work
+  ---
+  duration_ms: 6.345835
+  type: 'test'
+  ...
+# Subtest: CPU: colors from CSS
+ok 19 - CPU: colors from CSS
+  ---
+  duration_ms: 0.480606
+  type: 'test'
+  ...
+# Subtest: draws, picks, exports and imports on the CPU
+ok 20 - draws, picks, exports and imports on the CPU
+  ---
+  duration_ms: 1.854342
+  type: 'test'
+  ...
+# Subtest: a wrong value fails at the call, as an Error that names it
+ok 21 - a wrong value fails at the call, as an Error that names it
+  ---
+  duration_ms: 2.038041
+  type: 'test'
+  ...
+# Subtest: a failed batch moves nothing
+ok 22 - a failed batch moves nothing
+  ---
+  duration_ms: 0.412984
+  type: 'test'
+  ...
+# Subtest: create() before initTria() says so
+ok 23 - create() before initTria() says so
+  ---
+  duration_ms: 1.382419
+  type: 'test'
+  ...
+# Subtest: with the module loaded
+    # Subtest: the engine of the GPU module also draws on the CPU
+    ok 1 - the engine of the GPU module also draws on the CPU
+      ---
+      duration_ms: 11.006245
+      type: 'test'
+      ...
+    # Subtest: arguments are checked
+    ok 2 - arguments are checked
+      ---
+      duration_ms: 1.165341
+      type: 'test'
+      ...
+    # Subtest: no browser is a clear error for every backend
+    ok 3 - no browser is a clear error for every backend
+      ---
+      duration_ms: 4.052304
+      type: 'test'
+      ...
+    # Subtest: a WebGPU browser without an adapter or device leaves the canvas to WebGL2
+    ok 4 - a WebGPU browser without an adapter or device leaves the canvas to WebGL2
+      ---
+      duration_ms: 6.876063
+      type: 'test'
+      ...
+    # Subtest: draws through a stand-in for WebGPU that takes every call
+    ok 5 - draws through a stand-in for WebGPU that takes every call
+      ---
+      duration_ms: 183.596165
+      type: 'test'
+      ...
+    # Subtest: life cycle around a lost device
+        # Subtest: WebGPU comes back by itself
+        ok 1 - WebGPU comes back by itself
+          ---
+          duration_ms: 2.557585
+          type: 'test'
+          ...
+        # Subtest: one canvas has a single pending or live owner
+        ok 2 - one canvas has a single pending or live owner
+          ---
+          duration_ms: 0.580097
+          type: 'test'
+          ...
+        # Subtest: sizes that wrap to smaller wasm u32 values are rejected
+        ok 3 - sizes that wrap to smaller wasm u32 values are rejected
+          ---
+          duration_ms: 0.972911
+          type: 'test'
+          ...
+        # Subtest: canceled WebGL2 restore holds ownership until it drains
+        ok 4 - canceled WebGL2 restore holds ownership until it drains
+          ---
+          duration_ms: 0.44325
+          type: 'test'
+          ...
+        # Subtest: a late WebGPU restore cannot rebind a freed canvas
+        ok 5 - a late WebGPU restore cannot rebind a freed canvas
+          ---
+          duration_ms: 0.540177
+          type: 'test'
+          ...
+        # Subtest: a device that keeps dying is given up
+        ok 6 - a device that keeps dying is given up
+          ---
+          duration_ms: 3.028327
+          type: 'test'
+          ...
+        # Subtest: a failed restore is thrown by the next render
+        ok 7 - a failed restore is thrown by the next render
+          ---
+          duration_ms: 1.042796
+          type: 'test'
+          ...
+        # Subtest: WebGL2 waits for the browser to give the context back
+        ok 8 - WebGL2 waits for the browser to give the context back
+          ---
+          duration_ms: 0.938528
+          type: 'test'
+          ...
+        # Subtest: without autoRestore the loss is thrown until restore()
+        ok 9 - without autoRestore the loss is thrown until restore()
+          ---
+          duration_ms: 0.581348
+          type: 'test'
+          ...
+        # Subtest: an engine of the CPU module is refused by name
+        ok 10 - an engine of the CPU module is refused by name
+          ---
+          duration_ms: 10.888997
+          type: 'test'
+          ...
+        1..10
+    ok 6 - life cycle around a lost device
+      ---
+      duration_ms: 23.805229
+      type: 'test'
+      ...
+    1..6
+ok 24 - with the module loaded
+  ---
+  duration_ms: 263.080718
+  type: 'test'
+  ...
+# Subtest: GPU module: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+ok 25 - GPU module: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids
+  ---
+  duration_ms: 11.126857
+  type: 'test'
+  ...
+# Subtest: GPU module: constrain bodies, remove joints and collide with fixed geometry
+ok 26 - GPU module: constrain bodies, remove joints and collide with fixed geometry
+  ---
+  duration_ms: 15.69147
+  type: 'test'
+  ...
+# Subtest: GPU module: own geometry is shown, changed and freed
+ok 27 - GPU module: own geometry is shown, changed and freed
+  ---
+  duration_ms: 5.633585
+  type: 'test'
+  ...
+# Subtest: GPU module: creating and removing takes no memory in the long run
+ok 28 - GPU module: creating and removing takes no memory in the long run
+  ---
+  duration_ms: 881.879219
+  type: 'test'
+  ...
+# Subtest: GPU module: textures come from bytes, change and wrap
+ok 29 - GPU module: textures come from bytes, change and wrap
+  ---
+  duration_ms: 2.480149
+  type: 'test'
+  ...
+# Subtest: GPU module: images, canvases, videos and addresses become textures
+ok 30 - GPU module: images, canvases, videos and addresses become textures
+  ---
+  duration_ms: 27.87866
+  type: 'test'
+  ...
+# Subtest: GPU module: lines have a width and sprites a size
+ok 31 - GPU module: lines have a width and sprites a size
+  ---
+  duration_ms: 8.23037
+  type: 'test'
+  ...
+# Subtest: GPU module: every material option is read back as it was set
+ok 32 - GPU module: every material option is read back as it was set
+  ---
+  duration_ms: 9.023798
+  type: 'test'
+  ...
+# Subtest: GPU module: signed normal scale reads back exactly and rejects nonfinite updates atomically
+ok 33 - GPU module: signed normal scale reads back exactly and rejects nonfinite updates atomically
+  ---
+  duration_ms: 0.942295
+  type: 'test'
+  ...
+# Subtest: GPU module: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+ok 34 - GPU module: legacy zero IOR is authored while nonzero sub-one values are rejected atomically
+  ---
+  duration_ms: 2.281148
+  type: 'test'
+  ...
+# Subtest: GPU module: a wrong material option names the right one
+ok 35 - GPU module: a wrong material option names the right one
+  ---
+  duration_ms: 4.138014
+  type: 'test'
+  ...
+# Subtest: GPU module: lights are added, changed, shadowed and removed
+ok 36 - GPU module: lights are added, changed, shadowed and removed
+  ---
+  duration_ms: 121.310592
+  type: 'test'
+  ...
+# Subtest: GPU module: groups, names, parents, transforms and bounds
+ok 37 - GPU module: groups, names, parents, transforms and bounds
+  ---
+  duration_ms: 4.080577
+  type: 'test'
+  ...
+# Subtest: GPU module: pixels to nodes and points to pixels
+ok 38 - GPU module: pixels to nodes and points to pixels
+  ---
+  duration_ms: 1.522361
+  type: 'test'
+  ...
+# Subtest: GPU module: pointer, wheel and touch move the camera until dispose()
+ok 39 - GPU module: pointer, wheel and touch move the camera until dispose()
+  ---
+  duration_ms: 2.630216
+  type: 'test'
+  ...
+# Subtest: GPU module: the loop counts time, rests while hidden and ends
+ok 40 - GPU module: the loop counts time, rests while hidden and ends
+  ---
+  duration_ms: 0.887842
+  type: 'test'
+  ...
+# Subtest: GPU module: image effects are set, read back and drawn
+ok 41 - GPU module: image effects are set, read back and drawn
+  ---
+  duration_ms: 5.489937
+  type: 'test'
+  ...
+# Subtest: GPU module: an imported scene has ids that work
+ok 42 - GPU module: an imported scene has ids that work
+  ---
+  duration_ms: 6.752576
+  type: 'test'
+  ...
+# Subtest: GPU module: colors from CSS
+ok 43 - GPU module: colors from CSS
+  ---
+  duration_ms: 0.501097
+  type: 'test'
+  ...
+# Subtest: index: initialization concurrent
+ok 44 - index: initialization concurrent
+  ---
+  duration_ms: 196.158747
+  type: 'test'
+  ...
+# Subtest: index: initialization sync-overlap
+ok 45 - index: initialization sync-overlap
+  ---
+  duration_ms: 166.607625
+  type: 'test'
+  ...
+# Subtest: index: initialization failure-retry
+ok 46 - index: initialization failure-retry
+  ---
+  duration_ms: 169.890225
+  type: 'test'
+  ...
+# Subtest: gpu: initialization concurrent
+ok 47 - gpu: initialization concurrent
+  ---
+  duration_ms: 159.572942
+  type: 'test'
+  ...
+# Subtest: gpu: initialization sync-overlap
+ok 48 - gpu: initialization sync-overlap
+  ---
+  duration_ms: 180.691521
+  type: 'test'
+  ...
+# Subtest: gpu: initialization failure-retry
+ok 49 - gpu: initialization failure-retry
+  ---
+  duration_ms: 155.596447
+  type: 'test'
+  ...
+# Subtest: a GLB brings nodes, bounds, materials and clips
+ok 50 - a GLB brings nodes, bounds, materials and clips
+  ---
+  duration_ms: 66.256625
+  type: 'test'
+  ...
+# Subtest: clips play, pause, seek, fade and stop
+ok 51 - clips play, pause, seek, fade and stop
+  ---
+  duration_ms: 4.768897
+  type: 'test'
+  ...
+# Subtest: a .gltf gets its files from a resolver
+ok 52 - a .gltf gets its files from a resolver
+  ---
+  duration_ms: 5.538761
+  type: 'test'
+  ...
+# Subtest: load() downloads a file and what is next to it
+ok 53 - load() downloads a file and what is next to it
+  ---
+  duration_ms: 26.072546
+  type: 'test'
+  ...
+# Subtest: loading and removing models takes no memory in the long run
+ok 54 - loading and removing models takes no memory in the long run
+  ---
+  duration_ms: 595.510554
+  type: 'test'
+  ...
+# Subtest: CPU: ordinary geometry still accepts an authored vertex-count change
+ok 55 - CPU: ordinary geometry still accepts an authored vertex-count change
+  ---
+  duration_ms: 5.524109
+  type: 'test'
+  ...
+# Subtest: GPU module: ordinary geometry still accepts an authored vertex-count change
+ok 56 - GPU module: ordinary geometry still accepts an authored vertex-count change
+  ---
+  duration_ms: 4.602927
+  type: 'test'
+  ...
+# Subtest: imported deformation streams survive same-count edits; impossible resizing is atomic
+ok 57 - imported deformation streams survive same-count edits; impossible resizing is atomic
+  ---
+  duration_ms: 13.820769
+  type: 'test'
+  ...
+# Subtest: mesh replacement detaches only old skin and morph bindings after validation
+ok 58 - mesh replacement detaches only old skin and morph bindings after validation
+  ---
+  duration_ms: 3.927015
+  type: 'test'
+  ...
+# Subtest: file material lookup keeps live name/id pairs, and returns undefined for retired materials
+ok 59 - file material lookup keeps live name/id pairs, and returns undefined for retired materials
+  ---
+  duration_ms: 29.222932
+  type: 'test'
+  ...
+# Subtest: CPU: successful scene import retires runtime emitters and splats, failed import does not
+ok 60 - CPU: successful scene import retires runtime emitters and splats, failed import does not
+  ---
+  duration_ms: 22.558114
+  type: 'test'
+  ...
+# Subtest: GPU module: successful scene import retires runtime emitters and splats, failed import does not
+ok 61 - GPU module: successful scene import retires runtime emitters and splats, failed import does not
+  ---
+  duration_ms: 13.13334
+  type: 'test'
+  ...
+# Subtest: CPU: viewport construction does not truncate or wrap JavaScript dimensions
+ok 62 - CPU: viewport construction does not truncate or wrap JavaScript dimensions
+  ---
+  duration_ms: 2.218623
+  type: 'test'
+  ...
+# Subtest: CPU: malformed resize leaves viewport, camera and rendered pixels intact
+ok 63 - CPU: malformed resize leaves viewport, camera and rendered pixels intact
+  ---
+  duration_ms: 22.756089
+  type: 'test'
+  ...
+# Subtest: CPU: invalid image dimensions cannot create or replace a live texture by wrapping
+ok 64 - CPU: invalid image dimensions cannot create or replace a live texture by wrapping
+  ---
+  duration_ms: 6.498132
+  type: 'test'
+  ...
+# Subtest: GPU module: viewport construction does not truncate or wrap JavaScript dimensions
+ok 65 - GPU module: viewport construction does not truncate or wrap JavaScript dimensions
+  ---
+  duration_ms: 3.766527
+  type: 'test'
+  ...
+# Subtest: GPU module: malformed resize leaves viewport, camera and rendered pixels intact
+ok 66 - GPU module: malformed resize leaves viewport, camera and rendered pixels intact
+  ---
+  duration_ms: 29.228526
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid image dimensions cannot create or replace a live texture by wrapping
+ok 67 - GPU module: invalid image dimensions cannot create or replace a live texture by wrapping
+  ---
+  duration_ms: 7.092039
+  type: 'test'
+  ...
+# Subtest: oversized browser drawable is rejected before scratch canvas allocation
+ok 68 - oversized browser drawable is rejected before scratch canvas allocation
+  ---
+  duration_ms: 0.368327
+  type: 'test'
+  ...
+# Subtest: CPU: deterministic mixed resource, import and disposal soak
+ok 69 - CPU: deterministic mixed resource, import and disposal soak
+  ---
+  duration_ms: 51.99214
+  type: 'test'
+  ...
+# 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1507328,1507328,1507328
+# Subtest: GPU module: deterministic mixed resource, import and disposal soak
+ok 70 - GPU module: deterministic mixed resource, import and disposal soak
+  ---
+  duration_ms: 45.711568
+  type: 'test'
+  ...
+# 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1966080,1966080,1966080
+# Subtest: asset GPU module: repeated cross-model mesh replacement and shared-resource retirement
+ok 71 - asset GPU module: repeated cross-model mesh replacement and shared-resource retirement
+  ---
+  duration_ms: 37.628226
+  type: 'test'
+  ...
+# 10 two-model lifetimes; original/replacement SHA256 dfc551990f6b46f3fb856d6ccbaa7fc6f72fd0b7df536744d91f265cfe2fe24f / 060038fe5a9a168bb9449519fddf905e909fbbb3af3f44d993a52cea519de85d; max WASM bytes 1966080
+# Subtest: CPU: mixed resource and effect cycles survive failed imports and scene replacement
+ok 72 - CPU: mixed resource and effect cycles survive failed imports and scene replacement
+  ---
+  duration_ms: 11.778032
+  type: 'test'
+  ...
+# 6 imports with live geometry, material, texture, particles and splats
+# Subtest: asset GPU module: all three R10–R12 lifecycle contracts across six live scene replacements
+ok 73 - asset GPU module: all three R10–R12 lifecycle contracts across six live scene replacements
+  ---
+  duration_ms: 15.128686
+  type: 'test'
+  ...
+# 6 live asset scenes replaced with no retained effects, resources or old pixels
+# Subtest: CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+ok 74 - CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+  ---
+  duration_ms: 23.215107
+  type: 'test'
+  ...
+# Subtest: CPU: a nonzero mass must not silently become static through f32 underflow
+ok 75 - CPU: a nonzero mass must not silently become static through f32 underflow
+  ---
+  duration_ms: 0.757965
+  type: 'test'
+  ...
+# Subtest: CPU: ordinary, static and representable extreme masses preserve valid motion
+ok 76 - CPU: ordinary, static and representable extreme masses preserve valid motion
+  ---
+  duration_ms: 6.608279
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+ok 77 - GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels
+  ---
+  duration_ms: 21.458837
+  type: 'test'
+  ...
+# Subtest: GPU module: a nonzero mass must not silently become static through f32 underflow
+ok 78 - GPU module: a nonzero mass must not silently become static through f32 underflow
+  ---
+  duration_ms: 0.610823
+  type: 'test'
+  ...
+# Subtest: GPU module: ordinary, static and representable extreme masses preserve valid motion
+ok 79 - GPU module: ordinary, static and representable extreme masses preserve valid motion
+  ---
+  duration_ms: 3.3944
+  type: 'test'
+  ...
+# Subtest: CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state
+ok 80 - CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state
+  ---
+  duration_ms: 6.744373
+  type: 'test'
+  ...
+# Subtest: CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+ok 81 - CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+  ---
+  duration_ms: 3.691699
+  type: 'test'
+  ...
+# Subtest: CPU: successful same-element orbit replacement transfers one listener/style owner
+ok 82 - CPU: successful same-element orbit replacement transfers one listener/style owner
+  ---
+  duration_ms: 0.815703
+  type: 'test'
+  ...
+# Subtest: CPU: direct orbit constructors respect ownership on independent raw engines
+ok 83 - CPU: direct orbit constructors respect ownership on independent raw engines
+  ---
+  duration_ms: 0.491523
+  type: 'test'
+  ...
+# Subtest: GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state
+ok 84 - GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state
+  ---
+  duration_ms: 4.901108
+  type: 'test'
+  ...
+# Subtest: GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+ok 85 - GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+  ---
+  duration_ms: 0.384541
+  type: 'test'
+  ...
+# Subtest: GPU module: successful same-element orbit replacement transfers one listener/style owner
+ok 86 - GPU module: successful same-element orbit replacement transfers one listener/style owner
+  ---
+  duration_ms: 0.556311
+  type: 'test'
+  ...
+# Subtest: GPU module: direct orbit constructors respect ownership on independent raw engines
+ok 87 - GPU module: direct orbit constructors respect ownership on independent raw engines
+  ---
+  duration_ms: 0.623372
+  type: 'test'
+  ...
+# Subtest: CPU: invalid line size is not the explicit null/removal sentinel
+ok 88 - CPU: invalid line size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 15.595991
+  type: 'test'
+  ...
+# Subtest: CPU: invalid point size is not the explicit null/removal sentinel
+ok 89 - CPU: invalid point size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 2.360988
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid line size is not the explicit null/removal sentinel
+ok 90 - GPU module: invalid line size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 21.777521
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid point size is not the explicit null/removal sentinel
+ok 91 - GPU module: invalid point size is not the explicit null/removal sentinel
+  ---
+  duration_ms: 3.558282
+  type: 'test'
+  ...
+# Subtest: CPU: exact zero-height capsule matches spherical fixed-front mesh sweep
+ok 92 - CPU: exact zero-height capsule matches spherical fixed-front mesh sweep
+  ---
+  duration_ms: 14.874586
+  type: 'test'
+  ...
+# Subtest: GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep
+ok 93 - GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep
+  ---
+  duration_ms: 9.018152
+  type: 'test'
+  ...
+# Subtest: CPU: texture read failure releases the scratch image and preserves live pixels
+ok 94 - CPU: texture read failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 13.529757
+  type: 'test'
+  ...
+# Subtest: CPU: texture draw failure releases the scratch image and preserves live pixels
+ok 95 - CPU: texture draw failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 2.43959
+  type: 'test'
+  ...
+# Subtest: GPU module: texture read failure releases the scratch image and preserves live pixels
+ok 96 - GPU module: texture read failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 14.412158
+  type: 'test'
+  ...
+# Subtest: GPU module: texture draw failure releases the scratch image and preserves live pixels
+ok 97 - GPU module: texture draw failure releases the scratch image and preserves live pixels
+  ---
+  duration_ms: 4.783675
+  type: 'test'
+  ...
+# Subtest: a scratch reset exception does not mask the image error and the cache is recreated
+ok 98 - a scratch reset exception does not mask the image error and the cache is recreated
+  ---
+  duration_ms: 1.171416
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8Array from another realm creates an exact RGBA subarray
+ok 99 - CPU: Uint8Array from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 17.066181
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8Array from another realm updates an exact RGBA subarray
+ok 100 - CPU: Uint8Array from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 4.039813
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray
+ok 101 - CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 2.180219
+  type: 'test'
+  ...
+# Subtest: CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray
+ok 102 - CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 1.421203
+  type: 'test'
+  ...
+# Subtest: CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+ok 103 - CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+  ---
+  duration_ms: 6.944584
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8Array from another realm creates an exact RGBA subarray
+ok 104 - GPU module: Uint8Array from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 10.93311
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8Array from another realm updates an exact RGBA subarray
+ok 105 - GPU module: Uint8Array from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 6.029174
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray
+ok 106 - GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray
+  ---
+  duration_ms: 3.653581
+  type: 'test'
+  ...
+# Subtest: GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray
+ok 107 - GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray
+  ---
+  duration_ms: 1.782598
+  type: 'test'
+  ...
+# Subtest: GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+ok 108 - GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture
+  ---
+  duration_ms: 13.262034
+  type: 'test'
+  ...
+# Subtest: CPU: attached lights export their current world pose without requiring a draw
+ok 109 - CPU: attached lights export their current world pose without requiring a draw
+  ---
+  duration_ms: 29.909092
+  type: 'test'
+  ...
+# Subtest: CPU: saving a moved attached light imports the exact current picture, not the preceding draw
+ok 110 - CPU: saving a moved attached light imports the exact current picture, not the preceding draw
+  ---
+  duration_ms: 14.368182
+  type: 'test'
+  ...
+# Subtest: CPU: invalid composed transform rejects export and leaves live lights and frame untouched
+ok 111 - CPU: invalid composed transform rejects export and leaves live lights and frame untouched
+  ---
+  duration_ms: 1.131226
+  type: 'test'
+  ...
+# Subtest: GPU module: attached lights export their current world pose without requiring a draw
+ok 112 - GPU module: attached lights export their current world pose without requiring a draw
+  ---
+  duration_ms: 38.100211
+  type: 'test'
+  ...
+# Subtest: GPU module: saving a moved attached light imports the exact current picture, not the preceding draw
+ok 113 - GPU module: saving a moved attached light imports the exact current picture, not the preceding draw
+  ---
+  duration_ms: 20.558853
+  type: 'test'
+  ...
+# Subtest: GPU module: invalid composed transform rejects export and leaves live lights and frame untouched
+ok 114 - GPU module: invalid composed transform rejects export and leaves live lights and frame untouched
+  ---
+  duration_ms: 1.220281
+  type: 'test'
+  ...
+# Subtest: CPU: all four lights detach at the same current pose with or without an intervening draw
+ok 115 - CPU: all four lights detach at the same current pose with or without an intervening draw
+  ---
+  duration_ms: 14.490055
+  type: 'test'
+  ...
+# Subtest: CPU: moving then detaching before draw keeps the current full picture
+ok 116 - CPU: moving then detaching before draw keeps the current full picture
+  ---
+  duration_ms: 10.852769
+  type: 'test'
+  ...
+# Subtest: CPU: explicit detach fields override resolved pose while omitted ones follow it
+ok 117 - CPU: explicit detach fields override resolved pose while omitted ones follow it
+  ---
+  duration_ms: 0.549819
+  type: 'test'
+  ...
+# Subtest: CPU: rejected detachment preserves the prior settings, shadow and attachment
+ok 118 - CPU: rejected detachment preserves the prior settings, shadow and attachment
+  ---
+  duration_ms: 20.105188
+  type: 'test'
+  ...
+# Subtest: CPU: detachment with omitted pose rejects invalid world without retiring the attachment
+ok 119 - CPU: detachment with omitted pose rejects invalid world without retiring the attachment
+  ---
+  duration_ms: 3.451522
+  type: 'test'
+  ...
+# Subtest: CPU: fully explicit detach may recover from an invalid former node pose
+ok 120 - CPU: fully explicit detach may recover from an invalid former node pose
+  ---
+  duration_ms: 1.137206
+  type: 'test'
+  ...
+# Subtest: GPU module: all four lights detach at the same current pose with or without an intervening draw
+ok 121 - GPU module: all four lights detach at the same current pose with or without an intervening draw
+  ---
+  duration_ms: 11.458382
+  type: 'test'
+  ...
+# Subtest: GPU module: moving then detaching before draw keeps the current full picture
+ok 122 - GPU module: moving then detaching before draw keeps the current full picture
+  ---
+  duration_ms: 10.80693
+  type: 'test'
+  ...
+# Subtest: GPU module: explicit detach fields override resolved pose while omitted ones follow it
+ok 123 - GPU module: explicit detach fields override resolved pose while omitted ones follow it
+  ---
+  duration_ms: 0.548908
+  type: 'test'
+  ...
+# Subtest: GPU module: rejected detachment preserves the prior settings, shadow and attachment
+ok 124 - GPU module: rejected detachment preserves the prior settings, shadow and attachment
+  ---
+  duration_ms: 15.703596
+  type: 'test'
+  ...
+# Subtest: GPU module: detachment with omitted pose rejects invalid world without retiring the attachment
+ok 125 - GPU module: detachment with omitted pose rejects invalid world without retiring the attachment
+  ---
+  duration_ms: 1.419752
+  type: 'test'
+  ...
+# Subtest: GPU module: fully explicit detach may recover from an invalid former node pose
+ok 126 - GPU module: fully explicit detach may recover from an invalid former node pose
+  ---
+  duration_ms: 0.555017
+  type: 'test'
+  ...
+# Subtest: CPU: a visible body's center follows physics through a nonsingular sheared ancestor
+ok 127 - CPU: a visible body's center follows physics through a nonsingular sheared ancestor
+  ---
+  duration_ms: 13.124116
+  type: 'test'
+  ...
+# Subtest: CPU: a live body reparented into shear resynchronizes its center, without inventing local rotation
+ok 128 - CPU: a live body reparented into shear resynchronizes its center, without inventing local rotation
+  ---
+  duration_ms: 0.890062
+  type: 'test'
+  ...
+# Subtest: CPU: pure-TRS and singular parent synchronization controls retain their prior semantics
+ok 129 - CPU: pure-TRS and singular parent synchronization controls retain their prior semantics
+  ---
+  duration_ms: 0.776851
+  type: 'test'
+  ...
+# Subtest: GPU module: a visible body's center follows physics through a nonsingular sheared ancestor
+ok 130 - GPU module: a visible body's center follows physics through a nonsingular sheared ancestor
+  ---
+  duration_ms: 7.461414
+  type: 'test'
+  ...
+# Subtest: GPU module: a live body reparented into shear resynchronizes its center, without inventing local rotation
+ok 131 - GPU module: a live body reparented into shear resynchronizes its center, without inventing local rotation
+  ---
+  duration_ms: 0.751744
+  type: 'test'
+  ...
+# Subtest: GPU module: pure-TRS and singular parent synchronization controls retain their prior semantics
+ok 132 - GPU module: pure-TRS and singular parent synchronization controls retain their prior semantics
+  ---
+  duration_ms: 0.672304
+  type: 'test'
+  ...
+# Subtest: CPU: geometry positions use the actual typed subarray on create
+ok 133 - CPU: geometry positions use the actual typed subarray on create
+  ---
+  duration_ms: 4.534089
+  type: 'test'
+  ...
+# Subtest: CPU: editing geometry uses the actual typed subarray without adding vertices
+ok 134 - CPU: editing geometry uses the actual typed subarray without adding vertices
+  ---
+  duration_ms: 1.070585
+  type: 'test'
+  ...
+# Subtest: CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+ok 135 - CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+  ---
+  duration_ms: 1.158407
+  type: 'test'
+  ...
+# Subtest: CPU: texture create and update use actual unsigned byte-view layout
+ok 136 - CPU: texture create and update use actual unsigned byte-view layout
+  ---
+  duration_ms: 16.803034
+  type: 'test'
+  ...
+# Subtest: CPU: splat streams use true record count even for overreported views
+ok 137 - CPU: splat streams use true record count even for overreported views
+  ---
+  duration_ms: 0.798534
+  type: 'test'
+  ...
+# Subtest: CPU: shader parameters respect the real view including signed and zero values
+ok 138 - CPU: shader parameters respect the real view including signed and zero values
+  ---
+  duration_ms: 5.791926
+  type: 'test'
+  ...
+# Subtest: GPU module: geometry positions use the actual typed subarray on create
+ok 139 - GPU module: geometry positions use the actual typed subarray on create
+  ---
+  duration_ms: 7.995019
+  type: 'test'
+  ...
+# Subtest: GPU module: editing geometry uses the actual typed subarray without adding vertices
+ok 140 - GPU module: editing geometry uses the actual typed subarray without adding vertices
+  ---
+  duration_ms: 1.480343
+  type: 'test'
+  ...
+# Subtest: GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+ok 141 - GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported
+  ---
+  duration_ms: 1.596088
+  type: 'test'
+  ...
+# Subtest: GPU module: texture create and update use actual unsigned byte-view layout
+ok 142 - GPU module: texture create and update use actual unsigned byte-view layout
+  ---
+  duration_ms: 15.934263
+  type: 'test'
+  ...
+# Subtest: GPU module: splat streams use true record count even for overreported views
+ok 143 - GPU module: splat streams use true record count even for overreported views
+  ---
+  duration_ms: 0.615718
+  type: 'test'
+  ...
+# Subtest: GPU module: shader parameters respect the real view including signed and zero values
+ok 144 - GPU module: shader parameters respect the real view including signed and zero values
+  ---
+  duration_ms: 5.600717
+  type: 'test'
+  ...
+# Subtest: asset module: actual GLB bytes from another realm import exactly as local Uint8Array
+ok 145 - asset module: actual GLB bytes from another realm import exactly as local Uint8Array
+  ---
+  duration_ms: 18.242075
+  type: 'test'
+  ...
+# Subtest: asset module: external glTF resolver accepts genuine foreign Uint8Array
+ok 146 - asset module: external glTF resolver accepts genuine foreign Uint8Array
+  ---
+  duration_ms: 10.40234
+  type: 'test'
+  ...
+# Subtest: asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer
+ok 147 - asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer
+  ---
+  duration_ms: 3.265185
+  type: 'test'
+  ...
+# Subtest: asset module: external glTF resolver accepts genuine foreign ArrayBuffer
+ok 148 - asset module: external glTF resolver accepts genuine foreign ArrayBuffer
+  ---
+  duration_ms: 2.417136
+  type: 'test'
+  ...
+# Subtest: direct URL glTF uses its adjacent buffers and images
+ok 149 - direct URL glTF uses its adjacent buffers and images
+  ---
+  duration_ms: 52.681469
+  type: 'test'
+  ...
+# Subtest: one redirect uses the glTF's final URL and never missing original sidecars
+ok 150 - one redirect uses the glTF's final URL and never missing original sidecars
+  ---
+  duration_ms: 8.961176
+  type: 'test'
+  ...
+# Subtest: redirected glTF does not accidentally render stale original-folder resources
+ok 151 - redirected glTF does not accidentally render stale original-folder resources
+  ---
+  duration_ms: 9.158825
+  type: 'test'
+  ...
+# Subtest: multi-redirect uses the last URL but keeps original model display name
+ok 152 - multi-redirect uses the last URL but keeps original model display name
+  ---
+  duration_ms: 4.96526
+  type: 'test'
+  ...
+# Subtest: redirect to another loopback origin uses that final document's sidecars
+ok 153 - redirect to another loopback origin uses that final document's sidecars
+  ---
+  duration_ms: 5.305141
+  type: 'test'
+  ...
+# Subtest: redirected standalone GLB remains embedded and keeps original display name
+ok 154 - redirected standalone GLB remains embedded and keeps original display name
+  ---
+  duration_ms: 6.068083
+  type: 'test'
+  ...
+# Subtest: caller-provided glTF resolver receives exact relative strings unchanged
+ok 155 - caller-provided glTF resolver receives exact relative strings unchanged
+  ---
+  duration_ms: 1.15396
+  type: 'test'
+  ...
+# Subtest: missing redirected sidecar rejects without changing the prior model
+ok 156 - missing redirected sidecar rejects without changing the prior model
+  ---
+  duration_ms: 28.958373
+  type: 'test'
+  ...
+# Subtest: synthetic Response with no retrieval URL falls back to caller URL
+ok 157 - synthetic Response with no retrieval URL falls back to caller URL
+  ---
+  duration_ms: 8.881997
+  type: 'test'
+  ...
+# Subtest: CPU scratch: first CSS curve
+ok 158 - CPU scratch: first CSS curve
+  ---
+  duration_ms: 185.080949
+  type: 'test'
+  ...
+# Subtest: CPU scratch: first 3D curve
+ok 159 - CPU scratch: first 3D curve
+  ---
+  duration_ms: 154.484404
+  type: 'test'
+  ...
+# Subtest: CPU scratch: memory growth
+ok 160 - CPU scratch: memory growth
+  ---
+  duration_ms: 158.791991
+  type: 'test'
+  ...
+# Subtest: CPU scratch: scratch capacity and fallback
+ok 161 - CPU scratch: scratch capacity and fallback
+  ---
+  duration_ms: 143.082282
+  type: 'test'
+  ...
+# Subtest: freeing a hidden renderer immediately ends its paused loop and listener
+ok 162 - freeing a hidden renderer immediately ends its paused loop and listener
+  ---
+  duration_ms: 4.904377
+  type: 'test'
+  ...
+# Subtest: freeing a visible renderer cancels pending frames before any tick
+ok 163 - freeing a visible renderer cancels pending frames before any tick
+  ---
+  duration_ms: 0.707998
+  type: 'test'
+  ...
+# Subtest: one renderer ends only its own loops across engines and can be replaced
+ok 164 - one renderer ends only its own loops across engines and can be replaced
+  ---
+  duration_ms: 2.45589
+  type: 'test'
+  ...
+# Subtest: a callback can free its own renderer without another draw or frame
+ok 165 - a callback can free its own renderer without another draw or frame
+  ---
+  duration_ms: 3.671873
+  type: 'test'
+  ...
+# Subtest: structural custom renderers retain the existing next-frame state polling
+ok 166 - structural custom renderers retain the existing next-frame state polling
+  ---
+  duration_ms: 0.723872
+  type: 'test'
+  ...
+# Subtest: one subtree removal retires cross-referenced imported textures (siblings)
+ok 167 - one subtree removal retires cross-referenced imported textures (siblings)
+  ---
+  duration_ms: 47.385312
+  type: 'test'
+  ...
+# Subtest: one subtree removal retires cross-referenced imported textures (nested)
+ok 168 - one subtree removal retires cross-referenced imported textures (nested)
+  ---
+  duration_ms: 17.00322
+  type: 'test'
+  ...
+# Subtest: unshared co-retired imports still remove both textures
+ok 169 - unshared co-retired imports still remove both textures
+  ---
+  duration_ms: 10.981073
+  type: 'test'
+  ...
+# Subtest: an external material retains an imported texture even without a visible node
+ok 170 - an external material retains an imported texture even without a visible node
+  ---
+  duration_ms: 14.940855
+  type: 'test'
+  ...
+# Subtest: separate model removals keep the documented explicit shared-resource cleanup
+ok 171 - separate model removals keep the documented explicit shared-resource cleanup
+  ---
+  duration_ms: 11.829592
+  type: 'test'
+  ...
+# R30_SH_WITNESS {"module":"cpu","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":2,"positive":193,"reflected":158,"antipodal":193}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":2,"positive":193,"reflected":158,"antipodal":193}
+# Subtest: cpu: PLY preserves spherical harmonics across explicit camera projection
+ok 172 - cpu: PLY preserves spherical harmonics across explicit camera projection
+  ---
+  duration_ms: 22.869849
+  type: 'test'
+  ...
+# Subtest: cpu: degree-2 xy basis changes reflected view but not antipodal sign
+ok 173 - cpu: degree-2 xy basis changes reflected view but not antipodal sign
+  ---
+  duration_ms: 1.135373
+  type: 'test'
+  ...
+# Subtest: cpu: malformed PLY and invalid caps do not replace cloud or projected pixels
+ok 174 - cpu: malformed PLY and invalid caps do not replace cloud or projected pixels
+  ---
+  duration_ms: 22.505345
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection
+ok 175 - gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection
+  ---
+  duration_ms: 39.020875
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign
+ok 176 - gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign
+  ---
+  duration_ms: 1.649287
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels
+ok 177 - gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels
+  ---
+  duration_ms: 34.268498
+  type: 'test'
+  ...
+# Subtest: legacy URL overload still loads the valid fixture relative to the final response
+ok 178 - legacy URL overload still loads the valid fixture relative to the final response
+  ---
+  duration_ms: 59.638543
+  type: 'test'
+  ...
+# Subtest: invalid transport limits and a pre-aborted signal reject before fetch
+ok 179 - invalid transport limits and a pre-aborted signal reject before fetch
+  ---
+  duration_ms: 33.207087
+  type: 'test'
+  ...
+# Subtest: source stream uses actual bytes rather than Content-Length and cancels before full read
+ok 180 - source stream uses actual bytes rather than Content-Length and cancels before full read
+  ---
+  duration_ms: 4.860221
+  type: 'test'
+  ...
+# Subtest: per-resource and cumulative dependency caps stop scheduling and cancel offending streams
+ok 181 - per-resource and cumulative dependency caps stop scheduling and cancel offending streams
+  ---
+  duration_ms: 9.771278
+  type: 'test'
+  ...
+# Subtest: bounded dependency-body concurrency preserves redirect semantics, exact pixels and pre-adoption progress
+ok 182 - bounded dependency-body concurrency preserves redirect semantics, exact pixels and pre-adoption progress
+  ---
+  duration_ms: 4.373557
+  type: 'test'
+  ...
+# Subtest: manifest resource-count limit and unsupported required extension prevent sidecar fetch
+ok 183 - manifest resource-count limit and unsupported required extension prevent sidecar fetch
+  ---
+  duration_ms: 5.285417
+  type: 'test'
+  ...
+# Subtest: abort during source or dependency body consumption cancels unfinished readers and preserves scene
+ok 184 - abort during source or dependency body consumption cancels unfinished readers and preserves scene
+  ---
+  duration_ms: 6.617791
+  type: 'test'
+  ...
+# Subtest: custom resolver keeps literal deduplication, one argument and actual byte views
+ok 185 - custom resolver keeps literal deduplication, one argument and actual byte views
+  ---
+  duration_ms: 1.817872
+  type: 'test'
+  ...
+# Subtest: custom glTF source uses actual UTF-8 bytes; returned byte budget rejects before adopt
+ok 186 - custom glTF source uses actual UTF-8 bytes; returned byte budget rejects before adopt
+  ---
+  duration_ms: 2.677459
+  type: 'test'
+  ...
+# Subtest: aborted custom resolver is cooperative: ignore late bytes without waiting forever or adopting
+ok 187 - aborted custom resolver is cooperative: ignore late bytes without waiting forever or adopting
+  ---
+  duration_ms: 4.521886
+  type: 'test'
+  ...
+# Subtest: progress callback throw at import phase preserves prior scene and original error
+ok 188 - progress callback throw at import phase preserves prior scene and original error
+  ---
+  duration_ms: 4.487118
+  type: 'test'
+  ...
+# Subtest: embedded GLB remains embedded under exact source cap and zero dependency budgets
+ok 189 - embedded GLB remains embedded under exact source cap and zero dependency budgets
+  ---
+  duration_ms: 2.492399
+  type: 'test'
+  ...
+# Subtest: native preflight budget/unsupported/invalid failures do not fall back to JS JSON parsing
+ok 190 - native preflight budget/unsupported/invalid failures do not fall back to JS JSON parsing
+  ---
+  duration_ms: 2.074579
+  type: 'test'
+  ...
+# Subtest: null custom resolver entries preserve native unused-image versus required-buffer semantics
+ok 191 - null custom resolver entries preserve native unused-image versus required-buffer semantics
+  ---
+  duration_ms: 2.875808
+  type: 'test'
+  ...
+# Subtest: cpu: disposed PLY facade must reject before raw marshalling, not retire another engine
+ok 192 - cpu: disposed PLY facade must reject before raw marshalling, not retire another engine
+  ---
+  duration_ms: 25.274081
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: disposed PLY facade must reject before raw marshalling, not retire another engine
+ok 193 - asset-enabled CPU: disposed PLY facade must reject before raw marshalling, not retire another engine
+  ---
+  duration_ms: 32.430919
+  type: 'test'
+  ...
+# Subtest: actual UTF-8 limits and strict optional transport values
+ok 194 - actual UTF-8 limits and strict optional transport values
+  ---
+  duration_ms: 2.958192
+  type: 'test'
+  ...
+# Subtest: bounded source body checks actual bytes, cancels before reading remaining chunk
+ok 195 - bounded source body checks actual bytes, cancels before reading remaining chunk
+  ---
+  duration_ms: 25.680414
+  type: 'test'
+  ...
+# Subtest: bounded custom resolver workers enforce aggregate actual bytes and stop new starts
+ok 196 - bounded custom resolver workers enforce aggregate actual bytes and stop new starts
+  ---
+  duration_ms: 5.625881
+  type: 'test'
+  ...
+# Subtest: abort does not wait for an uncooperative caller resolver or start another
+ok 197 - abort does not wait for an uncooperative caller resolver or start another
+  ---
+  duration_ms: 1.435395
+  type: 'test'
+  ...
+# Subtest: progress callbacks are precommit, exact actual bytes, and recheck owner
+ok 198 - progress callbacks are precommit, exact actual bytes, and recheck owner
+  ---
+  duration_ms: 0.539234
+  type: 'test'
+  ...
+# Subtest: late response from a fetch that ignored abort has its body cancelled
+ok 199 - late response from a fetch that ignored abort has its body cancelled
+  ---
+  duration_ms: 1.559152
+  type: 'test'
+  ...
+# Subtest: concurrent fetched bodies share one cumulative byte budget and cancel active readers
+ok 200 - concurrent fetched bodies share one cumulative byte budget and cancel active readers
+  ---
+  duration_ms: 1.576458
+  type: 'test'
+  ...
+# Subtest: exact admitted custom subview bytes do not charge the backing allocation
+ok 201 - exact admitted custom subview bytes do not charge the backing allocation
+  ---
+  duration_ms: 0.235766
+  type: 'test'
+  ...
+# Subtest: decoded JSON is bounded before re-encoding; BOM does not alter transport progress
+ok 202 - decoded JSON is bounded before re-encoding; BOM does not alter transport progress
+  ---
+  duration_ms: 1.777241
+  type: 'test'
+  ...
+# Subtest: direct GLB source helper checks actual normalized bytes before a raw call
+ok 203 - direct GLB source helper checks actual normalized bytes before a raw call
+  ---
+  duration_ms: 0.269726
+  type: 'test'
+  ...
+# Subtest: custom null results count completed resolutions without bytes or retained map entries
+ok 204 - custom null results count completed resolutions without bytes or retained map entries
+  ---
+  duration_ms: 0.237889
+  type: 'test'
+  ...
+# Subtest: R31 controls: JSON and embedded GLB render the same triangle; direct mixed GLB is standalone
+ok 205 - R31 controls: JSON and embedded GLB render the same triangle; direct mixed GLB is standalone
+  ---
+  duration_ms: 82.397831
+  type: 'test'
+  ...
+# Subtest: R32 desired: external-sidecar GLB URL renders the exact triangle (direct)
+ok 206 - R32 desired: external-sidecar GLB URL renders the exact triangle (direct)
+  ---
+  duration_ms: 7.569397
+  type: 'test'
+  ...
+# Subtest: R32 desired: external-sidecar GLB URL renders the exact triangle (redirected final URI)
+ok 207 - R32 desired: external-sidecar GLB URL renders the exact triangle (redirected final URI)
+  ---
+  duration_ms: 4.262239
+  type: 'test'
+  ...
+# Subtest: R32 desired: external GLB sidecars obey aggregate byte and resource bounds
+ok 208 - R32 desired: external GLB sidecars obey aggregate byte and resource bounds
+  ---
+  duration_ms: 13.853771
+  type: 'test'
+  ...
+# Subtest: R32 desired: abort while reading actual external GLB bytes stops queued sidecars
+ok 209 - R32 desired: abort while reading actual external GLB bytes stops queued sidecars
+  ---
+  duration_ms: 6.966367
+  type: 'test'
+  ...
+# Subtest: R32 desired: missing required GLB sidecar rejects from actual transport
+ok 210 - R32 desired: missing required GLB sidecar rejects from actual transport
+  ---
+  duration_ms: 7.735768
+  type: 'test'
+  ...
+# Subtest: R31 controls: unknown required, corrupt GLB and too-small source cap never start sidecars
+ok 211 - R31 controls: unknown required, corrupt GLB and too-small source cap never start sidecars
+  ---
+  duration_ms: 11.517612
+  type: 'test'
+  ...
+# Subtest: R32 GLB raw entry points are assets-only and retain native magic and sidecar checks
+ok 212 - R32 GLB raw entry points are assets-only and retain native magic and sidecar checks
+  ---
+  duration_ms: 13.109613
+  type: 'test'
+  ...
+# Subtest: R32 URL preflight keeps no-sidecar GLB progress and accepts external-only GLB without BIN
+ok 213 - R32 URL preflight keeps no-sidecar GLB progress and accepts external-only GLB without BIN
+  ---
+  duration_ms: 33.254027
+  type: 'test'
+  ...
+# Subtest: webgpu: explicit render of a disposed engine rejects before the raw renderer boundary
+ok 214 - webgpu: explicit render of a disposed engine rejects before the raw renderer boundary
+  ---
+  duration_ms: 21.450253
+  type: 'test'
+  ...
+# Subtest: webgl2: explicit render of a disposed engine rejects before the raw renderer boundary
+ok 215 - webgl2: explicit render of a disposed engine rejects before the raw renderer boundary
+  ---
+  duration_ms: 2.873364
+  type: 'test'
+  ...
+# Subtest: cpu: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+ok 216 - cpu: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+  ---
+  duration_ms: 57.015317
+  type: 'test'
+  ...
+# Subtest: cpu: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+ok 217 - cpu: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+  ---
+  duration_ms: 6.866417
+  type: 'test'
+  ...
+# Subtest: cpu: opt-in invalid limits and pre-aborted texture signal reject before fetching
+ok 218 - cpu: opt-in invalid limits and pre-aborted texture signal reject before fetching
+  ---
+  duration_ms: 2.037533
+  type: 'test'
+  ...
+# Subtest: cpu: opt-in texture source limit charges actual stream bytes and stops before decoding
+ok 219 - cpu: opt-in texture source limit charges actual stream bytes and stops before decoding
+  ---
+  duration_ms: 4.27691
+  type: 'test'
+  ...
+# Subtest: cpu: aborting texture source body cancels the reader before decode or upload
+ok 220 - cpu: aborting texture source body cancels the reader before decode or upload
+  ---
+  duration_ms: 2.377426
+  type: 'test'
+  ...
+# Subtest: cpu: abort while bitmap decoding is pending rejects promptly and closes the late result once
+ok 221 - cpu: abort while bitmap decoding is pending rejects promptly and closes the late result once
+  ---
+  duration_ms: 2.410096
+  type: 'test'
+  ...
+# Subtest: cpu: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+ok 222 - cpu: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+  ---
+  duration_ms: 4.147185
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+ok 223 - asset-enabled CPU: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+  ---
+  duration_ms: 23.190449
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+ok 224 - asset-enabled CPU: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+  ---
+  duration_ms: 7.666263
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: opt-in invalid limits and pre-aborted texture signal reject before fetching
+ok 225 - asset-enabled CPU: opt-in invalid limits and pre-aborted texture signal reject before fetching
+  ---
+  duration_ms: 1.757501
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: opt-in texture source limit charges actual stream bytes and stops before decoding
+ok 226 - asset-enabled CPU: opt-in texture source limit charges actual stream bytes and stops before decoding
+  ---
+  duration_ms: 4.075427
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: aborting texture source body cancels the reader before decode or upload
+ok 227 - asset-enabled CPU: aborting texture source body cancels the reader before decode or upload
+  ---
+  duration_ms: 2.311647
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: abort while bitmap decoding is pending rejects promptly and closes the late result once
+ok 228 - asset-enabled CPU: abort while bitmap decoding is pending rejects promptly and closes the late result once
+  ---
+  duration_ms: 5.890606
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+ok 229 - asset-enabled CPU: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+  ---
+  duration_ms: 2.777699
+  type: 'test'
+  ...
+# Subtest: cpu: incompatible and disposed canvas blits reject before native rendering or resize
+ok 230 - cpu: incompatible and disposed canvas blits reject before native rendering or resize
+  ---
+  duration_ms: 54.163645
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: incompatible and disposed canvas blits reject before native rendering or resize
+ok 231 - asset-enabled CPU: incompatible and disposed canvas blits reject before native rendering or resize
+  ---
+  duration_ms: 50.630921
+  type: 'test'
+  ...
+# Subtest: CPU: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+ok 232 - CPU: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+  ---
+  duration_ms: 5.726617
+  type: 'test'
+  ...
+# Subtest: GPU module: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+ok 233 - GPU module: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+  ---
+  duration_ms: 3.402533
+  type: 'test'
+  ...
+# Subtest: R35 base CPU entry does not acquire an asset importer
+ok 234 - R35 base CPU entry does not acquire an asset importer
+  ---
+  duration_ms: 6.381805
+  type: 'test'
+  ...
+# Subtest: R35 asset entry CPU pixels preserve exact nearest via JSON
+ok 235 - R35 asset entry CPU pixels preserve exact nearest via JSON
+  ---
+  duration_ms: 30.7194
+  type: 'test'
+  ...
+# Subtest: R35 asset entry CPU pixels preserve exact nearest via GLB
+ok 236 - R35 asset entry CPU pixels preserve exact nearest via GLB
+  ---
+  duration_ms: 2.096422
+  type: 'test'
+  ...
+# Subtest: WebGL2 pending restore: late-invalid commits ready only after latest admitted resize
+ok 237 - WebGL2 pending restore: late-invalid commits ready only after latest admitted resize
+  ---
+  duration_ms: 3.584763
+  type: 'test'
+  ...
+# Subtest: WebGL2 pending restore: late-valid commits ready only after latest admitted resize
+ok 238 - WebGL2 pending restore: late-valid commits ready only after latest admitted resize
+  ---
+  duration_ms: 0.520875
+  type: 'test'
+  ...
+# Subtest: WebGL2 pending restore: unchanged commits ready only after latest admitted resize
+ok 239 - WebGL2 pending restore: unchanged commits ready only after latest admitted resize
+  ---
+  duration_ms: 0.375566
+  type: 'test'
+  ...
+# Subtest: R36 base content-box queries preserve structural and legacy coordinate paths
+ok 240 - R36 base content-box queries preserve structural and legacy coordinate paths
+  ---
+  duration_ms: 9.47451
+  type: 'test'
+  ...
+# Subtest: R36 assets content-box queries preserve structural and legacy coordinate paths
+ok 241 - R36 assets content-box queries preserve structural and legacy coordinate paths
+  ---
+  duration_ms: 7.37916
+  type: 'test'
+  ...
+# Subtest: GPU creation choices snapshot inherited reads before pending open and independent owner reuse
+ok 242 - GPU creation choices snapshot inherited reads before pending open and independent owner reuse
+  ---
+  duration_ms: 3.544927
+  type: 'test'
+  ...
+# Subtest: GPU default choices and callbacks snapshot before asynchronous automatic backend fallback
+ok 243 - GPU default choices and callbacks snapshot before asynchronous automatic backend fallback
+  ---
+  duration_ms: 0.964816
+  type: 'test'
+  ...
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"cpu","hidden":false,"before":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterAdmission":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterRepeatedDisposal":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":3,"canceled":0},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":3,"canceled":1},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"cpu","hidden":true,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterAdmission":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterRepeatedDisposal":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":4,"canceled":1},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"asset-module","hidden":false,"before":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterAdmission":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterRepeatedDisposal":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":3,"canceled":0},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":3,"canceled":1},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"asset-module","hidden":true,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterAdmission":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterRepeatedDisposal":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":4,"canceled":1},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"renderer","entry":"asset-module","hidden":false,"before":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterAdmission":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":3,"canceled":1},"afterRepeatedDisposal":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":3,"canceled":1},"result":{"kind":"loop","running":false},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":4,"canceled":1},"runningAfterTick":false,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"nativeAfterTick":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":2,"removed":2,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"renderer","entry":"asset-module","hidden":true,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterAdmission":{"hidden":true,"listeners":1,"frames":0,"added":2,"removed":1,"requested":2,"canceled":1},"afterRepeatedDisposal":{"hidden":true,"listeners":1,"frames":0,"added":2,"removed":1,"requested":2,"canceled":1},"result":{"kind":"loop","running":false},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":4,"canceled":1},"runningAfterTick":false,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"nativeAfterTick":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":2,"removed":2,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_CUSTOM_CONTROL {"schema":1,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"admission":{"hidden":true,"listeners":2,"frames":0,"added":2,"removed":0,"requested":2,"canceled":1},"reads":1,"calls":0,"draws":0,"healthyCalls":2,"final":{"hidden":false,"listeners":0,"frames":0,"added":2,"removed":2,"requested":5,"canceled":2},"verified":true}
+# Subtest: disposed cpu engine animate admission visible
+ok 244 - disposed cpu engine animate admission visible
+  ---
+  duration_ms: 12.626935
+  type: 'test'
+  ...
+# Subtest: disposed cpu engine animate admission hidden
+ok 245 - disposed cpu engine animate admission hidden
+  ---
+  duration_ms: 1.780506
+  type: 'test'
+  ...
+# Subtest: disposed asset-module engine animate admission visible
+ok 246 - disposed asset-module engine animate admission visible
+  ---
+  duration_ms: 8.130733
+  type: 'test'
+  ...
+# Subtest: disposed asset-module engine animate admission hidden
+ok 247 - disposed asset-module engine animate admission hidden
+  ---
+  duration_ms: 1.870361
+  type: 'test'
+  ...
+# Subtest: already freed SDK GPU renderer animate admission visible
+ok 248 - already freed SDK GPU renderer animate admission visible
+  ---
+  duration_ms: 3.86812
+  type: 'test'
+  ...
+# Subtest: already freed SDK GPU renderer animate admission hidden
+ok 249 - already freed SDK GPU renderer animate admission hidden
+  ---
+  duration_ms: 0.931014
+  type: 'test'
+  ...
+# Subtest: structural custom already-freed renderer keeps next-frame polling
+ok 250 - structural custom already-freed renderer keeps next-frame polling
+  ---
+  duration_ms: 0.950113
+  type: 'test'
+  ...
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"fractional cascades above four","field":"cascade_count","provided":[4.75,64],"expectedAlias":[4,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"29f7a45d6e256ef633bfb57e5fb29a6859b64af149c335d81b1d3f0b40a6966e","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":4,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"fractional texel resolution","field":"resolution","provided":[2,32.75],"expectedAlias":[2,32,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"ee1073e593548924419afb2b82ce5ae8d4eaf1471d6a54ccbe20b094995ac248","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":32,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"wrapped cascade count via short form","field":"cascade_count","provided":[4294967298,64],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"08101af9dc45ff9d2dd52e3ed3cb3ada3cf9d7ee54b39d5a5995f99841149f2a","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.65,"resolution":64,"max_distance":32,"depth_bias":0.0015,"normal_bias":0.02},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"base","name":"wrapped texel resolution","field":"resolution","provided":[2,4294967360],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"6c32597597acfe1cc45d0e37690862252623d3fd19714f106bdfbb81c57ed272","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"fractional cascades above four","field":"cascade_count","provided":[4.75,64],"expectedAlias":[4,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"29f7a45d6e256ef633bfb57e5fb29a6859b64af149c335d81b1d3f0b40a6966e","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":4,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"fractional texel resolution","field":"resolution","provided":[2,32.75],"expectedAlias":[2,32,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"ee1073e593548924419afb2b82ce5ae8d4eaf1471d6a54ccbe20b094995ac248","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":32,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"wrapped cascade count via short form","field":"cascade_count","provided":[4294967298,64],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"08101af9dc45ff9d2dd52e3ed3cb3ada3cf9d7ee54b39d5a5995f99841149f2a","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.65,"resolution":64,"max_distance":32,"depth_bias":0.0015,"normal_bias":0.02},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.cascade_count` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# R37_CSM_INTEGER_WITNESS {"entry":"asset-module","name":"wrapped texel resolution","field":"resolution","provided":[2,4294967360],"expectedAlias":[2,64,32],"frameBefore":1,"frameAfter":2,"sceneBefore":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAfter":"691a9576fb049aa3e00f817ad33650d9d301a3738e49da4c4c9df1483759b289","sceneAlias":"6c32597597acfe1cc45d0e37690862252623d3fd19714f106bdfbb81c57ed272","rgbaBefore":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","rgbaAfter":"7bbdcac997d379abbc9d40a7fc840aaa3145ff61bdb598831beed1fb3ea35676","originalPick":0,"actualPick":0,"beforeCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"afterCsm":{"cascade_count":3,"lambda":0.5,"resolution":48,"max_distance":20,"depth_bias":0.0009765625,"normal_bias":0.03125},"aliasCsm":{"cascade_count":2,"lambda":0.25,"resolution":64,"max_distance":32,"depth_bias":0.001953125,"normal_bias":0.0625},"rejected":true,"errorName":"TypeError","errorMessage":"`csm.resolution` must be an integer between 0 and 4294967295","returnedLights":false,"rawCalls":0,"rawFirstPair":null,"sceneUnchanged":true,"exactAliasState":false}
+# Subtest: R37 base: valid sun shadow controls and native integral range errors
+ok 251 - R37 base: valid sun shadow controls and native integral range errors
+  ---
+  duration_ms: 17.69551
+  type: 'test'
+  ...
+# Subtest: R37 base: fractional cascades above four rejects before u32 conversion
+ok 252 - R37 base: fractional cascades above four rejects before u32 conversion
+  ---
+  duration_ms: 4.312023
+  type: 'test'
+  ...
+# Subtest: R37 base: fractional texel resolution rejects before u32 conversion
+ok 253 - R37 base: fractional texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 2.163369
+  type: 'test'
+  ...
+# Subtest: R37 base: wrapped cascade count via short form rejects before u32 conversion
+ok 254 - R37 base: wrapped cascade count via short form rejects before u32 conversion
+  ---
+  duration_ms: 2.669576
+  type: 'test'
+  ...
+# Subtest: R37 base: wrapped texel resolution rejects before u32 conversion
+ok 255 - R37 base: wrapped texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 2.582575
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: valid sun shadow controls and native integral range errors
+ok 256 - R37 asset-module: valid sun shadow controls and native integral range errors
+  ---
+  duration_ms: 22.611705
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: fractional cascades above four rejects before u32 conversion
+ok 257 - R37 asset-module: fractional cascades above four rejects before u32 conversion
+  ---
+  duration_ms: 10.330866
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: fractional texel resolution rejects before u32 conversion
+ok 258 - R37 asset-module: fractional texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 1.795849
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: wrapped cascade count via short form rejects before u32 conversion
+ok 259 - R37 asset-module: wrapped cascade count via short form rejects before u32 conversion
+  ---
+  duration_ms: 2.562996
+  type: 'test'
+  ...
+# Subtest: R37 asset-module: wrapped texel resolution rejects before u32 conversion
+ok 260 - R37 asset-module: wrapped texel resolution rejects before u32 conversion
+  ---
+  duration_ms: 2.076998
+  type: 'test'
+  ...
+# R38 raw default material witness {"route":"JSON","actual":[1,1],"reference":[1,1]}
+# R38 raw default material witness {"route":"GLB","actual":[1,1],"reference":[1,1]}
+# Subtest: R38 base CPU raw entry still has no asset-model ABI
+ok 261 - R38 base CPU raw entry still has no asset-model ABI
+  ---
+  duration_ms: 6.622379
+  type: 'test'
+  ...
+# Subtest: R38 raw asset entry explicit empty and nondefault material controls
+ok 262 - R38 raw asset entry explicit empty and nondefault material controls
+  ---
+  duration_ms: 33.087506
+  type: 'test'
+  ...
+# Subtest: R38 raw asset entry JSON omitted material matches explicit empty
+ok 263 - R38 raw asset entry JSON omitted material matches explicit empty
+  ---
+  duration_ms: 8.311416
+  type: 'test'
+  ...
+# Subtest: R38 raw asset entry GLB omitted material matches explicit empty
+ok 264 - R38 raw asset entry GLB omitted material matches explicit empty
+  ---
+  duration_ms: 3.622163
+  type: 'test'
+  ...
+# R38_LEGACY_TEXTURE_OWNER_WITNESS {"entry":"base","phase":"already-disposed","resultOk":false,"errorName":"Error","errorMessage":"TriaEngine has been disposed","interceptedSentinel":false,"counts":{"fetches":0,"bodyReads":0,"decodes":0,"dataReads":0,"rawAttempts":0,"closes":0},"fetchArgs":[],"events":["owner-dispose"],"nativeForwarded":0,"targetInitialPixel":[255,0,0,255],"healthyBefore":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthyAfter":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthySceneBefore":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthySceneAfter":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthyFrames":[1,2],"healthyPickBefore":0,"healthyPickAfter":0,"liveUploadControl":true}
+# R38_LEGACY_TEXTURE_OWNER_WITNESS {"entry":"base","phase":"during-fetch","resultOk":false,"errorName":"Error","errorMessage":"TriaEngine has been disposed","interceptedSentinel":false,"counts":{"fetches":1,"bodyReads":1,"decodes":0,"dataReads":0,"rawAttempts":0,"closes":0},"fetchArgs":[{"argc":1,"initUndefined":true}],"events":["fetch","owner-dispose","body-read"],"nativeForwarded":0,"targetInitialPixel":[255,0,0,255],"healthyBefore":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthyAfter":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthySceneBefore":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthySceneAfter":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthyFrames":[1,2],"healthyPickBefore":0,"healthyPickAfter":0,"liveUploadControl":true}
+# R38_LEGACY_TEXTURE_OWNER_WITNESS {"entry":"base","phase":"during-decode","resultOk":false,"errorName":"Error","errorMessage":"TriaEngine has been disposed","interceptedSentinel":false,"counts":{"fetches":1,"bodyReads":1,"decodes":1,"dataReads":0,"rawAttempts":0,"closes":1},"fetchArgs":[{"argc":1,"initUndefined":true}],"events":["fetch","body-read","decode-enter","owner-dispose","bitmap-deliver","bitmap-close"],"nativeForwarded":0,"targetInitialPixel":[255,0,0,255],"healthyBefore":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthyAfter":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthySceneBefore":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthySceneAfter":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthyFrames":[1,2],"healthyPickBefore":0,"healthyPickAfter":0,"liveUploadControl":true}
+# R38_LEGACY_TEXTURE_OWNER_WITNESS {"entry":"asset-module","phase":"already-disposed","resultOk":false,"errorName":"Error","errorMessage":"TriaEngine has been disposed","interceptedSentinel":false,"counts":{"fetches":0,"bodyReads":0,"decodes":0,"dataReads":0,"rawAttempts":0,"closes":0},"fetchArgs":[],"events":["owner-dispose"],"nativeForwarded":0,"targetInitialPixel":[255,0,0,255],"healthyBefore":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthyAfter":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthySceneBefore":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthySceneAfter":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthyFrames":[1,2],"healthyPickBefore":0,"healthyPickAfter":0,"liveUploadControl":true}
+# R38_LEGACY_TEXTURE_OWNER_WITNESS {"entry":"asset-module","phase":"during-fetch","resultOk":false,"errorName":"Error","errorMessage":"TriaEngine has been disposed","interceptedSentinel":false,"counts":{"fetches":1,"bodyReads":1,"decodes":0,"dataReads":0,"rawAttempts":0,"closes":0},"fetchArgs":[{"argc":1,"initUndefined":true}],"events":["fetch","owner-dispose","body-read"],"nativeForwarded":0,"targetInitialPixel":[255,0,0,255],"healthyBefore":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthyAfter":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthySceneBefore":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthySceneAfter":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthyFrames":[1,2],"healthyPickBefore":0,"healthyPickAfter":0,"liveUploadControl":true}
+# R38_LEGACY_TEXTURE_OWNER_WITNESS {"entry":"asset-module","phase":"during-decode","resultOk":false,"errorName":"Error","errorMessage":"TriaEngine has been disposed","interceptedSentinel":false,"counts":{"fetches":1,"bodyReads":1,"decodes":1,"dataReads":0,"rawAttempts":0,"closes":1},"fetchArgs":[{"argc":1,"initUndefined":true}],"events":["fetch","body-read","decode-enter","owner-dispose","bitmap-deliver","bitmap-close"],"nativeForwarded":0,"targetInitialPixel":[255,0,0,255],"healthyBefore":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthyAfter":"cf6ec47faa19773d2799e600cf177b80ad952384954ad34188d958b23df16374","healthySceneBefore":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthySceneAfter":"98d42dbce76bb8d9cb541adc3a8d991780d9e7329de3ff01881a444716b66544","healthyFrames":[1,2],"healthyPickBefore":0,"healthyPickAfter":0,"liveUploadControl":true}
+# Subtest: R38 base: live legacy texture transport and exact blue pixel
+ok 265 - R38 base: live legacy texture transport and exact blue pixel
+  ---
+  duration_ms: 36.838523
+  type: 'test'
+  ...
+# Subtest: R38 base: legacy texture already-disposed rejects before stale upload
+ok 266 - R38 base: legacy texture already-disposed rejects before stale upload
+  ---
+  duration_ms: 4.956272
+  type: 'test'
+  ...
+# Subtest: R38 base: legacy texture during-fetch rejects before stale upload
+ok 267 - R38 base: legacy texture during-fetch rejects before stale upload
+  ---
+  duration_ms: 3.265335
+  type: 'test'
+  ...
+# Subtest: R38 base: legacy texture during-decode rejects before stale upload
+ok 268 - R38 base: legacy texture during-decode rejects before stale upload
+  ---
+  duration_ms: 5.426765
+  type: 'test'
+  ...
+# Subtest: R38 asset-module: live legacy texture transport and exact blue pixel
+ok 269 - R38 asset-module: live legacy texture transport and exact blue pixel
+  ---
+  duration_ms: 27.952521
+  type: 'test'
+  ...
+# Subtest: R38 asset-module: legacy texture already-disposed rejects before stale upload
+ok 270 - R38 asset-module: legacy texture already-disposed rejects before stale upload
+  ---
+  duration_ms: 3.85901
+  type: 'test'
+  ...
+# Subtest: R38 asset-module: legacy texture during-fetch rejects before stale upload
+ok 271 - R38 asset-module: legacy texture during-fetch rejects before stale upload
+  ---
+  duration_ms: 7.358028
+  type: 'test'
+  ...
+# Subtest: R38 asset-module: legacy texture during-decode rejects before stale upload
+ok 272 - R38 asset-module: legacy texture during-decode rejects before stale upload
+  ---
+  duration_ms: 4.096914
+  type: 'test'
+  ...
+# Subtest: WebGPU typed loss resize keeps newer onLost resize during manual recovery
+ok 273 - WebGPU typed loss resize keeps newer onLost resize during manual recovery
+  ---
+  duration_ms: 4.419175
+  type: 'test'
+  ...
+# Subtest: WebGPU typed loss resize keeps newer onLost resize during automatic recovery
+ok 274 - WebGPU typed loss resize keeps newer onLost resize during automatic recovery
+  ---
+  duration_ms: 0.630451
+  type: 'test'
+  ...
+# R39_RESOLVER_OWNERSHIP_WITNESS {"case":"independent","value":{"mode":"independent","sourceBytes":862,"returnedHashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"returned":[{"uri":"left.bin","bytes":36,"sha256":"916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","offset":0},{"uri":"right.bin","bytes":36,"sha256":"d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7","offset":0}],"calls":["left.bin","right.bin"],"progress":[{"phase":"source","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":0},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":2},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":0,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":1,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":1,"resourcesTotal":2,"uri":"right.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2,"uri":"right.bin"},{"phase":"import","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2}],"raw":{"hashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"lengths":[36,36],"offsets":[0,0],"sameBacking":false},"ids":[1,2],"bounds":[{"min":[-1.25,-0.5,0],"max":[-0.25,0.5,0],"center":[-0.75,0,0],"size":[1,1,0]},{"min":[0.25,-0.5,0],"max":[1.25,0.5,0],"center":[0.75,0,0],"size":[1,1,0]}],"observed":{"rgba":"2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6","scene":"75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374","frame":1,"nodes":[0,1,2],"picks":[1,2],"pixels":[[255,0,0,255],[255,0,0,255]],"centerPixel":[0,0,0,255],"corner":[0,0,0,255],"rgbaBytes":24576,"nonblank":256},"guardBytesIntact":true}}
+# R39_RESOLVER_OWNERSHIP_WITNESS {"case":"scratch","reference":{"mode":"independent","sourceBytes":862,"returnedHashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"returned":[{"uri":"left.bin","bytes":36,"sha256":"916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","offset":0},{"uri":"right.bin","bytes":36,"sha256":"d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7","offset":0}],"calls":["left.bin","right.bin"],"progress":[{"phase":"source","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":0},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":2},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":0,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":1,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":1,"resourcesTotal":2,"uri":"right.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2,"uri":"right.bin"},{"phase":"import","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2}],"raw":{"hashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"lengths":[36,36],"offsets":[0,0],"sameBacking":false},"ids":[1,2],"bounds":[{"min":[-1.25,-0.5,0],"max":[-0.25,0.5,0],"center":[-0.75,0,0],"size":[1,1,0]},{"min":[0.25,-0.5,0],"max":[1.25,0.5,0],"center":[0.75,0,0],"size":[1,1,0]}],"observed":{"rgba":"2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6","scene":"75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374","frame":1,"nodes":[0,1,2],"picks":[1,2],"pixels":[[255,0,0,255],[255,0,0,255]],"centerPixel":[0,0,0,255],"corner":[0,0,0,255],"rgbaBytes":24576,"nonblank":256},"guardBytesIntact":true},"target":{"mode":"scratch","sourceBytes":862,"returnedHashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"returned":[{"uri":"left.bin","bytes":36,"sha256":"916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","offset":4},{"uri":"right.bin","bytes":36,"sha256":"d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7","offset":4}],"calls":["left.bin","right.bin"],"progress":[{"phase":"source","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":0},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":2},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":0,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":1,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":1,"resourcesTotal":2,"uri":"right.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2,"uri":"right.bin"},{"phase":"import","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2}],"raw":{"hashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"lengths":[36,36],"offsets":[0,0],"sameBacking":false},"ids":[1,2],"bounds":[{"min":[-1.25,-0.5,0],"max":[-0.25,0.5,0],"center":[-0.75,0,0],"size":[1,1,0]},{"min":[0.25,-0.5,0],"max":[1.25,0.5,0],"center":[0.75,0,0],"size":[1,1,0]}],"observed":{"rgba":"2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6","scene":"75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374","frame":1,"nodes":[0,1,2],"picks":[1,2],"pixels":[[255,0,0,255],[255,0,0,255]],"centerPixel":[0,0,0,255],"corner":[0,0,0,255],"rgbaBytes":24576,"nonblank":256},"guardBytesIntact":true}}
+# R39_RESOLVER_OWNERSHIP_WITNESS {"case":"disjoint","reference":{"mode":"independent","sourceBytes":862,"returnedHashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"returned":[{"uri":"left.bin","bytes":36,"sha256":"916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","offset":0},{"uri":"right.bin","bytes":36,"sha256":"d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7","offset":0}],"calls":["left.bin","right.bin"],"progress":[{"phase":"source","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":0},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":2},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":0,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":1,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":1,"resourcesTotal":2,"uri":"right.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2,"uri":"right.bin"},{"phase":"import","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2}],"raw":{"hashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"lengths":[36,36],"offsets":[0,0],"sameBacking":false},"ids":[1,2],"bounds":[{"min":[-1.25,-0.5,0],"max":[-0.25,0.5,0],"center":[-0.75,0,0],"size":[1,1,0]},{"min":[0.25,-0.5,0],"max":[1.25,0.5,0],"center":[0.75,0,0],"size":[1,1,0]}],"observed":{"rgba":"2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6","scene":"75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374","frame":1,"nodes":[0,1,2],"picks":[1,2],"pixels":[[255,0,0,255],[255,0,0,255]],"centerPixel":[0,0,0,255],"corner":[0,0,0,255],"rgbaBytes":24576,"nonblank":256},"guardBytesIntact":true},"target":{"mode":"disjoint","sourceBytes":862,"returnedHashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"returned":[{"uri":"left.bin","bytes":36,"sha256":"916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","offset":4},{"uri":"right.bin","bytes":36,"sha256":"d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7","offset":44}],"calls":["left.bin","right.bin"],"progress":[{"phase":"source","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":0},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":2},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":0,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":1,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":1,"resourcesTotal":2,"uri":"right.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2,"uri":"right.bin"},{"phase":"import","sourceBytes":862,"dependencyBytes":72,"resourcesCompleted":2,"resourcesTotal":2}],"raw":{"hashes":["916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"],"lengths":[36,36],"offsets":[0,0],"sameBacking":false},"ids":[1,2],"bounds":[{"min":[-1.25,-0.5,0],"max":[-0.25,0.5,0],"center":[-0.75,0,0],"size":[1,1,0]},{"min":[0.25,-0.5,0],"max":[1.25,0.5,0],"center":[0.75,0,0],"size":[1,1,0]}],"observed":{"rgba":"2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6","scene":"75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374","frame":1,"nodes":[0,1,2],"picks":[1,2],"pixels":[[255,0,0,255],[255,0,0,255]],"centerPixel":[0,0,0,255],"corner":[0,0,0,255],"rgbaBytes":24576,"nonblank":256},"guardBytesIntact":true}}
+# R39_RESOLVER_OWNERSHIP_WITNESS {"case":"budget","calls":["left.bin","right.bin"],"returned":[{"uri":"left.bin","bytes":36,"sha256":"916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed","offset":4},{"uri":"right.bin","bytes":36,"sha256":"d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7","offset":4}],"progress":[{"phase":"source","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":0},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":0,"resourcesCompleted":0,"resourcesTotal":2},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":0,"resourcesTotal":2,"uri":"left.bin"},{"phase":"dependencies","sourceBytes":862,"dependencyBytes":36,"resourcesCompleted":1,"resourcesTotal":2,"uri":"left.bin"}],"rawAttempts":0,"error":{"name":"RangeError","message":"asset dependency byte limit exceeded"},"before":{"rgba":"b86cdfc6dbfa3b9344ccf675a8ba0f075db192d2a9eea9647268b1d779d38700","scene":"0d807d457d7edd1c285cdcef76286b03bb9371d3e5aa96fc7d9218af478b0653","frame":1,"nodes":[0],"picks":[null,null],"pixels":[[0,0,0,255],[0,0,0,255]],"centerPixel":[0,255,0,255],"corner":[0,0,0,255],"rgbaBytes":24576,"nonblank":80},"after":{"rgba":"b86cdfc6dbfa3b9344ccf675a8ba0f075db192d2a9eea9647268b1d779d38700","scene":"0d807d457d7edd1c285cdcef76286b03bb9371d3e5aa96fc7d9218af478b0653","frame":2,"nodes":[0],"picks":[null,null],"pixels":[[0,0,0,255],[0,0,0,255]],"centerPixel":[0,255,0,255],"corner":[0,0,0,255],"rgbaBytes":24576,"nonblank":80},"center":[0,0],"guardBytesIntact":true}
+# Subtest: R39 independently returned sidecars keep two actual triangle geometries
+ok 275 - R39 independently returned sidecars keep two actual triangle geometries
+  ---
+  duration_ms: 29.964299
+  type: 'test'
+  ...
+# Subtest: R39 one recycled resolver scratch retains the first completed resource
+ok 276 - R39 one recycled resolver scratch retains the first completed resource
+  ---
+  duration_ms: 9.475653
+  type: 'test'
+  ...
+# Subtest: R39 ordinary disjoint subviews of one buffer retain both distinct geometries
+ok 277 - R39 ordinary disjoint subviews of one buffer retain both distinct geometries
+  ---
+  duration_ms: 5.373996
+  type: 'test'
+  ...
+# Subtest: R39 recycled scratch aggregate budget rejects before adoption and preserves scene
+ok 278 - R39 recycled scratch aggregate budget rejects before adoption and preserves scene
+  ---
+  duration_ms: 5.473299
+  type: 'test'
+  ...
+# Subtest: CPU: pixel query samples the coverage of wide and dashed lines without a rendered frame
+ok 279 - CPU: pixel query samples the coverage of wide and dashed lines without a rendered frame
+  ---
+  duration_ms: 21.554621
+  type: 'test'
+  ...
+# Subtest: CPU: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+ok 280 - CPU: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+  ---
+  duration_ms: 10.646908
+  type: 'test'
+  ...
+# Subtest: CPU: nearest and linear textures do not alias and filter survives byte/size updates
+ok 281 - CPU: nearest and linear textures do not alias and filter survives byte/size updates
+  ---
+  duration_ms: 5.988653
+  type: 'test'
+  ...
+# Subtest: CPU: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+ok 282 - CPU: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+  ---
+  duration_ms: 48.964984
+  type: 'test'
+  ...
+# Subtest: GPU-capable: pixel query samples the coverage of wide and dashed lines without a rendered frame
+ok 283 - GPU-capable: pixel query samples the coverage of wide and dashed lines without a rendered frame
+  ---
+  duration_ms: 27.47429
+  type: 'test'
+  ...
+# Subtest: GPU-capable: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+ok 284 - GPU-capable: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping
+  ---
+  duration_ms: 13.943832
+  type: 'test'
+  ...
+# Subtest: GPU-capable: nearest and linear textures do not alias and filter survives byte/size updates
+ok 285 - GPU-capable: nearest and linear textures do not alias and filter survives byte/size updates
+  ---
+  duration_ms: 14.125446
+  type: 'test'
+  ...
+# Subtest: GPU-capable: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+ok 286 - GPU-capable: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch
+  ---
+  duration_ms: 1.478601
+  type: 'test'
+  ...
+# Subtest: GPU-capable: pixel query follows the current skinned and morphed ribbon pose
+ok 287 - GPU-capable: pixel query follows the current skinned and morphed ribbon pose
+  ---
+  duration_ms: 18.257474
+  type: 'test'
+  ...
+# Subtest: CPU: explicit camera up enables a top-down plan and screen rays without replacing live handles
+ok 288 - CPU: explicit camera up enables a top-down plan and screen rays without replacing live handles
+  ---
+  duration_ms: 27.838259
+  type: 'test'
+  ...
+# Subtest: CPU: camera up and projection validation are transactional and rolled orientation is readable
+ok 289 - CPU: camera up and projection validation are transactional and rolled orientation is readable
+  ---
+  duration_ms: 5.106623
+  type: 'test'
+  ...
+# Subtest: CPU: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+ok 290 - CPU: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+  ---
+  duration_ms: 2.814505
+  type: 'test'
+  ...
+# Subtest: GPU-capable: explicit camera up enables a top-down plan and screen rays without replacing live handles
+ok 291 - GPU-capable: explicit camera up enables a top-down plan and screen rays without replacing live handles
+  ---
+  duration_ms: 24.520614
+  type: 'test'
+  ...
+# Subtest: GPU-capable: camera up and projection validation are transactional and rolled orientation is readable
+ok 292 - GPU-capable: camera up and projection validation are transactional and rolled orientation is readable
+  ---
+  duration_ms: 5.134574
+  type: 'test'
+  ...
+# Subtest: GPU-capable: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+ok 293 - GPU-capable: incompatible orbit transitions are atomic and successful imports release stale DOM controls
+  ---
+  duration_ms: 2.038746
+  type: 'test'
+  ...
+# Subtest: CPU: matrix batches reject malformed ids and values before wasm conversion
+ok 294 - CPU: matrix batches reject malformed ids and values before wasm conversion
+  ---
+  duration_ms: 6.898595
+  type: 'test'
+  ...
+# Subtest: CPU: individual transform setters validate numeric tuples and scalars without coercion
+ok 295 - CPU: individual transform setters validate numeric tuples and scalars without coercion
+  ---
+  duration_ms: 1.376246
+  type: 'test'
+  ...
+# Subtest: CPU: packed TRS updates preserve exact authored components and local hierarchy semantics
+ok 296 - CPU: packed TRS updates preserve exact authored components and local hierarchy semantics
+  ---
+  duration_ms: 5.454557
+  type: 'test'
+  ...
+# Subtest: CPU: invalid later TRS records reject the whole batch, duplicates use the last record
+ok 297 - CPU: invalid later TRS records reject the whole batch, duplicates use the last record
+  ---
+  duration_ms: 4.557989
+  type: 'test'
+  ...
+# Subtest: CPU: 10000-record typed TRS batch updates every node with no truncation
+ok 298 - CPU: 10000-record typed TRS batch updates every node with no truncation
+  ---
+  duration_ms: 44.084388
+  type: 'test'
+  ...
+# Subtest: GPU-capable: matrix batches reject malformed ids and values before wasm conversion
+ok 299 - GPU-capable: matrix batches reject malformed ids and values before wasm conversion
+  ---
+  duration_ms: 5.055945
+  type: 'test'
+  ...
+# Subtest: GPU-capable: individual transform setters validate numeric tuples and scalars without coercion
+ok 300 - GPU-capable: individual transform setters validate numeric tuples and scalars without coercion
+  ---
+  duration_ms: 0.955661
+  type: 'test'
+  ...
+# Subtest: GPU-capable: packed TRS updates preserve exact authored components and local hierarchy semantics
+ok 301 - GPU-capable: packed TRS updates preserve exact authored components and local hierarchy semantics
+  ---
+  duration_ms: 2.821576
+  type: 'test'
+  ...
+# Subtest: GPU-capable: invalid later TRS records reject the whole batch, duplicates use the last record
+ok 302 - GPU-capable: invalid later TRS records reject the whole batch, duplicates use the last record
+  ---
+  duration_ms: 4.424452
+  type: 'test'
+  ...
+# Subtest: GPU-capable: 10000-record typed TRS batch updates every node with no truncation
+ok 303 - GPU-capable: 10000-record typed TRS batch updates every node with no truncation
+  ---
+  duration_ms: 62.442713
+  type: 'test'
+  ...
+# Subtest: model playback maps the precise clock before f32 sampling, and zero-duration clips stay still
+ok 304 - model playback maps the precise clock before f32 sampling, and zero-duration clips stay still
+  ---
+  duration_ms: 20.189342
+  type: 'test'
+  ...
+# Subtest: rejected playback options, times, speeds and fades leave the previous state intact
+ok 305 - rejected playback options, times, speeds and fades leave the previous state intact
+  ---
+  duration_ms: 3.427139
+  type: 'test'
+  ...
+# Subtest: a rejected sampled morph leaves the preceding model pose and clock, and a bad tick changes no other model
+ok 306 - a rejected sampled morph leaves the preceding model pose and clock, and a bad tick changes no other model
+  ---
+  duration_ms: 18.816872
+  type: 'test'
+  ...
+# (node:24093) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the README has eleven examples next to three.js
+ok 307 - the README has eleven examples next to three.js
+  ---
+  duration_ms: 0.910643
+  type: 'test'
+  ...
+# Subtest: every TypeScript block of the README compiles
+ok 308 - every TypeScript block of the README compiles
+  ---
+  duration_ms: 1598.036795
+  type: 'test'
+  ...
+# Subtest: the published types have a comment everywhere and no any
+ok 309 - the published types have a comment everywhere and no any
+  ---
+  duration_ms: 740.43441
+  type: 'test'
+  ...
+# Subtest: the examples of the table run in their order
+ok 310 - the examples of the table run in their order
+  ---
+  duration_ms: 52.855945
+  type: 'test'
+  ...
+# Subtest: the resource ownership example runs on both emitted engines
+ok 311 - the resource ownership example runs on both emitted engines
+  ---
+  duration_ms: 13.314012
+  type: 'test'
+  ...
+# Subtest: the standalone CPU page example renders, exports PNG and saves structural JSON
+ok 312 - the standalone CPU page example renders, exports PNG and saves structural JSON
+  ---
+  duration_ms: 90.973676
+  type: 'test'
+  ...
+# Subtest: the GPU error example handles no backend without hiding other errors
+ok 313 - the GPU error example handles no backend without hiding other errors
+  ---
+  duration_ms: 4.66425
+  type: 'test'
+  ...
+# Subtest: canonical JSON does not carry texture bindings or preserve the old resource IDs
+ok 314 - canonical JSON does not carry texture bindings or preserve the old resource IDs
+  ---
+  duration_ms: 19.876461
+  type: 'test'
+  ...
+# Subtest: model clocks require a playing clip and JSON is not an animation-session save
+ok 315 - model clocks require a playing clip and JSON is not an animation-session save
+  ---
+  duration_ms: 4.107127
+  type: 'test'
+  ...
+# Subtest: fixed mesh front sweep and two-sided ray semantics match the terrain documentation
+ok 316 - fixed mesh front sweep and two-sided ray semantics match the terrain documentation
+  ---
+  duration_ms: 14.448287
+  type: 'test'
+  ...
+# Subtest: CPU: older shader ID stays invalid after compiling a shader in replacement scene
+ok 317 - CPU: older shader ID stays invalid after compiling a shader in replacement scene
+  ---
+  duration_ms: 11.173323
+  type: 'test'
+  ...
+# Subtest: CPU: syncing a static child uses the new pose of its dynamic ancestor
+ok 318 - CPU: syncing a static child uses the new pose of its dynamic ancestor
+  ---
+  duration_ms: 7.452881
+  type: 'test'
+  ...
+# Subtest: CPU: capsule queries do not report an internal hemisphere seam or miss from inside
+ok 319 - CPU: capsule queries do not report an internal hemisphere seam or miss from inside
+  ---
+  duration_ms: 0.429578
+  type: 'test'
+  ...
+# Subtest: CPU: long ray parallel to but outside a sphere misses in representable coordinates
+ok 320 - CPU: long ray parallel to but outside a sphere misses in representable coordinates
+  ---
+  duration_ms: 0.694307
+  type: 'test'
+  ...
+# Subtest: CPU: rejected light edit leaves shadow state unchanged
+ok 321 - CPU: rejected light edit leaves shadow state unchanged
+  ---
+  duration_ms: 5.19787
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: older shader ID stays invalid after compiling a shader in replacement scene
+ok 322 - GPU-module CPU backend: older shader ID stays invalid after compiling a shader in replacement scene
+  ---
+  duration_ms: 8.980836
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: syncing a static child uses the new pose of its dynamic ancestor
+ok 323 - GPU-module CPU backend: syncing a static child uses the new pose of its dynamic ancestor
+  ---
+  duration_ms: 5.686457
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: capsule queries do not report an internal hemisphere seam or miss from inside
+ok 324 - GPU-module CPU backend: capsule queries do not report an internal hemisphere seam or miss from inside
+  ---
+  duration_ms: 1.822889
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: long ray parallel to but outside a sphere misses in representable coordinates
+ok 325 - GPU-module CPU backend: long ray parallel to but outside a sphere misses in representable coordinates
+  ---
+  duration_ms: 0.864364
+  type: 'test'
+  ...
+# Subtest: GPU-module CPU backend: rejected light edit leaves shadow state unchanged
+ok 326 - GPU-module CPU backend: rejected light edit leaves shadow state unchanged
+  ---
+  duration_ms: 4.000544
+  type: 'test'
+  ...
+# Subtest: rejected model placement preserves the incoming engine sun
+ok 327 - rejected model placement preserves the incoming engine sun
+  ---
+  duration_ms: 9.008518
+  type: 'test'
+  ...
+# Subtest: second model does not move the skinned mesh detached from a removed first model
+ok 328 - second model does not move the skinned mesh detached from a removed first model
+  ---
+  duration_ms: 19.946415
+  type: 'test'
+  ...
+# Subtest: positive controls: terrain snapshot stays live after geometry removal; import invalidates bodies
+ok 329 - positive controls: terrain snapshot stays live after geometry removal; import invalidates bodies
+  ---
+  duration_ms: 5.803614
+  type: 'test'
+  ...
+# Subtest: model suns follow their nodes, restore the previous live owner, and respect user overrides
+ok 330 - model suns follow their nodes, restore the previous live owner, and respect user overrides
+  ---
+  duration_ms: 6.188204
+  type: 'test'
+  ...
+# Subtest: retiring selected nodes plateaus in WASM memory just like retiring unselected nodes
+ok 331 - retiring selected nodes plateaus in WASM memory just like retiring unselected nodes
+  ---
+  duration_ms: 81.491763
+  type: 'test'
+  ...
+# Subtest: same-scene actual CPU controls reject invalid evidence
+ok 332 - same-scene actual CPU controls reject invalid evidence
+  ---
+  duration_ms: 199.781266
+  type: 'test'
+  ...
+# Subtest: flat frame and tiny multicolor label do not count as rendering
+ok 333 - flat frame and tiny multicolor label do not count as rendering
+  ---
+  duration_ms: 29.734087
+  type: 'test'
+  ...
+# Subtest: distributed scene colors pass the web package control
+ok 334 - distributed scene colors pass the web package control
+  ---
+  duration_ms: 5.392223
+  type: 'test'
+  ...
+# Subtest: a fallback on any scene is not a passing WebGPU or auto run
+ok 335 - a fallback on any scene is not a passing WebGPU or auto run
+  ---
+  duration_ms: 0.81149
+  type: 'test'
+  ...
+# Subtest: a 651px shader panel is not a 390px mobile layout
+ok 336 - a 651px shader panel is not a 390px mobile layout
+  ---
+  duration_ms: 0.267714
+  type: 'test'
+  ...
+# Subtest: Gaussian-splat showcase rejects a changed stale physics picture
+ok 337 - Gaussian-splat showcase rejects a changed stale physics picture
+  ---
+  duration_ms: 35.694498
+  type: 'test'
+  ...
+# GPU diagnostic controls: native delegation/fence unchanged, uncaptured default unconsumed, loss and JS lifecycle calls ordered, descriptor and thrown errors preserved, notice/first calls retained, bounded cascade, failed/unresponsive snapshot.
+# Subtest: scripts/test_studio_gpu_diagnostics.cjs
+ok 52 - scripts/test_studio_gpu_diagnostics.cjs
+  ---
+  duration_ms: 68.061478
+  type: 'test'
+  ...
+1..338
+# tests 354
+# suites 0
+# pass 354
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8023.59726

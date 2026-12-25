@@ -1,0 +1,12 @@
+✔ CPU: invalid line size is not the explicit null/removal sentinel (22.03521ms)
+✔ CPU: invalid point size is not the explicit null/removal sentinel (10.913223ms)
+✔ GPU module: invalid line size is not the explicit null/removal sentinel (34.711799ms)
+✔ GPU module: invalid point size is not the explicit null/removal sentinel (7.768475ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 491.112742

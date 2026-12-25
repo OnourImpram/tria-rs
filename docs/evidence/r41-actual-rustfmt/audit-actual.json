@@ -1,0 +1,104 @@
+{
+  "allExact": true,
+  "preformat": "8d1af5a79f22e92f10ebe6fecfdce8916e2e9a0a",
+  "normalized": "71dbd9751874f5eb94763a9fd4f7e972f99d9e23",
+  "helper": "1b78d326f9d9942d8f1662a51c7b9cd49049ec11",
+  "verifiedOriginalZip": true,
+  "provider": {
+    "artifactId": 17824537766,
+    "runId": 51724440863,
+    "jobId": 159898605891,
+    "bytes": 142699,
+    "sha256": "b4581c668c44aa85bdc477a8c5c5d9c32d1c53f8028f849bcbd8d8791ca4c7a1"
+  },
+  "entries": 46,
+  "manifestRows": 45,
+  "manifestSha256": "12f5ea371c1fe5b549a435c13eaa7b8e2b7d45d75130e0b34790d2fbc66a0001",
+  "mapSha256": "e597e36004f7890a7b5aa8ad23b5460b5175146cb38735304871613ba5929693",
+  "patchSha256": "48bb363cff08af5e46d5cdcd3ec8dd5d6b67a5e6da4358b1d165d478f5c6e396",
+  "exits": {
+    "core": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "tria-wgpu": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "tria-wasm": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "studio": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "showcase-game": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    }
+  },
+  "exactPatchReverseAndReapply": true,
+  "rows": [
+    {
+      "path": "crates/tria-physics/src/contact_impulse.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-physics/src/lib.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 1,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-physics/tests/r41_box_plane_position_overshoot.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-render/src/raster.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-splats/tests/r41_spz_v3_baseline.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 2
+    },
+    {
+      "path": "crates/tria-wasm/src/geometry.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 1
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r41_skin_normal_transform.rs",
+      "directOldNewGitBytesExact": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    }
+  ],
+  "scope": "actual formatter evidence and exact byte comparison; reviewed whitespace, optional trailing commas and one single-expression closure bracing only; not product runtime"
+}

@@ -1,0 +1,3174 @@
+{
+  "pass": true,
+  "baseline": false,
+  "browser": "156.0.8078.79",
+  "label": "WebGPU \u00b7 1\u00d7",
+  "control": {
+    "created": 64,
+    "alive": 1,
+    "strongAlive": true
+  },
+  "release": {
+    "created": 4161,
+    "alive": 0,
+    "rawAlive": 0
+  },
+  "frames": [
+    {
+      "phase": "churn",
+      "shift": 0,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 128,
+      "created": 64,
+      "live": 64,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "4e6ff04ff7168bc3ccf168db22121851a919cef3c1a173e38e3deed4799899f4",
+        "pixels": [
+          [
+            32,
+            32,
+            128,
+            255
+          ],
+          [
+            35,
+            35,
+            128,
+            255
+          ],
+          [
+            38,
+            38,
+            128,
+            255
+          ],
+          [
+            41,
+            41,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 1,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 128,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "fdbfad310212061458843cf7084debcfa80de1a524ba091591835ff447162bf4",
+        "pixels": [
+          [
+            32,
+            35,
+            128,
+            255
+          ],
+          [
+            35,
+            38,
+            128,
+            255
+          ],
+          [
+            38,
+            41,
+            128,
+            255
+          ],
+          [
+            41,
+            44,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 2,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 192,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "79639c025a873e6272f4fa898e42b3edea38fca75dd8fe5667dd53e4e8e6d97e",
+        "pixels": [
+          [
+            32,
+            38,
+            128,
+            255
+          ],
+          [
+            35,
+            41,
+            128,
+            255
+          ],
+          [
+            38,
+            44,
+            128,
+            255
+          ],
+          [
+            41,
+            47,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 3,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 256,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "1103d867994a30402edbb6c741432c50d528f6cc855dbea8b429d9c4891ac47f",
+        "pixels": [
+          [
+            32,
+            41,
+            128,
+            255
+          ],
+          [
+            35,
+            44,
+            128,
+            255
+          ],
+          [
+            38,
+            47,
+            128,
+            255
+          ],
+          [
+            41,
+            50,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 4,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 320,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "926c66a368a6d0e2530f560eb61af587feba6a33a9a72960bb4d5aa0083759b9",
+        "pixels": [
+          [
+            32,
+            44,
+            128,
+            255
+          ],
+          [
+            35,
+            47,
+            128,
+            255
+          ],
+          [
+            38,
+            50,
+            128,
+            255
+          ],
+          [
+            41,
+            53,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 5,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 384,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "184db5b91620f8421b7ac87c4f1006ddda2adf7932c59e2f1c68bf34eb92e731",
+        "pixels": [
+          [
+            32,
+            47,
+            128,
+            255
+          ],
+          [
+            35,
+            50,
+            128,
+            255
+          ],
+          [
+            38,
+            53,
+            128,
+            255
+          ],
+          [
+            41,
+            56,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 6,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 448,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "9b61a56018d63f9f174f3d0a0ed54690b2e3db0b4bbbdf06c22f19d4bba67954",
+        "pixels": [
+          [
+            32,
+            50,
+            128,
+            255
+          ],
+          [
+            35,
+            53,
+            128,
+            255
+          ],
+          [
+            38,
+            56,
+            128,
+            255
+          ],
+          [
+            41,
+            59,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 7,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 512,
+      "live": 320,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "8a023e481cd2a211c6c5cc70813a2682107061693d96635ef9b7604cb1cf0c9a",
+        "pixels": [
+          [
+            32,
+            53,
+            128,
+            255
+          ],
+          [
+            35,
+            56,
+            128,
+            255
+          ],
+          [
+            38,
+            59,
+            128,
+            255
+          ],
+          [
+            41,
+            62,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 8,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 576,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "3b3bd68a6513211aa08d457cf863dc025840606a22e4ca27a57f74e5a54a63d4",
+        "pixels": [
+          [
+            32,
+            56,
+            128,
+            255
+          ],
+          [
+            35,
+            59,
+            128,
+            255
+          ],
+          [
+            38,
+            62,
+            128,
+            255
+          ],
+          [
+            41,
+            65,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 9,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 640,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "aa16fe7550e86ff008b3c627442c892648ba72d40e2847f955acec1fc3ee60e5",
+        "pixels": [
+          [
+            32,
+            59,
+            128,
+            255
+          ],
+          [
+            35,
+            62,
+            128,
+            255
+          ],
+          [
+            38,
+            65,
+            128,
+            255
+          ],
+          [
+            41,
+            68,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 10,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 704,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "e8b001643da8838bc4e2e54823adbb77c0c5f6ccc72d6f272bbe66a7af9062e9",
+        "pixels": [
+          [
+            32,
+            62,
+            128,
+            255
+          ],
+          [
+            35,
+            65,
+            128,
+            255
+          ],
+          [
+            38,
+            68,
+            128,
+            255
+          ],
+          [
+            41,
+            71,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 11,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 768,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "5c87a362322890a7b8a833702333f977eb98cf0a1ec18c4aa967963839dacc4d",
+        "pixels": [
+          [
+            32,
+            65,
+            128,
+            255
+          ],
+          [
+            35,
+            68,
+            128,
+            255
+          ],
+          [
+            38,
+            71,
+            128,
+            255
+          ],
+          [
+            41,
+            74,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 12,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 832,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "5b4232d71abcbd0071c9e03efdd8b6bcc2d0d6d5098a6f5d74828cb1ee96c283",
+        "pixels": [
+          [
+            32,
+            68,
+            128,
+            255
+          ],
+          [
+            35,
+            71,
+            128,
+            255
+          ],
+          [
+            38,
+            74,
+            128,
+            255
+          ],
+          [
+            41,
+            77,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 13,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 896,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "687c51c47d2f0c92b7632ab7c66736e42b1e89f1ac8911c9b9bbb55d54b9df63",
+        "pixels": [
+          [
+            32,
+            71,
+            128,
+            255
+          ],
+          [
+            35,
+            74,
+            128,
+            255
+          ],
+          [
+            38,
+            77,
+            128,
+            255
+          ],
+          [
+            41,
+            80,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 14,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 960,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "e90a457439fd9ea81f388c20fc4a358ceedd9136ca0d4e8eac4af41cb64d553e",
+        "pixels": [
+          [
+            32,
+            74,
+            128,
+            255
+          ],
+          [
+            35,
+            77,
+            128,
+            255
+          ],
+          [
+            38,
+            80,
+            128,
+            255
+          ],
+          [
+            41,
+            83,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 15,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1024,
+      "live": 320,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "8e9a41e7efebcf5a5825a537618fdb88d5bc4df91e294eb57ade32d49ce907c1",
+        "pixels": [
+          [
+            32,
+            77,
+            128,
+            255
+          ],
+          [
+            35,
+            80,
+            128,
+            255
+          ],
+          [
+            38,
+            83,
+            128,
+            255
+          ],
+          [
+            41,
+            86,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 16,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1088,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "4d1642738d1181f43e049666bdfb2244833a271a44ae3a2c69fe08a56be332f2",
+        "pixels": [
+          [
+            32,
+            80,
+            128,
+            255
+          ],
+          [
+            35,
+            83,
+            128,
+            255
+          ],
+          [
+            38,
+            86,
+            128,
+            255
+          ],
+          [
+            41,
+            89,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 17,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1152,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "58aa2a25253195d5ead760da724417ad66eb87a0bbd64a289e9ddc81d5f82ce9",
+        "pixels": [
+          [
+            32,
+            83,
+            128,
+            255
+          ],
+          [
+            35,
+            86,
+            128,
+            255
+          ],
+          [
+            38,
+            89,
+            128,
+            255
+          ],
+          [
+            41,
+            92,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 18,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1216,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "15f01942e88494a37ca320825262eb7573115bbae1a2571ca684e29dd46527fe",
+        "pixels": [
+          [
+            32,
+            86,
+            128,
+            255
+          ],
+          [
+            35,
+            89,
+            128,
+            255
+          ],
+          [
+            38,
+            92,
+            128,
+            255
+          ],
+          [
+            41,
+            95,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 19,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1280,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "39ea2c42e4f70c5299998cf8bbe1221a7139fd2ef152910896c3d5c600009a2a",
+        "pixels": [
+          [
+            32,
+            89,
+            128,
+            255
+          ],
+          [
+            35,
+            92,
+            128,
+            255
+          ],
+          [
+            38,
+            95,
+            128,
+            255
+          ],
+          [
+            41,
+            98,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 20,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1344,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "334baf07fd9157903bdfdbda05316b8a189d531eff6974ef8c71b6534b5d9948",
+        "pixels": [
+          [
+            32,
+            92,
+            128,
+            255
+          ],
+          [
+            35,
+            95,
+            128,
+            255
+          ],
+          [
+            38,
+            98,
+            128,
+            255
+          ],
+          [
+            41,
+            101,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 21,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1408,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "353853c1e7a69711466ac9494052d4b0fbff1c21aff81cfdfab35201d6cbca25",
+        "pixels": [
+          [
+            32,
+            95,
+            128,
+            255
+          ],
+          [
+            35,
+            98,
+            128,
+            255
+          ],
+          [
+            38,
+            101,
+            128,
+            255
+          ],
+          [
+            41,
+            104,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 22,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1472,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "f1724593b7cd57da14d1c91afe5eaa2d8e95fae8541f84094191893fb04bdc1c",
+        "pixels": [
+          [
+            32,
+            98,
+            128,
+            255
+          ],
+          [
+            35,
+            101,
+            128,
+            255
+          ],
+          [
+            38,
+            104,
+            128,
+            255
+          ],
+          [
+            41,
+            107,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 23,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1536,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "dec8b7cdb604b6a2d58b1ce9ba9da27462731876565be0318ce1bdb80023a404",
+        "pixels": [
+          [
+            32,
+            101,
+            128,
+            255
+          ],
+          [
+            35,
+            104,
+            128,
+            255
+          ],
+          [
+            38,
+            107,
+            128,
+            255
+          ],
+          [
+            41,
+            110,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 24,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1600,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "ce9864f5cd6257ba5c9097c4f9aeed7a950df7110f16d992ea719e983b14a219",
+        "pixels": [
+          [
+            32,
+            104,
+            128,
+            255
+          ],
+          [
+            35,
+            107,
+            128,
+            255
+          ],
+          [
+            38,
+            110,
+            128,
+            255
+          ],
+          [
+            41,
+            113,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 25,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1664,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "d644ffcdd1064c181ce09b3460a2f6c043e0152da08740d0bf8e00136f4d85ff",
+        "pixels": [
+          [
+            32,
+            107,
+            128,
+            255
+          ],
+          [
+            35,
+            110,
+            128,
+            255
+          ],
+          [
+            38,
+            113,
+            128,
+            255
+          ],
+          [
+            41,
+            116,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 26,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1728,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "ee608aaab9ec1ab42779400f107a3e42774584e280257a7aed3857ff4dda3042",
+        "pixels": [
+          [
+            32,
+            110,
+            128,
+            255
+          ],
+          [
+            35,
+            113,
+            128,
+            255
+          ],
+          [
+            38,
+            116,
+            128,
+            255
+          ],
+          [
+            41,
+            119,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 27,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1792,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "c832ef07e3d4a9d538eb401241c1c193ff95b92f374080dba1342ceaf0ce2f1a",
+        "pixels": [
+          [
+            32,
+            113,
+            128,
+            255
+          ],
+          [
+            35,
+            116,
+            128,
+            255
+          ],
+          [
+            38,
+            119,
+            128,
+            255
+          ],
+          [
+            41,
+            122,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 28,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1856,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "1609e6506b3a219f19acab1c5ea490e74627a11d70bdc6d1baadbd69617d8479",
+        "pixels": [
+          [
+            32,
+            116,
+            128,
+            255
+          ],
+          [
+            35,
+            119,
+            128,
+            255
+          ],
+          [
+            38,
+            122,
+            128,
+            255
+          ],
+          [
+            41,
+            125,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 29,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1920,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "8ade0bf7be5631a36801c08cf65bcc95c5bfc4a4db42f772d6828f3411f84bae",
+        "pixels": [
+          [
+            32,
+            119,
+            128,
+            255
+          ],
+          [
+            35,
+            122,
+            128,
+            255
+          ],
+          [
+            38,
+            125,
+            128,
+            255
+          ],
+          [
+            41,
+            128,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 30,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 1984,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "54aa782c1d57712dac7caf193cae23e1f945a340182c09a59cbb618ef4d1a691",
+        "pixels": [
+          [
+            32,
+            122,
+            128,
+            255
+          ],
+          [
+            35,
+            125,
+            128,
+            255
+          ],
+          [
+            38,
+            128,
+            128,
+            255
+          ],
+          [
+            41,
+            131,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 31,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2048,
+      "live": 320,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "80fb7f4a315f7f1715359ead4c49dedd166fc2bf8a24f846f32823fcc7bb8d52",
+        "pixels": [
+          [
+            32,
+            125,
+            128,
+            255
+          ],
+          [
+            35,
+            128,
+            128,
+            255
+          ],
+          [
+            38,
+            131,
+            128,
+            255
+          ],
+          [
+            41,
+            134,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 32,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2112,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "1383fdd3d57f2c20e657c5d6da74349b4b3f7c91741f720cbd8fbd684ef67b80",
+        "pixels": [
+          [
+            32,
+            128,
+            128,
+            255
+          ],
+          [
+            35,
+            131,
+            128,
+            255
+          ],
+          [
+            38,
+            134,
+            128,
+            255
+          ],
+          [
+            41,
+            137,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 33,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2176,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "527201bddb43825f454a59cc2b057c053e2cd3982d218eefd027552e12558c91",
+        "pixels": [
+          [
+            32,
+            131,
+            128,
+            255
+          ],
+          [
+            35,
+            134,
+            128,
+            255
+          ],
+          [
+            38,
+            137,
+            128,
+            255
+          ],
+          [
+            41,
+            140,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 34,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2240,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "d4f20918da00f6a2a410d7c60b1ec2266966b045353b54732dab4365233928f0",
+        "pixels": [
+          [
+            32,
+            134,
+            128,
+            255
+          ],
+          [
+            35,
+            137,
+            128,
+            255
+          ],
+          [
+            38,
+            140,
+            128,
+            255
+          ],
+          [
+            41,
+            143,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 35,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2304,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "626ed1b24a63414144e74fb4814edbedc81e4816485950de96ec9a3c9d750509",
+        "pixels": [
+          [
+            32,
+            137,
+            128,
+            255
+          ],
+          [
+            35,
+            140,
+            128,
+            255
+          ],
+          [
+            38,
+            143,
+            128,
+            255
+          ],
+          [
+            41,
+            146,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 36,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2368,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "5e7fb795aa72010da541cacf5b501447c31892777224b93f4eedfd1806872808",
+        "pixels": [
+          [
+            32,
+            140,
+            128,
+            255
+          ],
+          [
+            35,
+            143,
+            128,
+            255
+          ],
+          [
+            38,
+            146,
+            128,
+            255
+          ],
+          [
+            41,
+            149,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 37,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2432,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "f3cde67a85f18ddaf38b96853b3add6e8e9b968dca3139a6bbcc3819a7a1f5e5",
+        "pixels": [
+          [
+            32,
+            143,
+            128,
+            255
+          ],
+          [
+            35,
+            146,
+            128,
+            255
+          ],
+          [
+            38,
+            149,
+            128,
+            255
+          ],
+          [
+            41,
+            152,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 38,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2496,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "cb5efa3e508ebd2d71587e2ae05c75a7ff62d4b3a0434b998f6c9d0d5b157075",
+        "pixels": [
+          [
+            32,
+            146,
+            128,
+            255
+          ],
+          [
+            35,
+            149,
+            128,
+            255
+          ],
+          [
+            38,
+            152,
+            128,
+            255
+          ],
+          [
+            41,
+            155,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 39,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2560,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "d5538fd835114758c05ca2b7b78830c31dc9aa010b9d63d9ad48b64cff591079",
+        "pixels": [
+          [
+            32,
+            149,
+            128,
+            255
+          ],
+          [
+            35,
+            152,
+            128,
+            255
+          ],
+          [
+            38,
+            155,
+            128,
+            255
+          ],
+          [
+            41,
+            158,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 40,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2624,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "fff5ca0ff2975551c0df35c9a892a6759e4a8a60b86c7b4e2bc976636b54991e",
+        "pixels": [
+          [
+            32,
+            152,
+            128,
+            255
+          ],
+          [
+            35,
+            155,
+            128,
+            255
+          ],
+          [
+            38,
+            158,
+            128,
+            255
+          ],
+          [
+            41,
+            161,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 41,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2688,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "f242a2d16aa003996e947004436b46071aece5911075f3582d5f3bd288a55acd",
+        "pixels": [
+          [
+            32,
+            155,
+            128,
+            255
+          ],
+          [
+            35,
+            158,
+            128,
+            255
+          ],
+          [
+            38,
+            161,
+            128,
+            255
+          ],
+          [
+            41,
+            164,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 42,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2752,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "45f3120aff711af24c09a49e3da733aedf377c1680e962c578b5a20c6abaa73f",
+        "pixels": [
+          [
+            32,
+            158,
+            128,
+            255
+          ],
+          [
+            35,
+            161,
+            128,
+            255
+          ],
+          [
+            38,
+            164,
+            128,
+            255
+          ],
+          [
+            41,
+            167,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 43,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2816,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "751e2775477b674a9c48c7d494b8aa4ad9a2de065ad8f42e4ddac3c0c821e6ea",
+        "pixels": [
+          [
+            32,
+            161,
+            128,
+            255
+          ],
+          [
+            35,
+            164,
+            128,
+            255
+          ],
+          [
+            38,
+            167,
+            128,
+            255
+          ],
+          [
+            41,
+            170,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 44,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2880,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "49b9138f215c0853651c0a32d66e604e208e454712afb823d7e0230fc818d1b8",
+        "pixels": [
+          [
+            32,
+            164,
+            128,
+            255
+          ],
+          [
+            35,
+            167,
+            128,
+            255
+          ],
+          [
+            38,
+            170,
+            128,
+            255
+          ],
+          [
+            41,
+            173,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 45,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 2944,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "b259ebf837ba161006bdcb82dc63ceff51bc6ce8db632ea9d3520bd7cb907372",
+        "pixels": [
+          [
+            32,
+            167,
+            128,
+            255
+          ],
+          [
+            35,
+            170,
+            128,
+            255
+          ],
+          [
+            38,
+            173,
+            128,
+            255
+          ],
+          [
+            41,
+            176,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 46,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3008,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "27d6279c5c72a6dcf77f544eeab4e407b447b4c3dba6940fce3057653ffbe0ba",
+        "pixels": [
+          [
+            32,
+            170,
+            128,
+            255
+          ],
+          [
+            35,
+            173,
+            128,
+            255
+          ],
+          [
+            38,
+            176,
+            128,
+            255
+          ],
+          [
+            41,
+            179,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 47,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3072,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "1e661cc0df4645b336e12ad2c476d6e485893b6411f9f2c65c7019f13408fd64",
+        "pixels": [
+          [
+            32,
+            173,
+            128,
+            255
+          ],
+          [
+            35,
+            176,
+            128,
+            255
+          ],
+          [
+            38,
+            179,
+            128,
+            255
+          ],
+          [
+            41,
+            182,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 48,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3136,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "d7a29f7b78115caf78baffab6c9048578847b2fe737ae77ca850124132ba19a2",
+        "pixels": [
+          [
+            32,
+            176,
+            128,
+            255
+          ],
+          [
+            35,
+            179,
+            128,
+            255
+          ],
+          [
+            38,
+            182,
+            128,
+            255
+          ],
+          [
+            41,
+            185,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 49,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3200,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "67d16932b5a7f349d2fab99a9ab311eb319308bf7fe568d4dcd12d7ec9098ef6",
+        "pixels": [
+          [
+            32,
+            179,
+            128,
+            255
+          ],
+          [
+            35,
+            182,
+            128,
+            255
+          ],
+          [
+            38,
+            185,
+            128,
+            255
+          ],
+          [
+            41,
+            188,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 50,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3264,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "040ec447bc967d44b01352ed57540823de7aa7843d7af2236b8f37f15fac9ea1",
+        "pixels": [
+          [
+            32,
+            182,
+            128,
+            255
+          ],
+          [
+            35,
+            185,
+            128,
+            255
+          ],
+          [
+            38,
+            188,
+            128,
+            255
+          ],
+          [
+            41,
+            191,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 51,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3328,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "474a0d2e053a2c6ca36570e968ef7255d8448e9536f56cc2c6abef14e086fd0c",
+        "pixels": [
+          [
+            32,
+            185,
+            128,
+            255
+          ],
+          [
+            35,
+            188,
+            128,
+            255
+          ],
+          [
+            38,
+            191,
+            128,
+            255
+          ],
+          [
+            41,
+            194,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 52,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3392,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "1d656f87fc1f1563251f162b0e5ab195c940303d8043bd983c543f4922130aec",
+        "pixels": [
+          [
+            32,
+            188,
+            128,
+            255
+          ],
+          [
+            35,
+            191,
+            128,
+            255
+          ],
+          [
+            38,
+            194,
+            128,
+            255
+          ],
+          [
+            41,
+            197,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 53,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3456,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "8c6691de4df439d41100a1b0de2ed3ee930e139e03e9292273b16c049a6d38a4",
+        "pixels": [
+          [
+            32,
+            191,
+            128,
+            255
+          ],
+          [
+            35,
+            194,
+            128,
+            255
+          ],
+          [
+            38,
+            197,
+            128,
+            255
+          ],
+          [
+            41,
+            200,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 54,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3520,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "83b42c06a517cc90adc35de4a5f020c348d4b22d584919c93b97773800714af1",
+        "pixels": [
+          [
+            32,
+            194,
+            128,
+            255
+          ],
+          [
+            35,
+            197,
+            128,
+            255
+          ],
+          [
+            38,
+            200,
+            128,
+            255
+          ],
+          [
+            41,
+            203,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 55,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3584,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "a7e25353e7c1ef65f324e3dcf6789b2ecf8f2b04dee1058b629760fa3a6e558a",
+        "pixels": [
+          [
+            32,
+            197,
+            128,
+            255
+          ],
+          [
+            35,
+            200,
+            128,
+            255
+          ],
+          [
+            38,
+            203,
+            128,
+            255
+          ],
+          [
+            41,
+            206,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 56,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3648,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "b5f17a943bc0dc5eafb5347fdd87d45c4664a26c0e3e5b49ab12dd35fb9c608b",
+        "pixels": [
+          [
+            32,
+            200,
+            128,
+            255
+          ],
+          [
+            35,
+            203,
+            128,
+            255
+          ],
+          [
+            38,
+            206,
+            128,
+            255
+          ],
+          [
+            41,
+            209,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 57,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3712,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "06f30e60ab7e877f4dba2fe04263a6a0b5d73055a617736af29c3a25c70fd3b2",
+        "pixels": [
+          [
+            32,
+            203,
+            128,
+            255
+          ],
+          [
+            35,
+            206,
+            128,
+            255
+          ],
+          [
+            38,
+            209,
+            128,
+            255
+          ],
+          [
+            41,
+            212,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 58,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3776,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "7cd3010dda7ef63d38dd62483023bba187a1e25ca992833f13e489acabadcb20",
+        "pixels": [
+          [
+            32,
+            206,
+            128,
+            255
+          ],
+          [
+            35,
+            209,
+            128,
+            255
+          ],
+          [
+            38,
+            212,
+            128,
+            255
+          ],
+          [
+            41,
+            215,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 59,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3840,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "bc57ad01de88f48865a833e076c2715a929cf1b523d6a31dffd75df7a5da9f40",
+        "pixels": [
+          [
+            32,
+            209,
+            128,
+            255
+          ],
+          [
+            35,
+            212,
+            128,
+            255
+          ],
+          [
+            38,
+            215,
+            128,
+            255
+          ],
+          [
+            41,
+            218,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 60,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3904,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "4f4989dcfc01a8c00a1b23a53872e44e1358e7039cd90e05a62bbf8126b3fad8",
+        "pixels": [
+          [
+            32,
+            212,
+            128,
+            255
+          ],
+          [
+            35,
+            215,
+            128,
+            255
+          ],
+          [
+            38,
+            218,
+            128,
+            255
+          ],
+          [
+            41,
+            221,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 61,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 3968,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "f4f3b2d25b7aa47bf5b2d5f40cf61cddc5ece418349b682b07e762a6e5524a5c",
+        "pixels": [
+          [
+            32,
+            215,
+            128,
+            255
+          ],
+          [
+            35,
+            218,
+            128,
+            255
+          ],
+          [
+            38,
+            221,
+            128,
+            255
+          ],
+          [
+            41,
+            32,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 62,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 4032,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "06a520e2e3a8d06e8791769bebfd3da3fed66443b9471f18daaf36a9517f720e",
+        "pixels": [
+          [
+            32,
+            218,
+            128,
+            255
+          ],
+          [
+            35,
+            221,
+            128,
+            255
+          ],
+          [
+            38,
+            32,
+            128,
+            255
+          ],
+          [
+            41,
+            35,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "churn",
+      "shift": 63,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 4096,
+      "live": 320,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "2f9456760c71c404d7dacfc361c97734dab882bfca6bf8affe0bbf1d02ad95e8",
+        "pixels": [
+          [
+            32,
+            221,
+            128,
+            255
+          ],
+          [
+            35,
+            32,
+            128,
+            255
+          ],
+          [
+            38,
+            35,
+            128,
+            255
+          ],
+          [
+            41,
+            38,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "revisit-first",
+      "shift": 0,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 64,
+      "uploads": 0,
+      "created": 4160,
+      "live": 320,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "4e6ff04ff7168bc3ccf168db22121851a919cef3c1a173e38e3deed4799899f4",
+        "pixels": [
+          [
+            32,
+            32,
+            128,
+            255
+          ],
+          [
+            35,
+            35,
+            128,
+            255
+          ],
+          [
+            38,
+            38,
+            128,
+            255
+          ],
+          [
+            41,
+            41,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "revisit-last",
+      "shift": 63,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 0,
+      "uploads": 0,
+      "created": 4160,
+      "live": 320,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "sha256": "2f9456760c71c404d7dacfc361c97734dab882bfca6bf8affe0bbf1d02ad95e8",
+        "pixels": [
+          [
+            32,
+            221,
+            128,
+            255
+          ],
+          [
+            35,
+            32,
+            128,
+            255
+          ],
+          [
+            38,
+            35,
+            128,
+            255
+          ],
+          [
+            41,
+            38,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "resize",
+      "shift": 63,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 0,
+      "uploads": 0,
+      "created": 4160,
+      "live": 320,
+      "image": {
+        "width": 160,
+        "height": 128,
+        "sha256": "3bd836b3457e1a82c0542d05ee3da76a6eccc7bf85c535a6a650e3c4eebdca28",
+        "pixels": [
+          [
+            32,
+            221,
+            128,
+            255
+          ],
+          [
+            35,
+            32,
+            128,
+            255
+          ],
+          [
+            38,
+            35,
+            128,
+            255
+          ],
+          [
+            41,
+            38,
+            128,
+            255
+          ]
+        ]
+      }
+    },
+    {
+      "phase": "replace-base",
+      "shift": 63,
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 128
+      },
+      "newGroups": 1,
+      "uploads": 1,
+      "created": 4161,
+      "live": 316,
+      "image": {
+        "width": 160,
+        "height": 128,
+        "sha256": "2548e3597b5d54ec1242c8c89cbb0be72a05153b9fc50f278dd0d2bf697732cd",
+        "pixels": [
+          [
+            240,
+            221,
+            128,
+            255
+          ],
+          [
+            35,
+            32,
+            128,
+            255
+          ],
+          [
+            38,
+            35,
+            128,
+            255
+          ],
+          [
+            41,
+            38,
+            128,
+            255
+          ]
+        ]
+      }
+    }
+  ],
+  "scope": "Actual Chromium software Vulkan WebGPU native bind-group wrapper WeakRef reachability after explicit GC; not a physical graphics-driver memory measurement.",
+  "source_and_wasm_revision": "111544b6a4e0fcad893182f368951aaab2e7478c",
+  "gpu_wasm_sha256": "cd712c3b712ec820780ab486d1f1b9ec6993d320956dbb90df9ab70e31b2bbd0",
+  "cpu_wasm_sha256": "b1156605e30f038e44082f3be64ca7e2fb76b6721dd7c9fd4b1818a3a4b283ed",
+  "verifier_sha256": "494a6d9da8a8951f553f5e5ef50f5c2041107f70a79555c6ccf8bad509a352a0",
+  "baseline_source_and_wasm_revision": "b2c810ecaee4db8ed64cb823ff7f27fed2a6eef7",
+  "comparison": {
+    "fencedFrames": 68,
+    "matchingFullRgbaHashes": 68,
+    "verifiedMaterialCenterPixels": 4352,
+    "peakReachableBaseline": 4096,
+    "peakReachableActual": 320,
+    "peakReachabilityReductionPct": 92.1875,
+    "groupCreationBaseline": 4097,
+    "groupCreationActual": 4161,
+    "textureUploadsBaseline": 129,
+    "textureUploadsActual": 129,
+    "finalReachableAfterFree": 0
+  }
+}

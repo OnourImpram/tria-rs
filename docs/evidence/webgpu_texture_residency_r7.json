@@ -1,0 +1,929 @@
+{
+  "browser": "156.0.8078.79",
+  "baseline": false,
+  "pass": true,
+  "frames": [
+    {
+      "phase": "warmup1",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 32.5,
+      "counts": {
+        "BG:Tria mesh morph bind group": 1,
+        "Tex:Tria sRGB texture": 64,
+        "BG:Tria 5-slot PBR textures": 64,
+        "BG:Tria single texture and sampler": 64,
+        "Tex:Tria RG slot 0": 1,
+        "Tex:Tria RG slot 1": 1,
+        "BG:Tria CSM global group": 1,
+        "BG:Tria PBR global group": 1,
+        "BG:Tria PBR draw group": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "warmup2",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.7000000001862645,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.5,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.2000000001862645,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 8.099999999627471,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.2999999998137355,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.3999999994412065,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.8999999994412065,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.099999999627471,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "static",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.2999999998137355,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          100,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 3.099999999627471,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          10,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.7000000001862645,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          11,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.3999999994412065,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          12,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.300000000745058,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          13,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.599999999627471,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          14,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 2.2999999998137355,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          15,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.2000000001862645,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          16,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "update-one",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 15.700000000186265,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          24,
+          103
+        ],
+        [
+          35,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          17,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "resize",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.699999999254942,
+      "counts": {
+        "Tex:Tria RG slot 0": 1,
+        "Tex:Tria RG slot 1": 1,
+        "BG:Tria CSM global group": 1,
+        "BG:Tria PBR global group": 1,
+        "BG:Tria PBR draw group": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          40,
+          103
+        ],
+        [
+          51,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          17,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "post-resize",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 7.199999999254942,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          40,
+          103
+        ],
+        [
+          51,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          17,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "remove",
+      "stats": {
+        "instances": 63,
+        "triangles": 63,
+        "drawCalls": 63,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 63
+      },
+      "cpuSubmitMs": 13.299999999813735,
+      "counts": {
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          40,
+          103
+        ],
+        [
+          51,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          0,
+          0,
+          0,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    },
+    {
+      "phase": "replace",
+      "stats": {
+        "instances": 64,
+        "triangles": 64,
+        "drawCalls": 64,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 64
+      },
+      "cpuSubmitMs": 1.2999999998137355,
+      "counts": {
+        "Tex:Tria sRGB texture": 1,
+        "BG:Tria 5-slot PBR textures": 1,
+        "BG:Tria single texture and sampler": 1,
+        "BG:Tria post pass inputs": 1
+      },
+      "coords": [
+        [
+          40,
+          103
+        ],
+        [
+          51,
+          103
+        ]
+      ],
+      "rgba": [
+        [
+          220,
+          120,
+          100,
+          255
+        ],
+        [
+          101,
+          120,
+          100,
+          255
+        ]
+      ]
+    }
+  ],
+  "scope": "Actual software WebGPU gated measurements and exact sampled screen pixels; no hardware performance extrapolation.",
+  "source_and_wasm_revision": "5c97013548ee5042cc60a116089bc61b30f7df16",
+  "gpu_wasm_sha256": "19bf9a94f5b910767c8288707d3be0d2176eb35b91d15f96f9a6863107b9b482",
+  "cpu_wasm_sha256": "321348b0d4d94e1a90c393f5f883a762ad80e45db834332ff08578197bc138df",
+  "verifier_sha256": "9744c895eab7ee7dd04256f7efdef3b1427b9ce247c2024b1d4054c69083f26e",
+  "baseline_gpu_wasm_sha256": "dd28cb64498ccc0c5f082bce0603cbaaf8008cdf19dea35039f339460f7751da",
+  "baseline_record_sha256": "7786765ede8ccc34828ffc7f290646de30dba24a64121bb0893d1836d92674a8",
+  "comparison": {
+    "frames": 22,
+    "exact_sampled_pixels_coords_and_draw_stats_all_frames": true,
+    "update_one_groups": {
+      "baseline": 1024,
+      "optimized": 16,
+      "reduction_percent": 98.4375
+    },
+    "retirement_groups": {
+      "baseline": 126,
+      "optimized": 0
+    },
+    "texture_uploads_eight_updates": 8,
+    "static_and_resize_group_creations": 0,
+    "replacement_groups": 2
+  }
+}

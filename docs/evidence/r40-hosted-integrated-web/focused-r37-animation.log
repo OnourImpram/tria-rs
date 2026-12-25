@@ -1,0 +1,59 @@
+TAP version 13
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"cpu","hidden":false,"before":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterAdmission":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterRepeatedDisposal":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":3,"canceled":0},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":3,"canceled":1},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"cpu","hidden":true,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterAdmission":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterRepeatedDisposal":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":4,"canceled":1},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"asset-module","hidden":false,"before":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterAdmission":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterRepeatedDisposal":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":3,"canceled":0},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":3,"canceled":1},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"engine","entry":"asset-module","hidden":true,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterAdmission":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterRepeatedDisposal":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"result":{"kind":"error","error":{"name":"Error","message":"TriaEngine has been disposed"}},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":4,"canceled":1},"runningAfterTick":null,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"contextCalls":0,"staleUpdateCalls":0},"nativeAfterTick":{"contextCalls":0,"staleUpdateCalls":0},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":1,"removed":1,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"renderer","entry":"asset-module","hidden":false,"before":{"hidden":false,"listeners":1,"frames":1,"added":1,"removed":0,"requested":2,"canceled":0},"afterAdmission":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":3,"canceled":1},"afterRepeatedDisposal":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":3,"canceled":1},"result":{"kind":"loop","running":false},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":4,"canceled":1},"runningAfterTick":false,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"nativeAfterTick":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":2,"removed":2,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_ANIMATION_ADMISSION {"schema":1,"owner":"renderer","entry":"asset-module","hidden":true,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"afterAdmission":{"hidden":true,"listeners":1,"frames":0,"added":2,"removed":1,"requested":2,"canceled":1},"afterRepeatedDisposal":{"hidden":true,"listeners":1,"frames":0,"added":2,"removed":1,"requested":2,"canceled":1},"result":{"kind":"loop","running":false},"afterVisibleTick":{"hidden":false,"listeners":1,"frames":1,"added":2,"removed":1,"requested":4,"canceled":1},"runningAfterTick":false,"healthyBefore":1,"healthyAfter":2,"targetCalls":0,"nativeAfterAdmission":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"nativeAfterTick":{"oldDraws":1,"oldFrees":1,"replacementDraws":1,"replacementFrees":0,"oldState":"freed","replacementState":"ready"},"initialPixels":64,"final":{"hidden":false,"listeners":0,"frames":0,"added":2,"removed":2,"requested":4,"canceled":2},"controlsPass":true,"classification":"no_gap_observed"}
+# R37_CUSTOM_CONTROL {"schema":1,"before":{"hidden":true,"listeners":1,"frames":0,"added":1,"removed":0,"requested":2,"canceled":1},"admission":{"hidden":true,"listeners":2,"frames":0,"added":2,"removed":0,"requested":2,"canceled":1},"reads":1,"calls":0,"draws":0,"healthyCalls":2,"final":{"hidden":false,"listeners":0,"frames":0,"added":2,"removed":2,"requested":5,"canceled":2},"verified":true}
+# Subtest: disposed cpu engine animate admission visible
+ok 1 - disposed cpu engine animate admission visible
+  ---
+  duration_ms: 11.869256
+  type: 'test'
+  ...
+# Subtest: disposed cpu engine animate admission hidden
+ok 2 - disposed cpu engine animate admission hidden
+  ---
+  duration_ms: 1.364244
+  type: 'test'
+  ...
+# Subtest: disposed asset-module engine animate admission visible
+ok 3 - disposed asset-module engine animate admission visible
+  ---
+  duration_ms: 7.334884
+  type: 'test'
+  ...
+# Subtest: disposed asset-module engine animate admission hidden
+ok 4 - disposed asset-module engine animate admission hidden
+  ---
+  duration_ms: 1.055947
+  type: 'test'
+  ...
+# Subtest: already freed SDK GPU renderer animate admission visible
+ok 5 - already freed SDK GPU renderer animate admission visible
+  ---
+  duration_ms: 2.344126
+  type: 'test'
+  ...
+# Subtest: already freed SDK GPU renderer animate admission hidden
+ok 6 - already freed SDK GPU renderer animate admission hidden
+  ---
+  duration_ms: 1.066118
+  type: 'test'
+  ...
+# Subtest: structural custom already-freed renderer keeps next-frame polling
+ok 7 - structural custom already-freed renderer keeps next-frame polling
+  ---
+  duration_ms: 0.978867
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 190.321543

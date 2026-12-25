@@ -1,0 +1,173 @@
+{
+  "schema": 2,
+  "workflowRun": "51697336041",
+  "workflowHead": "440879e44ac4ee1492a516c76b75321f3ac5aced",
+  "boundCommit": "69b8a755554b7fd90c144fede2c0e7d691866d0d",
+  "boundTree": "3890c8cd37ad6c0988068bda9f99a21178ca29c3",
+  "freshArtifactSha256": "9e89646818cfc176154f9df75863dd8f21bd68958161175456143d3934f63717",
+  "bindingSha256": "085b32975d3772aed7dd4a85f03a1f1c788c226fc32ee7af1ffe9f58fa2257e0",
+  "npmArchiveSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+  "outcomes": {
+    "visual": "success",
+    "recovery": "success",
+    "first_resize": "success",
+    "worker": "success",
+    "canvas": "success",
+    "orbit_prepare": "success",
+    "orbit_run": "success",
+    "orbit": "success",
+    "offscreen_prepare": "success",
+    "offscreen_run": "success",
+    "offscreen": "success",
+    "gl2_late_run": "success",
+    "gl2_late": "success",
+    "dual_reference_prepare": "success",
+    "fixed_options_run": "success",
+    "fixed_options": "success",
+    "css_content_run": "success",
+    "css_content": "success",
+    "reentrant_prepare": "success",
+    "reentrant_run": "success",
+    "reentrant": "success"
+  },
+  "receipts": {
+    "visual": {
+      "sha256": "f3d1bc3c7d3d1458ec534512e6081db431385124b73155574ad11a9a0a818ce2",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 22,
+        "webgl2": 22
+      },
+      "pass": true
+    },
+    "recovery": {
+      "sha256": "101dfb085ced9780068e982090fad6fc97f941465a3f72c2152fd0a4d3cd97f2",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 5,
+        "webgl2": 4
+      },
+      "pass": true
+    },
+    "first-resize": {
+      "sha256": "1f1459cded01a7f115f8143973423a8b210c0902a52173999e959b36f7bb2668",
+      "reportedPass": true,
+      "status": "OBSERVED_NO_HARM",
+      "barrierObserved": true,
+      "verifiedRawStages": {
+        "webgl2": 6
+      },
+      "pass": true
+    },
+    "worker": {
+      "sha256": "a8cd9e75d18c0de6e5b12428c057325518a4dd0da86f42d0e83164546beaa822",
+      "status": "OBSERVED_RELATIVE_WORKER_FIXED_ON_FINAL_PACKAGE",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "httpWorker": 9,
+        "boundaries": 12
+      },
+      "pass": true
+    },
+    "canvas": {
+      "sha256": "e947fabd1db71e130982e3b6d91ec484da89fe8c1754c9848819ae58a0ccc491",
+      "classification": "OBSERVED_NO_HARM",
+      "targetPass": true,
+      "verifiedRawRgbaFiles": 18,
+      "verifiedScenes": 22,
+      "pass": true
+    },
+    "orbit": {
+      "sha256": "173061b6c4fe618bfd43b2fd555a017463649140116a7dace3cbd9d17ff742db",
+      "adapterSha256": "09082554a2e4ce5a2e1254c7ef93e2ac7104340a3c2de33ff3e071354acb38a7",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 10,
+      "heldTargetsReleased": 8,
+      "healthyControls": 2,
+      "pass": true
+    },
+    "gl2-late": {
+      "sha256": "37bc4331cd4719c2ce518a0eafdd057ba6982eb9cc8429768aca7999b92af097",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 3,
+      "healthyControls": 2,
+      "verifiedPng": 12,
+      "verifiedRgba": 24,
+      "verifiedScenes": 12,
+      "pass": true
+    },
+    "offscreen-worker": {
+      "sha256": "34e8fd70342a38c84994d109c6b9efd984456d190018fddee1615d1f684512e1",
+      "classification": "actual_final_offscreen_worker_verified",
+      "targetPass": true,
+      "verifiedWorkers": 2,
+      "verifiedPixelPhases": 8,
+      "verifiedRgba": 16,
+      "pass": true
+    },
+    "fixed-options": {
+      "sha256": "c5cd3fff9d9f4a83d224ab5289bdc41ee107a853409690fdfa8ee809869a3b70",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedPng": 9,
+      "verifiedRgba": 18,
+      "verifiedScenes": 9,
+      "verifiedOwners": 2,
+      "pass": true
+    },
+    "css-content-box": {
+      "sha256": "e7d69d762b24b22b1bd0314982ec56f74db97b8949c32e381ac787b0d4d57297",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedEntries": 2,
+      "verifiedRgba": 14,
+      "pass": true
+    },
+    "reentrant-loss-resize": {
+      "sha256": "65440af20e75fc388ffc7ba68ce7c6badfbd5fe9f18c59c2f57ad31681b36e2f",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 3,
+      "healthyControls": 2,
+      "verifiedNativeLosses": 3,
+      "verifiedPng": 18,
+      "verifiedRgba": 36,
+      "verifiedScenes": 18,
+      "newerDesiredRetained": [
+        81,
+        49
+      ],
+      "inverseByteExact": true,
+      "pass": true
+    }
+  },
+  "expectedVisibleStages": 98,
+  "expectedRawRgbaFiles": 259,
+  "expectedWebGpuReentrantCases": 3,
+  "expectedWebGpuReentrantPngFiles": 18,
+  "expectedWebGpuReentrantRgbaFiles": 36,
+  "expectedWebGpuReentrantSceneFiles": 18,
+  "expectedFixedOptionsPngFiles": 9,
+  "expectedFixedOptionsRgbaFiles": 18,
+  "expectedFixedOptionsSceneFiles": 9,
+  "expectedCssContentRgbaFiles": 14,
+  "expectedLateGl2Captures": 12,
+  "expectedLateGl2RgbaFiles": 24,
+  "expectedLateGl2SceneFiles": 12,
+  "expectedOffscreenWorkerPhases": 8,
+  "expectedOffscreenRgbaFiles": 16,
+  "expectedCanvasRgbaFiles": 18,
+  "expectedCanvasSceneFiles": 22,
+  "expectedOrbitCases": 10,
+  "expectedOrbitHeldTargets": 8,
+  "expectedWorkerSceneFiles": 12,
+  "expectedWorkerNativeSources": 3,
+  "expectedWorkerBoundaryCases": 12,
+  "qualification": "Actual hosted software-browser replay only, not physical GPU, broad parity, performance or BFCache proof. BFCache manual NOT RUN.",
+  "dualReferenceInverseVerified": true,
+  "verifiedInstalledMembersAfterAllLanes": 65,
+  "inputReceiptSha256": "2b2fdc766a030a2553d597656249a898e741e358f182b2c62d049877564aff8f",
+  "pass": true
+}

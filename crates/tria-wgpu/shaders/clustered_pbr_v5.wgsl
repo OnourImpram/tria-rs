@@ -15,7 +15,7 @@ struct Globals {
     fog_params: vec4<f32>,    // near, far, density, max_env_mip
     cluster_params: vec4<u32>,// tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=clustered)
     cluster_depth: vec4<f32>, // near, far, viewport_w, viewport_h
-    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, directional_lights, 0
+    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, directional_lights, orthographic_mesh_view
 };
 
 struct CsmUniform {
@@ -47,7 +47,7 @@ struct DrawRecord {
     model: mat4x4<f32>,
     normal: mat4x4<f32>,
     draw_info: vec4<u32>,  // material_index, skin_offset, skin_count, morph_weight_offset
-    morph_meta: vec4<u32>, // morph_target_count, vertex_count, 0, 0
+    morph_meta: vec4<u32>, // morph_target_count, vertex_count, constant_mask_vertex_alpha, raw_mask_line_bounds
 };
 
 struct PhysicalMaterial {
@@ -59,7 +59,7 @@ struct PhysicalMaterial {
     iridescence_params: vec4<f32>, // iridescence, ior, thickness, specular
     // x: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     // bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture,
-    // bit9=receives no shadows. y: toon bands
+    // bit9=receives no shadows. y: toon bands, z: constant decoded MASK texture alpha proof
     flags: vec4<u32>,
     uv_base: vec4<f32>,
     uv_normal: vec4<f32>,
@@ -68,7 +68,7 @@ struct PhysicalMaterial {
     uv_emissive: vec4<f32>,
     uv_rot0: vec4<f32>,
     uv_rot1: vec4<f32>, // emissive uv rotation, specular_color rgb
-    anisotropy: vec4<f32>, // strength, cos and sin of the rotation, 0
+    anisotropy: vec4<f32>, // strength, cos and sin of the rotation, exact mask texture alpha
 };
 
 // === TRIA_BINDINGS_BEGIN ===
@@ -129,14 +129,35 @@ struct VertexOut {
     @location(0) world_pos: vec3<f32>,
     @location(1) world_normal: vec3<f32>,
     @location(2) world_tangent: vec4<f32>,
-    @location(3) uv: vec2<f32>,
+    @location(3) uv: vec4<f32>, // primary XY, complementary ZW
     @location(4) vertex_color: vec4<f32>,
     @location(5) view_depth: f32,
     @location(6) @interpolate(flat) mat_index: u32,
+    // Authored vertex alpha and exact constant proof, or the exact
+    // per-segment alpha extrema of a marked raw MASK line. The center
+    // vertex color remains independent.
+    @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,
+    // Private built-in interstage value, not a vertex/draw/material
+    // buffer field. Keep source interpolation for static tangent axes.
+    @location(8) @interpolate(perspective, center) static_source_tangent: vec3<f32>,
 };
 
 fn safe_unit(v: vec3<f32>) -> vec3<f32> {
     return v * inverseSqrt(max(dot(v, v), 1e-20));
+}
+
+// A separately represented standard orthographic camera has parallel
+// world rays. The host validates its finite right-handed camera basis
+// before setting the private flag. Cross the view X/Y rows (not projection
+// scale or eye-relative position), matching the CPU's world direction.
+fn mesh_view_direction(to_cam: vec3<f32>) -> vec3<f32> {
+    if (u_globals.light_counts.w != 0u) {
+        let m = u_globals.view;
+        let right = vec3<f32>(m[0].x, m[1].x, m[2].x);
+        let up = vec3<f32>(m[0].y, m[1].y, m[2].y);
+        return safe_unit(cross(right, up));
+    }
+    return safe_unit(to_cam);
 }
 
 fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
@@ -147,9 +168,81 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
     return vec2<f32>(sx * c - sy * s + off_scale.x, sx * s + sy * c + off_scale.y);
 }
 
+// Same represented affine linear-block test and cofactor inverse transpose
+// as the CPU renderer. Keep the old weighted forward vector for similarities,
+// reflections and degenerate/unsafe inputs; no vertex or draw layout change.
+fn skin_affine_source(m: mat4x4<f32>) -> bool {
+    return m[0].w == 0.0 && m[1].w == 0.0 && m[2].w == 0.0 && m[3].w == 1.0;
+}
+
+fn skin_inverse_transpose(m: mat3x3<f32>, normal: vec3<f32>, legacy: vec3<f32>) -> vec3<f32> {
+    let magnitude = max(max(abs(m[0]), abs(m[1])), abs(m[2]));
+    let scale = max(max(magnitude.x, magnitude.y), magnitude.z);
+    if (!(scale > 0.0 && bitcast<u32>(scale) < 0x7f800000u)) {
+        return legacy;
+    }
+    let a = m[0] / scale;
+    let b = m[1] / scale;
+    let c = m[2] / scale;
+    let aa = dot(a, a);
+    let bb = dot(b, b);
+    let cc = dot(c, c);
+    let relative = 32.0 * 1.1920928955078125e-7;
+    let tolerance = relative * max(max(aa, bb), cc);
+    if (abs(aa - bb) <= tolerance && abs(aa - cc) <= tolerance && abs(bb - cc) <= tolerance
+        && abs(dot(a, b)) <= tolerance && abs(dot(a, c)) <= tolerance && abs(dot(b, c)) <= tolerance) {
+        return legacy;
+    }
+    let cofactor_a = cross(b, c);
+    let cofactor_b = cross(c, a);
+    let cofactor_c = cross(a, b);
+    let det = dot(a, cofactor_a);
+    let volume = sqrt(aa * bb * cc);
+    if (!(volume > 0.0 && det > relative * volume)) {
+        return legacy;
+    }
+    let candidate = ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z) / det) / scale;
+    let squared = dot(candidate, candidate);
+    if (squared >= 1e-20 && bitcast<u32>(squared) < 0x7f800000u) {
+        return candidate;
+    }
+    return legacy;
+}
+
+// Match the CPU handedness predicate on the represented affine blend.
+// No per-joint sign vote: opposing source orientations can blend to either
+// orientation. Singular/unsafe blocks keep the old hand.
+fn skin_reverses_orientation(m: mat3x3<f32>) -> bool {
+    let ma = abs(m[0]);
+    let mb = abs(m[1]);
+    let mc = abs(m[2]);
+    let inf_bits = vec3<u32>(0x7f800000u);
+    if (any(bitcast<vec3<u32>>(ma) >= inf_bits) || any(bitcast<vec3<u32>>(mb) >= inf_bits)
+        || any(bitcast<vec3<u32>>(mc) >= inf_bits)) {
+        return false;
+    }
+    let magnitude = max(max(ma, mb), mc);
+    let scale = max(max(magnitude.x, magnitude.y), magnitude.z);
+    if (!(scale > 0.0)) {
+        return false;
+    }
+    let a = m[0] / scale;
+    let b = m[1] / scale;
+    let c = m[2] / scale;
+    let volume = sqrt(dot(a, a) * dot(b, b) * dot(c, c));
+    let relative = 32.0 * 1.1920928955078125e-7;
+    return volume > 0.0 && dot(a, cross(b, c)) < -relative * volume;
+}
+
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let rec = fetch_draw_record(v.draw_id);
+    var source_vid = vid;
+    if (rec.morph_meta.w != 0u) {
+        // The unindexed raw MASK line buffer uses two exact 16-bit halves,
+        // rather than converting a full u32 vertex ID to f32.
+        source_vid = u32(v.uv1.x) | (u32(v.uv1.y) << 16u);
+    }
     var pos = v.position;
     var norm = v.normal;
     var tang = v.tangent;
@@ -160,8 +253,9 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let mw_offset = rec.draw_info.w;
     for (var t: u32 = 0u; t < morph_count; t = t + 1u) {
         let w = fetch_morph_weight(mw_offset + t);
-        if (abs(w) > 1e-6) {
-            let idx = (t * vert_count + vid) * 3u;
+        // Culling includes every nonzero weight; the delta scale is unbounded.
+        if (w != 0.0) {
+            let idx = (t * vert_count + source_vid) * 3u;
             pos = pos + fetch_morph_delta(idx).xyz * w;
             norm = norm + fetch_morph_delta(idx + 1u).xyz * w;
             tang = vec4<f32>(tang.xyz + fetch_morph_delta(idx + 2u).xyz * w, tang.w);
@@ -190,12 +284,34 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
                 + (m1 * vec4<f32>(norm, 0.0)).xyz * nw.y
                 + (m2 * vec4<f32>(norm, 0.0)).xyz * nw.z
                 + (m3 * vec4<f32>(norm, 0.0)).xyz * nw.w;
-            norm = n_skin;
+            var skin_reflected = false;
+            // Check source affine rows, ignoring zero-weight slots.
+            // Rounded normalized weights may not add to exactly one.
+            if ((nw.x == 0.0 || skin_affine_source(m0)) && (nw.y == 0.0 || skin_affine_source(m1))
+                && (nw.z == 0.0 || skin_affine_source(m2)) && (nw.w == 0.0 || skin_affine_source(m3))) {
+                let linear_blend = mat3x3<f32>(
+                    m0[0].xyz * nw.x + m1[0].xyz * nw.y + m2[0].xyz * nw.z + m3[0].xyz * nw.w,
+                    m0[1].xyz * nw.x + m1[1].xyz * nw.y + m2[1].xyz * nw.z + m3[1].xyz * nw.w,
+                    m0[2].xyz * nw.x + m1[2].xyz * nw.y + m2[2].xyz * nw.z + m3[2].xyz * nw.w
+                );
+                norm = skin_inverse_transpose(linear_blend, norm, n_skin);
+                if (tang.w != 0.0 && dot(tang.xyz, tang.xyz) > 0.25) {
+                    skin_reflected = skin_reverses_orientation(linear_blend);
+                }
+            } else {
+                norm = n_skin;
+            }
             if (dot(tang.xyz, tang.xyz) > 0.25) {
                 let t_skin = (m0 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.x
                     + (m1 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.y
                     + (m2 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.z
                     + (m3 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.w;
+                if (skin_reflected) {
+                    let squared = dot(t_skin, t_skin);
+                    if (squared >= 1e-20 && bitcast<u32>(squared) < 0x7f800000u) {
+                        tang.w = -tang.w;
+                    }
+                }
                 tang = vec4<f32>(t_skin, tang.w);
             }
         }
@@ -205,16 +321,33 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let view_pos = u_globals.view * world;
     let normal_mat = mat3x3<f32>(rec.normal[0].xyz, rec.normal[1].xyz, rec.normal[2].xyz);
     let model3 = mat3x3<f32>(rec.model[0].xyz, rec.model[1].xyz, rec.model[2].xyz);
+    // Model reflection changes the handedness of authored tangent frames.
+    // Compose model reflection with the already evaluated skin hand.
+    // Preserve zero/missing hands and the existing tangent XYZ deformation.
+    var tangent_w = tang.w;
+    if (tangent_w != 0.0 && determinant(model3) < 0.0) {
+        tangent_w = -tangent_w;
+    }
 
     var out: VertexOut;
     out.clip_pos = u_globals.view_proj * world;
     out.world_pos = world.xyz;
     out.world_normal = normal_mat * norm;
-    out.world_tangent = vec4<f32>(model3 * tang.xyz, tang.w);
-    out.uv = v.uv;
+    out.world_tangent = vec4<f32>(model3 * tang.xyz, tangent_w);
+    out.static_source_tangent = vec3<f32>(0.0);
+    if (skin_count == 0u && morph_count == 0u) {
+        out.static_source_tangent = v.tangent.xyz;
+    }
+    out.uv = vec4<f32>(v.uv, v.uv1);
     out.vertex_color = v.color;
     out.view_depth = max(-view_pos.z, 0.0);
     out.mat_index = rec.draw_info.x;
+    out.mask_vertex_alpha = vec2<f32>(v.color.a, f32(rec.morph_meta.z));
+    if (rec.morph_meta.w != 0u) {
+        // Both endpoints of every expanded line occurrence carry the same
+        // exact authored alpha bounds in the raw-unused UV0 attribute.
+        out.mask_vertex_alpha = v.uv;
+    }
     return out;
 }
 
@@ -234,10 +367,16 @@ fn sample_csm_cascade(cascade_idx: i32, world_pos: vec3<f32>, n: vec3<f32>, n_do
     let clip = u_csm.light_vp[cascade_idx] * vec4<f32>(world_sample, 1.0);
     let p = clip.xyz / max(abs(clip.w), 1e-6);
     let uv = vec2<f32>(0.5 + p.x * 0.5, 0.5 - p.y * 0.5);
-    if (p.z < 0.0 || p.z > 1.0 || any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) {
+    // Negative first split explicitly marks a single caster-fit fallback,
+    // rather than a bounded perspective camera cascade.
+    let caster_fit = cascade_count == 1.0 && u_csm.split_depths.x < 0.0;
+    if (p.z < 0.0 || (p.z > 1.0 && !caster_fit) || any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) {
         return 1.0;
     }
-    let cmp_depth = clamp(p.z - bias, 0.0, 1.0);
+    // A downstream receiver is behind all stored casters. Comparing at
+    // depth 1 with LessEqual leaves clear depth 1 lit, without inflating
+    // the fitted map or admitting receivers beyond a real camera cascade.
+    let cmp_depth = select(clamp(p.z - bias, 0.0, 1.0), 1.0, p.z > 1.0);
     var total = 0.0;
     for (var y: i32 = -1; y <= 1; y = y + 1) {
         for (var x: i32 = -1; x <= 1; x = x + 1) {
@@ -362,6 +501,7 @@ fn grazing_reflectance(mat: PhysicalMaterial, metallic: f32) -> f32 {
 fn surface_tangents(
     n: vec3<f32>,
     tangent: vec4<f32>,
+    static_source_tangent: vec3<f32>,
     dp1: vec3<f32>,
     dp2: vec3<f32>,
     duv1: vec2<f32>,
@@ -371,6 +511,20 @@ fn surface_tangents(
         let t_vec = safe_unit(tangent.xyz - n * dot(n, tangent.xyz));
         let sign_w = select(1.0, -1.0, tangent.w < 0.0);
         return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
+    }
+    // Retain the old world threshold for high axes and all deformed
+    // draws. A static low axis can still carry a meaningful local
+    // interpolated direction. Do not promote cancelling source axes or
+    // a degenerate orthogonalized vector below safe_unit's existing floor.
+    let source_sq = dot(static_source_tangent, static_source_tangent);
+    if (source_sq > 0.25 && bitcast<u32>(source_sq) < 0x7f800000u) {
+        let orthogonal = tangent.xyz - n * dot(n, tangent.xyz);
+        let orthogonal_sq = dot(orthogonal, orthogonal);
+        if (orthogonal_sq >= 1e-20 && bitcast<u32>(orthogonal_sq) < 0x7f800000u) {
+            let t_vec = safe_unit(orthogonal);
+            let sign_w = select(1.0, -1.0, tangent.w < 0.0);
+            return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
+        }
     }
     let dp2perp = cross(dp2, n);
     let dp1perp = cross(n, dp1);
@@ -543,6 +697,16 @@ fn apply_fog(color: vec3<f32>, cam_dist: f32) -> vec3<f32> {
     return mix(color, u_globals.fog_color.rgb, factor);
 }
 
+// Zero UV gradients have no texture footprint. Explicit level-zero
+// sampling avoids undefined anisotropic footprints while retaining the
+// original implicit mipmapped sampling for all nonconstant UVs. Evaluate
+// both derivatives in uniform control flow before any discard.
+fn constant_uv(uv: vec2<f32>) -> bool {
+    let dx = dpdx(uv);
+    let dy = dpdy(uv);
+    return all(dx == vec2<f32>(0.0)) && all(dy == vec2<f32>(0.0));
+}
+
 @fragment
 fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
@@ -552,27 +716,63 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let dp2 = dpdy(p.world_pos);
     let fallback_n = cross(dp2, dp1);
 
-    let uv_base = apply_uv_xform(p.uv, mat.uv_base, mat.uv_rot0.x);
-    let uv_norm = apply_uv_xform(p.uv, mat.uv_normal, mat.uv_rot0.y);
-    let uv_mr = apply_uv_xform(p.uv, mat.uv_mr, mat.uv_rot0.z);
-    let uv_ao = apply_uv_xform(p.uv, mat.uv_ao, mat.uv_rot0.w);
-    let uv_em = apply_uv_xform(p.uv, mat.uv_emissive, mat.uv_rot1.x);
+    let uv_base = apply_uv_xform(p.uv.xy, mat.uv_base, mat.uv_rot0.x);
+    let uv_norm = apply_uv_xform(p.uv.xy, mat.uv_normal, mat.uv_rot0.y);
+    let uv_mr = apply_uv_xform(p.uv.xy, mat.uv_mr, mat.uv_rot0.z);
+    let ao_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 1024u) != 0u);
+    let em_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 2048u) != 0u);
+    let uv_ao = apply_uv_xform(ao_coord, mat.uv_ao, mat.uv_rot0.w);
+    let uv_em = apply_uv_xform(em_coord, mat.uv_emissive, mat.uv_rot1.x);
 
     let duv1 = dpdx(uv_norm);
     let duv2 = dpdy(uv_norm);
 
-    let tex_base = textureSample(t_base_color, s_base_color, uv_base);
-    let tex_norm = textureSample(t_normal, s_normal, uv_norm);
-    let tex_mr = textureSample(t_mr, s_mr, uv_mr);
-    let tex_ao = textureSample(t_occlusion, s_occlusion, uv_ao);
-    let tex_em = textureSample(t_emissive, s_emissive, uv_em);
+    var tex_base = textureSample(t_base_color, s_base_color, uv_base);
+    var tex_norm = textureSample(t_normal, s_normal, uv_norm);
+    var tex_mr = textureSample(t_mr, s_mr, uv_mr);
+    var tex_ao = textureSample(t_occlusion, s_occlusion, uv_ao);
+    var tex_em = textureSample(t_emissive, s_emissive, uv_em);
+    // Each material slot has an independent UV transform; for example a
+    // zero normal-map scale must not disable the base-map mip filtering.
+    if (constant_uv(uv_base)) {
+        tex_base = textureSampleLevel(t_base_color, s_base_color, uv_base, 0.0);
+    }
+    if (constant_uv(uv_norm)) {
+        tex_norm = textureSampleLevel(t_normal, s_normal, uv_norm, 0.0);
+    }
+    if (constant_uv(uv_mr)) {
+        tex_mr = textureSampleLevel(t_mr, s_mr, uv_mr, 0.0);
+    }
+    if (constant_uv(uv_ao)) {
+        tex_ao = textureSampleLevel(t_occlusion, s_occlusion, uv_ao, 0.0);
+    }
+    if (constant_uv(uv_em)) {
+        tex_em = textureSampleLevel(t_emissive, s_emissive, uv_em, 0.0);
+    }
 
     let base = tex_base * mat.base_color * p.vertex_color;
     let cutoff = mat.emissive_cutoff.w;
-    if (cutoff >= 0.0 && base.a < cutoff) {
-        discard;
+    if (cutoff >= 0.0) {
+        var mask_alpha = base.a;
+        // Both perspective interpolation and normalized hardware texture
+        // filtering can perturb a mathematically uniform alpha by one ULP.
+        // Substitute only proven constants, never the sampled RGB or varying
+        // alpha, and keep the original strict comparison.
+        if (mat.flags.z != 0u) {
+            let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
+            // Match canonical CPU MASK multiplication order: factor × vertex,
+            // then the texture alpha. Reassociation can change a cutoff ULP.
+            mask_alpha = (mat.base_color.a * vertex_alpha) * mat.anisotropy.w;
+        } else if (p.mask_vertex_alpha.y != 0.0) {
+            mask_alpha = tex_base.a * mat.base_color.a * p.mask_vertex_alpha.x;
+        }
+        if (mask_alpha < cutoff) {
+            discard;
+        }
     }
-    let final_alpha = select(base.a, 1.0, cutoff >= 0.0);
+    // A negative packed cutoff selects blending: -1 uses coverage
+    // alpha, -2 approximates optical transmission with full coverage.
+    let final_alpha = select(base.a, 1.0, cutoff != -1.0);
 
     // Unlit fast path bypasses lighting, fog, and tone mapping
     if ((mat.flags.x & 1u) != 0u) {
@@ -581,7 +781,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 
     let to_cam = u_globals.eye_time.xyz - p.world_pos;
     let cam_dist = length(to_cam);
-    let v = safe_unit(to_cam);
+    let v = mesh_view_direction(to_cam);
     var n = safe_unit(select(fallback_n, p.world_normal, dot(p.world_normal, p.world_normal) > 1e-12));
     // Seen from behind when the normal and the side of the triangle that shows disagree. The
     // normal alone cannot tell: at the rim of a round shape it points away from the eye.
@@ -590,13 +790,13 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     }
 
     // Tangent-space normal map (vertex tangent or derivative cotangent frame fallback)
-    if ((mat.flags.x & 4u) != 0u && mat.pbr_params.z > 0.0) {
+    if ((mat.flags.x & 4u) != 0u && mat.pbr_params.z != 0.0) {
         let map_n = vec3<f32>(
             (tex_norm.x * 2.0 - 1.0) * mat.pbr_params.z,
             (tex_norm.y * 2.0 - 1.0) * mat.pbr_params.z,
             tex_norm.z * 2.0 - 1.0,
         );
-        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2);
         n = safe_unit(axes * map_n.xy + n * map_n.z);
     }
 
@@ -620,7 +820,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     var mirror_n = n;
     let stretch = mat.anisotropy.x;
     if (stretch > 0.0) {
-        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2);
         let turn = mat.anisotropy.yz;
         aniso_along = safe_unit(safe_unit(axes[0]) * turn.x + safe_unit(axes[1]) * turn.y);
         aniso_across = cross(n, aniso_along);
@@ -738,7 +938,9 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         linear = linear / (vec3<f32>(1.0) + max(linear, vec3<f32>(0.0)));
     }
 
-    let out_alpha = select(final_alpha, clamp(final_alpha * (1.0 - transmission * 0.85), 0.05, 1.0), transmission > 0.0 && cutoff < 0.0);
+    // True alpha coverage can be exactly zero; optical attenuation must
+    // not create a surface where coverage says there is none.
+    let out_alpha = select(final_alpha, clamp(final_alpha * (1.0 - transmission * 0.85), 0.0, 1.0), transmission > 0.0 && cutoff < 0.0);
     return vec4<f32>(linear, out_alpha);
 }
 
@@ -746,8 +948,16 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 @fragment
 fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
-    let uv = apply_uv_xform(p.uv, mat.uv_base, mat.uv_rot0.x);
-    let alpha = textureSample(t_base_color, s_base_color, uv).a * mat.base_color.a * p.vertex_color.a;
+    let uv = apply_uv_xform(p.uv.xy, mat.uv_base, mat.uv_rot0.x);
+    var tex_a = textureSample(t_base_color, s_base_color, uv).a;
+    if (constant_uv(uv)) {
+        tex_a = textureSampleLevel(t_base_color, s_base_color, uv, 0.0).a;
+    }
+    var alpha = tex_a * mat.base_color.a * p.vertex_color.a;
+    if (mat.flags.z != 0u) {
+        let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
+        alpha = (mat.base_color.a * vertex_alpha) * mat.anisotropy.w;
+    }
     if (alpha < mat.emissive_cutoff.w) {
         discard;
     }
@@ -759,5 +969,23 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
-    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w >= 0.0));
+    // Raw primitives do not sample a texture. The MASK marker separates
+    // cutoff zero from Opaque, and identifies the exact per-primitive
+    // range for varying line masks or the authored singleton point alpha.
+    if (mat.flags.w != 0u) {
+        var vertex_alpha = p.vertex_color.a;
+        if (mat.flags.w == 2u) {
+            // Native line interpolation can extrapolate even at a covered
+            // MSAA sample. Clamp only MASK alpha to the two actual endpoints,
+            // not the mesh-wide range or the existing center RGBA.
+            vertex_alpha = clamp(vertex_alpha, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y);
+        } else if (mat.flags.w == 3u || p.mask_vertex_alpha.y != 0.0) {
+            vertex_alpha = p.mask_vertex_alpha.x;
+        }
+        if (mat.base_color.a * vertex_alpha < mat.emissive_cutoff.w) {
+            discard;
+        }
+    }
+    // Lines and points do not model optical transmission.
+    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));
 }

@@ -1,0 +1,12 @@
+Diff in ./crates/tria-wasm/src/engine_tests.rs:2495:
+         e.set_material(Some(bm), "texture", &[f64::from(at)])
+             .unwrap();
+         assert_eq!([texture(&e, am), texture(&e, bm)], [bt, at]);
+-        let kept = retained.then(|| {
+-            e.set_material(None, "texture", &[f64::from(at)])
+-                .unwrap()
+-        });
++        let kept = retained.then(|| e.set_material(None, "texture", &[f64::from(at)]).unwrap());
+         e.remove_node(group).unwrap();
+         assert!(e.nodes.iter().next().is_none() && e.models.iter().next().is_none());
+         assert!(e.materials.get(am).is_err() && e.materials.get(bm).is_err());

@@ -1,0 +1,169 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling tria-math v1.0.0 (/tria/crates/tria-math)
+   Compiling tria-geometry v1.0.0 (/tria/crates/tria-geometry)
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling simd-adler32 v0.3.10
+   Compiling bytemuck_derive v1.12.1
+   Compiling cfg-if v1.0.5
+   Compiling bytemuck v1.25.2
+   Compiling synstructure v0.14.0
+   Compiling adler2 v2.0.1
+   Compiling rustversion v1.0.23
+   Compiling tria-scene v1.0.0 (/tria/crates/tria-scene)
+   Compiling autocfg v1.5.2
+   Compiling crc32fast v1.5.6
+   Compiling target-features v0.1.6
+   Compiling num-traits v0.2.19
+   Compiling zerofrom-derive v0.1.8
+   Compiling serde_core v1.0.230
+   Compiling smallvec v1.16.7
+   Compiling zerocopy v0.8.66
+   Compiling wasm-bindgen-shared v0.2.105
+   Compiling zerofrom v0.1.8
+   Compiling zerocopy-derive v0.8.66
+   Compiling miniz_oxide v0.8.9
+   Compiling miniz_oxide v0.9.1
+   Compiling yoke-derive v0.8.4
+   Compiling stable_deref_trait v1.2.1
+   Compiling once_cell v1.21.4
+   Compiling zmij v1.0.23
+   Compiling bitflags v2.13.2
+   Compiling yoke v0.8.4
+   Compiling flate2 v1.1.11
+   Compiling multiversion-macros v0.8.1
+   Compiling font-types v0.12.7
+   Compiling fdeflate v0.3.7
+   Compiling serde_json v1.0.157
+   Compiling foldhash v0.2.0
+   Compiling pxfm v0.2.2
+   Compiling quick-error v2.0.1
+   Compiling serde v1.0.230
+   Compiling zune-core v0.5.5
+   Compiling byteorder-lite v0.1.0
+   Compiling image-webp v0.2.5
+   Compiling moxcms v0.8.2
+   Compiling zune-jpeg v0.5.17
+   Compiling png v0.18.1
+   Compiling read-fonts v0.47.0
+   Compiling half v2.7.1
+   Compiling multiversion v0.8.1
+   Compiling zune-inflate v0.2.55
+   Compiling serde_derive v1.0.230
+   Compiling tria-camera v1.0.0 (/tria/crates/tria-camera)
+   Compiling itoa v1.0.19
+   Compiling bumpalo v3.20.4
+   Compiling bit_field v0.10.4
+   Compiling memchr v2.8.4
+   Compiling lebe v0.5.3
+   Compiling exr v1.74.3
+   Compiling wasm-bindgen-macro-support v0.2.105
+   Compiling skrifa v0.50.0
+   Compiling tria-render v1.0.0 (/tria/crates/tria-render)
+   Compiling image v0.25.10
+   Compiling wasm-bindgen v0.2.105
+   Compiling tria-audio v1.0.0 (/tria/crates/tria-audio)
+   Compiling tria-physics v1.0.0 (/tria/crates/tria-physics)
+   Compiling tria-animation v1.0.0 (/tria/crates/tria-animation)
+   Compiling draco-core v2.6.0
+   Compiling tria-lod v1.0.0 (/tria/crates/tria-lod)
+   Compiling tria-splats v1.0.0 (/tria/crates/tria-splats)
+   Compiling tria-particles v1.0.0 (/tria/crates/tria-particles)
+   Compiling cfg_aliases v0.2.2
+   Compiling heck v0.5.0
+   Compiling thiserror v2.0.21
+   Compiling base64 v0.22.1
+   Compiling strum_macros v0.26.4
+   Compiling tria-assets v1.0.0 (/tria/crates/tria-assets)
+   Compiling naga v24.0.0
+   Compiling tria-extras v1.0.0 (/tria/crates/tria-extras)
+   Compiling tria-text v1.0.0 (/tria/crates/tria-text)
+   Compiling wasm-bindgen-macro v0.2.105
+   Compiling thiserror-impl v2.0.21
+   Compiling tria-shadows v1.0.0 (/tria/crates/tria-shadows)
+   Compiling unicode-width v0.1.14
+   Compiling tria-shader v1.0.0 (/tria/crates/tria-shader)
+   Compiling hashbrown v0.17.2
+   Compiling bit-vec v0.8.0
+   Compiling termcolor v1.4.1
+   Compiling equivalent v1.0.3
+   Compiling indexmap v2.15.0
+   Compiling codespan-reporting v0.11.1
+   Compiling bit-set v0.8.0
+   Compiling tria v1.0.0 (/tria/crates/tria)
+   Compiling strum v0.26.3
+   Compiling unicode-xid v0.2.6
+   Compiling hexf-parse v0.2.1
+   Compiling log v0.4.35
+   Compiling arrayvec v0.7.9
+   Compiling rustc-hash v1.1.0
+   Compiling tria-wasm v1.0.0 (/tria/crates/tria-wasm)
+    Finished `test` profile [unoptimized] target(s) in 1m 12s
+     Running unittests src/lib.rs (/build/tria-target-wasmint/debug/build/tria-wasm/3d54c1220d2f4ad8/out/tria_wasm-3d54c1220d2f4ad8)
+
+running 55 tests
+test engine_tests::a_rejected_material_keeps_its_old_values_and_names_the_option ... ok
+test engine_tests::checked_sdk_primitive_bodies_keep_static_and_representable_mass_behavior ... ok
+test engine_tests::controls_turn_zoom_and_follow_a_new_view ... ok
+test engine_tests::a_light_follows_its_node_and_leaves_with_it ... ok
+test engine_tests::bodies_of_removed_nodes_make_room_for_new_ones ... ok
+test engine_tests::euler_angles_are_those_of_three_js ... ok
+test engine_tests::explicit_camera_up_and_screen_ray_preserve_scene_and_physics_handles ... ok
+test engine_tests::fit_shows_the_whole_box_from_the_same_side ... ok
+test engine_tests::geometry_cardinality_change_rejects_each_hidden_stream_only ... ok
+test engine_tests::geometry_errors_name_the_list ... ok
+test engine_tests::every_material_field_is_written_and_read_by_its_own_name ... ok
+test engine_tests::detached_skin_does_not_reuse_palette_of_removed_model ... ok
+test engine_tests::imported_suns_restore_only_live_owners_and_never_override_explicit_sun ... ok
+test engine_tests::imported_geometry_updates_preserve_deformation_and_rejected_resize_is_atomic ... ok
+test engine_tests::incompatible_camera_orbit_changes_are_atomic_and_import_disables_native_controls ... ok
+test engine_tests::models::a_broken_file_leaves_no_trace ... ok
+test engine_tests::explicit_model_mesh_replacement_releases_only_its_deformation_driver ... ok
+test engine_tests::a_texture_shows_updates_and_is_freed ... ok
+test engine_tests::model_animation_clock_maps_f64_before_sampling ... ok
+test engine_tests::models::clips_fade_into_each_other_and_out ... ok
+test engine_tests::models::picking_and_bounds_follow_the_pose ... ok
+test engine_tests::an_imported_document_has_ids_for_everything ... ok
+test engine_tests::models::lights_of_a_file_move_with_its_nodes ... ok
+test engine_tests::own_geometry_is_drawn_updated_and_removed ... ok
+test engine_tests::packed_trs_preserves_authored_components_and_is_atomic ... ok
+test engine_tests::nearest_texture_filter_keeps_default_abi_and_persists_through_shared_updates ... ok
+test engine_tests::physics_syncs_ancestor_before_descendant_even_across_unbound_groups ... ok
+test engine_tests::points_go_to_pixels_and_back ... ok
+test engine_tests::checked_sdk_body_creation_preserves_slots_handles_and_scene_on_rejection ... ok
+test engine_tests::physics_raycast_maps_live_handles_and_ignores_retired_bodies ... ok
+test engine_tests::retiring_a_selected_node_forgets_its_selection_not_other_nodes ... ok
+test engine_tests::scene_replacement_does_not_recycle_shader_ids ... ok
+test engine_tests::failed_animation_samples_leave_actions_and_all_model_poses_unchanged ... ok
+test engine_tests::models::two_models_and_own_nodes_share_one_scene ... ok
+test engine_tests::motion_blur_does_not_remember_a_view_from_long_ago ... ok
+test engine_tests::vertex_colors_and_lines_reach_the_mesh ... ok
+test engine_tests::the_tree_moves_hides_finds_and_removes_whole_branches ... ok
+test engine_tests::even_light_survives_a_scene_file ... ok
+test engine_tests::viewport_query_deforms_current_model_pose_without_baking_it_twice ... ok
+test engine_tests::scene_replacement_discards_transient_particle_and_splat_resources ... ok
+test ids::tests::a_removed_number_stays_unused_and_the_table_shrinks ... ok
+test engine_tests::web_pixel_pick_maps_styled_geometry_to_live_nodes_without_rendering ... ok
+test tests::bad_numbers_are_rejected_where_they_enter ... ok
+test engine_tests::web_physics_triangle_collider_keeps_geometry_snapshot ... ok
+test engine_tests::models::a_skinned_and_morphed_clip_looks_like_the_core_importer ... ok
+test engine_tests::texture_dimensions_are_bounded_before_byte_count_multiplication ... ok
+test tests::an_imported_scene_keeps_the_viewport_and_projected_splats_follow_a_resize ... ok
+test engine_tests::web_physics_joints_release_removed_bodies_without_retargeting ... ok
+test engine_tests::shadows_stay_with_their_light_when_others_go ... ok
+test engine_tests::retired_model_material_is_removed_from_both_name_and_id_lists ... ok
+test tests::naga_24_validates_all_six_presets_plus_displaced_and_all_nodes ... ok
+test tests::batch_benchmarks_return_finite_exact_outputs ... ok
+test engine_tests::models::a_large_file_keeps_names_and_goes_away_completely ... ok
+test tests::engine_renders_picks_steps_physics_particles_splats_and_exports_png_json ... ok
+test tests::viewport_limits_match_the_cpu_image ... ok
+
+test result: ok. 55 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+   Doc-tests tria_wasm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

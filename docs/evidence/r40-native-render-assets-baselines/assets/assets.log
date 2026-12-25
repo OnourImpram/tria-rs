@@ -1,0 +1,243 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded miniz_oxide v0.9.1
+  Downloaded fdeflate v0.3.7
+  Downloaded itoa v1.0.19
+  Downloaded serde_json v1.0.157
+  Downloaded multiversion v0.8.1
+  Downloaded quote v1.0.47
+  Downloaded bit_field v0.10.4
+  Downloaded half v2.7.1
+  Downloaded serde v1.0.230
+  Downloaded serde_derive v1.0.230
+  Downloaded target-features v0.1.6
+  Downloaded cfg-if v1.0.5
+  Downloaded adler2 v2.0.1
+  Downloaded crc32fast v1.5.6
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded flate2 v1.1.11
+  Downloaded moxcms v0.8.2
+  Downloaded synstructure v0.14.0
+  Downloaded foldhash v0.2.0
+  Downloaded bitflags v2.13.2
+  Downloaded zerofrom v0.1.8
+  Downloaded byteorder-lite v0.1.0
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded simd-adler32 v0.3.10
+  Downloaded yoke v0.8.4
+  Downloaded zmij v1.0.23
+  Downloaded lebe v0.5.3
+  Downloaded serde_core v1.0.230
+  Downloaded quick-error v2.0.1
+  Downloaded multiversion-macros v0.8.1
+  Downloaded syn v3.0.10
+  Downloaded yoke-derive v0.8.4
+  Downloaded num-traits v0.2.19
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded proc-macro2 v1.0.107
+  Downloaded miniz_oxide v0.8.9
+  Downloaded zune-core v0.5.5
+  Downloaded smallvec v1.16.7
+  Downloaded zlib-rs v0.6.10
+  Downloaded bytemuck v1.25.2
+  Downloaded unicode-ident v1.0.27
+  Downloaded once_cell v1.21.4
+  Downloaded font-types v0.12.7
+  Downloaded image-webp v0.2.5
+  Downloaded zune-inflate v0.2.55
+  Downloaded autocfg v1.5.2
+  Downloaded png v0.18.1
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded base64 v0.22.1
+  Downloaded memchr v2.8.4
+  Downloaded zune-jpeg v0.5.17
+  Downloaded image v0.25.10
+  Downloaded zerocopy v0.8.66
+  Downloaded exr v1.74.3
+  Downloaded syn v2.0.119
+  Downloaded skrifa v0.50.0
+  Downloaded draco-core v2.6.0
+  Downloaded read-fonts v0.47.0
+  Downloaded pxfm v0.2.2
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling tria-math v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-math)
+   Compiling simd-adler32 v0.3.10
+   Compiling cfg-if v1.0.5
+   Compiling adler2 v2.0.1
+   Compiling crc32fast v1.5.6
+   Compiling tria-geometry v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-scene)
+   Compiling target-features v0.1.6
+   Compiling autocfg v1.5.2
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling num-traits v0.2.19
+   Compiling zerocopy v0.8.66
+   Compiling serde_core v1.0.230
+   Compiling smallvec v1.16.7
+   Compiling miniz_oxide v0.8.9
+   Compiling miniz_oxide v0.9.1
+   Compiling synstructure v0.14.0
+   Compiling zmij v1.0.23
+   Compiling stable_deref_trait v1.2.1
+   Compiling flate2 v1.1.11
+   Compiling bytemuck_derive v1.12.1
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerofrom v0.1.8
+   Compiling bytemuck v1.25.2
+   Compiling yoke v0.8.4
+   Compiling font-types v0.12.7
+   Compiling fdeflate v0.3.7
+   Compiling once_cell v1.21.4
+   Compiling bitflags v2.13.2
+   Compiling serde_json v1.0.157
+   Compiling pxfm v0.2.2
+   Compiling zune-core v0.5.5
+   Compiling zerocopy-derive v0.8.66
+   Compiling multiversion-macros v0.8.1
+   Compiling foldhash v0.2.0
+   Compiling quick-error v2.0.1
+   Compiling byteorder-lite v0.1.0
+   Compiling serde v1.0.230
+   Compiling image-webp v0.2.5
+   Compiling multiversion v0.8.1
+   Compiling read-fonts v0.47.0
+   Compiling moxcms v0.8.2
+   Compiling zune-jpeg v0.5.17
+   Compiling png v0.18.1
+   Compiling half v2.7.1
+   Compiling serde_derive v1.0.230
+   Compiling tria-camera v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-camera)
+   Compiling zune-inflate v0.2.55
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling lebe v0.5.3
+   Compiling bit_field v0.10.4
+   Compiling exr v1.74.3
+   Compiling tria-render v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-render)
+   Compiling image v0.25.10
+   Compiling draco-core v2.6.0
+   Compiling skrifa v0.50.0
+   Compiling tria-splats v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-splats)
+   Compiling tria-physics v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-physics)
+   Compiling tria-lod v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-lod)
+   Compiling tria-animation v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-animation)
+   Compiling tria-audio v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-audio)
+   Compiling tria-particles v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-particles)
+   Compiling base64 v0.22.1
+   Compiling tria-assets v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-assets)
+   Compiling tria-extras v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-extras)
+   Compiling tria-text v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-text)
+   Compiling tria-shadows v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-shadows)
+   Compiling tria-shader v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-shader)
+   Compiling tria v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 29.62s
+     Running tests/r40_gltf_dual_uv_slots.rs (target/debug/build/tria/fbedcc45dc90dcad/out/r40_gltf_dual_uv_slots-fbedcc45dc90dcad)
+
+running 14 tests
+test r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget ... FAILED
+test r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference ... FAILED
+test r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference ... FAILED
+test r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids ... FAILED
+test r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids ... FAILED
+test r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference ... FAILED
+test r40_dual_uv_desired_retain_base0_opposite_slots ... FAILED
+test r40_dual_uv_desired_retain_base1_opposite_slots ... FAILED
+test r40_dual_uv_independent_baked_cpu_reference_has_visible_slot_effects ... ok
+test r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback ... ok
+test r40_dual_uv_same_set_and_equal_array_controls_remain_correct ... ok
+test r40_dual_uv_same_view_budget_and_shared_instance_control ... ok
+test r40_dual_uv_secondary_normal_and_metallic_roughness_remain_unsupported ... ok
+test r40_dual_uv_source_json_and_glb_keep_both_uvs_and_maps ... ok
+
+failures:
+
+---- r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget stdout ----
+R40_DUAL_UV/view-budget: ao_present=false; shared_bytes=false; distinct_views=false; tight_admitted=true; views=2; old_warnings=true
+
+thread 'r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget' (3414) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:791:5:
+assertion failed: ao.is_some() && shared_bytes && distinct_views
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference stdout ----
+R40_DUAL_UV/cpu-base0: old_equal=[true, true, true]; baked_equal=[false, false, false]; differing=[1170, 2340, 2340]; center_diff=[true, true, true]; coverage=[2340, 2340, 2340]; actual_centers=[[[137, 0, 0, 255], [0, 0, 137, 255]], [[137, 0, 0, 255], [0, 0, 137, 255]], [[137, 0, 0, 255], [0, 0, 137, 255]]]; reference_centers=[[[0, 0, 0, 255], [0, 0, 137, 255]], [[188, 137, 0, 255], [0, 137, 137, 255]], [[137, 137, 0, 255], [0, 137, 137, 255]]]
+
+thread 'r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference' (3415) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:680:5:
+assertion `left == right` failed
+  left: [false, false, false]
+ right: [true, true, true]
+
+---- r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference stdout ----
+R40_DUAL_UV/cpu-base1: old_equal=[true, true, true]; baked_equal=[false, false, false]; differing=[1170, 2340, 2340]; center_diff=[true, true, true]; coverage=[2340, 2340, 2340]; actual_centers=[[[137, 0, 0, 255], [0, 0, 137, 255]], [[137, 0, 0, 255], [0, 0, 137, 255]], [[137, 0, 0, 255], [0, 0, 137, 255]]]; reference_centers=[[[0, 0, 0, 255], [0, 0, 137, 255]], [[188, 137, 0, 255], [0, 137, 137, 255]], [[137, 137, 0, 255], [0, 137, 137, 255]]]
+
+thread 'r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference' (3416) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:680:5:
+assertion `left == right` failed
+  left: [false, false, false]
+ right: [true, true, true]
+
+---- r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids stdout ----
+R40_DUAL_UV/glb-base0: maps=[true, false, false]; coords=[0, -1, -1]; emission=[0.0, 0.0, 0.0]
+
+thread 'r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids' (3417) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:734:5:
+assertion `left == right` failed
+  left: [true, false, false]
+ right: [true, true, true]
+
+---- r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids stdout ----
+R40_DUAL_UV/glb-base1: maps=[true, false, false]; coords=[1, -1, -1]; emission=[0.0, 0.0, 0.0]
+
+thread 'r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids' (3418) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:734:5:
+assertion `left == right` failed
+  left: [true, false, false]
+ right: [true, true, true]
+
+---- r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference stdout ----
+R40_DUAL_UV/perspective: old_equal=true; differing=2419; reference_effect=2419; coverage=2419
+
+thread 'r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference' (3419) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:846:5:
+assertion `left == right` failed
+  left: 2419
+ right: 0
+
+---- r40_dual_uv_desired_retain_base0_opposite_slots stdout ----
+R40_DUAL_UV/retain-base0: maps=[true, false, false]; emission=[0.0, 0.0, 0.0]; old_warnings=true; views=1
+
+thread 'r40_dual_uv_desired_retain_base0_opposite_slots' (3420) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:617:5:
+assertion `left == right` failed
+  left: [true, false, false]
+ right: [true, true, true]
+
+---- r40_dual_uv_desired_retain_base1_opposite_slots stdout ----
+R40_DUAL_UV/retain-base1: maps=[true, false, false]; emission=[0.0, 0.0, 0.0]; old_warnings=true; views=1
+
+thread 'r40_dual_uv_desired_retain_base1_opposite_slots' (3421) panicked at crates/tria/tests/r40_gltf_dual_uv_slots.rs:617:5:
+assertion `left == right` failed
+  left: [true, false, false]
+ right: [true, true, true]
+
+
+failures:
+    r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget
+    r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference
+    r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference
+    r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids
+    r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids
+    r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference
+    r40_dual_uv_desired_retain_base0_opposite_slots
+    r40_dual_uv_desired_retain_base1_opposite_slots
+
+test result: FAILED. 6 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+error: test failed, to rerun pass `-p tria --test r40_gltf_dual_uv_slots`

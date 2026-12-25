@@ -1,0 +1,2267 @@
+{
+  "pass": true,
+  "baseline": true,
+  "browser": "156.0.8078.79",
+  "label": "WebGPU \u00b7 1\u00d7",
+  "frames": [
+    {
+      "phase": "warm",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 79,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [
+        {
+          "label": "Tria GpuVertex buffer",
+          "size": 288
+        },
+        {
+          "label": "Tria index buffer",
+          "size": 12
+        },
+        {
+          "label": "Tria morph target deltas",
+          "size": 48
+        },
+        {
+          "label": "Tria draw_ids",
+          "size": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "size": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "size": 1048576
+        }
+      ]
+    },
+    {
+      "phase": "warm",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 55.39999999944121,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3038,
+        "sha256": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21"
+      }
+    },
+    {
+      "phase": "static",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 38.89999999944121,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": []
+    },
+    {
+      "phase": "static",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 21.90000000037253,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": []
+    },
+    {
+      "phase": "static",
+      "i": 2,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 34.5,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3038,
+        "sha256": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21"
+      }
+    },
+    {
+      "phase": "move",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 23.700000000186265,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": []
+    },
+    {
+      "phase": "move",
+      "i": 1,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 34.80000000074506,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": []
+    },
+    {
+      "phase": "move",
+      "i": 2,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 24.5,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "90ab1614c18f87b5af0bc153c7c19ce8cd9986a481524c918ea28827b766a709"
+      }
+    },
+    {
+      "phase": "edit",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 52.40000000037253,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "9f6eb41e8cbd3b2b38e165e31cf5b4071ef015b29e2977e433a088c9c2e1cef0"
+      }
+    },
+    {
+      "phase": "distinct",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 30.90000000037253,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 2
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "44a360a2dec3a08a924b168c188f83cb6a5f6040444144d850c83c7801cea71c"
+      }
+    },
+    {
+      "phase": "receive-flag",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 25.799999999813735,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 3
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "44a360a2dec3a08a924b168c188f83cb6a5f6040444144d850c83c7801cea71c"
+      }
+    },
+    {
+      "phase": "shrink",
+      "i": 0,
+      "stats": {
+        "instances": 2048,
+        "triangles": 2048,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 17.800000000745058,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 8192,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 327680,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 491520,
+          "capacity": 1048576,
+          "records": 2048,
+          "uniqueRecords": 3
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 1505,
+        "sha256": "2523352fc6880c41afedca96c95684d24286f27598d75e4c8fb138cc4b7ba56f"
+      }
+    },
+    {
+      "phase": "grow",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "cpuSubmitMs": 32.700000000186265,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 3
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "44a360a2dec3a08a924b168c188f83cb6a5f6040444144d850c83c7801cea71c"
+      }
+    },
+    {
+      "phase": "texture-bindings",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 3,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 2
+      },
+      "cpuSubmitMs": 48.299999999813735,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 4
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "278c3a008aaf04377c94356234a9d1b56b335f71070640b8c76add664aee9236"
+      }
+    },
+    {
+      "phase": "cutout",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 4,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 3
+      },
+      "cpuSubmitMs": 28.5,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 5
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "278c3a008aaf04377c94356234a9d1b56b335f71070640b8c76add664aee9236"
+      }
+    },
+    {
+      "phase": "empty",
+      "i": 0,
+      "stats": {
+        "instances": 0,
+        "triangles": 0,
+        "drawCalls": 0,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 3
+      },
+      "cpuSubmitMs": 1.2000000001862645,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 240,
+          "capacity": 1048576,
+          "records": 1,
+          "uniqueRecords": 1
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 0,
+        "sha256": "49f6ff9b24c008dc281f9b5e78644c12d9398ed5af3a3160620a88edbb117b00"
+      }
+    },
+    {
+      "phase": "restore",
+      "i": 0,
+      "stats": {
+        "instances": 4096,
+        "triangles": 4096,
+        "drawCalls": 4,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 3
+      },
+      "cpuSubmitMs": 36.39999999944121,
+      "uploads": [
+        {
+          "label": "Tria draw_ids",
+          "offset": 0,
+          "bytes": 16384,
+          "capacity": 16384
+        },
+        {
+          "label": "Tria draw_records",
+          "offset": 0,
+          "bytes": 655360,
+          "capacity": 1048576
+        },
+        {
+          "label": "Tria materials",
+          "offset": 0,
+          "bytes": 983040,
+          "capacity": 1048576,
+          "records": 4096,
+          "uniqueRecords": 5
+        },
+        {
+          "label": "Tria skin_matrices",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria morph_weights",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 256
+        },
+        {
+          "label": "Tria lights",
+          "offset": 0,
+          "bytes": 64,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_cells",
+          "offset": 0,
+          "bytes": 8,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria cluster_indices",
+          "offset": 0,
+          "bytes": 4,
+          "capacity": 1024
+        },
+        {
+          "label": "Tria GlobalsV5",
+          "offset": 0,
+          "bytes": 272,
+          "capacity": 272
+        },
+        {
+          "label": "Tria CsmUniformV5",
+          "offset": 0,
+          "bytes": 1600,
+          "capacity": 1600
+        },
+        {
+          "label": "Tria IblUniformV5",
+          "offset": 0,
+          "bytes": 192,
+          "capacity": 192
+        },
+        {
+          "label": "Tria CustomFrameUniformV5",
+          "offset": 0,
+          "bytes": 112,
+          "capacity": 112
+        },
+        {
+          "label": "Tria SplatViewportV5",
+          "offset": 0,
+          "bytes": 16,
+          "capacity": 16
+        },
+        {
+          "label": "Tria ParticleCamera plain",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria ParticleCamera textured",
+          "offset": 0,
+          "bytes": 96,
+          "capacity": 96
+        },
+        {
+          "label": "Tria SsaoUniformV4",
+          "offset": 0,
+          "bytes": 160,
+          "capacity": 160
+        },
+        {
+          "label": "Tria AdvancedPassUniformV6",
+          "offset": 0,
+          "bytes": 448,
+          "capacity": 448
+        },
+        {
+          "label": "Tria PostUniformV4 ring",
+          "offset": 0,
+          "bytes": 256,
+          "capacity": 4096
+        }
+      ],
+      "created": [],
+      "image": {
+        "width": 128,
+        "height": 128,
+        "nonblack": 3040,
+        "sha256": "278c3a008aaf04377c94356234a9d1b56b335f71070640b8c76add664aee9236"
+      }
+    }
+  ],
+  "scope": "Real fenced WebGPU material-storage uploads, actual buffer contents and full screen RGBA hashes on Chromium software Vulkan; not GPU hardware throughput.",
+  "baseline_source_and_wasm_revision": "19e63d813fcdbb6892a38e3c9dc0398064b11954",
+  "baseline_gpu_wasm_sha256": "907b0ffb198944edb9dd8e1ed94849e9e160966c083579579f2b1de0fd223d9b",
+  "verifier_sha256": "d8c44145f5aa97fdaf95e77e52dd3c990514f0a62f944ce531f2f3153b3c0c0d",
+  "baseline_material_upload_bytes": 15237360,
+  "optimized_gate_expected_material_upload_bytes": 9120,
+  "phase_image_hashes": {
+    "warm": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21",
+    "static": "1251c7082d50ac93f36bc3a116d9cf0d5240b7cfd93d24635d0cb2f8df7a7a21",
+    "move": "90ab1614c18f87b5af0bc153c7c19ce8cd9986a481524c918ea28827b766a709",
+    "edit": "9f6eb41e8cbd3b2b38e165e31cf5b4071ef015b29e2977e433a088c9c2e1cef0",
+    "distinct": "44a360a2dec3a08a924b168c188f83cb6a5f6040444144d850c83c7801cea71c",
+    "receive-flag": "44a360a2dec3a08a924b168c188f83cb6a5f6040444144d850c83c7801cea71c",
+    "shrink": "2523352fc6880c41afedca96c95684d24286f27598d75e4c8fb138cc4b7ba56f",
+    "grow": "44a360a2dec3a08a924b168c188f83cb6a5f6040444144d850c83c7801cea71c",
+    "texture-bindings": "278c3a008aaf04377c94356234a9d1b56b335f71070640b8c76add664aee9236",
+    "cutout": "278c3a008aaf04377c94356234a9d1b56b335f71070640b8c76add664aee9236",
+    "empty": "49f6ff9b24c008dc281f9b5e78644c12d9398ed5af3a3160620a88edbb117b00",
+    "restore": "278c3a008aaf04377c94356234a9d1b56b335f71070640b8c76add664aee9236"
+  }
+}

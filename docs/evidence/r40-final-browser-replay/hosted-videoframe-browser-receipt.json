@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "lane": "browser",
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "actualBrowserCases": 4,
+  "actualDirectTargets": 8,
+  "actualWindowVideoControls": 2,
+  "actualWorkerEntries": 2,
+  "actualRgba": 66,
+  "actualScene": 46,
+  "requests": 46,
+  "cases": [
+    {
+      "name": "window-cpu",
+      "classification": "no_gap_observed",
+      "actualRawFiles": 32,
+      "displayExtents": [
+        [
+          2,
+          2
+        ],
+        [
+          6,
+          2
+        ]
+      ],
+      "sourceHashes": [
+        "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+      ],
+      "referenceHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "actualTargetHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "closedNoNativeAdoption": true,
+      "callerFramesRetained": true,
+      "videoControl": true,
+      "rawHashes": {
+        "actual-closed-closedAfter-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-closed-closedBefore-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-directB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-video-afterCaller-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+        "actual-video-created-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-video-created-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-video-ref-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-video-ref-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-video-reference-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+        "actual-video-updated-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-video-updated-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+      }
+    },
+    {
+      "name": "window-asset-module",
+      "classification": "no_gap_observed",
+      "actualRawFiles": 32,
+      "displayExtents": [
+        [
+          2,
+          2
+        ],
+        [
+          6,
+          2
+        ]
+      ],
+      "sourceHashes": [
+        "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+      ],
+      "referenceHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "actualTargetHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "closedNoNativeAdoption": true,
+      "callerFramesRetained": true,
+      "videoControl": true,
+      "rawHashes": {
+        "actual-closed-closedAfter-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-closed-closedBefore-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-directB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-video-afterCaller-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+        "actual-video-created-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-video-created-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-video-ref-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-video-ref-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-video-reference-data.rgba": "b385ab4f13fe2779deeb7e170c2946e69270704d19bf931868a05ebca483b7cf",
+        "actual-video-updated-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-video-updated-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+      }
+    },
+    {
+      "name": "worker-cpu",
+      "classification": "no_gap_observed",
+      "actualRawFiles": 24,
+      "displayExtents": [
+        [
+          2,
+          2
+        ],
+        [
+          6,
+          2
+        ]
+      ],
+      "sourceHashes": [
+        "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+      ],
+      "referenceHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "actualTargetHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "closedNoNativeAdoption": true,
+      "callerFramesRetained": true,
+      "videoControl": false,
+      "rawHashes": {
+        "actual-closed-closedAfter-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-closed-closedBefore-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-directB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+      }
+    },
+    {
+      "name": "worker-asset-module",
+      "classification": "no_gap_observed",
+      "actualRawFiles": 24,
+      "displayExtents": [
+        [
+          2,
+          2
+        ],
+        [
+          6,
+          2
+        ]
+      ],
+      "sourceHashes": [
+        "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef"
+      ],
+      "referenceHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "actualTargetHashes": [
+        "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81"
+      ],
+      "closedNoNativeAdoption": true,
+      "callerFramesRetained": true,
+      "videoControl": false,
+      "rawHashes": {
+        "actual-closed-closedAfter-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedAfter-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-closed-closedBefore-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-closed-closedBefore-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-offA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-offB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-offB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-controls-refA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-controls-refB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-controls-refB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-afterAttempt-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-afterAttempt-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-callerAfter-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-create-directA-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-directA-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-create-initial-rgba.rgba": "806a0afe0d57bdfbae49f6a934d335343ad8094ae95cb6ac24cda4687d1d97a0",
+        "actual-create-initial-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129",
+        "actual-sources-a-data.rgba": "5b48123a1babb9efe5965cb75028f1dbd7083cfbc848cd2abb380cbc809f9d73",
+        "actual-sources-b-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-callerAfter-data.rgba": "f1996bc869424fce460d38255bcda0a0e759c79fd136e87f36ece67ef6d644ef",
+        "actual-update-directB-rgba.rgba": "40aa2fdfb27fe76eba087a89002f32cb1f4c44e2fe112a947bdf46cc59ab1f81",
+        "actual-update-directB-scene.scene.json": "56cce4473017fd9b7b71cdb319caabed7dc5bebb892bf5e71987cf0335a17129"
+      }
+    }
+  ],
+  "browser": "151.0.7922.34",
+  "node": "v24.22.3",
+  "originalExit": 0,
+  "logSha256": "d38c36f71ee7e9e4a0b6a1194dfb72644fa314da46a3e022ef45891a47ce56dd",
+  "reportSha256": "abc0d19818b3fc7c033c682f57e5c7f4ddbc8d33f83bfb621df22fab355bbdc3"
+}

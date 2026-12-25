@@ -1,0 +1,585 @@
+{
+  "archive": "tria-rs-web-1.0.0.tgz",
+  "archiveSha256": "9482f8062630c852b022db59b41d77f36ffd622f837f2f2b1eb0bdd54ea1d805",
+  "archiveBytes": 2444405,
+  "unpackedBytes": 7576236,
+  "files": [
+    {
+      "path": "LICENSE-APACHE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "LICENSE-MIT",
+      "bytes": 1077,
+      "sha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    },
+    {
+      "path": "README.md",
+      "bytes": 42489,
+      "sha256": "2ccb4c9ad73446ac27227d91ef5514c019582026055577817802228545155a19"
+    },
+    {
+      "path": "THIRD_PARTY.txt",
+      "bytes": 195824,
+      "sha256": "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a"
+    },
+    {
+      "path": "bench_runner.mjs",
+      "bytes": 2986,
+      "sha256": "01462f5ccd4df6348c40588e220b1316a3a44dd6b6d893bb8e092fdbd44e9584"
+    },
+    {
+      "path": "check-wasm-binding.mjs",
+      "bytes": 3536,
+      "sha256": "9c1c35f2bb9eac663aaf09dc3ed2b40f1f7971365ada260bedf88255334aad19"
+    },
+    {
+      "path": "dist/asset-transport.d.ts",
+      "bytes": 3362,
+      "sha256": "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e"
+    },
+    {
+      "path": "dist/asset-transport.js",
+      "bytes": 17042,
+      "sha256": "81148d9f68b58537eddd5ea48dab4292afc1def0231e630278efe097c5507c45"
+    },
+    {
+      "path": "dist/asset-transport.js.map",
+      "bytes": 14271,
+      "sha256": "582fcd1acf7304f29a41758f7df43944ddd031094189746e309bbe1742437a43"
+    },
+    {
+      "path": "dist/controls.d.ts",
+      "bytes": 1927,
+      "sha256": "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb"
+    },
+    {
+      "path": "dist/controls.js",
+      "bytes": 12079,
+      "sha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+    },
+    {
+      "path": "dist/controls.js.map",
+      "bytes": 11114,
+      "sha256": "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+    },
+    {
+      "path": "dist/engine.d.ts",
+      "bytes": 26473,
+      "sha256": "1c6b9196506da0995ff12ba6ee47c23985572c75a9ca4266b352fbc917c9b4b6"
+    },
+    {
+      "path": "dist/engine.js",
+      "bytes": 65437,
+      "sha256": "3aa8ffd82cd5588629ab6be3575c9063e3d680b8bbcd1ce187335b656ff8ca1b"
+    },
+    {
+      "path": "dist/engine.js.map",
+      "bytes": 57755,
+      "sha256": "20cc941e4e813a744072f9375c5e88190d19302097b0ca6be573bc26196ae43c"
+    },
+    {
+      "path": "dist/gpu.d.ts",
+      "bytes": 5038,
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    {
+      "path": "dist/gpu.js",
+      "bytes": 17247,
+      "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+    },
+    {
+      "path": "dist/gpu.js.map",
+      "bytes": 12483,
+      "sha256": "b78f1e62b12339e5280eef561dae0b2ea96f50854c1a405512c5e037967c1220"
+    },
+    {
+      "path": "dist/images.d.ts",
+      "bytes": 778,
+      "sha256": "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f"
+    },
+    {
+      "path": "dist/images.js",
+      "bytes": 5767,
+      "sha256": "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47"
+    },
+    {
+      "path": "dist/images.js.map",
+      "bytes": 4888,
+      "sha256": "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b"
+    },
+    {
+      "path": "dist/index.d.ts",
+      "bytes": 3078,
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "path": "dist/index.js",
+      "bytes": 6330,
+      "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    },
+    {
+      "path": "dist/index.js.map",
+      "bytes": 4195,
+      "sha256": "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930"
+    },
+    {
+      "path": "dist/models.d.ts",
+      "bytes": 3547,
+      "sha256": "a05db41469de863586851b3b954f3fc21a46325fd24796a24c6bb8a38eca8a84"
+    },
+    {
+      "path": "dist/models.js",
+      "bytes": 10452,
+      "sha256": "ab2ee2f1ffd2d2bcc22921ea68411e342dadda51b7521b6fcbebea32933a663f"
+    },
+    {
+      "path": "dist/models.js.map",
+      "bytes": 8838,
+      "sha256": "37258e8225f959ea2f5c5b16c7acc046f31de7f21e3a0bc2f6c284bbc926a74d"
+    },
+    {
+      "path": "dist/options.d.ts",
+      "bytes": 1886,
+      "sha256": "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891"
+    },
+    {
+      "path": "dist/options.js",
+      "bytes": 6825,
+      "sha256": "b0827a12603c450ab14ed45a1b86dc51a853e5b304361c7e94c867e7af30499e"
+    },
+    {
+      "path": "dist/options.js.map",
+      "bytes": 6936,
+      "sha256": "973b43b9b034bb1c564ec68a0678782848a3e5631e8c9a63a4f02e0e5d26a28b"
+    },
+    {
+      "path": "dist/types.d.ts",
+      "bytes": 30485,
+      "sha256": "e3eb1b127741d55fbad107c786a94995f0d3f1bfdb266f31aa91c0fc2bc1e28e"
+    },
+    {
+      "path": "dist/types.js",
+      "bytes": 44,
+      "sha256": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2"
+    },
+    {
+      "path": "dist/types.js.map",
+      "bytes": 102,
+      "sha256": "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee"
+    },
+    {
+      "path": "dist/views.d.ts",
+      "bytes": 1162,
+      "sha256": "640933f28a8a8dc098c4044523b53343dd280df41594b7011291303fe640a6f1"
+    },
+    {
+      "path": "dist/views.js",
+      "bytes": 2077,
+      "sha256": "2399786cb9d6bbccbce2764491fc48a73332dd267d088a343238610e2d73985b"
+    },
+    {
+      "path": "dist/views.js.map",
+      "bytes": 1532,
+      "sha256": "ebfbffc5259acf4439167fc2eebc3f2dba78ab780863f6d2ea662c5f326be800"
+    },
+    {
+      "path": "examples/first.mjs",
+      "bytes": 2473,
+      "sha256": "9c90182209a29b77732354eeda46b596729e740509c6e35b3fc416371ee71213"
+    },
+    {
+      "path": "examples/gpu.html",
+      "bytes": 3463,
+      "sha256": "6edb9c0742dcafdacc57bfc62bca8131573de04995e046cbcce0f2cdc8854e84"
+    },
+    {
+      "path": "examples/ribbon.html",
+      "bytes": 4217,
+      "sha256": "c35c325386d31d7b026d574f0297d198d267ae07c1f43da399d7f72fa76b6504"
+    },
+    {
+      "path": "examples/ribbon.mjs",
+      "bytes": 3306,
+      "sha256": "ea413862c1b52dbca198429c588f559ee9a8985c5177cb39d7f1bf3e11847440"
+    },
+    {
+      "path": "examples/same-scene-page.mjs",
+      "bytes": 6209,
+      "sha256": "66adf0e15cd6e1214aed416dc62fe1ae39d9a9ae2a8eb256632f5a2257dcfc43"
+    },
+    {
+      "path": "examples/same-scene.html",
+      "bytes": 3081,
+      "sha256": "f0874ae7760e30cb797fbd91b6f6fe1b4ae27d2f5f15d4186e01de2444aa00b1"
+    },
+    {
+      "path": "examples/same-scene.mjs",
+      "bytes": 4918,
+      "sha256": "44052e3ac23eeeb9168d29eae40d5c4ae5ee370ace9cd154f2be6c74c53e4f27"
+    },
+    {
+      "path": "examples/wasm-size.mjs",
+      "bytes": 725,
+      "sha256": "2886542fac98b82fef73b41212a8b2a7e70e86bdb717f8b4d58e1283d27bfeea"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1455,
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    {
+      "path": "src/asset-transport.ts",
+      "bytes": 16040,
+      "sha256": "4001ad987463297f301f57a7be51069ae3515109183fb40974fdeef4c807a4c4"
+    },
+    {
+      "path": "src/controls.ts",
+      "bytes": 11997,
+      "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+    },
+    {
+      "path": "src/engine.ts",
+      "bytes": 69266,
+      "sha256": "dca30a7771b8bceae4a1d085d4e5b8036a08f1bc0b4375308d5e58dc057b94e5"
+    },
+    {
+      "path": "src/gpu.ts",
+      "bytes": 17426,
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+    },
+    {
+      "path": "src/images.ts",
+      "bytes": 5948,
+      "sha256": "27fef1585f853d33e330a0f9e292b0867dc28de82c60aa9f2b0935e0eae9b3be"
+    },
+    {
+      "path": "src/index.ts",
+      "bytes": 6652,
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    },
+    {
+      "path": "src/models.ts",
+      "bytes": 10898,
+      "sha256": "749c8e76195df78ff2534af12a4fb3bc441329527d3aa46b9eaf5a00a536cb69"
+    },
+    {
+      "path": "src/options.ts",
+      "bytes": 7157,
+      "sha256": "365dcd21915d1e73d310556167be6a6ca8d1c781cda295a1ab82b7efd9c41772"
+    },
+    {
+      "path": "src/types.ts",
+      "bytes": 29674,
+      "sha256": "1563a8500c5d36e37c8988dbaa3406b6de9eba0cde9f41411ba4ed6091cd6a5a"
+    },
+    {
+      "path": "src/views.ts",
+      "bytes": 2510,
+      "sha256": "1514ee009f63c9411de32be47012679f3bd399ea9c6491b679e2fb7d4010652f"
+    },
+    {
+      "path": "wasm/BUILD_BINDING.json",
+      "bytes": 26019,
+      "sha256": "7ac2fc21a65858ff511fccf38a1d47a084ccae7314e4b6322412ce08a83d570f"
+    },
+    {
+      "path": "wasm/SOURCES.sha256",
+      "bytes": 21832,
+      "sha256": "f0025da88c1311c8b423aee11a5311915cd765a2edc879eb820b081073f845ad"
+    },
+    {
+      "path": "wasm/tria_wasm.d.ts",
+      "bytes": 38270,
+      "sha256": "3cb85e355181adaa7d4e2ab0c3b29f3da360ae4a9d8c32ff0320a7a8398d066c"
+    },
+    {
+      "path": "wasm/tria_wasm.js",
+      "bytes": 75250,
+      "sha256": "2cc365ae67950543b584fc79d1daa34b90becd7ddc4706255c54a09d05ee3933"
+    },
+    {
+      "path": "wasm/tria_wasm_bg.wasm",
+      "bytes": 1557244,
+      "sha256": "e792ac8c9447581016d05866a18d25dbc5f593b9c6be0e16717e0f879cc003d5"
+    },
+    {
+      "path": "wasm/tria_wasm_bg.wasm.d.ts",
+      "bytes": 13712,
+      "sha256": "c24ff361924980d92b8c8a716aa8db7a7a8ef04a035b18bc4244897426b875f3"
+    },
+    {
+      "path": "wasm/tria_wasm_gpu.d.ts",
+      "bytes": 44103,
+      "sha256": "6b80a4ea657a42ac25fa9f9073be79dd296400e1a8fc2b3383ed69f3c6d2d158"
+    },
+    {
+      "path": "wasm/tria_wasm_gpu.js",
+      "bytes": 251911,
+      "sha256": "ebdcc439fb594cb1d894d96568ff7c9b18a019b1bdf23c86862b41b5c7e6947d"
+    },
+    {
+      "path": "wasm/tria_wasm_gpu_bg.wasm",
+      "bytes": 4724394,
+      "sha256": "636bbb17c49e30518863d1377ed1ed760f6ff429c0d21fe1069ce844b68289a9"
+    },
+    {
+      "path": "wasm/tria_wasm_gpu_bg.wasm.d.ts",
+      "bytes": 15666,
+      "sha256": "fa2d861fbf22273dd8e85b994c17d7acb1cd7732d30a6ee98b8d89309dc184d4"
+    }
+  ],
+  "name": "@tria-rs/web",
+  "version": "1.0.0",
+  "toolchain": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "typescript": "Version 6.0.2"
+  },
+  "firstCpuWitness": {
+    "backend": "cpu",
+    "version": "1.0.0",
+    "viewport": [
+      192,
+      144
+    ],
+    "image": "first.png",
+    "changedPixels": 5768,
+    "pixelBounds": {
+      "min": [
+        53,
+        29
+      ],
+      "max": [
+        138,
+        114
+      ]
+    },
+    "pixel": [
+      96,
+      72
+    ],
+    "pixelRgba": [
+      101,
+      76,
+      49,
+      255
+    ],
+    "hit": {
+      "node": "Copper sphere",
+      "primitive": {
+        "kind": "triangle",
+        "index": 274
+      }
+    },
+    "rgbaSha256": "959afd979bad860c94d64bfcaa99d0a0eab2f5934c73aba8c30af90af515d778",
+    "pngSha256": "6f8a857de2f0509ba54438a25f5dc6efc3de3c7535b993255af9a0d1a4284032"
+  },
+  "wasm": {
+    "compression": "Node zlib gzip level 9 (reference, not an HTTP transfer measurement)",
+    "zlib": "1.3.2.1-motley-285e94b",
+    "cpu": {
+      "file": "tria_wasm_bg.wasm",
+      "bytes": 1557244,
+      "gzipBytes": 535675,
+      "sha256": "e792ac8c9447581016d05866a18d25dbc5f593b9c6be0e16717e0f879cc003d5"
+    },
+    "gpu": {
+      "file": "tria_wasm_gpu_bg.wasm",
+      "bytes": 4724394,
+      "gzipBytes": 1637606,
+      "sha256": "636bbb17c49e30518863d1377ed1ed760f6ff429c0d21fe1069ce844b68289a9"
+    }
+  },
+  "ribbonWitness": {
+    "backend": "cpu",
+    "version": "1.0.0",
+    "viewport": [
+      192,
+      144
+    ],
+    "asset": {
+      "bytes": 2664,
+      "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+      "warnings": []
+    },
+    "clip": {
+      "name": "Lift and billow",
+      "duration": 1
+    },
+    "poses": [
+      {
+        "time": 0,
+        "liftY": 0,
+        "bounds": {
+          "min": [
+            -1,
+            -0.5,
+            0
+          ],
+          "max": [
+            1,
+            0.5,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            2,
+            1,
+            0
+          ]
+        },
+        "changedPixels": 2450,
+        "pixelBounds": {
+          "min": [
+            61,
+            72
+          ],
+          "max": [
+            130,
+            106
+          ]
+        },
+        "pixel": [
+          78,
+          95
+        ],
+        "pixelRgba": [
+          169,
+          89,
+          55,
+          255
+        ],
+        "hit": {
+          "node": "Ribbon",
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          }
+        },
+        "image": "ribbon-0.0s.png",
+        "rgbaSha256": "01e1dc72b302dc53192710d716b2ce911ccec474e596d1c1758b61e5311c92fd",
+        "pngSha256": "02b032eb77ec04fa8fd383a39c697a6cb21edafbe79c0d6aaa5f2a44ea5f68f9"
+      },
+      {
+        "time": 0.5,
+        "liftY": 0.5,
+        "bounds": {
+          "min": [
+            -1,
+            -0.5,
+            0
+          ],
+          "max": [
+            1,
+            1,
+            0.5
+          ],
+          "center": [
+            0,
+            0.25,
+            0.25
+          ],
+          "size": [
+            2,
+            1.5,
+            0.5
+          ]
+        },
+        "changedPixels": 2589,
+        "pixelBounds": {
+          "min": [
+            61,
+            55
+          ],
+          "max": [
+            130,
+            106
+          ]
+        },
+        "pixel": [
+          78,
+          78
+        ],
+        "pixelRgba": [
+          169,
+          89,
+          55,
+          255
+        ],
+        "hit": {
+          "node": "Ribbon",
+          "primitive": {
+            "kind": "triangle",
+            "index": 1
+          }
+        },
+        "image": "ribbon-0.5s.png",
+        "rgbaSha256": "8db2edd52e41bac36c572e3ab3e15e99d0fb4bc948584169a408e6071419a923",
+        "pngSha256": "a1762315ee2933e324b46f93bd3600a330524b0341b41b4bd226e720634dfc8b"
+      },
+      {
+        "time": 1,
+        "liftY": 1,
+        "bounds": {
+          "min": [
+            -1,
+            -0.5,
+            0
+          ],
+          "max": [
+            1,
+            1.5,
+            1
+          ],
+          "center": [
+            0,
+            0.5,
+            0.5
+          ],
+          "size": [
+            2,
+            2,
+            1
+          ]
+        },
+        "changedPixels": 2796,
+        "pixelBounds": {
+          "min": [
+            61,
+            37
+          ],
+          "max": [
+            130,
+            106
+          ]
+        },
+        "pixel": [
+          108,
+          72
+        ],
+        "pixelRgba": [
+          169,
+          89,
+          55,
+          255
+        ],
+        "hit": {
+          "node": "Ribbon",
+          "primitive": {
+            "kind": "triangle",
+            "index": 2
+          }
+        },
+        "image": "ribbon-1.0s.png",
+        "rgbaSha256": "a8421b042d47a97913c67a4308d8918e594404c435771ea819dcab6d068e8b0d",
+        "pngSha256": "82b13ddc68d5de75b8cd2e86a547ac6a1498c2313f9a8aaa8545859651e45a35"
+      }
+    ]
+  }
+}

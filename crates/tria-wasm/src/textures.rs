@@ -1,7 +1,7 @@
 //! Images for materials.
 use std::sync::Arc;
 
-use tria::render::{AddressMode, ColorSpace, Material, Texture};
+use tria::render::{AddressMode, ColorSpace, Material, Texture, TextureFilter};
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, geometry::in_use, materials::images};
@@ -30,19 +30,37 @@ fn wrap(field: &str, name: &str) -> Result<AddressMode> {
     }
 }
 
+fn filter(name: &str) -> Result<TextureFilter> {
+    match name {
+        "linear" => Ok(TextureFilter::Linear),
+        "nearest" => Ok(TextureFilter::Nearest),
+        _ => Err(Failure(format!(
+            "`filter` is \"{name}\", use linear or nearest"
+        ))),
+    }
+}
+
 fn image(width: u32, height: u32, rgba: Vec<u8>) -> Result<Texture> {
-    let expected = u64::from(width) * u64::from(height) * 4;
+    const MAX_TEXTURE_PIXELS: u64 = 64 * 1024 * 1024;
+    let pixels = u64::from(width) * u64::from(height);
+    let invalid_size = || {
+        Failure(format!(
+            "a texture of {width} x {height} pixels is not possible, use 1 to {MAX_TEXTURE_PIXELS} pixels"
+        ))
+    };
+    // The pixel product fits u64 for every pair of u32 dimensions, but
+    // multiplying it by four before checking the limit need not.
+    if pixels == 0 || pixels > MAX_TEXTURE_PIXELS {
+        return Err(invalid_size());
+    }
+    let expected = pixels * 4;
     if rgba.len() as u64 != expected {
         return Err(Failure(format!(
             "`data` has {} bytes, expected {expected}, which is RGBA for {width} x {height} pixels",
             rgba.len()
         )));
     }
-    Texture::new(width, height, rgba).map_err(|_| {
-        Failure(format!(
-            "a texture of {width} x {height} pixels is not possible, use 1 to 67108864 pixels"
-        ))
-    })
+    Texture::new(width, height, rgba).map_err(|_| invalid_size())
 }
 
 #[wasm_bindgen]
@@ -57,9 +75,27 @@ impl TriaEngine {
         wrap_u: &str,
         wrap_v: &str,
     ) -> Result<u32> {
+        self.create_texture_with_filter(width, height, rgba, space, wrap_u, wrap_v, "linear")
+    }
+
+    /// Adds an RGBA image with the given sampling filter. `nearest` uses
+    /// mip level zero on both renderers; `linear` keeps the default behavior.
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_texture_with_filter(
+        &mut self,
+        width: u32,
+        height: u32,
+        rgba: Vec<u8>,
+        space: &str,
+        wrap_u: &str,
+        wrap_v: &str,
+        sampling: &str,
+    ) -> Result<u32> {
+        let filter = filter(sampling)?;
         let texture = image(width, height, rgba)?
             .with_color_space(color_space(space)?)
-            .with_address_modes(wrap("wrapU", wrap_u)?, wrap("wrapV", wrap_v)?);
+            .with_address_modes(wrap("wrapU", wrap_u)?, wrap("wrapV", wrap_v)?)
+            .with_filter(filter);
         Ok(self.textures.insert(Arc::new(texture)))
     }
 
@@ -76,7 +112,9 @@ impl TriaEngine {
         let [u, v] = old.address_modes();
         let new = image(width, height, rgba)?
             .with_color_space(old.color_space())
-            .with_address_modes(u, v);
+            .with_address_modes(u, v)
+            .with_filter(old.filter())
+            .with_secondary_uv(old.uses_secondary_uv());
         let new = Arc::new(new);
         for (_, &handle) in self.materials.iter() {
             let Some(material) = self.stage.materials.get(handle) else {

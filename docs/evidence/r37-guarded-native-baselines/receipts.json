@@ -1,0 +1,192 @@
+{
+  "archives": [
+    {
+      "bytes": 13207,
+      "head": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+      "id": 17807301201,
+      "name": "tria-r37-physics-debug",
+      "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-physics-debug-baseline.zip",
+      "run": 51681405217,
+      "scope": {
+        "artifact": 17807301201,
+        "bytes": 13207,
+        "classification": "confirmed_guarded_red",
+        "classificationSha256": "3b7a50b2690fecbc60d97db782b485ca93532e0d8576c360822fec2566fdda1b",
+        "controls": 56,
+        "exit": 101,
+        "faults": 32,
+        "independentReplayExact": true,
+        "manifestRows": 12,
+        "manifestSha256": "d852f4c6c838930519daf6446cc406079740851066c947e5a5193510cd8e9b6d",
+        "members": 13,
+        "rows": 88,
+        "sha256": "1d8fc221f2d72c9b7c26889cbdf634b77b52a55a9daac95755a104287417edf8"
+      },
+      "sha": "1d8fc221f2d72c9b7c26889cbdf634b77b52a55a9daac95755a104287417edf8"
+    },
+    {
+      "bytes": 13199,
+      "head": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+      "id": 17807292208,
+      "name": "tria-r37-physics-release",
+      "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-physics-release-baseline.zip",
+      "run": 51681405217,
+      "scope": {
+        "artifact": 17807292208,
+        "bytes": 13199,
+        "classification": "confirmed_guarded_red",
+        "classificationSha256": "3b7a50b2690fecbc60d97db782b485ca93532e0d8576c360822fec2566fdda1b",
+        "controls": 56,
+        "exit": 101,
+        "faults": 32,
+        "independentReplayExact": true,
+        "manifestRows": 12,
+        "manifestSha256": "fa28f88f2d50d246341eab38028607afc8ab54cb3650dc89b9714ad695d0a594",
+        "members": 13,
+        "rows": 88,
+        "sha256": "407e49a04c6315aaee24935302c21ab77c2bd59da3e376caa6e36fb2f5b58ea6"
+      },
+      "sha": "407e49a04c6315aaee24935302c21ab77c2bd59da3e376caa6e36fb2f5b58ea6"
+    },
+    {
+      "bytes": 18068,
+      "head": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+      "id": 17806393165,
+      "name": "tria-r37-render-gpu",
+      "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-render-gpu-baseline.zip",
+      "run": 51681405217,
+      "scope": {
+        "adapters": 3,
+        "artifact": 17806393165,
+        "bytes": 18068,
+        "classification": "confirmed_guarded_red",
+        "classificationSha256": "3bbc0d4a314b725bef6d06389ed96fc2eccf990c5997ae062f9d929eb1464834",
+        "controls": 129,
+        "exit": 101,
+        "independentReplayExact": true,
+        "manifestRows": 16,
+        "manifestSha256": "32ede185f9a0f5f903020c3651c43cdfe056b2f6775532b330ec8d4d712224bb",
+        "members": 17,
+        "references": 9,
+        "sha256": "1a98c280d1041b27dd589006bd01a88cd3ab5de0a5f51c9b353dbe67d58b976b",
+        "witness": 45
+      },
+      "sha": "1a98c280d1041b27dd589006bd01a88cd3ab5de0a5f51c9b353dbe67d58b976b"
+    },
+    {
+      "bytes": 7524,
+      "head": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+      "id": 17806048674,
+      "name": "tria-r37-assets",
+      "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-assets-baseline.zip",
+      "run": 51681405217,
+      "scope": {
+        "artifact": 17806048674,
+        "bytes": 7524,
+        "classification": "confirmed_guarded_red",
+        "classificationSha256": "136867f5711ccbbd21c94336e488e3f2cb92e72a0f213a1bfad2eab75ac96c35",
+        "desiredRed": 5,
+        "exit": 101,
+        "independentReplayExact": true,
+        "manifestRows": 11,
+        "manifestSha256": "2c219e82780fa5d35e944e4222af6ea259d617d176f70522d8f59039ee07ef3a",
+        "members": 12,
+        "positive": 3,
+        "sha256": "d962aa490e336a3a0b9b9b85c0b47e8c45e1760b0772c70d829f7e03a96203ff"
+      },
+      "sha": "d962aa490e336a3a0b9b9b85c0b47e8c45e1760b0772c70d829f7e03a96203ff"
+    },
+    {
+      "bytes": 15518,
+      "head": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+      "id": 17805674404,
+      "name": "tria-r37-render-cpu",
+      "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-render-cpu-baseline.zip",
+      "run": 51681405217,
+      "scope": {
+        "adapters": 0,
+        "artifact": 17805674404,
+        "bytes": 15518,
+        "classification": "confirmed_guarded_red",
+        "classificationSha256": "efd68881d46cd239c2b95c874b8219e5b1e36a399db2101737340e240f6f4d5e",
+        "controls": 43,
+        "exit": 101,
+        "independentReplayExact": true,
+        "manifestRows": 14,
+        "manifestSha256": "6da3a693f62c7c8cbd043b5e7ee674bd6a4adff8fe5ab88275c5fe3a08458834",
+        "members": 15,
+        "references": 3,
+        "sha256": "206da588ab3396ee09f118ec6135f3192bda7d5f22a87a329a0b096b790055c5",
+        "witness": 15
+      },
+      "sha": "206da588ab3396ee09f118ec6135f3192bda7d5f22a87a329a0b096b790055c5"
+    }
+  ],
+  "boundSource": "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02",
+  "helper": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+  "helperTree": "698b77db13df77abd13af5e9547eb2e3e7784d1a",
+  "physicsProfilesRowsIdentical": true,
+  "run": 51681405217,
+  "schema": 1,
+  "scope": "Exact R37 test-only native diagnostic wrappers; success establishes guarded old behavior red, not a product fix.",
+  "source": "0452a76e5a617618cebd054131260fe559488fc9",
+  "sourcePaths": [
+    {
+      "bytes": 19027,
+      "mode": "100644",
+      "path": "crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs",
+      "sha": "7524d173e1618e74d3bc43bdd584efa389592a4e",
+      "sha256": "244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b"
+    },
+    {
+      "bytes": 21914,
+      "mode": "100644",
+      "path": "crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs",
+      "sha": "4111153b4767c8566f2b2b804eacf6022ff157bb",
+      "sha256": "8c0ddc28e6cd1ff6ed6a74c42ebecc55443c6fcebc7c797535b668ac0bc125be"
+    },
+    {
+      "bytes": 10736,
+      "mode": "100644",
+      "path": "crates/tria/tests/r37_obj_vertex_color_fidelity.rs",
+      "sha": "668d6006a55a96b512cf9f59a8e1295b99752777",
+      "sha256": "15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4"
+    },
+    {
+      "bytes": 12295,
+      "mode": "100644",
+      "path": "packages/tria-web/test/r37-animation-admission.test.mjs",
+      "sha": "2ce883f28d64a42855fea57bdaeee2bbcd4b4ed5",
+      "sha256": "0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de"
+    },
+    {
+      "bytes": 10887,
+      "mode": "100644",
+      "path": "packages/tria-web/test/r37-sun-shadow-integers.test.mjs",
+      "sha": "ef0befc1d2abe944dbc5d2454aba3acefa7f6591",
+      "sha256": "d05e599afa4d30fa3a231df44d8cb315c42cb87921f3e6e46ae0011a8bb9b751"
+    },
+    {
+      "bytes": 7352,
+      "mode": "100644",
+      "path": "scripts/verify-r37-animation-admission-receipt.py",
+      "sha": "3871c9658260acabc6becceed679d222e2bab366",
+      "sha256": "d916635b5418b4be938cd86bae9129daf81f43237d19cb594f3966f47ef26eb4"
+    },
+    {
+      "bytes": 11741,
+      "mode": "100644",
+      "path": "scripts/verify-r37-installed-canvas-type-smoke.py",
+      "sha": "c501fec0b4600b7b47e8c8ca13fcf30b2fb5eebf",
+      "sha256": "5a080e39a3e0eb4480b429624f97dadd8a51b3448ed2421f90fa9c9163644c7f"
+    },
+    {
+      "bytes": 5873,
+      "mode": "100644",
+      "path": "scripts/verify-r37-sun-shadow-integers.py",
+      "sha": "a8a2f9740945c7db2fd4dc25fea07dd45fa2cacb",
+      "sha256": "b9f044064eda1efdb6020434ecf55f1d27737ba7f7d487c2ee3faaec08686228"
+    }
+  ],
+  "sourceTree": "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663"
+}

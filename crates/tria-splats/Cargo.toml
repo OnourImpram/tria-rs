@@ -4,9 +4,10 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "3D Gaussian Splatting cloud representation, 2D EWA projection, radix depth sorting, and PLY loader for Tria.rs."
+description = "3D Gaussian Splatting cloud representation, 2D EWA projection, radix depth sorting, PLY loader, and data-only SPZ v3 decoder for Tria.rs."
 
 [dependencies]
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
 tria-math = { path = "../tria-math" }
 tria-geometry = { path = "../tria-geometry" }
 

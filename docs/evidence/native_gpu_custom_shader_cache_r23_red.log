@@ -1,0 +1,22 @@
+   Compiling tria-wgpu v1.0.0 (<repo>/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 1.02s
+     Running tests/r23_custom_shader_cache.rs (<target>/debug/build/tria-wgpu/168c883355837d9e/out/r23_custom_shader_cache-168c883355837d9e)
+
+running 1 test
+test exact_custom_shader_source_identity_survives_hot_reload_and_collision ... actual adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, tier WebGpuFull
+transparent pipeline: false
+hot reload stale hash 0973c685b16153b8, reused [255, 0, 0, 255], fresh [0, 255, 0, 255], count 1
+
+thread 'exact_custom_shader_source_identity_survives_hot_reload_and_collision' (38) panicked at tests/r23_custom_shader_cache.rs:138:13:
+assertion failed: green(actual) && green(expected)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    exact_custom_shader_source_identity_survives_hot_reload_and_collision
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.02s
+
+error: test failed, to rerun pass `--test r23_custom_shader_cache`

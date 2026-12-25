@@ -1,0 +1,222 @@
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/src/lib.rs:1473:
+         awakened.sort_unstable();
+         awakened.dedup();
+         let root = |id: BodyId| groups.get(id.0).copied().unwrap_or(id.0);
+-        let mut seed_groups: Vec<_> = wake_sources.iter().map(|&(_, target)| root(target)).collect();
++        let mut seed_groups: Vec<_> = wake_sources
++            .iter()
++            .map(|&(_, target)| root(target))
++            .collect();
+         seed_groups.sort_unstable();
+         seed_groups.dedup();
+
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/src/lib.rs:1480:
+         // The snapshot contains exactly bodies that slept when the ordinary
+         // candidate pass ran, including those already woken by its contacts.
+         let was_dormant = |id: BodyId, body: &RigidBody| {
+-            body.inv_mass > 0.0
+-                && (body.is_sleeping || awakened.binary_search(&id).is_ok())
++            body.inv_mass > 0.0 && (body.is_sleeping || awakened.binary_search(&id).is_ok())
+         };
+         let seeds: Vec<_> = awakened
+             .iter()
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/src/lib.rs:1488:
+             .copied()
+             .filter(|&id| {
+                 let body = &self.bodies[id.0];
+-                !body.is_sensor && !body.is_kinematic
++                !body.is_sensor
++                    && !body.is_kinematic
+                     && seed_groups.binary_search(&root(id)).is_ok()
+             })
+             .collect();
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/src/lib.rs:1623:
+                         continue;
+                     }
+                     let (a, b) = (id.min(other), id.max(other));
+-                    if held.binary_search(&(a, b)).is_ok()
+-                        || present.binary_search(&(a, b)).is_ok()
++                    if held.binary_search(&(a, b)).is_ok() || present.binary_search(&(a, b)).is_ok()
+                     {
+                         continue;
+                     }
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/src/lib.rs:2345:
+         if !groups.is_empty() {
+             self.wake_active_joint_groups(&groups, |id| awakened.push(id));
+         }
+-        let dynamic_supported = self.restore_woken_dynamic_contacts(
+-            &mut awakened,
+-            &wake_sources,
+-            &held,
+-            &groups,
+-        );
++        let dynamic_supported =
++            self.restore_woken_dynamic_contacts(&mut awakened, &wake_sources, &held, &groups);
+         let supported = self.restore_woken_static_contacts(&mut awakened, &held, &planes);
+         // Restoring a fixed support can leave both sides of the waking
+         // impact almost stationary after solving. Restart the actual
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/src/lib.rs:2984:
+                         w.broadphase.insert(BodyId(i), bounds);
+                     }
+                 }
+-                let restored = w.restore_woken_dynamic_contacts(
+-                    &mut awakened,
+-                    &[(source, seed)],
+-                    &held,
+-                    &[],
+-                );
++                let restored =
++                    w.restore_woken_dynamic_contacts(&mut awakened, &[(source, seed)], &held, &[]);
+                 assert_eq!(restored, vec![seed]);
+                 assert_eq!(w.last_contacts, all);
+                 for &(_, id) in &dormant {
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:32:
+ fn same(w: &PhysicsWorld, control: &PhysicsWorld, step: usize) {
+     assert_eq!(w.bodies(), control.bodies(), "step {step}");
+     assert_eq!(w.last_contacts(), control.last_contacts(), "step {step}");
+-    assert_eq!(w.trigger_overlaps(), control.trigger_overlaps(), "step {step}");
++    assert_eq!(
++        w.trigger_overlaps(),
++        control.trigger_overlaps(),
++        "step {step}"
++    );
+ }
+ fn momentum(w: &PhysicsWorld, ids: &[BodyId], striker: BodyId) -> f32 {
+     w.body(striker).unwrap().velocity.x
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:39:
+-        + ids.iter().map(|&id| w.body(id).unwrap().velocity.x).sum::<f32>()
++        + ids
++            .iter()
++            .map(|&id| w.body(id).unwrap().velocity.x)
++            .sum::<f32>()
+ }
+
+ #[test]
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:44:
+     for length in [2, 3, 4] {
+         for reverse in [false, true] {
+             let mut w = PhysicsWorld::new(Vec3::ZERO);
+-            let positions: Vec<_> = (0..length)
+-                .map(|i| Vec3::X * (i as f32 * 0.395))
+-                .collect();
++            let positions: Vec<_> = (0..length).map(|i| Vec3::X * (i as f32 * 0.395)).collect();
+             let ids = bodies_at(&mut w, &positions, reverse);
+             // This body's box overlaps the front sleeper's box, but the
+             // actual spherical shapes miss. It is not in the wake component.
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:53:
+             let corner = w.add_body(ball(Vec3::new(0., 0.29, 0.29)));
+             let far = w.add_body(ball(Vec3::Y * 10.));
+-            let sensor = w.add_body(
+-                RigidBody::sensor_sphere(Vec3::ZERO, 0.6).with_kinematic(true),
+-            );
++            let sensor = w.add_body(RigidBody::sensor_sphere(Vec3::ZERO, 0.6).with_kinematic(true));
+             let mut sleepers = ids.clone();
+             sleepers.extend([corner, far]);
+             settle(&mut w, &sleepers);
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:73:
+                     .unwrap()
+                     .touches(old_corner.world_aabb().unwrap())
+             );
+-            assert!(w.body(ids[0]).unwrap().position.distance(old_corner.position) > 0.4);
++            assert!(
++                w.body(ids[0])
++                    .unwrap()
++                    .position
++                    .distance(old_corner.position)
++                    > 0.4
++            );
+             w.body_mut(sensor).unwrap().velocity = Vec3::Y * 0.03;
+             // Quiet dormant overlap and a moving sensor alone must not
+             // create a dynamic wake, nor any solid contact snapshot.
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:97:
+             let near = miss.add_body(near);
+             miss.step(DT);
+             assert!(
+-                miss.body(near).unwrap().world_aabb().unwrap().touches(
+-                    miss.body(ids[0]).unwrap().world_aabb().unwrap()
+-                )
++                miss.body(near)
++                    .unwrap()
++                    .world_aabb()
++                    .unwrap()
++                    .touches(miss.body(ids[0]).unwrap().world_aabb().unwrap())
+             );
+             assert!(miss.last_contacts().is_empty());
+             for &id in &sleepers {
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:197:
+     }
+ }
+
+-
+ #[test]
+ fn restored_dormant_contact_resets_only_its_naturally_resting_impact_source() {
+     for reverse in [false, true] {
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-physics/tests/r28_dormant_contact_wake.rs:216:
+         };
+         settle(&mut w, &[b, c, d]);
+         let actor = |position| {
+-            let mut body = RigidBody::try_dynamic(
+-                position,
+-                ColliderShape::Sphere { radius: 0.2 },
+-                0.01,
+-            )
+-            .unwrap();
++            let mut body =
++                RigidBody::try_dynamic(position, ColliderShape::Sphere { radius: 0.2 }, 0.01)
++                    .unwrap();
+             body.linear_damping = 0.;
+             body.angular_damping = 0.;
+             body.material.friction = 0.;
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/src/local_shadows.rs:106:
+         let view = &self.maps[map].view;
+         // Three texels along the normal clear the widest filter tap on a sloped surface.
+         let slope = (1.0 - s.facing * s.facing).max(0.0).sqrt();
+-        s.position
+-            + s.normal * (3.0 * view.texel * s.distance * slope)
+-            + s.to_light * view.bias
++        s.position + s.normal * (3.0 * view.texel * s.distance * slope) + s.to_light * view.bias
+     }
+
+     fn lit(&self, map: usize, p: Vec3) -> f32 {
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r28_point_shadow_seam.rs:21:
+         let nl = case.normal.dot(l).clamp(0., 1.);
+         assert!(nl > 0.1);
+         let view = &views[3];
+-        assert!(views.iter().all(|v| v.texel == view.texel && v.bias == view.bias));
+-        let q = p + case.normal * (3. * view.texel * dist * (1. - nl * nl).sqrt())
+-            + l * view.bias;
++        assert!(
++            views
++                .iter()
++                .all(|v| v.texel == view.texel && v.bias == view.bias)
++        );
++        let q = p + case.normal * (3. * view.texel * dist * (1. - nl * nl).sqrt()) + l * view.bias;
+         let inside = |v: &LightShadowView, p: Vec3| {
+             let [x, y, z, w] = v.view_projection.transform_vec4([p.x, p.y, p.z, 1.]);
+             w > 0. && x.abs() <= w && y.abs() <= w && (0.0..=w).contains(&z)
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r28_point_shadow_seam.rs:30:
+         };
+         assert!(inside(view, p), "original -Y face covers receiver");
+-        assert!(!inside(view, q), "biased receiver crosses even the overscan");
+-        assert!(inside(&views[index], q), "actual +/-X face covers biased receiver");
++        assert!(
++            !inside(view, q),
++            "biased receiver crosses even the overscan"
++        );
++        assert!(
++            inside(&views[index], q),
++            "actual +/-X face covers biased receiver"
++        );
+         // The shadow segment through y=2 lies strictly inside the opaque box.
+         let t = 2. / (4. - q.y);
+         let intersection = seam::LIGHT.lerp(q, t);
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r28_point_shadow_seam.rs:58:
+             &mut failures,
+         );
+     }
+-    assert!(failures.is_empty(), "Point-shadow controls failed: {failures:?}");
++    assert!(
++        failures.is_empty(),
++        "Point-shadow controls failed: {failures:?}"
++    );
+ }

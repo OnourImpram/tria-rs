@@ -1,5 +1,6 @@
 /** Checks of plain options objects, shared by all facades. */
 import type { NumberList } from "./types.ts";
+import { localTypedView } from "./views.ts";
 
 /** Names that three.js uses for the same thing. */
 const THREE_NAMES: Readonly<Record<string, string>> = {
@@ -93,6 +94,17 @@ export function checkId(name: string, id: number): number {
   return id;
 }
 
+/**
+ * Validate viewport scalar types before wasm-bindgen's unsigned conversion.
+ * Rust still checks zero size and the renderer's total pixel limit.
+ */
+export function checkViewportDimensions(width: number, height: number): void {
+  if (!Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 0 || height < 0 || width > 0xffffffff || height > 0xffffffff) {
+    throw new TypeError(`invalid ${width}x${height} viewport, expected whole numbers of pixels`);
+  }
+}
+
 /** WebAssembly reads `undefined` as NaN and a text as a number, so the type is checked. */
 export function checkNumber(name: string, value: number): number {
   if (typeof value !== "number") {
@@ -117,28 +129,34 @@ export function vec3(values: ArrayLike<number>, at = 0): [number, number, number
 
 /** A list as WebAssembly takes it. */
 export function floats(name: string, list: NumberList | undefined): Float32Array | undefined {
-  if (list === undefined || list instanceof Float32Array) return list;
-  if (typeof list !== "object" || list === null || typeof list.length !== "number") {
+  if (list === undefined) return undefined;
+  const direct = localTypedView(list, "Float32Array");
+  if (direct) return direct;
+  const source = localTypedView(list, "Uint32Array") ?? localTypedView(list, "Uint16Array") ?? list;
+  if (typeof source !== "object" || source === null || typeof source.length !== "number") {
     throw new TypeError(`\`${name}\` is ${String(list)}, expected a Float32Array or a list of numbers`);
   }
-  return Float32Array.from(list);
+  return Float32Array.from(source);
 }
 
 /** Uint32Array would turn -1 and 1.5 into other vertices. */
 export function indices(name: string, list: NumberList | undefined): Uint32Array | undefined {
-  if (list === undefined || list instanceof Uint32Array) return list;
-  if (typeof list !== "object" || list === null || typeof list.length !== "number") {
+  if (list === undefined) return undefined;
+  const direct = localTypedView(list, "Uint32Array");
+  if (direct) return direct;
+  const short = localTypedView(list, "Uint16Array");
+  if (short) return Uint32Array.from(short);
+  const source = localTypedView(list, "Float32Array") ?? list;
+  if (typeof source !== "object" || source === null || typeof source.length !== "number") {
     throw new TypeError(`\`${name}\` is ${String(list)}, expected a Uint32Array or a list of numbers`);
   }
-  if (!(list instanceof Uint16Array)) {
-    for (let i = 0; i < list.length; i += 1) {
-      const value = list[i];
-      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
-        throw new TypeError(`\`${name}[${i}]\` is ${String(value)}, expected the number of a vertex`);
-      }
+  for (let i = 0; i < source.length; i += 1) {
+    const value = source[i];
+    if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+      throw new TypeError(`\`${name}[${i}]\` is ${String(value)}, expected the number of a vertex`);
     }
   }
-  return Uint32Array.from(list);
+  return Uint32Array.from(source);
 }
 
 /**

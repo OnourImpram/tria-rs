@@ -1,0 +1,10 @@
+{
+  "artifact": "61b700f92a1ae23603ed693e09e5bcc7349f36059adbf0b010e187eea5f266a5",
+  "zipMembers": 178,
+  "manifestRows": 177,
+  "manifestSha256": "6eef04e83c0302e9e0b2d7a3405b8285780b736b07dba62875004e45413fe648",
+  "npmSha256": "f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae",
+  "npmMembers": 65,
+  "exactPackageSourceAndRawOutputs": true,
+  "sourceCommit": "3866ea578f4c166d902fecfe8b968daa84f5b159"
+}

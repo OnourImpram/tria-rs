@@ -1,0 +1,9 @@
+   Compiling tria-wasm v1.0.0 (<repo>/crates/tria-wasm)
+    Finished `test` profile [unoptimized] target(s) in 3.56s
+     Running unittests src/lib.rs (<target>/debug/build/tria-wasm/de64d52a4d61eb05/out/tria_wasm-de64d52a4d61eb05)
+
+running 2 tests
+test engine_tests::attached_light_export_roundtrips_pixels_and_rejects_invalid_world ... ok
+test engine_tests::attached_light_export_resolves_pose_without_drawing_or_mutating ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 56 filtered out; finished in 0.12s

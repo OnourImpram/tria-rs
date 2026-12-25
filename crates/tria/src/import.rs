@@ -1,6 +1,9 @@
 use crate::assets::Material as SourceMaterial;
 use crate::{
-    assets::{AlphaMode, Asset, AssetError, PunctualLightKind, UvTransform, WrapMode},
+    assets::{
+        AlphaMode, Asset, AssetError, GltfTextureFilter, ParsedGltf, PunctualLightKind,
+        UvTransform, WrapMode,
+    },
     prelude::*,
     render::TextureTransform,
 };
@@ -70,62 +73,134 @@ fn uv_transform(uv: UvTransform) -> TextureTransform {
     }
 }
 
-/// Leave out the maps that read another UV set than the one [`uv_set`] put into the vertices,
-/// with a warning for each. A factor that only has a meaning with its map goes as well.
-///
-/// [`uv_set`]: crate::assets::Material::uv_set
-fn keep_one_uv_set(asset: &Asset, index: usize, warnings: &mut Vec<String>) -> SourceMaterial {
-    let mut m = asset.materials[index].clone();
-    let main = m.uv_set();
-    // Some exporters write the same coordinates twice, and then any of them will do.
-    let differs = |set: usize| {
-        let mut parts = asset.meshes.iter().flat_map(|mesh| &mesh.primitives);
-        set != main
-            && parts
-                .any(|p| p.material == Some(index) && p.uv_sets.get(&set) != p.uv_sets.get(&main))
-    };
-    let mut drop_map = |map: &mut Option<usize>, uv: UvTransform, name: &str| {
-        let gone = map.is_some() && differs(uv.set);
-        if gone {
-            *map = None;
-            warnings.push(format!(
-                "material {index} ({:?}): the {name} texture is ignored, it uses UV set {} and \
-                 the other textures use set {main}. A material can use one set",
-                m.name, uv.set
-            ));
-        }
-        gone
-    };
-    drop_map(&mut m.normal_texture, m.uv.normal, "normal");
-    drop_map(&mut m.occlusion_texture, m.uv.occlusion, "occlusion");
-    let metal = m.uv.metallic_roughness;
-    if drop_map(
-        &mut m.metallic_roughness_texture,
-        metal,
-        "metallic-roughness",
-    ) {
-        m.metallic = 0.0;
-    }
-    if drop_map(&mut m.emissive_texture, m.uv.emissive, "emissive") {
-        m.emissive = [0.0; 3];
-    }
-    m
+// One material may occur on primitives with different texture coordinates. Dropping
+// a map or selecting the complementary stream is a property of the (primitive,
+// material) pair, not of the source material.
+#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
+struct DroppedMaps {
+    normal: bool,
+    occlusion: bool,
+    metallic_roughness: bool,
+    emissive: bool,
+    secondary_occlusion: bool,
+    secondary_emissive: bool,
 }
 
-/// Default aggregate decoded RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
+impl DroppedMaps {
+    fn for_primitive(m: &SourceMaterial, p: &crate::assets::Primitive) -> Self {
+        let main = m.uv_set();
+        let incompatible = |map: Option<usize>, uv: UvTransform| {
+            map.is_some()
+                && uv.set != main
+                && !matches!((p.uv_sets.get(&main), p.uv_sets.get(&uv.set)),
+                    (Some(a), Some(b)) if a == b)
+        };
+        let occlusion = incompatible(m.occlusion_texture, m.uv.occlusion);
+        let emissive = incompatible(m.emissive_texture, m.uv.emissive);
+        // A public Asset may be edited independently of its decoded metadata.
+        // Admit only an aligned, real complementary 0/1 stream; keep the old
+        // warning/omission policy for missing, higher, or mismatched streams.
+        let aligned = (occlusion || emissive)
+            && main <= 1
+            && p.mesh.topology() == Topology::TriangleList
+            && p.mesh.source_uv0().is_some() == (main == 1)
+            && p.uv_sets.get(&main).is_some_and(|uv| {
+                uv.len() == p.mesh.vertices().len()
+                    && uv.iter().zip(p.mesh.vertices()).all(|(u, v)| *u == v.uv)
+            })
+            && matches!(
+                (p.uv_sets.get(&(1 - main)), p.mesh.secondary_sampling_uv()),
+                (Some(authored), Some(stream)) if authored.as_slice() == stream
+            );
+        let secondary_occlusion = aligned && occlusion && m.uv.occlusion.set == 1 - main;
+        let secondary_emissive = aligned && emissive && m.uv.emissive.set == 1 - main;
+        Self {
+            normal: incompatible(m.normal_texture, m.uv.normal),
+            occlusion: occlusion && !secondary_occlusion,
+            metallic_roughness: incompatible(m.metallic_roughness_texture, m.uv.metallic_roughness),
+            emissive: emissive && !secondary_emissive,
+            secondary_occlusion,
+            secondary_emissive,
+        }
+    }
+
+    /// Report once per distinct material variant, never once per instance.
+    fn apply(
+        self,
+        m: &mut SourceMaterial,
+        index: usize,
+        mesh: usize,
+        primitive: usize,
+        warnings: &mut Vec<String>,
+    ) {
+        let main = m.uv_set();
+        for (drop, map, uv, name) in [
+            (self.normal, &mut m.normal_texture, m.uv.normal, "normal"),
+            (
+                self.occlusion,
+                &mut m.occlusion_texture,
+                m.uv.occlusion,
+                "occlusion",
+            ),
+            (
+                self.metallic_roughness,
+                &mut m.metallic_roughness_texture,
+                m.uv.metallic_roughness,
+                "metallic-roughness",
+            ),
+            (
+                self.emissive,
+                &mut m.emissive_texture,
+                m.uv.emissive,
+                "emissive",
+            ),
+        ] {
+            if drop {
+                *map = None;
+                warnings.push(format!(
+                    "material {index} ({:?}), variant first used on mesh {mesh} primitive {primitive}: \
+                     the {name} texture is ignored; its UV set {} cannot be read as set {main}",
+                    m.name, uv.set
+                ));
+            }
+        }
+        if self.metallic_roughness {
+            m.metallic = 0.0;
+        }
+        if self.emissive {
+            m.emissive = [0.0; 3];
+        }
+    }
+}
+
+/// Default conservative logical RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
+/// Distinct sampling views count against this budget even when they share CPU texels.
 ///
 /// Accommodates full 5-map PBR assets such as `dungeon_warkarma.glb` (25x 2048x2048 = 400 MiB)
 /// while still rejecting hostile oversized texture sets.
 pub const DEFAULT_MAX_STAGE_TEXTURE_BYTES: usize = 512 << 20;
 
-type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool);
+type TextureCacheKey = (
+    usize,
+    WrapMode,
+    WrapMode,
+    ColorSpace,
+    bool,
+    TextureFilter,
+    bool,
+);
 
 struct TextureDecoder<'a, 'b> {
     asset: &'a Asset,
+    texture_filters: Option<&'a [GltfTextureFilter]>,
     textures: HashMap<TextureCacheKey, Arc<Texture>>,
+    // Base RGBA storage is separate from each texture view's wrapping,
+    // filter, color-space/UV metadata and resource handle. Opacity may change bytes.
+    decoded: HashMap<(usize, bool), Texture>,
     stage: &'b mut Stage,
     bytes: usize,
     max_bytes: usize,
+    limits: crate::assets::Limits,
 }
 
 impl TextureDecoder<'_, '_> {
@@ -134,6 +209,7 @@ impl TextureDecoder<'_, '_> {
         slot: Option<usize>,
         color_space: ColorSpace,
         force_opaque: bool,
+        secondary_uv: bool,
     ) -> Result<Option<Arc<Texture>>, ImportError> {
         let Some(t) = slot else {
             return Ok(None);
@@ -144,43 +220,108 @@ impl TextureDecoder<'_, '_> {
             .get(t)
             .copied()
             .ok_or(AssetError::Invalid("texture index"))?;
+        let filter = match self.texture_filters.and_then(|filters| filters.get(t)) {
+            Some(GltfTextureFilter::Nearest) => TextureFilter::Nearest,
+            _ => TextureFilter::Linear,
+        };
         let key = (
             sampler.image,
             sampler.wrap_s,
             sampler.wrap_t,
             color_space,
             force_opaque,
+            filter,
+            secondary_uv,
         );
-        if let std::collections::hash_map::Entry::Vacant(e) = self.textures.entry(key) {
-            let mut image = self.asset.decode_texture(t)?;
-            self.bytes = self
-                .bytes
-                .checked_add(image.pixels.len())
-                .filter(|n| *n <= self.max_bytes)
-                .ok_or(AssetError::Limit("decoded stage textures"))?;
-            if force_opaque {
-                for a in image.pixels[3..].iter_mut().step_by(4) {
-                    *a = 255;
-                }
-            }
-            let tex = Arc::new(
-                Texture::new(image.width, image.height, image.pixels)?
-                    .with_address_modes(wrap_mode(sampler.wrap_s), wrap_mode(sampler.wrap_t))
-                    .with_color_space(color_space),
-            );
-            self.stage.textures.share(tex.clone());
-            e.insert(tex);
+        if let Some(texture) = self.textures.get(&key) {
+            return Ok(Some(texture.clone()));
         }
-        Ok(self.textures.get(&key).cloned())
+        let base = self.decode_base(t, sampler.image, force_opaque)?;
+        // Preserve the logical per-view budget: backends may still allocate
+        // separate GPU resources, and per-view sampling metadata is independent.
+        self.bytes = self.view_total(base.rgba().len())?;
+        let tex = Arc::new(
+            base.with_address_modes(wrap_mode(sampler.wrap_s), wrap_mode(sampler.wrap_t))
+                .with_color_space(color_space)
+                .with_filter(filter)
+                .with_secondary_uv(secondary_uv),
+        );
+        self.stage.textures.share(tex.clone());
+        self.textures.insert(key, tex.clone());
+        Ok(Some(tex))
+    }
+
+    fn view_total(&self, len: usize) -> Result<usize, ImportError> {
+        self.bytes
+            .checked_add(len)
+            .filter(|n| *n <= self.max_bytes)
+            .ok_or_else(|| AssetError::Limit("decoded stage textures").into())
+    }
+
+    /// Decode once for a source image and byte-changing alpha policy. A raw
+    /// cached image can derive an opaque view without another decode. An opaque
+    /// version cannot restore discarded alpha; if raw was not cached it must
+    /// be decoded on demand. This avoids retaining unused extra source copies.
+    fn decode_base(
+        &mut self,
+        texture: usize,
+        image: usize,
+        force_opaque: bool,
+    ) -> Result<Texture, ImportError> {
+        if let Some(base) = self.decoded.get(&(image, force_opaque)) {
+            return Ok(base.clone());
+        }
+        if force_opaque && let Some(raw) = self.decoded.get(&(image, false)) {
+            self.view_total(raw.rgba().len())?;
+            let base = if raw.rgba()[3..].iter().step_by(4).all(|&a| a == 255) {
+                raw.clone()
+            } else {
+                let mut pixels = raw.rgba().to_vec();
+                for alpha in pixels[3..].iter_mut().step_by(4) {
+                    *alpha = 255;
+                }
+                Texture::new(raw.width(), raw.height(), pixels)?
+            };
+            self.decoded.insert((image, true), base.clone());
+            return Ok(base);
+        }
+
+        // The explicit import limits also govern each decoded texture. The
+        // parser's encoded-byte accounting alone cannot bound decoded pixels.
+        let mut data = self
+            .asset
+            .decode_texture_with_limits(texture, self.limits)?;
+        self.view_total(data.pixels.len())?;
+        let mut already_opaque = force_opaque;
+        if force_opaque {
+            for alpha in data.pixels[3..].iter_mut().step_by(4) {
+                already_opaque &= *alpha == 255;
+                *alpha = 255;
+            }
+        }
+        let base = Texture::new(data.width, data.height, data.pixels)?;
+        self.decoded.insert((image, force_opaque), base.clone());
+        if already_opaque {
+            // A fully opaque source did not need alpha modification, so it can
+            // also satisfy later alpha-preserving requests with the same pixels.
+            self.decoded.insert((image, false), base.clone());
+        }
+        Ok(base)
     }
 }
 
 impl Imported {
     /// Load a standalone binary glTF document with embedded resources.
     pub fn glb(bytes: &[u8]) -> Result<Self, ImportError> {
-        Self::from_asset(&crate::assets::load_glb(bytes)?)
+        Self::glb_with_limits(
+            bytes,
+            crate::assets::Limits::default(),
+            DEFAULT_MAX_STAGE_TEXTURE_BYTES,
+        )
     }
     /// Load a standalone binary glTF document with explicit import limits and decoded texture budget.
+    /// Image dimension and pixel limits apply to each decoded stage texture; the separate
+    /// conservative byte budget counts distinct RGBA8 sampling views in aggregate.
     pub fn glb_with_limits(
         bytes: &[u8],
         limits: crate::assets::Limits,
@@ -189,8 +330,8 @@ impl Imported {
         if !bytes.starts_with(b"glTF") {
             return Err(AssetError::Invalid("GLB magic").into());
         }
-        let asset = crate::assets::load_gltf_with(bytes, limits, |_| None)?;
-        Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
+        let parsed = crate::assets::load_gltf_with_sampler_filters(bytes, limits, |_| None)?;
+        Self::from_parsed_gltf_with_limits(&parsed, limits, max_stage_texture_bytes)
     }
     /// Load a JSON glTF document (`.gltf`).
     ///
@@ -215,6 +356,8 @@ impl Imported {
         Self::gltf_with_limits(json, limits, DEFAULT_MAX_STAGE_TEXTURE_BYTES, resolve)
     }
     /// Load a JSON glTF document with explicit import limits and decoded texture budget.
+    /// Image dimension and pixel limits apply to each decoded stage texture; the separate
+    /// conservative byte budget counts distinct RGBA8 sampling views in aggregate.
     pub fn gltf_with_limits(
         json: &str,
         limits: crate::assets::Limits,
@@ -222,33 +365,80 @@ impl Imported {
         mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
     ) -> Result<Self, ImportError> {
         let find = |uri: &str| resolve(uri).map(Into::into);
-        let asset = crate::assets::load_gltf_from(json.as_bytes(), limits, find)?;
-        Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
+        let parsed = crate::assets::load_gltf_with_sampler_filters(json.as_bytes(), limits, find)?;
+        Self::from_parsed_gltf_with_limits(&parsed, limits, max_stage_texture_bytes)
     }
     /// Load Wavefront geometry from memory.
     pub fn obj(source: &str) -> Result<Self, ImportError> {
         Self::from_asset(&crate::assets::load_obj(source)?)
     }
     /// Instantiate a parsed asset. Static primitives share geometry. Animated shapes have per-instance destinations.
-    /// Limits total decoded image memory to `DEFAULT_MAX_STAGE_TEXTURE_BYTES` (512 MiB), deduplicating by image, wrap modes, color space, and alpha policy.
+    /// Counts distinct image/wrap/color/alpha/UV sampling views against `DEFAULT_MAX_STAGE_TEXTURE_BYTES`
+    /// (512 MiB); immutable decoded CPU pixels can be shared across these views.
+    /// A wrapping-only asset uses the native default filter. Use [`Self::from_parsed_gltf`]
+    /// to retain the supported glTF filter interpretation.
     pub fn from_asset(asset: &Asset) -> Result<Self, ImportError> {
         Self::from_asset_with_texture_budget(asset, DEFAULT_MAX_STAGE_TEXTURE_BYTES)
     }
-    /// Instantiate a parsed asset with an explicit aggregate decoded RGBA8 texture memory budget in bytes.
+    /// Instantiate a parsed asset with an explicit conservative logical RGBA8 texture-view budget in bytes.
     pub fn from_asset_with_texture_budget(
         asset: &Asset,
         max_stage_texture_bytes: usize,
+    ) -> Result<Self, ImportError> {
+        Self::from_asset_with_limits(
+            asset,
+            crate::assets::Limits::default(),
+            max_stage_texture_bytes,
+            None,
+        )
+    }
+
+    /// Instantiate filter-aware glTF data parsed by
+    /// [`crate::assets::load_gltf_with_sampler_filters`]. With the default
+    /// stage budget, distinct filters count as independent logical views, even
+    /// when their immutable decoded image bytes are shared.
+    pub fn from_parsed_gltf(parsed: &ParsedGltf) -> Result<Self, ImportError> {
+        Self::from_parsed_gltf_with_limits(
+            parsed,
+            crate::assets::Limits::default(),
+            DEFAULT_MAX_STAGE_TEXTURE_BYTES,
+        )
+    }
+
+    fn from_parsed_gltf_with_limits(
+        parsed: &ParsedGltf,
+        limits: crate::assets::Limits,
+        max_stage_texture_bytes: usize,
+    ) -> Result<Self, ImportError> {
+        Self::from_asset_with_limits(
+            parsed.asset(),
+            limits,
+            max_stage_texture_bytes,
+            Some(parsed.texture_filters()),
+        )
+    }
+
+    fn from_asset_with_limits(
+        asset: &Asset,
+        limits: crate::assets::Limits,
+        max_stage_texture_bytes: usize,
+        texture_filters: Option<&[GltfTextureFilter]>,
     ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
         let mut warnings = asset.warnings.clone();
         let mut materials = HashMap::new();
+        // Compare UV streams only once for a source primitive, including instanced meshes.
+        let mut masks_by_primitive = HashMap::new();
         let mut tex_decoder = TextureDecoder {
             asset,
+            texture_filters,
             textures: HashMap::new(),
+            decoded: HashMap::new(),
             stage: &mut stage,
             bytes: 0,
             max_bytes: max_stage_texture_bytes,
+            limits,
         };
         let mut geometry = HashMap::new();
         let lookup: HashMap<_, _> = instance
@@ -380,15 +570,25 @@ impl Imported {
                 if bindings > 500_000 {
                     return Err(AssetError::Limit("primitive instances").into());
                 }
-                let material = if let Some(key) = materials.get(&p.material) {
+                let dropped = if let Some(i) = p.material {
+                    let source_material = asset
+                        .materials
+                        .get(i)
+                        .ok_or(AssetError::Invalid("missing material"))?;
+                    *masks_by_primitive
+                        .entry((idx, primitive))
+                        .or_insert_with(|| DroppedMaps::for_primitive(source_material, p))
+                } else {
+                    DroppedMaps::default()
+                };
+                let variant = (p.material, dropped);
+                let material = if let Some(key) = materials.get(&variant) {
                     *key
                 } else {
                     let mut material = Material::default();
                     if let Some(i) = p.material {
-                        if i >= asset.materials.len() {
-                            return Err(AssetError::Invalid("missing material").into());
-                        }
-                        let m = keep_one_uv_set(asset, i, &mut warnings);
+                        let mut m = asset.materials[i].clone();
+                        dropped.apply(&mut m, i, idx, primitive, &mut warnings);
                         let ext = &m.pbr_extensions;
                         material.base_color = m.base_color;
                         material.metallic = m.metallic;
@@ -435,25 +635,36 @@ impl Imported {
                             m.base_color_texture,
                             ColorSpace::Srgb,
                             force_opaque,
+                            false,
                         )?;
-                        material.normal_texture =
-                            tex_decoder.decode_slot(m.normal_texture, ColorSpace::Linear, false)?;
+                        material.normal_texture = tex_decoder.decode_slot(
+                            m.normal_texture,
+                            ColorSpace::Linear,
+                            false,
+                            false,
+                        )?;
                         material.metallic_roughness_texture = tex_decoder.decode_slot(
                             m.metallic_roughness_texture,
                             ColorSpace::Linear,
+                            false,
                             false,
                         )?;
                         material.occlusion_texture = tex_decoder.decode_slot(
                             m.occlusion_texture,
                             ColorSpace::Linear,
                             false,
+                            dropped.secondary_occlusion,
                         )?;
-                        material.emissive_texture =
-                            tex_decoder.decode_slot(m.emissive_texture, ColorSpace::Srgb, false)?;
+                        material.emissive_texture = tex_decoder.decode_slot(
+                            m.emissive_texture,
+                            ColorSpace::Srgb,
+                            false,
+                            dropped.secondary_emissive,
+                        )?;
                     }
                     material.validate()?;
                     let key = tex_decoder.stage.materials.insert(material);
-                    materials.insert(p.material, key);
+                    materials.insert(variant, key);
                     key
                 };
                 let handle = if skin.is_some() || !p.morph_targets.is_empty() {
@@ -472,7 +683,6 @@ impl Imported {
                         weights: weights.clone(),
                         skin: skin.clone(),
                         handle,
-                        material,
                     });
                     handle
                 } else {

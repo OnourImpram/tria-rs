@@ -1,0 +1,21 @@
+   Compiling tria-wasm v1.0.0 (./crates/tria-wasm)
+    Finished `test` profile [unoptimized] target(s) in 4.35s
+     Running unittests src/lib.rs (<host-target>/debug/build/tria-wasm/de64d52a4d61eb05/out/tria_wasm-de64d52a4d61eb05)
+
+running 1 test
+
+thread 'engine_tests::detached_light_current_pose_raw_sequence' (58) panicked at src/engine_tests.rs:2315:9:
+assertion `left == right` failed
+  left: Vec3 { x: 0.0, y: 0.0, z: 3.0 }
+ right: Vec3 { x: 10.0, y: 0.0, z: 3.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test engine_tests::detached_light_current_pose_raw_sequence ... FAILED
+
+failures:
+
+failures:
+    engine_tests::detached_light_current_pose_raw_sequence
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 58 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`

@@ -1,0 +1,481 @@
+{
+  "schema_version": 1,
+  "scope": "Isolated raw point/line MASK coverage audit; not integrated browser/hardware certification",
+  "raw_source": {
+    "base": "1b6b417959b8874d6af014857a0dde4991c1aeb4",
+    "runtime_commit": "6af1c24c4b9db0ec494cdd193ef18a7157385981",
+    "single_source_commit": "c2727543c41d491e1f0b928a6f367469eb2d1f78",
+    "tree": "b5338ec91490e076951c25dfb5e2fa30fab4c963",
+    "file_count": 14,
+    "insertions": 1650,
+    "deletions": 48,
+    "source_blobs_verified_by": "Fetched UTF-8 bytes, recomputed Git blob SHA1 and SHA256, matched immutable GitHub blob SHA1 for all 14 corrected and 7 changed baseline files",
+    "files": [
+      {
+        "path": "crates/tria-render/src/frame.rs",
+        "mode": "100644",
+        "old": {
+          "git_blob_sha1": "9761fb7a395fdbacf635005ca577d59407b5863e",
+          "bytes": 152396,
+          "sha256": "1cba5c572d8d511f6621bdd1b9a2ef37396698ab027d75087838b07b0162c58d"
+        },
+        "new": {
+          "git_blob_sha1": "7e1e7dc245af75bde5821825b199d6ceaf7d03cc",
+          "bytes": 152529,
+          "sha256": "239095893c6cc7fe378091095934be8e394c629f653801a045713bc04080f0a4"
+        }
+      },
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "mode": "100644",
+        "old": {
+          "git_blob_sha1": "04e0cac43bef5abbdf05ccc0500e88d87febf7ca",
+          "bytes": 140037,
+          "sha256": "d8325183fbf8408e38c0629fdad811e23a17295f85911033bb0d155c28de6597"
+        },
+        "new": {
+          "git_blob_sha1": "0e912d9129ba7dbfac27941f525efb86b3f95513",
+          "bytes": 141557,
+          "sha256": "053721d614dce0402a2fe522333279e199badc43bf3cbb01442879b16e43b2b9"
+        }
+      },
+      {
+        "path": "crates/tria-render/tests/r29_raw_mask.rs",
+        "mode": "100644",
+        "old": null,
+        "new": {
+          "git_blob_sha1": "488c3a0bc78b0e231f783133afddbc9ebad35c56",
+          "bytes": 5944,
+          "sha256": "130d523f357c7ebacd1bcfc680f8eba5307825861fc43889e55061dd6e7ce732"
+        }
+      },
+      {
+        "path": "crates/tria-render/tests/support/r29_raw_mask.rs",
+        "mode": "100644",
+        "old": null,
+        "new": {
+          "git_blob_sha1": "61720f88c2006632bd18037eeeff70c47ab0f6bf",
+          "bytes": 6268,
+          "sha256": "6df2317549fd7b4aebc2f558d39dcf78b9cca71c870ec116daee0e98bf27216c"
+        }
+      },
+      {
+        "path": "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl",
+        "mode": "100644",
+        "old": {
+          "git_blob_sha1": "1e49cd77fbca984f894634569d593f4f828f9be4",
+          "bytes": 36116,
+          "sha256": "c220a0f9f63dee3e42ecae1a038f65a03d06c03c029097bbeedac7c25e50735e"
+        },
+        "new": {
+          "git_blob_sha1": "eb1b0f0218603e0755b25ce76423860b5df15032",
+          "bytes": 37545,
+          "sha256": "2c0779c385f32c687864ccabd5555e8f32965e7d1c26ad86499a6aa717bece16"
+        }
+      },
+      {
+        "path": "crates/tria-wgpu/src/cache.rs",
+        "mode": "100644",
+        "old": {
+          "git_blob_sha1": "d01fa8a30cacadd550406fb27272e4c74a13afbf",
+          "bytes": 78420,
+          "sha256": "1b80101e706cd0dd34e4b90e23514988ab1edba7da5018ce0072208d611beb20"
+        },
+        "new": {
+          "git_blob_sha1": "e66ddd43e2fb4ae72fddb4a518237355f939dfdb",
+          "bytes": 85747,
+          "sha256": "7392251504e928673db8b7ba05202161e32f54b49371ddad4a5b4974b64894c9"
+        }
+      },
+      {
+        "path": "crates/tria-wgpu/src/gpu.rs",
+        "mode": "100644",
+        "old": {
+          "git_blob_sha1": "e4a3b5aedd6e5e312d3f99189aaad3cf8f65766a",
+          "bytes": 140441,
+          "sha256": "3ccfaa8ceac2c34daf7148835f48494cbf116516f913fe545e4cfc21925d8fb9"
+        },
+        "new": {
+          "git_blob_sha1": "dd6dd131e3716654e910b02ee71b3c0cd934dbea",
+          "bytes": 141401,
+          "sha256": "032cdb766af832a511f13d151e8a1a277cb74004272a82fa9c11ad6d111d508f"
+        }
+      },
+      {
+        "path": "crates/tria-wgpu/src/gpu_types_v5.rs",
+        "mode": "100644",
+        "old": {
+          "git_blob_sha1": "1ac9c8863d44233930feef41ecf616d4a60ff81a",
+          "bytes": 9621,
+          "sha256": "28cd667cc166524adefe5db8487e236afdc55d5f4eacaa570ffb8ff015503772"
+        },
+        "new": {
+          "git_blob_sha1": "406b4c52edccd139eac985f15f343d876fff05dc",
+          "bytes": 9862,
+          "sha256": "334c6bdddc6c247bf1cae29ebff1fb62533223b66f255aed41d0a616f3a7aaf4"
+        }
+      },
+      {
+        "path": "crates/tria-wgpu/src/scene.rs",
+        "mode": "100644",
+        "old": {
+          "git_blob_sha1": "9c1e53ea04714da19da8d737c0b15368935ad4cb",
+          "bytes": 80287,
+          "sha256": "7328006e49c2bd0237194eea6299fc0aee4242533a394fc4be6746d4da989215"
+        },
+        "new": {
+          "git_blob_sha1": "589468416023eede928c3fa02d5226dadde05676",
+          "bytes": 87665,
+          "sha256": "1d484a761c1478cb9bcd0b43e2b89c8977a30ca0631c31dcec94a3d6320a1e8a"
+        }
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r29_raw_mask_gpu.rs",
+        "mode": "100644",
+        "old": null,
+        "new": {
+          "git_blob_sha1": "bbb6865bf4ab76034084a6f7637076732cd2edc5",
+          "bytes": 6116,
+          "sha256": "3ae7600a49808259b2a6c85dab8461cfd4a89a9851df33350dd71dc26b580baf"
+        }
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r29_raw_mask_segments_gpu.rs",
+        "mode": "100644",
+        "old": null,
+        "new": {
+          "git_blob_sha1": "b02c7fa80fa889b85c7c200f160dcdafcfa8ed27",
+          "bytes": 14145,
+          "sha256": "193b949dba8da3eee3228e7d7c86af47d226a92c856a7a124a4082f79e57c22e"
+        }
+      },
+      {
+        "path": "docs/evidence/r29-raw-mask-baseline.log",
+        "mode": "100644",
+        "old": null,
+        "new": {
+          "git_blob_sha1": "c8651e3efc1fb4bdc1bb8c529f098ea68ae79c54",
+          "bytes": 10895,
+          "sha256": "bdff682822c7156fc151bdf0727910ee2e7f635cf3d227d9e10e92c6ad86df36"
+        }
+      },
+      {
+        "path": "docs/evidence/r29-raw-mask-baseline.mjs",
+        "mode": "100644",
+        "old": null,
+        "new": {
+          "git_blob_sha1": "ad16b04da21fc322af3a49170ddc48f96361218a",
+          "bytes": 4861,
+          "sha256": "d4c3d5e46f39970bd33628a2088249346d9f1282590ca3f0936b2fea777e508e"
+        }
+      },
+      {
+        "path": "docs/evidence/r29-raw-mask.md",
+        "mode": "100644",
+        "old": null,
+        "new": {
+          "git_blob_sha1": "199a5b2d12f1ba30a8f9f914f4ddbf4e278d8de7",
+          "bytes": 8751,
+          "sha256": "ad401c35e86f6c3b9ce93717e6047b6431d6365c124ea4d6c39e8a73192ee2e8"
+        }
+      }
+    ]
+  },
+  "compatibility": {
+    "source_commit": "379cbf7bc41a1f7348baad747228a64f04852dd2",
+    "tree": "f5a382e91cb661a89bfb85b2c75574fa01fc6346",
+    "parent": "6af1c24c4b9db0ec494cdd193ef18a7157385981",
+    "path": "crates/tria-render/src/local_shadows.rs",
+    "mode": "100644",
+    "old": {
+      "git_blob_sha1": "9db11c6588afd8aa14798e2f53e1b1ad0d8c7d14",
+      "bytes": 18758,
+      "sha256": "8d1eec66810d21c0c26ad84cf4896b6c9f9bc2578d3b8538c45482e0a0c32d08"
+    },
+    "new": {
+      "git_blob_sha1": "3c700690ca20659675c0a3361a63453ef09866da",
+      "bytes": 18824,
+      "sha256": "73dacd881b7270587df7c14d97b894ad20b2bc22f1bc0b275d087c1232864a8f"
+    },
+    "integration": "Separate lazy match compatibility fix belongs to R29 compatibility gate; do not duplicate when R30 source is merged."
+  },
+  "adapter": {
+    "backend": "Vulkan",
+    "device_type": "Cpu",
+    "name": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "driver": "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)",
+    "modes": [
+      {
+        "tier": "WebGpuFull",
+        "samples": 1
+      },
+      {
+        "tier": "WebGpuFull",
+        "samples": 4
+      },
+      {
+        "tier": "WebGl2Downlevel",
+        "samples": 1
+      }
+    ]
+  },
+  "historical_cpu_wasm": {
+    "source": "3bb1c09f5a01683c5637e3ac54cdf9e60ac68fb0",
+    "wasm_sha256": "7d35cc0b8591fde320644fca7f5c0bda39cdcba43d44d86aeb3aef03318a80eb",
+    "cases": 18,
+    "failed": 15,
+    "probe": "docs/evidence/r29-raw-mask-baseline.mjs",
+    "log": "docs/evidence/r29-raw-mask-baseline.log",
+    "note": "Historical R27 already-built artifact. Image occlusion witness, not direct WASM depth read."
+  },
+  "runtime": {
+    "rustc": "1.101.0 (4fe83d837 2026-12-22)",
+    "cpu_exact_rows": 28,
+    "gpu_constant_exact_rows": 84,
+    "modes": 3,
+    "segment_max_exact_rows": 12,
+    "segment_min_exact_rows": 6,
+    "point_singleton_exact_rows": 9,
+    "pose_cache_exact_modes": 3,
+    "regular_render": {
+      "passed": 215,
+      "failed": 0,
+      "ignored": 5
+    },
+    "regular_gpu_all_features": {
+      "passed": 49,
+      "failed": 0,
+      "ignored": 81
+    },
+    "naga_glsl_es300_tests": 6,
+    "strict_clippy_render_rc": 0,
+    "strict_clippy_wgpu_all_features_rc": 0,
+    "fmt_render_rc": 0,
+    "fmt_wgpu_rc": 0,
+    "later_gates_not_run_here": [
+      "Integrated R30 release archives",
+      "Integrated browser WebGPU/WebGL2",
+      "Apple/mobile or physical adapter trials",
+      "All ignored native tests outside the targeted regression list"
+    ]
+  },
+  "selected_hosted_log": {
+    "path": "docs/evidence/r30-raw-mask-native-selected.log",
+    "bytes": 92292,
+    "sha256": "0d37d2f860f801cbc108537856bc3baa3833f8f6199b683645f51769e7bf9f7d",
+    "note": "Timestamped selected actual stdout rows; ANSI colors stripped, not complete original logs and not standalone PNGs."
+  },
+  "artifact_digests_verified": "All 15 SHA256 digests independently cross-checked against GitHub Actions artifact API metadata. The final runtime archive bytes were separately downloaded and hashed; remaining archive digests are provider metadata plus retained job receipts, not independently downloaded.",
+  "artifacts": [
+    {
+      "stage": "initial-native-red-fixture",
+      "source_commit": "0d288435dd12a75a91926e52d10ece8357c52335",
+      "source_tree": "8b203552b6b2873fe4fea0fc6b2745f1c9f94b2c",
+      "helper_commit": "70a461e09db4be629c1ec0333504344f542d4b2e",
+      "run_id": 51596371125,
+      "job_id": 159473991803,
+      "artifact_id": 17773110525,
+      "archive_bytes": 2422,
+      "archive_sha256": "89ef426aa0aa813ed7d03da9300087547788b55eafed2e2672b6fa8cd16337ba",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Incomplete: fixture allocated different NodeIds; GPU not run"
+    },
+    {
+      "stage": "initial-native-fixed-fixture",
+      "source_commit": "855c7cfe8c0631b85df201f2c15956dc6d484900",
+      "source_tree": "5af53fd8d7600ae2a85767c0416080888b308502",
+      "helper_commit": "35a063368558fd5b824f8e48a235f0be0072d061",
+      "run_id": 51596374470,
+      "job_id": 159474004382,
+      "artifact_id": 17772427957,
+      "archive_bytes": 2642,
+      "archive_sha256": "1313abbe78f040e9b6a6f4edd5e2cac16b7f3b2ef363722a99c8ec7e794e3713",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Incomplete: same fixture identity failure; GPU not run"
+    },
+    {
+      "stage": "v2-expected-red",
+      "source_commit": "75c8dfcf4d51984b2861e3e0f76f141bdce1c640",
+      "source_tree": "91e1e4a793913ed5eb534686ac666c498233ee44",
+      "helper_commit": "a0e8a906d34008ceb00e662af8968b36361c9086",
+      "run_id": 51597054403,
+      "job_id": 159476278469,
+      "artifact_id": 17772751967,
+      "archive_bytes": 6163,
+      "archive_sha256": "2585a8fc8e442a73e15f7f2d047c096eebf4797f05abd214168cf83fee2187b8",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Guarded actual red; CPU24/28, GPU72/84 constant failures"
+    },
+    {
+      "stage": "v2-partial-corrected",
+      "source_commit": "a30abaf3b643da8043482d3a56676def453f07f7",
+      "source_tree": "b3bf3e51a9402d0ba571838560094236d2066f41",
+      "helper_commit": "2081b313c90a5597adfe3c99e8222fbc1b853905",
+      "run_id": 51597055905,
+      "job_id": 159476282498,
+      "artifact_id": 17772596569,
+      "archive_bytes": 5969,
+      "archive_sha256": "6e6b4b5776c631067a1b77c3130883f3bdfe3e37f5c25f6307c69ba0f75c03b2",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "CPU28/GPU84 constant exact; two Full4 varying failures and fmt"
+    },
+    {
+      "stage": "center-alpha-probe",
+      "source_commit": "5f9d5ce2933a454f3a2c80efd8772ff6af24174a",
+      "source_tree": "fe4a5875d0c8bd8884535895a75dd1f6c66e6f4f",
+      "helper_commit": "2618d42cf1be454c831038a3d54677c60b9e5554",
+      "run_id": 51597817691,
+      "job_id": 159478832069,
+      "artifact_id": 17773680548,
+      "archive_bytes": 3842,
+      "archive_sha256": "4f38c108b48ea85b99765bd63425a68cb42db658930f0090d4296e98233aa61d",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Diagnostic: two leaking near endpoints"
+    },
+    {
+      "stage": "centroid-v3-parser",
+      "source_commit": "b6dcc267435fcad203797621f1ca718dd7a14460",
+      "source_tree": "a894226966adb17c96e82642b685667e96a8ddc4",
+      "helper_commit": "a49613fe0dcc5466fce5969dac4a129bf77896c6",
+      "run_id": 51598535963,
+      "job_id": 159481225608,
+      "artifact_id": 17772653577,
+      "archive_bytes": 4886,
+      "archive_sha256": "a5a24c5ee18ac9989a82f3d0afb1b132980ab83faf5640537cb1df9072c35da8",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Reserved WGSL identifier, GPU images not run"
+    },
+    {
+      "stage": "centroid-v3-diagnostic-parser",
+      "source_commit": null,
+      "source_tree": null,
+      "helper_commit": "5ddcb6dd9823ee698c059504d2bbf9567f7bf601",
+      "run_id": 51598747336,
+      "job_id": 159481943529,
+      "artifact_id": 17773069035,
+      "archive_bytes": 3724,
+      "archive_sha256": "0bf29d9790a1afabcba28a2bf79927dd7a6f8153b55647cbcf833b6b6eecdf4d",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Same reserved WGSL identifier, no diagnostic images"
+    },
+    {
+      "stage": "centroid-v4-runtime",
+      "source_commit": "b0a7ebcc96f473aac7a2e9bc7707f474ca95f4a9",
+      "source_tree": "ab45f0ded9c32cf61ecfca3d91d371b1eed040bd",
+      "helper_commit": "73c1a1b931821eb668e3b9fae3e6dd82e2873517",
+      "run_id": 51598988780,
+      "job_id": 159482754937,
+      "artifact_id": 17773292520,
+      "archive_bytes": 7144,
+      "archive_sha256": "ce6a6379797d2cfb78eea79dc53abf398858b3085938cf71dd1168de7fbbc8d3",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Compiler green, actual two Full4 leaks remain; rejected"
+    },
+    {
+      "stage": "centroid-v4-diagnostic",
+      "source_commit": "e741c2f77f50900bdd0f1754bfa9da2fe13b0c3f",
+      "source_tree": "35bf665cfb4192a470bfa1dc109c4c35870e72f1",
+      "helper_commit": "58c3ba1f3b4840757c3820b7511ed67f0d5add52",
+      "run_id": 51599094568,
+      "job_id": 159483109903,
+      "artifact_id": 17774245110,
+      "archive_bytes": 4012,
+      "archive_sha256": "5471e43ca5b0482a99b50fc0819ba0ef1b00f2f9d4443068845ba0e7fa44b255",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Same near leak/alpha estimates; stops at first Full4 leak"
+    },
+    {
+      "stage": "sample-qualified-probe",
+      "source_commit": "4afa7a563083a3c2007f93488b30fa92f96d65be",
+      "source_tree": "83993f690510d1eb92a41ec4ad54afcbce2ffc72",
+      "helper_commit": "515241f94f6f613167223e491cfc540a1846b4fa",
+      "run_id": 51600623900,
+      "job_id": 159488204411,
+      "artifact_id": 17773487733,
+      "archive_bytes": 3880,
+      "archive_sha256": "671ffebca68265babedb3f442904998436c23b37716df7a0c28671e39d21335a",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Sample case still leaks one of two covered samples; rejected"
+    },
+    {
+      "stage": "segment-extrema-test-only-red",
+      "source_commit": "bce207593f25f7aab3b43eee3d28f6a57c6cd13c",
+      "source_tree": "6a998822286514187811c82326234871998ca4ed",
+      "helper_commit": "156bbb2235f6c4a25be58df65a176704acc3a347",
+      "run_id": 51602098154,
+      "job_id": 159493114457,
+      "artifact_id": 17774303321,
+      "archive_bytes": 3916,
+      "archive_sha256": "3ff7b73ac64abe25577610f9103a661eba858422d271efbe43b14ceb7d113330",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "27 rows, nine differing extrema/singleton rows; test rc101"
+    },
+    {
+      "stage": "segment-format-only",
+      "source_commit": "12462bbf49330e435bbe62ac2b5b8ad5c7c0bc84",
+      "source_tree": "a3e3f2fedecdf4c4e4334700c656739abb92f233",
+      "helper_commit": "a66e617fad77cc4b570fa377d7ff8636f02412ea",
+      "run_id": 51602971928,
+      "job_id": 159496047422,
+      "artifact_id": 17775250938,
+      "archive_bytes": 3821,
+      "archive_sha256": "58083ec6f22c66a5da0f2c5a99c05fc29caf4845aec118a631c4d46a0629e675",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Hosted formatter exact patch; no rendering"
+    },
+    {
+      "stage": "final-runtime",
+      "source_commit": "6af1c24c4b9db0ec494cdd193ef18a7157385981",
+      "source_tree": "b5338ec91490e076951c25dfb5e2fa30fab4c963",
+      "helper_commit": "bee9bb0d24df1ea7bbd146a99894957832d349a8",
+      "run_id": 51603336745,
+      "job_id": 159497280521,
+      "artifact_id": 17775677174,
+      "archive_bytes": 33256,
+      "archive_sha256": "c77bc12a1cdf8621dbc7a75e568aab14fd71eb0fc77c648fa8df29f9bf9db4b5",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": true,
+      "outcome": "All scoped actual runtime/regular/fmt green; preexisting Clippy lint fails"
+    },
+    {
+      "stage": "compatibility-pin-failed",
+      "source_commit": "379cbf7bc41a1f7348baad747228a64f04852dd2",
+      "source_tree": "f5a382e91cb661a89bfb85b2c75574fa01fc6346",
+      "helper_commit": "e9e12c29cc9b27778939a041daee04e15e17f899",
+      "run_id": 51604668537,
+      "job_id": 159501716037,
+      "artifact_id": 17775002875,
+      "archive_bytes": 482,
+      "archive_sha256": "a2156178140385d17b0591d9a78638afeed07ff9f5105ad426058c8073742bfc",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Incorrect grandparent tree expression; Clippy not run"
+    },
+    {
+      "stage": "compatibility-verified",
+      "source_commit": "379cbf7bc41a1f7348baad747228a64f04852dd2",
+      "source_tree": "f5a382e91cb661a89bfb85b2c75574fa01fc6346",
+      "helper_commit": "fc0ceaf6b9e6b6e1ed2412520df05f247f5bd2fa",
+      "run_id": 51604877527,
+      "job_id": 159502425197,
+      "artifact_id": 17775623873,
+      "archive_bytes": 4436,
+      "archive_sha256": "b341b61e5b38df7bc0fa8d5b3bae90a0e97725abb8e251cf5ab66aa72be0bc9b",
+      "metadata_digest_match": true,
+      "independently_downloaded_and_hashed": false,
+      "outcome": "Both strict Clippy/fmt rc0, no image rerun"
+    }
+  ]
+}

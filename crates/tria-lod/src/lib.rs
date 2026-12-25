@@ -14,7 +14,10 @@ pub use controller::{LodController, OctreeCullingIndex};
 pub use qem::simplify_mesh_qem;
 
 /// Simplifies a mesh by quantizing vertices into a uniform 3D cell grid of size `cell_size`
-/// and removing degenerate collapsed triangles.
+/// and removing degenerate collapsed triangles. The derived mesh retains sampled
+/// positions, normals and primary UVs only, not secondary or authored UV metadata.
+///
+/// For editable source UVs, keep the unsimplified mesh alongside this LOD.
 pub fn simplify_mesh_grid(mesh: &MeshData, cell_size: f32) -> Result<MeshData, MeshError> {
     if !cell_size.is_finite() || cell_size <= 0.0 {
         return Err(MeshError::InvalidPrimitive);

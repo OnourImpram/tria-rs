@@ -1,0 +1,74 @@
+✖ CPU: invalid line size is not the explicit null/removal sentinel (13.60134ms)
+✖ CPU: invalid point size is not the explicit null/removal sentinel (1.799483ms)
+✖ GPU module: invalid line size is not the explicit null/removal sentinel (13.146713ms)
+✖ GPU module: invalid point size is not the explicit null/removal sentinel (1.374279ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 0
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 257.765252
+
+✖ failing tests:
+
+test at packages/tria-web/test/r20-material-style-sentinel.test.mjs:12:5
+✖ CPU: invalid line size is not the explicit null/removal sentinel (13.60134ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r20-material-style-sentinel.test.mjs:29:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /line\.width|point\.size/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r20-material-style-sentinel.test.mjs:12:5
+✖ CPU: invalid point size is not the explicit null/removal sentinel (1.799483ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r20-material-style-sentinel.test.mjs:29:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /line\.width|point\.size/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r20-material-style-sentinel.test.mjs:12:5
+✖ GPU module: invalid line size is not the explicit null/removal sentinel (13.146713ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r20-material-style-sentinel.test.mjs:29:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /line\.width|point\.size/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r20-material-style-sentinel.test.mjs:12:5
+✖ GPU module: invalid point size is not the explicit null/removal sentinel (1.374279ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r20-material-style-sentinel.test.mjs:29:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /line\.width|point\.size/,
+    operator: 'throws',
+    diff: 'simple'
+  }

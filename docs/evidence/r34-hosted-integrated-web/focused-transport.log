@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: legacy URL overload still loads the valid fixture relative to the final response
+ok 1 - legacy URL overload still loads the valid fixture relative to the final response
+  ---
+  duration_ms: 57.617323
+  type: 'test'
+  ...
+# Subtest: invalid transport limits and a pre-aborted signal reject before fetch
+ok 2 - invalid transport limits and a pre-aborted signal reject before fetch
+  ---
+  duration_ms: 15.501169
+  type: 'test'
+  ...
+# Subtest: source stream uses actual bytes rather than Content-Length and cancels before full read
+ok 3 - source stream uses actual bytes rather than Content-Length and cancels before full read
+  ---
+  duration_ms: 4.13565
+  type: 'test'
+  ...
+# Subtest: per-resource and cumulative dependency caps stop scheduling and cancel offending streams
+ok 4 - per-resource and cumulative dependency caps stop scheduling and cancel offending streams
+  ---
+  duration_ms: 8.475913
+  type: 'test'
+  ...
+# Subtest: bounded dependency-body concurrency preserves redirect semantics, exact pixels and pre-adoption progress
+ok 5 - bounded dependency-body concurrency preserves redirect semantics, exact pixels and pre-adoption progress
+  ---
+  duration_ms: 3.366538
+  type: 'test'
+  ...
+# Subtest: manifest resource-count limit and unsupported required extension prevent sidecar fetch
+ok 6 - manifest resource-count limit and unsupported required extension prevent sidecar fetch
+  ---
+  duration_ms: 5.881942
+  type: 'test'
+  ...
+# Subtest: abort during source or dependency body consumption cancels unfinished readers and preserves scene
+ok 7 - abort during source or dependency body consumption cancels unfinished readers and preserves scene
+  ---
+  duration_ms: 5.000332
+  type: 'test'
+  ...
+# Subtest: custom resolver keeps literal deduplication, one argument and actual byte views
+ok 8 - custom resolver keeps literal deduplication, one argument and actual byte views
+  ---
+  duration_ms: 1.423348
+  type: 'test'
+  ...
+# Subtest: custom glTF source uses actual UTF-8 bytes; returned byte budget rejects before adopt
+ok 9 - custom glTF source uses actual UTF-8 bytes; returned byte budget rejects before adopt
+  ---
+  duration_ms: 2.443531
+  type: 'test'
+  ...
+# Subtest: aborted custom resolver is cooperative: ignore late bytes without waiting forever or adopting
+ok 10 - aborted custom resolver is cooperative: ignore late bytes without waiting forever or adopting
+  ---
+  duration_ms: 2.844729
+  type: 'test'
+  ...
+# Subtest: progress callback throw at import phase preserves prior scene and original error
+ok 11 - progress callback throw at import phase preserves prior scene and original error
+  ---
+  duration_ms: 3.342554
+  type: 'test'
+  ...
+# Subtest: embedded GLB remains embedded under exact source cap and zero dependency budgets
+ok 12 - embedded GLB remains embedded under exact source cap and zero dependency budgets
+  ---
+  duration_ms: 2.454328
+  type: 'test'
+  ...
+# Subtest: native preflight budget/unsupported/invalid failures do not fall back to JS JSON parsing
+ok 13 - native preflight budget/unsupported/invalid failures do not fall back to JS JSON parsing
+  ---
+  duration_ms: 2.241131
+  type: 'test'
+  ...
+# Subtest: null custom resolver entries preserve native unused-image versus required-buffer semantics
+ok 14 - null custom resolver entries preserve native unused-image versus required-buffer semantics
+  ---
+  duration_ms: 3.864937
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 299.502607

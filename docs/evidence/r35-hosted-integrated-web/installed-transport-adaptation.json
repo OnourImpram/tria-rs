@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "e1025fa7fd50630cf301c4e07056a9aeb281a717d60a80b7ebeecf9a4ec4734f",
+  "adaptedSha256": "3d7e1a67769f3d5f3e111e1dcd312fa89fc741b5371ee736aacac936a401a87e",
+  "archiveSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+  "archiveBytes": 2417726,
+  "onlyTwoImportLinesChanged": true,
+  "declaredTests": 14,
+  "scope": "same synthetic in-memory URL/custom-resolver tests via installed published subpath, not external network/browser"
+}

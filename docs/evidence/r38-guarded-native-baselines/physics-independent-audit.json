@@ -1,0 +1,197 @@
+{
+  "source": "58eaa7fb9463174b0f5016a80c0ca83383078588",
+  "source_tree": "53d497e44c8118fd09dfbd5014df9d9d7f082819",
+  "helper": "e41773bb494dd4d2e8c4f283062f294362bf85c7",
+  "helper_tree": "040421301b461bb7a85ac865c2c3d67634c5f6c4",
+  "run": 51689153188,
+  "jobs": {
+    "debug": 159783043314,
+    "release": 159783043233
+  },
+  "artifacts": {
+    "debug": 17810526838,
+    "release": 17809588430
+  },
+  "common_fixture_source_pins": [
+    [
+      "crates/tria-physics/tests/r38_distance_joint_zero_gap.rs",
+      "41b0dd23e5417dc3bc7a86ea6f3814de3ba2e25c",
+      "8bc5d981b8c9eca443f450109d143d249cdf88d953aec0fdbdb2505e876ff7b3"
+    ],
+    [
+      "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+      "c668b053556bffda7c98d8e4752972379648a363",
+      "e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade"
+    ],
+    [
+      "crates/tria/tests/r38_gltf_default_material.rs",
+      "04c04d3496c33f463c4d29a724af684160cb2867",
+      "508fc152e6ecbd838888846e6862d87b0391df6eaf3b673bad2767ae042f9c22"
+    ],
+    [
+      "docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md",
+      "6c145ac4f585603c4262e90397dd6c76478637cc",
+      "6649fa86cfdeb164d11ca370777c1a8961e201d853e89cf6995c1a8d5ceb0251"
+    ],
+    [
+      "packages/tria-web/test/r38-default-material-raw.test.mjs",
+      "50824e504116176e40671d3db644707b0a57d472",
+      "144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d"
+    ],
+    [
+      "packages/tria-web/test/r38-legacy-texture-owner.test.mjs",
+      "9710d68872b43877c567a8880acd5509593116f3",
+      "b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d"
+    ],
+    [
+      "scripts/verify-r38-legacy-texture-owner.py",
+      "2118742ede3787869a58e8dadc4f1a8a889a756b",
+      "e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca"
+    ],
+    [
+      "scripts/verify-r38-shared-relocation-receipt.py",
+      "6d8d96b6a5030435a1b86868d6467e762daa2856",
+      "52c6884120305140086f84991dc09ca00f8faf69e989ea11c25da0a948a98402"
+    ],
+    [
+      "scripts/verify-webgpu-reentrant-loss-resize-receipt.py",
+      "bbbd4d040b126d5f4243ca0c17ce62938fa81618",
+      "09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a"
+    ],
+    [
+      "scripts/verify-webgpu-reentrant-loss-resize.cjs",
+      "5fd1c1a19e2482c7be81d46c407d725e4e40dd47",
+      "ee3a8bb3ba617d79af9fc36f9db16d15cb37ef28ea6f9aca8e8455d07a77bd5f"
+    ]
+  ],
+  "prior_physics_source_anchors": [
+    {
+      "path": "crates/tria-physics/src/lib.rs",
+      "blob": "cbc3ae6d46394a6eee1b5c42c5a52bef018d440e"
+    },
+    {
+      "path": "crates/tria-physics/src/joint.rs",
+      "blob": "77d9ad73b1428b1e3eb0a2535e562b6c276f44de"
+    },
+    {
+      "path": "crates/tria-physics/src/collision.rs",
+      "blob": "ef0889c755b1710a841d89fd6cc95eba7bf3cf6a"
+    },
+    {
+      "path": "crates/tria-physics/tests/joints.rs",
+      "blob": "c7578b99530fb4e066b1b97fdebca2280d41636b"
+    },
+    {
+      "path": "crates/tria-physics/tests/r8_joint_audit.rs",
+      "blob": "582ec1183cd1b9df09fc2b51cc2187d2d079baae"
+    },
+    {
+      "path": "crates/tria-physics/tests/r35_frozen_kinematic_motion.rs",
+      "blob": "f7a7f715cfc77003434bb7e83890ba457df47816"
+    },
+    {
+      "path": "crates/tria-physics/tests/r9_sleep_audit.rs",
+      "blob": "e2b13c9d526e8d80cbd1e485e1f9d16c15aa14b6"
+    },
+    {
+      "path": "crates/tria-physics/Cargo.toml",
+      "blob": "847dcec684be4b92c617ceddc87540cd6d341e6e"
+    },
+    {
+      "path": "crates/tria-math/src/vec3.rs",
+      "blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23"
+    },
+    {
+      "path": "crates/tria-math/src/quat.rs",
+      "blob": "5808ed0ab3868f699e2be589c34fb3bab7a68ae4"
+    },
+    {
+      "path": "crates/tria-math/src/mat3.rs",
+      "blob": "2d2a04d8f25191445bbbb423fdd8b3fc490104bd"
+    },
+    {
+      "path": "crates/tria-physics/src/precision.rs",
+      "blob": "700eb8fff176dbf03730e5c7a39879dfee89d218"
+    }
+  ],
+  "reports": [
+    {
+      "profile": "debug",
+      "archive_size": 14201,
+      "archive_sha256": "e9f21b40c164e64fb31aaaf1743300d58d2aaa8c04fb4fc636b9e32084e697d9",
+      "members": 13,
+      "manifest_members": 12,
+      "manifest_sha256": "dc242cd1b62620e26b84fcb073f154a87023a2a5df21cb7395e881e2f1aafab8",
+      "classification_sha256": "7a65201bcc3304382d86e5d58c35061a43a33020e52ac129d00a44a7a4abd676",
+      "log_sha256": "ff4128a74963472344b8c9274bb7d82df5540c990f13d9a9b4f965199191b1b3",
+      "guard_sha256": "b1db0c3999e9fabcbbeb5b94f50b13a48ba78604da5ef1bf19de73d99a2685cc",
+      "row_sha256": "91892b5a3e829e358c25157f486f0b6e2ec376ed35a3c7548ddd4fc5ab8784df",
+      "source_pins": 10,
+      "rc": 101,
+      "rows": 152,
+      "controls": 104,
+      "faults": 48,
+      "verdict": "confirmed_guarded_red"
+    },
+    {
+      "profile": "release",
+      "archive_size": 14192,
+      "archive_sha256": "e0f2dc4f1f2850792157ce6d31d503cf1f0e7bebc1d770d108b9ab6fb203fda7",
+      "members": 13,
+      "manifest_members": 12,
+      "manifest_sha256": "dd8c2d60ad4f848aba6c302aae3cd05381f234e546d799f7106af56b4d72b2fc",
+      "classification_sha256": "7a65201bcc3304382d86e5d58c35061a43a33020e52ac129d00a44a7a4abd676",
+      "log_sha256": "f7e9da989d91f47bfefd1df7758dce98e3364ef48d2503fb8af131ea9820291f",
+      "guard_sha256": "b1db0c3999e9fabcbbeb5b94f50b13a48ba78604da5ef1bf19de73d99a2685cc",
+      "row_sha256": "91892b5a3e829e358c25157f486f0b6e2ec376ed35a3c7548ddd4fc5ab8784df",
+      "source_pins": 10,
+      "rc": 101,
+      "rows": 152,
+      "controls": 104,
+      "faults": 48,
+      "verdict": "confirmed_guarded_red"
+    }
+  ],
+  "rows_identical_both_profiles": true,
+  "classification_identical_both_profiles": true,
+  "control_sha256": "0dcc1517168d9bf31632d8f121b9ad74ce2741a5ca9cb0d8c2f075c3ffdc532b",
+  "stable_input_and_compatibility_sha256": "02f5b6dc5d377cdb5fbab1d245f80c92448f9d8f7f0d5b52f0b9f42d7ec1ff21",
+  "measurements": [
+    {
+      "case": "collapsed_direct",
+      "mass": "fixed_a",
+      "placement": "origin_x",
+      "initial_positions": "[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]]",
+      "target_positions": "[[-0.5, 0.0, 0.0], [1.25, 0.0, 0.0]]",
+      "final_positions": "[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]]",
+      "final_gap": "[0.0, 0.0, 0.0]",
+      "gap_length": "0.0",
+      "velocity": "[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]",
+      "omega": "[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]"
+    },
+    {
+      "case": "collapsed_direct",
+      "mass": "equal",
+      "placement": "origin_x",
+      "initial_positions": "[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]]",
+      "target_positions": "[[-0.875, 0.0, 0.0], [0.875, 0.0, 0.0]]",
+      "final_positions": "[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]]",
+      "final_gap": "[0.0, 0.0, 0.0]",
+      "gap_length": "0.0",
+      "velocity": "[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]",
+      "omega": "[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]"
+    },
+    {
+      "case": "collapsed_direct",
+      "mass": "unequal",
+      "placement": "origin_x",
+      "initial_positions": "[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]]",
+      "target_positions": "[[-1.0, 0.0, 0.0], [0.75, 0.0, 0.0]]",
+      "final_positions": "[[-0.5, 0.0, 0.0], [0.5, 0.0, 0.0]]",
+      "final_gap": "[0.0, 0.0, 0.0]",
+      "gap_length": "0.0",
+      "velocity": "[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]",
+      "omega": "[[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]"
+    }
+  ]
+}

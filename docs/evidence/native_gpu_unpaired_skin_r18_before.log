@@ -1,0 +1,90 @@
+a8dac9f2b2728b7ad31c083a045b58366fdc3753
+ .../tests/r18_unpaired_skin_streams_gpu.rs         | 231 +++++++++++++
+ crates/tria-wgpu/tests/r19_exact_alpha_gpu.rs      | 371 +++++++++++++++++++++
+ 2 files changed, 602 insertions(+)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+     Removed 402 files, 765.4MiB total
+   Compiling tria-math v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-math)
+   Compiling tria-shader v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-shader)
+   Compiling tria-geometry v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-scene)
+   Compiling tria-audio v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-audio)
+   Compiling tria-particles v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-particles)
+   Compiling tria-camera v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-camera)
+   Compiling tria-render v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-render)
+   Compiling tria-splats v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-splats)
+   Compiling tria-animation v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-animation)
+   Compiling tria-lod v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-lod)
+   Compiling tria-physics v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-physics)
+   Compiling tria-shadows v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-shadows)
+   Compiling tria-extras v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-extras)
+   Compiling tria-assets v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-assets)
+   Compiling tria-text v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-text)
+   Compiling tria-wgpu v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-wgpu)
+   Compiling tria v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria)
+    Finished `test` profile [unoptimized] target(s) in 15.56s
+     Running tests/r18_unpaired_skin_streams_gpu.rs (/build/tria-target-gpuint/debug/build/tria-wgpu/8b9d50076808a0de/out/r18_unpaired_skin_streams_gpu-8b9d50076808a0de)
+
+running 1 test
+test unpaired_skin_stream_removal_matches_baked_rest_and_culling ... Vulkan · 1× opaque depth Paired cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth Paired cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedJoints cull=false: CPU=baked; actual [0, 0, 255, 255], expected [187, 0, 187, 255], differing_pixels=1024
+Vulkan · 1× opaque depth RemovedJoints cull=true: CPU=baked; actual [0, 0, 255, 255], expected [187, 0, 187, 255], differing_pixels=1024
+Vulkan · 1× opaque depth RemovedWeights cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedWeights cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedBoth cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RemovedBoth cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredJoints cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredJoints cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredWeights cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× opaque depth RestoredWeights cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · 1× camera culling Paired cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling Paired cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedJoints cull=false: CPU=baked; actual [187, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=1024
+Vulkan · 1× camera culling RemovedJoints cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedWeights cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedWeights cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedBoth cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RemovedBoth cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredJoints cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredJoints cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredWeights cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · 1× camera culling RestoredWeights cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth Paired cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth Paired cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedJoints cull=false: CPU=baked; actual [0, 0, 255, 255], expected [187, 0, 187, 255], differing_pixels=1024
+Vulkan · Tier1 opaque depth RemovedJoints cull=true: CPU=baked; actual [0, 0, 255, 255], expected [187, 0, 187, 255], differing_pixels=1024
+Vulkan · Tier1 opaque depth RemovedWeights cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedWeights cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedBoth cull=false: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RemovedBoth cull=true: CPU=baked; actual [187, 0, 187, 255], expected [187, 0, 187, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredJoints cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredJoints cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredWeights cull=false: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 opaque depth RestoredWeights cull=true: CPU=baked; actual [0, 0, 255, 255], expected [0, 0, 255, 255], differing_pixels=0
+Vulkan · Tier1 camera culling Paired cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling Paired cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedJoints cull=false: CPU=baked; actual [187, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=1024
+Vulkan · Tier1 camera culling RemovedJoints cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedWeights cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedWeights cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedBoth cull=false: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RemovedBoth cull=true: CPU=baked; actual [0, 0, 0, 255], expected [0, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredJoints cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredJoints cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredWeights cull=false: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+Vulkan · Tier1 camera culling RestoredWeights cull=true: CPU=baked; actual [187, 0, 0, 255], expected [187, 0, 0, 255], differing_pixels=0
+
+thread 'unpaired_skin_stream_removal_matches_baked_rest_and_culling' (327) panicked at tests/r18_unpaired_skin_streams_gpu.rs:227:5:
+GPU posed/rest fallback diverged from baked and CPU: [(false, "opaque depth", RemovedJoints, false, 1024), (false, "opaque depth", RemovedJoints, true, 1024), (false, "camera culling", RemovedJoints, false, 1024), (true, "opaque depth", RemovedJoints, false, 1024), (true, "opaque depth", RemovedJoints, true, 1024), (true, "camera culling", RemovedJoints, false, 1024)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    unpaired_skin_stream_removal_matches_baked_rest_and_culling
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+error: test failed, to rerun pass `--test r18_unpaired_skin_streams_gpu`

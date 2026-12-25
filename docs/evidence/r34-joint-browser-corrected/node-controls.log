@@ -1,0 +1,112 @@
+TAP version 13
+# Subtest: CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state
+ok 1 - CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state
+  ---
+  duration_ms: 9.540595
+  type: 'test'
+  ...
+# Subtest: CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+ok 2 - CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+  ---
+  duration_ms: 0.823806
+  type: 'test'
+  ...
+# Subtest: CPU: successful same-element orbit replacement transfers one listener/style owner
+ok 3 - CPU: successful same-element orbit replacement transfers one listener/style owner
+  ---
+  duration_ms: 0.679043
+  type: 'test'
+  ...
+# Subtest: CPU: direct orbit constructors respect ownership on independent raw engines
+ok 4 - CPU: direct orbit constructors respect ownership on independent raw engines
+  ---
+  duration_ms: 0.621948
+  type: 'test'
+  ...
+# Subtest: GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state
+ok 5 - GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state
+  ---
+  duration_ms: 6.453087
+  type: 'test'
+  ...
+# Subtest: GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+ok 6 - GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded
+  ---
+  duration_ms: 0.491826
+  type: 'test'
+  ...
+# Subtest: GPU module: successful same-element orbit replacement transfers one listener/style owner
+ok 7 - GPU module: successful same-element orbit replacement transfers one listener/style owner
+  ---
+  duration_ms: 0.336177
+  type: 'test'
+  ...
+# Subtest: GPU module: direct orbit constructors respect ownership on independent raw engines
+ok 8 - GPU module: direct orbit constructors respect ownership on independent raw engines
+  ---
+  duration_ms: 0.435764
+  type: 'test'
+  ...
+# Subtest: freeing a hidden renderer immediately ends its paused loop and listener
+ok 9 - freeing a hidden renderer immediately ends its paused loop and listener
+  ---
+  duration_ms: 5.719374
+  type: 'test'
+  ...
+# Subtest: freeing a visible renderer cancels pending frames before any tick
+ok 10 - freeing a visible renderer cancels pending frames before any tick
+  ---
+  duration_ms: 1.446376
+  type: 'test'
+  ...
+# Subtest: one renderer ends only its own loops across engines and can be replaced
+ok 11 - one renderer ends only its own loops across engines and can be replaced
+  ---
+  duration_ms: 2.025991
+  type: 'test'
+  ...
+# Subtest: a callback can free its own renderer without another draw or frame
+ok 12 - a callback can free its own renderer without another draw or frame
+  ---
+  duration_ms: 1.122817
+  type: 'test'
+  ...
+# Subtest: structural custom renderers retain the existing next-frame state polling
+ok 13 - structural custom renderers retain the existing next-frame state polling
+  ---
+  duration_ms: 0.874761
+  type: 'test'
+  ...
+# Subtest: cpu: incompatible and disposed canvas blits reject before native rendering or resize
+ok 14 - cpu: incompatible and disposed canvas blits reject before native rendering or resize
+  ---
+  duration_ms: 36.871205
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: incompatible and disposed canvas blits reject before native rendering or resize
+ok 15 - asset-enabled CPU: incompatible and disposed canvas blits reject before native rendering or resize
+  ---
+  duration_ms: 55.261546
+  type: 'test'
+  ...
+# Subtest: CPU: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+ok 16 - CPU: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+  ---
+  duration_ms: 5.536865
+  type: 'test'
+  ...
+# Subtest: GPU module: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+ok 17 - GPU module: orbit capture cleanup checks only tracked IDs, tolerates release failure, and preserves live owners
+  ---
+  duration_ms: 2.839552
+  type: 'test'
+  ...
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 405.556855

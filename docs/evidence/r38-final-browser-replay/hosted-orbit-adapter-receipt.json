@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "scope": "Only original orbit runner reference block and binding numeric counts (if changed), original independent parser constant pins; restore-byte equality proves untouched actual behavioral fixture and event validation",
+  "boundCommit": "69b8a755554b7fd90c144fede2c0e7d691866d0d",
+  "boundTree": "3890c8cd37ad6c0988068bda9f99a21178ca29c3",
+  "artifactSha256": "9e89646818cfc176154f9df75863dd8f21bd68958161175456143d3934f63717",
+  "npmArchiveSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+  "bindingSha256": "085b32975d3772aed7dd4a85f03a1f1c788c226fc32ee7af1ffe9f58fa2257e0",
+  "originalRunnerSha256": "bf3b67a3086715ca9e0518107ee7b8d7285ed0d3c5402486afc6039e8d9a9320",
+  "originalParserSha256": "8d3b5b4b360fff7a1f91bf5230b186c542f2568117d3317c587e10d7d15c42d5",
+  "adaptedRunnerSha256": "e93afd7acf55e8135c4795d4b3a9a3cb3191c1d007bab045ab2d86cb95d8e1f3",
+  "adaptedParserSha256": "c5dbefa8b9807d7b63a76aebe730873271a8444c6aed99766c3623ae1bba9db3",
+  "restoreRunnerSha256": "bf3b67a3086715ca9e0518107ee7b8d7285ed0d3c5402486afc6039e8d9a9320",
+  "restoreParserSha256": "8d3b5b4b360fff7a1f91bf5230b186c542f2568117d3317c587e10d7d15c42d5",
+  "referenceSha256": "82aa7baf4e17ef57bd2a1767be7a7a91075780ce55da84ee3ada937c9f750ebd",
+  "expectedFilesSha256": "74aa8549a06390b833376b80b6b80b88b0fb7e7c82a6b07abe2b58f95ae87766",
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "countSubstitutions": 0,
+  "verifiedMembers": 65,
+  "reference": {
+    "commit": "69b8a755554b7fd90c144fede2c0e7d691866d0d",
+    "tree": "3890c8cd37ad6c0988068bda9f99a21178ca29c3",
+    "controlsBlob": "0b4cc19433382ba47baa682c47049a60c1f15dce",
+    "distControlsSha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb",
+    "freshRun": 51693804300,
+    "freshJob": 159798443814,
+    "artifactId": 17813265103,
+    "archiveSha256": "9e89646818cfc176154f9df75863dd8f21bd68958161175456143d3934f63717",
+    "npmSha256": "e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e",
+    "unchangedPackageFiles": {
+      "package.json": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840",
+      "dist/engine.js": "737384f728004f7773343328be99a8cbdd5a570b3e5c2e087a45b086559b9b7a",
+      "dist/index.js": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c",
+      "dist/gpu.js": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76",
+      "wasm/BUILD_BINDING.json": "085b32975d3772aed7dd4a85f03a1f1c788c226fc32ee7af1ffe9f58fa2257e0",
+      "wasm/SOURCES.sha256": "611bfff8310085a4395ffc43dd6a26fcac78edd76622e6e67fe2924e1c754304",
+      "wasm/tria_wasm.js": "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9",
+      "wasm/tria_wasm_gpu.js": "69d68a0669c3d978f429190c182b8b47994bb1fc88711288f3dbb660d467e07f"
+    },
+    "bindingInputs": "47ec9dcb6d391851d61045ad5f1c570b7940813def47ac6318d985382c7c4dbf",
+    "cpuWasm": "577befb04d307b1da0beec97ea13bab7d82e21f66925e2615eed71316f48b389",
+    "assetWasm": "576380640aebba194e2e91d8526268d26ec850b5d947a7d40fccf9e93e421905"
+  },
+  "expectedFiles": {
+    "package.json": {
+      "bytes": 1455,
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    "src/controls.ts": {
+      "bytes": 11997,
+      "sha256": "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+    },
+    "dist/controls.js": {
+      "bytes": 12079,
+      "sha256": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+    },
+    "dist/engine.js": {
+      "bytes": 64629,
+      "sha256": "737384f728004f7773343328be99a8cbdd5a570b3e5c2e087a45b086559b9b7a"
+    },
+    "dist/index.js": {
+      "bytes": 6330,
+      "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    },
+    "dist/gpu.js": {
+      "bytes": 17247,
+      "sha256": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76"
+    },
+    "wasm/BUILD_BINDING.json": {
+      "bytes": 25912,
+      "sha256": "085b32975d3772aed7dd4a85f03a1f1c788c226fc32ee7af1ffe9f58fa2257e0"
+    },
+    "wasm/SOURCES.sha256": {
+      "bytes": 21736,
+      "sha256": "611bfff8310085a4395ffc43dd6a26fcac78edd76622e6e67fe2924e1c754304"
+    },
+    "wasm/tria_wasm.js": {
+      "bytes": 74730,
+      "sha256": "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9"
+    },
+    "wasm/tria_wasm_gpu.js": {
+      "bytes": 251010,
+      "sha256": "69d68a0669c3d978f429190c182b8b47994bb1fc88711288f3dbb660d467e07f"
+    },
+    "wasm/tria_wasm_bg.wasm": {
+      "bytes": 1538377,
+      "sha256": "577befb04d307b1da0beec97ea13bab7d82e21f66925e2615eed71316f48b389"
+    },
+    "wasm/tria_wasm_gpu_bg.wasm": {
+      "bytes": 4696459,
+      "sha256": "576380640aebba194e2e91d8526268d26ec850b5d947a7d40fccf9e93e421905"
+    }
+  },
+  "recompiledInThisJob": false
+}

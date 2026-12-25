@@ -1,0 +1,41 @@
+{
+  "archiveSha256": "9482f8062630c852b022db59b41d77f36ffd622f837f2f2b1eb0bdd54ea1d805",
+  "installedMembers": 65,
+  "tests": [
+    {
+      "source": "r37-animation-admission.test.mjs",
+      "sourceSha256": "0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de",
+      "adaptedSha256": "f2812c17efe1afab8dec0bd077ba55b69113baff9e7247ec61cae8bd21c0492f",
+      "bytes": 12330,
+      "changedLines": [
+        7,
+        8,
+        9,
+        10,
+        13,
+        14
+      ],
+      "declaredTests": 7,
+      "literalImportAndWasmUrlChangesOnly": true,
+      "inverseExact": true
+    },
+    {
+      "source": "r37-sun-shadow-integers.test.mjs",
+      "sourceSha256": "d05e599afa4d30fa3a231df44d8cb315c42cb87921f3e6e46ae0011a8bb9b751",
+      "adaptedSha256": "2280d37edec95c2f833e15638980003af878abf7b30d09bc06c6835a5517c7b7",
+      "bytes": 10922,
+      "changedLines": [
+        8,
+        9,
+        10,
+        11,
+        14,
+        15
+      ],
+      "declaredTests": 10,
+      "literalImportAndWasmUrlChangesOnly": true,
+      "inverseExact": true
+    }
+  ],
+  "scope": "same actual CPU module and intercepted renderer owner tests via installed package, controlled Node mock scheduler only, no native GPU or browser claim"
+}

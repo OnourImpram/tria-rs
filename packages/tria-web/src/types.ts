@@ -48,6 +48,8 @@ export interface CameraOptions {
   eye: Vec3Tuple;
   /** Point that it looks at. */
   target: Vec3Tuple;
+  /** World-up direction; nonzero and not parallel to the view. Default: as before, +Y initially. */
+  up?: Vec3Tuple;
   /** Vertical field of view in radians. Default: as before, 0.9 at first. */
   fovY?: number;
   /** Nothing nearer is drawn. Default: as before, 0.1 at first. */
@@ -64,6 +66,22 @@ export type NumberList = Float32Array | Uint32Array | Uint16Array | readonly num
 
 /** A node of the scene, returned by {@link Scene}. Ids are never used again after a removal. */
 export type NodeId = number;
+/** A live rigid body in this engine, as returned by `engine.physics.add…`. */
+export type BodyId = number;
+/** Hit returned by the physics world, independent of rendering and visibility. */
+export interface PhysicsRaycastHit {
+  /** A live physics body, not a scene node. */
+  bodyId: BodyId;
+  /** World-space distance from the origin in length units, regardless of direction magnitude. */
+  distance: number;
+  /** World-space position of intersection (the origin for zero-distance overlaps). */
+  point: Vec3Tuple;
+  /** Unit world-space normal; cast from outside the collider for a surface intersection. */
+  normal: Vec3Tuple;
+}
+
+/** A live constraint between two rigid bodies in this engine. */
+export type JointId = number;
 /** A mesh, returned by {@link Geometries}. */
 export type GeometryId = number;
 /** A material, returned by {@link Materials}. */
@@ -100,7 +118,7 @@ export interface GeometryOptions {
 export interface GeometryInfo {
   /** Number of vertices. */
   vertices: number;
-  /** Number of indices, 3 for each triangle. */
+  /** Number of indices, 3 for a triangle, 2 for a line, 1 for a point. */
   indices: number;
   /** Box around the mesh in its own space, `null` for one without vertices. */
   bounds: Bounds | null;
@@ -118,7 +136,7 @@ export interface Bounds {
   size: Vec3Tuple;
 }
 
-/** How a texture is read. Filtering is always bilinear, with mipmaps on the GPU. */
+/** How a texture is sampled. */
 export interface TextureOptions {
   /**
    * `"srgb"` for colors, `"linear"` for numbers: normal, metallic-roughness and occlusion
@@ -129,6 +147,19 @@ export interface TextureOptions {
   wrapU?: "repeat" | "mirror" | "clamp";
   /** What is above and below the image. Default `"repeat"`. */
   wrapV?: "repeat" | "mirror" | "clamp";
+  /**
+   * Default `"linear"`: bilinear on the CPU, mipmapped on the GPU.
+   * `"nearest"` samples the closest texel at mip level zero on both.
+   */
+  filter?: "linear" | "nearest";
+}
+
+/** Opt-in transport bounds for standalone textures.load(). */
+export interface TextureTransportOptions {
+  /** Cancels before upload; late results of non-abortable bitmap decoding are closed and ignored. */
+  signal?: AbortSignal;
+  /** Actual fetched source bytes before image decoding, 0–64 MiB. Default 64 MiB when opting in. */
+  maxSourceBytes?: number;
 }
 
 /** Pixels in memory. `ImageData` fits. */
@@ -141,14 +172,18 @@ export interface PixelSource {
   data: Uint8Array | Uint8ClampedArray;
 }
 
-/** An image that a browser can draw, or pixels. */
+/**
+ * An image that a browser can draw, or pixels.
+ * A caller-owned VideoFrame is read at its displayed size and is not closed by Tria.
+ */
 export type ImageSource =
   | PixelSource
   | ImageBitmap
   | HTMLImageElement
   | HTMLCanvasElement
   | OffscreenCanvas
-  | HTMLVideoElement;
+  | HTMLVideoElement
+  | VideoFrame;
 
 /** Moves, turns and scales the UVs before an image is read. */
 export interface UvTransform {
@@ -310,7 +345,7 @@ export interface MaterialOptions {
   blend?: boolean;
   /** Tangent-space normal map, linear. */
   normalTexture?: TextureId | null;
-  /** Strength of the normal map, 0 or more, default 1. */
+  /** Finite signed normal map XY scale, default 1. Negative reverses XY; zero disables. */
   normalScale?: number;
   /** Roughness in green and metallic in blue, linear, as in glTF. */
   metallicRoughnessTexture?: TextureId | null;
@@ -344,7 +379,7 @@ export interface MaterialOptions {
   iridescenceIor?: number;
   /** Thickness of the film in nanometers, default 400. */
   iridescenceThickness?: number;
-  /** Refraction of the material, 1 or more, default 1.5. */
+  /** Refraction of the material: 0 for legacy specular-glossiness, otherwise 1 or more, default 1.5. */
   ior?: number;
   /** Strength of the reflection of non-metals, 0 to 1, default 1. */
   specular?: number;
@@ -395,7 +430,10 @@ export interface DirectionalLightOptions {
   color?: RgbTuple;
   /** Multiplies `color`, default 1. */
   intensity?: number;
-  /** Follow this node, along its -Z axis. Overrides direction. The light goes with it. */
+  /**
+   * Follow this node, along its -Z axis. Overrides direction. The light goes with it.
+   * To detach in an update, use null; the current world direction stays unless supplied.
+   */
   node?: NodeId | null;
 }
 
@@ -419,7 +457,10 @@ interface LocalLightOptions {
   range: number;
   /** Cast shadows. At most 2 point and 4 spot lights can. Default false. */
   castShadow?: boolean | LightShadowOptions;
-  /** Follow this node, along its -Z axis. Overrides position and direction. The light goes with it. */
+  /**
+   * Follow this node, along its -Z axis. Overrides position and direction. The light goes with it.
+   * To detach in an update, use null; the current world pose stays except for supplied fields.
+   */
   node?: NodeId | null;
 }
 
@@ -450,7 +491,10 @@ export interface RectLightOptions {
   width?: number;
   /** Default 1. */
   height?: number;
-  /** Follow this node. Overrides position and rotation. The light goes with it. */
+  /**
+   * Follow this node. Overrides position and rotation. The light goes with it.
+   * To detach in an update, use null; the current world pose stays except for supplied fields.
+   */
   node?: NodeId | null;
 }
 
@@ -521,15 +565,58 @@ export interface NodeTransform {
 export interface ModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`, or the file name after `load()`. */
   name?: string;
-  /** Add the lights of the file. Its first directional light becomes the sun. Default true. */
+  /**
+   * Add the file's lights. Its first directional light becomes the sun; removing
+   * it restores the previous live sun. An explicit setSun or clearSun overrides
+   * imported suns. Default true.
+   */
   lights?: boolean;
 }
 
 /** Bytes of a file. */
 export type FileData = ArrayBuffer | Uint8Array;
 
-/** Finds the files that a `.gltf` names. `null` makes loading fail with the name of the file. */
+/**
+ * Finds the files that a `.gltf` names. `null` omits bytes; required resources fail in the native importer.
+ * Admitted bytes are copied before dependency progress is reported. Keep the returned byte range
+ * unchanged until that dependency is reported complete (or the load settles without progress).
+ * The completed dependency's scratch storage may then be reused.
+ */
 export type FileResolver = (uri: string) => FileData | null | Promise<FileData | null>;
+
+/** Actual transport bytes and completed unique external dependencies, before native adoption. */
+export interface AssetTransferProgress {
+  /** Transfer phase; import is the last notification before synchronous native adoption. */
+  phase: "source" | "dependencies" | "import";
+  /** Actual admitted source bytes read, or UTF-8 bytes for supplied JSON text. */
+  sourceBytes: number;
+  /** Cumulative admitted bytes read or returned across unique external dependencies. */
+  dependencyBytes: number;
+  /** Completed unique dependency resolutions, including null results from custom resolvers. */
+  resourcesCompleted: number;
+  /** Total unique external dependencies after native manifest discovery, otherwise zero. */
+  resourcesTotal: number;
+  /** Literal dependency URI, when reporting work on one resource. */
+  uri?: string;
+}
+
+/** Optional transport bounds for models.load() and models.loadGltf(). */
+export interface AssetTransportOptions {
+  /** Abort the async transfer before native adoption. A custom resolver owns its own I/O. */
+  signal?: AbortSignal;
+  /** Synchronous pre-adoption notification. Throwing aborts the operation. */
+  onProgress?: (progress: AssetTransferProgress) => void;
+  /** Actual source bytes (UTF-8 for JSON text), 0–64 MiB. Default 64 MiB. */
+  maxSourceBytes?: number;
+  /** Actual returned/read external bytes in aggregate, 0–128 MiB. Default 128 MiB. */
+  maxDependencyBytes?: number;
+  /** Actual bytes per unique external resource, 0–128 MiB. Default dependency budget. */
+  maxResourceBytes?: number;
+  /** Unique literal external dependency count, 0–500,000. Default 500,000. */
+  maxResources?: number;
+  /** Maximum concurrent external resource reads/resolver calls, 1–32. Default 4. */
+  concurrency?: number;
+}
 
 /** An animation of a model. */
 export interface ClipInfo {
@@ -545,14 +632,22 @@ export interface PlayOptions {
   loop?: "repeat" | "once" | "pingpong";
   /** 1 as authored, 2 twice as fast, negative backwards, 0 stands still. Default 1. */
   speed?: number;
-  /** Start here, in seconds. Default 0. */
+  /** Finite starting clock in seconds, clamped or wrapped according to loop. Default 0. */
   time?: number;
   /** Seconds in which this clip replaces the one that plays. Default 0. */
   fade?: number;
 }
 
-/** The camera as it is now. */
-export type CameraState = Readonly<Required<CameraOptions>>;
+/** The camera as it is now; use `camera.getUp()` for its world-up vector. */
+export type CameraState = Readonly<Required<Omit<CameraOptions, "up">>>;
+
+/** World-space ray through a perspective camera, independent of scene geometry. */
+export interface CameraRay {
+  /** Origin on the camera's near clipping plane (not its eye). */
+  origin: Vec3Tuple;
+  /** Unit world-space direction through the view. */
+  direction: Vec3Tuple;
+}
 
 /** A world point in the picture. */
 export interface ScreenPoint {
@@ -591,8 +686,9 @@ export interface OrbitOptions {
 /** What {@link EngineBase.animate} needs besides the callback. */
 export interface AnimateOptions<Engine> {
   /**
-   * Drawn after each callback, a `GpuRenderer` for example. The loop ends when it is freed.
-   * Without it the callback draws.
+   * Drawn after each callback, a `GpuRenderer` for example. Freeing a `GpuRenderer`
+   * immediately ends its loops. A custom renderer's `"freed"` state is polled before
+   * the next frame. Without a renderer the callback draws.
    */
   renderer?: FrameRenderer<Engine>;
 }
@@ -601,7 +697,7 @@ export interface AnimateOptions<Engine> {
 export interface FrameRenderer<Engine> {
   /** Draws the scene with its camera. */
   render(engine: Engine): unknown;
-  /** `"freed"` ends the loop. */
+  /** `"freed"` ends the loop before the next frame. SDK GPU renderers stop immediately. */
   readonly state?: string;
 }
 
@@ -617,6 +713,39 @@ export interface PickResult {
   uv: readonly [number, number];
   /** Number of the triangle in its mesh. */
   triangle: number;
+}
+
+/** A triangle of the source mesh. */
+export interface TrianglePixelPrimitive {
+  /** Source mesh triangle. */
+  kind: "triangle";
+  /** Original local triangle ordinal. */
+  index: number;
+}
+
+/** A triangle expanded for a styled line or sprite in this viewport. */
+export interface FlatPixelPrimitive {
+  /** Viewport-expanded geometry. */
+  kind: "flatTriangle";
+  /** Snapshot-local ordinal, not an index into the source line or point mesh. */
+  index: number;
+}
+
+/** Geometry selected by `TriaEngine.pickPixel()`. */
+export type PixelPickPrimitive = TrianglePixelPrimitive | FlatPixelPrimitive;
+
+/** Nearest geometrically covered pixel. Alpha and shading are not tested. */
+export interface PixelPickResult {
+  /** Live scene node that covers the pixel. */
+  nodeId: NodeId;
+  /** Selected source or viewport-expanded triangle. */
+  primitive: PixelPickPrimitive;
+  /** World position on the raster geometry, possibly off the source line or point. */
+  position: Vec3Tuple;
+  /** Unjittered WebGPU depth in [0, 1), smaller is nearer. Not a world distance. */
+  depth: number;
+  /** Perspective-correct UV; transformed texture coordinates for flat geometry. */
+  uv: readonly [number, number];
 }
 
 /** Structured telemetry snapshot returned by `TriaEngine.telemetry()`. */
@@ -660,6 +789,7 @@ export interface GpuRendererOptions {
   /**
    * Side of a shadow map over the whole scene that only the GPU draws, for scenes without
    * `enableCsm()`. Default 0, no such map: `enableCsm()` gives the same shadows as `render()`.
+   * Positive sizes below 16 use 16 texels, matching the physical GPU map.
    */
   shadowMapSize?: number;
   /** Bring a lost device back without being asked. Default true. */

@@ -1,6 +1,6 @@
 //! Linear RGBA color with sRGB, HSL, Hex, ACES Filmic and AgX conversions.
 
-use crate::MathError;
+use crate::{Mat3, MathError, Vec3};
 
 /// Linear-space RGBA color.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -221,39 +221,52 @@ impl Color {
         Self::new(map(self.r), map(self.g), map(self.b), self.a)
     }
 
-    /// AgX tone mapping (Troy Sobotka inset + sigmoid + outset, `[0, 1]`).
+    /// Default-look AgX, from scene-linear sRGB to display-linear sRGB in `[0, 1]`.
+    /// Apply exposure before this transform and the display transfer function afterwards.
+    /// Alpha is preserved. This is the Rec.2020-primary analytic approximation, not a LUT.
+    ///
+    /// Reference: [AgXToneMapping, three.js r188](https://github.com/mrdoob/three.js/blob/r188/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js)
+    /// (Filament / Blender transform, [IOLITE contrast fit](https://iolite-engine.com/blog_posts/minimal_agx_implementation)).
     #[must_use]
     pub fn agx_tonemap(self) -> Self {
-        let r = self.r.max(1e-10);
-        let g = self.g.max(1e-10);
-        let b = self.b.max(1e-10);
-        // AgX inset matrix
-        let ir = 0.842_479_06 * r + 0.078_433_6 * g + 0.079_223_75 * b;
-        let ig = 0.042_328_24 * r + 0.878_468_63 * g + 0.079_166_13 * b;
-        let ib = 0.042_375_65 * r + 0.078_433_6 * g + 0.879_143 * b;
+        // Mat3 and WGSL both take columns. Fold the two linear input transforms at
+        // compile time; the outset and return to sRGB straddle a nonlinear transfer.
+        const SRGB_TO_REC2020: Mat3 = Mat3::from_cols_array_2d([
+            [0.6274, 0.0691, 0.0164],
+            [0.3293, 0.9195, 0.0880],
+            [0.0433, 0.0113, 0.8956],
+        ]);
+        const INSET: Mat3 = Mat3::from_cols_array_2d([
+            [0.856_627_17, 0.137_318_97, 0.111_898_21],
+            [0.095_121_24, 0.761_242, 0.076_799_42],
+            [0.048_251_61, 0.101_439_04, 0.811_302_36],
+        ]);
+        const INPUT: Mat3 = INSET.mul_mat3(&SRGB_TO_REC2020);
+        const OUTSET: Mat3 = Mat3::from_cols_array_2d([
+            [1.127_100_6, -0.141_329_77, -0.141_329_77],
+            [-0.110_606_64, 1.157_823_7, -0.110_606_64],
+            [-0.016_493_94, -0.016_493_94, 1.251_936_4],
+        ]);
+        const REC2020_TO_SRGB: Mat3 = Mat3::from_cols_array_2d([
+            [1.6605, -0.1246, -0.0182],
+            [-0.5876, 1.1329, -0.1006],
+            [-0.0728, -0.0083, 1.1187],
+        ]);
+        const MIN_EV: f32 = -12.473_93;
+        const MAX_EV: f32 = 4.026_069;
 
-        let min_ev = -12.47393_f32;
-        let max_ev = 4.026069_f32;
-        let encode = |v: f32| {
-            let ev = v.max(1e-10).log2().clamp(min_ev, max_ev);
-            let norm = (ev - min_ev) / (max_ev - min_ev);
-            agx_contrast_approx(norm).clamp(0.0, 1.0)
-        };
-        let er = encode(ir);
-        let eg = encode(ig);
-        let eb = encode(ib);
-
-        // AgX outset inverse matrix
-        let or = (1.196_879 * er - 0.098_020_88 * eg - 0.099_029_74 * eb).max(0.0);
-        let og = (-0.052_896_85 * er + 1.151_903_1 * eg - 0.098_961_18 * eb).max(0.0);
-        let ob = (-0.052_971_64 * er - 0.098_043_45 * eg + 1.151_073_7 * eb).max(0.0);
-
-        Self::new(
-            or.powf(2.2).clamp(0.0, 1.0),
-            og.powf(2.2).clamp(0.0, 1.0),
-            ob.powf(2.2).clamp(0.0, 1.0),
-            self.a,
-        )
+        let axes = INPUT.mul_vec3(Vec3::from_array(self.to_rgb_array()));
+        let encoded = axes.to_array().map(|v| {
+            let log = (v.max(1e-10).log2() - MIN_EV) / (MAX_EV - MIN_EV);
+            agx_contrast_approx(log.clamp(0.0, 1.0))
+        });
+        let display = OUTSET.mul_vec3(Vec3::from_array(encoded));
+        let linear = display.to_array().map(|v| v.max(0.0).powf(2.2));
+        let [r, g, b] = REC2020_TO_SRGB
+            .mul_vec3(Vec3::from_array(linear))
+            .to_array()
+            .map(|v| v.clamp(0.0, 1.0));
+        Self::new(r, g, b, self.a)
     }
 
     /// Returns `[r, g, b, a]` in linear space.

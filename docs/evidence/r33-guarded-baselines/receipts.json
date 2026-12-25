@@ -1,0 +1,303 @@
+{
+  "schema": 1,
+  "scope": "Actual immutable R33 test-only baselines, not fixed product, release, or success of the original unified workflow. Initial unified 4/5 diagnostic jobs valid red; renderer initial failed a fixture-positive assertion and remains inconclusive. Separate exact test-only renderer fixture correction reached full expected guarded red on unchanged R32 production.",
+  "repository": "OnourImpram/tria-rs",
+  "base": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+  "initial": {
+    "run": 51644291908,
+    "conclusion": "failure",
+    "source": {
+      "commit": "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd",
+      "tree": "06eab7db489c4473fd93c66462f51f17c872ff3a",
+      "fixtures": [
+        {
+          "path": "crates/tria-physics/tests/r33_near_parallel_obb_sat.rs",
+          "mode": "100644",
+          "sha": "107980633edb4a9357f22a217afe4017bcc661eb",
+          "sha256": "7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba",
+          "bytes": 13341,
+          "source": "8fd7fac976f35449511ddb7fe6568540e2c52922"
+        },
+        {
+          "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+          "mode": "100644",
+          "sha": "275bb5b1a3bc9d616a5e1073a0a3c530451207e4",
+          "sha256": "55a045bb73c207668b7cad3ced04e9bf91f66de1b96d0da2d9038571e6fd24b9",
+          "bytes": 13172,
+          "source": "a0830968140b63845df3c81c8fe5a763d9d19a15"
+        },
+        {
+          "path": "crates/tria-render/tests/r33_raw_line_coverage.rs",
+          "mode": "100644",
+          "sha": "2ffcf7ff0d8a4d65c1a303d0e04649071e39b6e8",
+          "sha256": "5923c74f87bfe58104660d4b63b63176418815f7c74c0a314368de02809f9c14",
+          "bytes": 11328,
+          "source": "bbee1f2eab4ae0f33fb7b61e122c2c79e2806fe7"
+        },
+        {
+          "path": "docs/evidence/r33-raw-line-coverage-test-design.md",
+          "mode": "100644",
+          "sha": "695fcce93fd1a3e04758b0deaad7d2a17954e559",
+          "sha256": "2aed49ba271f6360961cffe3f290a1af2dad79757117d3dc7d1decf87ede80a1",
+          "bytes": 5957,
+          "source": "bbee1f2eab4ae0f33fb7b61e122c2c79e2806fe7"
+        },
+        {
+          "path": "packages/tria-web/test/r33-texture-transport.test.mjs",
+          "mode": "100644",
+          "sha": "1b02a06eebfacf9cd920c846e6fba4d31dcd2182",
+          "sha256": "e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1",
+          "bytes": 15544,
+          "source": "863823ac913e2a53f951ed734fb2892b0727448f"
+        }
+      ]
+    },
+    "helper": {
+      "commit": "71fe5d4fedecf2ae095871ff58c8b971bc3199a5",
+      "tree": "669906552dc204166c5397df8de89272d7b79272",
+      "paths": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "mode": "100644",
+          "sha": "69ea5f91d28382b5a0955d7cb4eea4ffe1b16e78",
+          "sha256": "a3240885726b0957793ea49796edef72b39eaa2945a63c8192fea485f6cbebe6",
+          "bytes": 16774
+        },
+        {
+          "path": ".github/workflows/r33-guarded-baselines.yml",
+          "mode": "100644",
+          "sha": "610a653855adbf913abc02fdf701402f6396eb56",
+          "sha256": "1407e96b70886c3b50946d64e0d2a593304571e5989ee6a3d8e9174e8a996d63",
+          "bytes": 41067
+        }
+      ]
+    },
+    "jobs": [
+      {
+        "name": "physics debug",
+        "id": 159634314737,
+        "conclusion": "success",
+        "artifact": 17791339854,
+        "file": "tria-r33-physics-debug-baseline.zip",
+        "classification": "confirmed_guarded_red",
+        "exit": 101
+      },
+      {
+        "name": "physics release",
+        "id": 159634314686,
+        "conclusion": "success",
+        "artifact": 17791771803,
+        "file": "tria-r33-physics-release-baseline.zip",
+        "classification": "confirmed_guarded_red",
+        "exit": 101
+      },
+      {
+        "name": "native assets",
+        "id": 159634314520,
+        "conclusion": "success",
+        "artifact": 17792580308,
+        "file": "tria-r33-assets-baseline.zip",
+        "classification": "confirmed_guarded_red",
+        "exit": 101
+      },
+      {
+        "name": "web",
+        "id": 159634314210,
+        "conclusion": "success",
+        "artifact": 17791991729,
+        "file": "tria-r33-web-baseline.zip",
+        "classification": "confirmed_guarded_red",
+        "exit": 1
+      },
+      {
+        "name": "renderer",
+        "id": 159634314799,
+        "conclusion": "failure",
+        "artifact": 17791172792,
+        "file": "tria-r33-render-baseline.zip",
+        "classification": "inconclusive",
+        "exit": 101,
+        "reason": "Fixture positive point-byte reference wrong for non-mask alpha .5: actual [188,0,0,255] vs expected [255,0,0,255]. All 24 fractional and first 24 positive controls observed, missing remaining 12 controls and expected terminal."
+      }
+    ]
+  },
+  "correctedRenderer": {
+    "run": 51645208117,
+    "job": 159637336885,
+    "artifact": 17791824513,
+    "conclusion": "success",
+    "classification": "confirmed_guarded_red",
+    "exit": 101,
+    "file": "tria-r33-render-fixture-corrected-baseline.zip",
+    "source": "e276d596af09f56a23b3c923b993f4b0ed0718b9",
+    "sourceTree": "cddc48161ea26900bc6a05a98c8c2f8244dc3734",
+    "sourceParent": "bbee1f2eab4ae0f33fb7b61e122c2c79e2806fe7",
+    "changedTestDesignPaths": [
+      {
+        "path": "crates/tria-render/tests/r33_raw_line_coverage.rs",
+        "mode": "100644",
+        "blob": "cfbd4ec972e96283b07a9fedd75cb11c04df17c1",
+        "sha256": "6bedac1a9d50916f43fe8caba2dae194d923879ae647311b0edfc3ff1512136c",
+        "bytes": 11891,
+        "old": "2ffcf7ff0d8a4d65c1a303d0e04649071e39b6e8"
+      },
+      {
+        "path": "docs/evidence/r33-raw-line-coverage-test-design.md",
+        "mode": "100644",
+        "blob": "25842e0d95701744a691d033de68a9232997e3f5",
+        "sha256": "257e7caa63b4d998cde371046bd18fcf7053f67f8354f05c713099e0cfafd1a8",
+        "bytes": 6785,
+        "old": "695fcce93fd1a3e04758b0deaad7d2a17954e559"
+      }
+    ],
+    "helper": "8091ea943e0b933eea06461b6e3a6c770872e971",
+    "helperTree": "c7ae286fe1d0ad09e98a54b9ec462d1edf5841fb",
+    "helperPaths": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "mode": "100644",
+        "blob": "1231eef40ab78585f7d7bf62306fa40c652e3ac8",
+        "sha256": "202b9822a65b637cd28c356ebc5fbe564ac26c8f102fb2495fb204b3a1be1ff6",
+        "bytes": 16786
+      },
+      {
+        "path": ".github/workflows/r33-render-baseline-fixture-corrected.yml",
+        "mode": "100644",
+        "blob": "1cac2230a06aef634cce7a66b9eae219bc19d4a2",
+        "sha256": "5ff8f61a842dce0ee853b936b92b28a405623881bdbf242d64da78868e50c6c5",
+        "bytes": 10848
+      }
+    ],
+    "classificationSha256": "83e28831489f4a10a180169f75aa0cb71ae361b25809f0aba0ac0b75483f4026",
+    "rawLogSha256": "5b62bece1c170a9dadf336a822de5d4593afcbecb7d61fc6c069caa8732ce219",
+    "summary": "R33_DDA_SUMMARY witnesses=24 differing=24 controls=36",
+    "qualification": "Test-only Opaque positive uses alpha1 to exercise truly opaque policy (non-mask tint alpha<1 implicitly blends in original production); Mask retains .5 cutoff/factor; production unchanged; actual 24 witness rows +32 clear controls+4 depth controls all guarded."
+  },
+  "files": {
+    "tria-r33-assets-baseline.zip": {
+      "sha256": "5306f907ddce37131617628ba8b93f678283c36998e6f256795141db178f7458",
+      "bytes": 5539,
+      "member_count": 11,
+      "manifest_rows": 10,
+      "members": {
+        "SHA256SUMS": "7344235d06f30e80e7ecf67dccdd4b10a285f1ced94eafaa8f00beb03f232118",
+        "assets-classification.json": "5144f52a900a8c1964c8c48433a5bfcf874cb67dab1d86758dd279a4b9357ea2",
+        "assets.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "assets.log": "b963b76257546077b52ecae0434c89501b744065fcf02f4b3eb07b02252cef34",
+        "helper-paths.txt": "5185bcea81aca70f09b80677ebdfe7dd88a9c8cb7e6aa6082aff8dfe2249fa4c",
+        "scope.txt": "93148c53af9b80f46147427e8f2f6326d3d1c72f652e9e1af5298a16dc668e50",
+        "source-fixtures.git-tree.txt": "3b42bf3146116a58f4a6a3894c718a4cf4bd1036e5c0f5326e478cb680310d90",
+        "source-fixtures.sha256": "1a62dae2810801bc470aa5dce5e84203f803d7a740cbf9ebe39d70dc8151faf7",
+        "source-paths.txt": "ba1508b85c107b42bed7a61a9bef96adf799a539379cc834b362370d770f4d20",
+        "source.txt": "8d55d69be5bf29e637b9cb5c179e2cc583e2e4c51d1bccd90f0ed7565531364a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      },
+      "classification": "confirmed_guarded_red"
+    },
+    "tria-r33-web-baseline.zip": {
+      "sha256": "3a0ed7ead7cc1f854172c94a521d7778173187dc5087be91df577a746a680488",
+      "bytes": 5530,
+      "member_count": 13,
+      "manifest_rows": 12,
+      "members": {
+        "SHA256SUMS": "9db3c849fbdde20a5170880c04f08ad5517656a6a910bc6dfe66a20395777592",
+        "r32-runtime.sha256": "502709995af985ed2f086af9ac7ce660ca331f1c02baa5cf97e5b7e187fdc405",
+        "helper-paths.txt": "5185bcea81aca70f09b80677ebdfe7dd88a9c8cb7e6aa6082aff8dfe2249fa4c",
+        "node-version.txt": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14",
+        "scope.txt": "93148c53af9b80f46147427e8f2f6326d3d1c72f652e9e1af5298a16dc668e50",
+        "source-fixtures.git-tree.txt": "3b42bf3146116a58f4a6a3894c718a4cf4bd1036e5c0f5326e478cb680310d90",
+        "source-fixtures.sha256": "1a62dae2810801bc470aa5dce5e84203f803d7a740cbf9ebe39d70dc8151faf7",
+        "source-paths.txt": "ba1508b85c107b42bed7a61a9bef96adf799a539379cc834b362370d770f4d20",
+        "source.txt": "8d55d69be5bf29e637b9cb5c179e2cc583e2e4c51d1bccd90f0ed7565531364a",
+        "web-binding.log": "4a33264ec81e55918241967f304e3b727abc4cfc37782ff4110c8fb22fd7785a",
+        "web-classification.json": "695b7692173f499dd91bf67aab6d191aacd1ad5fe1c3699b9fea542c5e938ed9",
+        "web.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "web.log": "dc54440d2584f7c1a4e02718e1cf1cdda314168f87ae0194156f63a2e7dccdfe"
+      },
+      "classification": "confirmed_guarded_red"
+    },
+    "tria-r33-physics-release-baseline.zip": {
+      "sha256": "77797ebc06c82e91a691e72e39157417ae06f09d4148bfa3e8cfe22e4be3b63d",
+      "bytes": 5493,
+      "member_count": 12,
+      "manifest_rows": 11,
+      "members": {
+        "SHA256SUMS": "2452f9631363d89cc56ac9866963d35f8d0661d12da7c0e766d968fc5b355f9e",
+        "helper-paths.txt": "5185bcea81aca70f09b80677ebdfe7dd88a9c8cb7e6aa6082aff8dfe2249fa4c",
+        "physics-classification.json": "5d00ebb3bb4d4880c4f80acd1db6001f0079849ac3a457fd3543fee79aa2fd57",
+        "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "physics.log": "160f64f6381b3e2400b6731534ce87b028ed47327ce4da0036e887f79c005480",
+        "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+        "scope.txt": "93148c53af9b80f46147427e8f2f6326d3d1c72f652e9e1af5298a16dc668e50",
+        "source-fixtures.git-tree.txt": "3b42bf3146116a58f4a6a3894c718a4cf4bd1036e5c0f5326e478cb680310d90",
+        "source-fixtures.sha256": "1a62dae2810801bc470aa5dce5e84203f803d7a740cbf9ebe39d70dc8151faf7",
+        "source-paths.txt": "ba1508b85c107b42bed7a61a9bef96adf799a539379cc834b362370d770f4d20",
+        "source.txt": "8d55d69be5bf29e637b9cb5c179e2cc583e2e4c51d1bccd90f0ed7565531364a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      },
+      "classification": "confirmed_guarded_red"
+    },
+    "tria-r33-physics-debug-baseline.zip": {
+      "sha256": "78c368f3f767ef1b6457a5820f3d7aca851e64ff1b091182a3893c27474f4940",
+      "bytes": 5499,
+      "member_count": 12,
+      "manifest_rows": 11,
+      "members": {
+        "SHA256SUMS": "119f7d58a21a136add7ea4f4504cf40242cfd59c7f6942209daecc4404bd2298",
+        "helper-paths.txt": "5185bcea81aca70f09b80677ebdfe7dd88a9c8cb7e6aa6082aff8dfe2249fa4c",
+        "physics-classification.json": "5d00ebb3bb4d4880c4f80acd1db6001f0079849ac3a457fd3543fee79aa2fd57",
+        "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "physics.log": "78719aa723a1d828c44e834612eb2f621e2b4a56740edb593ab7cd9e0f820e59",
+        "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+        "scope.txt": "93148c53af9b80f46147427e8f2f6326d3d1c72f652e9e1af5298a16dc668e50",
+        "source-fixtures.git-tree.txt": "3b42bf3146116a58f4a6a3894c718a4cf4bd1036e5c0f5326e478cb680310d90",
+        "source-fixtures.sha256": "1a62dae2810801bc470aa5dce5e84203f803d7a740cbf9ebe39d70dc8151faf7",
+        "source-paths.txt": "ba1508b85c107b42bed7a61a9bef96adf799a539379cc834b362370d770f4d20",
+        "source.txt": "8d55d69be5bf29e637b9cb5c179e2cc583e2e4c51d1bccd90f0ed7565531364a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      },
+      "classification": "confirmed_guarded_red"
+    },
+    "tria-r33-render-baseline.zip": {
+      "sha256": "59753d628e25eca40d671b33d96497f31f24ca706aadea0724fba1ba0c8dc258",
+      "bytes": 4480,
+      "member_count": 11,
+      "manifest_rows": 10,
+      "members": {
+        "SHA256SUMS": "cf102bf9184e6c81876df45e4e147878ad99317a9228d5052fc521b55101f26f",
+        "helper-paths.txt": "5185bcea81aca70f09b80677ebdfe7dd88a9c8cb7e6aa6082aff8dfe2249fa4c",
+        "render-classification.json": "d497ee5d0819af6906e16c5492cc48643bd6f0402af015c8cf422041a9a22bc2",
+        "render.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "render.log": "41334a039815cfcad1da28fe705177e45cf9c7d3329193cc67f30f90ed85d56b",
+        "scope.txt": "93148c53af9b80f46147427e8f2f6326d3d1c72f652e9e1af5298a16dc668e50",
+        "source-fixtures.git-tree.txt": "3b42bf3146116a58f4a6a3894c718a4cf4bd1036e5c0f5326e478cb680310d90",
+        "source-fixtures.sha256": "1a62dae2810801bc470aa5dce5e84203f803d7a740cbf9ebe39d70dc8151faf7",
+        "source-paths.txt": "ba1508b85c107b42bed7a61a9bef96adf799a539379cc834b362370d770f4d20",
+        "source.txt": "8d55d69be5bf29e637b9cb5c179e2cc583e2e4c51d1bccd90f0ed7565531364a",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      },
+      "classification": "inconclusive"
+    },
+    "tria-r33-render-fixture-corrected-baseline.zip": {
+      "sha256": "987f8ada4f35b938d57827433335bb6136785d298682a391a6d1d8a6ab441b9f",
+      "bytes": 4878,
+      "member_count": 11,
+      "manifest_rows": 10,
+      "members": {
+        "SHA256SUMS": "a04c70320fab76c0cfe8a6034d0679bb055b0e7d3eaeb30a2bae947ff7fb6404",
+        "helper-paths.txt": "cfe9591c32417a4f3d54025aef1c38acbae9de1faa370ca077822b6c3d89809c",
+        "render-classification.json": "83e28831489f4a10a180169f75aa0cb71ae361b25809f0aba0ac0b75483f4026",
+        "render.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "render.log": "5b62bece1c170a9dadf336a822de5d4593afcbecb7d61fc6c069caa8732ce219",
+        "scope.txt": "c67a17fe07a0812f661d9c7818803599832d11f97c8b770f128c58e003115a6f",
+        "source-fixtures.git-tree.txt": "218769d98ac54e07cf9e5c0595f3b7e52ae243eda892247f7ec97bced39b0ee8",
+        "source-fixtures.sha256": "7347909877c7ce649dd8157f3982dc35afda413ad1c1cda4094fca277def3fa4",
+        "source-paths.txt": "f8e2ed8b3e5fadde88ba4fa0c3ee3f8589a1f07536885df88df5e5540f6f05a3",
+        "source.txt": "d254eb14edb6bc5ace5583d1f3dcb17e69cb1501baf1122b2ec022665213fe27",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      },
+      "classification": "confirmed_guarded_red"
+    }
+  },
+  "verified": "Each original outer provider SHA/size, CRC, unique regular portable members and all internal SHA rows verified; independent offline original and corrected exact classifiers replayed on corresponding immutable archived logs; same receipts, original initial renderer inconclusive retained, no duplicate local product runtime."
+}

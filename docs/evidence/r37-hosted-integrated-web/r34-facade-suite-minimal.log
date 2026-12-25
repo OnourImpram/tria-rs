@@ -1,0 +1,410 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-camera v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-camera)
+   Compiling tria-render v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-render)
+   Compiling tria v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria)
+    Finished `test` profile [unoptimized] target(s) in 7.72s
+     Running unittests src/lib.rs (target/debug/build/tria/2ff4157bbb99fc72/out/tria-2ff4157bbb99fc72)
+
+running 35 tests
+test app::tests::loop_runner_enforces_fixed_timestep_and_spiral_clamp ... ok
+test export::tests::an_empty_stage_and_a_foreign_node_are_handled ... ok
+test export::tests::glb_weights_and_target_names_export_without_the_assets_feature ... ok
+test export::tests::lights_aim_at_every_direction ... ok
+test export::tests::glb_encodes_nearest_without_changing_the_linear_sampler ... ok
+test export::tests::chunks_views_and_shared_resources_are_consistent ... ok
+test export::tests::published_morph_padding_is_virtual_shared_and_never_leaks_into_static_groups ... ok
+test inspect::tests::every_status_is_reached_for_the_right_reason ... ok
+test inspect::tests::coverage_matches_rendered_pixels ... ok
+test inspect::tests::glass_does_not_hide_what_is_behind_it ... ok
+test inspect::tests::lines_and_points_count_as_drawn ... ok
+test inspect::tests::flat_colors_spell_every_node_number ... ok
+test inspect::tests::lines_and_sprites_count_with_their_size ... ok
+test app::tests::builds_full_pbr_scene_in_under_25_lines_and_renders_cpu ... ok
+test inspect::tests::suggested_camera_shows_everything ... ok
+test inspect::tests::a_plane_seen_from_behind_is_reported_until_the_advice_is_followed ... ok
+test inspect::tests::the_view_for_a_large_scene_brings_its_own_clip_planes ... ok
+test inspect::tests::work_counts_every_surface_that_can_be_shaded ... ok
+test inspect::tests::many_panes_behind_each_other_are_all_visible ... ok
+test json::tests::repeated_fields_and_leading_zeros_are_errors ... ok
+test json::tests::strings_take_linear_time_and_keep_every_character ... ok
+test mcp::tests::base64_matches_the_vectors_of_rfc_4648 ... ok
+test mcp::tests::batches_answer_only_requests ... ok
+test mcp::tests::broken_messages_get_the_right_code ... ok
+test mcp::tests::long_messages_are_skipped_without_keeping_them ... ok
+test mcp::tests::the_example_has_no_findings_and_the_tool_list_is_valid ... ok
+test serialize::schema::tests::mistakes_are_located ... ok
+test serialize::schema::tests::omitted_fields_equal_engine_defaults ... ok
+test serialize::schema::tests::schema_is_valid_json_and_states_defaults_and_ranges ... ok
+test serialize::schema::tests::table_sample_and_writer_agree_on_every_field ... ok
+test serialize::tests::deterministic_json_roundtrip_preserves_hierarchy_lights_fog_and_post ... ok
+test serialize::tests::rejects_malformed_json_and_non_finite_values ... ok
+test inspect::tests::time_grows_with_the_number_of_nodes_and_not_with_its_square ... ok
+test inspect::tests::what_is_not_looked_for_is_said_so ... ok
+test json::tests::lists_of_numbers_are_compact_and_other_values_are_counted ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.69s
+
+     Running unittests src/bin/tria.rs (target/debug/build/tria/4baa3d459e6dbadd/out/tria-4baa3d459e6dbadd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cli.rs (target/debug/build/tria/3b608fa187b21bde/out/cli-3b608fa187b21bde)
+
+running 11 tests
+test a_scene_file_becomes_a_glb ... ok
+test a_scene_uses_images_in_its_own_folder_only ... ok
+test a_reader_that_stops_early_is_no_error ... ok
+test an_exported_scene_can_be_checked_as_a_model ... ok
+test nodes_without_names_are_told_apart ... ok
+test the_committed_schema_is_current ... ok
+test mistakes_are_named_and_change_the_exit_code ... ok
+test a_gltf_model_uses_files_in_its_own_folder_only ... ok
+test the_starter_scene_renders_without_findings_and_repeats_exactly ... ok
+test background_and_cascades_of_the_file_reach_the_image ... ok
+test the_scenes_in_the_agent_guide_are_valid ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+
+     Running tests/draco_mixed_roundtrip.rs (target/debug/build/tria/6a31b7f636074b8b/out/draco_mixed_roundtrip-6a31b7f636074b8b)
+
+running 1 test
+test mixed_draco_texture_transform_and_color_survive_glb_roundtrip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/glb_round_trip.rs (target/debug/build/tria/1ae16d6f8a3439fe/out/glb_round_trip-1ae16d6f8a3439fe)
+
+running 9 tests
+test a_node_that_cannot_be_placed_is_named ... ok
+test a_hard_spot_edge_and_a_right_angle_stay_within_the_rules ... ok
+test a_mesh_without_normals_opens_at_any_size ... ok
+test joints_of_a_skin_share_a_root ... ok
+test light_errors_name_the_light_the_field_and_the_limit ... ok
+test images_are_written_in_the_color_space_of_their_slot ... ok
+test a_texture_transform_moves_its_own_map_and_no_other ... ok
+test varied_stages_come_back_the_same ... ok
+test a_bad_value_is_either_named_or_written_in_a_valid_form ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.68s
+
+     Running tests/gltf_import.rs (target/debug/build/tria/aa3e0f67a310b41f/out/gltf_import-aa3e0f67a310b41f)
+
+running 6 tests
+test a_refused_resource_is_named_and_a_large_one_is_bounded ... ok
+test external_resources_come_from_the_callback ... ok
+test data_uris_never_reach_the_callback ... ok
+test a_map_never_reads_the_wrong_uv_set ... ok
+test incompatible_uvs_only_affect_the_primitive_that_uses_them ... ok
+test non_base_map_referencing_a_missing_primary_set_is_rejected ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/inspect_oracle.rs (target/debug/build/tria/073cb544b5e327a7/out/inspect_oracle-073cb544b5e327a7)
+
+running 2 tests
+test the_view_in_nothing_visible_shows_something_every_time ... ok
+test every_status_agrees_with_the_picture ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
+
+     Running tests/mcp.rs (target/debug/build/tria/500233cf5327cf39/out/mcp-500233cf5327cf39)
+
+running 4 tests
+test an_unknown_protocol_version_is_answered_with_the_newest ... ok
+test a_whole_session_from_the_handshake_to_the_picture ... ok
+test mistakes_are_explained_and_the_session_goes_on ... ok
+test a_small_request_cannot_ask_for_minutes_of_work ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.21s
+
+     Running tests/motion.rs (target/debug/build/tria/1c370fae9d80a38f/out/motion-1c370fae9d80a38f)
+
+running 2 tests
+test stale_skin_target_rolls_back_transform ... ok
+test glb_pose_morph_skin_and_retention ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/multiview.rs (target/debug/build/tria/390d6e3a763feda4/out/multiview-390d6e3a763feda4)
+
+running 2 tests
+test cube_faces_render_distinct_world_axes_and_depth ... ok
+test stereo_render_disparities_agree_with_frustum_math ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r13_asset_interchange_soak.rs (target/debug/build/tria/f9e58f0c48229db5/out/r13_asset_interchange_soak-f9e58f0c48229db5)
+
+running 1 test
+test draco_core_basis_or_png_fallback_and_tight_limits_preserve_exact_return ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r17_alpha_cutoff.rs (target/debug/build/tria/312f060fdbae25d2/out/r17_alpha_cutoff-312f060fdbae25d2)
+
+running 3 tests
+test ordinary_cutoffs_keep_both_triangles_and_invalid_cutoffs_fail ... ok
+test scene_json_accepts_same_finite_nonnegative_range_and_preserves_values ... ok
+test legal_fully_masked_gltf_keeps_exact_cutoff_and_visible_peer ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r20_mixed_morph_primitives.rs (target/debug/build/tria/3cc7c307c71a7968/out/r20_mixed_morph_primitives-3cc7c307c71a7968)
+
+running 4 tests
+test mixed_native_authoring_draws_export_but_nonempty_target_counts_must_match ... ok
+test true_static_group_costs_no_dummy_morph_sample_budget_and_malformed_still_fails ... ok
+test mixed_morph_glb_roundtrip_emits_legacy_padding_but_preserves_names_keys_and_pose ... ok
+test mixed_primitives_preserve_authored_defaults_and_animated_cpu_gpu_poses ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/r21_mixed_morph_scaling.rs (target/debug/build/tria/193c35ea779b63d3/out/r21_mixed_morph_scaling-193c35ea779b63d3)
+
+running 2 tests
+test scale_mixed_morph_omission ... ignored, bounded fixture-specific timing benchmark; run explicitly in release mode
+test mixed_primitive_zero_omission_saves_declared_samples_and_retained_arrays ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/r22_flat_normals.rs (target/debug/build/tria/a47328c1836ea698/out/r22_flat_normals-a47328c1836ea698)
+
+running 4 tests
+test ignored_tangent_streams_are_still_validated_before_discard ... ok
+test flat_normals_ignore_tangent_morph_deltas_without_shifting_slots_or_weights ... ok
+test authored_normals_keep_tangent_and_morph_semantics_nontriangles_unchanged ... ok
+test flat_normals_ignore_authored_tangent_orientation_and_reexport_fallback ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/r24_signed_normal_scale.rs (target/debug/build/tria/ae0466fd5ae86584/out/r24_signed_normal_scale-ae0466fd5ae86584)
+
+running 3 tests
+test finite_signed_scene_values_are_preserved_and_occlusion_remains_unit_bounded ... ok
+test zero_and_default_keep_existing_behavior ... ok
+test signed_gltf_normal_scale_is_exactly_the_complemented_xy_map_and_roundtrips ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/r25_transmission_coverage.rs (target/debug/build/tria/7a99c846cccb82fd/out/r25_transmission_coverage-7a99c846cccb82fd)
+
+running 5 tests
+test exporter_uses_coverage_not_optical_transmission_for_native_material_modes ... ok
+test flat_native_primitives_do_not_gain_coverage_from_optical_only_transmission ... ok
+test optical_attenuation_preserves_zero_and_tiny_blend_coverage ... ok
+test authored_blend_and_mask_keep_their_coverage_with_or_without_transmission ... ok
+test opaque_optical_transmission_ignores_vertex_factor_and_texture_alpha ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/r26_zero_ior.rs (target/debug/build/tria/100b7acf4dae9375/out/r26_zero_ior-100b7acf4dae9375)
+
+running 3 tests
+test clustered_physical_helper_uses_the_same_effective_ior ... ok
+test ior_zero_is_the_only_exception_to_the_finite_at_least_one_domain ... ok
+test legacy_zero_ior_is_preserved_as_zero_but_matches_large_positive_rendering ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/r34_instanced_shared_morph.rs (target/debug/build/tria/36767dc224897e08/out/r34_instanced_shared_morph-36767dc224897e08)
+
+running 8 tests
+test r34_control_shared_morph_implicit_zero_mesh_defaults ... ok
+test r33_control_ordinary_node_weights_animation_does_not_animate_instances ... ok
+test r33_control_instanced_morph_fixture_graph_original_channel_and_rest ... ok
+test r33_control_shared_instance_morph_declared_budget_and_known_override_boundary ... ok
+test r34_control_shared_morph_ranges_gaps_and_clip_switches ... ok
+test r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer ... ok
+test r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights ... ok
+test r34_desired_instanced_shared_morph_children_resolve_source_animation ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r35_exact_nearest_sampler.rs (target/debug/build/tria/a2638a8eda595a74/out/r35_exact_nearest_sampler-a2638a8eda595a74)
+
+running 10 tests
+test r35_exact_nearest_fixture_preserves_linear_peer ... ok
+test r35_exact_nearest_fixture_decodes_with_legacy_literal_api ... ok
+test r35_exact_nearest_budget_counts_both_logical_views ... ok
+test r35_exact_nearest_equal_sampling_views_share_one_budget ... ok
+test r35_exact_nearest_import_preserves_authored_filter_and_sample ... ok
+test r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear ... ok
+test r35_exact_nearest_native_export_already_encodes_both_pairs ... ok
+test r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs ... ok
+test r35_exact_nearest_views_are_independent_but_share_texels ... ok
+test r35_exact_nearest_glb_consumes_native_authored_sampler ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r37_obj_vertex_color_fidelity.rs (target/debug/build/tria/4bebc04ca80ce1b8/out/r37_obj_vertex_color_fidelity-4bebc04ca80ce1b8)
+
+running 9 tests
+test r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill ... ok
+test r37_obj_color_late_first_color_and_next_material_batch_reset ... ok
+test r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved ... ok
+test r37_obj_color_fully_uncolored_absence_survives_import_and_export ... ok
+test r37_obj_color_glb_roundtrip_preserves_linear_rgba ... ok
+test r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams ... ok
+test r37_obj_color_native_obj_writer_reimport_preserves_render_rgb ... ok
+test r37_obj_color_explicit_native_mesh_renders_and_exports_control ... ok
+test r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_assets_r4.rs (target/debug/build/tria/571299ff53e12765/out/red_assets_r4-571299ff53e12765)
+
+running 12 tests
+test authored_uv_remapping_welding_transform_and_merge_are_explicit ... ok
+test failed_cpu_switch_preserves_active_gpu_bindings ... ok
+test failed_gpu_switch_preserves_cpu_mesh_and_bindings ... ok
+test extended_duration_holds_step_linear_and_cubic_without_changing_earlier_curve ... ok
+test gpu_sampling_preserves_extra_draw_and_layer ... ok
+test clip_roundtrip_preserves_repeat_hold ... ok
+test gltf_implicit_material_matches_empty_material ... ok
+test inactive_uv_metadata_survives_skin_and_morph_baking ... ok
+test mode_switch_preserves_distinct_draws_material_edits_and_external_palettes ... ok
+test optional_avif_falls_back_to_core_png ... ok
+test optional_basis_uses_core_png_in_default_build ... ok
+test uv1_selected_material_roundtrip_preserves_inactive_uv0 ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_assets_r6.rs (target/debug/build/tria/e614092becf76077/out/red_assets_r6-e614092becf76077)
+
+running 5 tests
+test explicit_gltf_image_limits_reach_stage_decoder ... ok
+test image_limits_do_not_reject_untextured_geometry ... ok
+test explicit_glb_image_limits_reach_stage_decoder ... ok
+test malformed_image_is_an_error_even_inside_an_accepted_container ... ok
+test explicit_image_limits_accept_exact_cap_and_preserve_stage_byte_deduplication ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_r4_stereo_csm.rs (target/debug/build/tria/430e4789a5a76243/out/red_r4_stereo_csm-430e4789a5a76243)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_rest_mesh_r9.rs (target/debug/build/tria/ffb7d35ac9110591/out/red_rest_mesh_r9-ffb7d35ac9110591)
+
+running 3 tests
+test gpu_rest_sharing_does_not_merge_distinct_source_primitives ... ok
+test failed_second_instance_gpu_switch_preserves_first_cpu_snapshot ... ok
+test shared_gpu_rest_mesh_keeps_independent_handles_weights_palettes_and_old_frames ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/red_shape_authoring_r7.rs (target/debug/build/tria/014c8e2abc183546/out/red_shape_authoring_r7-014c8e2abc183546)
+
+running 8 tests
+test authored_morph_target_names_survive_glb ... ok
+test malformed_weight_tracks_fail_before_writing_a_glb ... ok
+test blender_fixture_morph_only_roundtrip_preserves_exact_keys ... ok
+test mixed_duration_extends_shorter_trs_and_weight_channels_without_new_animation ... ok
+test names_are_mesh_level_and_empty_slots_do_not_shift_indices ... ok
+test single_cubic_weight_key_holds_and_absent_channels_are_not_invented ... ok
+test imported_ribbon_mixed_skin_and_weight_clip_preserves_vertex_motion ... ok
+test native_morph_only_and_mixed_animation_preserve_curves_and_duration ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_texture_views_r8.rs (target/debug/build/tria/d624dbb5e77b97d9/out/red_texture_views_r8-d624dbb5e77b97d9)
+
+running 4 tests
+test independent_gltf_sampler_views_share_immutable_decoded_texels ... ok
+test source_image_reuse_never_converts_a_missing_or_overlimit_image_into_success ... ok
+test fully_opaque_source_aliases_both_alpha_policies_without_color_or_wrap_coupling ... ok
+test alpha_policies_and_color_spaces_share_only_equivalent_bytes_in_either_order ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/scene_roundtrip.rs (target/debug/build/tria/79e1090b8b7aad9a/out/scene_roundtrip-79e1090b8b7aad9a)
+
+running 13 tests
+test a_saved_stage_keeps_its_meshes ... ok
+test hand_written_lights_and_shading ... ok
+test hand_written_meshes_need_only_positions ... ok
+test image_files_fill_every_slot ... ok
+test invalid_meshes_are_errors_that_name_the_field ... ok
+test lights_are_optional_and_checked ... ok
+test older_files_keep_their_bytes ... ok
+test equal_nodes_share_one_mesh_and_one_material ... ok
+test what_does_not_fit_is_reported ... ok
+test wrong_lights_shading_and_files_are_located ... ok
+test as_many_shadows_as_the_renderer_takes_are_accepted ... ok
+test a_document_that_could_not_be_read_again_is_not_written ... ok
+test random_stages_come_back_with_the_same_image ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.24s
+
+     Running tests/scene_to_pixels.rs (target/debug/build/tria/0eae1758ffecb3c1/out/scene_to_pixels-0eae1758ffecb3c1)
+
+running 9 tests
+test color_space_wrap_alpha_and_dimension_checks ... ok
+test effects_preserve_depth_alpha_and_handle_thin_frames ... ok
+test independent_address_modes_filter_at_tile_boundaries ... ok
+test clip_triangle_through_near_plane_and_reject_negative_depth ... ok
+test mask_and_interpolated_uv_agree ... ok
+test shared_edge_covered_once_after_alpha_blending ... ok
+test visibility_transform_and_selection ... ok
+test snapshot_keeps_replaced_or_removed_material ... ok
+test glb_to_screen ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/v04_integration.rs (target/debug/build/tria/ef26224a042e807a/out/v04_integration-ef26224a042e807a)
+
+running 5 tests
+test color_srgb_roundtrip_and_filmic_tonemapping_monotonic ... ok
+test camera_rig_frames_aabb_and_fly_controls_move ... ok
+test euler_quat_mat3_roundtrip_stays_within_tolerance ... ok
+test multi_light_pbr_fog_and_scene_query_diff_work_end_to_end ... ok
+test advanced_primitives_and_tbn_orthogonality ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/v05_integration.rs (target/debug/build/tria/438be7a62b758e01/out/v05_integration-438be7a62b758e01)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/v1_assets_motion.rs (target/debug/build/tria/bcd0ac4a7bf95752/out/v1_assets_motion-bcd0ac4a7bf95752)
+
+running 5 tests
+test imported_propagates_all_five_pbr_maps_color_spaces_extensions_and_lights ... ok
+test motion_sample_gpu_emits_skin_palette_and_morph_weights_without_destroying_rest_mesh ... ok
+test stage_texture_budget_rejects_oversized_allocations ... ok
+test tangent_morph_export_preserves_direction_and_refuses_overflow ... ok
+test tangent_morph_render_matches_cpu_and_gpu_rest_geometry_and_round_trip ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests tria
+
+running 10 tests
+test crates/tria/src/import.rs - import::Imported::gltf (line 308) ... ok
+test crates/tria/src/export.rs - export (line 4) ... ok
+test crates/tria/src/lib.rs - AgentsGuide (line 286) ... ok
+test crates/tria/src/lib.rs - (line 3) ... ok
+test crates/tria/src/serialize.rs - serialize::SceneDocument::from_json (line 1297) ... ok
+test crates/tria/src/serialize.rs - serialize::SceneDocument::from_stage_with_left_out (line 867) ... ok
+test crates/tria/src/serialize.rs - serialize::SceneDocument::into_stage_with (line 1063) ... ok
+test crates/tria/src/lib.rs - AgentsGuide (line 225) ... ok
+test crates/tria/src/inspect.rs - inspect (line 12) ... ok
+test crates/tria/src/mcp.rs - mcp (line 8) ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+all doctests ran in 0.41s; merged doctests compilation took 0.33s

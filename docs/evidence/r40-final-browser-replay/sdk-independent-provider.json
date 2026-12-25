@@ -1,0 +1,11 @@
+{
+  "run": 51718607119,
+  "job": 159879578149,
+  "head": "3ef718d0796c4e1de7865477f3f2bdc02930d40a",
+  "conclusion": "success",
+  "artifact": 17822815618,
+  "bytes": 1210807,
+  "sha256": "8885bae9e78dc0e6830af0b5e3413ef9b10a0ad1347b1e7222ed5a0492d87750",
+  "entries": 934,
+  "manifestSha256": "18d90e8925c6d0032969764f05be15ce7982ed03a8c444933eec217f5f45acdf"
+}

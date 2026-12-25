@@ -1,0 +1,189 @@
+{
+  "run": 51624939429,
+  "job": 159569782438,
+  "artifact": 17784372268,
+  "exactSource": "392b68575ab20a3438862bab1202b05927fa7561",
+  "exactHelper": "9a54415eecc62b3d06353e8083d4d9d5c5176328",
+  "archiveBytes": 45163,
+  "archiveSha256": "02ed0eb7eb094ca7b7d05bd51be458456717ddb8ac1a9e4e1eb386d677577373",
+  "crcPass": true,
+  "members": {
+    "bindgen-install.log": {
+      "bytes": 10892,
+      "sha256": "6c5e3dd86a1e87d3d51a0b90ebf88fe8459c1051071cdade312c5f76c3ae2be6"
+    },
+    "binding.log": {
+      "bytes": 124,
+      "sha256": "4a33264ec81e55918241967f304e3b727abc4cfc37782ff4110c8fb22fd7785a"
+    },
+    "browser-verifier-syntax.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy-toolchain.log": {
+      "bytes": 237,
+      "sha256": "361633a56b89c7b4791bbdebf251ae2be1d8e03de45a865b89fb772b1bba484b"
+    },
+    "core-clippy.log": {
+      "bytes": 5778,
+      "sha256": "704ccb5e8357f33b88307cea7a089cde0d942aa34c0d6eba21599b061366e909"
+    },
+    "focused-disposal.log": {
+      "bytes": 635,
+      "sha256": "a1a43465b54dcf8bf8d4067c5774b0e98b90d6d762fadffb2319107d6a9c5bfa"
+    },
+    "focused-transport-helper.log": {
+      "bytes": 2553,
+      "sha256": "53b11388c856636c5aae962e07db2d0c33a37253ea2001af530fc8451f9d4651"
+    },
+    "focused-transport.log": {
+      "bytes": 3533,
+      "sha256": "a73ac83e28f1767312426efd3b4e0169a54e01da7e9c55579f417f233abb8213"
+    },
+    "format-core.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-showcase-game.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-studio.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-tria-wasm.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-tria-wgpu.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "helper-paths.txt": {
+      "bytes": 68,
+      "sha256": "26c6d30ebccfb8c9a8b21169a3874d62db51f27b1158cf9902b2a1162fd512c4"
+    },
+    "manifest-raw-declarations.log": {
+      "bytes": 49,
+      "sha256": "435fad8a1885af9ff63358f0adfc10794ce8c5cbbb521964ef4de692ed4dc216"
+    },
+    "notices.log": {
+      "bytes": 52,
+      "sha256": "6d6bbe9c493af0bf4b5b70cf46a0fa739e0ed14edbe489b608e2b3fc48ec9890"
+    },
+    "npm-ci.log": {
+      "bytes": 23,
+      "sha256": "da13ab9d025b19c91553bc7d4c450975d3e4e36dd7c5fef6f223f8008ba39547"
+    },
+    "ply-declarations.log": {
+      "bytes": 351,
+      "sha256": "25e4370e96ab9fb03d83893537183a9713b9db942b46ffcd723feef7a42cc988"
+    },
+    "ply-sdk.log": {
+      "bytes": 3492,
+      "sha256": "621dab3975ed4016574a87a5dd90de78863e33e181fb1f0771ac5d3769e82777"
+    },
+    "preflight.json": {
+      "bytes": 1299,
+      "sha256": "9d156357fcf024a36da86abd83df7ea238c009bd01a5bc880e855e36d159ea38"
+    },
+    "pure-alpha.log": {
+      "bytes": 486,
+      "sha256": "b79040432384a5f1195d91f914fc797f0529baf35ca04c20497add99409be926"
+    },
+    "pure-ribbon.log": {
+      "bytes": 3996,
+      "sha256": "72fd0fbbc58baf6c3b4f1e86b3371a921cd83f8f29ff5e2b55ff6cfe6f728d43"
+    },
+    "pure-same-scene.log": {
+      "bytes": 1187,
+      "sha256": "c4d0a5b49d69cd466ea05c6d8cb40236b07c60db5bb4a1c43ea86e74e0270949"
+    },
+    "pure-transport-helper.log": {
+      "bytes": 2554,
+      "sha256": "3eabef897c594f8f9b619416a3e318f0fc234349552f3273e77cc696f5fb4937"
+    },
+    "python-counts.json": {
+      "bytes": 235,
+      "sha256": "43b89f5590bf8224302bc86613966628cb24f8f109ceb02e0bba0eb94a04871a"
+    },
+    "raw-manifest-seam.log": {
+      "bytes": 743,
+      "sha256": "2c5400375db66362316bd2e9a0ea7c21c9b69d2a8742d2473e02f9cc8033b30f"
+    },
+    "rustup-update.log": {
+      "bytes": 562,
+      "sha256": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa"
+    },
+    "rustup-wasm-target.log": {
+      "bytes": 73,
+      "sha256": "2c90ce2f37a4e805799561f45e5eab35adbca700c521ce98f460e97aa5aa7d24"
+    },
+    "sdk.log": {
+      "bytes": 68195,
+      "sha256": "e0130682676ace3ca2e224e6e9002e586dca1b634ca538e539a2c57892cf49ae"
+    },
+    "source-sha256.txt": {
+      "bytes": 4145,
+      "sha256": "6b44aca6f9d9b04b21bf3c4fa627d8ba071b5a40bcaf66727c58d02d7fb8c8d8"
+    },
+    "source.txt": {
+      "bytes": 470,
+      "sha256": "7611fcafcd08dc02d382f4a52044d4c36a26022bf4e54c8893e1838e0961259a"
+    },
+    "staging.json": {
+      "bytes": 7591,
+      "sha256": "4d93339e0e60139eba8f393da95edb6f6e3c64c931f3c3994f652125f4f4cf49"
+    },
+    "test-dependency_inventory.log": {
+      "bytes": 104,
+      "sha256": "46f2d84bfe093b26b7bcf5ac58897d67f9784fc95a0494869930d59b5496eced"
+    },
+    "test-native_readback_evidence.log": {
+      "bytes": 102,
+      "sha256": "03e2ce7efb78ca7222db4c9a68781f9953dd3bd674b491cc52a8a4986d74e6f4"
+    },
+    "test-npm_package_inventory.log": {
+      "bytes": 102,
+      "sha256": "a2dbfa860bc4216b895cd20fb36214938dbdb9e6af3778d506b00eaa97d277c0"
+    },
+    "test-offline_gate.log": {
+      "bytes": 98,
+      "sha256": "25639752834c6e9f8119ac995307dcb6c9b02b892793c384818cbe44a628c975"
+    },
+    "test-package_inventory.log": {
+      "bytes": 111,
+      "sha256": "acc5741a30c247af4767b738b40ea8cf009e861721795c32f80dd7414df92f55"
+    },
+    "test-release_quality.log": {
+      "bytes": 123,
+      "sha256": "08885f351135173594834d7c14a7b8438827e1b07d7c71af1ddf1f4400af9633"
+    },
+    "test-three_release_renderer_input.log": {
+      "bytes": 104,
+      "sha256": "676568be0902219f7369f4c2eee57e53b280ca0cca74872b9b64061832644dd1"
+    },
+    "test-web_sources.log": {
+      "bytes": 107,
+      "sha256": "5f77740f88344b1f68b32eb25df86c4d6fbffbcc2099a78f6b1f0a6e50d1662d"
+    },
+    "typescript.log": {
+      "bytes": 35,
+      "sha256": "9da442d242023828de1223b73437ec158491138b34d83985ed6a7ecb5dca10f7"
+    },
+    "web-binding-inventory.json": {
+      "bytes": 651,
+      "sha256": "41e36dc1d0b72ba9432268edd63d74b5ed23276070c74f4923608ceeb4128a60"
+    },
+    "web-inputs-before.json": {
+      "bytes": 23374,
+      "sha256": "632cb3e7408794ce2e4c983bfd19fa8773a4f997948366fa21b720c8be697838"
+    },
+    "web-rebuild.log": {
+      "bytes": 10315,
+      "sha256": "1453b3716034b44ca20f9fefc4cab96f74f34fb65939efd8c8c89f4fe0cc6822"
+    }
+  },
+  "observed": "full current-stable Clippy, five fmt, Python, pure controls, staging, fresh dual Web, strict TypeScript, raw manifest and focused runtime pass; full SDK 279/280, sole declaration documentation lint reports 18 members with absent JSDoc; installed package replay skipped"
+}

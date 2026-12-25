@@ -271,6 +271,7 @@ impl<'a> Reader<'a> {
         &self,
         accessor: &raw::Accessor,
         components: usize,
+        retain: usize,
         layout: Layout,
         decode: impl Fn(&[u8]) -> Result<T>,
     ) -> Result<Vec<T>> {
@@ -314,25 +315,34 @@ impl<'a> Reader<'a> {
             None
         };
         let mut out = Vec::new();
-        out.try_reserve_exact(a.count)
+        out.try_reserve_exact(retain)
             .map_err(|_| AssetError::Limit("accessor allocation"))?;
         if let Some(base) = base {
-            for i in 0..a.count {
+            for i in 0..retain {
                 out.push(decode(base.element(i))?);
             }
+            // An inverse-bind accessor can legally contain an unused suffix.
+            // Still validate its whole declared byte range and finite values,
+            // without allocating storage for matrices the skin will not use.
+            for i in retain..a.count {
+                decode(base.element(i))?;
+            }
         } else {
-            out.resize(a.count, T::default());
+            out.resize(retain, T::default());
         }
         if let Some((count, indices, values)) = sparse {
             let mut last = None;
             for i in 0..count {
                 let index = unsigned(indices.element(i))? as usize;
-                if index >= out.len() || last.is_some_and(|prev| prev >= index) {
+                if index >= a.count || last.is_some_and(|prev| prev >= index) {
                     return Err(AssetError::Invalid(
                         "sparse indices out of range or not strictly increasing",
                     ));
                 }
-                out[index] = decode(values.element(i))?;
+                let value = decode(values.element(i))?;
+                if let Some(entry) = out.get_mut(index) {
+                    *entry = value;
+                }
                 last = Some(index);
             }
         }
@@ -353,7 +363,7 @@ impl<'a> Reader<'a> {
             U32 => u32::MAX,
             _ => return Err(AssetError::Invalid("index component type")),
         };
-        self.read(a, 1, Layout::Packed, |bytes| {
+        self.read(a, 1, a.count, Layout::Packed, |bytes| {
             let i = unsigned(bytes)?;
             if i == restart {
                 Err(AssetError::Invalid("reserved primitive restart index"))
@@ -372,6 +382,49 @@ impl<'a> Reader<'a> {
     where
         [f32; N]: Default,
     {
+        self.values_prefix(index, usage, count, count)
+    }
+
+    /// Decode a declared accessor, retaining only its first `retain` elements.
+    /// Ordinary attribute/animation callers require exact counts; inverse
+    /// binds may specify a longer accessor than their joint list.
+    pub fn values_prefix<const N: usize>(
+        &self,
+        index: usize,
+        usage: Usage,
+        count: usize,
+        retain: usize,
+    ) -> Result<Vec<[f32; N]>>
+    where
+        [f32; N]: Default,
+    {
+        if retain > count {
+            return Err(AssetError::Invalid("accessor retained count"));
+        }
+        let a = self.checked_values::<N>(index, usage, count)?;
+        let layout = if matches!(usage, Usage::Floats | Usage::AnimationNormalized) {
+            Layout::Animation
+        } else {
+            Layout::Vertex
+        };
+        let size = width(a.component_type)?;
+        self.read(a, N, retain, layout, |bytes| {
+            let mut out = [0.; N];
+            for (value, chunk) in out.iter_mut().zip(bytes.chunks_exact(size)) {
+                *value = scalar(chunk, a.component_type, a.normalized)?;
+            }
+            Ok(out)
+        })
+    }
+
+    /// Check the declared shape/count/component policy independently of how
+    /// an attribute's bytes are supplied (core accessors or Draco).
+    pub fn checked_values<const N: usize>(
+        &self,
+        index: usize,
+        usage: Usage,
+        count: usize,
+    ) -> Result<&raw::Accessor> {
         let a = self.at(index)?;
         let shape = match N {
             1 => "SCALAR",
@@ -409,18 +462,6 @@ impl<'a> Reader<'a> {
                 "invalid attribute component or normalization",
             ));
         }
-        let layout = if matches!(usage, Usage::Floats | Usage::AnimationNormalized) {
-            Layout::Animation
-        } else {
-            Layout::Vertex
-        };
-        let size = width(a.component_type)?;
-        self.read(a, N, layout, |bytes| {
-            let mut out = [0.; N];
-            for (value, chunk) in out.iter_mut().zip(bytes.chunks_exact(size)) {
-                *value = scalar(chunk, a.component_type, a.normalized)?;
-            }
-            Ok(out)
-        })
+        Ok(a)
     }
 }

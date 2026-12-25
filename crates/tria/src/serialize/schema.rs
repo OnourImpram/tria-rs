@@ -12,6 +12,8 @@ use crate::json::{JsonValue, parse, write_json_str};
 type Row = (&'static str, &'static str, Option<f64>, Option<f64>);
 
 const UNIT: (Option<f64>, Option<f64>) = (Some(0.0), Some(1.0));
+// IOR has a disjoint range: the legacy zero sentinel or a number >= 1.
+const IOR: &str = "materials[].ior";
 
 const fn row(path: &'static str, text: &'static str) -> Row {
     (path, text, None, None)
@@ -302,12 +304,16 @@ const FIELDS: &[Row] = &[
     unit("materials[].roughness", "0 is a mirror, 1 is chalk"),
     min("materials[].emissive", "Linear RGB the surface emits", 0.0),
     row("materials[].unlit", "Show the color without lighting"),
-    unit(
+    min(
         "materials[].alpha_cutoff",
-        "Hide pixels below this alpha, null for off",
+        "Hide pixels below this alpha, above 1 hides all, null for off",
+        0.0,
     ),
     row("materials[].blend", "Blend by alpha even when it is 1"),
-    min("materials[].normal_scale", "Normal map strength", 0.0),
+    row(
+        "materials[].normal_scale",
+        "Signed normal map XY scale, negative reverses XY",
+    ),
     unit("materials[].occlusion_strength", "Occlusion map strength"),
     min(
         "materials[].emissive_strength",
@@ -329,7 +335,10 @@ const FIELDS: &[Row] = &[
         "Thin film thickness in nanometers",
         0.0,
     ),
-    min("materials[].ior", "Refractive index, 1.5 for glass", 1.0),
+    row(
+        IOR,
+        "Refractive index, 0 for legacy specular-glossiness mode, 1 or more otherwise",
+    ),
     unit(
         "materials[].transmission",
         "Share of light that passes through",
@@ -661,6 +670,14 @@ fn kind(value: &JsonValue) -> &'static str {
 
 /// Rejects numbers that an index or a 32-bit float cannot hold. `path` is built on failure.
 fn check_number(n: f64, field: &str, path: impl Fn() -> String) -> Result<(), SerializeError> {
+    // Validate the disjoint IOR domain before f32 rounding can turn a
+    // tiny nonzero declaration into the special zero value.
+    if field == IOR && n != 0.0 && n < 1.0 {
+        return Err(SerializeError::Schema(format!(
+            "`{}` is {n:?}, expected 0 or a finite number that is 1 or more",
+            path()
+        )));
+    }
     let expected = if WHOLE.contains(&field) {
         if n >= 0.0 && n <= f64::from(u32::MAX) && n.fract() == 0.0 {
             return Ok(());
@@ -862,6 +879,10 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
         }
     };
     let limits = |out: &mut String| {
+        if field == IOR {
+            out.push_str(",\"oneOf\":[{\"const\":0},{\"minimum\":1}]");
+            return;
+        }
         let (low, high) = row.map_or((None, None), |r| (r.2, r.3));
         for (name, limit) in [("minimum", low), ("maximum", high)] {
             if let Some(limit) = limit {
@@ -1227,6 +1248,50 @@ mod tests {
         );
         assert_eq!(get(&roughness, &["maximum"]), JsonValue::Number(1.0));
         assert_eq!(get(&roughness, &["default"]), JsonValue::Number(0.55));
+        let cutoff = get(
+            &schema,
+            &[
+                "properties",
+                "materials",
+                "items",
+                "properties",
+                "alpha_cutoff",
+            ],
+        );
+        assert_eq!(get(&cutoff, &["minimum"]), JsonValue::Number(0.0));
+        assert_eq!(get(&cutoff, &["default"]), JsonValue::Null);
+        assert!(
+            !cutoff
+                .as_object("alpha_cutoff")
+                .unwrap()
+                .contains_key("maximum")
+        );
+        let normal_scale = get(
+            &schema,
+            &[
+                "properties",
+                "materials",
+                "items",
+                "properties",
+                "normal_scale",
+            ],
+        );
+        assert_eq!(get(&normal_scale, &["default"]), JsonValue::Number(1.0));
+        let normal_scale = normal_scale.as_object("normal_scale").unwrap();
+        assert!(!normal_scale.contains_key("minimum"));
+        assert!(!normal_scale.contains_key("maximum"));
+        let ior = get(
+            &schema,
+            &["properties", "materials", "items", "properties", "ior"],
+        );
+        assert_eq!(get(&ior, &["default"]), JsonValue::Number(1.5));
+        let JsonValue::Array(ranges) = get(&ior, &["oneOf"]) else {
+            panic!("IOR schema must express the disjoint range");
+        };
+        assert_eq!(ranges.len(), 2);
+        assert_eq!(get(&ranges[0], &["const"]), JsonValue::Number(0.0));
+        assert_eq!(get(&ranges[1], &["minimum"]), JsonValue::Number(1.0));
+        assert!(!ior.as_object("ior").unwrap().contains_key("minimum"));
     }
 
     #[test]

@@ -1,0 +1,41 @@
+{
+  "backend": "gpu",
+  "fullLib": [
+    [
+      "46",
+      "0",
+      "16",
+      "0",
+      "0"
+    ]
+  ],
+  "priorNames": 59,
+  "newNames": 62,
+  "rawBlend": [
+    {
+      "label": "r32-gpu",
+      "rows": 45,
+      "semanticRowsExact": true,
+      "adapterRowsExact": true
+    },
+    {
+      "label": "r32-cache",
+      "rows": 6,
+      "semanticRowsExact": true,
+      "adapterRowsExact": true
+    }
+  ],
+  "nativeTemporal": true,
+  "nativeDualUv": {
+    "constant": 18,
+    "clipped": 6,
+    "adapterModes": 3
+  },
+  "shader": {
+    "tests": 7,
+    "wgsl": 6,
+    "es300": 19,
+    "locations": 9,
+    "components": 25
+  }
+}

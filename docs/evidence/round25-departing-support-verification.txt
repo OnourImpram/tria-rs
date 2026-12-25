@@ -1,0 +1,126 @@
+R24.1 production, expected red (exit 101)
+=========================================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-math v1.0.0 (<workspace>/tria-r25-physics/crates/tria-math)
+   Compiling tria-geometry v1.0.0 (<workspace>/tria-r25-physics/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (<workspace>/tria-r25-physics/crates/tria-scene)
+   Compiling tria-physics v1.0.0 (<workspace>/tria-r25-physics/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 10.25s
+     Running tests/r25_departing_support.rs (<workspace>/tria-target-r8-physics/release/build/tria-physics/7929e39b9dc2aa83/out/r25_departing_support-7929e39b9dc2aa83)
+
+running 3 tests
+test departing_kinematic_mesh_uses_same_discrete_old_pose_wake ...
+thread 'departing_kinematic_mesh_uses_same_discrete_old_pose_wake' (158) panicked at crates/tria-physics/tests/r25_departing_support.rs:196:9:
+assertion `left == right` failed: step 0
+  left: [RigidBody { position: Vec3 { x: 0.0, y: -0.53333336, z: 0.0 }, rotation: Quat { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }, velocity: Vec3 { x: -0.0, y: -2.0, z: -0.0 }, angular_velocity: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, force: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, torque: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, inv_mass: 0.0, inv_inertia_local: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, linear_damping: 0.0, angular_damping: 0.0, is_sleeping: false, sleep_timer: 0.0, is_kinematic: true, is_sensor: false, shape: Mesh(MeshId(0)), material: PhysicsMaterial { restitution: 0.0, friction: 0.0 } }, RigidBody { position: Vec3 { x: 0.0, y: 0.48412406, z: 0.0 }, rotation: Quat { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }, velocity: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, angular_velocity: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, force: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, torque: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, inv_mass: 1.0, inv_inertia_local: Vec3 { x: 10.0, y: 10.0, z: 10.0 }, linear_damping: 0.02, angular_damping: 0.05, is_sleeping: true, sleep_timer: 0.5000002, is_kinematic: false, is_sensor: false, shape: Sphere { radius: 0.5 }, material: PhysicsMaterial { restitution: 0.0, friction: 0.0 } }]
+ right: [RigidBody { position: Vec3 { x: 0.0, y: -0.53333336, z: 0.0 }, rotation: Quat { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }, velocity: Vec3 { x: -0.0, y: -2.0, z: -0.0 }, angular_velocity: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, force: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, torque: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, inv_mass: 0.0, inv_inertia_local: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, linear_damping: 0.0, angular_damping: 0.0, is_sleeping: false, sleep_timer: 0.0, is_kinematic: true, is_sensor: false, shape: Mesh(MeshId(0)), material: PhysicsMaterial { restitution: 0.0, friction: 0.0 } }, RigidBody { position: Vec3 { x: 0.0, y: 0.48139998, z: 0.0 }, rotation: Quat { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }, velocity: Vec3 { x: 0.0, y: -0.16344552, z: 0.0 }, angular_velocity: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, force: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, torque: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, inv_mass: 1.0, inv_inertia_local: Vec3 { x: 10.0, y: 10.0, z: 10.0 }, linear_damping: 0.02, angular_damping: 0.05, is_sleeping: false, sleep_timer: 0.0, is_kinematic: false, is_sensor: false, shape: Sphere { radius: 0.5 }, material: PhysicsMaterial { restitution: 0.0, friction: 0.0 } }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test departing_kinematic_support_matches_explicit_wake_in_both_id_orders ... reverse=false, old y=0.48412406, pen=0.015875936, actual first y=0.48412406, sleep=true, awake first y=0.48139998, vy=-0.16344552
+
+thread 'departing_kinematic_support_matches_explicit_wake_in_both_id_orders' (159) panicked at crates/tria-physics/tests/r25_departing_support.rs:105:17:
+assertion failed: !actual.is_sleeping
+FAILED
+test departing_support_wakes_whole_sleeping_joint_island_before_substeps ...
+thread 'departing_support_wakes_whole_sleeping_joint_island_before_substeps' (160) panicked at crates/tria-physics/tests/r25_departing_support.rs:168:17:
+assertion failed: !w.body(a).unwrap().is_sleeping
+FAILED
+
+failures:
+
+failures:
+    departing_kinematic_mesh_uses_same_discrete_old_pose_wake
+    departing_kinematic_support_matches_explicit_wake_in_both_id_orders
+    departing_support_wakes_whole_sleeping_joint_island_before_substeps
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p tria-physics --test r25_departing_support`
+
+R25 corrected regressions (exit 0)
+==================================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-physics v1.0.0 (<workspace>/tria-r25-physics/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 5.80s
+     Running tests/r25_departing_support.rs (<workspace>/tria-target-r8-physics/release/build/tria-physics/7929e39b9dc2aa83/out/r25_departing_support-7929e39b9dc2aa83)
+
+running 3 tests
+test departing_kinematic_mesh_uses_same_discrete_old_pose_wake ... ok
+test departing_kinematic_support_matches_explicit_wake_in_both_id_orders ... reverse=false, old y=0.48412406, pen=0.015875936, actual first y=0.48139998, sleep=false, awake first y=0.48139998, vy=-0.16344552
+reverse=false, deck travel=-1.999999, load travel=-1.9999782
+reverse=true, old y=0.48412406, pen=0.015875936, actual first y=0.48139998, sleep=false, awake first y=0.48139998, vy=-0.16344552
+reverse=true, deck travel=-1.999999, load travel=-1.9999782
+ok
+test departing_support_wakes_whole_sleeping_joint_island_before_substeps ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+R25 strict Clippy (exit 0)
+==========================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Checking tria-math v1.0.0 (<workspace>/tria-r25-physics/crates/tria-math)
+    Checking tria-geometry v1.0.0 (<workspace>/tria-r25-physics/crates/tria-geometry)
+    Checking tria-scene v1.0.0 (<workspace>/tria-r25-physics/crates/tria-scene)
+    Checking tria-physics v1.0.0 (<workspace>/tria-r25-physics/crates/tria-physics)
+    Finished `dev` profile [unoptimized] target(s) in 5.18s
+
+R25 full physics + geometry + scene release summaries (exit 0)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Aggregate: 267 passed; 5 ignored; 0 failed.
+Formatting and diff checks: exit 0.

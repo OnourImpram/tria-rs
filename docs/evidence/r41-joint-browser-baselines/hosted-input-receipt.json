@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "boundCommit": "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9",
+  "boundTree": "aebc9276aad0ab4cf0e75bda904a1238936015f0",
+  "buildSourceCommit": "42b72ee86f9f196d18907980d4de66056026e03c",
+  "buildSourceTree": "f959b0595333e811af9968dfc07052afda35e2da",
+  "buildRunHead": "aed21f77f92d67c2e9e47584dc682fc06a76712a",
+  "buildHelperTree": "8c845df3790170a823d1227aebff2e7b050c8550",
+  "buildRunId": 51714735741,
+  "buildJobId": 159866950292,
+  "artifactId": 17820588441,
+  "artifactSha256": "c94cb25ed6bee875bfe6ee76c4e839df98a48c1877785d8dedbe299be990097a",
+  "archiveManifestFiles": 238,
+  "npmArchiveSha256": "e743e641a575b38215aba157d3c839aae2cd02f7ff0be4ac03a9d827f9bc7727",
+  "npmFiles": 65,
+  "bindingSha256": "a9dd24518d1feab25468dffc14f1019b7d805fb1a970456cdc9a7419aaac3977",
+  "bindingInputSha256": "c29567d1746da38da5e914ddbe5d3b65a2e1049768c15f15dfab1077d077fd63",
+  "boundParentCommit": "e64ab0592e6b49aa00ae48e16ab2e315c30fbbb8",
+  "boundParentTree": "909c840b00c7a1ebca2322c3c8d339deb8bf8172",
+  "buildToParentDiffSha256": "a88f81e22e83ad127121855eeb3bc8662fe57885c4b25b851d2ab5a7bf2f99b7",
+  "originalArchiveManifestSha256": "07442de0e1337165e29080005368db4e3af42483f6b95fbb10af6fa5eebb43c6",
+  "buildEvidenceChain": [
+    {
+      "commit": "e2a90e966a736e88eed00802460096ce46a307e2",
+      "diffCount": 7,
+      "diffSha256": "a905e8df5f18c05df94bc064d5545af68b024022a3f6d6a563dc69313ee70428",
+      "tree": "754f41d951ca00867e6a733739777976c281c048"
+    },
+    {
+      "commit": "e92338e7189787a4e71ecc2c0e6e57286f85ec9a",
+      "diffCount": 6,
+      "diffSha256": "fdb22dd6a8d615e4c93ec1013728befe12e633067ebb9a70649365fb13edb354",
+      "tree": "71f7be9922dc40f8c1d5eb7e744eb8ccfb092b32"
+    },
+    {
+      "commit": "ab9f49bdfd1765c1445f5f8f3f9b23ddebcc1eda",
+      "diffCount": 89,
+      "diffSha256": "6e2aec9d3834c963c03609fc8ce3068835b7201cff495dfbf2f9a00b45c7162e",
+      "tree": "23c28f408aee8410a9c8e87e24949feb1087f000"
+    },
+    {
+      "commit": "3b459631c9d01c3fc317372da6de1a40f98f54d4",
+      "diffCount": 65,
+      "diffSha256": "2dcd010908b3a026e05e287a94695418873e74e8b21f43496c6d29474dd2fb4b",
+      "tree": "6cf0bea2a5bd384e624fc2ea99c13a5fab59a0a5"
+    }
+  ],
+  "buildEvidenceChainSha256": "4b43350a6cbbd11214cd33eadca40d9ec85e64fa33a517b28c1c19a98d52fd8e",
+  "buildEvidenceChainCount": "4",
+  "buildPromotionDiffSha256": "205ebf842918301038e8b586c89b9fd790063146f8d641d35d5fd0b1fe5abe72",
+  "buildPromotionDiffCount": "239",
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "modules": {
+    "tria_wasm.d.ts": {
+      "sha256": "e83a541113528118a75df389c44e24f29a83f51c0a67940e5b1c036ddb9b7a9e",
+      "bytes": 37929
+    },
+    "tria_wasm.js": {
+      "sha256": "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9",
+      "bytes": 74730
+    },
+    "tria_wasm_bg.wasm": {
+      "sha256": "72881aadce7522c65d67d54b7ba86c5a9be51a5bac2bf4c0863dabc721f251fe",
+      "bytes": 1543461
+    },
+    "tria_wasm_bg.wasm.d.ts": {
+      "sha256": "e67a3fa07f2269569a64203b334b45a4193e8ef41222295baf2cb7c47bdac0e6",
+      "bytes": 13609
+    },
+    "tria_wasm_gpu.d.ts": {
+      "sha256": "0d5d6531a851c8fc02d245ad84ac5882d785a92d7277edb855639c7d92f5b766",
+      "bytes": 43771
+    },
+    "tria_wasm_gpu.js": {
+      "sha256": "23a4c5fd94e85ad697db1c8a1a225bfa4787afc0480bff05b18eee8fa8d8ad59",
+      "bytes": 251010
+    },
+    "tria_wasm_gpu_bg.wasm": {
+      "sha256": "d81de271f7b13b721a9d45915c7615b9b5951a823c2a78cefebc4fe80e7934a5",
+      "bytes": 4704001
+    },
+    "tria_wasm_gpu_bg.wasm.d.ts": {
+      "sha256": "05666267d08a7325d31a960639f90ef48d333f2a4140de89e535677cb8e6e45c",
+      "bytes": 15572
+    }
+  },
+  "dist": {
+    "dist/asset-transport.d.ts": "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e",
+    "dist/asset-transport.js": "81148d9f68b58537eddd5ea48dab4292afc1def0231e630278efe097c5507c45",
+    "dist/asset-transport.js.map": "582fcd1acf7304f29a41758f7df43944ddd031094189746e309bbe1742437a43",
+    "dist/controls.d.ts": "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb",
+    "dist/controls.js": "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb",
+    "dist/controls.js.map": "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23",
+    "dist/engine.d.ts": "8785eab223850cf98f1daf71a392e19c0c850e98d14c8b1abc2a81a07e50f2c2",
+    "dist/engine.js": "737384f728004f7773343328be99a8cbdd5a570b3e5c2e087a45b086559b9b7a",
+    "dist/engine.js.map": "5fc887eefce231ee9061816ba958fce4452f188c1e351b39d8998c1abfd85ef5",
+    "dist/gpu.d.ts": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b",
+    "dist/gpu.js": "e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76",
+    "dist/gpu.js.map": "b78f1e62b12339e5280eef561dae0b2ea96f50854c1a405512c5e037967c1220",
+    "dist/images.d.ts": "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f",
+    "dist/images.js": "a9da9b192fc4012da1fb4cacdd00549a32598ed1686d479e49eb027054030e47",
+    "dist/images.js.map": "a3bf1f7fe1c6260390aad7319cf6fd3d64bc6e9aad3c9d3b60dc14b2f8b51b1b",
+    "dist/index.d.ts": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a",
+    "dist/index.js": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c",
+    "dist/index.js.map": "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930",
+    "dist/models.d.ts": "a05db41469de863586851b3b954f3fc21a46325fd24796a24c6bb8a38eca8a84",
+    "dist/models.js": "605a346f3045da0b3cf0e6a9d6a7eb267c7716633e19c52f6bf17efd057370ef",
+    "dist/models.js.map": "08fe201a37d04de3e87b17bbb0eae1c853a79488a0f8c32e5d8fdfcb13795db1",
+    "dist/options.d.ts": "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891",
+    "dist/options.js": "b0827a12603c450ab14ed45a1b86dc51a853e5b304361c7e94c867e7af30499e",
+    "dist/options.js.map": "973b43b9b034bb1c564ec68a0678782848a3e5631e8c9a63a4f02e0e5d26a28b",
+    "dist/types.d.ts": "f7d3c07ff7f2ece45f7a2fea5e9837ffeca615ace665a5eab7e5c06097b73463",
+    "dist/types.js": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2",
+    "dist/types.js.map": "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee",
+    "dist/views.d.ts": "640933f28a8a8dc098c4044523b53343dd280df41594b7011291303fe640a6f1",
+    "dist/views.js": "2399786cb9d6bbccbce2764491fc48a73332dd267d088a343238610e2d73985b",
+    "dist/views.js.map": "ebfbffc5259acf4439167fc2eebc3f2dba78ab780863f6d2ea662c5f326be800"
+  },
+  "verifierBlob": "1330bfbfd892afe07404536c1841d5201a816094",
+  "recoveryVerifierBlob": "84bde0d26a346cc32abdd9dfe85edadfa0b9dc44",
+  "recoveryDocBlob": "dcda5565248ba386f021aada01be5179b4d72d11",
+  "firstResizeVerifierBlob": "7752648b36b6f347d4ab74e36cba3124d82c5935",
+  "firstResizeDocBlob": "e32a64502fb97098651942e8b79b054c5b31c0d0",
+  "launchBlob": "950dd5063f6c077b1ed0f212f87172bb787b96be",
+  "fenceBlob": "a892ff92195d409f054048dc991d1744ae55b5f5",
+  "workerVerifierBlob": "b17041fb51dc786cccb43de3551c221c3aeb47e6",
+  "workerFixtureBlob": "a860678b160bd1ff0b0628dc7158d32d92758263",
+  "workerDocBlob": "25641cdd5a197fcaa6c4da775a3ef2297cc7c960",
+  "boundaryCodeSha256": "004b90c8a15bb23886f6df59f4e5d46c32d94a9e5db0bda1a8c243849290c0b6",
+  "canvasVerifierBlob": "295c7025962caa3c872d55a399e69c0189586e96",
+  "canvasDocBlob": "4c5edb2a289092c00eefd790e45d480af8882e1f",
+  "orbitVerifierBlob": "ffdc023b90f5cb33c8591241d4fcfdae894c042e",
+  "orbitDocBlob": "e0816efd0a131005221d30b61c85815f15b4c9f5",
+  "orbitControlsBlob": "0b4cc19433382ba47baa682c47049a60c1f15dce",
+  "gl2LateVerifierBlob": "2dee068da24083736a2955975fc24aee8b6e1c03",
+  "gl2LateDocBlob": "64cb38453f5dda2294451883b18d67ebfc02442f",
+  "offscreenHelperBlob": "b82596c3e06c47955b5325b92380fa4dfa22c770",
+  "offscreenVerifierBlob": "95cd92574cfa545e4c3b5392c73608cbf71e3817",
+  "offscreenFixtureBlob": "9130878e997acb93b0a8537f19a794521e4b2e82",
+  "offscreenEngineBlob": "968f7950e4753c96322593e6b04e1ae0a64d300b",
+  "offscreenReferenceSha256": "ec8cfe816770170bbd34cb2c87025ccc8244c3020cdbfefa69291c54233a40d6",
+  "offscreenMemberPinsSha256": "ed8069f2b3efef2339032b44f89576e5e236a2b1c89f4d1fc2434c2238b0e613",
+  "fixedOptionsVerifierBlob": "198f08ab2af86acd98962a5ac2ee014954ae170a",
+  "fixedOptionsDocBlob": "2b226a3f70cd663c22858a0be86d4f3fef2bd6b3",
+  "fixedOptionsGuardSha256": "6f8f28bebafb5f8618be2a4fe2f739b0c45f10b167ea85771e0d011efa376786",
+  "cssContentVerifierBlob": "1b545f5dbb305c3103653687d3dcf2bacd668bbe",
+  "cssContentFixtureBlob": "3f1a9289dd55cb27a645ece5b581516b7d7fb345",
+  "cssContentDocBlob": "d079af393306eef2a9f7cc2a15e537c8b18d34d2",
+  "cssContentGuardSha256": "d9c1baf6ec45492127a4ae9e2135a18eaf367e7c6551e044a66da1bb1e648c5c",
+  "dualReferencePinSha256": "26d264111dd902f27f90ada46db3036179bbec961d3d94de88abb81d5292cabc",
+  "dualReferenceAdapterSha256": "6d06c32f98d4c976fe644692ec766d4a7201b1a81ee36c7faf8b870986938ddd",
+  "gpuSourceBlob": "40ffb8dccc9ede33c123fb400dec0a1e4957dfe4",
+  "typesSourceBlob": "01e2c369a6c9267adb74a445c1d55792b9f05bc3",
+  "r38LossResizeVerifierBlob": "2a5dc84f570b2d006e6f7aa8960fc1364850fcf1",
+  "r38LossResizeGuardBlob": "bbbd4d040b126d5f4243ca0c17ce62938fa81618",
+  "r38LossResizeDocBlob": "a0dca00e99bc3dbead9d0e7f2d2c27a0765645cd",
+  "r38LossResizeVerifierSha256": "a8b46fb4c15200a27510db48da9e266b487533d0cf368c63f51675cb73c72f9a",
+  "r38LossResizeGuardSha256": "09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a",
+  "r38LossResizeAdapterSha256": "1defd423c3e31c7e666dc4e29c6759644370c434e83bccf52cb15f4b9347a6d0",
+  "r38LossResizeReferenceSha256": "8a120d4da6c2ecf70d814e507bf568952ecc66351db463814b1392dcf94f1429",
+  "r39LostRenderVerifierBlob": "fc346da0bd6f4760417a0da17982965b3ce68c95",
+  "r39LostRenderGuardBlob": "4eb52ec4aff569c3e91d44bdbb36115837220488",
+  "r39LostRenderDocBlob": "e4f1ace9af59850a71a7e06d1696bf1a8536b33a",
+  "r39LostRenderVerifierSha256": "5a3db8a990e7efe3f5c05462dbfdb9b27b04e2f694eb6ca61614741ae335ca0b",
+  "r39LostRenderGuardSha256": "148390f6ea04db3123f2ac5d9370e361811f47162796514f7aa86cc6850badfa",
+  "r39LostRenderAdapterSha256": "0441946c449eacc085ab9e8ccceb6da7eaff5df4386e0979126159b56ca6ab4f",
+  "r39LostRenderReferenceSha256": "333404539f25c124a4fff027a277d096153d9c059bde67a4ee9285bfa1b028cd",
+  "r39WasmGpuSourceSha256": "b73bbcc864f71e9bae86eaf1caf84a3894eea01fba2d784ee146fcc6c047621f",
+  "r39WgpuGpuSourceSha256": "dfe87af49cebf621adc32819d6eac332384c3e9d9b7d9c28e647b568ddcd5d6e",
+  "buildRunAttempt": 1,
+  "archiveFiles": 239,
+  "archivePathsSha256": "1401727f883e8b6ddc781e1c08c7bb2104ab60fd0e62a471d05b4157218e54be",
+  "npmPathsSha256": "5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0",
+  "npmToolchain": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "typescript": "Version 6.0.2"
+  },
+  "freshBuildReceipt": true,
+  "recompiledInThisJob": false
+}

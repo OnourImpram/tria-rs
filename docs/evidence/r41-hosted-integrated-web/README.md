@@ -1,0 +1,7 @@
+# R41 fresh hosted integrated Web proof
+
+Actual successful GitHub Actions run 51727724871, job 159909222473, fresh provider artifact 17825753237, 5,069,148 bytes, SHA-256 `6e1efb0207f045ab00dc81b7cf960f6eb3b86e449cab4440865c484fd578ae2d`. Exact helper 7a2d91c00746c7471f858328d9e3854d829cbd0f, source 695afb75262afed5602b714bb01743a6a91108cf; all actual steps 1–23 succeeded. Source, previous failures, and corrected reader are separate.
+
+The original fresh ZIP contains 286 members, 285 manifest entries, with exact CRC/SHA and input/output proof independently checked. All 10 changed generated Web binding/output files are promoted as original bytes, three generated files unchanged; 65 actual npm files verified, 358 SDK and 92 installed tests passed, strict six new plus six retained declaration compiler cases, both 137/166 raw exact Web modules. Workspace preflight 209/189/426 input rows, 19 staged crates, 393 ordinary/rewritten and 75 generated rows. Pure Python 70 checks and current stable strict Clippy/five formats passed.
+
+Raw text members are kept exactly except an explicitly documented terminal blank LF removal when necessary for Git whitespace hygiene; `raw-member-storage.json` lists raw byte sizes/digests, normalized paths and exact inverse. The original npm tgz is provider-only with its exact digest/report; no duplicate binary in the tree. No browser, physical GPU, public release, or universal performance claim from this build alone.

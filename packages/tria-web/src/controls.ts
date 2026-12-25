@@ -20,6 +20,10 @@ const LINE = 16;
 /** Zoom of one wheel step of 100 pixels is about 5 %. */
 const WHEEL_SPEED = 0.0005;
 
+// The native engine has one pointer controller. Keep its DOM owner private so
+// replacing a controller cannot let a stale wrapper stop the new native one.
+const orbitOwners = new WeakMap<RawEngine, OrbitControls>();
+
 /** Mouse, pen and touch control of a camera. Made by `engine.camera.orbit(element)`. */
 export class OrbitControls implements Disposable {
   /** Element that takes the events. */
@@ -34,12 +38,13 @@ export class OrbitControls implements Disposable {
 
   constructor(raw: RawEngine, element: HTMLElement, options: OrbitOptions) {
     checkOptions("orbit", options, ORBIT_KEYS);
-    if (typeof element?.addEventListener !== "function") {
+    if (typeof element?.addEventListener !== "function" || typeof element.removeEventListener !== "function" ||
+        !element.style) {
       throw new TypeError("`element` is not an element of the page");
     }
     const number = (name: keyof OrbitOptions, fallback: number): number =>
       checkNumber(name, (options[name] as number | undefined) ?? fallback);
-    raw.start_controls(
+    const settings = [
       number("smoothing", 0.08),
       number("autoRotate", 0),
       options.pan === "ground",
@@ -47,13 +52,33 @@ export class OrbitControls implements Disposable {
       number("maxDistance", Infinity),
       number("minElevation", -Math.PI / 2),
       number("maxElevation", Math.PI / 2),
-    );
+    ] as const;
     this.#raw = raw;
     this.#options = options;
     this.element = element;
-    // Otherwise a finger scrolls the page and the browser takes the pointer away.
-    this.#touchAction = element.style.touchAction;
-    element.style.touchAction = "none";
+    const previous = orbitOwners.get(raw);
+    const shownTouchAction = element.style.touchAction;
+    // When reusing the same element, inherit its pre-orbit style rather than
+    // remembering the old controller's temporary "none".
+    this.#touchAction = previous && previous.element === element ? previous.#touchAction : shownTouchAction;
+    try {
+      // Otherwise a finger scrolls the page and the browser takes the pointer away.
+      element.style.touchAction = "none";
+      this.#listen();
+      // Native start validates before replacing its current pointer state.
+      // Leave the earlier DOM owner in place until this has succeeded, too.
+      raw.start_controls(...settings);
+    } catch (error) {
+      this.#unlisten();
+      element.style.touchAction = shownTouchAction;
+      throw error;
+    }
+    if (previous) previous.#detach(previous.element !== element);
+    orbitOwners.set(raw, this);
+  }
+
+  #listen(): void {
+    const { element } = this;
     element.addEventListener("pointerdown", this.#down);
     element.addEventListener("pointermove", this.#move);
     element.addEventListener("pointerup", this.#up);
@@ -63,12 +88,8 @@ export class OrbitControls implements Disposable {
     element.addEventListener("contextmenu", this.#menu);
   }
 
-  /** Lets go of the element. The camera stays where it is. */
-  dispose(): void {
-    if (this.#disposed) return;
-    this.#disposed = true;
+  #unlisten(): void {
     const { element } = this;
-    element.style.touchAction = this.#touchAction;
     element.removeEventListener("pointerdown", this.#down);
     element.removeEventListener("pointermove", this.#move);
     element.removeEventListener("pointerup", this.#up);
@@ -76,8 +97,34 @@ export class OrbitControls implements Disposable {
     element.removeEventListener("lostpointercapture", this.#up);
     element.removeEventListener("wheel", this.#wheel);
     element.removeEventListener("contextmenu", this.#menu);
+  }
+
+  #detach(restoreStyle: boolean): void {
+    if (this.#disposed) return;
+    this.#disposed = true;
+    this.#unlisten();
+    // Let go of an active drag too, not only its event handlers. A pointer
+    // that ended or transferred its capture no longer belongs to this element.
+    for (const id of this.#pointers.keys()) {
+      try {
+        if (this.element.hasPointerCapture(id)) this.element.releasePointerCapture(id);
+      } catch {
+        // Best effort: an ended pointer or release failure must not prevent
+        // the remaining capture, style and native-control cleanup.
+      }
+    }
     this.#pointers.clear();
-    this.#raw.stop_controls();
+    if (restoreStyle) this.element.style.touchAction = this.#touchAction;
+  }
+
+  /** Lets go of the element. The camera stays where it is. */
+  dispose(): void {
+    if (this.#disposed) return;
+    this.#detach(true);
+    if (orbitOwners.get(this.#raw) === this) {
+      orbitOwners.delete(this.#raw);
+      this.#raw.stop_controls();
+    }
   }
 
   /** Same as {@link dispose}, for `using`. */
@@ -158,6 +205,42 @@ export class OrbitControls implements Disposable {
   }
 }
 
+// Only SDK-owned renderers register here. Structural custom renderers keep
+// their existing state polling; they cannot notify us when freed. A null
+// weak-key tombstone remembers a freed owner without retaining it or its loops.
+const rendererLoops = new WeakMap<object, Set<FrameLoop> | null>();
+
+/** @internal Registers a live SDK renderer for immediate loop cleanup. */
+export function registerRendererOwner(renderer: object): void {
+  rendererLoops.set(renderer, new Set());
+}
+
+/** @internal Associates a loop with a registered renderer, if any. */
+export function trackRendererLoop(renderer: object | undefined, loop: FrameLoop): void {
+  if (!renderer) return;
+  const loops = rendererLoops.get(renderer);
+  // A caller may animate with an SDK renderer that was freed earlier. Return
+  // its loop already stopped, with no retained listener or pending frame.
+  if (loops === null) loop.stop();
+  else loops?.add(loop);
+}
+
+/** @internal Removes a stopped loop from its registered renderer. */
+export function untrackRendererLoop(renderer: object | undefined, loop: FrameLoop): void {
+  if (renderer) rendererLoops.get(renderer)?.delete(loop);
+}
+
+/** @internal Immediately ends all loops of a renderer that has been freed. */
+export function stopRendererLoops(renderer: object): void {
+  const loops = rendererLoops.get(renderer);
+  if (!loops) return;
+  // Mark the owner freed first: stop() unregisters the loop and can run from
+  // inside a callback. No stale renderer can affect a replacement owner.
+  rendererLoops.set(renderer, null);
+  for (const loop of loops) loop.stop();
+  loops.clear();
+}
+
 /** Longest step in seconds, so that nothing jumps after a pause. */
 const LONGEST_STEP = 0.1;
 
@@ -182,7 +265,8 @@ export class FrameLoop implements Disposable {
     this.#visibility();
   }
 
-  /** False after `stop()` and after the engine or renderer was freed. */
+  /** False after `stop()` or when the engine or SDK GPU renderer is freed.
+   * A custom renderer's state is polled before the next frame. */
   get running(): boolean {
     return this.#running;
   }

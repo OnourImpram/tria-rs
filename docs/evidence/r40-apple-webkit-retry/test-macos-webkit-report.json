@@ -1,0 +1,777 @@
+{
+  "version": "1.0.0",
+  "browser": "webkit",
+  "browserVersion": "26.5",
+  "mobile": false,
+  "deviceEvidence": "desktop browser",
+  "browserProfile": "default",
+  "browserMode": "headless",
+  "headless": true,
+  "browserArgs": [],
+  "sceneEvidence": [
+    {
+      "index": 0,
+      "name": "glTF PBR Gallery",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 2821,
+        "coverage": 0.2676595052083333,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.47802734375,
+        "occupiedCells": 11,
+        "width": 993,
+        "height": 784,
+        "sha256": "7d7b6b7844cef7f6f7cc4a201cea5e08751ee37fc67fd9ea5507bab2fe17d5ee",
+        "renderSerial": 3,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 3,
+          "ms": 12
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "0",
+          "serial": 3,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 2,
+        "rejectedCaptures": [
+          {
+            "colors": 1,
+            "coverage": 0,
+            "dominantRgb": [
+              0,
+              0,
+              0
+            ],
+            "dominantRgbCoverage": 1,
+            "occupiedCells": 0,
+            "width": 993,
+            "height": 784,
+            "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+            "renderSerial": 2,
+            "gpuFence": {
+              "kind": "webgpu",
+              "serial": 2,
+              "ms": 155
+            },
+            "canvasState": {
+              "id": "gpu",
+              "backend": "WebGPU · 4× MSAA",
+              "scene": "0",
+              "serial": 2,
+              "hidden": false,
+              "documentHidden": false,
+              "opacity": "1",
+              "display": "block",
+              "visibility": "visible",
+              "rect": [
+                992.8125,
+                783.984375
+              ],
+              "physical": [
+                993,
+                784
+              ]
+            },
+            "reason": "Empty or localized canvas: {\"colors\":1,\"coverage\":0,\"dominantRgb\":[0,0,0],\"dominantRgbCoverage\":1,\"occupiedCells\":0,\"width\":993,\"height\":784,\"sha256\":\"63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40\"}"
+          }
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "name": "Physical PBR Matrix",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 4829,
+        "coverage": 0.6377766927083334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.21346028645833334,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+        "renderSerial": 6,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 6,
+          "ms": 30
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "1",
+          "serial": 6,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 2,
+        "rejectedCaptures": [
+          {
+            "colors": 1,
+            "coverage": 0,
+            "dominantRgb": [
+              0,
+              0,
+              0
+            ],
+            "dominantRgbCoverage": 1,
+            "occupiedCells": 0,
+            "width": 993,
+            "height": 784,
+            "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+            "renderSerial": 5,
+            "gpuFence": {
+              "kind": "webgpu",
+              "serial": 5,
+              "ms": 76
+            },
+            "canvasState": {
+              "id": "gpu",
+              "backend": "WebGPU · 4× MSAA",
+              "scene": "1",
+              "serial": 5,
+              "hidden": false,
+              "documentHidden": false,
+              "opacity": "1",
+              "display": "block",
+              "visibility": "visible",
+              "rect": [
+                992.8125,
+                783.984375
+              ],
+              "physical": [
+                993,
+                784
+              ]
+            },
+            "reason": "Empty or localized canvas: {\"colors\":1,\"coverage\":0,\"dominantRgb\":[0,0,0],\"dominantRgbCoverage\":1,\"occupiedCells\":0,\"width\":993,\"height\":784,\"sha256\":\"63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40\"}"
+          }
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "name": "4-Cascade CSM Shadows",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 2531,
+        "coverage": 0.8887532552083334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.032063802083333336,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+        "renderSerial": 9,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 9,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "2",
+          "serial": 9,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 2,
+        "rejectedCaptures": [
+          {
+            "colors": 4829,
+            "coverage": 0.6377766927083334,
+            "dominantRgb": [
+              9,
+              14,
+              24
+            ],
+            "dominantRgbCoverage": 0.21346028645833334,
+            "occupiedCells": 16,
+            "width": 993,
+            "height": 784,
+            "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+            "renderSerial": 8,
+            "gpuFence": {
+              "kind": "webgpu",
+              "serial": 8,
+              "ms": 23
+            },
+            "canvasState": {
+              "id": "gpu",
+              "backend": "WebGPU · 4× MSAA",
+              "scene": "2",
+              "serial": 8,
+              "hidden": false,
+              "documentHidden": false,
+              "opacity": "1",
+              "display": "block",
+              "visibility": "visible",
+              "rect": [
+                992.8125,
+                783.984375
+              ],
+              "physical": [
+                993,
+                784
+              ]
+            },
+            "reason": "Identical canvas across distinct scenes: 2 (sha256=146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808)"
+          }
+        ]
+      }
+    },
+    {
+      "index": 3,
+      "name": "Clustered Forward+ (64 Lights)",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 8241,
+        "coverage": 0.7107747395833334,
+        "dominantRgb": [
+          4,
+          6,
+          14
+        ],
+        "dominantRgbCoverage": 0.19864908854166666,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "f222925ab4bcdc588ae1d47ffd3b14b82130f87f1dbe3d283172788e7793c178",
+        "renderSerial": 12,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 12,
+          "ms": 85
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "3",
+          "serial": 12,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 2,
+        "rejectedCaptures": [
+          {
+            "colors": 2531,
+            "coverage": 0.8887532552083334,
+            "dominantRgb": [
+              9,
+              14,
+              24
+            ],
+            "dominantRgbCoverage": 0.032063802083333336,
+            "occupiedCells": 16,
+            "width": 993,
+            "height": 784,
+            "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+            "renderSerial": 11,
+            "gpuFence": {
+              "kind": "webgpu",
+              "serial": 11,
+              "ms": 74
+            },
+            "canvasState": {
+              "id": "gpu",
+              "backend": "WebGPU · 4× MSAA",
+              "scene": "3",
+              "serial": 11,
+              "hidden": false,
+              "documentHidden": false,
+              "opacity": "1",
+              "display": "block",
+              "visibility": "visible",
+              "rect": [
+                992.8125,
+                783.984375
+              ],
+              "physical": [
+                993,
+                784
+              ]
+            },
+            "reason": "Identical canvas across distinct scenes: 3 (sha256=28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1)"
+          }
+        ]
+      }
+    },
+    {
+      "index": 4,
+      "name": "GPU Skinning, Morph & IK",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 914,
+        "coverage": 0.5271809895833334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.3037923177083333,
+        "occupiedCells": 12,
+        "width": 993,
+        "height": 784,
+        "sha256": "d8fe496582702ac9dfde7237771bdd62c96cbe8c1bbccc07a97d3e48b6292eb5",
+        "renderSerial": 15,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 15,
+          "ms": 11
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "4",
+          "serial": 15,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 2,
+        "rejectedCaptures": [
+          {
+            "colors": 2531,
+            "coverage": 0.8887532552083334,
+            "dominantRgb": [
+              9,
+              14,
+              24
+            ],
+            "dominantRgbCoverage": 0.032063802083333336,
+            "occupiedCells": 16,
+            "width": 993,
+            "height": 784,
+            "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+            "renderSerial": 14,
+            "gpuFence": {
+              "kind": "webgpu",
+              "serial": 14,
+              "ms": 329
+            },
+            "canvasState": {
+              "id": "gpu",
+              "backend": "WebGPU · 4× MSAA",
+              "scene": "4",
+              "serial": 14,
+              "hidden": false,
+              "documentHidden": false,
+              "opacity": "1",
+              "display": "block",
+              "visibility": "visible",
+              "rect": [
+                992.8125,
+                783.984375
+              ],
+              "physical": [
+                993,
+                784
+              ]
+            },
+            "reason": "Identical canvas across distinct scenes: 4 (sha256=28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1)"
+          }
+        ]
+      }
+    },
+    {
+      "index": 5,
+      "name": "6-DOF Physics Sandbox",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 1613,
+        "coverage": 0.6309407552083334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.22884114583333334,
+        "occupiedCells": 14,
+        "width": 993,
+        "height": 784,
+        "sha256": "9556b558675f6fe2f828fef6d5b7cf62111351b33346d7e88c2dc933c5b3d173",
+        "renderSerial": 19,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 19,
+          "ms": 13
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "5",
+          "serial": 19,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 6,
+      "name": "3D Gaussian Splatting",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 1454,
+        "coverage": 0.235595703125,
+        "dominantRgb": [
+          6,
+          9,
+          18
+        ],
+        "dominantRgbCoverage": 0.4602864583333333,
+        "occupiedCells": 9,
+        "width": 993,
+        "height": 784,
+        "sha256": "3421d63632dc3369addabe4f24a41f03b2fccfcb354094816e7faf72ac1831fa",
+        "splatBackground": {
+          "expected": [
+            6,
+            9,
+            18
+          ],
+          "tolerance": 2,
+          "minimum": 0.9,
+          "regions": [
+            {
+              "total": 24,
+              "matching": 24,
+              "fraction": 1
+            },
+            {
+              "total": 24,
+              "matching": 24,
+              "fraction": 1
+            }
+          ]
+        },
+        "renderSerial": 22,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 22,
+          "ms": 3
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "6",
+          "serial": 22,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 2,
+        "rejectedCaptures": [
+          {
+            "colors": 1607,
+            "coverage": 0.631591796875,
+            "dominantRgb": [
+              9,
+              14,
+              24
+            ],
+            "dominantRgbCoverage": 0.22867838541666666,
+            "occupiedCells": 14,
+            "width": 993,
+            "height": 784,
+            "sha256": "852a276847226b2e802aa377ae20b58c2d6fd2c2bfe2beb7feb3d36b438a4fdb",
+            "splatBackground": {
+              "expected": [
+                6,
+                9,
+                18
+              ],
+              "tolerance": 2,
+              "minimum": 0.9,
+              "regions": [
+                {
+                  "total": 24,
+                  "matching": 0,
+                  "fraction": 0
+                },
+                {
+                  "total": 24,
+                  "matching": 0,
+                  "fraction": 0
+                }
+              ]
+            },
+            "renderSerial": 21,
+            "gpuFence": {
+              "kind": "webgpu",
+              "serial": 21,
+              "ms": 2
+            },
+            "canvasState": {
+              "id": "gpu",
+              "backend": "WebGPU · 4× MSAA",
+              "scene": "6",
+              "serial": 21,
+              "hidden": false,
+              "documentHidden": false,
+              "opacity": "1",
+              "display": "block",
+              "visibility": "visible",
+              "rect": [
+                992.8125,
+                783.984375
+              ],
+              "physical": [
+                993,
+                784
+              ]
+            },
+            "reason": "Wrong Gaussian-splat showcase background (possible stale physics canvas): {\"expected\":[6,9,18],\"tolerance\":2,\"minimum\":0.9,\"regions\":[{\"total\":24,\"matching\":0,\"fraction\":0},{\"total\":24,\"matching\":0,\"fraction\":0}]}"
+          }
+        ]
+      }
+    },
+    {
+      "index": 7,
+      "name": "Live Shader Graph",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 1540,
+        "coverage": 0.4012044270833333,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.4166666666666667,
+        "occupiedCells": 13,
+        "width": 993,
+        "height": 784,
+        "sha256": "c9e41b28dbc2dc94a2dbc0e3aaa7264b0886e5e3c907ec7b7bba428cfcaa3c44",
+        "renderSerial": 25,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 25,
+          "ms": 5
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "7",
+          "serial": 25,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 8,
+      "name": "Deterministic Particles",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 1654,
+        "coverage": 0.7223307291666666,
+        "dominantRgb": [
+          5,
+          8,
+          16
+        ],
+        "dominantRgbCoverage": 0.2757161458333333,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "63346707e24585b41b297dab671ca90bf42256e04c3cd9377d82c57bbef4193f",
+        "renderSerial": 28,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 28,
+          "ms": 10
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "8",
+          "serial": 28,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 9,
+      "name": "SDF/fBm Terrain + QEM LOD + Octree",
+      "backend": "WebGPU · 4× MSAA",
+      "pixels": {
+        "colors": 4140,
+        "coverage": 0.7300618489583334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.18497721354166666,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "be4d7c380edd76351fa67707948b6ac776636eeda6a9812360e69275a2b91fa9",
+        "renderSerial": 31,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 31,
+          "ms": 19
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "9",
+          "serial": 31,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    }
+  ],
+  "platform": "darwin-arm64",
+  "backend": "WebGPU · 4× MSAA",
+  "sha256": "e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc",
+  "pixelTest": null,
+  "gallery": [
+    "WebGPU · 4× MSAA",
+    "16",
+    "16",
+    "36,552"
+  ],
+  "hit": "skipped",
+  "scenesPassed": 10,
+  "scenesVerified": 10,
+  "errors": [],
+  "external_requests": [],
+  "external": []
+}

@@ -136,7 +136,9 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
   .brand{font-size:15px}
   .hdr-actions{gap:5px;flex-wrap:wrap}
   .hdr-btn{padding:5px 7px;font-size:11.5px}
-  main{grid-template-columns:1fr;overflow:visible}
+  /* A wide shader graph scrolls inside its panel, never widens the scene or page. */
+  main{grid-template-columns:minmax(0,1fr);min-width:0;overflow:visible}
+  aside,#node-editor-mount,#wgsl-code{min-width:0;max-width:100%}
   #viewport{min-height:340px;height:54dvh;max-height:560px}
   aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
   .hint{display:none}
@@ -429,7 +431,7 @@ const SCENES = [
 
 let t = 0, yaw = 0.65, pitch = 0.28, zoom = 1.0, mode = 0;
 let studio = null, gpu = null, gpuLabel = 'GPU', gpuState = 'Init', gpuGen = 0;
-let busy = false, dirty = true, shot = false;
+let busy = false, dirty = true, shot = false, renderSerial = 0;
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastNow = 0, fpsStart = 0, fpsFrames = 0, noticeTimer = null;
 const forcedCpu = location.hash === '#cpu';
@@ -816,7 +818,12 @@ function renderFrame() {
   studio.update(w, h, t, orbitYaw, pitch, zoom, Number($('light').value) * Math.PI / 180);
   if (hw) {
     try {
-      gpu.draw(studio, w, h);
+      if (!gpu.draw(studio, w, h)) {
+        // An acquired surface may skip a frame; do not stamp success or lose
+        // a pending snapshot. The next visible animation tick retries.
+        dirty = true;
+        return;
+      }
     } catch (e) {
       if (gpu) { try { gpu.free(); } catch {} gpu = null; }
       gpuState = 'Lost';
@@ -836,6 +843,9 @@ function renderFrame() {
   $('bdot').className = hw ? 'dot' : 'dot cpu';
   $('res').textContent = `${w} × ${h}`;
   updateTelemetryUI();
+  // Publish only after the selected scene has rendered successfully, not when its button is clicked.
+  canvas.dataset.renderedScene = String(mode);
+  canvas.dataset.renderSerial = String(++renderSerial);
   dirty = false;
 
   if (shot) {

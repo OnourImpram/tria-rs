@@ -1,0 +1,131 @@
+{
+  "allExact": true,
+  "physicsProfilesIdentical": true,
+  "results": {
+    "tria-r37-assets": {
+      "artifact": 17806048674,
+      "bytes": 7524,
+      "classification": "confirmed_guarded_red",
+      "classificationSha256": "136867f5711ccbbd21c94336e488e3f2cb92e72a0f213a1bfad2eab75ac96c35",
+      "desiredRed": 5,
+      "exit": 101,
+      "independentReplayExact": true,
+      "manifestRows": 11,
+      "manifestSha256": "2c219e82780fa5d35e944e4222af6ea259d617d176f70522d8f59039ee07ef3a",
+      "members": 12,
+      "positive": 3,
+      "sha256": "d962aa490e336a3a0b9b9b85c0b47e8c45e1760b0772c70d829f7e03a96203ff"
+    },
+    "tria-r37-joint-web-baselines": {
+      "artifact": 17806794126,
+      "bytes": 128655,
+      "classification": {
+        "animation": {
+          "classification": "confirmed_guarded_red",
+          "originalExit": 1,
+          "ownedAdmissionCases": 6,
+          "structuralCustomControl": true,
+          "targetPass": false
+        },
+        "canvasConsumerSmoke": {
+          "cases": 20,
+          "classification": "confirmed_consumer_smoke_gap",
+          "compiler": "6.0.2",
+          "originalInstalledPackageUnchanged": true,
+          "publicResolutionRows": 40
+        },
+        "scope": "Independent mock/controlled actual module-owner and declaration mutation diagnostics on a single exact R36 installed npm package, not product fixes or native GPU/browser claims.",
+        "sunShadow": {
+          "classification": "confirmed_guarded_red",
+          "entries": 2,
+          "originalExit": 1,
+          "positiveTests": 2,
+          "targetPass": false,
+          "targetTests": 8
+        }
+      },
+      "manifestRows": 122,
+      "manifestSha256": "fd2e1f3a6a6a072f0200f1699eba0174138b1f6a90d85826d3aa68795aeebeae",
+      "members": 123,
+      "sha256": "1c3106f7d8f6d649181acfd609084152dd122578b183e86ad47caf78df22f748",
+      "typeMutationIndependentReplay": {
+        "all65OriginalBeforeAfter": true,
+        "cases": 20,
+        "classification": "confirmed_consumer_smoke_gap",
+        "enhancedMutantBothModesFailExact2TS2345": true,
+        "enhancedOriginalBothModesPass": true,
+        "enhancedSmokeSha256": "ab85d598d66a8068875ad1ec3980154b1ddff40eb02c290221d93c7001fc7f55",
+        "independentOffscreenMutantBothModesFailExact2TS2345": true,
+        "legacyOriginalAndMutantBothModesPass": true,
+        "publicResolutionRows": 40,
+        "receiptSha256": "353bf7fa41f082170a668713e2e529df1a6f9ccad49b5ee11cd2e2caf4c06e1b",
+        "sourceSmokeSha256": "f19697338d32dcbcbd4d7e56329188616a59eef0e9e70d81af862aa925ebff1f",
+        "structuralInvalidBothViewsBothModesExact2TS2345": true
+      }
+    },
+    "tria-r37-physics-debug": {
+      "artifact": 17807301201,
+      "bytes": 13207,
+      "classification": "confirmed_guarded_red",
+      "classificationSha256": "3b7a50b2690fecbc60d97db782b485ca93532e0d8576c360822fec2566fdda1b",
+      "controls": 56,
+      "exit": 101,
+      "faults": 32,
+      "independentReplayExact": true,
+      "manifestRows": 12,
+      "manifestSha256": "d852f4c6c838930519daf6446cc406079740851066c947e5a5193510cd8e9b6d",
+      "members": 13,
+      "rows": 88,
+      "sha256": "1d8fc221f2d72c9b7c26889cbdf634b77b52a55a9daac95755a104287417edf8"
+    },
+    "tria-r37-physics-release": {
+      "artifact": 17807292208,
+      "bytes": 13199,
+      "classification": "confirmed_guarded_red",
+      "classificationSha256": "3b7a50b2690fecbc60d97db782b485ca93532e0d8576c360822fec2566fdda1b",
+      "controls": 56,
+      "exit": 101,
+      "faults": 32,
+      "independentReplayExact": true,
+      "manifestRows": 12,
+      "manifestSha256": "fa28f88f2d50d246341eab38028607afc8ab54cb3650dc89b9714ad695d0a594",
+      "members": 13,
+      "rows": 88,
+      "sha256": "407e49a04c6315aaee24935302c21ab77c2bd59da3e376caa6e36fb2f5b58ea6"
+    },
+    "tria-r37-render-cpu": {
+      "adapters": 0,
+      "artifact": 17805674404,
+      "bytes": 15518,
+      "classification": "confirmed_guarded_red",
+      "classificationSha256": "efd68881d46cd239c2b95c874b8219e5b1e36a399db2101737340e240f6f4d5e",
+      "controls": 43,
+      "exit": 101,
+      "independentReplayExact": true,
+      "manifestRows": 14,
+      "manifestSha256": "6da3a693f62c7c8cbd043b5e7ee674bd6a4adff8fe5ab88275c5fe3a08458834",
+      "members": 15,
+      "references": 3,
+      "sha256": "206da588ab3396ee09f118ec6135f3192bda7d5f22a87a329a0b096b790055c5",
+      "witness": 15
+    },
+    "tria-r37-render-gpu": {
+      "adapters": 3,
+      "artifact": 17806393165,
+      "bytes": 18068,
+      "classification": "confirmed_guarded_red",
+      "classificationSha256": "3bbc0d4a314b725bef6d06389ed96fc2eccf990c5997ae062f9d929eb1464834",
+      "controls": 129,
+      "exit": 101,
+      "independentReplayExact": true,
+      "manifestRows": 16,
+      "manifestSha256": "32ede185f9a0f5f903020c3651c43cdfe056b2f6775532b330ec8d4d712224bb",
+      "members": 17,
+      "references": 9,
+      "sha256": "1a98c280d1041b27dd589006bd01a88cd3ab5de0a5f51c9b353dbe67d58b976b",
+      "witness": 45
+    }
+  },
+  "source": "0452a76e5a617618cebd054131260fe559488fc9",
+  "tree": "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663"
+}

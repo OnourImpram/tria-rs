@@ -1,0 +1,27 @@
+# Same-scene benchmark: strict pre/post acceptance (receipt schema 2)
+
+The deterministic unlit cube fixture and original picture thresholds in `packages/tria-web/examples/same-scene.mjs` are unchanged: coverage limits, palette and probe checks, exact opaque output, mask IoU at least 0.97, foreground-union RGB MAE at most 5. The preserved R27 4,096-instance [historical failure](evidence/r27-same-scene/actual-256-4096.json) remains a failure (IoU 0.9654199600038091, MAE 6.268998190648509); no new timing or improved image claim is made by this protocol change.
+
+## Eligibility before steady trials
+The CPU WASM/Node route is verified independently (initial actual RGBA/telemetry, repeated exact image hash and post controls) and reports only its own rendering measurements. The browser route(s) require a freshly rendered, native queue-fenced, compositor-turnover **untimed** canvas screenshot before warmup/trials. A cold first-render diagnostic is held privately until all acceptance controls pass; it is not a steady comparison.
+
+Every browser precheck validates:
+- Actual requested backend and successful frame stats; no renderer fallback. Native device loss or uncaptured errors fail.
+- Physical canvas and CSS bounds 800×600, DPR 1, visible canvas, actual decoded screenshot 800×600. CSS screenshot scaling cannot hide mismatched physical resolution.
+- Actual configured canvas device and format from native getter or successful configuration observation. Actual adapter metadata captured from that device's request, including vendor, architecture, device, description and fallback flag. Empty privacy-reduced device/description are permitted only on an identified fallback adapter family; insufficient or different surfaced hardware identity is not comparable. Explicit software launch requires the actual fallback flag, not an inferred hardware result. Cross-renderer checks compare all surfaced adapter identity fields, canvas format, launch profile/browser version/mode/flags. Device objects and tokens are expected to differ across engines; enabled feature sets are retained, not treated as proof of adapter identity.
+- Actual used render pipeline multisample count is exactly 1, observed on the configured device only, with no unknown pipeline. Temporary native setPipeline observation is restored in finally; unobserved render bundles fail the sample gate rather than inferring their sample count. Pipeline creation observers are removed before steady trials, restored after capture/cleanup. Device/configuration lifecycle observers are passive; unexpected reconfiguration/device identity or metadata change invalidates the route. No competing adapter/device or extra GPU submission.
+- Existing strict image controls and CPU↔GPU pairing, plus Tria↔Three image pairing if a trusted reference archive is requested. Both requested browser routes are prechecked before either steady timing path is eligible. CPU RGBA bytes are verified against their independent receipt hash.
+
+A rejected workload is **NOT COMPARABLE** (nonzero CLI outcome); no steady samples, first-pass timings, summaries or setup timings for either rejected paired browser route are published. Untimed screenshot/decoded RGBA, actual device metadata and exact rejection diagnostics are retained when available. If canvas CSS geometry prevents a bounded screenshot, the actual geometry/metadata and reason are retained instead, never resized into an acceptable screenshot. A runtime/device error still fails normally. Other independently verified workload or CPU-route results remain separate. A missing authorized reference is NOT RUN; no download is attempted, and an invalid pinned archive never executes.
+
+## Trial and post-trial scope
+Warmup and steady trials verify physical dimensions/DPR before each render, and actual physical/CSS dimensions, DPR, device/configuration identity, adapter and format after its native fence; they cannot rely on only the last pass. Alternating trial order is unchanged. Post-trial untimed captures repeat strict individual/paired image/device/sample checks and require exact same-route decoded RGBA SHA-256 as the precheck. Any mismatch rejects the pair and discards held timing data. These are deterministic static scenes, not permission to weaken image gates for moving scenes. Pipeline samples are witnessed on untimed pre/post renders, rather than instrumenting every timed draw.
+
+For verified routes only, schema 2 records JS module import separately from Tria WASM init (SDK fetch/compile/instantiate on browser, separate file read on Node), scene construction, renderer setup, and cold diagnostic. JavaScript reference WASM init is null (not invoked). Steady raw arrays/summaries separate synchronous JS submission, native GPUQueue promise wait, and submit-to-fence completion. RAFrame turnover, metadata reads/checks after the completion timestamp, screenshots and compositor are excluded. They are serialized API-path latencies, **not** GPU execution time, interactive FPS or general engine speed rankings. Matching surfaced software adapter identity is not physical hardware proof.
+
+Pure synthetic gate tests can run without SDK, WASM, reference archive, Playwright or browser:
+```sh
+node --test scripts/test_same_scene_gate.mjs
+```
+
+Run the existing benchmark only when the exact built package and authorized reference (if requested) are available. This change does not contain a new comparative benchmark run, a new comparator, or any change to the historical evidence.

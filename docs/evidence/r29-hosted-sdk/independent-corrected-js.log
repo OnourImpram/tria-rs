@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: one subtree removal retires cross-referenced imported textures (siblings)
+ok 1 - one subtree removal retires cross-referenced imported textures (siblings)
+  ---
+  duration_ms: 60.471615
+  type: 'test'
+  ...
+# Subtest: one subtree removal retires cross-referenced imported textures (nested)
+ok 2 - one subtree removal retires cross-referenced imported textures (nested)
+  ---
+  duration_ms: 18.629475
+  type: 'test'
+  ...
+# Subtest: unshared co-retired imports still remove both textures
+ok 3 - unshared co-retired imports still remove both textures
+  ---
+  duration_ms: 19.594703
+  type: 'test'
+  ...
+# Subtest: an external material retains an imported texture even without a visible node
+ok 4 - an external material retains an imported texture even without a visible node
+  ---
+  duration_ms: 21.613258
+  type: 'test'
+  ...
+# Subtest: separate model removals keep the documented explicit shared-resource cleanup
+ok 5 - separate model removals keep the documented explicit shared-resource cleanup
+  ---
+  duration_ms: 21.127323
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 518.06935

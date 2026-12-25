@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "baseExport": false,
+  "assetEnabledExport": true,
+  "orderedLiteralNames": [
+    "../mesh%20a.bin?x=1",
+    "./other.bin",
+    "textures/p.png"
+  ],
+  "emptyNames": [],
+  "rejectedControls": [
+    "unsupported-required",
+    "invalid-empty-buffer",
+    "external-aggregate-bytes",
+    "JSON-depth",
+    "malformed-JSON"
+  ],
+  "priorSceneUnchanged": true,
+  "priorTelemetryUnchanged": true,
+  "priorPixelsUnchanged": true,
+  "priorSceneSha256": "b006511edf3b3af723500e72bd38cf8b72eeea28bea66c42f6794b1c4fe8e64e",
+  "priorPixelsSha256": "d4d6f08c502a1f7033d1e4a53335bfb23801dd6b89d1b954817617d7640b6d99",
+  "priorNodes": 1,
+  "scope": "actual fresh asset-enabled raw WASM CPU-side manifest; no browser or GPU device"
+}

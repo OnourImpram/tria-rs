@@ -229,6 +229,88 @@ fn a_texture_shows_updates_and_is_freed() {
     assert!(error.unwrap_err().0.contains("colorSpace: \"linear\""));
 }
 
+#[test]
+fn signed_normal_scale_can_be_created_and_updated_but_nonfinite_changes_are_atomic() {
+    let mut engine = engine();
+    let id = engine
+        .set_material(None, "normalScale,roughness", &[-0.5, 0.25])
+        .unwrap();
+    assert_eq!(
+        engine.material_values(id, "normalScale,roughness").unwrap(),
+        [-0.5, 0.25]
+    );
+    for value in [-2.0, 0.0, 0.5, -1.0] {
+        assert_eq!(
+            engine
+                .set_material(Some(id), "normalScale", &[value])
+                .unwrap(),
+            id
+        );
+        assert_eq!(
+            engine.material_values(id, "normalScale,roughness").unwrap(),
+            [value, 0.25]
+        );
+    }
+    for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e100, -1e100] {
+        for existing in [Some(id), None] {
+            let error = engine
+                .set_material(existing, "roughness,normalScale", &[0.75, invalid])
+                .unwrap_err();
+            assert!(error.0.contains("`normalScale`"));
+            assert!(error.0.contains("finite number"));
+        }
+        assert_eq!(
+            engine.material_values(id, "normalScale,roughness").unwrap(),
+            [-1.0, 0.25]
+        );
+    }
+}
+
+#[test]
+fn legacy_zero_ior_roundtrips_and_invalid_declared_values_are_atomic() {
+    let mut engine = engine();
+    let id = engine
+        .set_material(None, "ior,roughness", &[0., 0.25])
+        .unwrap();
+    assert_eq!(
+        engine.material_values(id, "ior,roughness").unwrap(),
+        [0., 0.25]
+    );
+    for ior in [1., 1.5, 1.0e10, 0.] {
+        assert_eq!(engine.set_material(Some(id), "ior", &[ior]).unwrap(), id);
+        assert_eq!(
+            engine.material_values(id, "ior,roughness").unwrap(),
+            [ior, 0.25]
+        );
+    }
+    for invalid in [
+        -1.,
+        0.5,
+        0.999999999,
+        1e-100,
+        -1e-100,
+        1e100,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ] {
+        for existing in [Some(id), None] {
+            let result = engine.set_material(existing, "roughness,ior", &[0.75, invalid]);
+            let error = result.unwrap_err();
+            assert!(error.0.contains("`ior`"));
+        }
+        assert_eq!(
+            engine.material_values(id, "ior,roughness").unwrap(),
+            [0., 0.25]
+        );
+    }
+    assert!(
+        engine
+            .set_material(Some(id), "iridescenceIor", &[0.])
+            .is_err()
+    );
+}
+
 /// Every option with a value unlike the default, in the form of `set_material`.
 const EVERY_FIELD: [(&str, &[f64]); 36] = [
     ("baseColor", &[0.125, 0.25, 0.375, 0.5]),
@@ -414,6 +496,264 @@ fn a_light_follows_its_node_and_leaves_with_it() {
     assert!((spot.direction - Vec3::new(0.0, -1.0, 0.0)).length() < 1e-5);
     assert_eq!(engine.remove_node(group).unwrap(), 2);
     assert!(engine.light_ids().is_empty());
+}
+
+#[test]
+fn attached_light_export_resolves_pose_without_drawing_or_mutating() {
+    let mut e = engine();
+    let root = e
+        .add_node("root", None, None, None, &at([2., 3., 4.]), true)
+        .unwrap();
+    let node = e
+        .add_node("lamp", Some(root), None, None, &at([1., 0., 0.]), true)
+        .unwrap();
+    let directional = e
+        .add_light("directional", &[1., 0., 0., 1., 1., 1., 1.])
+        .unwrap();
+    let point = e.add_light("point", &POINT).unwrap();
+    let spot = e.add_light("spot", &SPOT).unwrap();
+    let rect = e
+        .add_light(
+            "rect",
+            &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 2., 1., 2.],
+        )
+        .unwrap();
+    let attached = [directional, point, spot, rect];
+    for id in attached {
+        e.attach_light(id, Some(node)).unwrap();
+    }
+    e.set_light_shadow(point, true, 0.1, 0.01).unwrap();
+    let fixed = e.add_light("point", &POINT).unwrap();
+    let values = |e: &TriaEngine| {
+        [directional, point, spot, rect, fixed].map(|id| e.light_values(id).unwrap())
+    };
+    let live = values(&e);
+    let before = e.export_scene_json().unwrap();
+    let doc = SceneDocument::from_json(&before).unwrap();
+    assert_eq!(doc.directionals[0].direction, Vec3::Z);
+    for position in [
+        doc.points[0].position,
+        doc.spots[0].position,
+        doc.rects[0].position,
+    ] {
+        assert_eq!(position, Vec3::new(3., 3., 4.));
+    }
+    assert_eq!(doc.spots[0].direction, -Vec3::Z);
+    assert_eq!(doc.points[1].position, Vec3::new(1., 2., 3.));
+    assert_eq!(
+        values(&e),
+        live,
+        "export must not change the live light rig"
+    );
+    assert_eq!(e.frame_count, 0);
+    e.render_cpu().unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), before);
+
+    let other = e
+        .add_node("other", None, None, None, &at([5., 6., 7.]), true)
+        .unwrap();
+    e.set_node_parent(node, Some(other), false).unwrap();
+    e.set_node_position(node, 0., 0., 0.).unwrap();
+    let turn = e.euler_rotation(0., FRAC_PI_2, 0., "XYZ").unwrap();
+    e.set_node_rotation(node, turn[0], turn[1], turn[2], turn[3])
+        .unwrap();
+    let live = values(&e);
+    let count = e.frame_count;
+    let before = e.export_scene_json().unwrap();
+    let doc = SceneDocument::from_json(&before).unwrap();
+    for position in [
+        doc.points[0].position,
+        doc.spots[0].position,
+        doc.rects[0].position,
+    ] {
+        assert_eq!(position, Vec3::new(5., 6., 7.));
+    }
+    assert!((doc.directionals[0].direction - Vec3::X).length() < 1e-5);
+    assert!((doc.spots[0].direction + Vec3::X).length() < 1e-5);
+    assert_eq!(values(&e), live);
+    assert_eq!(e.frame_count, count);
+    e.render_cpu().unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), before, "no stale pose");
+    // Keep the same fallback for a collapsed directional basis as a draw.
+    e.set_node_scale(node, 0., 1., 1.).unwrap();
+    e.set_node_position(node, 1., 2., 3.).unwrap();
+    let before = e.export_scene_json().unwrap();
+    e.render_cpu().unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), before);
+
+    e.attach_light(point, None).unwrap();
+    let mut standalone = POINT;
+    standalone[..3].copy_from_slice(&[9., 8., 7.]);
+    e.set_light(point, &standalone).unwrap();
+    e.set_node_scale(node, 1., 1., 1.).unwrap();
+    e.set_node_position(other, -3., -2., -1.).unwrap();
+    let doc = SceneDocument::from_json(&e.export_scene_json().unwrap()).unwrap();
+    assert_eq!(doc.points[0].position, Vec3::new(9., 8., 7.));
+    assert_eq!(doc.points[1].position, Vec3::new(1., 2., 3.));
+    e.remove_node(node).unwrap();
+    assert_eq!(e.light_ids(), [point, fixed]);
+}
+
+#[test]
+fn attached_light_export_roundtrips_pixels_and_rejects_invalid_world() {
+    let mut e = engine();
+    let mut imported = engine();
+    e.clear_sun();
+    e.set_ambient(0., 0., 0.).unwrap();
+    let material = e
+        .set_material(
+            None,
+            "baseColor,roughness,metallic",
+            &[1., 1., 1., 1., 1., 0.],
+        )
+        .unwrap();
+    let sphere = e.primitive_geometry("sphere").unwrap();
+    e.add_node("sphere", None, Some(sphere), Some(material), &STILL, true)
+        .unwrap();
+    let node = e
+        .add_node("lamp", None, None, None, &at([0., 0., 3.]), true)
+        .unwrap();
+    let point = e
+        .add_light("point", &[0., 0., 0., 1., 1., 1., 10., 4.])
+        .unwrap();
+    e.attach_light(point, Some(node)).unwrap();
+    let bright = e.render_cpu().unwrap();
+    e.set_node_position(node, 10., 0., 3.).unwrap();
+    let saved = e.export_scene_json().unwrap();
+    imported.import_scene_json(&saved).unwrap();
+    let dark = e.render_cpu().unwrap();
+    assert_ne!(bright, dark);
+    assert!(
+        imported.render_cpu().unwrap() == dark,
+        "the imported picture used a stale light pose"
+    );
+    assert_eq!(e.export_scene_json().unwrap(), saved);
+
+    let previous = e.light_values(point).unwrap();
+    let count = e.frame_count;
+    let mut large = STILL;
+    large[7..10].fill(1e30);
+    let parent = e.add_node("large", None, None, None, &large, true).unwrap();
+    let child = e
+        .add_node(
+            "overflow",
+            Some(parent),
+            None,
+            None,
+            &at([1e30, 0., 0.]),
+            true,
+        )
+        .unwrap();
+    e.set_node_parent(node, Some(child), false).unwrap();
+    assert!(e.export_scene_json().is_err());
+    assert_eq!(e.frame_count, count);
+    assert_eq!(e.light_values(point).unwrap(), previous);
+    assert_eq!(e.node_parent(node).unwrap(), Some(child));
+    e.set_node_parent(node, None, false).unwrap();
+    e.remove_node(parent).unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), saved);
+    assert_eq!(e.render_cpu().unwrap(), dark);
+}
+
+#[test]
+fn one_light_resolved_values_match_the_draw_without_mutating_the_rig() {
+    let mut e = engine();
+    let node = e
+        .add_node("lamp", None, None, None, &at([0., 0., 3.]), true)
+        .unwrap();
+    let directional = e
+        .add_light("directional", &[0., 1., 0., 1., 1., 1., 1.])
+        .unwrap();
+    let point = e.add_light("point", &POINT).unwrap();
+    let spot = e.add_light("spot", &SPOT).unwrap();
+    let rect = e
+        .add_light(
+            "rect",
+            &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 2., 1., 2.],
+        )
+        .unwrap();
+    let ids = [directional, point, spot, rect];
+    for id in ids {
+        e.attach_light(id, Some(node)).unwrap();
+    }
+    e.render_cpu().unwrap();
+    let old = ids.map(|id| e.light_values(id).unwrap());
+    e.set_node_position(node, 4., 5., 6.).unwrap();
+    let turn = e.euler_rotation(0., FRAC_PI_2, 0., "XYZ").unwrap();
+    e.set_node_rotation(node, turn[0], turn[1], turn[2], turn[3])
+        .unwrap();
+    let count = e.frame_count;
+    let resolved = ids.map(|id| e.light_resolved_values(id).unwrap());
+    assert_ne!(resolved, old);
+    assert!((Vec3::new(resolved[0][0], resolved[0][1], resolved[0][2]) - Vec3::X).length() < 1e-5);
+    for values in &resolved[1..] {
+        assert_eq!(values[..3], [4., 5., 6.]);
+    }
+    assert!((Vec3::new(resolved[2][3], resolved[2][4], resolved[2][5]) + Vec3::X).length() < 1e-5);
+    assert_eq!(ids.map(|id| e.light_values(id).unwrap()), old);
+    assert_eq!(e.frame_count, count);
+    e.render_cpu().unwrap();
+    assert_eq!(ids.map(|id| e.light_values(id).unwrap()), resolved);
+    // Keep the same collapsed-pose fallback as a draw.
+    e.set_node_scale(node, 0., 1., 1.).unwrap();
+    e.set_node_position(node, -1., -2., -3.).unwrap();
+    assert_eq!(ids.map(|id| e.light_resolved_values(id).unwrap()), resolved);
+
+    // Detached values are already in world space.
+    e.attach_light(point, None).unwrap();
+    e.set_light(point, &POINT).unwrap();
+    assert_eq!(e.light_resolved_values(point).unwrap(), POINT);
+    e.remove_node(node).unwrap();
+    assert_eq!(e.light_ids(), [point]);
+    assert!(e.light_resolved_values(spot).is_err());
+}
+
+#[test]
+fn one_light_resolved_values_reject_only_the_target_nodes_invalid_pose() {
+    let mut e = engine();
+    let good = e
+        .add_node("good", None, None, None, &at([1., 2., 3.]), true)
+        .unwrap();
+    let bad = e
+        .add_node("bad", None, None, None, &at([0., 0., 0.]), true)
+        .unwrap();
+    let good_light = e.add_light("point", &POINT).unwrap();
+    let bad_light = e.add_light("point", &POINT).unwrap();
+    e.attach_light(good_light, Some(good)).unwrap();
+    e.attach_light(bad_light, Some(bad)).unwrap();
+    let live = e.light_values(bad_light).unwrap();
+
+    let mut large = STILL;
+    large[7..10].fill(1e30);
+    let parent = e.add_node("large", None, None, None, &large, true).unwrap();
+    let child = e
+        .add_node(
+            "overflow",
+            Some(parent),
+            None,
+            None,
+            &at([1e30, 0., 0.]),
+            true,
+        )
+        .unwrap();
+    e.set_node_parent(bad, Some(child), false).unwrap();
+    e.set_node_position(good, 4., 5., 6.).unwrap();
+    assert_eq!(
+        e.light_resolved_values(good_light).unwrap()[..3],
+        [4., 5., 6.]
+    );
+    assert!(e.light_resolved_values(bad_light).is_err());
+    assert_eq!(e.light_values(bad_light).unwrap(), live);
+    assert_eq!(e.frame_count, 0);
+    assert_eq!(e.light_ids(), [good_light, bad_light]);
+
+    // A supplied world pose can be set and detached without sampling the
+    // invalid source node. The standalone light then survives node removal.
+    e.set_light(bad_light, &POINT).unwrap();
+    e.attach_light(bad_light, None).unwrap();
+    assert_eq!(e.light_resolved_values(bad_light).unwrap(), POINT);
+    e.remove_node(parent).unwrap();
+    assert_eq!(e.light_ids(), [good_light, bad_light]);
 }
 
 #[test]
@@ -888,4 +1228,1805 @@ fn even_light_survives_a_scene_file() {
     assert_eq!(before, other.render_cpu().unwrap());
     other.import_scene_json(&plain).unwrap();
     assert_ne!(before, other.render_cpu().unwrap());
+}
+
+#[test]
+fn web_physics_joints_release_removed_bodies_without_retargeting() {
+    let mut e = engine();
+    let node = |e: &mut TriaEngine, x: f32| {
+        e.add_node("ball", None, None, None, &at([x, 2., 0.]), true)
+            .unwrap()
+    };
+    let fixed = node(&mut e, 0.);
+    let bob = node(&mut e, 1.);
+    let a = e.add_physics_sphere(fixed, 0.1, 0.).unwrap();
+    let b = e.add_physics_sphere(bob, 0.1, 1.).unwrap();
+    let j = e
+        .join_physics_distance(a, b, &[0., 2., 0.], &[1., 2., 0.])
+        .unwrap();
+    for _ in 0..180 {
+        e.step_physics(1. / 60.).unwrap();
+    }
+    let p = e.node_values(bob).unwrap();
+    assert!((p[0].hypot(p[1] - 2.) - 1.).abs() < 0.025, "{p:?}");
+    e.remove_node(fixed).unwrap();
+    let replacement = node(&mut e, 10.);
+    let c = e.add_physics_sphere(replacement, 0.2, 1.).unwrap();
+    assert_ne!(a, c);
+    assert!(e.join_physics_ball(a, b, &[0.; 3]).is_err());
+    assert!(e.remove_physics_joint(j).is_err());
+    assert!(e.join_physics_hinge(b, c, &[0.; 3], &[0.; 3]).is_err());
+    let hinge = e.join_physics_hinge(b, c, &[0.; 3], &[0., 0., 1.]).unwrap();
+    e.remove_physics_joint(hinge).unwrap();
+    let new_joint = e.join_physics_ball(b, c, &[0.; 3]).unwrap();
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(e.remove_physics_joint(new_joint).is_err());
+    assert_ne!(e.add_physics_ground(0.).unwrap(), a);
+}
+
+#[test]
+fn web_physics_triangle_collider_keeps_geometry_snapshot() {
+    let mut e = engine();
+    let geom = quad(&mut e);
+    let h = 0.5_f32.sqrt();
+    assert!(e.add_physics_mesh(geom, &[0.; 3], &[0.; 4]).is_err());
+    assert!(
+        e.add_physics_mesh(geom, &[0.; 2], &[0., 0., 0., 1.])
+            .is_err()
+    );
+    let floor = e
+        .add_physics_mesh(geom, &[0., 1., 0.], &[-h, 0., 0., h])
+        .unwrap();
+    e.remove_geometry(geom).unwrap();
+    let node = e
+        .add_node("ball", None, None, None, &at([0., 3., 0.]), true)
+        .unwrap();
+    let body = e.add_physics_sphere(node, 0.25, 1.).unwrap();
+    assert_ne!(floor, body);
+    for _ in 0..240 {
+        assert_eq!(e.step_physics(1. / 60.).unwrap(), 2);
+    }
+    let y = e.node_values(node).unwrap()[1];
+    assert!((y - 1.25).abs() < 0.02, "{y}");
+}
+
+#[test]
+fn physics_raycast_maps_live_handles_and_ignores_retired_bodies() {
+    let mut e = engine();
+    let node = |e: &mut TriaEngine| {
+        e.add_node("capsule", None, None, None, &at([0., 2., 0.]), true)
+            .unwrap()
+    };
+    let old = node(&mut e);
+    let dead = e.add_physics_capsule(old, 0.25, 0.5, 0.).unwrap();
+    let cast = |e: &TriaEngine| {
+        e.raycast_physics(&[0., 5., 0.], &[0., -2., 0.], 10.)
+            .unwrap()
+    };
+    let before = cast(&e);
+    assert_eq!(before[0], f64::from(dead));
+    assert!((before[1] - 2.25).abs() < 1e-5);
+    e.remove_node(old).unwrap();
+    assert!(cast(&e).is_empty());
+    // A retired slot is an internal sensor: even a ray aimed directly at it cannot hit it.
+    assert!(
+        e.raycast_physics(&[1e9, 1e9, 1e9], &[0., 1., 0.], 100.)
+            .unwrap()
+            .is_empty()
+    );
+    let ground = e.add_physics_ground(0.).unwrap();
+    let live = node(&mut e);
+    let body = e.add_physics_capsule(live, 0.25, 0.5, 1.).unwrap();
+    assert_ne!(dead, body);
+    assert_eq!(cast(&e)[0], f64::from(body));
+    assert!(
+        e.raycast_physics(&[0., 5., 0.], &[0., -1., 0.], 2.)
+            .unwrap()
+            .is_empty()
+    );
+    for _ in 0..180 {
+        e.step_physics(1. / 60.).unwrap();
+    }
+    let values = cast(&e);
+    assert_eq!(values[0], f64::from(body));
+    assert!((values[1] - 3.5).abs() < 0.04, "{values:?}");
+    assert!((values[3] - 1.5).abs() < 0.04, "{values:?}");
+    assert!((values[6] - 1.).abs() < 1e-5, "{values:?}");
+    e.remove_node(live).unwrap();
+    assert_eq!(cast(&e)[0], f64::from(ground));
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(cast(&e).is_empty());
+    let new_ground = e.add_physics_ground(0.).unwrap();
+    assert_ne!(ground, new_ground);
+    assert_eq!(cast(&e)[0], f64::from(new_ground));
+    assert!(e.raycast_physics(&[0.; 3], &[0.; 3], 10.).is_err());
+    assert!(
+        e.raycast_physics(&[f32::NAN, 0., 0.], &[0., 1., 0.], 10.)
+            .is_err()
+    );
+    assert!(
+        e.raycast_physics(&[0.; 3], &[0., 1., 0.], f32::INFINITY)
+            .is_err()
+    );
+}
+
+#[test]
+fn scene_replacement_does_not_recycle_shader_ids() {
+    let mut e = engine();
+    let old = e.compile_shader_preset("toon", &[]).unwrap();
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(e.get_shader_wgsl(old).is_none());
+    let new = e.compile_shader_preset("water", &[]).unwrap();
+    assert_ne!(old, new);
+    assert!(e.get_shader_wgsl(new).is_some());
+    assert!(e.get_shader_wgsl(old).is_none());
+    assert!(
+        e.set_material(None, "shadingModel", &[7.0, f64::from(old)])
+            .is_err()
+    );
+    assert!(
+        e.set_material(None, "shadingModel", &[7.0, f64::from(new)])
+            .is_ok()
+    );
+}
+
+#[test]
+fn retiring_a_selected_node_forgets_its_selection_not_other_nodes() {
+    let mut e = engine();
+    let parent = e
+        .add_node("parent", None, None, None, &STILL, true)
+        .unwrap();
+    let child = e
+        .add_node("child", Some(parent), None, None, &STILL, true)
+        .unwrap();
+    e.set_node_selected(parent, true).unwrap();
+    e.set_node_selected(child, true).unwrap();
+    let parent_native = *e.nodes.get(parent).unwrap();
+    e.stage.detach(parent_native);
+    assert!(
+        e.stage.is_node_selected(parent_native),
+        "selection of live node is independent of its mesh"
+    );
+    e.remove_node(child).unwrap();
+    assert_eq!(
+        e.stage.selected_nodes().collect::<Vec<_>>(),
+        [parent_native]
+    );
+    e.remove_node(parent).unwrap();
+    assert_eq!(e.stage.selected_nodes().count(), 0);
+}
+
+#[test]
+fn physics_syncs_ancestor_before_descendant_even_across_unbound_groups() {
+    for child_first in [true, false] {
+        let mut e = engine();
+        let parent = e
+            .add_node("parent", None, None, None, &at([0.0, 6.0, 0.0]), true)
+            .unwrap();
+        let middle = e
+            .add_node("middle", Some(parent), None, None, &STILL, true)
+            .unwrap();
+        let child = e
+            .add_node(
+                "child",
+                Some(middle),
+                None,
+                None,
+                &at([5.0, 0.0, 0.0]),
+                true,
+            )
+            .unwrap();
+        let body = if child_first {
+            let body = e.add_physics_capsule(child, 0.5, 0.5, 0.0).unwrap();
+            e.add_physics_sphere(parent, 0.5, 1.0).unwrap();
+            body
+        } else {
+            e.add_physics_sphere(parent, 0.5, 1.0).unwrap();
+            e.add_physics_capsule(child, 0.5, 0.5, 0.0).unwrap()
+        };
+        for _ in 0..4 {
+            e.step_physics(0.1).unwrap();
+            let hit = e
+                .raycast_physics(&[5.0, 10.0, 0.0], &[0.0, -1.0, 0.0], 10.0)
+                .unwrap();
+            assert_eq!(hit[0], f64::from(body));
+            let node = e.node_world(child).unwrap();
+            assert!((f64::from(node[13]) - (hit[3] - 1.0)).abs() < 1e-5);
+            assert!(e.node_world(parent).unwrap()[13] < 6.0);
+        }
+    }
+}
+
+#[test]
+fn physics_syncs_position_through_invertible_shear_and_retains_local_rotation() {
+    for initially_parented in [true, false] {
+        let mut e = engine();
+        let mut non_uniform = STILL;
+        non_uniform[7] = 2.0;
+        let scaled = e
+            .add_node("scaled", None, None, None, &non_uniform, true)
+            .unwrap();
+        let rotated = e
+            .add_node("rotated", Some(scaled), None, None, &STILL, true)
+            .unwrap();
+        let turn = e.euler_rotation(0., 0., FRAC_PI_2 * 0.5, "XYZ").unwrap();
+        e.set_node_rotation(rotated, turn[0], turn[1], turn[2], turn[3])
+            .unwrap();
+        let parent = Mat4::from_cols(e.node_world(rotated).unwrap().try_into().unwrap());
+        assert!(parent.inverse().is_some());
+        assert!(
+            Transform::from_matrix(parent).is_none(),
+            "genuine affine shear"
+        );
+
+        let mut trs = at([0., 2., 0.]);
+        let local_turn = e.euler_rotation(0.2, 0.1, 0.3, "XYZ").unwrap();
+        trs[3..7].copy_from_slice(&local_turn);
+        trs[7..].fill(0.1);
+        let node = e
+            .add_node(
+                "ball",
+                initially_parented.then_some(rotated),
+                None,
+                None,
+                &trs,
+                true,
+            )
+            .unwrap();
+        let body = e.add_physics_sphere(node, 0.1, 1.).unwrap();
+        let native = *e.body_ids.get(body).unwrap();
+        let initial = e.physics.body(native).unwrap().position;
+        let local = e.node_values(node).unwrap();
+        if !initially_parented {
+            e.set_node_parent(node, Some(rotated), false).unwrap();
+        }
+        e.physics.body_mut(native).unwrap().rotation = Quat::from_axis_angle(Vec3::Y, 0.7).unwrap();
+        assert_eq!(e.step_physics(0.1).unwrap(), 1);
+        let current = e.physics.body(native).unwrap().position;
+        assert!(current.y < initial.y - 0.01);
+        let world = e.node_world(node).unwrap();
+        let position = Vec3::new(world[12], world[13], world[14]);
+        assert!(
+            (position - current).length() < 1e-5,
+            "visible center must match collider"
+        );
+        assert_eq!(
+            e.node_values(node).unwrap()[3..],
+            local[3..],
+            "no arbitrary shear rotation or scale"
+        );
+        let hit = e
+            .raycast_physics(&[current.x, current.y + 2., current.z], &[0., -1., 0.], 5.)
+            .unwrap();
+        assert_eq!(hit[0], f64::from(body));
+        assert!((f64::from(position.y) - (hit[3] - 0.1)).abs() < 1e-5);
+
+        // Reparent to an ordinary uniform-scale TRS and confirm the previous
+        // position *and rotation* mapping resumes for the same live body.
+        let mut uniform = STILL;
+        uniform[7..].fill(2.0);
+        uniform[3..7].copy_from_slice(&turn);
+        let pure = e
+            .add_node("pure", None, None, None, &uniform, true)
+            .unwrap();
+        e.set_node_parent(node, Some(pure), false).unwrap();
+        assert_eq!(e.step_physics(0.1).unwrap(), 1);
+        let current = e.physics.body(native).unwrap();
+        let world = Transform::from_matrix(Mat4::from_cols(
+            e.node_world(node).unwrap().try_into().unwrap(),
+        ))
+        .unwrap();
+        assert!((world.translation() - current.position).length() < 1e-5);
+        assert!((world.rotation().dot(current.rotation).abs() - 1.).abs() < 1e-5);
+        let previous_y = current.position.y;
+
+        // Once inverse mapping is impossible, preserve the existing local pose.
+        e.set_node_scale(pure, 0., 2., 2.).unwrap();
+        let singular = e.node_values(node).unwrap();
+        assert_eq!(e.step_physics(0.1).unwrap(), 1);
+        assert!(e.physics.body(native).unwrap().position.y < previous_y);
+        assert_eq!(e.node_values(node).unwrap(), singular);
+    }
+}
+
+#[test]
+fn departing_support_wakes_and_syncs_load_through_sheared_ancestor_in_both_orders() {
+    const DT: f32 = 1. / 60.;
+    for load_first in [false, true] {
+        let mut e = engine();
+        let support_position = Vec3::new(0., -0.5, 0.);
+        let support = e
+            .add_node(
+                "support",
+                None,
+                None,
+                None,
+                &at(support_position.to_array()),
+                true,
+            )
+            .unwrap();
+        let mut non_uniform = STILL;
+        non_uniform[7] = 2.;
+        let scaled = e
+            .add_node("scaled", Some(support), None, None, &non_uniform, true)
+            .unwrap();
+        let rotated = e
+            .add_node("rotated", Some(scaled), None, None, &STILL, true)
+            .unwrap();
+        let turn = e.euler_rotation(0., 0., FRAC_PI_2 * 0.5, "XYZ").unwrap();
+        e.set_node_rotation(rotated, turn[0], turn[1], turn[2], turn[3])
+            .unwrap();
+        let parent = Mat4::from_cols(e.node_world(rotated).unwrap().try_into().unwrap());
+        assert!(
+            Transform::from_matrix(parent).is_none(),
+            "genuine affine shear"
+        );
+        let local_center = parent
+            .inverse()
+            .unwrap()
+            .transform_point(Vec3::Y * 0.5)
+            .unwrap();
+        let mut local = at(local_center.to_array());
+        let local_turn = e.euler_rotation(0.2, 0.1, 0.3, "XYZ").unwrap();
+        local[3..7].copy_from_slice(&local_turn);
+        local[7..].fill(0.5);
+        let mesh = e.primitive_geometry("sphere").unwrap();
+        let material = unlit(&mut e, [1., 1., 1.]);
+        let load = e
+            .add_node(
+                "load",
+                Some(rotated),
+                Some(mesh),
+                Some(material),
+                &local,
+                true,
+            )
+            .unwrap();
+        let local_rotation_scale = e.node_values(load).unwrap()[3..].to_vec();
+
+        let (support_id, load_id) = if load_first {
+            let load_id = e.add_physics_sphere(load, 0.5, 1.).unwrap();
+            (
+                e.add_physics_box(support, 2., 0.5, 2., 0.).unwrap(),
+                load_id,
+            )
+        } else {
+            let support_id = e.add_physics_box(support, 2., 0.5, 2., 0.).unwrap();
+            (support_id, e.add_physics_sphere(load, 0.5, 1.).unwrap())
+        };
+        let support_body = *e.body_ids.get(support_id).unwrap();
+        let load_body = *e.body_ids.get(load_id).unwrap();
+
+        // Private native test setup only: the Web API exposes static/dynamic
+        // bodies, not a kinematic velocity setter. Keep both public IDs and
+        // scene links while making the support a native scripted collider.
+        let deck = e.physics.body_mut(support_body).unwrap();
+        *deck = tria::physics::RigidBody::kinematic_box(support_position, Vec3::new(2., 0.5, 2.));
+        deck.material.restitution = 0.;
+        deck.material.friction = 0.;
+        let ball = e.physics.body_mut(load_body).unwrap();
+        ball.material.restitution = 0.;
+        ball.material.friction = 0.;
+        assert!((ball.position - Vec3::Y * 0.5).length() < 1e-5);
+
+        let assert_synced = |e: &TriaEngine| {
+            let support_world = e.node_world(support).unwrap();
+            let load_world = e.node_world(load).unwrap();
+            let deck_position = e.physics.body(support_body).unwrap().position;
+            let ball_position = e.physics.body(load_body).unwrap().position;
+            let node_position = Vec3::new(load_world[12], load_world[13], load_world[14]);
+            assert!(
+                (Vec3::new(support_world[12], support_world[13], support_world[14])
+                    - deck_position)
+                    .length()
+                    < 1e-5
+            );
+            assert!(
+                (node_position - ball_position).length() < 1e-5,
+                "support ancestor must sync before sheared load"
+            );
+            assert_eq!(
+                &e.node_values(load).unwrap()[3..],
+                local_rotation_scale.as_slice()
+            );
+            let ray = e
+                .raycast_physics(
+                    &[ball_position.x, ball_position.y + 2., ball_position.z],
+                    &[0., -1., 0.],
+                    5.,
+                )
+                .unwrap();
+            assert_eq!(ray[0], f64::from(load_id), "stable public load ID");
+            assert!((f64::from(node_position.y) - (ray[3] - 0.5)).abs() < 1e-5);
+        };
+        for _ in 0..360 {
+            assert_eq!(e.step_physics(DT).unwrap(), 2);
+        }
+        let resting = *e.physics.body(load_body).unwrap();
+        assert!(resting.is_sleeping);
+        assert_synced(&e);
+        // The departing support's first step opens a gap; the old-pose
+        // prewake must activate the load before integration.
+        let penetration = 0.5 - resting.position.y;
+        assert!(penetration > 0. && penetration < 2. * DT);
+        e.physics.body_mut(support_body).unwrap().velocity = -Vec3::Y * 2.;
+        let mut explicitly_woken = e.physics.clone();
+        explicitly_woken.body_mut(load_body).unwrap().wake();
+        for step in 0..60 {
+            assert_eq!(e.step_physics(DT).unwrap(), 2);
+            explicitly_woken.step(DT);
+            if step == 0 {
+                let current = e.physics.body(load_body).unwrap();
+                assert!(!current.is_sleeping);
+                assert!(current.position.y < resting.position.y);
+            }
+            assert_eq!(e.physics.bodies(), explicitly_woken.bodies());
+            assert_eq!(e.physics.last_contacts(), explicitly_woken.last_contacts());
+            assert_synced(&e);
+        }
+        assert!(e.physics.body(load_body).unwrap().position.y < resting.position.y - 1.9);
+    }
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn detached_skin_does_not_reuse_palette_of_removed_model() {
+    let mut e = engine();
+    let ribbon = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let a = e.load_glb(ribbon, "first", true).unwrap();
+    let root = e.model_root(a).unwrap();
+    let cloth = e.find_nodes(Some("Ribbon".into()), Some(root)).unwrap()[0];
+    e.set_node_parent(cloth, None, true).unwrap();
+    e.remove_node(root).unwrap();
+    let cloth_native = *e.nodes.get(cloth).unwrap();
+    assert!(
+        e.stage
+            .node_bindings(cloth_native)
+            .iter()
+            .all(|part| part.skin_index.is_none())
+    );
+    assert!(e.stage.skin_palettes.is_empty());
+    let b = e.load_glb(ribbon, "second", true).unwrap();
+    let before = e.world_bounds(Some(cloth)).unwrap();
+    e.play_clip(b, 0, "once", 0.0, 1.0, 0.0).unwrap();
+    assert_eq!(e.world_bounds(Some(cloth)).unwrap(), before);
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn imported_suns_restore_only_live_owners_and_never_override_explicit_sun() {
+    let json = r#"{"asset":{"version":"2.0"},"extensionsUsed":["KHR_lights_punctual"],
+      "extensions":{"KHR_lights_punctual":{"lights":[{"type":"directional"}]}},
+      "nodes":[{"name":"light","extensions":{"KHR_lights_punctual":{"light":0}}}],
+      "scenes":[{"nodes":[0]}],"scene":0}"#;
+    let mut e = engine();
+    e.clear_sun();
+    let first = e.gltf_from(json, "first", true, |_| None).unwrap();
+    let first_root = e.model_root(first).unwrap();
+    let second = e.gltf_from(json, "second", true, |_| None).unwrap();
+    let second_root = e.model_root(second).unwrap();
+    e.set_node_rotation(second_root, 0., 1., 0., 0.).unwrap();
+    e.move_lights().unwrap();
+    assert_eq!(e.stage.lights.sun.unwrap().direction, -Vec3::Z);
+    e.remove_node(second_root).unwrap();
+    assert_eq!(e.stage.lights.sun.unwrap().direction, Vec3::Z);
+    e.remove_node(first_root).unwrap();
+    assert!(e.stage.lights.sun.is_none());
+
+    let third = e.gltf_from(json, "third", true, |_| None).unwrap();
+    e.set_sun(1., 0., 0., 1., 1., 1.).unwrap();
+    e.remove_node(e.model_root(third).unwrap()).unwrap();
+    assert_eq!(e.stage.lights.sun.unwrap().direction, Vec3::X);
+}
+
+#[test]
+fn web_pixel_pick_maps_styled_geometry_to_live_nodes_without_rendering() {
+    let mut e = engine();
+    let geom = e
+        .create_geometry(
+            vec![-1., 0., 0., 1., 0., 0.],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("lines".into()),
+        )
+        .unwrap();
+    let material = e
+        .set_material(None, "unlit,line", &[1., 8., 0., 0., 0., 0.])
+        .unwrap();
+    let node = e
+        .add_node("line", None, Some(geom), Some(material), &STILL, true)
+        .unwrap();
+    let hit = e.pick_pixel(32, 32).unwrap();
+    assert_eq!(hit.len(), 9);
+    assert_eq!(hit[0], f64::from(node));
+    assert_eq!(hit[1], 1., "flat triangle");
+    assert!((0.0..1.0).contains(&hit[3]));
+    let projection = e
+        .project_point(hit[4] as f32, hit[5] as f32, hit[6] as f32)
+        .unwrap();
+    assert!((projection[0] - 32.5).abs() < 1e-3);
+    assert!((projection[1] - 32.5).abs() < 1e-3);
+    assert!(
+        e.pick_ndc(0., 0.).unwrap().is_empty(),
+        "legacy ray query unchanged"
+    );
+    assert!(e.pick_pixel(32, 15).unwrap().is_empty());
+    assert!(e.pick_pixel(64, 32).unwrap().is_empty());
+    assert_eq!(e.frame_count, 0);
+    assert!(e.export_png().is_err(), "query is not a CPU render");
+
+    let quad = quad(&mut e);
+    let material = unlit(&mut e, [0., 1., 0.]);
+    let front = e
+        .add_node(
+            "triangle",
+            None,
+            Some(quad),
+            Some(material),
+            &at([0., 0., 1.]),
+            true,
+        )
+        .unwrap();
+    let front_hit = e.pick_pixel(32, 32).unwrap();
+    assert_eq!(front_hit[0], f64::from(front));
+    assert_eq!(front_hit[1], 0.);
+    assert!(front_hit[3] < hit[3]);
+    e.set_node_visible(front, false).unwrap();
+    assert_eq!(e.pick_pixel(32, 32).unwrap()[0], f64::from(node));
+    e.remove_node(node).unwrap();
+    assert!(e.pick_pixel(32, 32).unwrap().is_empty());
+}
+
+#[test]
+fn nearest_texture_filter_keeps_default_abi_and_persists_through_shared_updates() {
+    use tria::render::{AddressMode, ColorSpace, TextureFilter};
+    let mut e = engine();
+    let pixels = vec![255, 0, 0, 255, 0, 0, 255, 255];
+    let linear = e
+        .create_texture(2, 1, pixels.clone(), "srgb", "clamp", "mirror")
+        .unwrap();
+    let nearest = e
+        .create_texture_with_filter(2, 1, pixels.clone(), "srgb", "clamp", "mirror", "nearest")
+        .unwrap();
+    assert_eq!(
+        e.textures.get(linear).unwrap().filter(),
+        TextureFilter::Linear
+    );
+    assert_eq!(
+        e.textures.get(nearest).unwrap().filter(),
+        TextureFilter::Nearest
+    );
+    let count = e.textures.len();
+    assert!(
+        e.create_texture_with_filter(2, 1, pixels, "srgb", "clamp", "mirror", "wrong")
+            .is_err()
+    );
+    assert_eq!(e.textures.len(), count);
+    let a = e
+        .set_material(None, "unlit,texture", &[1., f64::from(nearest)])
+        .unwrap();
+    let b = e
+        .set_material(None, "unlit,texture", &[1., f64::from(nearest)])
+        .unwrap();
+    let geom = e
+        .create_geometry(
+            vec![-1., -1., 0., 1., -1., 0., 0., 1., 0.],
+            None,
+            None,
+            Some(vec![0.5, 0.5, 0.5, 0.5, 0.5, 0.5]),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+    e.add_node("probe", None, Some(geom), Some(a), &STILL, true)
+        .unwrap();
+    assert_eq!(center(&mut e), [0, 0, 255]);
+    e.set_material(Some(a), "texture", &[f64::from(linear)])
+        .unwrap();
+    assert_eq!(center(&mut e), [188, 0, 188]);
+    e.set_material(Some(a), "texture", &[f64::from(nearest)])
+        .unwrap();
+    e.update_texture(
+        nearest,
+        3,
+        1,
+        vec![255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255],
+    )
+    .unwrap();
+    let tex = e.textures.get(nearest).unwrap();
+    assert_eq!(tex.filter(), TextureFilter::Nearest);
+    assert_eq!(tex.color_space(), ColorSpace::Srgb);
+    assert_eq!(
+        tex.address_modes(),
+        [AddressMode::ClampToEdge, AddressMode::MirrorRepeat]
+    );
+    for id in [a, b] {
+        let material = e
+            .stage
+            .materials
+            .get(*e.materials.get(id).unwrap())
+            .unwrap();
+        assert!(Arc::ptr_eq(material.texture.as_ref().unwrap(), tex));
+    }
+    assert_eq!(center(&mut e), [0, 255, 0]);
+    assert_eq!(e.texture_users(nearest).unwrap(), 2);
+    assert!(e.remove_texture(nearest).is_err());
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn viewport_query_deforms_current_model_pose_without_baking_it_twice() {
+    let mut e = engine();
+    let ribbon = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let model = e.load_glb(ribbon, "ribbon", true).unwrap();
+    let root = e.model_root(model).unwrap();
+    let cloth = e.find_nodes(Some("Ribbon".into()), Some(root)).unwrap()[0];
+    let material = e.node_materials(cloth).unwrap()[0];
+    e.set_clear_color(0., 0., 0., 1.).unwrap();
+    e.set_material(
+        Some(material),
+        "unlit,baseColor,texture",
+        &[1., 0., 0., 1., 1., -1.],
+    )
+    .unwrap();
+    let before = e.render_cpu().unwrap();
+    e.play_clip(model, 0, "once", 0., 1., 0.).unwrap();
+    let after = e.render_cpu().unwrap();
+    let blue = |pixels: &[u8], x: usize, y: usize| {
+        pixels[(y * 64 + x) * 4..(y * 64 + x) * 4 + 3] == [0, 0, 255]
+    };
+    let (x, y) = (1..63)
+        .flat_map(|y| (1..63).map(move |x| (x, y)))
+        .find(|&(x, y)| {
+            !blue(&before, x, y)
+                && (-1..=1).all(|dy| {
+                    (-1..=1).all(|dx| {
+                        blue(
+                            &after,
+                            (x as isize + dx) as usize,
+                            (y as isize + dy) as usize,
+                        )
+                    })
+                })
+        })
+        .expect("ribbon animation reveals a new interior pixel");
+    let hit = e.pick_pixel(x as u32, y as u32).unwrap();
+    assert_eq!(hit[0], f64::from(cloth));
+    assert_eq!(hit[1], 0.);
+    e.stop_clips(model, 0.).unwrap();
+    assert!(e.pick_pixel(x as u32, y as u32).unwrap().is_empty());
+}
+
+#[test]
+fn explicit_camera_up_and_screen_ray_preserve_scene_and_physics_handles() {
+    let mut e = engine();
+    let floor = e.add_physics_ground(0.0).unwrap();
+    let geometry = e.primitive_geometry("box").unwrap();
+    let material = unlit(&mut e, [0., 1., 0.]);
+    let node = e
+        .add_node(
+            "map object",
+            None,
+            Some(geometry),
+            Some(material),
+            &STILL,
+            true,
+        )
+        .unwrap();
+    e.set_camera_with_up(&[0., 4., 0.], &[0.; 3], &[0., 0., -1.], 0.9, 0.1, 50.)
+        .unwrap();
+    assert_eq!(e.camera_values().len(), 9, "legacy packed camera state");
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+    let ray = e.camera_ray(0., 0.).unwrap();
+    assert!((ray[1] - 3.9).abs() < 1e-5);
+    assert!((Vec3::new(ray[3], ray[4], ray[5]) + Vec3::Y).length() < 1e-6);
+    let world = [0.75, 0., -0.75];
+    let screen = e.project_point(world[0], world[1], world[2]).unwrap();
+    let ray = e
+        .camera_ray(screen[0] / 32. - 1., 1. - screen[1] / 32.)
+        .unwrap();
+    let hit = e.raycast_physics(&ray[..3], &ray[3..], 10.).unwrap();
+    assert_eq!(hit[0], f64::from(floor));
+    for (actual, expected) in hit[2..5].iter().zip(world) {
+        assert!((*actual - f64::from(expected)).abs() < 1e-4);
+    }
+    assert_eq!(e.pick_ndc(0., 0.).unwrap()[0], f64::from(node));
+    let camera = e.camera;
+    for up in [
+        &[0., 0., 0.][..],
+        &[0., 1., 0.],
+        &[f32::NAN, 0., 1.],
+        &[0., 1.],
+    ] {
+        assert!(
+            e.set_camera_with_up(&[0., 4., 0.], &[0.; 3], up, 0.9, 0.1, 50.)
+                .is_err()
+        );
+        assert_eq!(e.camera, camera);
+    }
+    assert!(e.camera_ray(f32::NAN, 0.).is_err());
+    assert!(e.camera_ray(2., 0.).is_ok(), "off-screen dragging ray");
+    e.resize(128, 96).unwrap();
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+    assert!(e.fit_camera(Some(node), 1.1).unwrap());
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+    // Legacy raw setter still has its original Y-up semantics.
+    e.set_camera(0., 0., 4., 0., 0., 0., 0.9, 0.1, 50.).unwrap();
+    assert_eq!(e.camera_up(), [0., 1., 0.]);
+    assert_eq!(e.find_nodes(None, None).unwrap(), [node]);
+    assert_eq!(
+        e.raycast_physics(&[0., 4., 0.], &[0., -1., 0.], 10.)
+            .unwrap()[0],
+        f64::from(floor)
+    );
+}
+
+#[test]
+fn incompatible_camera_orbit_changes_are_atomic_and_import_disables_native_controls() {
+    let mut e = engine();
+    let start = |e: &mut TriaEngine| e.start_controls(0., 0., false, 0.1, 100., -PI, PI);
+    start(&mut e).unwrap();
+    let old = e.camera;
+    assert!(
+        e.set_camera_with_up(&[0., 0., 4.], &[0.; 3], &[1., 0., 0.], 0.9, 0.1, 50.)
+            .is_err()
+    );
+    assert_eq!(e.camera, old);
+    assert!(e.camera_controls_active());
+    e.rotate_controls(16., 0., 64.).unwrap();
+    e.update(0.016).unwrap();
+    assert!(
+        (e.camera.eye() + Vec3::X * 4.).length() < 1e-4,
+        "old orbit still works"
+    );
+    let normal = e.export_scene_json().unwrap();
+    e.import_scene_json(&normal).unwrap();
+    assert!(e.camera_controls_active(), "compatible import keeps orbit");
+    let rolled = r#"{"nodes":[],"camera":{"eye":[0,0,4],"target":[0,0,0],"up":[1,0,0]}}"#;
+    e.import_scene_json(rolled).unwrap();
+    assert!(!e.camera_controls_active());
+    assert_eq!(e.camera_up(), [1., 0., 0.]);
+    let old = e.camera;
+    assert!(start(&mut e).is_err());
+    assert!(!e.camera_controls_active());
+    assert!(!e.update(0.).unwrap());
+    assert_eq!(e.camera, old);
+    e.set_camera_with_up(&[0., 4., 0.], &[0.; 3], &[0., 0., -1.], 0.9, 0.1, 50.)
+        .unwrap();
+    assert!(start(&mut e).is_err());
+    assert!(!e.camera_controls_active());
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+}
+
+#[test]
+fn packed_trs_preserves_authored_components_and_is_atomic() {
+    let mut e = engine();
+    let parent = e
+        .add_node("parent", None, None, None, &STILL, true)
+        .unwrap();
+    let child = e
+        .add_node("child", Some(parent), None, None, &STILL, true)
+        .unwrap();
+    let other = e.add_node("other", None, None, None, &STILL, true).unwrap();
+    let mut p = at([2., 0., 0.]);
+    let mut c = at([3., 0., 0.]);
+    c[6] = 2.0; // retain the same authored quaternion as set_node_transform
+    c[7..].copy_from_slice(&[1., 0., -2.]);
+    let mut b = at([7., 1., 0.]);
+    b[7..].copy_from_slice(&[1., -2., 1.]);
+    let records = [p, c, b].concat();
+    assert_eq!(
+        e.update_transforms_batch(&[parent, child, other], &records)
+            .unwrap(),
+        3
+    );
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert_eq!(e.node_values(child).unwrap(), c);
+    assert_eq!(e.node_values(other).unwrap(), b);
+    assert_eq!(&e.node_world(child).unwrap()[12..15], &[5., 0., 0.]);
+
+    // A failed later record must not modify any preceding record.
+    let mut next = at([99., 0., 0.]);
+    let mut invalid = b;
+    invalid[3..7].fill(0.);
+    let bad = [next, invalid].concat();
+    let error = e
+        .update_transforms_batch(&[parent, other], &bad)
+        .unwrap_err()
+        .0;
+    assert!(
+        error.contains("transforms[1]") && error.contains("rotation"),
+        "{error}"
+    );
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert_eq!(e.node_values(other).unwrap(), b);
+    for invalid_number in [f32::NAN, f32::INFINITY] {
+        invalid = b;
+        invalid[7] = invalid_number;
+        assert!(
+            e.update_transforms_batch(&[parent, other], &[next, invalid].concat())
+                .is_err()
+        );
+        assert_eq!(e.node_values(parent).unwrap(), p);
+        assert_eq!(e.node_values(other).unwrap(), b);
+    }
+    assert!(
+        e.update_transforms_batch(&[parent, u32::MAX], &[next, b].concat())
+            .is_err()
+    );
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert!(e.update_transforms_batch(&[parent], &next[..9]).is_err());
+    assert!(e.update_transforms_batch(&[], &[0.]).is_err());
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert_eq!(e.update_transforms_batch(&[], &[]).unwrap(), 0);
+
+    // The old matrix path still rejects a singular matrix, without changing the scene.
+    let matrix = e.node_world(child).unwrap();
+    assert!(e.update_instances_batch(&[child], &matrix).is_err());
+    assert_eq!(e.node_values(child).unwrap(), c);
+    // Repeated id semantics are deterministic and count records in both paths.
+    p[0] = 5.;
+    next[0] = 10.;
+    assert_eq!(
+        e.update_transforms_batch(&[parent, parent], &[p, next].concat())
+            .unwrap(),
+        2
+    );
+    assert_eq!(e.node_values(parent).unwrap(), next);
+    let first = Mat4::from_translation(Vec3::new(11., 0., 0.)).elements;
+    let last = Mat4::from_translation(Vec3::new(12., 0., 0.)).elements;
+    assert_eq!(
+        e.update_instances_batch(&[parent, parent], &[first, last].concat())
+            .unwrap(),
+        2
+    );
+    assert_eq!(e.node_values(parent).unwrap()[0], 12.);
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(e.update_transforms_batch(&[parent], &next).is_err());
+}
+
+#[cfg(feature = "assets")]
+fn overflowing_morph_gltf() -> (&'static str, Vec<u8>) {
+    // Finite authored cubic tangents exceed the representable range at t=8,
+    // while the independent translation channel is perfectly valid.
+    let values: [f32; 32] = [
+        -0.5, -0.5, 0., 0.5, -0.5, 0., 0., 0.5, 0., 0., 0., 1., 0., 0., 1., 0., 0., 1., 0., 16.,
+        0., 0., 0., 0., 1., 0., 0., 0., 3e38, -3e38, 0., 0.,
+    ];
+    let json = r#"{
+      "asset":{"version":"2.0"},
+      "buffers":[{"uri":"anim.bin","byteLength":128}],
+      "bufferViews":[
+        {"buffer":0,"byteOffset":0,"byteLength":36},
+        {"buffer":0,"byteOffset":36,"byteLength":36},
+        {"buffer":0,"byteOffset":72,"byteLength":8},
+        {"buffer":0,"byteOffset":80,"byteLength":24},
+        {"buffer":0,"byteOffset":104,"byteLength":24}],
+      "accessors":[
+        {"bufferView":0,"type":"VEC3","componentType":5126,"count":3,"min":[-0.5,-0.5,0],"max":[0.5,0.5,0]},
+        {"bufferView":1,"type":"VEC3","componentType":5126,"count":3,"min":[0,0,1],"max":[0,0,1]},
+        {"bufferView":2,"type":"SCALAR","componentType":5126,"count":2,"min":[0],"max":[16]},
+        {"bufferView":3,"type":"VEC3","componentType":5126,"count":2},
+        {"bufferView":4,"type":"SCALAR","componentType":5126,"count":6}],
+      "meshes":[{"weights":[0],"primitives":[{"attributes":{"POSITION":0},"targets":[{"POSITION":1}]}]}],
+      "nodes":[{"name":"Morpher","mesh":0}],
+      "scenes":[{"nodes":[0]}],"scene":0,
+      "animations":[{"name":"Overflow morph",
+        "samplers":[{"input":2,"output":3,"interpolation":"LINEAR"},{"input":2,"output":4,"interpolation":"CUBICSPLINE"}],
+        "channels":[{"sampler":0,"target":{"node":0,"path":"translation"}},{"sampler":1,"target":{"node":0,"path":"weights"}}]}]
+    }"#;
+    (
+        json,
+        values.into_iter().flat_map(f32::to_le_bytes).collect(),
+    )
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn model_animation_clock_maps_f64_before_sampling() {
+    let mut e = engine();
+    let ribbon = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let id = e.load_glb(ribbon, "clock", true).unwrap();
+    let lift = e
+        .find_nodes(Some("Lift".into()), Some(e.model_root(id).unwrap()))
+        .unwrap()[0];
+    let height = |e: &TriaEngine| e.node_values(lift).unwrap()[1];
+    let check = |e: &TriaEngine, time: f64, y: f32| {
+        assert!((e.clip_state(id).unwrap()[1] - time).abs() < 1e-9);
+        assert!((height(e) - y).abs() < 1e-5);
+    };
+
+    e.play_clip_at(id, 0, "repeat", 0., 16_777_216.25, 0.)
+        .unwrap();
+    check(&e, 0.25, 0.25);
+    assert!(!e.update(0.).unwrap());
+    check(&e, 0.25, 0.25);
+    e.set_clip_state(id, 1e100, 0.).unwrap();
+    check(&e, 0., 0.);
+    e.set_clip_state(id, -0.25, 0.).unwrap();
+    check(&e, 0.75, 0.75);
+    let near_end = 1.0 - 2f64.powi(-30);
+    e.set_clip_state(id, near_end, 0.).unwrap();
+    check(&e, near_end, 1.);
+    e.play_clip_at(id, 0, "pingpong", 0., 16_777_217.25, 0.)
+        .unwrap();
+    check(&e, 1.25, 0.75);
+    e.set_clip_state(id, -0.25, 0.).unwrap();
+    check(&e, 1.75, 0.25);
+    e.play_clip_at(id, 0, "once", 0., 1e100, 0.).unwrap();
+    check(&e, 1., 1.);
+    assert!(e.set_clip_state(id, f64::NAN, 0.).is_err());
+    check(&e, 1., 1.);
+    assert!(
+        e.play_clip_at(id, 0, "once", 0., f64::INFINITY, 0.)
+            .is_err()
+    );
+    check(&e, 1., 1.);
+    // The old raw f32-start method remains supported.
+    e.play_clip(id, 0, "repeat", 0., 0.5, 0.).unwrap();
+    check(&e, 0.5, 0.5);
+    e.stop_clips(id, 0.).unwrap();
+
+    // A positive subnormal f32 fade must not jump on update(0).
+    e.play_clip_at(id, 0, "once", 0., 0.75, 1e-40).unwrap();
+    check(&e, 0.75, 0.);
+    assert!(e.update(0.).unwrap());
+    check(&e, 0.75, 0.);
+    assert!(!e.update(1e-6).unwrap());
+    check(&e, 0.75, 0.75);
+    e.stop_clips(id, 0.).unwrap();
+
+    // A legitimate single-frame animation has no advancing clock, even at
+    // extreme finite speed/delta values whose product cannot fit in f32.
+    let still = r#"{"asset":{"version":"2.0"},"buffers":[{"uri":"still.bin","byteLength":16}],
+      "bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":4},{"buffer":0,"byteOffset":4,"byteLength":12}],
+      "accessors":[{"bufferView":0,"type":"SCALAR","componentType":5126,"count":1,"min":[0],"max":[0]},
+      {"bufferView":1,"type":"VEC3","componentType":5126,"count":1}],
+      "nodes":[{"name":"Still"}],"scenes":[{"nodes":[0]}],"scene":0,
+      "animations":[{"samplers":[{"input":0,"output":1}],
+      "channels":[{"sampler":0,"target":{"node":0,"path":"translation"}}]}]}"#;
+    let bytes: Vec<_> = [0.0_f32, 0., 1., 0.]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect();
+    let still = e
+        .gltf_from(still, "still", false, |_| Some(bytes.clone()))
+        .unwrap();
+    let node = e
+        .find_nodes(Some("Still".into()), Some(e.model_root(still).unwrap()))
+        .unwrap()[0];
+    assert_eq!(e.model_durations(still).unwrap(), [0.]);
+    e.play_clip_at(still, 0, "repeat", f32::MAX, 1e100, 0.)
+        .unwrap();
+    assert_eq!(e.clip_state(still).unwrap()[1], 0.);
+    assert!(!e.update(f32::MAX).unwrap());
+    assert_eq!(e.clip_state(still).unwrap()[1], 0.);
+    assert_eq!(e.node_values(node).unwrap()[1], 1.);
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn failed_animation_samples_leave_actions_and_all_model_poses_unchanged() {
+    let mut e = engine();
+    let (json, bytes) = overflowing_morph_gltf();
+    let bad = e
+        .gltf_from(json, "overflow", false, |_| Some(bytes.clone()))
+        .unwrap();
+    let node = e
+        .find_nodes(Some("Morpher".into()), Some(e.model_root(bad).unwrap()))
+        .unwrap()[0];
+    let native = *e.nodes.get(node).unwrap();
+    e.play_clip_at(bad, 0, "once", 0., 0., 0.).unwrap();
+    let state = e.clip_state(bad).unwrap();
+    let old = e.node_values(node).unwrap();
+    let weights = e.stage.node_morph_weights(native).unwrap().to_vec();
+    let rendered = e.render_cpu().unwrap();
+
+    let err = e.set_clip_state(bad, 8., 0.).unwrap_err().0;
+    assert!(err.contains("morph interpolation overflow"), "{err}");
+    assert_eq!(e.clip_state(bad).unwrap(), state);
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert_eq!(e.stage.node_morph_weights(native).unwrap(), weights);
+    assert_eq!(e.render_cpu().unwrap(), rendered);
+    assert!(
+        !e.update(0.016).unwrap(),
+        "a rejected seek does not poison a paused clip"
+    );
+    assert!(e.play_clip_at(bad, 0, "once", 0., 8., 0.).is_err());
+    assert_eq!(e.clip_state(bad).unwrap(), state);
+    assert_eq!(e.node_values(node).unwrap(), old);
+
+    // A fading-in zero-weight clip is dormant. Its invalid sample is rejected
+    // only when it would contribute; that tick must not advance the fade.
+    e.stop_clips(bad, 0.).unwrap();
+    e.play_clip_at(bad, 0, "once", 0., 8., 1.).unwrap();
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert!(e.update(0.).unwrap());
+    assert!(e.update(0.1).is_err());
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert_eq!(e.stage.node_morph_weights(native).unwrap(), weights);
+    assert!(
+        e.update(0.).unwrap(),
+        "failed update left fade weight at zero"
+    );
+    e.stop_clips(bad, 0.).unwrap();
+
+    let good = e
+        .load_glb(
+            include_bytes!("../../tria-assets/fixtures/ribbon.glb"),
+            "good",
+            true,
+        )
+        .unwrap();
+    let lift = e
+        .find_nodes(Some("Lift".into()), Some(e.model_root(good).unwrap()))
+        .unwrap()[0];
+    e.play_clip_at(good, 0, "once", 1., 0., 0.).unwrap();
+    e.play_clip_at(bad, 0, "once", 1., 0., 0.).unwrap();
+    let before_good = e.clip_state(good).unwrap();
+    let before_bad = e.clip_state(bad).unwrap();
+    let old_good = e.node_values(lift).unwrap();
+    let pixels = e.render_cpu().unwrap();
+    assert!(e.update(8.).is_err());
+    assert_eq!(e.clip_state(good).unwrap(), before_good);
+    assert_eq!(e.clip_state(bad).unwrap(), before_bad);
+    assert_eq!(e.node_values(lift).unwrap(), old_good);
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert_eq!(e.stage.node_morph_weights(native).unwrap(), weights);
+    assert_eq!(e.render_cpu().unwrap(), pixels);
+    e.stop_clips(bad, 0.).unwrap();
+    e.update(0.25).unwrap();
+    assert!((e.node_values(lift).unwrap()[1] - 0.25).abs() < 1e-5);
+}
+
+/// All SDK-writable streams for a replacement triangle. Skin/joint and morph
+/// streams cannot be supplied by the web geometry API.
+fn resize_to_triangle(e: &mut TriaEngine, geometry: u32) -> Result<()> {
+    e.update_geometry(
+        geometry,
+        Some(vec![-1., -0.5, 0., 1., -0.5, 0., 0., 0.5, 0.]),
+        Some(vec![0, 1, 2]),
+        Some([[0., 0., 1.]; 3].concat()),
+        Some(vec![0., 0., 1., 0., 0.5, 1.]),
+        Some(vec![0., 0., 1., 0., 0.5, 1.]),
+        Some(vec![1.; 12]),
+        Some([[1., 0., 0., 1.]; 3].concat()),
+        None,
+    )
+}
+
+#[test]
+fn geometry_cardinality_change_rejects_each_hidden_stream_only() {
+    use tria::geometry::{MeshData, MorphTarget};
+    let mut e = engine();
+    // Ordinary complete updates are not restricted.
+    let plain = quad(&mut e);
+    resize_to_triangle(&mut e, plain).unwrap();
+    assert_eq!(e.geometry_info(plain).unwrap()[0], 3.);
+    for hidden in 0..3 {
+        let id = quad(&mut e);
+        let handle = e.geometries.get(id).unwrap().handle;
+        let mut mesh = MeshData::clone(e.stage.meshes.get(handle).unwrap());
+        match hidden {
+            0 => mesh.set_joints(Some(vec![[0; 4]; 4])).unwrap(),
+            1 => mesh.set_weights(Some(vec![[1., 0., 0., 0.]; 4])).unwrap(),
+            _ => mesh
+                .set_morph_targets(vec![MorphTarget {
+                    position_deltas: vec![[0., 0., 1.]; 4],
+                    ..Default::default()
+                }])
+                .unwrap(),
+        }
+        e.stage.meshes.replace(handle, mesh);
+        let before = e.geometry_info(id).unwrap();
+        let err = resize_to_triangle(&mut e, id).unwrap_err();
+        assert!(err.0.contains("skin or morph streams"), "{err:?}");
+        assert_eq!(e.geometry_info(id).unwrap(), before);
+    }
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn imported_geometry_updates_preserve_deformation_and_rejected_resize_is_atomic() {
+    let mut e = engine();
+    let model = e
+        .load_glb(
+            include_bytes!("../../tria-assets/fixtures/ribbon.glb"),
+            "ribbon",
+            true,
+        )
+        .unwrap();
+    let cloth = e.find_nodes(Some("Ribbon".into()), None).unwrap()[0];
+    let geometry = e.node_geometries(cloth).unwrap()[0];
+    let handle = e.geometries.get(geometry).unwrap().handle;
+    let old = e.stage.meshes.get(handle).unwrap();
+    let joints = old.joints().unwrap().to_vec();
+    let weights = old.weights().unwrap().to_vec();
+    let morphs = old.morph_targets().to_vec();
+    e.play_clip(model, 0, "once", 0., 1., 0.).unwrap();
+    let pose = e.world_bounds(Some(cloth)).unwrap();
+    assert_eq!(&pose[3..], &[1., 1.5, 1.]);
+
+    e.update_geometry(
+        geometry,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some(vec![1.; 6 * 4]),
+        None,
+        None,
+    )
+    .unwrap();
+    let error = resize_to_triangle(&mut e, geometry).unwrap_err();
+    assert!(error.0.contains("skin or morph streams"));
+    let mesh = e.stage.meshes.get(handle).unwrap();
+    assert_eq!(mesh.vertices().len(), 6);
+    assert_eq!(mesh.joints(), Some(joints.as_slice()));
+    assert_eq!(mesh.weights(), Some(weights.as_slice()));
+    assert_eq!(mesh.morph_targets(), &morphs);
+    assert_eq!(e.world_bounds(Some(cloth)).unwrap(), pose);
+    e.set_clip_state(model, 0.5, 0.).unwrap();
+    assert_eq!(e.world_bounds(Some(cloth)).unwrap()[5], 0.5);
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn explicit_model_mesh_replacement_releases_only_its_deformation_driver() {
+    let mut e = engine();
+    let bytes = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let a = e.load_glb(bytes, "a", true).unwrap();
+    let b = e.load_glb(bytes, "b", true).unwrap();
+    let (a_root, b_root) = (e.model_root(a).unwrap(), e.model_root(b).unwrap());
+    let find =
+        |e: &TriaEngine, name: &str, root| e.find_nodes(Some(name.into()), Some(root)).unwrap()[0];
+    let (an, bn, lift) = (
+        find(&e, "Ribbon", a_root),
+        find(&e, "Ribbon", b_root),
+        find(&e, "Lift", a_root),
+    );
+    let node = *e.nodes.get(an).unwrap();
+    let (ag, bg) = (
+        e.node_geometries(an).unwrap()[0],
+        e.node_geometries(bn).unwrap()[0],
+    );
+    let (am, bm) = (
+        e.node_materials(an).unwrap()[0],
+        e.node_materials(bn).unwrap()[0],
+    );
+    let a_palette = e.stage.node_bindings(node)[0].skin_index.unwrap();
+    let old_bindings = e.stage.node_bindings(node).to_vec();
+    let stale_g = quad(&mut e);
+    e.remove_geometry(stale_g).unwrap();
+    let stale_m = unlit(&mut e, [1., 1., 1.]);
+    e.remove_material(stale_m).unwrap();
+    e.play_clip(a, 0, "once", 0., 1., 0.).unwrap();
+    let pose = e.world_bounds(Some(an)).unwrap();
+    assert!(e.set_node_mesh(an, stale_g, bm).is_err());
+    assert!(e.set_node_mesh(an, bg, stale_m).is_err());
+    assert_eq!(e.node_geometries(an).unwrap(), vec![ag]);
+    assert_eq!(e.node_materials(an).unwrap(), vec![am]);
+    assert_eq!(
+        e.stage.node_bindings(node)[0].skin_index,
+        old_bindings[0].skin_index
+    );
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), pose);
+    assert_eq!(e.stage.skin_palettes.len(), 2);
+    assert!(e.free_palettes.is_empty());
+
+    let material = unlit(&mut e, [1., 1., 1.]);
+    e.set_node_material(an, material).unwrap();
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), pose);
+    e.set_node_mesh(an, bg, bm).unwrap();
+    assert_eq!(e.node_geometries(an).unwrap(), vec![bg]);
+    assert_eq!(e.node_materials(an).unwrap(), vec![bm]);
+    assert!(e.stage.node_bindings(node)[0].skin_index.is_none());
+    assert!(e.stage.node_morph_weights(node).is_none());
+    let replacement = e.world_bounds(Some(an)).unwrap();
+    assert_eq!(&replacement[3..], &[1., 0.5, 0.]);
+    // The first slot is free but the second skin remains live.
+    assert_eq!(e.free_palettes, vec![a_palette]);
+    e.set_clip_state(a, 0.25, 0.).unwrap();
+    assert_eq!(e.node_values(lift).unwrap()[1], 0.25);
+    assert!(e.stage.node_morph_weights(node).is_none());
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), replacement);
+
+    // A new model can use the freed slot without affecting the replacement.
+    let c = e.load_glb(bytes, "c", true).unwrap();
+    let cn = find(&e, "Ribbon", e.model_root(c).unwrap());
+    let c_node = *e.nodes.get(cn).unwrap();
+    assert_eq!(e.stage.node_bindings(c_node)[0].skin_index, Some(a_palette));
+    e.play_clip(b, 0, "once", 0., 1., 0.).unwrap();
+    e.play_clip(c, 0, "once", 0., 1., 0.).unwrap();
+    assert_eq!(e.world_bounds(Some(bn)).unwrap()[5], 1.);
+    assert_eq!(e.world_bounds(Some(cn)).unwrap()[5], 1.);
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), replacement);
+    e.remove_node(a_root).unwrap();
+    assert_eq!(e.world_bounds(Some(cn)).unwrap()[5], 1.);
+    e.remove_node(b_root).unwrap();
+    e.remove_node(e.model_root(c).unwrap()).unwrap();
+    assert!(e.stage.skin_palettes.is_empty() && e.free_palettes.is_empty());
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn co_retired_imported_models_free_cross_referenced_textures() {
+    let gallery = include_bytes!("../../tria-assets/fixtures/gallery.glb");
+    for retained in [false, true] {
+        let mut e = engine();
+        let group = e
+            .add_node("imports", None, None, None, &STILL, true)
+            .unwrap();
+        let a = e.load_glb(gallery, "a", false).unwrap();
+        let b = e.load_glb(gallery, "b", false).unwrap();
+        for model in [a, b] {
+            let root = e.model_root(model).unwrap();
+            e.set_node_parent(root, Some(group), false).unwrap();
+        }
+        let painted = |e: &TriaEngine, model| {
+            let names = e.model_material_names(model).unwrap();
+            let index = names
+                .iter()
+                .position(|name| name == "Painted atlas")
+                .unwrap();
+            e.model_materials(model).unwrap()[index]
+        };
+        let am = painted(&e, a);
+        let bm = painted(&e, b);
+        let texture = |e: &TriaEngine, id| {
+            let v = e.material_values(id, "texture").unwrap()[0];
+            assert!(v >= 0.0 && v.fract() == 0.0);
+            v as u32
+        };
+        let at = texture(&e, am);
+        let bt = texture(&e, bm);
+        assert_ne!(at, bt);
+        assert_eq!(e.texture_size(at).unwrap(), [512, 256]);
+        assert_eq!(e.texture_size(bt).unwrap(), [512, 256]);
+        e.set_material(Some(am), "texture", &[f64::from(bt)])
+            .unwrap();
+        e.set_material(Some(bm), "texture", &[f64::from(at)])
+            .unwrap();
+        assert_eq!([texture(&e, am), texture(&e, bm)], [bt, at]);
+        let kept = retained.then(|| e.set_material(None, "texture", &[f64::from(at)]).unwrap());
+        e.remove_node(group).unwrap();
+        assert!(e.nodes.iter().next().is_none() && e.models.iter().next().is_none());
+        assert!(e.materials.get(am).is_err() && e.materials.get(bm).is_err());
+        assert!(e.texture_size(bt).is_err());
+        if let Some(kept) = kept {
+            assert_eq!(texture(&e, kept), at);
+            assert_eq!(e.texture_size(at).unwrap(), [512, 256]);
+            assert!(e.remove_texture(at).is_err());
+            e.remove_material(kept).unwrap();
+            e.remove_texture(at).unwrap();
+        }
+        assert!(e.texture_size(at).is_err());
+    }
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn retired_model_material_is_removed_from_both_name_and_id_lists() {
+    let mut e = engine();
+    let model = e
+        .load_glb(
+            include_bytes!("../../tria-assets/fixtures/gallery.glb"),
+            "gallery",
+            true,
+        )
+        .unwrap();
+    let before: Vec<_> = e
+        .model_material_names(model)
+        .unwrap()
+        .into_iter()
+        .zip(e.model_materials(model).unwrap())
+        .collect();
+    let gone = before
+        .iter()
+        .find(|(name, _)| name == "Midnight enamel")
+        .unwrap()
+        .1;
+    assert!(e.remove_material(gone).is_err());
+    assert_eq!(e.model_material_names(model).unwrap().len(), before.len());
+    let pedestal = e
+        .find_nodes(Some("Graduated pedestal".into()), None)
+        .unwrap()[0];
+    let replacement = unlit(&mut e, [1., 1., 1.]);
+    e.set_node_material(pedestal, replacement).unwrap();
+    e.remove_material(gone).unwrap();
+    assert!(e.materials.get(gone).is_err());
+    let after: Vec<_> = e
+        .model_material_names(model)
+        .unwrap()
+        .into_iter()
+        .zip(e.model_materials(model).unwrap())
+        .collect();
+    assert_eq!(
+        after,
+        before
+            .into_iter()
+            .filter(|(_, id)| *id != gone)
+            .collect::<Vec<_>>()
+    );
+    e.remove_node(e.model_root(model).unwrap()).unwrap();
+    assert!(e.materials.get(replacement).is_ok());
+}
+
+#[test]
+fn scene_replacement_discards_transient_particle_and_splat_resources() {
+    let mut e = engine();
+    let mut empty = engine();
+    let json = empty.export_scene_json().unwrap();
+    let blank = empty.render_cpu().unwrap();
+    let cloud = [0., 0., 0., 0.3, 0.3, 0.3, 0., 0., 0., 1., 0., 1., 0., 1.];
+    let add_effects = |e: &mut TriaEngine| {
+        assert_eq!(
+            e.add_particle_preset("fountain", 0., 0., 0., 123).unwrap(),
+            0
+        );
+        let count = e.step_particles_batch(0.1).unwrap();
+        assert!(count > 0);
+        assert_eq!(e.load_splats_packed(&cloud).unwrap(), 1);
+        assert_eq!(e.project_splats_batch().unwrap(), 1);
+        count
+    };
+    let active = add_effects(&mut e);
+    let effected = e.render_cpu().unwrap();
+    assert_ne!(effected, blank);
+
+    // Bad input must not drop either the runtime source state or its batches.
+    assert!(e.import_scene_json("{ invalid JSON").is_err());
+    assert_eq!(e.particles.len(), 1);
+    assert_eq!(e.splat_cloud.as_ref().unwrap().len(), 1);
+    assert_eq!(e.step_particles_batch(0.).unwrap(), active);
+    assert_eq!(e.project_splats_batch().unwrap(), 1);
+    assert_eq!(e.render_cpu().unwrap(), effected);
+
+    assert_eq!(e.import_scene_json(&json).unwrap(), 0);
+    for _ in 0..6 {
+        assert!(e.particles.is_empty());
+        assert!(e.splat_cloud.is_none());
+        assert!(e.stage.particle_batches.is_empty());
+        assert!(e.stage.splat_batches.is_empty());
+        assert_eq!(e.step_particles_batch(0.25).unwrap(), 0);
+        assert_eq!(e.project_splats_batch().unwrap(), 0);
+        assert_eq!(e.render_cpu().unwrap(), blank);
+        assert_eq!(add_effects(&mut e), active);
+        assert_eq!(e.render_cpu().unwrap(), effected);
+        e.import_scene_json(&json).unwrap();
+    }
+    assert!(e.particles.is_empty() && e.splat_cloud.is_none());
+    let stats = e.telemetry_json();
+    assert!(stats.contains("\"active_particles\":0"));
+    assert!(stats.contains("\"splats\":0"));
+}
+
+#[test]
+fn texture_dimensions_are_bounded_before_byte_count_multiplication() {
+    let mut e = engine();
+    let invalid = [(u32::MAX, u32::MAX), (4097, 16384), (0, 1)];
+    for (w, h) in invalid {
+        // No allocation of the requested giant texture, and no u64 overflow.
+        let error = e
+            .create_texture(w, h, Vec::new(), "srgb", "repeat", "repeat")
+            .unwrap_err();
+        assert!(error.0.contains("67108864 pixels"), "{error:?}");
+    }
+    let id = e
+        .create_texture_with_filter(
+            2,
+            1,
+            [255, 0, 0, 255].repeat(2),
+            "srgb",
+            "repeat",
+            "clamp",
+            "nearest",
+        )
+        .unwrap();
+    assert_eq!(id, 0, "a failed allocation consumed no id");
+    let material = e
+        .set_material(None, "unlit,texture", &[1., f64::from(id)])
+        .unwrap();
+    let geometry = quad(&mut e);
+    e.add_node("image", None, Some(geometry), Some(material), &STILL, true)
+        .unwrap();
+    let before = e.render_cpu().unwrap();
+    let old = e.textures.get(id).unwrap().clone();
+    for (w, h) in invalid {
+        let error = e.update_texture(id, w, h, Vec::new()).unwrap_err();
+        assert!(error.0.contains("67108864 pixels"), "{error:?}");
+        assert_eq!(e.texture_size(id).unwrap(), vec![2, 1]);
+        assert!(std::sync::Arc::ptr_eq(&old, e.textures.get(id).unwrap()));
+        assert_eq!(e.render_cpu().unwrap(), before);
+    }
+    let mismatch = e.update_texture(id, 2, 1, vec![0; 4]).unwrap_err();
+    assert!(mismatch.0.contains("has 4 bytes, expected 8"));
+    e.update_texture(id, 1, 1, vec![0, 255, 0, 255]).unwrap();
+    assert_eq!(e.texture_size(id).unwrap(), vec![1, 1]);
+    assert_ne!(e.render_cpu().unwrap(), before);
+}
+
+#[test]
+fn checked_sdk_body_creation_preserves_slots_handles_and_scene_on_rejection() {
+    let mut e = engine();
+    let seed = e
+        .add_node("retired", None, None, None, &at([10., 0., 0.]), true)
+        .unwrap();
+    let retired = e.add_physics_sphere(seed, 0.25, 1.).unwrap();
+    let native = *e.body_ids.get(retired).unwrap();
+    e.remove_node(seed).unwrap();
+    assert_eq!(e.free_bodies, vec![native]);
+
+    let geometry = quad(&mut e);
+    let material = unlit(&mut e, [1., 0., 0.]);
+    let node = e
+        .add_node(
+            "candidate",
+            None,
+            Some(geometry),
+            Some(material),
+            &STILL,
+            true,
+        )
+        .unwrap();
+    let before = e.node_values(node).unwrap();
+    let pixels = e.render_cpu().unwrap();
+    let slots = e.physics.bodies().len();
+    for (mass, size, expected) in [
+        (f32::from_bits(1), 0.25, "inverse mass"),
+        (f32::MAX, 2., "inertia"),
+    ] {
+        for kind in 0..3 {
+            let old_slot = *e.physics.body(native).unwrap();
+            let result = match kind {
+                0 => e.add_physics_sphere(node, size, mass),
+                1 => e.add_physics_box(node, size, size, size, mass),
+                _ => e.add_physics_capsule(node, size, size, mass),
+            };
+            let error = result.unwrap_err();
+            assert!(error.0.contains(expected), "{error:?}");
+            assert_eq!(e.physics.bodies().len(), slots, "no allocation");
+            assert_eq!(
+                e.physics.body(native),
+                Some(&old_slot),
+                "no slot replacement"
+            );
+            assert_eq!(e.free_bodies, vec![native]);
+            assert!(e.physics_links.is_empty());
+            assert_eq!(e.body_ids.len(), 0);
+            assert_eq!(e.step_physics(1. / 60.).unwrap(), 0);
+            assert_eq!(e.node_values(node).unwrap(), before);
+            assert_eq!(e.render_cpu().unwrap(), pixels);
+        }
+    }
+    let admitted = e.add_physics_capsule(node, 0.25, 0.25, 1.).unwrap();
+    assert_eq!(admitted, retired + 1);
+    assert_eq!(e.body_ids.get(admitted).unwrap(), &native);
+    assert!(e.free_bodies.is_empty());
+    assert_eq!(e.step_physics(1. / 60.).unwrap(), 1);
+    assert!(e.node_values(node).unwrap()[1] < before[1]);
+    assert_eq!(&e.node_values(node).unwrap()[3..7], &[0., 0., 0., 1.]);
+    assert!(e.render_cpu().is_ok());
+}
+
+#[test]
+fn checked_sdk_primitive_bodies_keep_static_and_representable_mass_behavior() {
+    for kind in 0..3 {
+        for mass in [0., 1., 1e-18, 1e18] {
+            let mut e = engine();
+            let node = e
+                .add_node("body", None, None, None, &at([0., 2., 0.]), true)
+                .unwrap();
+            let result = match kind {
+                0 => e.add_physics_sphere(node, 0.25, mass),
+                1 => e.add_physics_box(node, 0.25, 0.25, 0.25, mass),
+                _ => e.add_physics_capsule(node, 0.25, 0.25, mass),
+            };
+            assert_eq!(result.unwrap(), 0);
+            assert_eq!(e.step_physics(1. / 60.).unwrap(), 1);
+            let pose = e.node_values(node).unwrap();
+            assert!(pose.iter().all(|v| v.is_finite()));
+            if mass == 0. {
+                assert_eq!(&pose[..3], &[0., 2., 0.]);
+            } else {
+                assert!(pose[1] < 2.);
+            }
+            assert_eq!(&pose[3..7], &[0., 0., 0., 1.]);
+        }
+    }
+}
+
+#[test]
+fn orbit_nan_maximum_rejects_without_replacing_pending_native_motion() {
+    let mut e = engine();
+    e.start_controls(0., 0., false, 0.001, f32::INFINITY, -FRAC_PI_2, FRAC_PI_2)
+        .unwrap();
+    let before = e.camera_values();
+    e.rotate_controls(20., 5., 100.).unwrap();
+    let error = e
+        .start_controls(0., 0., false, 0.001, f32::NAN, -FRAC_PI_2, FRAC_PI_2)
+        .unwrap_err();
+    assert!(error.0.contains("maxDistance"));
+    assert!(e.camera_controls_active());
+    assert_eq!(e.camera_values(), before);
+    assert!(e.update(1. / 60.).unwrap());
+    assert_ne!(e.camera_values(), before);
+}
+
+#[test]
+fn strict_splat_ply_raw_load_is_transactional_and_preserves_sh() {
+    let mut e = engine();
+    let blank = e.render_cpu().unwrap();
+    let mut bytes = b"ply\nformat binary_little_endian 1.0\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nproperty float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\n".to_vec();
+    for i in 0..9 {
+        bytes.extend(format!("property float f_rest_{i}\n").as_bytes());
+    }
+    bytes.extend(b"property float opacity\nproperty float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n");
+    let values: [f32; 23] = [
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.3,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        9.0_f32.ln(),
+        0.25_f32.ln(),
+        0.25_f32.ln(),
+        0.25_f32.ln(),
+        1.,
+        0.,
+        0.,
+        0.,
+    ];
+    for v in values {
+        bytes.extend(v.to_le_bytes());
+    }
+    assert_eq!(e.load_splats_ply(&bytes, 1).unwrap(), 1);
+    assert_eq!(e.splat_sh_degree(), 1);
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    assert_eq!(e.project_splats_batch().unwrap(), 1);
+    let front = e.render_cpu().unwrap();
+    assert_ne!(front, blank);
+    for (bad, cap) in [
+        (&bytes[..bytes.len() - 1], 1),
+        (&bytes[..], 0),
+        (&bytes[..], u32::MAX),
+    ] {
+        assert!(e.load_splats_ply(bad, cap).is_err());
+        assert_eq!(e.splat_sh_degree(), 1);
+        assert_eq!(e.render_cpu().unwrap(), front);
+        assert_eq!(e.project_splats_batch().unwrap(), 1);
+        assert_eq!(e.render_cpu().unwrap(), front);
+    }
+    e.set_camera(0., 0., -4., 0., 0., 0., 0.9, 0.1, 100.)
+        .unwrap();
+    assert_eq!(e.project_splats_batch().unwrap(), 1);
+    assert_ne!(e.render_cpu().unwrap(), front);
+    assert_eq!(e.load_splats_ply(&bytes, 1).unwrap(), 1);
+    assert!(e.stage.splat_batches.is_empty());
+    assert_eq!(e.render_cpu().unwrap(), blank);
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn r35_exact_nearest_raw_model_adoption() {
+    use std::sync::Arc;
+    use tria::{export::GlbExport, render::TextureFilter};
+
+    // Same independently authored 96-byte wire and 74-byte PNG as the facade
+    // test, embedded here so the standalone WASM crate needs no external test file.
+    const FIXTURE: &str = r#"{"asset":{"version":"2.0"},"extensionsUsed":["KHR_materials_unlit"],"buffers":[{"byteLength":96,"uri":"data:application/octet-stream;base64,AAAAvwAAAL8AAAAAAAAAPwAAAL8AAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/zczMPgAAgD7NzMw+AACAPs3MzD4AAIA+"}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":36},{"buffer":0,"byteOffset":72,"byteLength":24}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[-0.5,-0.5,0],"max":[0.5,0.5,0]},{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":2,"componentType":5126,"count":3,"type":"VEC2"}],"images":[{"uri":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4z8AAQv8ZYAwAQ84H+VjtZqAAAAAASUVORK5CYII="}],"samplers":[{"magFilter":9728,"minFilter":9728,"wrapS":33071,"wrapT":33071},{"magFilter":9729,"minFilter":9987,"wrapS":33071,"wrapT":33071}],"textures":[{"source":0,"sampler":0},{"source":0,"sampler":1}],"materials":[{"name":"Exact nearest","pbrMetallicRoughness":{"baseColorTexture":{"index":0}},"extensions":{"KHR_materials_unlit":{}}},{"name":"Default linear","pbrMetallicRoughness":{"baseColorTexture":{"index":1}},"extensions":{"KHR_materials_unlit":{}}}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2},"material":0}]},{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2},"material":1}]}],"nodes":[{"name":"Nearest","mesh":0,"translation":[-1,0,0]},{"name":"Linear","mesh":1,"translation":[1,0,0]}],"scenes":[{"nodes":[0,1]}],"scene":0}"#;
+    let check = |e: &TriaEngine, model| {
+        assert!(
+            !e.model_warnings(model)
+                .unwrap()
+                .iter()
+                .any(|w| w.contains("non-default sampler filter"))
+        );
+        ["Nearest", "Linear"].map(|name| {
+            let root = e.model_root(model).unwrap();
+            let id = e.find_nodes(Some(name.into()), Some(root)).unwrap()[0];
+            let node = *e.nodes.get(id).unwrap();
+            let binding = &e.stage.node_bindings(node)[0];
+            e.stage
+                .materials
+                .get(binding.material)
+                .unwrap()
+                .texture
+                .as_ref()
+                .unwrap()
+                .clone()
+        })
+    };
+    let assert_views = |views: &[Arc<tria::render::Texture>; 2]| {
+        let [nearest, linear] = views;
+        assert_eq!(nearest.filter(), TextureFilter::Nearest);
+        assert_eq!(linear.filter(), TextureFilter::Linear);
+        assert!(!Arc::ptr_eq(nearest, linear));
+        assert_eq!(nearest.sample([0.4, 0.25]), [1., 0., 0., 1.]);
+        let sample = linear.sample([0.4, 0.25]);
+        for (a, b) in sample.into_iter().zip([0.7, 0., 0.3, 1.]) {
+            assert!((a - b).abs() < 1e-6, "linear peer {sample:?}");
+        }
+    };
+
+    let mut e = engine();
+    let model = e
+        .gltf_from(FIXTURE, "nearest", false, |uri| {
+            panic!("embedded fixture must not resolve {uri}")
+        })
+        .unwrap();
+    let views = check(&e, model);
+    assert_views(&views);
+    assert!(std::ptr::eq(views[0].rgba(), views[1].rgba()));
+
+    let glb = GlbExport::new(&e.stage).to_bytes().unwrap();
+    let mut back = engine();
+    let model = back.load_glb(&glb, "roundtrip", false).unwrap();
+    assert_views(&check(&back, model));
+}
+
+#[test]
+fn r40_secondary_uv_view_survives_raw_texture_and_geometry_updates() {
+    use tria::render::{AddressMode, ColorSpace, TextureFilter, ToneMapMode};
+
+    let mut e = engine();
+    e.set_sun(0.0, 0.0, 1.0, 0.0, 0.0, 0.0).unwrap();
+    e.clear_hemisphere();
+    e.clear_ibl();
+    e.set_ambient(0.0, 0.0, 0.0).unwrap();
+    e.stage.post_process.tone_map = ToneMapMode::Linear;
+    let primary = [255, 0, 0, 255, 0, 255, 0, 255].to_vec();
+    let shared = Texture::new(2, 1, primary.clone())
+        .unwrap()
+        .with_filter(TextureFilter::Nearest)
+        .with_address_modes(AddressMode::ClampToEdge, AddressMode::MirrorRepeat);
+    let ordinary = e.textures.insert(Arc::new(shared.clone()));
+    let alternate = e.textures.insert(Arc::new(shared.with_secondary_uv(true)));
+    assert!(!e.textures.get(ordinary).unwrap().uses_secondary_uv());
+    let material = e
+        .set_material(
+            None,
+            "baseColor,emissive,emissiveTexture",
+            &[0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, f64::from(alternate)],
+        )
+        .unwrap();
+    let peer = e
+        .set_material(None, "emissiveTexture", &[f64::from(alternate)])
+        .unwrap();
+    let positions = vec![
+        -1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0,
+    ];
+    let indices = vec![0, 1, 2, 0, 2, 3];
+    let primary_uv = [0.25, 0.5].repeat(4);
+    let other_uv = vec![[0.75, 0.5]; 4];
+    let geometry = e
+        .create_geometry(
+            positions.clone(),
+            Some(indices.clone()),
+            None,
+            Some(primary_uv.clone()),
+            Some(primary_uv),
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+    let handle = e.geometries.get(geometry).unwrap().handle;
+    // Emulate the native importer choosing authored UV1: the old UV1 side
+    // stream repeats the primary coordinates, and source_uv0 is complementary.
+    let mut mesh = e.stage.meshes.get(handle).unwrap().as_ref().clone();
+    mesh.set_source_uv0(Some(other_uv.clone())).unwrap();
+    e.stage.meshes.replace(handle, mesh);
+    e.add_node(
+        "secondary",
+        None,
+        Some(geometry),
+        Some(material),
+        &STILL,
+        true,
+    )
+    .unwrap();
+    assert_eq!(center(&mut e), [0, 255, 0]);
+
+    // Invalid pixel updates cannot retire the old view or its users.
+    let previous = e.textures.get(alternate).unwrap().clone();
+    assert!(e.update_texture(alternate, 2, 1, vec![0; 4]).is_err());
+    assert!(Arc::ptr_eq(e.textures.get(alternate).unwrap(), &previous));
+    assert_eq!(center(&mut e), [0, 255, 0]);
+    e.update_texture(alternate, 2, 1, vec![255, 0, 0, 255, 0, 0, 255, 255])
+        .unwrap();
+    let updated = e.textures.get(alternate).unwrap();
+    assert!(updated.uses_secondary_uv());
+    assert_eq!(updated.filter(), TextureFilter::Nearest);
+    assert_eq!(updated.color_space(), ColorSpace::Srgb);
+    assert_eq!(
+        updated.address_modes(),
+        [AddressMode::ClampToEdge, AddressMode::MirrorRepeat]
+    );
+    assert_eq!(e.textures.get(ordinary).unwrap().rgba(), primary.as_slice());
+    for id in [material, peer] {
+        let m = e
+            .stage
+            .materials
+            .get(*e.materials.get(id).unwrap())
+            .unwrap();
+        assert!(Arc::ptr_eq(m.emissive_texture.as_ref().unwrap(), updated));
+    }
+    assert_eq!(center(&mut e), [0, 0, 255]);
+
+    // Same-cardinality geometry reconstruction preserves hidden source UV0.
+    e.update_geometry(
+        geometry,
+        Some(positions),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    )
+    .unwrap();
+    let snapshot = e.stage.meshes.get(handle).unwrap().clone();
+    assert_eq!(snapshot.source_uv0(), Some(other_uv.as_slice()));
+    assert_eq!(center(&mut e), [0, 0, 255]);
+
+    // Every public stream is supplied for a different vertex count. There is
+    // no way to supply the hidden UV0; rejecting must preserve the live mesh.
+    let err = e
+        .update_geometry(
+            geometry,
+            Some(vec![-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.0]),
+            Some(vec![0, 1, 2]),
+            Some([0.0, 0.0, 1.0].repeat(3)),
+            Some([0.25, 0.5].repeat(3)),
+            Some([0.25, 0.5].repeat(3)),
+            None,
+            None,
+            None,
+        )
+        .unwrap_err();
+    assert!(
+        err.0.starts_with("invalid material: `secondary_uv`"),
+        "{err:?}"
+    );
+    assert!(Arc::ptr_eq(e.stage.meshes.get(handle).unwrap(), &snapshot));
+    assert_eq!(e.texture_users(alternate).unwrap(), 2);
+    assert_eq!(center(&mut e), [0, 0, 255]);
+
+    // The same legacy cardinality update after unbinding the flagged view is
+    // admitted as before; the hidden source UV0 is no longer meaningful.
+    e.set_material(Some(material), "emissiveTexture", &[-1.0])
+        .unwrap();
+    e.update_geometry(
+        geometry,
+        Some(vec![-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.0]),
+        Some(vec![0, 1, 2]),
+        Some([0.0, 0.0, 1.0].repeat(3)),
+        Some([0.25, 0.5].repeat(3)),
+        Some([0.25, 0.5].repeat(3)),
+        None,
+        None,
+        None,
+    )
+    .unwrap();
+    assert_eq!(e.stage.meshes.get(handle).unwrap().vertices().len(), 3);
+    assert!(e.stage.meshes.get(handle).unwrap().source_uv0().is_none());
 }

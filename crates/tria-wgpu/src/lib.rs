@@ -1,10 +1,13 @@
 #![doc = include_str!("../README.md")]
 
 mod cache;
+mod draw_upload;
 mod effects;
 mod gpu;
 mod ibl;
+mod material_groups;
 mod pipeline;
+mod post_groups;
 mod presenter;
 mod scene;
 mod shader_compose;

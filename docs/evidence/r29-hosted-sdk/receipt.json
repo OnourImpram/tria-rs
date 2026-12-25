@@ -1,0 +1,212 @@
+{
+  "artifact": {
+    "bytes": 2243263,
+    "id": 17772572727,
+    "member_count": 28,
+    "members": {
+      "WASM-SHA256SUMS": {
+        "bytes": 898,
+        "sha256": "33a711cf6b2cff20e4b9e628953ffccfcee8ec81eef3c66dd9d7194ae3a4795a"
+      },
+      "baseline-js.log": {
+        "bytes": 2455,
+        "sha256": "7e6289d7a4a0f3360209377da895e630c946296fe7d3d82f2e954e739253002a"
+      },
+      "baseline-native.log": {
+        "bytes": 7638,
+        "sha256": "31a4073e822fcaf943f7dc9992de9646b27b33fa2f230efd7ed93412218d76a8"
+      },
+      "baseline-source.log": {
+        "bytes": 1838,
+        "sha256": "c543a9f3716509c68c0e86e474c2299c94ac036c046deacdf3ab43c97b1f0207"
+      },
+      "baseline-status.txt": {
+        "bytes": 26,
+        "sha256": "f5e07c8727b8a8d60406cc7ad58f94ae132ce6f40003187e8feed091a956a539"
+      },
+      "bindgen-install.log": {
+        "bytes": 10825,
+        "sha256": "e9e2168bdcebf611b76d559077ef39841a34b09dbb42000b73e74a055a3c1cc4"
+      },
+      "binding.log": {
+        "bytes": 124,
+        "sha256": "79f9e6cef67b1e510fd34683c0855062441bced079e395b7b22165b81570dbbf"
+      },
+      "clippy.log": {
+        "bytes": 3549,
+        "sha256": "08f348c10b47deca9620fbf5e82a9b9ff81530ef53b44b671bf4b52dd342d713"
+      },
+      "corrected-js.log": {
+        "bytes": 1176,
+        "sha256": "40fc1a9be2703c252e5a43a76187425458e70d97321ff920a7cf3760c4b1ae1e"
+      },
+      "corrected-native.log": {
+        "bytes": 471,
+        "sha256": "86197935912e7266b3dc08a6c128ab3bed49fe298cd1a5223d604d48c60ec260"
+      },
+      "corrected-source.log": {
+        "bytes": 516,
+        "sha256": "b5917bf26327513f00627d4fb44d7327d76cf4b498a6eac68621e4f67a603308"
+      },
+      "fmt-exit.txt": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "fmt.log": {
+        "bytes": 686,
+        "sha256": "c937a6def827550661554579767bd7066e3d0db0235a44bbbf7dabac2f9ed288"
+      },
+      "native-suite.log": {
+        "bytes": 5653,
+        "sha256": "84ec48286dc4c4ee7c7b1b831f1c160874e237f17333730fbc8b89e315ff6ee5"
+      },
+      "npm-ci.log": {
+        "bytes": 75,
+        "sha256": "86ccec128dc1abfc9d887ae513af3bb70a2fa4f9d36f070faef38e59e6063098"
+      },
+      "sdk-suite.log": {
+        "bytes": 54692,
+        "sha256": "f4bc2e931fda22e0df2329de948358956825a246ac694d524104828c80c80383"
+      },
+      "typescript.log": {
+        "bytes": 35,
+        "sha256": "9da442d242023828de1223b73437ec158491138b34d83985ed6a7ecb5dca10f7"
+      },
+      "wasm/BUILD_BINDING.json": {
+        "bytes": 25697,
+        "sha256": "7d78a2a53dce26a33408ec6adc85216ba9e90035aa93a0bbf052ea5fab52d835"
+      },
+      "wasm/SOURCES.sha256": {
+        "bytes": 21633,
+        "sha256": "b6a659de3af1b92a3859df7f5a4526789f852d9de48ae619189bb60a3bb1be1e"
+      },
+      "wasm/tria_wasm.d.ts": {
+        "bytes": 37298,
+        "sha256": "34bb8349c107cde4335698f780b2db71e491cf8d41cb1b2b3592ddc668f29a07"
+      },
+      "wasm/tria_wasm.js": {
+        "bytes": 73756,
+        "sha256": "61ca9ae51e908a32b3023e92fe21594fa73f5a56efe2653efea7ddbbbc7eedd4"
+      },
+      "wasm/tria_wasm_bg.wasm": {
+        "bytes": 1487036,
+        "sha256": "b25124e8aa5a879be997c793aa167a58eb1d7e12f04fb18fd9a01a43e1ee98f1"
+      },
+      "wasm/tria_wasm_bg.wasm.d.ts": {
+        "bytes": 13430,
+        "sha256": "eecc4edf150a5bbfe35137c15e285d465999bb1734d34523942a0ebfe649049e"
+      },
+      "wasm/tria_wasm_gpu.d.ts": {
+        "bytes": 42165,
+        "sha256": "6d9df8456f02d9d7bc2d62ef79ef807094a537f483a778410c86777e152b4db3"
+      },
+      "wasm/tria_wasm_gpu.js": {
+        "bytes": 246064,
+        "sha256": "55a4d400c422be861482e66d2d48d411b796829cc0ad232572a4a148445a09c8"
+      },
+      "wasm/tria_wasm_gpu_bg.wasm": {
+        "bytes": 4691340,
+        "sha256": "b77650eca47c4773719e1791e10db60d344061d0fe4a4cc5a7fe3d62be49b6b8"
+      },
+      "wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+        "bytes": 15064,
+        "sha256": "cef4688ba7d66fc264b0ee50e78e5d2b6804359cf7a8381eb5e5b9ff07fd62b3"
+      },
+      "web-rebuild.log": {
+        "bytes": 9488,
+        "sha256": "25338c42ae7ffc73fa8c43fb711c6dcc13a0f5344da65dd3a57d49f99805f7fd"
+      }
+    },
+    "name": "tria-r29-sdk-differential",
+    "sha256": "4d1ee251a8d422add6a6ac2ef342644d54c4b9a6c6ed14086e25cf81bbda4152",
+    "zip_crc_verified": true
+  },
+  "baseline": {
+    "asset_wasm_sha256": "5fcb16ba858aee53a4573e3060cd2b128e18fd086e20ab0862e85fd1ee66c253",
+    "commit": "504d28c01c1d0427b6c14fb58d38708de515f8bf",
+    "failure": "Missing expected exception: co-retired texture 0 stayed live",
+    "js_exit": 1,
+    "js_failed": 2,
+    "js_passed": 3,
+    "js_skipped": 0,
+    "js_tests": 5,
+    "native_assertion": "assertion failed: e.texture_size(at).is_err()",
+    "native_exit": 101,
+    "source_parent": "5e01be96b5c7a49c05aea1c602e875cd2b170c17",
+    "source_parent_tree": "5becf834d0d3841ab23ffa601f90c1a549d47108",
+    "targeted_native_failed": 1,
+    "targeted_native_passed": 0,
+    "tree": "53d24b712b58f3deb43aec51582a59c319194526"
+  },
+  "corrected": {
+    "clippy_exit": 0,
+    "commit": "81634ddcc693f4c3f550902b75228fddd6b01243",
+    "format_exit": 1,
+    "format_note": "Only exact test closure formatting hunk; all behavioral gates passed before deferred formatting check. Clean format-only commit follows; no fresh binary binding claimed for that changed test source.",
+    "full_js_failed": 0,
+    "full_js_passed": 247,
+    "full_js_skipped": 0,
+    "generated_asset_wasm_bytes": 4691340,
+    "generated_asset_wasm_sha256": "b77650eca47c4773719e1791e10db60d344061d0fe4a4cc5a7fe3d62be49b6b8",
+    "native_assets_passed": 65,
+    "targeted_js_passed": 5,
+    "targeted_native_passed": 1,
+    "tree": "503e165001c3dcffd03cf6f0ccd52836d0baf083",
+    "typescript_exit": 0
+  },
+  "format_only": {
+    "commit": "0200b31d45f98c12c632248ac6251eb7bef5d16e",
+    "path": "crates/tria-wasm/src/engine_tests.rs",
+    "source_production_unchanged": true,
+    "tree": "bc5924bea8840e05f9475862f14324a14aea4639"
+  },
+  "hosted": {
+    "cargo": "1.100.1",
+    "conclusion": "failure",
+    "job_id": 159470848014,
+    "node": "24.22.3",
+    "platform": "ubuntu-24.04",
+    "python": "3.12.16",
+    "reason": "deferred rustfmt-only test closure check",
+    "run_id": 51595431711,
+    "rustc": "1.100.1",
+    "wasm_bindgen": "0.2.105",
+    "workflow_commit": "b883076a7dbaa0a4479b72f79086b3d346ce5b9e"
+  },
+  "independent_validation": {
+    "all_zip_members_verified": true,
+    "artifact_sha256_matches_GitHub": true,
+    "binding_mode": "fresh_build",
+    "bound_inputs_equal_corrected_tree": 207,
+    "bound_outputs_verified": 11,
+    "local_full_suite_replayed": false,
+    "node": "24.24.0",
+    "replayed_baseline_js_failed": 2,
+    "replayed_baseline_js_passed": 3,
+    "replayed_corrected_js_failed": 0,
+    "replayed_corrected_js_passed": 5,
+    "source_stamp_exact_union_of_input_output_hashes": true,
+    "wasm_manifest_members_verified": 10
+  },
+  "portable_log_sha256": {
+    "WASM-SHA256SUMS": "33a711cf6b2cff20e4b9e628953ffccfcee8ec81eef3c66dd9d7194ae3a4795a",
+    "baseline-js.log": "e87d4bf85e22dda7cb219a1cc60b48600343e7424e1605a74adb330166c2988b",
+    "baseline-native.log": "9a31a2a3868279eb86c6bd53688063311426b6e366f5216ff9f9719405a9be29",
+    "baseline-source.log": "c543a9f3716509c68c0e86e474c2299c94ac036c046deacdf3ab43c97b1f0207",
+    "baseline-status.txt": "f5e07c8727b8a8d60406cc7ad58f94ae132ce6f40003187e8feed091a956a539",
+    "binding.log": "79f9e6cef67b1e510fd34683c0855062441bced079e395b7b22165b81570dbbf",
+    "clippy.log": "1c0b86336f9b1b868b46b2aa225f3a09f67e30c29b8973166334576fd5a1ea89",
+    "corrected-js.log": "40fc1a9be2703c252e5a43a76187425458e70d97321ff920a7cf3760c4b1ae1e",
+    "corrected-native.log": "eb83913f1a818414a2035e7b3ac5b6275b65d7e89ac5b629588a93d2f0beb715",
+    "corrected-source.log": "b5917bf26327513f00627d4fb44d7327d76cf4b498a6eac68621e4f67a603308",
+    "fmt-exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "fmt.log": "ccc2205bd6b41843c0721eff713cda66ddcf844badc9b0b3a8872e5f4abcc787",
+    "independent-baseline-js.log": "7714c5ba11162ee7663f80c7c228c6e4904928f28df551acc12cbe72e9ce5975",
+    "independent-corrected-js.log": "1c6d7fd391ca8944318d38d5f31f0d664c954c4b3a7ab5344b8457b86a97323c",
+    "native-suite.log": "84ec48286dc4c4ee7c7b1b831f1c160874e237f17333730fbc8b89e315ff6ee5",
+    "sdk-suite.log": "f4bc2e931fda22e0df2329de948358956825a246ac694d524104828c80c80383",
+    "typescript.log": "9da442d242023828de1223b73437ec158491138b34d83985ed6a7ecb5dca10f7",
+    "web-rebuild.log": "7386da0da5d72da39e4d404fddd585b99ce07ad13a04181871c04dcd9308049a"
+  },
+  "scope": "Real native asset/resource APIs, and actual WASM modules through public SDK in Node. No browser compositor, GPU adapter, physical GPU, package publication or complete final integrated release claim."
+}

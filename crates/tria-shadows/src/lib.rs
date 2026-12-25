@@ -84,6 +84,22 @@ pub fn compute_cascades(
     light_direction: Vec3,
     config: CsmConfig,
 ) -> Vec<ShadowCascade> {
+    compute_cascades_impl(
+        camera_view,
+        (fov_y, aspect, near, far),
+        None,
+        light_direction,
+        config,
+    )
+}
+
+fn compute_cascades_impl(
+    camera_view: Mat4,
+    (fov_y, aspect, near, far): (f32, f32, f32, f32),
+    asymmetric_projection: Option<Mat4>,
+    light_direction: Vec3,
+    config: CsmConfig,
+) -> Vec<ShadowCascade> {
     let clamped_far = far.min(config.max_distance.max(near + 1.0));
     let splits = compute_pssm_splits(near, clamped_far, config.cascade_count, config.lambda);
     let inv_view = camera_view.inverse().unwrap_or(Mat4::IDENTITY);
@@ -110,7 +126,7 @@ pub fn compute_cascades(
         let yn = zn * tan_half_y;
         let xf = zf * tan_half_x;
         let yf = zf * tan_half_y;
-        let view_corners = [
+        let symmetric_corners = [
             Vec3::new(-xn, -yn, -zn),
             Vec3::new(xn, -yn, -zn),
             Vec3::new(xn, yn, -zn),
@@ -120,6 +136,10 @@ pub fn compute_cascades(
             Vec3::new(xf, yf, -zf),
             Vec3::new(-xf, yf, -zf),
         ];
+
+        let view_corners = asymmetric_projection
+            .and_then(|p| p.perspective_slice_corners(zn, zf))
+            .unwrap_or(symmetric_corners);
 
         let mut world_corners = [Vec3::ZERO; 8];
         let mut center = Vec3::ZERO;
@@ -208,6 +228,7 @@ pub fn extract_perspective_params(projection: Mat4) -> Option<(f32, f32, f32, f3
 }
 
 /// Computes cascades directly from a camera's `view` and perspective `projection` matrices.
+/// Includes standard off-axis X/Y shears, such as the per-eye stereo frustum.
 ///
 /// Falls back to a default perspective frustum when `projection` is not a perspective matrix.
 #[must_use]
@@ -217,18 +238,16 @@ pub fn compute_cascades_for_camera(
     light_direction: Vec3,
     config: CsmConfig,
 ) -> Vec<ShadowCascade> {
-    let (fov_y, aspect, near, far) = extract_perspective_params(camera_projection).unwrap_or((
-        1.0,
-        1.0,
-        0.1,
-        config.max_distance,
-    ));
-    compute_cascades(
+    let params = extract_perspective_params(camera_projection);
+    let asymmetric = params
+        .is_some_and(|_| {
+            camera_projection.elements[8] != 0.0 || camera_projection.elements[9] != 0.0
+        })
+        .then_some(camera_projection);
+    compute_cascades_impl(
         camera_view,
-        fov_y,
-        aspect,
-        near,
-        far,
+        params.unwrap_or((1.0, 1.0, 0.1, config.max_distance)),
+        asymmetric,
         light_direction,
         config,
     )

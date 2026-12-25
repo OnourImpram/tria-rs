@@ -15,12 +15,17 @@ pub(super) fn load(
     let mut more_joints = false;
     for mesh in &doc.meshes {
         let mut primitives = Vec::new();
+        if mesh.primitives.is_empty() {
+            return Err(AssetError::Invalid("mesh missing primitives"));
+        }
+        // A mesh may contain both static and morphed material primitives.
+        // Only primitives which actually declare morph targets contribute
+        // to the mesh-wide count; do not allocate empty streams for others.
         let targets = mesh
             .primitives
-            .first()
-            .ok_or(AssetError::Invalid("mesh missing primitives"))?
-            .targets
-            .len();
+            .iter()
+            .find(|primitive| !primitive.targets.is_empty())
+            .map_or(0, |primitive| primitive.targets.len());
         let weights = if mesh.weights.is_empty() {
             vec![0.; targets]
         } else if mesh.weights.len() == targets && mesh.weights.iter().all(|w| w.is_finite()) {
@@ -32,14 +37,17 @@ pub(super) fn load(
             if p.material.is_some_and(|m| m >= asset.materials.len()) {
                 return Err(AssetError::Invalid("primitive material index"));
             }
-            if p.targets.len() != targets {
+            if !p.targets.is_empty() && p.targets.len() != targets {
                 return Err(AssetError::Invalid("inconsistent morph target count"));
             }
             more_joints |= p.attributes.contains_key("JOINTS_1");
             let material = p.material.map(|i| &asset.materials[i]);
-            let uv_set = material.map_or(0, crate::Material::uv_set);
+            let primary_uv = material
+                .map(crate::Material::primary_uv)
+                .unwrap_or_default();
+            let uv_set = primary_uv.set;
             // Only a file that asks for coordinates by number or transform must have them.
-            let needs_uv = material.is_some_and(|m| m.uv.base_color != Default::default());
+            let needs_uv = primary_uv != Default::default();
             #[cfg(feature = "draco")]
             if let Some(draco) = &p.extensions.draco {
                 primitives.push(super::draco::decode_primitive(
@@ -295,9 +303,12 @@ fn primitive(
         _ => return Err(AssetError::Invalid("incomplete skin attributes")),
     };
 
+    // glTF triangles without authored normals have implicit flat normals.
+    // Validate an authored tangent stream even when it must be ignored.
     let tangents = attr("TANGENT")
         .map(|id| reader.values::<4>(id, Usage::Tangent, count))
         .transpose()?
+        .filter(|_| !flat_normals)
         .map(|data| remap(data, order));
     let mut morph_targets = Vec::with_capacity(p.targets.len());
     let mut geo_morphs = Vec::with_capacity(p.targets.len());
@@ -315,8 +326,17 @@ fn primitive(
         let positions = offset("POSITION")?;
         let normals = offset("NORMAL")?;
         let tangent_deltas = offset("TANGENT")?;
+        if attr("TANGENT").is_none() && tangent_deltas.is_some() {
+            return Err(AssetError::Invalid("morph tangent without base tangent"));
+        }
+        // The discarded base tangent cannot become active via a morph.
+        // Keep the target slot, its name and all other supported offsets.
+        let tangent_deltas = tangent_deltas.filter(|_| !flat_normals);
         geo_morphs.push(GeoMorphTarget {
-            name: target_names.get(ti).cloned(),
+            name: target_names
+                .get(ti)
+                .filter(|name| !name.is_empty())
+                .cloned(),
             position_deltas: positions
                 .as_ref()
                 .map(|v| v.iter().map(|p| p.to_array()).collect())
@@ -346,6 +366,10 @@ fn primitive(
     if let Some(uv1) = uv_sets.get(&1) {
         mesh.set_uv1(Some(uv1.clone()))
             .map_err(|_| AssetError::Invalid("mesh uv1"))?;
+    }
+    if uv_set == 1 {
+        mesh.set_source_uv0(uv_sets.get(&0).cloned())
+            .map_err(|_| AssetError::Invalid("source uv0"))?;
     }
     if let Some(ref c) = colors {
         mesh.set_colors(Some(c.clone()))
@@ -382,15 +406,20 @@ pub(super) fn flat(vertices: &mut [Vertex]) {
 }
 
 impl Primitive {
-    /// Apply finite, unrestricted local-space morph weights. This preserves
-    /// the original mesh and recomputes bounds and unit normals. Topology, colors,
-    /// tangents and the second UV set stay as they are.
+    /// Apply finite, unrestricted local-space morph weights, one per target
+    /// of this primitive. A targetless primitive has no offsets; use its
+    /// mesh directly even when the enclosing mesh defines default weights.
+    /// This preserves the original mesh and recomputes bounds and unit normals. Tangent XYZ
+    /// receives the weighted local deltas, preserving its handedness. Topology,
+    /// colors and the second UV set stay as they are. The output is a baked pose:
+    /// it carries no morph targets, so rendering will not apply them again.
     pub fn morphed(&self, weights: &[f32]) -> Result<MeshData> {
         if weights.len() != self.morph_targets.len() || weights.iter().any(|w| !w.is_finite()) {
             return Err(AssetError::Invalid("morph weights"));
         }
         let mut vertices = self.mesh.vertices().to_vec();
-        for (&weight, target) in weights.iter().zip(&self.morph_targets) {
+        let mut tangents = self.mesh.tangents().map(<[_]>::to_vec);
+        for (ti, (&weight, target)) in weights.iter().zip(&self.morph_targets).enumerate() {
             if target
                 .positions
                 .as_ref()
@@ -401,6 +430,21 @@ impl Primitive {
                     .is_some_and(|v| v.len() != vertices.len())
             {
                 return Err(AssetError::Invalid("morph target length"));
+            }
+            // Position/normal offsets predate the MeshData morph stream and are retained
+            // on Primitive for callers. Tangent offsets live on MeshData in the same order
+            // and are validated by MeshData::set_morph_targets.
+            if let Some(delta) = self.mesh.morph_targets().get(ti).map(|m| &m.tangent_deltas)
+                && !delta.is_empty()
+            {
+                let stream = tangents
+                    .as_mut()
+                    .ok_or(AssetError::Invalid("morph tangent without base tangent"))?;
+                for (t, d) in stream.iter_mut().zip(delta) {
+                    for c in 0..3 {
+                        t[c] += d[c] * weight;
+                    }
+                }
             }
             for (i, vertex) in vertices.iter_mut().enumerate() {
                 if let Some(offsets) = &target.positions {
@@ -421,12 +465,16 @@ impl Primitive {
                 v.normal = v.normal.try_normalize().unwrap_or(Vec3::ZERO);
             }
         }
+        if tangents.iter().flatten().flatten().any(|v| !v.is_finite()) {
+            return Err(AssetError::Invalid("morph tangent overflow"));
+        }
         let indices = self.mesh.indices().to_vec();
         let topology = self.mesh.topology();
         MeshData::from_vertices_with_topology(vertices, indices, topology)
             .and_then(|mut mesh| {
-                mesh.set_tangents(self.mesh.tangents().map(<[_]>::to_vec))?;
+                mesh.set_tangents(tangents)?;
                 mesh.set_uv1(self.mesh.uv1().map(<[_]>::to_vec))?;
+                mesh.set_source_uv0(self.mesh.source_uv0().map(<[_]>::to_vec))?;
                 mesh.set_colors(self.mesh.colors().map(<[_]>::to_vec))?;
                 Ok(mesh)
             })

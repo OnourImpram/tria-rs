@@ -1,0 +1,62 @@
+{
+  "status": "observed_no_gap",
+  "exit": 0,
+  "rows": [
+    [
+      "r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_desired_retain_base0_opposite_slots",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_desired_retain_base1_opposite_slots",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_independent_baked_cpu_reference_has_visible_slot_effects",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_same_set_and_equal_array_controls_remain_correct",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_same_view_budget_and_shared_instance_control",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_secondary_normal_and_metallic_roughness_remain_unsupported",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_source_json_and_glb_keep_both_uvs_and_maps",
+      "ok"
+    ]
+  ]
+}

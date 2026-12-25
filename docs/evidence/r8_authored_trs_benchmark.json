@@ -1,0 +1,74 @@
+{
+  "scope": "CPU WASM public API edit submission only; prebuilt same input, alternating order, all authored data verified; not FPS, no physical GPU, shared host concurrency",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "wasm_sha256": "504be6f9009902a3ef4db1039764b210fc901a1877294f7ec15ee76fb49697a5",
+  "cases": [
+    {
+      "nodes": 1000,
+      "warmup_pairs": 3,
+      "measured_pairs": 9,
+      "direct_ms": [
+        0.40035600000001637,
+        0.5151499999999771,
+        0.4847340000000031,
+        1.0436990000000037,
+        0.5034310000000062,
+        0.48618600000000356,
+        1.13752199999999,
+        0.5319439999999815,
+        0.4764109999999846
+      ],
+      "batch_ms": [
+        0.21281200000001377,
+        0.19492499999998358,
+        0.17301199999999994,
+        0.1648490000000038,
+        0.1640679999999861,
+        0.18045299999999997,
+        0.20281699999998182,
+        0.15425399999998035,
+        0.10996600000001422
+      ],
+      "median_direct_ms": 0.5034310000000062,
+      "median_batch_ms": 0.17301199999999994,
+      "ratio_of_medians": 2.9098039442351187,
+      "all_authored_transforms_exact": true,
+      "equalityHash": "faa437a2dee26d26ae18ff3587b98a4e7cf74ce45d72f70e9a5796422caea165"
+    },
+    {
+      "nodes": 10000,
+      "warmup_pairs": 3,
+      "measured_pairs": 9,
+      "direct_ms": [
+        4.665128999999979,
+        4.396742999999901,
+        2.3664600000000746,
+        2.427353000000039,
+        3.3394930000000613,
+        4.634281999999985,
+        4.296901000000048,
+        3.82435600000008,
+        4.4188649999999825
+      ],
+      "batch_ms": [
+        0.9182700000000068,
+        0.7410210000000461,
+        0.6059270000000652,
+        1.6531420000000026,
+        0.8405619999999772,
+        0.7604210000000649,
+        0.721492000000012,
+        0.8478529999999864,
+        1.4599989999999252
+      ],
+      "median_direct_ms": 4.296901000000048,
+      "median_batch_ms": 0.8405619999999772,
+      "ratio_of_medians": 5.1119382032499265,
+      "all_authored_transforms_exact": true,
+      "equalityHash": "c5b9987f9c8d71f0acfd2d1482945473cf05ea0502aec6a1948afd89f8f58f6f"
+    }
+  ]
+}

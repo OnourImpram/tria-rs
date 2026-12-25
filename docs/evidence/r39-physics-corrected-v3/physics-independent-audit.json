@@ -1,0 +1,150 @@
+{
+  "run": 51703394572,
+  "source": "04ffe8631f285cbea4fd8d1aba6966dad6e6412f",
+  "tree": "4acee80649a232c4eacc0783bcbe9b39323d15ea",
+  "helper": "0a2645a4a41856ffc7c367c7dc80ea08960214e1",
+  "helper_tree": "9921ff2f937af1cd1deb05c8ef60a723defec838",
+  "parent": "19dd917997b156344efc95579b505a78bfc9f6f8",
+  "profiles": {
+    "debug": {
+      "artifact": 17815968465,
+      "job": 159829934442,
+      "bytes": 51232,
+      "sha256": "5508c91d44028ef75e52de8a1b89184185a9fe66095c10c11c3fda981275efbc",
+      "members": 19,
+      "manifest_members": 18,
+      "crc": true,
+      "all_source_pins": 116,
+      "replay_exact": true,
+      "classification_sha256": "42c9400170856307c03eb35a6b68b883e53d425afc29dedbae62ec6301f52c05",
+      "raw_log_sha256": "b1aed209f4d3289450b0620631c36607d2dd4da434c2aa748e23c6bb5e05918b",
+      "full_log_sha256": "8cd3ed72aecdfc58db2501eb5c12b569aeb9ca83a28f00521cf7afdec86f7932",
+      "adapter_receipt": {
+        "raw_log_sha256": "b1aed209f4d3289450b0620631c36607d2dd4da434c2aa748e23c6bb5e05918b",
+        "rc": 0,
+        "adapter_sha256": "61f929dc55e1a003c1ec2112f35200d483f875cc5a57cae14045f245ddcf90ac",
+        "owner_guard_sha256": "7f229da93b4fd8f0f075817c03f827dcb9135eeaa67da8b0aedac45231212d82",
+        "mode": "split_exact_named_success_line",
+        "classifier_input_sha256": "1ba34117ad94b988ce2d780de5c57058bbfed669bd4f99c2f854b3f729337179"
+      },
+      "manifest_sha256": "22494a725e40b31cddf59da32c09bd3ea69bc723a50817a21a35600035017b40",
+      "actual_exits": {
+        "all-physics": 0,
+        "fmt-physics": 0,
+        "physics": 0,
+        "strict-physics": 0
+      },
+      "full_counts": [
+        237,
+        0,
+        5
+      ],
+      "prior_raw_markers_identical": 530,
+      "prior_raw_markers_sha256": "978d1b19c9664f66d3221efac93783efd1a23337e4f42adc5122627326511d7d",
+      "new_named_test_inventory": [
+        "collision::tests::spherical_plane_disagreement_keeps_ambiguous_and_invalid_cases",
+        "collision::tests::spherical_plane_disagreements_use_only_proven_wide_predicates",
+        "spherical_plane_overlap_is_invariant_under_exact_tangent_translation"
+      ],
+      "exact_full_named_markers": 217,
+      "rows": 216,
+      "controls": 184,
+      "candidates_matched": 32,
+      "rows_sha256": "4f5916af8786f7b75e5508f461df42a73b8f5c7833bc33869342bc1199ef4f2a",
+      "control_rows_sha256": "e7d3c5090a9a9c07a39c6b886006d24d8a575e6f05957744ef0080f8997e7b78",
+      "stable_inputs_sha256": "9c98e4242e4de08ba133a13617fd5e9c2f20409e7bea53020d9840f7cf46b3be",
+      "fmt_hunks": [],
+      "all_member_hashes": {
+        "all-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "all-physics.log": "8cd3ed72aecdfc58db2501eb5c12b569aeb9ca83a28f00521cf7afdec86f7932",
+        "fmt-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "fmt-physics.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "helper-paths.txt": "ff875871480e17c08cf3d1612dd27ff37d5e80ba9639262a69788fcd1cf50f0e",
+        "physics-classification.json": "42c9400170856307c03eb35a6b68b883e53d425afc29dedbae62ec6301f52c05",
+        "physics-guard.py": "7f229da93b4fd8f0f075817c03f827dcb9135eeaa67da8b0aedac45231212d82",
+        "physics-success-adapter-receipt.json": "147edaf807696f076c7c4f4bd8b7d77fca5ecc7eeb549265c256b51584c061d3",
+        "physics-success-adapter.py": "61f929dc55e1a003c1ec2112f35200d483f875cc5a57cae14045f245ddcf90ac",
+        "physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "physics.log": "b1aed209f4d3289450b0620631c36607d2dd4da434c2aa748e23c6bb5e05918b",
+        "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+        "source-paths.txt": "1ab7ae06da559e12188d065783c27d7a85877e9287a326d54e85c9944085967e",
+        "source-pins.tsv": "e25b8983f01c1d4a0c29f07f644e71c2975bcf309b1edb488c86cf2e33756d64",
+        "source.txt": "ee2dc1ff5e132a83e091330b603cbc542c9ed58fa3e325661c132c0352feb212",
+        "strict-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "strict-physics.log": "48dca162928ee1429e69e813c36c3daf0697ce27dee7f40f6aee2520c048edc4",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    },
+    "release": {
+      "artifact": 17816062762,
+      "job": 159829934129,
+      "bytes": 50218,
+      "sha256": "864d10af1e71d1c8dbd5e2a580f76f788bf5aab7a27bb0492698a4d92f5e1a9c",
+      "members": 15,
+      "manifest_members": 14,
+      "crc": true,
+      "all_source_pins": 116,
+      "replay_exact": true,
+      "classification_sha256": "42c9400170856307c03eb35a6b68b883e53d425afc29dedbae62ec6301f52c05",
+      "raw_log_sha256": "f711688385802ffec85163219f085bb4d53be8146117ffb7f3ebab6314c8d581",
+      "full_log_sha256": "e2cd60971b3c167fbb9512afde458e965e812e34f22d890e01d6af298526e683",
+      "adapter_receipt": {
+        "raw_log_sha256": "f711688385802ffec85163219f085bb4d53be8146117ffb7f3ebab6314c8d581",
+        "rc": 0,
+        "adapter_sha256": "61f929dc55e1a003c1ec2112f35200d483f875cc5a57cae14045f245ddcf90ac",
+        "owner_guard_sha256": "7f229da93b4fd8f0f075817c03f827dcb9135eeaa67da8b0aedac45231212d82",
+        "mode": "split_exact_named_success_line",
+        "classifier_input_sha256": "e4b426652a9e0a0451dc48cee937375ae33f78834935c23698e497fc6e798141"
+      },
+      "manifest_sha256": "0adb824916df577d3bd21a1bda3283475cdff5d80319812b2d5959ed94cba5b2",
+      "actual_exits": {
+        "all-physics": 0,
+        "physics": 0
+      },
+      "full_counts": [
+        237,
+        0,
+        5
+      ],
+      "prior_raw_markers_identical": 530,
+      "prior_raw_markers_sha256": "978d1b19c9664f66d3221efac93783efd1a23337e4f42adc5122627326511d7d",
+      "new_named_test_inventory": [
+        "collision::tests::spherical_plane_disagreement_keeps_ambiguous_and_invalid_cases",
+        "collision::tests::spherical_plane_disagreements_use_only_proven_wide_predicates",
+        "spherical_plane_overlap_is_invariant_under_exact_tangent_translation"
+      ],
+      "exact_full_named_markers": 217,
+      "rows": 216,
+      "controls": 184,
+      "candidates_matched": 32,
+      "rows_sha256": "4f5916af8786f7b75e5508f461df42a73b8f5c7833bc33869342bc1199ef4f2a",
+      "control_rows_sha256": "e7d3c5090a9a9c07a39c6b886006d24d8a575e6f05957744ef0080f8997e7b78",
+      "stable_inputs_sha256": "9c98e4242e4de08ba133a13617fd5e9c2f20409e7bea53020d9840f7cf46b3be",
+      "fmt_hunks": [],
+      "all_member_hashes": {
+        "all-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "all-physics.log": "e2cd60971b3c167fbb9512afde458e965e812e34f22d890e01d6af298526e683",
+        "helper-paths.txt": "ff875871480e17c08cf3d1612dd27ff37d5e80ba9639262a69788fcd1cf50f0e",
+        "physics-classification.json": "42c9400170856307c03eb35a6b68b883e53d425afc29dedbae62ec6301f52c05",
+        "physics-guard.py": "7f229da93b4fd8f0f075817c03f827dcb9135eeaa67da8b0aedac45231212d82",
+        "physics-success-adapter-receipt.json": "709a5319fcf52d53a2a107dc05bf4aacdd1c15b245f82635d7d41dfd64261325",
+        "physics-success-adapter.py": "61f929dc55e1a003c1ec2112f35200d483f875cc5a57cae14045f245ddcf90ac",
+        "physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "physics.log": "f711688385802ffec85163219f085bb4d53be8146117ffb7f3ebab6314c8d581",
+        "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+        "source-paths.txt": "1ab7ae06da559e12188d065783c27d7a85877e9287a326d54e85c9944085967e",
+        "source-pins.tsv": "e25b8983f01c1d4a0c29f07f644e71c2975bcf309b1edb488c86cf2e33756d64",
+        "source.txt": "ee2dc1ff5e132a83e091330b603cbc542c9ed58fa3e325661c132c0352feb212",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    }
+  },
+  "classification_identical": true,
+  "actual_named_full_runtime_green": true,
+  "actual_clippy_green": true,
+  "actual_fmt_green": true,
+  "actual_debug_wrapper_green": true,
+  "actual_release_wrapper_green": true,
+  "prior_r38_strict_artifact_sha256": "4669efcb4a33fa22a1beef56cab930b2119a59d12333d77274af9e8ae4b814ee",
+  "scope": "Both exact formatted integrated source profiles actual named/full runtime, debug strict Clippy and fmt green. Prior R31-R38 full raw numerical marker sequences exactly match prior independently verified native full logs. No claim about unsupported domains."
+}

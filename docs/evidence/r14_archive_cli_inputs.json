@@ -1,0 +1,88 @@
+{
+  "previous_actual_r11_archive_read_only": {
+    "name": "tria-1.0.0.crate",
+    "sha256": "6ba554a3d40583ba888b2a1a71cd97111e2fa1c74be79adae727491b492c3803",
+    "member_count": 52,
+    "r11_draco_test_present": true,
+    "existing_guide": true,
+    "schema_present": false,
+    "old_schema_missing_file_return": true,
+    "old_guide_missing_file_return": true
+  },
+  "new_actual_source_staging_without_cargo": {
+    "source_pin": "38554a978c684dc2925e26d1443fd1fe5b746501",
+    "staged_crates": 19,
+    "preflight": {
+      "local_literal_includes": 24,
+      "external_literal_includes": 22,
+      "shared_destinations": {
+        "crates/tria-wasm/fixtures/gallery.glb": "crates/tria-assets/fixtures/gallery.glb",
+        "crates/tria-wasm/fixtures/ribbon.glb": "crates/tria-assets/fixtures/ribbon.glb",
+        "crates/tria-wgpu/fixtures/gallery.glb": "crates/tria-assets/fixtures/gallery.glb",
+        "crates/tria-wgpu/fixtures/ribbon.glb": "crates/tria-assets/fixtures/ribbon.glb",
+        "crates/tria/AGENTS.md": "AGENTS.md",
+        "crates/tria/fixtures/blender_shape_keys.glb": "crates/tria-assets/fixtures/blender_shape_keys.glb",
+        "crates/tria/fixtures/draco_mixed_uv_color.glb": "crates/tria-assets/fixtures/draco_mixed_uv_color.glb",
+        "crates/tria/fixtures/gallery.glb": "crates/tria-assets/fixtures/gallery.glb",
+        "crates/tria/fixtures/ribbon.glb": "crates/tria-assets/fixtures/ribbon.glb",
+        "crates/tria/fixtures/scene.schema.json": "docs/scene.schema.json"
+      }
+    },
+    "new_cli_literal_lines": [
+      "let saved = include_str!(\"../fixtures/scene.schema.json\");",
+      "let guide = include_str!(\"../AGENTS.md\").replace(\"\\r\\n\", \"\\n\");"
+    ],
+    "missing_file_returns_remaining": false,
+    "guide_exact_bytes": true,
+    "schema_exact_bytes": true,
+    "schema_sha256": "643243335b32b9874271d42907f54356d360e63225d7b643dcf5525d8d329a54",
+    "guide_sha256": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af",
+    "schema_bound": "643243335b32b9874271d42907f54356d360e63225d7b643dcf5525d8d329a54",
+    "stage_rewrites_cli": [
+      {
+        "file": "tests/cli.rs",
+        "source": "docs/scene.schema.json",
+        "local": "fixtures/scene.schema.json"
+      },
+      {
+        "file": "tests/cli.rs",
+        "source": "AGENTS.md",
+        "local": "AGENTS.md"
+      }
+    ],
+    "required_cli_gate": true,
+    "tiny_literal_compile": {
+      "exit": 0,
+      "stderr": ""
+    },
+    "tiny_literal_runtime_bytes": "25337 10605",
+    "missing_literal_compile": {
+      "scene.schema.json": {
+        "exit": 1,
+        "stderr": "error: couldn't read `<temp>/source/crates/tria/tests/../fixtures/scene.schema.json`: No such file or directory (os error 2)\n --> <temp>/source/crates/tria/tests/r14_literal_probe.rs:1:19\n  |\n1 | const SCHEMA:&str=include_str!(\"../fixtures/scene.schema.json\");\n  |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n\nerror: aborting due to 1 previous error\n\n"
+      },
+      "AGENTS.md": {
+        "exit": 1,
+        "stderr": "error: couldn't read `<temp>/source/crates/tria/tests/../AGENTS.md`: No such file or directory (os error 2)\n --> <temp>/source/crates/tria/tests/r14_literal_probe.rs:2:18\n  |\n2 | const GUIDE:&str=include_str!(\"../AGENTS.md\");\n  |                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |\nhelp: there is a file with the same name in a different directory\n  |\n2 | const GUIDE:&str=include_str!(\"../../../AGENTS.md\");\n  |                                   ++++++\n\nerror: aborting due to 1 previous error\n\n"
+      }
+    }
+  },
+  "scope": "Read actual previous R11 crate bytes without modifying them; stage real R14 tracked source into a temporary directory and verify all literal includes; tiny independent rustc include probe only, no Cargo archive build or CLI execution. Integrated root will run actual archive-local CLI tests.",
+  "regression_tests": {
+    "test_release_quality.py": 16,
+    "test_package_inventory.py": 12,
+    "test_web_sources.py": 9,
+    "aggregate_preflight_controls": [
+      "unknown mapping a",
+      "unknown mapping b",
+      "missing target",
+      "untracked actual target",
+      "conflicting tracked destination",
+      "unsupported nonliteral include"
+    ],
+    "binding_controls": [
+      "canonical schema changed",
+      "archive report missing required tria-cli-tests gate"
+    ]
+  }
+}

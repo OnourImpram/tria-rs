@@ -1,0 +1,443 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-render v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-render)
+warning: unused dependency `tria-camera`
+  --> crates/tria-render/Cargo.toml:14:1
+   |
+14 | tria-camera = { path = "../tria-camera" }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `tria-camera`
+help: to still use for development builds, move to `dev-dependencies`
+warning: `tria-render` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 3.92s
+     Running unittests src/lib.rs (target/debug/build/tria-render/678ebf48045e3d0b/out/tria_render-678ebf48045e3d0b)
+
+running 92 tests
+test bands::tests::strips_cover_the_image_in_order ... ok
+test clustered::tests::cluster_grid_assigns_only_overlapping_froxels ... ok
+test clustered::tests::eon_and_physical_brdf_return_finite_positive_energy ... ok
+test culling::world_style_tests::wide_style_support_accounts_for_f32_clip_cancellation ... ok
+test culling::world_style_tests::floor_uses_farthest_positive_clip_w_and_rejects_unknown_footprints ... ok
+test effects::tests::agx_matches_independent_linear_srgb_reference ... ok
+test effects::tests::film_print_curve_matches_values_by_hand ... ok
+test effects::tests::neutral_keeps_base_colors_and_compresses_highlights ... ok
+test flat::tests::a_point_is_a_picture_around_its_anchor ... ok
+test bands::tests::every_job_runs_once_for_any_worker_count ... ok
+test flat::tests::bad_styles_are_named ... ok
+test flat::tests::dashes_below_a_pixel_stay_few_and_keep_their_share ... ok
+test flat::tests::dashes_run_on_through_a_polyline ... ok
+test flat::tests::width_is_measured_in_pixels_or_world_units ... ok
+test flat::tests::neighbors_share_the_corners_of_a_miter ... ok
+test frame::tests::a_node_scaled_to_zero_is_left_out ... ok
+test batch::tests::ordered_same_as_serial ... ok
+test frame::tests::a_settled_stage_notices_swapped_parts_and_keeps_no_resource ... ok
+test frame::tests::material_pbr_extensions_and_custom_shader_snapshot_validate ... ok
+test frame::tests::nearest_filter_matches_texel_centers_wrap_and_gamma ... ok
+test flat::tests::lines_through_the_camera_are_cut_at_the_near_plane ... ok
+test frame::tests::temporal_history_tracks_prev_matrices_and_jitter_is_excluded_from_cpu_reference ... ok
+test frame::tests::texture_color_space_and_mipmaps_work ... ok
+test graph::tests::first_read_requires_external_or_prior_write ... ok
+test graph::tests::explicit_order_is_stable ... ok
+test graph::tests::lifetime_allocation_excludes_touching_passes ... ok
+test graph::tests::rejects_cycle ... ok
+test graph::tests::rejects_foreign_handles_even_across_clones ... ok
+test graph::tests::rejects_missing_resource ... ok
+test graph::tests::rejects_duplicate_pass ... ok
+test graph::tests::resource_hazards_order_passes ... ok
+test frame::tests::constant_decoded_alpha_is_exact_across_generated_mips_and_texture_views ... ok
+test ibl::tests::a_cube_reads_like_its_map_and_has_no_seams ... ok
+test ibl::tests::an_even_environment_reflects_the_split_sum ... ok
+test ibl::tests::faces_meet_at_all_twelve_edges_and_have_an_inverse ... ok
+test lighting::tests::multi_light_and_fog_produce_finite_monotonic_lighting ... ok
+test local_lights::tests::a_far_rectangle_equals_a_directional_light ... ok
+test local_lights::tests::a_square_overhead_has_the_textbook_form_factor ... ok
+test local_lights::tests::a_surface_without_specular_reflects_diffuse_light_alone ... ok
+test local_lights::tests::bad_settings_are_named ... ok
+test ibl::tests::blur_keeps_an_even_light_and_matches_many_samples ... ok
+test local_lights::tests::shadow_views_follow_the_lists ... ok
+test frame::tests::a_settled_stage_gives_the_same_frames_after_any_edit ... ok
+test local_lights::tests::toon_surfaces_band_the_cosine_and_not_the_falloff ... ok
+test local_shadows::vertex_alpha_tests::local_near_clip_interpolates_alpha_and_preserves_constant_strict_cutoff ... ok
+test local_shadows::vertex_alpha_tests::vertex_alpha_follows_perspective_correct_weights_in_local_map ... ok
+test local_lights::tests::the_form_factor_equals_numeric_integration ... ok
+test png::tests::deflate_round_trips_flat_noisy_and_repeating_data ... ok
+test png::tests::flat_images_shrink_and_bad_sizes_are_refused ... ok
+test post::tests::a_blurred_foreground_spreads_by_its_radius_over_a_sharp_background ... ok
+test post::tests::a_sharp_foreground_stays_exact_and_does_not_bleed_into_the_background ... ok
+test post::tests::bloom_spreads_around_a_light_and_skips_dark_images ... ok
+test post::tests::grain_keeps_the_brightness_and_repeats ... ok
+test post::tests::motion_blur_smears_an_edge_by_the_way_of_the_camera ... ok
+test post::tests::outline_distances_are_exact ... ok
+test post::tests::the_blur_radius_follows_the_distance_along_the_view ... ok
+test raster::tests::bumps_without_tangents_keep_the_proportions_of_the_texture ... ok
+test raster::tests::line_color_preserves_equal_w_bits_and_constant_channels ... ok
+test raster::tests::only_caster_fit_shadow_maps_test_receivers_beyond_far_plane ... ok
+test raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp ... ok
+test post::tests::a_flat_floor_stays_open_and_a_contact_darkens ... ok
+test local_lights::tests::highlights_stay_close_to_the_integrated_brdf ... ok
+test raster::tests::raw_mesh_and_debug_line_perspective_rgba_matches_constant_sample ... ok
+test raster::tests::row_index_declines_low_poly_and_all_fullscreen_geometry ... ok
+test raster::tests::row_index_covers_large_styled_sprite_and_dash_batches ... ok
+test raster::tests::row_index_merges_large_fallback_with_small_triangles_in_paint_order ... ok
+test raster::tests::row_index_uses_exact_perspective_clipping_and_selection_geometry ... ok
+test raster::tests::small_nonzero_morph_weights_deform_position_normal_and_tangent ... ok
+test raster::tests::srgb_table_equals_the_curve ... ok
+test raster::tests::stereo_cpu_cascades_contain_actual_frustum_edges ... ok
+test raster::tests::unit_to_byte_rounds_like_the_library ... ok
+test shared::tests::edits_copy_only_when_shared_and_reset_validation ... ok
+test software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap ... ok
+test software::tests::depth_test_prefers_nearer_triangle ... ok
+test software::tests::draws_triangle ... ok
+test software::tests::rejects_degenerate_and_zero_sized_targets ... ok
+test store::tests::shared_replacement_keeps_slot_identity_and_rejects_invalid_keys ... ok
+test store::tests::stale_and_foreign_keys_never_alias ... ok
+test surface::tests::anisotropy_stretches_the_highlight_along_one_direction ... ok
+test surface::tests::camera_axes_ignore_projection_and_image_shift ... ok
+test surface::tests::depth_view_is_white_near_and_black_far ... ok
+test surface::tests::directional_lights_add_up_on_every_lit_model ... ok
+test surface::tests::matcap_looks_up_the_normal_on_a_lit_sphere ... ok
+test surface::tests::normal_view_stores_camera_space_axes ... ok
+test surface::tests::specular_scales_and_tints_only_the_dielectric_reflection ... ok
+test surface::tests::toon_light_takes_the_nearest_band ... ok
+test surface::tests::toon_surface_reflects_banded_diffuse_light_alone ... ok
+test world::tests::extracts_immutable_depth_first_snapshot ... ok
+test world::tests::invisible_ancestor_hides_descendants ... ok
+test raster::tests::row_index_counts_for_release_workloads ... ok
+test ibl::tests::an_edited_map_never_reads_an_old_cube ... ok
+test raster::tests::shared_edges_leave_no_hole_and_no_double_coverage ... ok
+
+test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.77s
+
+     Running tests/flat.rs (target/debug/build/tria-render/602ccbcaba070b42/out/flat-602ccbcaba070b42)
+
+running 10 tests
+test a_wide_line_covers_its_width_and_no_light_or_fog_changes_it ... ok
+test a_sprite_faces_the_camera_upright_and_cuts_out_its_holes ... ok
+test dashes_and_gaps_have_their_length ... ok
+test corners_of_a_box_are_filled ... ok
+test points_have_a_size_in_pixels_or_in_the_world ... ok
+test lines_and_points_of_one_pixel_glow_like_wide_ones ... ok
+test a_solid_polyline_has_no_gap_and_a_glassy_one_no_seam ... ok
+test styles_change_only_the_meshes_they_are_for ... ok
+test what_reaches_into_the_view_is_not_culled ... ok
+test nearest_pixel_art_has_no_interpolated_colors ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/frame_invariants.rs (target/debug/build/tria-render/8264272eee0dfc7f/out/frame_invariants-8264272eee0dfc7f)
+
+running 6 tests
+test model_edits_require_the_matching_inverse_transpose ... ok
+test alpha_mask_tests_combined_texture_and_tint_before_writing ... ok
+test opaque_surfaces_are_solid_whatever_the_alpha_of_their_image_and_vertices ... ok
+test tied_draws_choose_original_order_and_empty_frames_have_no_hit ... ok
+test alpha_mask_overrides_blend_and_writes_opaque_color_and_depth_at_threshold ... ok
+test shared_geometry_picker_matches_one_off_queries_through_nonuniform_instances ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/local_lights.rs (target/debug/build/tria-render/4ccf16a4eff17f0b/out/local_lights-4ccf16a4eff17f0b)
+
+running 10 tests
+test an_area_light_lights_the_floor_by_its_form_factor ... ok
+test a_spot_shadow_is_dark_behind_the_blocker_and_nowhere_else ... ok
+test bad_settings_fail_the_frame ... ok
+test a_point_light_casts_shadows_in_every_direction ... ok
+test blockers_that_reach_behind_the_lamp_are_clipped ... ok
+test an_unblocked_floor_has_no_stripes ... ok
+test culling_does_not_change_local_shadows ... ok
+test fully_masked_blocker_casts_no_local_shadow ... ok
+test masked_blockers_let_light_through_their_holes ... ok
+test a_node_can_stay_out_of_every_kind_of_shadow ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.41s
+
+     Running tests/pixel_picking.rs (target/debug/build/tria-render/23546d414112e8bd/out/pixel_picking-23546d414112e8bd)
+
+running 4 tests
+test alpha_is_intentionally_not_a_geometric_pick_filter_and_invalid_sizes_are_rejected ... ok
+test pixel_size_sprite_uses_viewport_and_competes_with_triangles_in_depth ... ok
+test dashed_stroke_picks_exactly_its_covered_pixels_and_leaves_gaps ... ok
+test perspective_clipping_and_world_sized_geometry_match_raster_depth ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/posed_picking.rs (target/debug/build/tria-render/2ea1ae54204528ee/out/posed_picking-2ea1ae54204528ee)
+
+running 3 tests
+test overflow_in_a_pose_is_reported_by_the_index_not_used_as_a_rest_pose_hit ... ok
+test different_poses_of_one_shared_mesh_are_not_aliased ... ok
+test morph_then_skin_changes_the_picked_triangle_and_raster_coverage_together ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/post.rs (target/debug/build/tria-render/a54ccd4a27690fb0/out/post-a54ccd4a27690fb0)
+
+running 7 tests
+test a_selected_group_outlines_everything_below_it ... ok
+test agx_hdr_patch_reaches_the_reference_display_color ... ok
+test hidden_parts_get_their_own_outline_color ... ok
+test values_out_of_range_name_their_field ... ok
+test an_outline_has_its_width_and_changes_nothing_else ... ok
+test tiny_and_odd_images_render ... ok
+test every_worker_count_writes_the_same_image ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+
+     Running tests/prepared_pixel_picking.rs (target/debug/build/tria-render/037d11e2d48b39fb/out/prepared_pixel_picking-037d11e2d48b39fb)
+
+running 3 tests
+test empty_extreme_viewport_and_new_snapshot_are_validated ... ok
+test large_triangle_fallback_cannot_change_draw_or_primitive_tie_order ... ok
+test clipped_perspective_triangles_and_unjittered_projection_remain_identical ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/r10_mip_area.rs (target/debug/build/tria-render/e3127c5bc5f04247/out/r10_mip_area-e3127c5bc5f04247)
+
+running 6 tests
+test mip_generation_workload ... ignored, explicit native release timing probe
+test even_nonuniform_srgb_and_linear_controls_keep_existing_two_by_two_bytes ... ok
+test nonintegral_footprints_cover_the_odd_middle_and_edge_in_two_dimensions ... ok
+test three_texels_contribute_to_the_only_mip_in_both_axes_and_encodings ... ok
+test small_mixed_size_pyramids_match_independent_linear_area_integration ... ok
+test cached_and_very_wide_uncached_footprints_keep_the_last_texel ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/r11_shadow_receivers.rs (target/debug/build/tria-render/a5338caae245133c/out/r11_shadow_receivers-a5338caae245133c)
+
+running 2 tests
+test upstream_or_fully_masked_caster_does_not_darken_receiver ... ok
+test downstream_receivers_get_shadows_without_casting_themselves ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests/r12_compressed_texture.rs (target/debug/build/tria-render/8709114fd31ca3e6/out/r12_compressed_texture-8709114fd31ca3e6)
+
+running 3 tests
+test repeated_terminal_mips_are_rejected_before_gpu_upload ... ok
+test reinterpreting_each_paired_format_preserves_blocks_and_sampling_metadata ... ok
+test valid_partial_full_npot_and_terminal_subblock_mips_are_preserved ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r13_r15_skin_sort_interaction.rs (target/debug/build/tria-render/16c0d1c8299feafb/out/r13_r15_skin_sort_interaction-16c0d1c8299feafb)
+
+running 4 tests
+test active_skin_center_and_ingestion_workload ... ignored, explicit native release timing probe
+test mixed_active_and_rest_bounds_include_rest_without_changing_broad_shadow_fit ... ok
+test subset_sort_handles_live_palette_edits_and_morph_with_rest_skin ... ok
+test rest_fallback_and_unused_joint_transforms_cannot_change_transparent_layer_order ... ok
+
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/r13_transparent_pose_sort.rs (target/debug/build/tria-render/1c3bfe33d38a2f1f/out/r13_transparent_pose_sort-1c3bfe33d38a2f1f)
+
+running 3 tests
+test pose_center_is_only_requested_for_position_deformed_transparent_draws ... ok
+test public_skin_palette_edits_and_morph_weight_edits_reorder_settled_stage ... ok
+test transparent_morph_and_skin_sort_match_baked_at_both_crossings_and_ties ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+
+     Running tests/r14_mixed_splats.rs (target/debug/build/tria-render/fa6a35bfbab7c2b3/out/r14_mixed_splats-fa6a35bfbab7c2b3)
+
+running 2 tests
+test mixed_perspective_splat_batches_match_single_representation_at_crossings_and_ties ... ok
+test mixed_splats_keep_opaque_depth_testing_and_identity_projection_order ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/r15_skin_weight_audit.rs (target/debug/build/tria-render/9e4e662d5d8710aa/out/r15_skin_weight_audit-9e4e662d5d8710aa)
+
+running 2 tests
+test nonconvex_or_overflowed_weights_never_reach_a_frame ... ok
+test valid_skin_weights_render_and_pick_exactly_like_baked_plane_with_or_without_culling ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/r17_alpha_cutoff.rs (target/debug/build/tria-render/6765268feeba464a/out/r17_alpha_cutoff-6765268feeba464a)
+
+running 2 tests
+test finite_nonnegative_cutoff_is_valid_and_threshold_one_is_not_whole_mask ... ok
+test fully_masked_triangle_lines_points_do_not_write_pixels_depth_outline_or_shadow_bounds ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r18_exact_alpha.rs (target/debug/build/tria-render/05cf9d3ff59b47aa/out/r18_exact_alpha-05cf9d3ff59b47aa)
+
+running 4 tests
+test true_alpha_gradient_still_produces_cutouts ... ok
+test bilinear_sampling_preserves_constant_contributing_alpha_in_any_wrap_or_color_space ... ok
+test constant_texture_mask_is_pixel_exact_including_fractional_and_near_opaque_texels ... ok
+test constant_vertex_alpha_and_tint_pass_equality_not_next_up_in_any_projection ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests/r21_shared_pose_memo.rs (target/debug/build/tria-render/c17d5f089cf30d40/out/r21_shared_pose_memo-c17d5f089cf30d40)
+
+running 3 tests
+test shared_pose_extraction_workload ... ignored, local optimized timing only, no CI time assertions
+test different_palettes_morphs_and_unknown_bounds_never_alias_shared_memo ... ok
+test shared_pose_culling_and_shadows_match_unique_resources_after_live_edits ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/r23_camera_mixed_pose.rs (target/debug/build/tria-render/0fd4eb428e42588c/out/r23_camera_mixed_pose-0fd4eb428e42588c)
+
+running 1 test
+test mixed_morph_siblings_across_cameras_and_live_ancestor_edits_remain_exact ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/r24_shadow_vertex_alpha.rs (target/debug/build/tria-render/7032dd9f37ebc41b/out/r24_shadow_vertex_alpha-7032dd9f37ebc41b)
+
+running 2 tests
+test varying_vertex_alpha_preserves_the_shadow_hole_on_only_one_side ... ok
+test constant_vertex_alpha_matches_material_factor_in_all_cpu_shadow_maps ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+
+     Running tests/r25_world_style_floor.rs (target/debug/build/tria-render/c5c81402c984fdac/out/r25_world_style_floor-c5c81402c984fdac)
+
+running 5 tests
+test nonstandard_projection_retains_unknown_world_style_footprint ... ok
+test minimum_width_line_miter_can_reach_edge ... ok
+test translated_and_zoomed_camera_cancellation_keeps_existing_visible_draws ... ok
+test one_row_and_rotated_sprite_controls_use_same_snapshot_semantics ... ok
+test smallest_world_sprite_reaches_view_from_just_outside_camera ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/r26_line_depth_policy.rs (target/debug/build/tria-render/1a8a0be0b3711a45/out/r26_line_depth_policy-1a8a0be0b3711a45)
+
+running 2 tests
+test ordinary_mesh_lines_require_strictly_nearer_scene_depth ... ok
+test debug_scene_lines_test_scene_depth_without_writing_it ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r28_point_shadow_seam.rs (target/debug/build/tria-render/2e8f53c5620ab030/out/r28_point_shadow_seam-2e8f53c5620ab030)
+
+running 2 tests
+test tilted_receivers_cross_the_point_shadow_overscan_after_normal_bias ... ok
+test point_shadow_seam_and_ordinary_controls_match_a_fully_occluded_receiver ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/r6_pick_workload.rs (target/debug/build/tria-render/b4c9ab7d5f0a070d/out/r6_pick_workload-b4c9ab7d5f0a070d)
+
+running 1 test
+test viewport_picking_workload ... ignored, explicit non-CI timing probe
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r7_band_workload.rs (target/debug/build/tria-render/e904e52afc960718/out/r7_band_workload-e904e52afc960718)
+
+running 1 test
+test band_raster_workload ... ignored, explicit native release timing probe
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r8_jitter_audit.rs (target/debug/build/tria-render/71c3ba3e27282293/out/r8_jitter_audit-71c3ba3e27282293)
+
+running 5 tests
+test combined_identity_and_separate_identity_projection_restore_exactly ... ok
+test direct_camera_fields_are_supported_and_ambiguous_transition_is_atomic ... ok
+test jitter_invalid_update_is_atomic_even_after_a_previous_valid_offset ... ok
+test combined_only_keeps_unknown_camera_projection_for_csm_and_lighting ... ok
+test absolute_jitter_and_unjittered_reference_are_independent_of_identity_sentinels ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r9_morph_weight_audit.rs (target/debug/build/tria-render/c3caf39d8bed5668/out/r9_morph_weight_audit-c3caf39d8bed5668)
+
+running 2 tests
+test small_finite_morph_weights_have_mathematically_correct_bounds_raster_and_picks ... ok
+test small_morphs_move_casters_in_the_cpu_shadow_pass ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/red_r4_geometry.rs (target/debug/build/tria-render/5b0e0d785d29594d/out/red_r4_geometry-5b0e0d785d29594d)
+
+running 3 tests
+test negative_repeat_just_below_zero_selects_last_not_first ... ok
+test picking_is_translation_equivariant_at_large_world_offsets ... ok
+test far_plane_with_strict_less_must_remain_clear ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/rim.rs (target/debug/build/tria-render/401d93496dce4493/out/rim-401d93496dce4493)
+
+running 2 tests
+test a_plane_faces_the_eye_from_both_sides ... ok
+test normals_at_the_rim_of_a_coarse_ball_point_outward ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/shared_texture_views.rs (target/debug/build/tria-render/3c787981e7285eae/out/shared_texture_views-3c787981e7285eae)
+
+running 1 test
+test cloned_texture_shares_base_bytes_but_not_sampler_or_mip_derivation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sun_shadows.rs (target/debug/build/tria-render/9fb7cc7706bbb3d7/out/sun_shadows-9fb7cc7706bbb3d7)
+
+running 2 tests
+test a_shadow_touches_its_object ... ok
+test a_lone_plane_has_no_stripes_at_any_sun_height_and_distance ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.03s
+
+     Running tests/visibility.rs (target/debug/build/tria-render/8f3b1e2bdfebd500/out/visibility-8f3b1e2bdfebd500)
+
+running 10 tests
+test errors_name_the_input_and_the_fix ... ok
+test casters_whose_shadow_cannot_reach_the_view_are_dropped ... ok
+test frames_share_large_payloads_with_the_stage ... ok
+test morphed_mesh_is_culled_by_where_it_is_drawn ... ok
+test posed_skin_is_culled_by_where_it_is_drawn ... ok
+test off_camera_caster_keeps_its_shadow_in_view ... ok
+test sort_is_stable_and_orders_opaque_then_transparent ... ok
+test picture_does_not_depend_on_thread_count ... ok
+test culling_is_pixel_exact_for_scattered_scenes ... ok
+test shadows_ignore_culling_for_every_camera_and_route ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.75s
+
+   Doc-tests tria_render
+
+running 12 tests
+test crates/tria-render/src/flat.rs - flat::LineStyle (line 32) ... ok
+test crates/tria-render/src/error.rs - error::FieldIssue (line 10) ... ok
+test crates/tria-render/src/compare.rs - compare::SoftwareFramebuffer::compare (line 24) ... ok
+test crates/tria-render/src/flat.rs - flat::PointStyle (line 76) ... ok
+test crates/tria-render/src/lighting.rs - lighting::DirectionalLight (line 38) ... ok
+test crates/tria-render/src/frame.rs - frame::Stage::set_node_shadows (line 2681) ... ok
+test crates/tria-render/src/local_lights.rs - local_lights::LightShadow (line 132) ... ok
+test crates/tria-render/src/local_lights.rs - local_lights::RectAreaLight (line 41) ... ok
+test crates/tria-render/src/raster.rs - raster::FramePixelPicker (line 2092) ... ok
+test crates/tria-render/src/png.rs - png::encode_png (line 8) ... ok
+test crates/tria-render/src/shared.rs - shared::SharedBuffer (line 18) ... ok
+test crates/tria-render/src/ibl.rs - ibl::EnvironmentCube (line 74) ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+
+running 1 test
+test crates/tria-render/src/raster.rs - raster::FramePixelPicker (line 2104) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+all doctests ran in 0.70s; merged doctests compilation took 0.49s

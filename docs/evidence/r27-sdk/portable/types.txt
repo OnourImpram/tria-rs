@@ -1,0 +1,30 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @tria-rs/web@1.0.0 typecheck
+> tsc --noEmit
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @tria-rs/web@1.0.0 build
+> tsc
+
+(node:119) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the README has eleven examples next to three.js (3.482935ms)
+✔ every TypeScript block of the README compiles (3704.229727ms)
+✔ the published types have a comment everywhere and no any (1834.971753ms)
+✔ the examples of the table run in their order (71.541264ms)
+✔ the resource ownership example runs on both emitted engines (22.76858ms)
+✔ the standalone CPU page example renders, exports PNG and saves structural JSON (310.039346ms)
+✔ the GPU error example handles no backend without hiding other errors (11.549948ms)
+✔ canonical JSON does not carry texture bindings or preserve the old resource IDs (40.287106ms)
+✔ model clocks require a playing clip and JSON is not an animation-session save (6.159637ms)
+✔ fixed mesh front sweep and two-sided ray semantics match the terrain documentation (29.542895ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6387.744392

@@ -1,0 +1,17 @@
+{
+  "scope": "immutable R39 original, exact R40 guard, corrected package.py in-memory only",
+  "originalPackageSha256": "af6fbb0f429c124f058f911cd13c702b88e524935ab7f2bdf369368b84ba5870",
+  "correctedPackageSha256": "b8a3169bc5e0e3c05703fa7d4eac683b6c941cec7b0b43125e9702b881d4eeea",
+  "guardSha256": "47a56044e1b40dc9e928e34c07e4a1127561154cf869c95df54d4308b87bf8b4",
+  "supportSha256": {
+    "artifact_inputs.py": "7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a",
+    "verify_bundle.py": "6a86f13572650d21f41ee4371977f5dc269f427aa029f9469a51f7962792fd13"
+  },
+  "originalInnerSha256": "4859a90cc1665e4d290f3cce4252e6fede515ec547e51b8b81730ab78ae6da0b",
+  "actualOriginalGuardExit": 0,
+  "receiptSha256": "f3a1f6c498563eab3956d6d67f14fabeba8f332a3268b8f9a61cc71120df7d9a",
+  "originalUnchanged": true,
+  "classificationVerified": true,
+  "classification": "no_gap_observed",
+  "targetPass": true
+}

@@ -1,0 +1,127 @@
+   Compiling tria-math v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-math)
+   Compiling tria-shader v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-shader)
+   Compiling tria-geometry v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-scene)
+   Compiling tria-audio v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-audio)
+   Compiling tria-particles v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-particles)
+   Compiling tria-camera v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-camera)
+   Compiling tria-render v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-render)
+   Compiling tria-splats v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-splats)
+   Compiling tria-lod v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-lod)
+   Compiling tria-animation v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-animation)
+   Compiling tria-physics v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-physics)
+   Compiling tria-shadows v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-shadows)
+   Compiling tria-extras v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-extras)
+   Compiling tria-assets v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-assets)
+   Compiling tria-text v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-text)
+   Compiling tria-wgpu v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-wgpu)
+   Compiling tria v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria)
+    Finished `test` profile [unoptimized] target(s) in 15.55s
+     Running tests/r19_exact_alpha_gpu.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/41553a2c3299ddac/out/r19_exact_alpha_gpu-41553a2c3299ddac)
+
+running 4 tests
+test constant_mask_proof_is_per_mesh_and_updates_after_color_edits ... Vulkan · 1× shared-mask varying RGB preserved; color edit/clear/restore images exact
+Vulkan · Tier1 shared-mask varying RGB preserved; color edit/clear/restore images exact
+ok
+test exact_constant_alpha_in_gpu_color_shadow_and_selection_passes ... Vulkan · 1× shadow+selection factor half vertex_alpha=None: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · 1× shadow+selection vertex half vertex_alpha=Some(0.5): lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · 1× shadow+selection texture byte 128 vertex_alpha=None: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · 1× shadow+selection texture byte 128 with vertex half vertex_alpha=Some(0.5): lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · 1× shadow+selection texture byte 17, factor and vertex 0.1 (non-associative) vertex_alpha=Some(0.1): lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection factor half vertex_alpha=None: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection vertex half vertex_alpha=Some(0.5): lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection texture byte 128 vertex_alpha=None: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection texture byte 128 with vertex half vertex_alpha=Some(0.5): lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection texture byte 17, factor and vertex 0.1 (non-associative) vertex_alpha=Some(0.1): lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+ok
+test exact_constant_alpha_mask_threshold_with_varying_controls ... Vulkan · 1× default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128 with half factor, tilted=false alpha=0.2509804: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128 with half vertex alpha, tilted=false alpha=0.2509804: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 17, factor and vertex 0.1 (non-associative), tilted=false alpha=0.0006666668: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · 1× default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128 with half factor, tilted=true alpha=0.2509804: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128 with half vertex alpha, tilted=true alpha=0.2509804: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 17, factor and vertex 0.1 (non-associative), tilted=true alpha=0.0006666668: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× styled line alpha corners not exact: 0/6
+Vulkan · 1× clipped styled line vertex half alpha=0.5: covered lower/equal/above=2349/2349/0; equal differs=0, next_up leaks=0
+Vulkan · 1× varying texture=false: low/mid/high coverage 13824/6912/0
+Vulkan · 1× varying texture=true: low/mid/high coverage 13824/6912/0
+Vulkan · 4× MSAA default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128 with half factor, tilted=false alpha=0.2509804: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128 with half vertex alpha, tilted=false alpha=0.2509804: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 17, factor and vertex 0.1 (non-associative), tilted=false alpha=0.0006666668: covered lower/equal/above=2660/2660/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128 with half factor, tilted=true alpha=0.2509804: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128 with half vertex alpha, tilted=true alpha=0.2509804: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 17, factor and vertex 0.1 (non-associative), tilted=true alpha=0.0006666668: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA styled line alpha corners not exact: 0/6
+Vulkan · 4× MSAA clipped styled line vertex half alpha=0.5: covered lower/equal/above=2488/2488/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA varying texture=false: low/mid/high coverage 13920/6960/0
+Vulkan · 4× MSAA varying texture=true: low/mid/high coverage 13920/6960/0
+Vulkan · Tier1 default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128 with half factor, tilted=false alpha=0.2509804: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128 with half vertex alpha, tilted=false alpha=0.2509804: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 17, factor and vertex 0.1 (non-associative), tilted=false alpha=0.0006666668: covered lower/equal/above=2580/2580/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128 with half factor, tilted=true alpha=0.2509804: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128 with half vertex alpha, tilted=true alpha=0.2509804: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 17, factor and vertex 0.1 (non-associative), tilted=true alpha=0.0006666668: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 styled line alpha corners not exact: 0/6
+Vulkan · Tier1 clipped styled line vertex half alpha=0.5: covered lower/equal/above=2349/2349/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 varying texture=false: low/mid/high coverage 13824/6912/0
+Vulkan · Tier1 varying texture=true: low/mid/high coverage 13824/6912/0
+ok
+test uniform_decoded_texture_alpha_preserves_rgb_mips_filters_and_warm_replacement ... Vulkan · 1× uniform alpha with varying RGB 5x3 Srgb/Linear explicit_mips=false wrap=Repeat minified=false alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× uniform alpha with varying RGB 5x3 Linear/Linear explicit_mips=true wrap=MirrorRepeat minified=false alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× uniform alpha with varying RGB 5x3 Srgb/Nearest explicit_mips=true wrap=ClampToEdge minified=false alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× uniform alpha with varying RGB 5x3 Srgb/Linear explicit_mips=true wrap=Repeat minified=true alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · 1× uniform RGB/mips/filter scenarios and warm uniform→varying→uniform exact
+Vulkan · 4× MSAA uniform alpha with varying RGB 5x3 Srgb/Linear explicit_mips=false wrap=Repeat minified=false alpha=0.5019608: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA uniform alpha with varying RGB 5x3 Linear/Linear explicit_mips=true wrap=MirrorRepeat minified=false alpha=0.5019608: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA uniform alpha with varying RGB 5x3 Srgb/Nearest explicit_mips=true wrap=ClampToEdge minified=false alpha=0.5019608: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA uniform alpha with varying RGB 5x3 Srgb/Linear explicit_mips=true wrap=Repeat minified=true alpha=0.5019608: covered lower/equal/above=1291/1291/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA uniform RGB/mips/filter scenarios and warm uniform→varying→uniform exact
+Vulkan · Tier1 uniform alpha with varying RGB 5x3 Srgb/Linear explicit_mips=false wrap=Repeat minified=false alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 uniform alpha with varying RGB 5x3 Linear/Linear explicit_mips=true wrap=MirrorRepeat minified=false alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 uniform alpha with varying RGB 5x3 Srgb/Nearest explicit_mips=true wrap=ClampToEdge minified=false alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 uniform alpha with varying RGB 5x3 Srgb/Linear explicit_mips=true wrap=Repeat minified=true alpha=0.5019608: covered lower/equal/above=1223/1223/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 uniform RGB/mips/filter scenarios and warm uniform→varying→uniform exact
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.40s

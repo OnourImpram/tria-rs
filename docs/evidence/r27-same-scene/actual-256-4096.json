@@ -1,0 +1,977 @@
+{
+  "schema": 1,
+  "status": "FAILED",
+  "mode": "quick-controls",
+  "viewport": {
+    "width": 800,
+    "height": 600,
+    "samples": 1,
+    "devicePixelRatio": 1
+  },
+  "contract": {
+    "coverageMin": 0.08,
+    "coverageMax": 0.25,
+    "paletteChannelTolerance": 2,
+    "maskIouMin": 0.97,
+    "unionRgbMaeMax": 5
+  },
+  "config": {
+    "warmup": 2,
+    "trials": 2,
+    "passes": 3
+  },
+  "checkoutRevision": "05def4d7035620640fe47b5587e93b96335187ab",
+  "files": {
+    "scripts/benchmark-render-paths.mjs": "df83b28dd9179e831162028b4eedc3a10b4c8271c874d400a6291e26b00fe7f4",
+    "scripts/same-scene-browser.mjs": "20118e82b3d1b8582a7bca9e5c2d2b15c424db99be476c33a300eec00bf80d5d",
+    "scripts/browser-launch.cjs": "4c9cb225a3a58583dc12f52070f316246af2c2a1764462b07a06fec30634dc60",
+    "packages/tria-web/examples/same-scene.mjs": "44052e3ac23eeeb9168d29eae40d5c4ae5ee370ace9cd154f2be6c74c53e4f27",
+    "packages/tria-web/examples/same-scene.html": "da2ef0f774a3833430addac2a81e23705befc8f02b6651eca56d9cd0e75a6fb0",
+    "packages/tria-web/examples/same-scene-page.mjs": "454fb4eef576efd9b7232ac5b57ac7b30718407e7caa8e2afc95255e2f12d107",
+    "packages/tria-web/wasm/BUILD_BINDING.json": "75c9563a24637113a7e98c452e21bf838ec1e1fa887b9f1739cc75ef8f1930d6",
+    "packages/tria-web/wasm/tria_wasm.js": "61ca9ae51e908a32b3023e92fe21594fa73f5a56efe2653efea7ddbbbc7eedd4",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": "e7ecde0ce0f7604677b2c502f5339ea8c4d335db981c63fb03c961aa597b3fa2",
+    "packages/tria-web/wasm/tria_wasm_gpu.js": "0acd44b38eaa447136cc917260f65e5ecf446ae4a096575bcd36895f04e1e6a4",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": "d983a5fd7c371f6a583aa889557a7f362e131e1bb6e4f01984e46588038adb5b",
+    "packages/tria-web/dist/controls.js": "580f3b72f8e485c5b12e0000c9b3d7e657864db40a929fa6d94a096ec0c454d6",
+    "packages/tria-web/dist/engine.js": "a13e8a4c3b041c9b31576620d9e33b958d7824de1b994e0bce801874773ec9c4",
+    "packages/tria-web/dist/gpu.js": "7b61c3fae70d32a1e0a751ca953edead53213af9933292d9d5c7e7dcfd8641a6",
+    "packages/tria-web/dist/images.js": "a719eeb04f63202fbde2d3dd75439524b51e91ba1b81cdefd114c43fc765bccc",
+    "packages/tria-web/dist/index.js": "e8d2af8de78ef63afde68ca25a3efb01159707e8b46a3484f55827565ac590a1",
+    "packages/tria-web/dist/models.js": "d2298afcbfac3edd3438093c2e5dcb5cb1596e4c7f40ef7a1089ae91df32bc81",
+    "packages/tria-web/dist/options.js": "b0827a12603c450ab14ed45a1b86dc51a853e5b304361c7e94c867e7af30499e",
+    "packages/tria-web/dist/types.js": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2",
+    "packages/tria-web/dist/views.js": "2399786cb9d6bbccbce2764491fc48a73332dd267d088a343238610e2d73985b"
+  },
+  "host": {
+    "os": "linux",
+    "release": "6.18.64",
+    "arch": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 9,
+    "node": "v24.24.0",
+    "loadControl": "shared host; no CPU pinning/frequency/competing-work controls"
+  },
+  "policy": "Separate CPU RGBA and serialized WebGPU submit+queue-fence latency; no interactive FPS or general cross-backend speedup. No timing threshold.",
+  "comparator": {
+    "status": "NOT RUN",
+    "reason": "No trusted pinned Three.js archive supplied; no download attempted.",
+    "expectedSha256": "a0c306829305cd4a2a38dea1e9befb10a5f95314274250894680e3f3005053a7"
+  },
+  "workloads": [
+    {
+      "side": 16,
+      "instances": 256,
+      "submittedTriangles": 3072,
+      "fixtureSha256": "e6c6baafa25626fe611727ec9b6d0318c1d3704bc77589e90555523dced9d797",
+      "webgpu": {
+        "status": "VERIFIED",
+        "version": "1.0.0",
+        "moduleInitMs": 198.39999999990687,
+        "sceneBuildMs": 51.60000000009313,
+        "label": "WebGPU · 1×",
+        "backend": "webgpu",
+        "reused": false,
+        "rendererInitMs": 4506.5,
+        "actualDevice": {
+          "adapter": {
+            "vendor": "google",
+            "architecture": "swiftshader",
+            "device": "",
+            "description": "",
+            "isFallbackAdapter": true
+          },
+          "deviceLabel": "Tria device",
+          "format": "rgba8unorm",
+          "features": [
+            "core-features-and-limits",
+            "texture-compression-astc",
+            "texture-compression-bc",
+            "texture-compression-etc2"
+          ],
+          "canvasPhysical": [
+            800,
+            600
+          ]
+        },
+        "stats": {
+          "instances": 256,
+          "triangles": 3072,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "visual": {
+          "foreground": 82872,
+          "coverage": 0.17265,
+          "paletteCounts": [
+            20679,
+            20711,
+            20772,
+            20710
+          ],
+          "otherColorPixels": 0,
+          "nonOpaque": 0,
+          "samples": [
+            {
+              "name": "tile-0-0",
+              "x": 235,
+              "y": 135,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-0-15",
+              "x": 564,
+              "y": 135,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-15-0",
+              "x": 235,
+              "y": 464,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-15-15",
+              "x": 564,
+              "y": 464,
+              "rgb": [
+                246,
+                158,
+                97
+              ],
+              "actual": [
+                246,
+                158,
+                97,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-8-8",
+              "x": 410,
+              "y": 310,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-7-8",
+              "x": 410,
+              "y": 289,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-8-7",
+              "x": 389,
+              "y": 310,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            }
+          ]
+        },
+        "pairedCpu": {
+          "union": 83049,
+          "intersection": 82855,
+          "maskIou": 0.9976640296692314,
+          "unionRgbMae": 0.4577378013783028
+        },
+        "pairedTriaWebGpu": null,
+        "firstPass": {
+          "submitMs": 18.699999999953434,
+          "completionMs": 3008.600000000093
+        },
+        "rawSubmitMs": [
+          [
+            27,
+            15.800000000046566,
+            11.300000000046566
+          ],
+          [
+            91.39999999990687,
+            12.100000000093132,
+            18
+          ]
+        ],
+        "rawCompletionMs": [
+          [
+            1053.8000000000466,
+            871.0999999998603,
+            890.1000000000931
+          ],
+          [
+            1341.1999999999534,
+            1186.1999999999534,
+            504.79999999981374
+          ]
+        ],
+        "submitSummary": {
+          "samples": 6,
+          "p50Ms": 16.900000000023283,
+          "p95Ms": 91.39999999990687,
+          "minMs": 11.300000000046566,
+          "maxMs": 91.39999999990687
+        },
+        "completionSummary": {
+          "samples": 6,
+          "p50Ms": 971.9500000000698,
+          "p95Ms": 1341.1999999999534,
+          "minMs": 504.79999999981374,
+          "maxMs": 1341.1999999999534
+        },
+        "timing": "Synchronous JS render; separate same-device native GPUQueue.onSubmittedWorkDone latency; RAFrame turnover outside timing; excludes screenshot/compositor.",
+        "png": {
+          "file": "webgpu-16.png",
+          "sha256": "be25ecfb0cad68a26d3089b6994c3b5c7feb83759207284cbe4e2eacbc3e1fd0"
+        },
+        "rgba": {
+          "file": "webgpu-16.rgba",
+          "sha256": "67fdc26102b451b311b3727ec51e46ae6eb80f656d02b337036248d348647b43"
+        }
+      },
+      "three": {
+        "status": "NOT RUN",
+        "reason": "No trusted pinned Three.js archive supplied; no download attempted."
+      },
+      "cpu": {
+        "status": "VERIFIED",
+        "engine": "Rust CPU renderer in WASM / Node",
+        "sceneBuildMs": 6.413274000000001,
+        "firstRenderMs": 71.954748,
+        "timing": "renderCpu() includes Stage extraction and RGBA byte output; excludes PNG encoding",
+        "rawSamplesMs": [
+          [
+            31.77162900000002,
+            30.242198999999914,
+            29.87757499999998
+          ],
+          [
+            30.90679,
+            30.721772999999985,
+            30.783997
+          ]
+        ],
+        "summary": {
+          "samples": 6,
+          "p50Ms": 30.752884999999992,
+          "p95Ms": 31.77162900000002,
+          "minMs": 29.87757499999998,
+          "maxMs": 31.77162900000002
+        },
+        "telemetry": {
+          "version": "1.0.0",
+          "frame_count": 9,
+          "width": 800,
+          "height": 600,
+          "nodes": 256,
+          "draws": 256,
+          "triangles": 3072,
+          "physics_bodies": 0,
+          "active_particles": 0,
+          "splats": 0,
+          "shaders": 0
+        },
+        "visual": {
+          "foreground": 83032,
+          "coverage": 0.17298333333333332,
+          "paletteCounts": [
+            20697,
+            20759,
+            20788,
+            20788
+          ],
+          "otherColorPixels": 0,
+          "nonOpaque": 0,
+          "samples": [
+            {
+              "name": "tile-0-0",
+              "x": 235,
+              "y": 135,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-0-15",
+              "x": 564,
+              "y": 135,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-15-0",
+              "x": 235,
+              "y": 464,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-15-15",
+              "x": 564,
+              "y": 464,
+              "rgb": [
+                246,
+                158,
+                97
+              ],
+              "actual": [
+                246,
+                158,
+                97,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-8-8",
+              "x": 410,
+              "y": 310,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-7-8",
+              "x": 410,
+              "y": 289,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-8-7",
+              "x": 389,
+              "y": 310,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            }
+          ]
+        },
+        "initialVisual": {
+          "foreground": 83032,
+          "coverage": 0.17298333333333332,
+          "paletteCounts": [
+            20697,
+            20759,
+            20788,
+            20788
+          ],
+          "otherColorPixels": 0,
+          "nonOpaque": 0,
+          "samples": [
+            {
+              "name": "tile-0-0",
+              "x": 235,
+              "y": 135,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-0-15",
+              "x": 564,
+              "y": 135,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-15-0",
+              "x": 235,
+              "y": 464,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-15-15",
+              "x": 564,
+              "y": 464,
+              "rgb": [
+                246,
+                158,
+                97
+              ],
+              "actual": [
+                246,
+                158,
+                97,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-8-8",
+              "x": 410,
+              "y": 310,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-7-8",
+              "x": 410,
+              "y": 289,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-8-7",
+              "x": 389,
+              "y": 310,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            }
+          ]
+        },
+        "rgba": {
+          "file": "cpu-16.rgba",
+          "sha256": "b96a583b2a98d1feb8978fdb72112a71ee7006b37dd7cb1c00fb94486dfffac3"
+        },
+        "png": {
+          "file": "cpu-16.png",
+          "sha256": "45e3d8eef16b3029472f14ee311c0c461e87368bb650b35d8912e210d1cf57c5"
+        },
+        "scene": {
+          "file": "scene-16.json",
+          "sha256": "ca3a260eeb518a82e2db64914ba923a4f35f89aa1b3dc72ab63a5332b4f4052b"
+        },
+        "trialHashes": [
+          "b96a583b2a98d1feb8978fdb72112a71ee7006b37dd7cb1c00fb94486dfffac3",
+          "b96a583b2a98d1feb8978fdb72112a71ee7006b37dd7cb1c00fb94486dfffac3"
+        ]
+      }
+    },
+    {
+      "side": 64,
+      "instances": 4096,
+      "submittedTriangles": 49152,
+      "fixtureSha256": "510742b7e6903f1e0084998fa424710944f71f10753d679bf5d27f16fb0be06a",
+      "webgpu": {
+        "status": "FAILED",
+        "reason": "browser not run yet",
+        "error": "paired visual contract failed: {\"union\":84008,\"intersection\":81103,\"maskIou\":0.9654199600038091,\"unionRgbMae\":6.268998190648509}"
+      },
+      "three": {
+        "status": "NOT RUN",
+        "reason": "No trusted pinned Three.js archive supplied; no download attempted."
+      },
+      "cpu": {
+        "status": "VERIFIED",
+        "engine": "Rust CPU renderer in WASM / Node",
+        "sceneBuildMs": 26.971586000000002,
+        "firstRenderMs": 45.92733999999996,
+        "timing": "renderCpu() includes Stage extraction and RGBA byte output; excludes PNG encoding",
+        "rawSamplesMs": [
+          [
+            61.79312399999981,
+            75.57635400000004,
+            56.80158499999993
+          ],
+          [
+            47.60160500000006,
+            44.59549099999981,
+            69.11092899999994
+          ]
+        ],
+        "summary": {
+          "samples": 6,
+          "p50Ms": 59.29735449999987,
+          "p95Ms": 75.57635400000004,
+          "minMs": 44.59549099999981,
+          "maxMs": 75.57635400000004
+        },
+        "telemetry": {
+          "version": "1.0.0",
+          "frame_count": 9,
+          "width": 800,
+          "height": 600,
+          "nodes": 4096,
+          "draws": 4096,
+          "triangles": 49152,
+          "physics_bodies": 0,
+          "active_particles": 0,
+          "splats": 0,
+          "shaders": 0
+        },
+        "visual": {
+          "foreground": 82481,
+          "coverage": 0.17183541666666666,
+          "paletteCounts": [
+            20625,
+            20626,
+            20619,
+            20611
+          ],
+          "otherColorPixels": 0,
+          "nonOpaque": 0,
+          "samples": [
+            {
+              "name": "tile-0-0",
+              "x": 229,
+              "y": 129,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-0-63",
+              "x": 570,
+              "y": 129,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-63-0",
+              "x": 229,
+              "y": 470,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-63-63",
+              "x": 570,
+              "y": 470,
+              "rgb": [
+                246,
+                158,
+                97
+              ],
+              "actual": [
+                246,
+                158,
+                97,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-32-32",
+              "x": 402,
+              "y": 302,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-31-32",
+              "x": 402,
+              "y": 297,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-32-31",
+              "x": 397,
+              "y": 302,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            }
+          ]
+        },
+        "initialVisual": {
+          "foreground": 82481,
+          "coverage": 0.17183541666666666,
+          "paletteCounts": [
+            20625,
+            20626,
+            20619,
+            20611
+          ],
+          "otherColorPixels": 0,
+          "nonOpaque": 0,
+          "samples": [
+            {
+              "name": "tile-0-0",
+              "x": 229,
+              "y": 129,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-0-63",
+              "x": 570,
+              "y": 129,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-63-0",
+              "x": 229,
+              "y": 470,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-63-63",
+              "x": 570,
+              "y": 470,
+              "rgb": [
+                246,
+                158,
+                97
+              ],
+              "actual": [
+                246,
+                158,
+                97,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-32-32",
+              "x": 402,
+              "y": 302,
+              "rgb": [
+                97,
+                173,
+                246
+              ],
+              "actual": [
+                97,
+                173,
+                246,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-31-32",
+              "x": 402,
+              "y": 297,
+              "rgb": [
+                229,
+                215,
+                249
+              ],
+              "actual": [
+                229,
+                215,
+                249,
+                255
+              ],
+              "maxError": 0
+            },
+            {
+              "name": "tile-32-31",
+              "x": 397,
+              "y": 302,
+              "rgb": [
+                97,
+                218,
+                184
+              ],
+              "actual": [
+                97,
+                218,
+                184,
+                255
+              ],
+              "maxError": 0
+            }
+          ]
+        },
+        "rgba": {
+          "file": "cpu-64.rgba",
+          "sha256": "c5a12867f5a14e56e9a7d032d281a6eaf6c3927cec59d2b8ed381c106451e0b7"
+        },
+        "png": {
+          "file": "cpu-64.png",
+          "sha256": "f9af55ac7c4a5e045213b39cd8ce89614c9f0a5bc22a3028896c9c968ec188a8"
+        },
+        "scene": {
+          "file": "scene-64.json",
+          "sha256": "37f547f0c7ec5debece47c91d1ab772db1650f34d27bb5d6c6aebe6bbfb6113f"
+        },
+        "trialHashes": [
+          "c5a12867f5a14e56e9a7d032d281a6eaf6c3927cec59d2b8ed381c106451e0b7",
+          "c5a12867f5a14e56e9a7d032d281a6eaf6c3927cec59d2b8ed381c106451e0b7"
+        ]
+      }
+    }
+  ],
+  "cpuModuleInitMs": 97.02962,
+  "cpuVersion": "1.0.0",
+  "browser": {
+    "version": "156.0.8078.79",
+    "requestedProfile": "software-vulkan",
+    "mode": "headless",
+    "args": [
+      "--enable-unsafe-webgpu",
+      "--enable-unsafe-swiftshader",
+      "--use-angle=vulkan",
+      "--enable-features=Vulkan",
+      "--use-vulkan=swiftshader",
+      "--disable-vulkan-surface"
+    ],
+    "environment": "Actual configured-device adapter metadata per path. Default explicit Chromium requests SwiftShader; no hardware claim."
+  },
+  "error": "Error: paired visual contract failed: {\"union\":84008,\"intersection\":81103,\"maskIou\":0.9654199600038091,\"unionRgbMae\":6.268998190648509}\n    at comparePictures (checkout/packages/tria-web/examples/same-scene.mjs:45:105)\n    at Module.runBrowser (checkout/scripts/same-scene-browser.mjs:44:268)\n    at async main (checkout/scripts/benchmark-render-paths.mjs:27:181)\n    at async checkout/scripts/benchmark-render-paths.mjs:30:137"
+}

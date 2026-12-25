@@ -1,0 +1,4 @@
+{
+  "encoding": "utf-8",
+  "text": "warning: unused field `authors` in `workspace.package`\n  --> Cargo.toml:11:1\n   |\n11 | authors = [\"Tria.rs Contributors\"]\n   | ^^^^^^^\n   |\n   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default\nhelp: consider removing the field `workspace.package.authors`\nwarning: workspace (manifest) generated 1 warning\n   Compiling tria v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.72s\n     Running tests/r40_gltf_dual_uv_slots.rs (target/debug/build/tria/cfcda6f7025a62ee/out/r40_gltf_dual_uv_slots-cfcda6f7025a62ee)\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+}

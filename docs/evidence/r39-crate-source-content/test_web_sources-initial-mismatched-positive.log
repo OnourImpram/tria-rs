@@ -1,0 +1,14 @@
+.....F...
+======================================================================
+FAIL: test_pack_and_extracted_identical_repack_with_web_binding (__main__.WebBindingTests.test_pack_and_extracted_identical_repack_with_web_binding)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/d5abfbe329c6/tria-evidence/r39-release-validation-checkout/scripts/test_web_sources.py", line 202, in test_pack_and_extracted_identical_repack_with_web_binding
+    self.assertEqual(result.returncode,0,result.stderr)
+AssertionError: 1 != 0 : Tracked crate member bytes differ in tria-wasm-1.0.0.crate: README.md
+
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.787s
+
+FAILED (failures=1)

@@ -1,0 +1,152 @@
+{
+  "run": 51700361048,
+  "source": "3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5",
+  "tree": "7c1d520f60fd7ade6941143da52e050afc9df4a6",
+  "helper": "c8bbf6932429ab70e357ea65708450fe66e427bb",
+  "helper_tree": "fb27ab2de5a18386ba5774e58424277348e121c7",
+  "base": "69b8a755554b7fd90c144fede2c0e7d691866d0d",
+  "profiles": {
+    "debug": {
+      "artifact": 17813899198,
+      "job": 159820018997,
+      "bytes": 15714,
+      "sha256": "853c77d40bb5c149f0450c66296c84515044ee02ea2a9120150acf73e2513fa7",
+      "members": 13,
+      "manifest_members": 12,
+      "crc": true,
+      "all_source_pins": 10,
+      "replay_exact": true,
+      "classification_sha256": "1bd40eccdcc733fe9f984007dbcbb371f5abcc071a98b672783c0006737b24ec",
+      "raw_log_sha256": "61345f47362ef134bca9c3bc81413a13af50b0f6ceca4c388445c10e42d9035d",
+      "manifest_sha256": "bc3083080cee8bb20d6ec631ed411e75730b5203ffa3f4194dab9b6182e31a69",
+      "rc": 101,
+      "controls": 184,
+      "faults": 32,
+      "rows_sha256": "ce0aead09ef3ee8a0a02a7b716ddc6b27269415dd57c7f88b8a5d50e0218b768",
+      "control_rows_sha256": "e7d3c5090a9a9c07a39c6b886006d24d8a575e6f05957744ef0080f8997e7b78",
+      "stable_inputs_sha256": "9c98e4242e4de08ba133a13617fd5e9c2f20409e7bea53020d9840f7cf46b3be",
+      "fault_counts": {
+        "near_miss_solid": 8,
+        "near_miss_trigger": 8,
+        "near_hit_solid": 8,
+        "near_hit_trigger": 8
+      },
+      "examples": {
+        "near_miss": {
+          "case": "near_miss",
+          "shape": "sphere",
+          "placement": "positive",
+          "projected": "1.25487425364553928e-1",
+          "distance": "1.25487427512179783e-1",
+          "legacy": "1.245117188e-1",
+          "expected": "false",
+          "actual": "true",
+          "depth": "4.882812500e-4",
+          "contacts": "1",
+          "triggers": "0",
+          "exact_state": "true"
+        },
+        "near_hit": {
+          "case": "near_hit",
+          "shape": "sphere",
+          "placement": "positive",
+          "projected": "1.24528886750340462e-1",
+          "distance": "1.24528888881561620e-1",
+          "legacy": "1.254882812e-1",
+          "expected": "true",
+          "actual": "false",
+          "depth": "0.000000000e0",
+          "contacts": "0",
+          "triggers": "0",
+          "exact_state": "true"
+        }
+      },
+      "all_member_hashes": {
+        "helper-paths.txt": "01d0e94f7add86cb2aa1ab1ae960cd0570e812de257836ed0c6b6d41492224b2",
+        "physics-classification.json": "1bd40eccdcc733fe9f984007dbcbb371f5abcc071a98b672783c0006737b24ec",
+        "physics-guard.py": "7f229da93b4fd8f0f075817c03f827dcb9135eeaa67da8b0aedac45231212d82",
+        "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "physics.log": "61345f47362ef134bca9c3bc81413a13af50b0f6ceca4c388445c10e42d9035d",
+        "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+        "scope.txt": "66709fc230ddae4be3f8844eca4291862f0bc791ac3b701836691cfd941cc884",
+        "source-fixtures.git-tree.txt": "bcde2de1082fe61f75b353a2993da48ef3b1d94f8ac00bc8373595b44b7a67e7",
+        "source-fixtures.sha256": "21fb949f4656768a60adf755e7d1aca86c5594cc031bc307518aa8c86f0bf93f",
+        "source-paths.txt": "13e85c919b77778760464742398741ba4c7f2b9405a76b34fbc278e677039768",
+        "source.txt": "417ba9e96731978fb17baf4b0f176d7a1b68aabf79289a6dcff6edab1e47d09d",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    },
+    "release": {
+      "artifact": 17814474254,
+      "job": 159820019238,
+      "bytes": 15707,
+      "sha256": "5032b546484fcec9ab339ff506b8f363fb58115f6af95c1420b4f26925bbb90d",
+      "members": 13,
+      "manifest_members": 12,
+      "crc": true,
+      "all_source_pins": 10,
+      "replay_exact": true,
+      "classification_sha256": "1bd40eccdcc733fe9f984007dbcbb371f5abcc071a98b672783c0006737b24ec",
+      "raw_log_sha256": "f57922d0f4f7b8c5150fcb15ea8d021771d3a1acf677bb5567257c1e69647a8c",
+      "manifest_sha256": "1fc5c53ee5842a6a74535d827cf46573e0a5805ee12a7a87b401c2bfaf15977d",
+      "rc": 101,
+      "controls": 184,
+      "faults": 32,
+      "rows_sha256": "ce0aead09ef3ee8a0a02a7b716ddc6b27269415dd57c7f88b8a5d50e0218b768",
+      "control_rows_sha256": "e7d3c5090a9a9c07a39c6b886006d24d8a575e6f05957744ef0080f8997e7b78",
+      "stable_inputs_sha256": "9c98e4242e4de08ba133a13617fd5e9c2f20409e7bea53020d9840f7cf46b3be",
+      "fault_counts": {
+        "near_miss_solid": 8,
+        "near_miss_trigger": 8,
+        "near_hit_solid": 8,
+        "near_hit_trigger": 8
+      },
+      "examples": {
+        "near_miss": {
+          "case": "near_miss",
+          "shape": "sphere",
+          "placement": "positive",
+          "projected": "1.25487425364553928e-1",
+          "distance": "1.25487427512179783e-1",
+          "legacy": "1.245117188e-1",
+          "expected": "false",
+          "actual": "true",
+          "depth": "4.882812500e-4",
+          "contacts": "1",
+          "triggers": "0",
+          "exact_state": "true"
+        },
+        "near_hit": {
+          "case": "near_hit",
+          "shape": "sphere",
+          "placement": "positive",
+          "projected": "1.24528886750340462e-1",
+          "distance": "1.24528888881561620e-1",
+          "legacy": "1.254882812e-1",
+          "expected": "true",
+          "actual": "false",
+          "depth": "0.000000000e0",
+          "contacts": "0",
+          "triggers": "0",
+          "exact_state": "true"
+        }
+      },
+      "all_member_hashes": {
+        "helper-paths.txt": "01d0e94f7add86cb2aa1ab1ae960cd0570e812de257836ed0c6b6d41492224b2",
+        "physics-classification.json": "1bd40eccdcc733fe9f984007dbcbb371f5abcc071a98b672783c0006737b24ec",
+        "physics-guard.py": "7f229da93b4fd8f0f075817c03f827dcb9135eeaa67da8b0aedac45231212d82",
+        "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "physics.log": "f57922d0f4f7b8c5150fcb15ea8d021771d3a1acf677bb5567257c1e69647a8c",
+        "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+        "scope.txt": "66709fc230ddae4be3f8844eca4291862f0bc791ac3b701836691cfd941cc884",
+        "source-fixtures.git-tree.txt": "bcde2de1082fe61f75b353a2993da48ef3b1d94f8ac00bc8373595b44b7a67e7",
+        "source-fixtures.sha256": "21fb949f4656768a60adf755e7d1aca86c5594cc031bc307518aa8c86f0bf93f",
+        "source-paths.txt": "13e85c919b77778760464742398741ba4c7f2b9405a76b34fbc278e677039768",
+        "source.txt": "417ba9e96731978fb17baf4b0f176d7a1b68aabf79289a6dcff6edab1e47d09d",
+        "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    }
+  },
+  "classification_identical": true,
+  "scope": "Exact guarded red baseline, all controls passed, original actual RC101; no correction claim."
+}

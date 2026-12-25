@@ -1,0 +1,40 @@
+{
+  "allExact": true,
+  "artifact": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+  "bindingSha256": "051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9",
+  "facade": {
+    "default": 197,
+    "hostRawNearest": 1,
+    "ignoredEach": 1,
+    "minimal": 188,
+    "namedEach": 18,
+    "noAssetsFixtures": 2
+  },
+  "installedTests": 49,
+  "manifestRows": 152,
+  "manifestSha256": "70a0dbea1f308a16b1eb316aa834f6826d321d8f70d0ccb8f86944e9ede52a11",
+  "members": 153,
+  "npm": {
+    "bytes": 2417726,
+    "files": 65,
+    "reportSha256": "0cb0a1b7c7fbcbcd7a35540fd773816e757f293b33a4d1b84f10e30d582f994d",
+    "sha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+    "unpacked": 7497032
+  },
+  "publicResolutionRows": 12,
+  "publicTypeCases": 6,
+  "sourceSdkTests": 315,
+  "stampSha256": "59f683859923ef905149d159af5100b3395236faa5e2d839b3b17cfd061320d4",
+  "wasm": {
+    "cpu": {
+      "bytes": 1532820,
+      "exports": 136,
+      "sha256": "a11117a3444b7c80dfe7bc07ef964a55b3309e5e84b5978937c6ca4c9f0d9e1d"
+    },
+    "gpu": {
+      "bytes": 4687080,
+      "exports": 165,
+      "sha256": "3c813794df6b21619676f2bd0d0e5df7ef38fc7dadb4af0bfdf6f2ed96cb7648"
+    }
+  }
+}

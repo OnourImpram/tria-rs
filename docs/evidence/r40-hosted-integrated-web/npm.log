@@ -1,0 +1,282 @@
+
+added 1 package in 343ms
+Web npm binding: 11 generated checksums verified (Rust source check requires repository)
+tria-rs-web-1.0.0.tgz
+
+added 1 package in 406ms
+@tria-rs/web: tarball import, WASM init, 48x48 render passed
+@tria-rs/web/gpu: tarball import, WASM init, 48x48 render passed
+{
+  "backend": "cpu",
+  "version": "1.0.0",
+  "viewport": [
+    192,
+    144
+  ],
+  "image": "first.png",
+  "changedPixels": 5768,
+  "pixelBounds": {
+    "min": [
+      53,
+      29
+    ],
+    "max": [
+      138,
+      114
+    ]
+  },
+  "pixel": [
+    96,
+    72
+  ],
+  "pixelRgba": [
+    101,
+    76,
+    49,
+    255
+  ],
+  "hit": {
+    "node": "Copper sphere",
+    "primitive": {
+      "kind": "triangle",
+      "index": 274
+    }
+  },
+  "rgbaSha256": "959afd979bad860c94d64bfcaa99d0a0eab2f5934c73aba8c30af90af515d778",
+  "pngSha256": "6f8a857de2f0509ba54438a25f5dc6efc3de3c7535b993255af9a0d1a4284032"
+}
+{
+  "backend": "cpu",
+  "version": "1.0.0",
+  "viewport": [
+    192,
+    144
+  ],
+  "image": "first.png",
+  "changedPixels": 5768,
+  "pixelBounds": {
+    "min": [
+      53,
+      29
+    ],
+    "max": [
+      138,
+      114
+    ]
+  },
+  "pixel": [
+    96,
+    72
+  ],
+  "pixelRgba": [
+    101,
+    76,
+    49,
+    255
+  ],
+  "hit": {
+    "node": "Copper sphere",
+    "primitive": {
+      "kind": "triangle",
+      "index": 274
+    }
+  },
+  "rgbaSha256": "959afd979bad860c94d64bfcaa99d0a0eab2f5934c73aba8c30af90af515d778",
+  "pngSha256": "6f8a857de2f0509ba54438a25f5dc6efc3de3c7535b993255af9a0d1a4284032"
+}
+{
+  "backend": "cpu",
+  "version": "1.0.0",
+  "viewport": [
+    192,
+    144
+  ],
+  "asset": {
+    "bytes": 2664,
+    "sha256": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+    "warnings": []
+  },
+  "clip": {
+    "name": "Lift and billow",
+    "duration": 1
+  },
+  "poses": [
+    {
+      "time": 0,
+      "liftY": 0,
+      "bounds": {
+        "min": [
+          -1,
+          -0.5,
+          0
+        ],
+        "max": [
+          1,
+          0.5,
+          0
+        ],
+        "center": [
+          0,
+          0,
+          0
+        ],
+        "size": [
+          2,
+          1,
+          0
+        ]
+      },
+      "changedPixels": 2450,
+      "pixelBounds": {
+        "min": [
+          61,
+          72
+        ],
+        "max": [
+          130,
+          106
+        ]
+      },
+      "pixel": [
+        78,
+        95
+      ],
+      "pixelRgba": [
+        169,
+        89,
+        55,
+        255
+      ],
+      "hit": {
+        "node": "Ribbon",
+        "primitive": {
+          "kind": "triangle",
+          "index": 0
+        }
+      },
+      "image": "ribbon-0.0s.png",
+      "rgbaSha256": "01e1dc72b302dc53192710d716b2ce911ccec474e596d1c1758b61e5311c92fd",
+      "pngSha256": "02b032eb77ec04fa8fd383a39c697a6cb21edafbe79c0d6aaa5f2a44ea5f68f9"
+    },
+    {
+      "time": 0.5,
+      "liftY": 0.5,
+      "bounds": {
+        "min": [
+          -1,
+          -0.5,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0.5
+        ],
+        "center": [
+          0,
+          0.25,
+          0.25
+        ],
+        "size": [
+          2,
+          1.5,
+          0.5
+        ]
+      },
+      "changedPixels": 2589,
+      "pixelBounds": {
+        "min": [
+          61,
+          55
+        ],
+        "max": [
+          130,
+          106
+        ]
+      },
+      "pixel": [
+        78,
+        78
+      ],
+      "pixelRgba": [
+        169,
+        89,
+        55,
+        255
+      ],
+      "hit": {
+        "node": "Ribbon",
+        "primitive": {
+          "kind": "triangle",
+          "index": 1
+        }
+      },
+      "image": "ribbon-0.5s.png",
+      "rgbaSha256": "8db2edd52e41bac36c572e3ab3e15e99d0fb4bc948584169a408e6071419a923",
+      "pngSha256": "a1762315ee2933e324b46f93bd3600a330524b0341b41b4bd226e720634dfc8b"
+    },
+    {
+      "time": 1,
+      "liftY": 1,
+      "bounds": {
+        "min": [
+          -1,
+          -0.5,
+          0
+        ],
+        "max": [
+          1,
+          1.5,
+          1
+        ],
+        "center": [
+          0,
+          0.5,
+          0.5
+        ],
+        "size": [
+          2,
+          2,
+          1
+        ]
+      },
+      "changedPixels": 2796,
+      "pixelBounds": {
+        "min": [
+          61,
+          37
+        ],
+        "max": [
+          130,
+          106
+        ]
+      },
+      "pixel": [
+        108,
+        72
+      ],
+      "pixelRgba": [
+        169,
+        89,
+        55,
+        255
+      ],
+      "hit": {
+        "node": "Ribbon",
+        "primitive": {
+          "kind": "triangle",
+          "index": 2
+        }
+      },
+      "image": "ribbon-1.0s.png",
+      "rgbaSha256": "a8421b042d47a97913c67a4308d8918e594404c435771ea819dcab6d068e8b0d",
+      "pngSha256": "82b13ddc68d5de75b8cd2e86a547ac6a1498c2313f9a8aaa8545859651e45a35"
+    }
+  ]
+}
+Packed strict declarations passed: Bundler
+Packed strict declarations passed: NodeNext
+Packed fixture-free CPU quickstart: exact source/installed PNG and JSON
+Packed ribbon example: CPU PNGs, all three pose bounds and geometric picks passed
+Verified packed consumer: tria-rs-web-1.0.0.tgz (2431698 compressed bytes, 7535399 unpacked, 65 files)
+Byte-derived package/WASM report: /home/runner/work/tria-rs/tria-rs/dist/npm/web-package-report.json

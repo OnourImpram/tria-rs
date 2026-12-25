@@ -1,0 +1,14 @@
+Source pin 5bfc747, actual prior compiled ba33a0e exact raw point/line and debug raster functions; opaque paint equivalent.
+rustc 1.100.1 (20ddd0171 2026-11-25)
+raw line at far depth vs clear: color_diff=49 depth_diff=0 center actual/ref=[255, 0, 0, 255]/[0, 0, 0, 255] center depth=1/1
+styled line far: color_diff=0 depth_diff=0 center actual/ref=[0, 0, 0, 255]/[0, 0, 0, 255] center depth=1/1
+raw point far: color_diff=0 depth_diff=0 center actual/ref=[0, 0, 0, 255]/[0, 0, 0, 255] center depth=1/1
+raw line equal opaque: color_diff=49 depth_diff=0 center actual/ref=[255, 0, 0, 255]/[0, 0, 255, 255] center depth=0.5/0.5
+raw line nearer: color_diff=49 depth_diff=49 center actual/ref=[255, 0, 0, 255]/[0, 0, 255, 255] center depth=0.49/0.5
+raw line behind: color_diff=0 depth_diff=0 center actual/ref=[0, 0, 255, 255]/[0, 0, 255, 255] center depth=0.5/0.5
+equal raw line second-color overwrite: color_diff=49 depth_diff=0 center actual/ref=[0, 255, 0, 255]/[255, 0, 0, 255] center depth=0.5/0.5
+debug near then far vs scene-only depth oracle: color_diff=49 depth_diff=49 center actual/ref=[255, 0, 0, 255]/[0, 0, 255, 255] center depth=0.3/1
+debug near/equal/behind vs scene-only overlay: color_diff=49 depth_diff=49 center actual/ref=[255, 0, 0, 255]/[0, 255, 0, 255] center depth=0.3/0.5
+debug behind scene depth: color_diff=0 depth_diff=0 center actual/ref=[0, 0, 255, 255]/[0, 0, 255, 255] center depth=0.5/0.5
+debug behind scene always overlay: color_diff=49 depth_diff=0 center actual/ref=[255, 0, 0, 255]/[0, 0, 255, 255] center depth=0.5/0.5
+debug at equal clear far depth remains visible: color_diff=49 depth_diff=0 center actual/ref=[255, 0, 0, 255]/[0, 0, 0, 255] center depth=1/1

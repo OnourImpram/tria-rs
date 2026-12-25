@@ -1,0 +1,40 @@
+TAP version 13
+# Subtest: measure only after strict precheck and publish only after postcheck
+ok 1 - measure only after strict precheck and publish only after postcheck
+  ---
+  duration_ms: 1.300167
+  type: 'test'
+  ...
+# Subtest: actual device, viewport and pipeline sample evidence is strict
+ok 2 - actual device, viewport and pipeline sample evidence is strict
+  ---
+  duration_ms: 1.403002
+  type: 'test'
+  ...
+# Subtest: pairing matches actual adapter and configurations; route tokens stable per pass
+ok 3 - pairing matches actual adapter and configurations; route tokens stable per pass
+  ---
+  duration_ms: 0.262948
+  type: 'test'
+  ...
+# Subtest: strict existing image oracle gates CPU and comparator; post hash exact
+ok 4 - strict existing image oracle gates CPU and comparator; post hash exact
+  ---
+  duration_ms: 71.350425
+  type: 'test'
+  ...
+# Subtest: native pipeline hooks record used samples only untimed and restore descriptors
+ok 5 - native pipeline hooks record used samples only untimed and restore descriptors
+  ---
+  duration_ms: 1.581893
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141.31691

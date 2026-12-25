@@ -1,0 +1,18 @@
+{
+  "@tria-rs/web": {
+    "path": "dist/index.js",
+    "sha256": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+  },
+  "@tria-rs/web/gpu": {
+    "path": "dist/gpu.js",
+    "sha256": "549c030169f485ff2fef7066b4e6387dafb949e96bcf88b2e48ff491367841e8"
+  },
+  "@tria-rs/web/wasm/tria_wasm_bg.wasm": {
+    "path": "wasm/tria_wasm_bg.wasm",
+    "sha256": "b91b0bde260919ba9fe394b7c8085ebd08f83ed9853f9fc42064248b60ce1379"
+  },
+  "@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm": {
+    "path": "wasm/tria_wasm_gpu_bg.wasm",
+    "sha256": "b6fd0c2c0ff9aca54b097cfe1b4d4b54cb61ca09758a1570db250d0414af4e5d"
+  }
+}

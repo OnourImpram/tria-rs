@@ -1,0 +1,483 @@
+{
+  "scope": "actual integrated source, one full facade suite per minimal/default profile, eight prior morph, ten prior nearest sampler and nine native-only OBJ vertex-color and eight independently confirmed implicit glTF no-gap and eleven R39 native-only smoothing named passes in each, one known pre-existing ignored per profile; strict facade minimal/default/no-assets and host assets Clippy, no-assets fixture zero test feature boundaries; host raw nearest actual one native CPU-side test",
+  "profiles": {
+    "default": {
+      "passed": 225,
+      "suitePassCounts": [
+        36,
+        0,
+        11,
+        1,
+        9,
+        6,
+        2,
+        4,
+        2,
+        2,
+        1,
+        3,
+        4,
+        1,
+        4,
+        3,
+        5,
+        3,
+        8,
+        10,
+        9,
+        8,
+        10,
+        1,
+        13,
+        5,
+        1,
+        3,
+        8,
+        4,
+        13,
+        9,
+        7,
+        4,
+        5,
+        10
+      ],
+      "suiteIgnoredCounts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "namedCases": [
+        "r33_control_instanced_morph_fixture_graph_original_channel_and_rest",
+        "r33_control_ordinary_node_weights_animation_does_not_animate_instances",
+        "r33_control_shared_instance_morph_declared_budget_and_known_override_boundary",
+        "r34_desired_instanced_shared_morph_children_resolve_source_animation",
+        "r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer",
+        "r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights",
+        "r34_control_shared_morph_ranges_gaps_and_clip_switches",
+        "r34_control_shared_morph_implicit_zero_mesh_defaults",
+        "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+        "r35_exact_nearest_fixture_preserves_linear_peer",
+        "r35_exact_nearest_native_export_already_encodes_both_pairs",
+        "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+        "r35_exact_nearest_equal_sampling_views_share_one_budget",
+        "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+        "r35_exact_nearest_views_are_independent_but_share_texels",
+        "r35_exact_nearest_budget_counts_both_logical_views",
+        "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+        "r35_exact_nearest_glb_consumes_native_authored_sampler",
+        "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+        "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+        "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+        "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+        "r37_obj_color_late_first_color_and_next_material_batch_reset",
+        "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+        "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+        "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+        "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference",
+        "r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged",
+        "r38_gltf_default_material_explicit_empty_and_nondefault_controls",
+        "r38_gltf_default_material_explicit_pbr_frame_and_export_control",
+        "r38_gltf_default_material_json_omission_matches_empty",
+        "r38_gltf_default_material_glb_omission_matches_empty",
+        "r38_gltf_default_material_parsed_omission_matches_empty",
+        "r38_gltf_default_material_omitted_pbr_frame_matches_empty",
+        "r38_gltf_default_material_omitted_export_matches_empty",
+        "r39_control_obj_same_batch_smoothing_and_material_source",
+        "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+        "r39_control_obj_authored_normals_and_mesh_boundaries",
+        "r39_control_obj_uv_color_and_exact_budget",
+        "r39_control_obj_authored_smooth_stage_and_glb_reference",
+        "r39_desired_obj_smooth_across_material_switch",
+        "r39_desired_obj_smooth_across_repeated_material",
+        "r39_desired_obj_smooth_across_uv_color_material_seam",
+        "r39_desired_obj_smooth_facade_stage",
+        "r39_desired_obj_smooth_exported_glb",
+        "r39_obj_unequal_area_nonadjacent_smoothing_groups"
+      ],
+      "namedPasses": 46,
+      "strictClippyExit": 0,
+      "r38ImplicitMaterialGuard": {
+        "status": "observed_no_gap",
+        "exit": 0,
+        "rows": [
+          [
+            "r38_gltf_default_material_explicit_empty_and_nondefault_controls",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_explicit_pbr_frame_and_export_control",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_glb_omission_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_json_omission_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_omitted_export_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_omitted_pbr_frame_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_parsed_omission_matches_empty",
+            "ok"
+          ]
+        ]
+      },
+      "r39ObjSmoothingGuard": {
+        "status": "observed_no_gap",
+        "exit": 0,
+        "rows": [
+          [
+            "r39_control_obj_authored_normals_and_mesh_boundaries",
+            "ok"
+          ],
+          [
+            "r39_control_obj_authored_smooth_stage_and_glb_reference",
+            "ok"
+          ],
+          [
+            "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+            "ok"
+          ],
+          [
+            "r39_control_obj_same_batch_smoothing_and_material_source",
+            "ok"
+          ],
+          [
+            "r39_control_obj_uv_color_and_exact_budget",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_across_material_switch",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_across_repeated_material",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_across_uv_color_material_seam",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_exported_glb",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_facade_stage",
+            "ok"
+          ]
+        ]
+      },
+      "r39UnequalAreaSupplemental": "r39_obj_unequal_area_nonadjacent_smoothing_groups"
+    },
+    "minimal": {
+      "passed": 216,
+      "suitePassCounts": [
+        35,
+        0,
+        11,
+        1,
+        9,
+        6,
+        2,
+        4,
+        2,
+        2,
+        1,
+        3,
+        4,
+        1,
+        4,
+        3,
+        5,
+        3,
+        8,
+        10,
+        9,
+        8,
+        10,
+        1,
+        12,
+        5,
+        0,
+        3,
+        8,
+        4,
+        13,
+        9,
+        5,
+        0,
+        5,
+        10
+      ],
+      "suiteIgnoredCounts": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "namedCases": [
+        "r33_control_instanced_morph_fixture_graph_original_channel_and_rest",
+        "r33_control_ordinary_node_weights_animation_does_not_animate_instances",
+        "r33_control_shared_instance_morph_declared_budget_and_known_override_boundary",
+        "r34_desired_instanced_shared_morph_children_resolve_source_animation",
+        "r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer",
+        "r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights",
+        "r34_control_shared_morph_ranges_gaps_and_clip_switches",
+        "r34_control_shared_morph_implicit_zero_mesh_defaults",
+        "r35_exact_nearest_fixture_decodes_with_legacy_literal_api",
+        "r35_exact_nearest_fixture_preserves_linear_peer",
+        "r35_exact_nearest_native_export_already_encodes_both_pairs",
+        "r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear",
+        "r35_exact_nearest_equal_sampling_views_share_one_budget",
+        "r35_exact_nearest_import_preserves_authored_filter_and_sample",
+        "r35_exact_nearest_views_are_independent_but_share_texels",
+        "r35_exact_nearest_budget_counts_both_logical_views",
+        "r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs",
+        "r35_exact_nearest_glb_consumes_native_authored_sampler",
+        "r37_obj_color_explicit_native_mesh_renders_and_exports_control",
+        "r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill",
+        "r37_obj_color_fully_uncolored_absence_survives_import_and_export",
+        "r37_obj_color_glb_roundtrip_preserves_linear_rgba",
+        "r37_obj_color_late_first_color_and_next_material_batch_reset",
+        "r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved",
+        "r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams",
+        "r37_obj_color_native_obj_writer_reimport_preserves_render_rgb",
+        "r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference",
+        "r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged",
+        "r38_gltf_default_material_explicit_empty_and_nondefault_controls",
+        "r38_gltf_default_material_explicit_pbr_frame_and_export_control",
+        "r38_gltf_default_material_json_omission_matches_empty",
+        "r38_gltf_default_material_glb_omission_matches_empty",
+        "r38_gltf_default_material_parsed_omission_matches_empty",
+        "r38_gltf_default_material_omitted_pbr_frame_matches_empty",
+        "r38_gltf_default_material_omitted_export_matches_empty",
+        "r39_control_obj_same_batch_smoothing_and_material_source",
+        "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+        "r39_control_obj_authored_normals_and_mesh_boundaries",
+        "r39_control_obj_uv_color_and_exact_budget",
+        "r39_control_obj_authored_smooth_stage_and_glb_reference",
+        "r39_desired_obj_smooth_across_material_switch",
+        "r39_desired_obj_smooth_across_repeated_material",
+        "r39_desired_obj_smooth_across_uv_color_material_seam",
+        "r39_desired_obj_smooth_facade_stage",
+        "r39_desired_obj_smooth_exported_glb",
+        "r39_obj_unequal_area_nonadjacent_smoothing_groups"
+      ],
+      "namedPasses": 46,
+      "strictClippyExit": 0,
+      "r38ImplicitMaterialGuard": {
+        "status": "observed_no_gap",
+        "exit": 0,
+        "rows": [
+          [
+            "r38_gltf_default_material_explicit_empty_and_nondefault_controls",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_explicit_pbr_frame_and_export_control",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_glb_omission_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_json_omission_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_omitted_export_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_omitted_pbr_frame_matches_empty",
+            "ok"
+          ],
+          [
+            "r38_gltf_default_material_parsed_omission_matches_empty",
+            "ok"
+          ]
+        ]
+      },
+      "r39ObjSmoothingGuard": {
+        "status": "observed_no_gap",
+        "exit": 0,
+        "rows": [
+          [
+            "r39_control_obj_authored_normals_and_mesh_boundaries",
+            "ok"
+          ],
+          [
+            "r39_control_obj_authored_smooth_stage_and_glb_reference",
+            "ok"
+          ],
+          [
+            "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+            "ok"
+          ],
+          [
+            "r39_control_obj_same_batch_smoothing_and_material_source",
+            "ok"
+          ],
+          [
+            "r39_control_obj_uv_color_and_exact_budget",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_across_material_switch",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_across_repeated_material",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_across_uv_color_material_seam",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_exported_glb",
+            "ok"
+          ],
+          [
+            "r39_desired_obj_smooth_facade_stage",
+            "ok"
+          ]
+        ]
+      },
+      "r39UnequalAreaSupplemental": "r39_obj_unequal_area_nonadjacent_smoothing_groups"
+    }
+  },
+  "noAssetsFixtures": {
+    "r34-facade-no-assets": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "r35-facade-no-assets": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "r37-facade-no-assets": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "r38-facade-no-assets": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "r39-smoothing-no-assets": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    },
+    "r39-unequal-area-no-assets": {
+      "passed": 0,
+      "failed": 0,
+      "ignored": 0,
+      "measured": 0,
+      "filtered": 0
+    }
+  },
+  "hostRawNearest": {
+    "passed": 1,
+    "filtered": 66,
+    "strictClippyExit": 0
+  },
+  "noAssetsStrictClippyExit": 0
+}

@@ -1,0 +1,60 @@
+{
+  "actual_native": {
+    "cargo": "cargo 1.101.0 (6b5fa4792 2026-12-16)",
+    "cargo_fetch_exit": 0,
+    "failed": 0,
+    "ignored": 0,
+    "markers": [
+      "R42_NATIVE_DATA count=2 degree=3 aa_metadata=0,1 all_streams=verified",
+      "R42_NATIVE_LOSS original_quantization_bounds=verified",
+      "R42_NATIVE_SH directions=4 all_channels=verified",
+      "R42_NATIVE_BASIS explicit_rdf=verified raw_unchanged=verified",
+      "R42_NATIVE_PROJECT views=3 count=2 covariance=verified",
+      "R42_NATIVE_BOUNDARY default_v4=rejected count_limit1=rejected"
+    ],
+    "native_exit": 0,
+    "native_guard_exit": 0,
+    "passed": 4,
+    "rustc": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+    "tests": [
+      "r42_pinned_spz_data_and_aa_metadata",
+      "r42_pinned_spz_original_loss_and_directional_sh",
+      "r42_pinned_spz_projection_and_basis_control",
+      "r42_pinned_spz_version_and_budget_boundary"
+    ]
+  },
+  "both_guard_replays_byte_identical": true,
+  "class": "confirmed_pinned_niantic_spz_v3_writer",
+  "clean_before_after": true,
+  "exact_source_pins": 14,
+  "host_manifest_replayed": true,
+  "host_native_receipt_sha256": "644889e2cd1bc89ecc4b6d67f83c6f81b7fb9169384b99b707088863eaee34a3",
+  "hosted_capture": {
+    "bytes": 10630,
+    "crc": "pass",
+    "git_blob": "c6189dbd56399957ce298f7a99e725c39df8f5ba",
+    "manifest_rows": 23,
+    "members": 24,
+    "sha256": "3a49ca3c6fe04feea042f5136962c4e36e02c51033f6f27c75d72e0e7c6b02f0"
+  },
+  "local_capture": {
+    "bytes": 9727,
+    "crc": "pass",
+    "git_blob": "b45f030ce2435b976d8dfceb707c054bb6f480ed",
+    "manifest_rows": 24,
+    "members": 25,
+    "sha256": "8929c4a5cf532427fa34f310e09c806f41d6a3bb93750b8840a5ea7ef5224df6"
+  },
+  "local_fixture_manifest_replayed": true,
+  "local_writer_receipt_sha256": "30a521c77dafed5f40dd0f9de38ac0db5f2ca335a10b35fb7064c27340431945",
+  "scope": "genuine pinned MIT upstream writer output + actual hosted native data/projection; no Apple code/model/sample or renderer parity",
+  "workflow": {
+    "artifact": 17828950830,
+    "helper": "8175e9f358af555059c89800d010c42ab0e2ac7f",
+    "job": 159931093949,
+    "run": 51734562656,
+    "source": "3a8b5d6b5b1d90404e927c8458432b07c508cd1a",
+    "tree": "beb35e3a445bb71d76314e043018ab9ed35c9475"
+  },
+  "writer_rerun_hosted": false
+}

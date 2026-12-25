@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: R31 controls: JSON and embedded GLB render the same triangle; direct mixed GLB is standalone
+ok 1 - R31 controls: JSON and embedded GLB render the same triangle; direct mixed GLB is standalone
+  ---
+  duration_ms: 64.384297
+  type: 'test'
+  ...
+# Subtest: R32 desired: external-sidecar GLB URL renders the exact triangle (direct)
+ok 2 - R32 desired: external-sidecar GLB URL renders the exact triangle (direct)
+  ---
+  duration_ms: 5.83359
+  type: 'test'
+  ...
+# Subtest: R32 desired: external-sidecar GLB URL renders the exact triangle (redirected final URI)
+ok 3 - R32 desired: external-sidecar GLB URL renders the exact triangle (redirected final URI)
+  ---
+  duration_ms: 3.56116
+  type: 'test'
+  ...
+# Subtest: R32 desired: external GLB sidecars obey aggregate byte and resource bounds
+ok 4 - R32 desired: external GLB sidecars obey aggregate byte and resource bounds
+  ---
+  duration_ms: 10.467661
+  type: 'test'
+  ...
+# Subtest: R32 desired: abort while reading actual external GLB bytes stops queued sidecars
+ok 5 - R32 desired: abort while reading actual external GLB bytes stops queued sidecars
+  ---
+  duration_ms: 3.82114
+  type: 'test'
+  ...
+# Subtest: R32 desired: missing required GLB sidecar rejects from actual transport
+ok 6 - R32 desired: missing required GLB sidecar rejects from actual transport
+  ---
+  duration_ms: 3.386349
+  type: 'test'
+  ...
+# Subtest: R31 controls: unknown required, corrupt GLB and too-small source cap never start sidecars
+ok 7 - R31 controls: unknown required, corrupt GLB and too-small source cap never start sidecars
+  ---
+  duration_ms: 6.393549
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 193.794512

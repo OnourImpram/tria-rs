@@ -18,8 +18,19 @@ cargo run --locked -p tria-assets --example inspect_asset -- \
 Use `tria::Imported::glb(bytes)`, `tria::Imported::gltf(json, resolver)` or
 `tria::Imported::obj(text)` for a renderable stage.
 Use `tria::assets` or the `tria-assets` crate directly to control resource resolution,
-inspect a hierarchy, select a different scene, or defer image decoding. Pass a parsed asset
-to `tria::Imported::from_asset(&asset)` when ready for the renderer.
+inspect a hierarchy, select a different scene, or defer image decoding. A parsed
+`Asset` retains source indices and decoded geometry; a live `Imported` stage
+selects rendering resources, decodes referenced supported stage textures, and may bake deformation.
+Pass a parsed asset to `tria::Imported::from_asset(&asset)` when ready for the
+renderer. Use the lower-level Asset rather than the renderer's live snapshot
+when preserving authoring data is the objective.
+
+`Imported::glb` expects a standalone GLB with embedded resources. For a GLB or JSON
+glTF with sidecars, `load_gltf_with` accepts borrowed resource bytes and
+`load_gltf_from` accepts borrowed or owned bytes, using the caller's resolver.
+The facade's `Imported::gltf` takes a JSON string and owned resolver bytes.
+`Imported::obj` takes text alone; use the lower-level `load_obj_with` to resolve MTL
+and image sidecars.
 
 ```rust
 use tria_assets::{AssetError, Limits, load_gltf_with};
@@ -34,9 +45,26 @@ fn load(bytes: &[u8], geometry: &[u8]) -> Result<tria_assets::Asset, AssetError>
 
 Resolvers receive the exact source string. Match against an allowlist or a controlled asset
 store. The parser opens no files, makes no requests and performs no path or URL normalization.
-A missing geometry buffer is an error. An unresolved image stays an `Image::External` until
+Embedded data URIs must use base64. A missing geometry buffer is an error. An unresolved image stays an `Image::External` until
 decoding is requested. A missing OBJ library leaves named slots with default factors and adds
 a warning. In a browser, fetch allowed resources before entering the synchronous importer.
+
+For applications that acquire dependencies asynchronously, first call
+`tria_assets::inspect_gltf_dependencies(bytes, limits)` on JSON glTF or GLB bytes.
+It shares the importer's source/metadata budgets and required-extension check, and returns
+unique external URI strings in first-occurrence order (buffers, then images), with no
+URI normalization or network access. Every declared external buffer contributes to the
+logical byte lower bound even if its URI is repeated. A GLB's embedded BIN buffer also
+contributes its declared length; its index, length and zero padding are checked. Embedded
+resources are not listed or decoded. Parent buffer indices, declared spans and stride
+agreement for `EXT_meshopt_compression` are checked before resolving resources. URI-less
+meshopt fallback placeholders are skipped as in the importer, including untagged
+placeholders when the extension is required and the buffer is used only as a compressed
+view parent, not as a compressed source or actual GLB BIN. This metadata preflight is not
+full validation; actual resource lengths, accessors and other import limits are still
+checked on load, and image decoding has separate limits. The asset-enabled Web SDK's asynchronous `models.load(url)` uses this preflight for
+both JSON glTF and GLB, including files with a mixture of embedded and external resources.
+Direct synchronous `models.loadGlb(bytes)` remains a standalone import without a resolver.
 
 `asset.instantiate()` chooses the default glTF scene, then the first scene. When the source
 declares no scenes, it uses the roots of the node forest. A file with geometry but no nodes
@@ -50,16 +78,16 @@ with a reusable mesh index. If the scene has moved into a stage, use
 
 | Input | What is preserved | Boundary |
 |---|---|---|
-| Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Smoothing spans UV seams within a batch. The fourth position weight is ignored. No continuation lines or free-form geometry. |
+| Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Generated smoothing spans UV seams and material batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. No continuation lines or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
-| glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, normalized and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, lines and points. Draws without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
-| Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh. This carries no guarantee about draw-call batching. Custom instance attributes are ignored. |
-| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping modes, and the factors of the material extensions below | Textures of the material extensions are not used. Those of `KHR_materials_specular` and `KHR_materials_anisotropy` give a warning. Filter modes of samplers are ignored, textures are always smooth. |
-| Textures | PNG, JPEG, WebP and TGA to unpremultiplied RGBA8 on request. KTX2 with BasisLZ or UASTC with the feature `ktx2` of `tria-assets`. UV sets are retained, and every map keeps its own UV transform | No AVIF decoder. A file with `EXT_texture_avif` parses, but its textures fail to decode. No ICC profiles. The GPU renderer makes the mipmaps. |
-| Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | The lights take the place that their nodes have at import and do not follow them. |
-| Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear pixels for `IblData::from_equirectangular_hdr` | |
-| Motion | Translation, rotation, scale and morph weights with STEP, LINEAR or CUBICSPLINE. Four joint indices and weights per vertex. Identity fallback for omitted inverse binds | Position and normal morph offsets only. The first influence set is normalized. Additional joint sets warn. The CPU skinning path needs an invertible palette. |
+| glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
+| Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh; a shared authored node-wide morph animation is sampled on those children without duplicating key data. Per-instance skin or explicit instanced-node morph-weight override is unsupported; independent per-instance animation is not added; custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
+| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, bounded complementary UV0/UV1 sampling for triangle AO/emissive slots, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Filter-aware native and Web model imports preserve explicit NEAREST/NEAREST. Other unsupported non-default, mixed or mip filter pairs warn and fall back to the existing linear policy. The wrapping-only Asset route still uses linear. |
+| Textures | PNG, JPEG, WebP and supported TGA to RGBA8 on request. Opt-in `ktx2` supports RGBA8, LDR BasisLZ/ETC1S and UASTC. Low-level assets retain UV coordinates and encoded images | No AVIF decoder in the asset crate (optional supported core fallback works). No general color-profile or KTX orientation/alpha normalization guarantee. See the texture path table below. |
+| Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
+| Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear RGB `f32` pixels for `IblData::from_equirectangular_hdr` | HDR flat/adaptive-RLE scanlines; EXR first compatible flat RGB part only, no deep data or alpha output. |
+| Motion | TRS and morph weights with STEP, LINEAR or CUBICSPLINE. Position, normal and tangent morph offsets; conventional `extras.targetNames` names. Four joint indices and weights per vertex. Omitted inverse binds use identity; a longer accessor uses its joint prefix | Tangent morphs require base tangents and are held on `Primitive::mesh.morph_targets()` alongside target names. First influence set normalized; additional joint sets warn. CPU skinning needs an invertible palette. |
 
 The importer reads these extensions within the limits above:
 
@@ -68,21 +96,223 @@ The importer reads these extensions within the limits above:
 - Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`, and
   `KHR_draco_mesh_compression` with the feature `draco`, which is on by default
 - Textures and lights: `KHR_texture_transform`, `EXT_texture_webp`, `KHR_lights_punctual`, and
-  `KHR_texture_basisu` with the feature `ktx2`, which is off by default
+  `KHR_texture_basisu` with the feature `ktx2`, which is off by default.
+  `EXT_texture_avif` is recognized for source selection, not AVIF decoding.
 
 Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
-add a warning. Cameras, custom attributes and extras have no destination here. A second UV set is kept in the
-mesh. All maps of a material are read with one UV set, and a map on another set is left out with a
-warning. This importer checks
-consumed data and references. Use a full glTF validator for conformance auditing.
+add a warning. A recognized extension can still be limited by the decoder or renderer.
+Source cameras, arbitrary custom attributes and arbitrary extras are not carried into the
+stage; conventional `mesh.extras.targetNames` is a specific exception, not general extras support.
+Mesh extras may also be non-object JSON metadata (including arrays and scalars). The importer
+ignores those values instead of rejecting otherwise valid models or interpreting positional
+arrays as morph names. Only the conventional object key supplies names; malformed object
+`targetNames` retains its existing typed validation. Shared manifest and full import keep the
+same source, JSON parser and token/depth/resource budgets.
+The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
+validator for conformance auditing.
+
+## Gaussian splat interchange
+
+Gaussian splats are separate from triangle meshes. The native
+`tria::splats::SplatCloud::parse_3dgs_ply(bytes, max_splats)` accepts the
+vertex-only, float32 standard 3DGS PLY layout in ASCII or binary little-endian:
+position, three DC coefficients, optional complete channel-major spherical
+harmonic coefficients for degree 1–3, logit opacity, log scales and scalar-first
+quaternions. Additional scalar float32 properties such as unused normals are
+accepted, validated for finiteness and otherwise ignored. Degree 0 has no higher coefficients. Required streams, names, declared
+counts, exact records and finite representable numeric data are validated.
+Saturated opacity logits ±infinity map to zero or one; other nonfinite values
+are rejected. Finite positive scales are restricted to the existing operational
+range [1e-5, 1e3]. Higher-order SH is summed before clamping negative output;
+extreme coefficients that could overflow f32 accumulation are rejected using
+a conservative bound. This loader does not orient the model or convert
+display-space SH colors into linear-light coefficients.
+
+The caller can lower the hard count cap of 2,000,000. Header and property caps,
+a 256 MiB input cap and a separate 256 MiB declared decoded-storage cap apply.
+Decoded storage accounts for actual resident Gaussian and SH record sizes.
+These are parser/declared storage limits, not a total process memory cap
+(including JavaScript/WASM transfer copies and projection/render workspaces).
+The historical `parse_ply` remains a more permissive native point-cloud importer.
+
+The separate **native data-only standalone SPZ v3 decoder** is
+`tria::splats::SplatCloud::parse_spz_v3(bytes, max_splats)` (also directly in
+`tria_splats`). It returns `DecodedSpz`: inspect `version()` (3),
+`antialiased()` (the original flag), and `cloud()`, or consume the wrapper with
+`into_cloud()`. The cloud retains numeric source positions, decoded linear
+scales, opacity, scalar-first rotations and degree 0–3 SH in the existing
+Tria representation. The parser does not reorient a provider's axes or
+interpret its color encoding. The antialias bit is retained as metadata,
+not applied as a new antialias/mip-splat renderer mode.
+
+The supported profile is one gzip member, SPZ version 3, positive count,
+12 fractional position bits, no additional SPZ extension flags or nonzero
+reserved header byte. The caller can lower the same two-million hard count
+cap. Compressed input and declared packed data are each capped at 256 MiB,
+gzip header metadata at 64 KiB, and decoded resident splat/SH storage at
+256 MiB independently. Bounded chunks decode the grouped streams into
+one cloud; exact payload length, checksum/size trailer, impossible
+rotation and trailing or concatenated members are checked before a
+successful return. These are not total process memory limits. SPZ
+versions 1/2/4, Gaussian-specific glTF, automatic format detection, Web
+SPZ loading and SPZ export are not supported here. See the independently
+authored [fixture and scope](evidence/r41-spz-v3-fixture/README.md) for
+the test-first data contract and
+[official SPZ v3 wire source](https://github.com/nianticlabs/spz/tree/467602e5fb483717f1b83a7cc3b63a11d1f1b6ab).
+
+For Web, `engine.splats.loadPly(bytes, maxSplats)` loads the strict layout from
+`ArrayBuffer` or `Uint8Array`, enforcing the count and byte caps at the SDK
+boundary before passing the view to the WASM bridge. A rejected load leaves the
+previous resident cloud and projected batches intact. Success clears old splat
+draw batches; call `engine.splats.project()` before drawing and after changing the
+camera. `shDegree()` reports the loaded schema's degree even when the file has
+zero vertices, and returns 0 when there is no cloud. `telemetry().splats` is the
+resident count. The existing `loadPacked` path is degree-zero only.
+
+Projected splats retain the existing EWA rendering path and its numeric linear
+RGB convention. Different producer color spaces, opacity filtering, compositing
+and antialiasing may differ from other viewers; this is a file interchange
+boundary, not photometric parity. The resident cloud is not selected by the
+triangle picker or persisted in scene JSON. SPZ and Gaussian-specific glTF
+extensions are separate formats, not supported by this PLY loader.
+
+### Compression and feature selection
+
+| Native build | Draco | BasisU |
+|---|---|---|
+| Default `tria-assets` (or `tria` with `assets`) | Enabled | Disabled; a valid optional core PNG/JPEG fallback is selected |
+| `tria-assets --no-default-features` | Disabled; valid optional Draco assets use core accessor fallback | Disabled |
+| `tria-assets --features ktx2` | Enabled | Enabled |
+| `tria-assets --no-default-features --features ktx2` | Disabled | Enabled |
+
+A required Draco/BasisU extension without the relevant feature is rejected before resolving sidecars.
+With Draco enabled, only triangle-list compressed primitives are supported, not Draco triangle strips
+or morph targets on Draco primitives. The compressed attribute map may be a subset of the primitive's
+attributes: additional supported core attributes are read normally, aligned to the **decoded point order**.
+Compressed declarations and core accessors are checked against that point count, and flat-normal
+expansion remaps every retained stream. This is tested with real Blender 4.5.18 compressed geometry,
+UV and color side streams, and additional normal/tangent and skin streams.
+
+For a texture with an optional AVIF alternative and a core fallback, the asset crate selects the core image.
+AVIF-only texture data is not decoded; even a successfully parsed asset may therefore fail when
+instantiated as a textured stage. The shipped Web modules do not automatically enable the native
+KTX2 feature; a browser's ability to load an individual AVIF image does not imply AVIF support
+inside a glTF asset.
+
+From the workspace root:
+
+```sh
+cargo run --locked -p tria-assets --features ktx2 --example inspect_asset -- model.glb --exercise
+cargo test --locked -p tria-assets --no-default-features --test draco_mixed
+cargo test --locked -p tria --no-default-features --features assets,tria-assets/ktx2 --test r13_asset_interchange_soak
+```
+
+### Texture decoding and rendering
+
+| Path | Result | Important limits |
+|---|---|---|
+| `Asset::decode_texture_with_limits` / `decode_image` | Ordinary PNG/JPEG/WebP/TGA RGBA8, or KTX2 level-zero RGBA8 when enabled | TGA types 2/10 (24/32-bit truecolor) and 3/11 (8-bit grayscale), uncompressed or RLE; no color-map expansion. Per-call limits. |
+| `decode_ktx2` (`ktx2`) | Level-zero RGBA8 of RGBA8 UNORM/sRGB or LDR ETC1S/UASTC. Verified raw/ZLIB/Zstandard RGBA8, ETC1S BasisLZ and UASTC raw/Zstandard controls | Single image plane; validates header/table, declared mip byte lengths and dimension/pixel caps before loading image data. Does not retain original mip chain in RGBA output. |
+| `decode_ktx2_compressed` (`ktx2`) | LDR Basis to BC7, ETC2 RGBA8 or ASTC 4×4 block mips | Explicit transcode, not arbitrary compressed KTX2 conversion; checks all mip ranges/lengths. |
+| Ordinary `Imported` / GLB stage | RGBA8 level zero in a native `Texture`; sampling color space is determined by the material slot | KTX2 imported here is decoded to RGBA8, not automatically uploaded as a compressed GPU texture. Mips can be derived, not restored from original KTX2. |
+| Manual compressed `Texture::from_compressed` | GPU block mips supplied by the app as `CompressedMip` values | Choose a corresponding linear or sRGB `CompressedFormat`; base dimensions must be multiples of 4 and each mip layout validated. GPU adapter must support the chosen format. Software samples and unsupported GPU formats use white, not a decoded copy. |
+
+Keep RGBA8 data if the same stage must render on the software renderer or export GLB.
+A GPU-only compressed texture has no decoded source for those paths. Its white CPU
+sample is a placeholder, not the image; GLB export returns `ExportError::CompressedTexture`.
+The KTX2 preflight bounds known image/mip sizes, including sub-block tail levels, not
+every third-party codec's temporary workspace or total process memory. Original mip
+levels and legacy zeroed DFD metadata are accepted within the supported format boundary.
+
+OBJ optional vertex colors convert RGB from sRGB to linear; alpha remains a
+linear component. A colored primitive fills uncolored corners with opaque white,
+including corners preceding the first authored color. The seam-aligned stream is
+retained in both `primitive.colors` (the legacy asset sidecar) and
+`primitive.mesh.colors()` (the native rendering and export stream). Entirely
+uncolored material batches retain no color stream. GLB export preserves the
+retained linear RGBA as `COLOR_0`; the existing native OBJ writer remains RGB-only.
+
+For generated OBJ normals, the existing area-weighted smoothing convention now
+accumulates face areas in source order across material batches of the same mesh.
+A `usemtl` change (including a repeated name) keeps its distinct primitive and
+material binding without hardening a shared source-position normal in the same
+smoothing group. Explicit `vn`, `s off`, different smoothing-group IDs and the
+importer's existing `o`/`g` mesh boundaries remain independent. Output vertices,
+UV seams, color streams and the per-batch/index/vertex budgets are unchanged;
+material batches are finalized once the current mesh's face areas are known.
 
 Tria uses a right-handed, Y-up scene, column vectors and local translation × rotation × scale.
 The importer converts glTF XYZW rotations to scalar-first quaternions. UVs start at the top
 left. OBJ texture V is converted to `1 - v`. glTF texture V is unchanged. For glTF,
-`primitive.uv_sets` holds original coordinates. `primitive.mesh.vertices()[i].uv` already
-includes the base-color UV selection and transform. Apply a different slot's
-`UvTransform::apply` to its original set. Interpret base-color and emissive RGB as sRGB,
-and normal, occlusion and metallic-roughness samples as data.
+`primitive.uv_sets` holds the decoded authored coordinate sets aligned to the imported
+vertices (remapped on flat-normal expansion). `primitive.mesh.vertices()[i].uv` holds
+the selected raw sampling set; each map applies its own `UvTransform` at sampling time.
+The primary set belongs to base color, otherwise the first used slot in the order normal,
+metallic-roughness, occlusion, emissive. Base color, normal and metallic-roughness
+still read the primary set. On triangle geometry, occlusion and emissive may instead
+read the other of authored UV0 and UV1, independently, when the decoded coordinate
+streams exactly match the actual primary and complementary mesh streams. Each slot
+applies its transform to its own sampling coordinates. No additional UV set is synthesized.
+A non-primary map outside that bounded support, or with a missing/incompatible set,
+is omitted with a warning for that drawable; equal coordinate arrays can share the
+active set as before. A missing selected
+set with a non-default transform or set number is an import error. The default-UV0 path
+can tolerate absent coordinates by supplying zero UVs; this is compatibility behavior,
+not proof of a valid textured glTF.
+When UV1 is selected and the asset also supplies UV0, `MeshData::source_uv0` retains the
+original UV0 as the complementary stream. Direct GLB export restores both streams
+and writes the supported occlusion/emissive slot's own `texCoord` ID, while the other
+retained slots name the primary set. Equal-array aliases retain the primary-set spelling.
+This metadata follows CPU morph/skin baking, weld and transform operations. The weld key
+includes authored UV0, so its seams are not erased. The selector belongs to the immutable
+texture sampling view (per material slot), not the decoded pixels: distinct primary and
+secondary views can share pixels but are separately counted against the logical stage
+budget. Assigning an ordinary replacement texture uses the primary coordinates. Updating
+the pixels of a Web texture handle retains its view's selector; rebuilding the same
+number of vertices through Web geometry updates retains authored UV0. A cardinality
+change that would lose this hidden stream cannot be used by a still-bound secondary
+sampling view. Geometry-only picking reports the primary UV as before.
+
+Merging meshes with different primary-UV conventions, rebuilding base geometry with
+smooth normals or wireframes, or creating simplified LOD geometry (grid/QEM) can drop
+original UV metadata instead of inventing coordinates. Do not reuse an imported
+secondary sampling view across incompatible mesh/primary conventions; rendering
+and GLB export reject a missing complementary stream, but topology-changing rebuilds
+may retain UV1 without preserving the source convention. Wireframes have no texture
+coordinates; their base vertices have zero UVs. Secondary normal and metallic-roughness,
+UV2+, arbitrary per-slot coordinates, nontriangle secondary PBR maps and custom shader
+secondary UV access remain outside this stage-rendering support.
+QEM with an already-small mesh returns its unchanged clone.
+Scene JSON snapshots report original UV0 as left out and do not preserve texture view selectors; arbitrary rebuilt meshes
+and higher UV sets still require the source Asset for full authoring fidelity. Interpret base-color and emissive RGB as sRGB,
+and normal, occlusion and metallic-roughness samples as data. The glTF normal map
+scale is a finite signed scalar: a negative value reverses both tangent-space XY
+components, zero disables perturbation, and positive values retain the usual
+strength. Occlusion strength remains in [0, 1]. In an OPAQUE material,
+the renderer sets base-color alpha to one and may discard original texture alpha.
+Vertex alpha remains authored geometry but does not enable coverage transparency,
+even when `KHR_materials_transmission` is present. Optical transmission still uses
+the existing sorted approximation; it does not change alphaMode to BLEND.
+GLB export chooses alphaMode from coverage (explicit mask or blend / factor alpha),
+not from optical transmission. Explicit BLEND and MASK continue to use coverage
+alpha alongside their existing optical approximation; explicit zero BLEND coverage
+remains absent rather than acquiring a minimum optical opacity. Tria does not
+promise full physical refraction, and flat line/point primitives do not model optical transmission.
+The ratified `KHR_materials_ior` legacy specular-glossiness compatibility mode
+uses an authored IOR of zero (ordinary IOR values are at least one). Tria
+preserves that zero in the parsed asset, material, SceneDocument and GLB export;
+CPU and GPU rendering use a large finite effective IOR (1e10) for that sentinel.
+The effective value is not substituted in authoring data. This uses the existing
+optical approximation and does not implement legacy specular-glossiness import,
+animation-pointer/interactivity, or a new refraction model. Thin-film
+`iridescence_ior` remains a separate ordinary >=1 value.
+For MASK materials, a finite nonnegative cutoff greater than one is valid glTF and
+makes the entire draw invisible. Tria retains the exact cutoff and authored geometry,
+but skips the draw in color, shadow and outline rendering. Geometric picking remains
+alpha-independent. Ordinary cutoff values from zero through one keep their existing
+per-fragment behavior.
+The parsed Asset retains the encoded image; an opaque render-stage re-export need not
+preserve its hidden alpha channel.
 
 ## Motion order and a numerical check
 
@@ -123,25 +353,73 @@ the middle column toward the camera. The middle vertex is influenced equally by 
 When no weight channel is active, use the node's authored override or the mesh's default
 weights. `Animation::clip` returns `None` for morph-only animations. Weight sampling still
 works. For repeated playback `weights_at` uses the same duration as the bound transform
-clip, even when the longest source channel affects only weights.
+clip, even when the longest source channel affects only weights. Key times must normally
+be finite, nonnegative and strictly increasing; `Limits::allow_duplicate_key_times`
+opts in to collapsing adjacent identical times to their last key. Decreasing times still
+fail. One-key cubic sources are tolerated as constants, even though the glTF specification
+requires at least two cubic keys; GLB export writes an equivalent STEP constant.
+
+A skin retains one inverse bind per joint. The accessor may legally be longer than the
+joint list, but the full declared count is charged to the sample budget and its dense
+or sparse span/values are checked. Only the required prefix is allocated and retained;
+a short accessor or invalid used inverse bind fails. If the accessor is present, missing
+elements are not invented; if it is absent, the format's identity default is used.
 
 ## Resource budgets
 
 | Default limit | Scope |
 |---|---|
 | 64 MiB | Source bytes |
-| 128 MiB | Sum of referenced buffers, MTL libraries and retained encoded images. An embedded image is charged again when copied out of a buffer. |
+| 128 MiB | Sum of referenced buffers, MTL libraries and retained encoded images; an embedded image is charged again when copied from a buffer. Meshopt decoded bytes also debit this budget, and Draco's decode uses the remaining byte cap. A separate image decode checks its encoded bytes against the caller's per-call buffer cap. |
 | 2,000,000 vertices | Cumulative output across primitives. glTF charges the greater of source and expanded counts per primitive. OBJ source tables also have this per-table limit. |
-| 6,000,000 indices | Cumulative triangle indices after strip/fan conversion |
-| 3,000,000 samples | Animation times and outputs, inverse binds, morph vertices and additional UV sets |
-| 500,000 entries | JSON structural token budget, instance expansion budget and OBJ metadata budget |
-| 8,192 per dimension and 16,777,216 pixels | Per-call image decoding limit. Use `decode_texture_with_limits` to override it independently of parsing. |
+| 6,000,000 indices | Cumulative indices after topology conversion, including strips, fans and line loops. |
+| 3,000,000 samples | Animation input/output accessor elements, declared inverse-bind matrix count, morph vertices and additional UV samples. Not a count of scalar bytes. |
+| 500,000 entries | JSON structural token budget, instance expansion budget and OBJ metadata budget. |
+| 8,192 per dimension and 16,777,216 pixels | Per-call image decoding limit. `decode_texture_with_limits` overrides it independently of parsing. |
+| 512 MiB default stage texture budget | Aggregate *logical* RGBA8 size of distinct image/wrapping/color-space/alpha-policy/filter/UV-selection views, even when they share immutable CPU pixels. Repeated identical views do not count again. |
+| 2,000,000 deformed vertices / 500,000 primitive instances | Additional hard stage limits when instantiating imported assets. |
+| 64 Mi pixels per native RGBA texture | Hard texture-construction limit even if the caller raises the asset decoder's pixel cap. |
 
 JSON nesting has a hard depth cap of 64. OBJ ear clipping also has a cumulative work cap.
+The explicit `Imported::glb_with_limits` and `Imported::gltf_with_limits` methods
+apply the specified image dimensions/pixels on stage decoding; their final byte
+budget is a separate logical aggregate. If a parsed asset is later passed to
+`Imported::from_asset` or `Imported::from_asset_with_texture_budget`, the stage's
+per-image decode uses default image limits, not the previously supplied parser's
+custom limits. The decoded-stage budget is checked on newly decoded views, not
+a guarantee against all temporary decoder allocations.
+
 The limits constrain specific data structures. They do not bound total process memory or
 CPU time. Caller allocations, temporary arrays, decoder internals, scene instances and
 renderer uploads add to the cost. For hostile public uploads, impose request, process
 memory and time budgets outside the importer and keep each resolver restricted.
+
+## GLB export is stage authoring, not lossless source conversion
+
+`GlbExport::new(&stage)` writes an ordinary binary glTF 2.0 file. It writes the visible node
+tree, supported mesh streams, named morph targets, five core textures as PNG, retained material
+factors and stage punctual lights. Attach an optional native perspective camera with
+`GlbExport::camera`, clips with `clip`/`animation`/`asset_animation`, and skins with
+`skin(node, &skin)`. The exporter does not discover original source clips or skeletons from
+the live stage. For actual authoring use the unbaked source geometry and a selected-scene node
+mapping rather than a CPU-deformed snapshot.
+
+These are explicit loss boundaries: source mesh/material names and arbitrary extras do not
+have general stage destinations; arbitrary vertex semantics and higher UV sets are not
+round-tripped. Geometry compression (Draco/meshopt) and texture compression (KTX2) are not
+re-encoded. RGBA texture bytes can be converted between linear and sRGB for the target
+glTF slot; the alpha policy and original mip metadata are not guaranteed to survive. A
+GPU-only compressed texture fails rather than being exported as fake RGBA.
+Light hierarchy/animation, imported cameras, ignored material-extension maps, unsupported source
+sampler filter pairs, original image codec/profile, arbitrary material shading models, environment,
+shadows, particles, splats, debug lines and image effects do not survive as equivalent authored
+glTF features. Lines and points export basic topology, not renderer-specific sizes or dash styles.
+Normals, tangents and rotations are normalized, skin weights normalized, and some equivalent
+constant/terminal animation keys may be rewritten. Oversized or unrepresentable values return
+an error. Re-exported source bytes need not match the original container.
+
+The tested shape-key and mixed Draco/core/Basis round trips below verify particular retained
+signals, not general byte-for-byte preservation of arbitrary third-party files.
 
 ## Fixtures and reproducibility
 
@@ -151,6 +429,9 @@ The node named `Atlas` rotates around its own Y axis under a tilted parent.
 `build_ribbon.py` creates the skin and morph check. Both use Python's standard library.
 The Wayfinder OBJ and MTL exercise negative indices and a concave polygon.
 The gallery has 12 nodes, 9 mesh resources, 7 materials and 36,552 triangles.
+The original Blender shape-key and Draco triangle/quad fixtures and the synthetic
+optional BasisU/PNG GLB are reproducible with their neighboring generator scripts.
+Those fixtures contain no third-party model or texture bytes.
 
 ```sh
 cargo test --locked -p tria-assets --all-targets
@@ -166,4 +447,203 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 - [Khronos glTF 2.0 specification, sections 3–5](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
 - [Texture transform extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_transform/README.md)
 - [Mesh instancing extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing/README.md)
+- [Draco compression and mixed attributes](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_draco_mesh_compression/README.md)
+- [KTX2 specification, level index and DFD](https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html)
+- [BasisU glTF texture extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_basisu/README.md)
 - [Wavefront OBJ reference](https://paulbourke.net/dataformats/obj/)
+
+## Round 4 asset boundary
+
+CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler. Filter-aware glTF import also accepts the exact explicit NEAREST/NEAREST pair; wrapping-only assets and other non-default pairs retain the previous linear fallback. The later bounded dual-UV support is described above: only occlusion/emissive on the complementary authored UV0/UV1 stream of triangles.
+
+
+## Round 5 asset correctness
+
+- Implicit glTF materials use the format's default factors (metallic and roughness both 1),
+  with one shared default resource appended as needed. Authored material indices are unchanged;
+  the Wavefront default remains unchanged. Historical resource counts predate this explicit default.
+- A default build without KTX2 decoding selects a provided core PNG/JPEG fallback rather than
+  an optional Basis source. A texture with an optional AVIF alternative likewise selects the
+  provided core source. Required-only unsupported KTX2 still fails before resource resolution;
+  required AVIF decoding remains unsupported.
+- GLB animation export preserves extended clip duration by holding the final key through the
+  requested duration. Cubic extension preserves preceding Hermite segments and zeros the
+  tangents on the newly inserted holding segment.
+- CPU/GPU animation mode changes preserve draw lists, edited material bindings, layer masks,
+  and palette slots owned by other draws. Validation failures leave the previous deformation,
+  bindings, weights and palettes intact. App-added draws with the same imported mesh handle
+  share its pose; other handles keep their own skin binding. The node's morph weights remain
+  a node-wide setting as before.
+
+The R4 red-team cases and added controls are reproduced by
+`cargo test --locked -p tria --test red_assets_r4`.
+
+
+## Native stage image limits and multipart OpenEXR
+
+The explicit `Imported::glb_with_limits` and `Imported::gltf_with_limits` paths apply the
+caller-provided image dimension and pixel limits to each decoded stage texture, not just to the parsed asset.
+The separate decoded stage texture byte budget accounts for logical RGBA8 views in aggregate,
+deduplicated by image, sampler wrapping, color space and opacity policy. Constructing a stage from an
+already parsed asset with `Imported::from_asset_with_texture_budget` uses default per-image limits.
+
+`decode_exr` selects the first flat RGB part using the decoder's own channel-selection
+predicate, checks that part's dimensions and pixel count before allocating the output, and
+does not crop to the dimensions of an earlier non-color part. Earlier depth-only parts and
+later unused color parts are not decoded. The aggregate offset-table size of all parts must
+fit the encoded input. Unsupported EXR encodings remain errors; these bounds do not promise a
+total memory/CPU limit for arbitrary decoder internals.
+
+
+## Round 7: export shape-key identity and animated weights
+
+`GlbExport::clip` remains the transform-only API. Use `GlbExport::animation` with
+`MorphWeightTrack` values to write a morph-only animation or combine weight and transform
+channels in one glTF animation. Each track has a node, explicit increasing key times, a target
+count, an interpolation mode and flattened scalar weights. CUBICSPLINE stores incoming tangent,
+value and outgoing tangent blocks per key, all the same size as the target count.
+Invalid/nonfinite keys, duplicate weight channels, nonexistent nodes and arity mismatches
+return named export errors. Earlier-ending tracks hold their final value through the clip
+duration; the exporter may add a terminal hold key but does not resample the curve.
+
+For a parsed source animation, `Animation::morph_channels` exposes the original decoded
+key streams as borrowed views, and `GlbExport::asset_animation(&animation, &nodes)`
+binds selected transform and morph-weight channels to an authoring stage. This preserves
+the decoded multikey weight streams and interpolation, including morph-only animations,
+subject to the earlier-described terminal hold, one-key cubic STEP conversion and normalized
+rotation values. Original normalized-integer encodings are not re-created.
+The caller must attach unbaked meshes with their original targets, use authored mesh/node
+weights, and explicitly bind skins when needed; a CPU-deformed `Imported` stage is not a
+full-fidelity authoring snapshot. Missing mappings omit their channels rather than inventing
+keys. An existing transform clip's name is unchanged; the combined API takes the desired
+glTF animation name explicitly.
+
+Morph target names are exported as the conventional mesh-level `extras.targetNames` array.
+Unnamed slots are empty strings, which are read back as unnamed. Morphed primitives of a node
+must agree on the nonzero target count and on names for the same target index when both provide
+a name. The importer also accepts meshes mixing a targetless primitive with morphed siblings,
+as described by Khronos' current specification source; the targetless primitive remains
+static and consumes no dummy morph streams or sample budget. For the published 2021 glTF
+2.0.1 specification, export conservatively writes the common target count using a shared
+implicitly zero POSITION accessor for any targetless siblings. This adds no BIN bytes and
+does not change the native mesh. Reimport of that legacy-compatible representation can
+expose explicit zero targets; its shape, animation and effective weights are unchanged. This preserves editable
+shape-key identity in Blender and other importers that recognize this convention; Blender's
+shape-key interface still only represents targets with POSITION changes.
+
+The original synthetic Blender fixture `crates/tria-assets/fixtures/blender_shape_keys.glb`
+contains two named position targets (including Unicode and quotes) and a morph-only animation.
+A headless Blender 4.5.18 LTS import of the R7 round-trip retained both original target names,
+the action name, and the exact sampled weights at frames 1, 13 and 25. The Rust regression
+additionally checks raw key arrays and a mixed morph/skin transform clip from the ribbon fixture.
+
+Reproduce using the checked fixture and a local executable (replace the output paths as needed):
+
+```sh
+blender --background --factory-startup --python crates/tria-assets/fixtures/build_blender_shape_keys.py -- /tmp/shape_source.glb
+cargo run --locked -p tria --example shape_key_reexport -- /tmp/shape_source.glb /tmp/shape_roundtrip.glb
+blender --background --factory-startup --python crates/tria-assets/fixtures/inspect_blender_shape_keys.py -- /tmp/shape_source.glb
+blender --background --factory-startup --python crates/tria-assets/fixtures/inspect_blender_shape_keys.py -- /tmp/shape_roundtrip.glb
+cargo test --locked -p tria --test red_shape_authoring_r7
+```
+
+The re-export example demonstrates the geometry and animation of this known unskinned,
+untextured fixture, not a general-purpose material, extension or scene conversion pipeline.
+
+
+## Round 8: immutable shared texture views
+
+Native RGBA textures now share immutable level-zero bytes across cloned sampling views.
+Wrapping, filtering, color-space interpretation and derived mipmaps remain independent.
+glTF stage construction caches decoded CPU base images by source image and alpha policy,
+rather than decoding separately for every wrap/color-space/filter combination. A cached raw
+(alpha-preserving) image can derive an opaque view without decoding again; a fully opaque
+image can share its storage across both alpha policies. If only an opaque version of a
+non-opaque image was retained, a later alpha-preserving request decodes the original bytes
+again rather than fabricating discarded alpha.
+
+The explicit image limits still govern each source decode. The aggregate texture-view byte
+budget still charges the logical RGBA8 size of each distinct image/wrapping/color-space/alpha/filter
+variant (identical views are deduplicated). This is conservative: CPU base storage can now
+be smaller than the budget, while GPU resources may still be separate. This change does
+not claim reduced GPU residency, share derived mipmaps across views, or bound total process RSS.
+
+The deterministic synthetic [R8 benchmark](evidence/r8_texture_view_benchmark.json)
+uses one 1024 × 1024 PNG in nine sampler-wrap combinations. It measured 9 distinct live base
+allocations (36 MiB) before and one (4 MiB) after, with the logical 36 MiB budget unchanged.
+In six alternating single-view/nine-view imports after a warmup, stage-from-asset median time
+for nine views was 468,347 µs before and 43,243 µs after in the debug build on the same shared
+executor. These are measurements for this fixture and build, not a general release benchmark.
+
+```sh
+cargo run --locked -p tria --no-default-features --features assets --example texture_view_bench
+cargo test --locked -p tria --test red_texture_views_r8
+cargo test --locked -p tria-render --test shared_texture_views
+```
+
+## Round 9: shared GPU animation rest meshes
+
+`Motion::sample_gpu` switches live destinations back to their immutable rest geometry.
+Instances of the **same source primitive** now share one CPU rest allocation rather
+than cloning every vertex/index/attribute/morph stream into each destination.
+`Store::replace_shared` changes one independent live handle to an already-owned
+allocation while preserving its provenance, generation, and older snapshots.
+Per-node weights, palettes, draw bindings, layer masks and resource handles stay
+independent; a CPU sample still bakes and replaces each destination independently.
+Different source primitives are not merged merely because their vertices match.
+
+The logical deformed-vertex and other import limits are unchanged. Shared CPU
+stream storage is not a claim of reduced GPU upload/residency or render frame time.
+In the [synthetic R9 benchmark](evidence/r9_rest_mesh_benchmark.json), one 2,145-vertex
+skinned/morphed sphere source is referenced by 64 nodes with independent palettes.
+The transition retained 64 rest mesh payload allocations before (14,029,824 bytes)
+and one after (219,216 bytes), saving 13,810,608 bytes of unique CPU stream storage
+(98.44%) while preserving all logical vertex data and 64 independent palettes.
+Software-reference rendering of the two-instance CPU-baked and GPU-rest poses at
+the same time was pixel-exact. Raw switch timings are included but noisy; no general
+latency speedup is claimed.
+
+```sh
+cargo run --locked -p tria --no-default-features --features assets --example rest_mesh_bench
+cargo test --locked -p tria --test red_rest_mesh_r9
+cargo test --locked -p tria-render --lib store::tests
+```
+
+
+## Rounds 10–13: focused interchange evidence
+
+| Verified case | Reproduction evidence |
+|---|---|
+| A 3-matrix inverse-bind accessor shared by a 2-joint ribbon retains the exact joint prefix and equal poses; short/truncated/sparse-invalid data and over-budget declarations fail | [R10 inverse binds](evidence/r10_inverse_bind_accessors.md) |
+| Real Blender Draco geometry with ordinary core UV/color/mapping data imports and re-exports with exact retained native streams and decoded pixels | [R11 mixed Draco/core](evidence/r11_draco_mixed_streams.md) |
+| Tiny forged ZLIB/Zstandard KTX2 level lengths are rejected before inflation; valid RGBA8, ETC1S and UASTC and all three GPU block targets retain tested outputs | [R12 KTX2 preflight](evidence/r12_ktx2_preflight.md) |
+| Bounded synthetic progressive corruption/budget soak; independently built Basis-enabled and PNG-fallback stages return byte-identical GLBs for the same mixed Draco/core fixture | [R13 cross-feature soak](evidence/r13_cross_feature_asset_soak.md) |
+
+These are exact fixture-specific checks, not a new corpus-wide compatibility claim.
+The source-backed full corpus records remain historical and keep their original
+versions, counts and caveats.
+
+## Exact glTF nearest sampling
+
+`Imported::gltf` / `Imported::glb` (including the explicit-limit variants) and
+asset-enabled Web model loading map explicit glTF `magFilter = 9728` and
+`minFilter = 9728` together to the existing level-zero `TextureFilter::Nearest`.
+The linear default is unchanged. Mixed, omitted-with-non-default, or unsupported
+mipmap/filter pairs retain their existing warning and linear fallback. This is
+one supported sampling policy, not independent minification/magnification
+controls or arbitrary sampler preservation.
+
+The low-level `Asset` and `Texture` structs retain their wrapping-only literal
+API, including the old warnings and default filter when used with
+`Imported::from_asset`. Native applications needing filter-aware parsed data
+can use `tria_assets::load_gltf_with_sampler_filters` and
+`Imported::from_parsed_gltf`. This typed wrapper carries one renderable filter
+interpretation per source texture without adding fields to those existing
+structs or reparsing glTF. Use the direct explicit-limit facade methods when
+per-image decoding must also use custom limits.
+
+Different filters are separate sampling views and count against the logical
+decoded-stage texture byte budget. If image and alpha policy otherwise match,
+the views can still share immutable decoded RGBA bytes. GLB export writes the
+two supported native policies; the writer does not promise lossless source
+metadata or shared encoded-image deduplication across different views.

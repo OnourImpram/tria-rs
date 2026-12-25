@@ -12,7 +12,9 @@ import init, {
   type InitInput,
 } from "../wasm/tria_wasm_gpu.js";
 
-import { EngineBase } from "./engine.ts";
+import { EngineBase, assertEngineLive } from "./engine.ts";
+import { registerRendererOwner, stopRendererLoops } from "./controls.ts";
+import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
 
@@ -36,20 +38,29 @@ export { rgb } from "./options.ts";
 export type * from "./types.ts";
 
 let initialized = false;
+let initializing: Promise<void> | null = null;
 
 /**
  * Initializes the WebAssembly module with the GPU renderer (browser or bundler).
- * Safe to call multiple times; subsequent calls are no-ops.
+ * Concurrent calls share the first initialization; later calls are no-ops.
  */
-export async function initTria(moduleOrPath?: InitInput): Promise<void> {
-  if (initialized) return;
-  await init(moduleOrPath === undefined ? undefined : { module_or_path: moduleOrPath });
-  initialized = true;
+export function initTria(moduleOrPath?: InitInput): Promise<void> {
+  if (initialized) return Promise.resolve();
+  // wasm-bindgen's generated initializer is not single-flight. A second completion
+  // would replace its heap and invalidate every engine created in the meantime.
+  initializing ??= init(moduleOrPath === undefined ? undefined : { module_or_path: moduleOrPath })
+    .then(() => { initialized = true; })
+    .finally(() => { initializing = null; });
+  return initializing;
 }
 
-/** Initializes the module synchronously from compiled bytes or a `WebAssembly.Module`. */
+/**
+ * Initializes the module synchronously from compiled bytes or a `WebAssembly.Module`.
+ * Throws if asynchronous initialization is already pending; await `initTria()` instead.
+ */
 export function initTriaSync(moduleBytes: BufferSource | WebAssembly.Module): void {
   if (initialized) return;
+  if (initializing) throw new Error("Asynchronous Tria initialization is in progress; await initTria()");
   initSync({ module: moduleBytes });
   initialized = true;
 }
@@ -67,6 +78,7 @@ export class TriaEngine extends EngineBase {
   public readonly models: Models;
 
   constructor(width: number, height: number) {
+    checkViewportDimensions(width, height);
     const raw = new RawEngine(width, height);
     super(raw, wasm_memory);
     this.models = new Models(raw);
@@ -82,6 +94,7 @@ export class TriaEngine extends EngineBase {
  * - `no_backend`: neither WebGPU nor WebGL2 could start, the message has both reasons.
  * - `adapter_unavailable`, `device_unavailable`, `canvas_unavailable`: the chosen backend
  *   could not start.
+ * - `canvas_in_use`: another renderer still owns this canvas.
  * - `device_lost`: the GPU device or context is gone, see {@link GpuRenderer.restore}.
  * - `freed`: the renderer was used after `free()`.
  * - `gpu_error`: the browser reported an error while drawing.
@@ -103,11 +116,21 @@ function toGpuError(error: unknown): TriaGpuError {
   return new TriaGpuError(typeof code === "string" ? code : "gpu_error", message, { cause: error });
 }
 
+const MAX_U32 = 0xffffffff;
+type GpuCanvas = HTMLCanvasElement | OffscreenCanvas;
+// Claim pending and live owners. A released stale owner's cleanup must not release
+// a new owner's reservation, so use an identity token rather than only a WeakSet.
+const canvasOwners = new WeakMap<GpuCanvas, object>();
+
+function releaseCanvas(canvas: GpuCanvas, claim: object): void {
+  if (canvasOwners.get(canvas) === claim) canvasOwners.delete(canvas);
+}
+
 function checkSize(width: number, height: number): void {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 0 || height < 0) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 0 || height < 0 || width > MAX_U32 || height > MAX_U32) {
     throw new TriaGpuError(
       "invalid_size",
-      `size is ${width} x ${height}, expected whole numbers of physical pixels`,
+      `size is ${width} x ${height}, expected whole numbers of physical pixels in [0, 4294967295]`,
     );
   }
 }
@@ -132,6 +155,7 @@ export class GpuRenderer {
   readonly fallbackReason: TriaGpuError | null;
 
   #raw: RawRenderer | null;
+  #claim: object;
   #label: string;
   #options: GpuRendererOptions;
   #state: GpuRendererState = "ready";
@@ -148,11 +172,13 @@ export class GpuRenderer {
     size: [number, number],
     options: GpuRendererOptions,
     fallbackReason: TriaGpuError | null,
+    claim: object,
   ) {
     this.canvas = canvas;
     this.backend = backend;
     this.fallbackReason = fallbackReason;
     this.#raw = raw;
+    this.#claim = claim;
     this.#label = raw.label();
     this.#options = options;
     this.#size = size;
@@ -160,11 +186,13 @@ export class GpuRenderer {
       canvas.addEventListener("webglcontextlost", this.#onContextLost);
       canvas.addEventListener("webglcontextrestored", this.#onContextRestored);
     }
+    registerRendererOwner(this);
   }
 
   /**
    * Opens the GPU for `canvas` at its current `width` and `height` in physical pixels.
    * Call and await `initTria()` first. Rejects with a {@link TriaGpuError}.
+   * The canvas has one live owner; free the first renderer before reopening it.
    */
   static async create(
     canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -187,28 +215,50 @@ export class GpuRenderer {
       );
     }
     const size: [number, number] = [canvas.width, canvas.height];
-    let reason: TriaGpuError | null = null;
-    if (backend !== "webgl2") {
-      try {
-        const raw = await open(canvas, "webgpu", size, options);
-        return new GpuRenderer(canvas, "webgpu", raw, size, options, null);
-      } catch (error) {
-        reason = toGpuError(error);
-        // Wrong arguments are as wrong for WebGL2.
-        if (backend === "webgpu" || reason.code.startsWith("invalid_")) throw reason;
-      }
+    checkSize(...size);
+    if (canvasOwners.has(canvas)) {
+      throw new TriaGpuError("canvas_in_use", "another GpuRenderer owns this canvas");
     }
+    const claim = {};
+    canvasOwners.set(canvas, claim);
     try {
-      const raw = await open(canvas, "webgl2", size, options);
-      return new GpuRenderer(canvas, "webgl2", raw, size, options, reason);
+      // Options are fixed at creation, including across an asynchronous open or
+      // fallback and later restores. Read explicitly so inherited choices work;
+      // keep the caller's reusable object separate from this renderer's choices.
+      const creationOptions: GpuRendererOptions = {
+        backend,
+        samples: options.samples,
+        shadowMapSize: options.shadowMapSize,
+        autoRestore: options.autoRestore,
+        onLost: options.onLost,
+        onRestored: options.onRestored,
+      };
+      let reason: TriaGpuError | null = null;
+      if (backend !== "webgl2") {
+        try {
+          const raw = await open(canvas, "webgpu", size, creationOptions);
+          return new GpuRenderer(canvas, "webgpu", raw, size, creationOptions, null, claim);
+        } catch (error) {
+          reason = toGpuError(error);
+          // Wrong arguments are as wrong for WebGL2.
+          if (backend === "webgpu" || reason.code.startsWith("invalid_")) throw reason;
+        }
+      }
+      try {
+        const raw = await open(canvas, "webgl2", size, creationOptions);
+        return new GpuRenderer(canvas, "webgl2", raw, size, creationOptions, reason, claim);
+      } catch (error) {
+        const second = toGpuError(error);
+        if (!reason) throw second;
+        throw new TriaGpuError(
+          "no_backend",
+          `no GPU backend could start. WebGPU: ${reason.message}. WebGL2: ${second.message}`,
+          { cause: second },
+        );
+      }
     } catch (error) {
-      const second = toGpuError(error);
-      if (!reason) throw second;
-      throw new TriaGpuError(
-        "no_backend",
-        `no GPU backend could start. WebGPU: ${reason.message}. WebGL2: ${second.message}`,
-        { cause: second },
-      );
+      releaseCanvas(canvas, claim);
+      throw error;
     }
   }
 
@@ -251,7 +301,11 @@ export class GpuRenderer {
       } catch (error) {
         const known = toGpuError(error);
         if (known.code !== "device_lost") throw known;
+        // Commit this accepted request before the loss callback. A resize
+        // made inside onLost is newer and must not be overwritten on return.
+        this.#size = [width, height];
         this.#lose(known);
+        return this;
       }
     }
     this.#size = [width, height];
@@ -264,6 +318,7 @@ export class GpuRenderer {
    *
    * Returns `null` when no frame was drawn: a zero size, a busy surface, or a lost device
    * that is being restored. Throws `device_lost` if nothing is going to restore it.
+   * Rejects a disposed engine without affecting the renderer or other live engines.
    */
   render(engine: TriaEngine): GpuStats | null {
     this.#checkFreed();
@@ -273,6 +328,7 @@ export class GpuRenderer {
         "GpuRenderer.render() needs a TriaEngine from @tria-rs/web/gpu, the one of @tria-rs/web is another module",
       );
     }
+    assertEngineLive(raw);
     if (!this.#raw) return this.#skipOrThrow();
     let stats: Float64Array;
     try {
@@ -305,17 +361,25 @@ export class GpuRenderer {
     if (this.#state === "ready") return Promise.resolve();
     this.#restoring ??= this.#open().finally(() => {
       this.#restoring = null;
+      if (this.backend === "webgl2" && this.#isFreed()) releaseCanvas(this.canvas, this.#claim);
     });
     return this.#restoring;
   }
 
-  /** Releases the GPU resources. The canvas stays bound to its backend. */
+  /** Releases GPU resources and immediately stops loops using this renderer.
+   * The canvas stays bound to its backend. */
   free(): void {
+    if (this.#isFreed()) return;
     this.canvas.removeEventListener("webglcontextlost", this.#onContextLost);
     this.canvas.removeEventListener("webglcontextrestored", this.#onContextRestored);
     this.#raw?.free();
     this.#raw = null;
     this.#state = "freed";
+    // WebGL2 recovery can touch the shared context before the raw open resolves. Keep
+    // its claim until the canceled restoration drains. WebGPU restore is suspended,
+    // so it can never configure the replacement owner's canvas (see #open).
+    if (this.backend !== "webgl2" || !this.#restoring) releaseCanvas(this.canvas, this.#claim);
+    stopRendererLoops(this);
   }
 
   async #open(): Promise<void> {
@@ -328,10 +392,19 @@ export class GpuRenderer {
     }
     this.#state = "restoring";
     const size = this.#size;
-    let raw: RawRenderer;
+    const staged = this.backend === "webgpu";
+    let raw: RawRenderer | undefined;
     try {
-      raw = await open(this.canvas, this.backend, size, this.#options);
+      // A WebGPU device request can finish after free() and a new renderer may already
+      // own this canvas. Create the replacement suspended so the async open cannot
+      // configure the canvas; only bind it after verifying this owner is still live.
+      raw = await open(this.canvas, this.backend, staged ? [0, 0] : size, this.#options);
+      if (this.#isFreed()) throw freedError();
+      // A late GL2 request must also succeed before publishing this owner as ready.
+      // Keep native size errors inside the restoration failure handler.
+      if (staged || size !== this.#size) raw.resize(...this.#size);
     } catch (error) {
+      raw?.free();
       const known = toGpuError(error);
       if (!this.#isFreed()) {
         this.#state = "lost";
@@ -339,16 +412,11 @@ export class GpuRenderer {
       }
       throw known;
     }
-    if (this.#isFreed()) {
-      raw.free();
-      throw freedError();
-    }
     this.#raw = raw;
     this.#label = raw.label();
     this.#state = "ready";
     this.#error = null;
     this.#frames = 0;
-    if (size !== this.#size) this.resize(...this.#size);
     this.#options.onRestored?.();
   }
 
@@ -416,11 +484,14 @@ function open(
   [width, height]: [number, number],
   { samples = 4, shadowMapSize = 0 }: GpuRendererOptions,
 ): Promise<RawRenderer> {
-  if (!Number.isInteger(shadowMapSize) || shadowMapSize < 0) {
+  if (!Number.isInteger(shadowMapSize) || shadowMapSize < 0 || shadowMapSize > MAX_U32) {
     throw new TriaGpuError(
       "invalid_options",
-      `\`shadowMapSize\` is ${String(shadowMapSize)}, expected a whole number of texels`,
+      `\`shadowMapSize\` is ${String(shadowMapSize)}, expected a whole number of texels in [0, 4294967295]`,
     );
+  }
+  if (samples !== 1 && samples !== 4) {
+    throw new TriaGpuError("invalid_options", "`samples` must be 1 or 4");
   }
   return RawRenderer.create(canvas, backend, width, height, samples, shadowMapSize);
 }

@@ -1,12 +1,15 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
-import { FrameLoop, OrbitControls } from "./controls.ts";
+import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
+import { AssetTransfer } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
+import { arrayBufferBytes, localTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
   checkOptions,
   checkTuple,
+  checkViewportDimensions,
   floats,
   indices,
   vec3,
@@ -17,10 +20,15 @@ import type {
   ToneMap,
   AnimateOptions,
   Bounds,
+  BodyId,
+  PhysicsRaycastHit,
+  JointId,
   CameraOptions,
+  CameraRay,
   CameraState,
   DirectionalLightOptions,
   EngineTelemetry,
+  FileData,
   EulerOrder,
   GeometryId,
   GeometryInfo,
@@ -41,6 +49,7 @@ import type {
   OrbitOptions,
   ParticlePreset,
   PickResult,
+  PixelPickResult,
   PointLightOptions,
   PointStyle,
   PrimitiveKind,
@@ -56,9 +65,29 @@ import type {
   SunShadowOptions,
   TextureId,
   TextureOptions,
+  TextureTransportOptions,
   UvTransform,
   Vec3Tuple,
 } from "./types.ts";
+
+// One internal owner token per raw engine, shared by facades. The token does
+// not retain the engine wrapper; an independently live raw engine has its own
+// lifetime. Keep the public facade constructors and WASM ABI unchanged.
+interface EngineLifetime { disposed: boolean }
+const engineLifetimes = new WeakMap<RawEngine, EngineLifetime>();
+function lifetimeOf(raw: RawEngine): EngineLifetime {
+  let lifetime = engineLifetimes.get(raw);
+  if (!lifetime) {
+    lifetime = { disposed: false };
+    engineLifetimes.set(raw, lifetime);
+  }
+  return lifetime;
+}
+
+/** @internal Reject a disposed SDK owner before marshalling data into WASM. */
+export function assertEngineLive(raw: RawEngine): void {
+  if (lifetimeOf(raw).disposed) throw new Error("TriaEngine has been disposed");
+}
 
 function toBounds(v: ArrayLike<number>, at = 0): Bounds {
   const [min, max] = [vec3(v, at), vec3(v, at + 3)];
@@ -70,7 +99,25 @@ function toBounds(v: ArrayLike<number>, at = 0): Bounds {
   };
 }
 
-const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, fovY: true, near: true, far: true };
+/** CSS content extent for the two content-box coordinate queries. */
+function contentBoxSize(element: HTMLElement): [number, number] {
+  const [width, height] = [element.clientWidth, element.clientHeight];
+  // A real element may belong to another window. Keep dimension-only
+  // structural callers working outside the DOM without a global window.
+  const view = element.ownerDocument?.defaultView;
+  if (element.nodeType !== 1 || !view || typeof view.getComputedStyle !== "function") {
+    return [width, height];
+  }
+  const style = view.getComputedStyle(element);
+  const pixels = (value: string): number => Number.parseFloat(value) || 0;
+  // Client dimensions already exclude borders, but still include padding.
+  return [
+    Math.max(0, width - pixels(style.paddingLeft) - pixels(style.paddingRight)),
+    Math.max(0, height - pixels(style.paddingTop) - pixels(style.paddingBottom)),
+  ];
+}
+
+const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, up: true, fovY: true, near: true, far: true };
 
 /** The camera of an engine, `engine.camera`. */
 export class Camera {
@@ -81,21 +128,59 @@ export class Camera {
     this.raw = raw;
   }
 
-  /** Places the camera at `eye` and turns it to `target`. */
+  /**
+   * Places the camera at `eye` and turns it to `target`. Omitted up and
+   * projection settings stay as before. For a non-Y-up view, end orbit first.
+   * An invalid view leaves the previous camera and controls unchanged.
+   */
   lookAt(options: CameraOptions): this {
     checkOptions("camera", options, CAMERA_KEYS);
     const now = this.get();
-    const { fovY = now.fovY, near = now.near, far = now.far } = options;
-    const eye = checkTuple("eye", options.eye, 3);
-    const target = checkTuple("target", options.target, 3);
-    this.raw.set_camera(eye[0], eye[1], eye[2], target[0], target[1], target[2], fovY, near, far);
+    const { up = this.getUp(), fovY = now.fovY, near = now.near, far = now.far } = options;
+    const vector = (name: string, value: Vec3Tuple) => Float32Array.from(checkTuple(name, value, 3));
+    this.raw.set_camera_with_up(vector("eye", options.eye), vector("target", options.target), vector("up", up),
+      checkNumber("fovY", fovY), checkNumber("near", near), checkNumber("far", far));
     return this;
   }
 
-  /** Where the camera is now, also while controls move it. */
+  /** Where the camera is now, also while controls move it. Use getUp() for its up vector. */
   get(): CameraState {
     const v = this.raw.camera_values();
     return { eye: vec3(v), target: vec3(v, 3), fovY: v[6], near: v[7], far: v[8] };
+  }
+
+  /** Authored world-up direction of the active camera. */
+  getUp(): Vec3Tuple {
+    return vec3(this.raw.camera_up());
+  }
+
+  /**
+   * Unbounded world-space ray from the near plane, through normalized device
+   * coordinates with positive Y up. Direction is unit length; coordinates
+   * outside [-1, 1] are allowed.
+   */
+  ray(ndcX: number, ndcY: number): CameraRay {
+    if (!Number.isFinite(ndcX) || !Number.isFinite(ndcY)) {
+      throw new TypeError("camera ray coordinates must be finite numbers");
+    }
+    const values = this.raw.camera_ray(ndcX, ndcY);
+    return { origin: vec3(values), direction: vec3(values, 3) };
+  }
+
+  /**
+   * Like ray(), with continuous top-left-origin physical pixels or CSS content-box
+   * offsets of an element. Element size uses client dimensions minus resolved
+   * CSS padding (client-size rounding applies). Coordinates outside are allowed
+   * for dragging. Returns null if there is no size. Nonfinite coordinates throw.
+   */
+  rayAt(x: number, y: number, element?: HTMLElement): CameraRay | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new TypeError("camera ray coordinates must be finite numbers");
+    }
+    const [width, height] = element
+      ? contentBoxSize(element) : [this.raw.width(), this.raw.height()];
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+    return this.ray(x / width * 2 - 1, 1 - y / height * 2);
   }
 
   /**
@@ -107,14 +192,15 @@ export class Camera {
   }
 
   /**
-   * Lets mouse, pen and touch on `element` move the camera, until `dispose()`.
+   * Lets mouse, pen and touch on `element` move a nonvertical +Y-up camera,
+   * until `dispose()`. A rolled or overhead view is not an orbit camera.
    *
    * Drag turns, right button, Shift drag or two fingers slide, wheel or pinch zoom. The camera
    * moves in {@link EngineBase.update}, which {@link EngineBase.animate} calls. An engine has
-   * one set of controls, so a second call replaces the first.
+   * one set of controls, so a second successful call replaces the first.
+   * Rejected options or a failed start leave the previous controls active.
    */
   orbit(element: HTMLElement, options: OrbitOptions = {}): OrbitControls {
-    this.endOrbit();
     this.orbiting = new OrbitControls(this.raw, element, options);
     return this.orbiting;
   }
@@ -179,7 +265,8 @@ export class Geometries {
   /**
    * Replaces the given lists, in every node that shows the mesh. The others stay, and normals
    * that were computed are computed again. If the number of vertices changes, pass every list
-   * that the mesh has.
+   * that the mesh has. Imported skin and morph streams cannot be resized with this API:
+   * keep their vertex count or create a new geometry and use scene.setMesh().
    */
   update(id: GeometryId, options: Partial<GeometryOptions>): this {
     checkOptions("geometry", options, GEOMETRY_KEYS);
@@ -202,6 +289,22 @@ export class Geometries {
     return this.raw.primitive_geometry(kind);
   }
 
+  /**
+   * Derives a new line geometry from the stored local triangle mesh. Open borders and
+   * creases sharper than `angleRadians` (default 0.02 radians) are retained. The finite
+   * angle must be between 0 and Math.PI, inclusive. This is an independent snapshot,
+   * not the world-space or currently skinned/morphed shape of an instance.
+   */
+  edges(id: GeometryId, angleRadians = 0.02): GeometryId {
+    assertEngineLive(this.raw);
+    const geometryId = checkId("geometryId", id);
+    checkNumber("angleRadians", angleRadians);
+    if (!Number.isFinite(angleRadians) || angleRadians < 0 || angleRadians > Math.PI) {
+      throw new RangeError("`angleRadians` must be a finite number from 0 to Math.PI");
+    }
+    return this.raw.geometry_edges(geometryId, angleRadians);
+  }
+
   /** Counts and bounds of a mesh. */
   info(id: GeometryId): GeometryInfo {
     const v = this.raw.geometry_info(checkId("geometryId", id));
@@ -214,7 +317,17 @@ export class Geometries {
   }
 }
 
-const TEXTURE_KEYS: Keys<TextureOptions> = { colorSpace: true, wrapU: true, wrapV: true };
+const TEXTURE_KEYS: Keys<TextureOptions> = { colorSpace: true, wrapU: true, wrapV: true, filter: true };
+const TEXTURE_TRANSPORT_KEYS: Keys<TextureTransportOptions> = { signal: true, maxSourceBytes: true };
+
+function textureFilter(options: TextureOptions): "linear" | "nearest" {
+  checkOptions("texture", options, TEXTURE_KEYS);
+  const { filter = "linear" } = options;
+  if (filter !== "linear" && filter !== "nearest") {
+    throw new TypeError(`\`filter\` is ${String(filter)}, use linear or nearest`);
+  }
+  return filter;
+}
 
 /** Images for materials, `engine.textures`. */
 export class Textures {
@@ -228,21 +341,41 @@ export class Textures {
    * `ImageBitmap`, a loaded `<img>`, a canvas or a video frame.
    */
   create(source: ImageSource, options: TextureOptions = {}): TextureId {
-    checkOptions("texture", options, TEXTURE_KEYS);
+    const filter = textureFilter(options);
     const { colorSpace = "srgb", wrapU = "repeat", wrapV = "repeat" } = options;
     const { width, height, data } = readPixels(source);
-    return this.raw.create_texture(width, height, data, colorSpace, wrapU, wrapV);
+    return this.raw.create_texture_with_filter(width, height, data, colorSpace, wrapU, wrapV, filter);
   }
 
-  /** Downloads and decodes an image, and adds it. Needs a browser. */
-  async load(url: string | URL, options: TextureOptions = {}): Promise<TextureId> {
-    checkOptions("texture", options, TEXTURE_KEYS);
-    const blob = new Blob([await fetchBytes(url)]);
+  /**
+   * Downloads and decodes an image, and adds it. Needs a browser.
+   * Separate opt-in transport options bound source bytes and cancel before adoption.
+   * Without them, loading keeps its previous transport behavior.
+   */
+  async load(
+    url: string | URL,
+    options: TextureOptions = {},
+    transport?: TextureTransportOptions,
+  ): Promise<TextureId> {
+    textureFilter(options);
+    if (transport !== undefined) {
+      checkOptions("texture transport", transport, TEXTURE_TRANSPORT_KEYS);
+      const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
+      return transfer.run(async () => {
+        const { bytes } = await transfer.fetchSource(url);
+        return transfer.withImageBitmap(bytes, image => this.create(image, options));
+      });
+    }
+    assertEngineLive(this.raw);
+    const bytes = await fetchBytes(url);
+    assertEngineLive(this.raw);
+    const blob = new Blob([bytes]);
     const image = await createImageBitmap(blob, {
       premultiplyAlpha: "none",
       colorSpaceConversion: "none",
     });
     try {
+      assertEngineLive(this.raw);
       return this.create(image, options);
     } finally {
       image.close();
@@ -414,8 +547,11 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
       if (value === null) return new Array<number>(5).fill(NaN);
       const line = value as LineStyle;
       checkOptions(name, line, LINE_STYLE_KEYS);
+      const width = checkNumber(`${name}.width`, line.width ?? 1);
+      // NaN in the first raw style field is reserved for explicit null removal.
+      if (Number.isNaN(width)) throw new TypeError(`\`${name}.width\` is NaN, expected a number; set \`${name}\` to null to remove the style`);
       return [
-        checkNumber(`${name}.width`, line.width ?? 1),
+        width,
         unitNumber(`${name}.units`, line.units ?? "pixels"),
         checkNumber(`${name}.dash`, line.dash ?? 0),
         checkNumber(`${name}.gap`, line.gap ?? 0),
@@ -429,9 +565,11 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
       const given = point.size ?? 1;
       const both = typeof given === "number" ? [given, given] : given;
       const size = checkTuple(`${name}.size`, both, 2);
+      const width = size[0];
+      if (Number.isNaN(width)) throw new TypeError(`\`${name}.size[0]\` is NaN, expected a number; set \`${name}\` to null to remove the style`);
       const anchor = checkTuple(`${name}.anchor`, point.anchor ?? [0.5, 0.5], 2);
       return [
-        size[0],
+        width,
         size[1],
         unitNumber(`${name}.units`, point.units ?? "world"),
         checkNumber(`${name}.rotation`, point.rotation ?? 0),
@@ -619,12 +757,22 @@ export class Lights {
 
   private finish(id: LightId, options: AnyLight): void {
     const { castShadow, node } = options;
+    // Validate the attachment before changing shadow state. Both operations are
+    // synchronous; a subsequent attach cannot fail once the node and light
+    // have been checked. The caller can still rollback a rejected light edit.
+    const above = node == null ? undefined : checkId("node", node);
+    if (above !== undefined) this.raw.node_name(above);
     if (castShadow !== undefined) {
+      if (typeof castShadow !== "boolean" && typeof castShadow !== "object") {
+        throw new TypeError("`castShadow` must be a boolean or shadow options");
+      }
       const shadow = typeof castShadow === "object" ? castShadow : {};
       checkOptions("castShadow", shadow, SHADOW_KEYS);
-      this.raw.set_light_shadow(id, castShadow !== false, shadow.near ?? 0.1, shadow.bias ?? 0);
+      const near = checkNumber("shadow.near", shadow.near ?? 0.1);
+      const bias = checkNumber("shadow.bias", shadow.bias ?? 0);
+      this.raw.set_light_shadow(id, castShadow !== false, near, bias);
     }
-    if (node !== undefined) this.raw.attach_light(id, node === null ? undefined : checkId("node", node));
+    if (node !== undefined) this.raw.attach_light(id, above);
   }
 
   private add(kind: LightKind, options: AnyLight, base?: ArrayLike<number>): LightId {
@@ -642,7 +790,15 @@ export class Lights {
     const found = this.raw.light_kind(checkId("lightId", id));
     if (found !== kind) throw new TypeError(`light ${id} is a ${found} light, not a ${kind} light`);
     const before = this.raw.light_values(id);
-    this.raw.set_light(id, this.pack(kind, options, before));
+    // Explicit detachment freezes the current world pose, not the last draw.
+    // Resolve only omitted pose fields: a fully supplied world pose can even
+    // detach a light from a node whose composed transform is invalid.
+    const omittedPose = kind === "directional" ? options.direction === undefined
+      : kind === "point" ? options.position === undefined
+      : kind === "spot" ? options.position === undefined || options.direction === undefined
+      : options.position === undefined || options.rotation === undefined;
+    const base = options.node === null && omittedPose ? this.raw.light_resolved_values(id) : before;
+    this.raw.set_light(id, this.pack(kind, options, base));
     try {
       this.finish(id, options);
     } catch (error) {
@@ -674,9 +830,17 @@ export class Lights {
     }
     const chosen = options === true ? {} : options;
     checkOptions("sun shadow", chosen, SUN_SHADOW_KEYS);
+    // Reject values that would be truncated or wrapped by wasm-bindgen's u32
+    // conversion. Native validation still owns the admitted integer ranges.
+    const count = (name: string, value: number): number => {
+      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+        throw new TypeError(`\`${name}\` must be an integer between 0 and 4294967295`);
+      }
+      return value;
+    };
     this.raw.set_csm(
-      chosen.cascades ?? 4,
-      chosen.resolution ?? 1024,
+      count("csm.cascade_count", chosen.cascades ?? 4),
+      count("csm.resolution", chosen.resolution ?? 1024),
       chosen.maxDistance ?? 120,
       chosen.lambda ?? 0.65,
       chosen.depthBias ?? 0.0015,
@@ -850,6 +1014,55 @@ export function placement(
   return { parent: above, trs, visible };
 }
 
+function packedBatch(
+  ids: Uint32Array | readonly NodeId[],
+  values: Float32Array | readonly number[],
+  stride: number,
+  name: string,
+): [Uint32Array, Float32Array] {
+  // Plain local views share the true typed-array bytes without copying.
+  const idView = localTypedView(ids, "Uint32Array");
+  const valueView = localTypedView(values, "Float32Array");
+  if (!idView && !Array.isArray(ids)) {
+    throw new TypeError("`ids` must be a Uint32Array or an array of node ids");
+  }
+  if (!valueView && !Array.isArray(values)) {
+    throw new TypeError(`\`${name}\` must be a Float32Array or an array of numbers`);
+  }
+  const count = idView?.length ?? ids.length;
+  const length = valueView?.length ?? values.length;
+  if (length !== count * stride) {
+    throw new RangeError(`${name} length must equal ids.length * ${stride}`);
+  }
+
+  // Validate before integer conversion. A genuine Uint32Array has already
+  // been converted by its caller, so the original values cannot be recovered.
+  let packedIds: Uint32Array;
+  if (idView) {
+    packedIds = idView;
+  } else {
+    const checked: number[] = [];
+    for (let i = 0; i < count; i++) checked.push(checkId(`ids[${i}]`, ids[i]));
+    packedIds = Uint32Array.from(checked);
+  }
+  let packedValues: Float32Array;
+  if (valueView) {
+    // Native validation checks representability/decomposition of every record.
+    packedValues = valueView;
+  } else {
+    const checked: number[] = [];
+    for (let i = 0; i < length; i++) {
+      const value = Math.fround(checkNumber(`${name}[${i}]`, values[i]));
+      if (!Number.isFinite(value)) {
+        throw new TypeError(`\`${name}[${i}]\` must be a finite Float32 number`);
+      }
+      checked.push(value);
+    }
+    packedValues = Float32Array.from(checked);
+  }
+  return [packedIds, packedValues];
+}
+
 /** The node tree, `engine.scene`. */
 export class Scene {
   private readonly raw: RawEngine;
@@ -906,19 +1119,14 @@ export class Scene {
     rotation: QuatTuple = [0, 0, 0, 1],
     scale: Vec3Tuple = [1, 1, 1],
   ): this {
-    this.raw.set_node_transform(
-      checkId("nodeId", nodeId),
-      position[0],
-      position[1],
-      position[2],
-      rotation[0],
-      rotation[1],
-      rotation[2],
-      rotation[3],
-      scale[0],
-      scale[1],
-      scale[2],
-    );
+    const id = checkId("nodeId", nodeId);
+    const p = checkTuple("position", position, 3);
+    const q = checkTuple("rotation", rotation, 4);
+    const s = checkTuple("scale", scale, 3);
+    this.raw.set_node_transform(id,
+      checkNumber("position[0]", p[0]), checkNumber("position[1]", p[1]), checkNumber("position[2]", p[2]),
+      checkNumber("rotation[0]", q[0]), checkNumber("rotation[1]", q[1]), checkNumber("rotation[2]", q[2]), checkNumber("rotation[3]", q[3]),
+      checkNumber("scale[0]", s[0]), checkNumber("scale[1]", s[1]), checkNumber("scale[2]", s[2]));
     return this;
   }
 
@@ -930,26 +1138,30 @@ export class Scene {
 
   /** Moves a node within its parent. */
   setPosition(nodeId: NodeId, x: number, y: number, z: number): this {
-    this.raw.set_node_position(checkId("nodeId", nodeId), x, y, z);
+    this.raw.set_node_position(checkId("nodeId", nodeId),
+      checkNumber("x", x), checkNumber("y", y), checkNumber("z", z));
     return this;
   }
 
   /** Turns a node within its parent, by a quaternion. */
   setRotation(nodeId: NodeId, x: number, y: number, z: number, w: number): this {
-    this.raw.set_node_rotation(checkId("nodeId", nodeId), x, y, z, w);
+    this.raw.set_node_rotation(checkId("nodeId", nodeId),
+      checkNumber("x", x), checkNumber("y", y), checkNumber("z", z), checkNumber("w", w));
     return this;
   }
 
   /** Turns a node within its parent, by three angles in radians. */
   setEuler(nodeId: NodeId, x: number, y: number, z: number, order: EulerOrder = "XYZ"): this {
-    const q = this.raw.euler_rotation(x, y, z, order);
-    this.raw.set_node_rotation(checkId("nodeId", nodeId), q[0], q[1], q[2], q[3]);
+    const id = checkId("nodeId", nodeId);
+    const q = this.raw.euler_rotation(checkNumber("x", x), checkNumber("y", y), checkNumber("z", z), order);
+    this.raw.set_node_rotation(id, q[0], q[1], q[2], q[3]);
     return this;
   }
 
   /** Resizes a node within its parent, evenly with one number. */
   setScale(nodeId: NodeId, x: number, y = x, z = x): this {
-    this.raw.set_node_scale(checkId("nodeId", nodeId), x, y, z);
+    this.raw.set_node_scale(checkId("nodeId", nodeId),
+      checkNumber("x", x), checkNumber("y", y), checkNumber("z", z));
     return this;
   }
 
@@ -1075,7 +1287,11 @@ export class Scene {
     return [...this.raw.node_geometries(checkId("nodeId", nodeId))];
   }
 
-  /** Shows one geometry with one material at a node, in place of what it showed. */
+  /**
+   * Shows one geometry with one material in place of the old mesh. Detaches the old
+   * mesh-specific skin and morph animation bindings, but keeps node transform animation.
+   * Use setMaterial() to keep the existing mesh deformation.
+   */
   setMesh(nodeId: NodeId, geometryId: GeometryId, materialId: MaterialId): this {
     this.raw.set_node_mesh(
       checkId("nodeId", nodeId),
@@ -1086,12 +1302,38 @@ export class Scene {
   }
 
   /**
-   * Packed batch transform update (`ids.length * 16` column-major floats).
-   * An unknown id or a singular matrix throws and moves nothing.
+   * Packed local matrix update (`ids.length * 16` column-major floats).
+   * Invalid input, unknown ids or matrices that cannot be decomposed to TRS
+   * throw and move nothing. Returns record count; the last duplicate id wins.
+   * Typed arrays avoid the extra JavaScript conversion of plain number arrays.
    */
-  updateInstancesBatch(ids: Uint32Array, matrices: Float32Array): number {
-    return this.raw.update_instances_batch(ids, matrices);
+  updateInstancesBatch(ids: Uint32Array | readonly NodeId[], matrices: Float32Array | readonly number[]): number {
+    const [packedIds, packedMatrices] = packedBatch(ids, matrices, 16, "matrices");
+    return this.raw.update_instances_batch(packedIds, packedMatrices);
   }
+
+  /**
+   * Packed local TRS update: 10 floats per node (position xyz, rotation xyzw,
+   * scale xyz). Preserves authored components, including zero or negative scale.
+   * Invalid input or an unknown id throws and moves nothing. Returns record
+   * count; the last duplicate id wins. Use typed arrays for large batches.
+   */
+  updateTransformsBatch(ids: Uint32Array | readonly NodeId[], transforms: Float32Array | readonly number[]): number {
+    const [packedIds, packedTransforms] = packedBatch(ids, transforms, 10, "transforms");
+    return this.raw.update_transforms_batch(packedIds, packedTransforms);
+  }
+}
+
+/** Reject a nonzero mass that wasm-bindgen would silently round to static zero. */
+function physicsMass(value: number): number {
+  const mass = checkNumber("mass", value);
+  if (!Number.isFinite(mass) || mass < 0) {
+    throw new RangeError(`\`mass\` is ${mass}, expected a finite number >= 0`);
+  }
+  if (mass > 0 && Math.fround(mass) === 0) {
+    throw new RangeError(`\`mass\` is ${mass}, expected a positive mass representable as nonzero f32 or exactly zero`);
+  }
+  return mass;
 }
 
 /** Rigid-body physics facade synced with the WASM scene graph. */
@@ -1102,29 +1344,94 @@ export class Physics {
   }
 
   /** Adds an endless floor at this height. */
-  addGround(y = 0): number {
-    return this.raw.add_physics_ground(y);
+  addGround(y = 0): BodyId {
+    return this.raw.add_physics_ground(checkNumber("height", y));
   }
 
   /** Lets a node fall and bounce as a ball. Mass 0 makes it immovable. */
-  addSphere(nodeId: NodeId, radius: number, mass: number): number {
-    return this.raw.add_physics_sphere(checkId("nodeId", nodeId), radius, mass);
+  addSphere(nodeId: NodeId, radius: number, mass: number): BodyId {
+    return this.raw.add_physics_sphere(checkId("nodeId", nodeId), checkNumber("radius", radius), physicsMass(mass));
   }
 
   /** Lets a node fall and tumble as a box. Mass 0 makes it immovable. */
-  addBox(nodeId: NodeId, halfExtents: Vec3Tuple, mass: number): number {
+  addBox(nodeId: NodeId, halfExtents: Vec3Tuple, mass: number): BodyId {
+    checkTuple("halfExtents", halfExtents, 3);
     return this.raw.add_physics_box(
       checkId("nodeId", nodeId),
       halfExtents[0],
       halfExtents[1],
       halfExtents[2],
-      mass,
+      physicsMass(mass),
     );
   }
 
-  /** Advances by `dt` seconds and moves the nodes. Returns the number of bodies. */
+  /**
+   * A capsule aligned with the node's local +Y. Its cylinder extends `halfHeight` on each
+   * side of the center, plus the radius of its rounded ends. Mass 0 makes it immovable.
+   */
+  addCapsule(nodeId: NodeId, radius: number, halfHeight: number, mass: number): BodyId {
+    return this.raw.add_physics_capsule(
+      checkId("nodeId", nodeId),
+      checkNumber("radius", radius),
+      checkNumber("halfHeight", halfHeight),
+      physicsMass(mass),
+    );
+  }
+
+  /**
+   * The nearest solid physics collider along a world-space ray, ignoring visibility and
+   * render-only meshes. Direction need not be normalized. A miss returns null.
+   */
+  raycast(origin: Vec3Tuple, direction: Vec3Tuple, maxDistance: number): PhysicsRaycastHit | null {
+    const hit = this.raw.raycast_physics(
+      Float32Array.from(checkTuple("origin", origin, 3)),
+      Float32Array.from(checkTuple("direction", direction, 3)),
+      checkNumber("maxDistance", maxDistance),
+    );
+    if (hit.length === 0) return null;
+    return { bodyId: hit[0], distance: hit[1], point: vec3(hit, 2), normal: vec3(hit, 5) };
+  }
+
+  /**
+   * Snapshots a triangle geometry as fixed terrain at a world-space pose. Counter-clockwise
+   * faces are solid from the front. Later geometry edits/removal do not move this collider.
+   * It stays until scene import or engine disposal. No node, material or visible object is added.
+   */
+  addStaticMesh(geometryId: GeometryId, position: Vec3Tuple = [0, 0, 0], rotation: QuatTuple = [0, 0, 0, 1]): BodyId {
+    return this.raw.add_physics_mesh(checkId("geometryId", geometryId),
+      Float32Array.from(checkTuple("position", position, 3)), Float32Array.from(checkTuple("rotation", rotation, 4)));
+  }
+
+  /** Let two bodies swivel at a common world-space point. Linked bodies do not collide with each other. */
+  joinBall(a: BodyId, b: BodyId, anchor: Vec3Tuple): JointId {
+    return this.raw.join_physics_ball(checkId("bodyA", a), checkId("bodyB", b), Float32Array.from(checkTuple("anchor", anchor, 3)));
+  }
+
+  /** Permit relative rotation only around an axis through the given world-space point. */
+  joinHinge(a: BodyId, b: BodyId, anchor: Vec3Tuple, axis: Vec3Tuple): JointId {
+    return this.raw.join_physics_hinge(checkId("bodyA", a), checkId("bodyB", b),
+      Float32Array.from(checkTuple("anchor", anchor, 3)), Float32Array.from(checkTuple("axis", axis, 3)));
+  }
+
+  /** Keep the initial, nonzero distance between a world-space anchor on each body. */
+  joinDistance(a: BodyId, b: BodyId, anchorA: Vec3Tuple, anchorB: Vec3Tuple): JointId {
+    return this.raw.join_physics_distance(checkId("bodyA", a), checkId("bodyB", b),
+      Float32Array.from(checkTuple("anchorA", anchorA, 3)), Float32Array.from(checkTuple("anchorB", anchorB, 3)));
+  }
+
+  /** Detach a joint. Removing a bound scene node also detaches every joint on that body. */
+  removeJoint(jointId: JointId): void {
+    this.raw.remove_physics_joint(checkId("jointId", jointId));
+  }
+
+  /**
+   * Advances by `dt` seconds and moves the nodes. Returns the number of bodies.
+   * Invertible sheared parents permit position updates but retain the node's
+   * local rotation if the parent cannot be decomposed to TRS. Singular parents
+   * retain the previous local pose.
+   */
   step(dt: number): number {
-    return this.raw.step_physics(dt);
+    return this.raw.step_physics(checkNumber("dt", dt));
   }
 }
 
@@ -1137,10 +1444,34 @@ export class Splats {
 
   /** Loads packed splats (`14` floats per splat: `pos3, scale3, quat4, rgba4`). */
   loadPacked(data: Float32Array): number {
-    return this.raw.load_splats_packed(data);
+    return this.raw.load_splats_packed(requiredTypedView("data", data, "Float32Array"));
   }
 
-  /** Projects and sorts loaded splats using the active camera. */
+  /**
+   * Loads a standard vertex-only float32 3DGS PLY (ASCII or binary little-endian)
+   * with complete degree 0–3 spherical harmonics. Failed input preserves the current
+   * cloud. A successful load clears the old projection; call project() before drawing.
+   * Count, input and decoded-storage limits apply. The hard count cap is 2 million.
+   */
+  loadPly(data: FileData, maxSplats = 2_000_000): number {
+    // A delayed file read can outlive the engine. Check before even creating
+    // the byte view or calling the generated glue, which copies the input.
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(maxSplats) || maxSplats < 0 || maxSplats > 2_000_000) {
+      throw new RangeError("maxSplats must be an integer between 0 and 2000000");
+    }
+    const bytes = localTypedView(data, "Uint8Array") ?? arrayBufferBytes(data);
+    if (!bytes) throw new TypeError("expected PLY bytes as an ArrayBuffer or Uint8Array");
+    if (bytes.byteLength > 256 * 1024 * 1024) throw new RangeError("PLY byte size exceeds safety limit");
+    return this.raw.load_splats_ply(bytes, maxSplats);
+  }
+
+  /** Loaded spherical harmonic degree, even for an empty schema (0 when there is no cloud). */
+  shDegree(): number {
+    return this.raw.splat_sh_degree();
+  }
+
+  /** Projects and sorts loaded splats using the active camera. Repeat after moving it. */
   project(): number {
     return this.raw.project_splats_batch();
   }
@@ -1173,12 +1504,12 @@ export class ShaderGraph {
 
   /** Compiles a built-in shader for `materials.fromShader()`, with up to 16 numbers for it. */
   compilePreset(preset: ShaderPreset, uniformParams: Float32Array = new Float32Array(0)): number {
-    return this.raw.compile_shader_preset(preset, uniformParams);
+    return this.raw.compile_shader_preset(preset, requiredTypedView("uniformParams", uniformParams, "Float32Array"));
   }
 
   /** WGSL source of a shader. */
   getWgsl(shaderId: number): string | undefined {
-    return this.raw.get_shader_wgsl(shaderId);
+    return this.raw.get_shader_wgsl(checkId("shaderId", shaderId));
   }
 }
 
@@ -1282,7 +1613,7 @@ export abstract class EngineBase {
   private readonly raw: RawEngine;
   private readonly memory: () => WebAssembly.Memory;
   private readonly loops = new Set<FrameLoop>();
-  private freed = false;
+  private readonly lifetime: EngineLifetime;
   /** Node tree. */
   public readonly scene: Scene;
   /** Camera and its controls. */
@@ -1309,6 +1640,7 @@ export abstract class EngineBase {
   protected constructor(raw: RawEngine, memory: () => WebAssembly.Memory) {
     this.raw = raw;
     this.memory = memory;
+    this.lifetime = lifetimeOf(raw);
     this.scene = new Scene(this.raw);
     this.camera = new Camera(this.raw);
     this.geometries = new Geometries(this.raw);
@@ -1334,6 +1666,7 @@ export abstract class EngineBase {
 
   /** Resizes the picture. `GpuRenderer.render()` does it to fit its canvas. */
   resize(width: number, height: number): this {
+    checkViewportDimensions(width, height);
     this.raw.resize(width, height);
     return this;
   }
@@ -1356,17 +1689,22 @@ export abstract class EngineBase {
   }
 
   /**
-   * Renders one frame and blits pixels directly from WASM linear memory into a
-   * browser `HTMLCanvasElement` via `putImageData` without extra JS pixel copies.
+   * Renders one CPU frame to a 2D `HTMLCanvasElement` or `OffscreenCanvas`,
+   * including in a dedicated worker with OffscreenCanvas and ImageData support.
+   * Resizes the canvas to the engine viewport if needed, copies RGBA bytes from
+   * WASM linear memory into an ImageData buffer, and calls `putImageData`.
+   * Rejects an incompatible canvas context before drawing or resizing.
    */
-  renderToCanvas(canvas: HTMLCanvasElement): void {
+  renderToCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): void {
+    assertEngineLive(this.raw);
+    // Reject another context type before rendering or resizing its drawing buffer.
+    const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+    if (!ctx) throw new Error("Failed to acquire 2D blit context");
     const ptr = this.raw.render_cpu_ptr();
     const w = this.raw.width();
     const h = this.raw.height();
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Failed to acquire 2D blit context");
     const view = new Uint8ClampedArray(this.memory().buffer, ptr, w * h * 4);
     const img = new ImageData(new Uint8ClampedArray(view), w, h);
     ctx.putImageData(img, 0, 0);
@@ -1385,9 +1723,11 @@ export abstract class EngineBase {
    *
    * It runs {@link update} first and draws with `options.renderer` afterwards. The loop rests
    * while the page is hidden, without a jump in time after that, and ends with `stop()`, when
-   * the engine or the renderer is freed, or when `frame` throws.
+   * the engine or SDK GPU renderer is freed, or when `frame` throws. A custom renderer's
+   * `"freed"` state ends the loop before the next frame.
    */
   animate(frame: (dt: number, time: number) => void, options: AnimateOptions<this> = {}): FrameLoop {
+    assertEngineLive(this.raw);
     checkOptions("animate", options, { renderer: true });
     const { renderer } = options;
     const loop = new FrameLoop(
@@ -1395,12 +1735,16 @@ export abstract class EngineBase {
         this.update(dt);
         frame(dt, time);
         // The callback may have ended everything.
-        if (!this.freed && renderer?.state !== "freed") renderer?.render(this);
+        if (!this.lifetime.disposed && renderer?.state !== "freed") renderer?.render(this);
       },
-      () => !this.freed && renderer?.state !== "freed",
-      () => this.loops.delete(loop),
+      () => !this.lifetime.disposed && renderer?.state !== "freed",
+      () => {
+        this.loops.delete(loop);
+        untrackRendererLoop(renderer, loop);
+      },
     );
     this.loops.add(loop);
+    trackRendererLoop(renderer, loop);
     return loop;
   }
 
@@ -1428,7 +1772,47 @@ export abstract class EngineBase {
     return this.pick((x / width) * 2 - 1, 1 - (y / height) * 2);
   }
 
-  /** Exports the current scene state as deterministic canonical JSON (`tria::serialize`). */
+  /**
+   * Geometric selection of the pixel containing (x, y), from the top left of the
+   * picture. With an element, positions are its CSS content-box pixel offsets.
+   * The extent uses client dimensions minus resolved CSS padding (client-size
+   * rounding applies). Coordinates are floored after scaling to physical pixels. Outside returns
+   * null; nonfinite coordinates throw. Queries are limited to 16 Mi pixels.
+   *
+   * Selects triangles (including skins and morphs), styled wide/dashed lines
+   * and sprites, at pixel centers. Tests geometric coverage, not alpha,
+   * transparency compositing or custom shader displacement. Unstyled
+   * lines/points, particles, splats and debug lines are not selected.
+   * Unlike `pickAt()`, returns a primitive and normalized depth, not a ray hit.
+   */
+  pickPixel(x: number, y: number, element?: HTMLElement): PixelPickResult | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new TypeError("pickPixel coordinates must be finite numbers");
+    }
+    const [width, height] = [this.width, this.height];
+    const [sourceWidth, sourceHeight] = element
+      ? contentBoxSize(element) : [width, height];
+    if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) ||
+        sourceWidth <= 0 || sourceHeight <= 0 || width === 0 || height === 0 ||
+        x < 0 || y < 0 || x >= sourceWidth || y >= sourceHeight) return null;
+    // Clamp only the rounding error at the final in-bounds fraction; input
+    // exactly at the right or bottom edge was rejected above.
+    const px = Math.min(width - 1, Math.floor(element ? x / sourceWidth * width : x));
+    const py = Math.min(height - 1, Math.floor(element ? y / sourceHeight * height : y));
+    const hit = this.raw.pick_pixel(px, py);
+    if (hit.length === 0) return null;
+    const primitive = hit[1] === 0
+      ? { kind: "triangle" as const, index: hit[2] }
+      : { kind: "flatTriangle" as const, index: hit[2] };
+    return { nodeId: hit[0], primitive, depth: hit[3],
+      position: vec3(hit, 4), uv: [hit[7], hit[8]] };
+  }
+
+  /**
+   * Exports the current scene state as deterministic canonical JSON (`tria::serialize`).
+   * Attached lights are saved at their resolved world pose without drawing;
+   * the node attachments themselves are not serialized.
+   */
   exportSceneJson(): string {
     return this.raw.export_scene_json();
   }
@@ -1436,10 +1820,16 @@ export abstract class EngineBase {
   /**
    * Replaces the scene and camera with a canonical `tria::serialize` JSON document.
    * Ids of earlier nodes, geometries, textures, materials, lights and shaders are no longer
-   * valid. `scene.ids()` and `scene.find()` give the new ones. Returns the number of nodes.
+   * valid. Runtime-only particle emitters and splat clouds are discarded too. An unsuccessful
+   * import keeps the previous scene and effects. `scene.ids()` and `scene.find()` give the new
+   * ids. Returns the number of nodes.
    */
   importSceneJson(json: string): number {
-    return this.raw.import_scene_json(json);
+    const count = this.raw.import_scene_json(json);
+    // A custom-up or vertical imported camera cannot continue a Y-up orbit.
+    // The native import stops it; release the accompanying DOM listeners too.
+    if (!this.raw.camera_controls_active()) this.camera.endOrbit();
+    return count;
   }
 
   /** Encodes the latest CPU render at the current size into a PNG byte buffer. */
@@ -1454,8 +1844,8 @@ export abstract class EngineBase {
 
   /** Ends controls and loops of this engine and frees its memory. */
   dispose(): void {
-    if (this.freed) return;
-    this.freed = true;
+    if (this.lifetime.disposed) return;
+    this.lifetime.disposed = true;
     for (const loop of [...this.loops]) loop.stop();
     this.camera.endOrbit();
     this.raw.free();

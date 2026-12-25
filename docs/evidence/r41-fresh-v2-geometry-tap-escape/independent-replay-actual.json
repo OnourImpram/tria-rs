@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "scope": "Parser-only replay of immutable actual prior installed baseline and fresh V2 focused source logs. No new Tria, TypeScript, npm or browser execution. V2 stopped before installed, aggregate SDK and new declaration gates.",
+  "guardOldSha256": "40b0db33496bfb05d1c940e23e8598b0099846cfe3144f763f5e1d3387c5ca38",
+  "guardV3Sha256": "09d7068240e41043b22c96a81c63e9f8320d7f09286c0ecc11c94cb424085048",
+  "pure": {
+    "scope": "pure synthetic classifier only, no Tria or TypeScript execution",
+    "positiveBranches": 6,
+    "rejectedControls": [
+      "missing full chunk continuation",
+      "short predecessor cannot concatenate",
+      "non-comment continuation",
+      "malformed split base64",
+      "truncated final continuation",
+      "orphan continuation after complete witness",
+      "non-witness TAP metadata cannot concatenate",
+      "odd TAP backslash run",
+      "missing original JSON quote escape",
+      "extra escaped backslash",
+      "wrong decoded target chunk length",
+      "wrong process exit",
+      "unrelated target assertion",
+      "missing witness",
+      "skipped test",
+      "tampered full RGBA",
+      "vacant outline pick",
+      "incorrect manual geometry",
+      "false source world",
+      "wrong absence exception",
+      "absence changed frame",
+      "empty count incorrect",
+      "invalid consumed ID",
+      "missing invalid row",
+      "rejected operation mutation",
+      "stale source snapshot",
+      "source resolver escape",
+      "unrelated negative type error",
+      "failed positive type case",
+      "wrong missing declaration"
+    ]
+  },
+  "actual": [
+    {
+      "archive": "r41-joint-browser-baseline-actual.zip",
+      "archiveBytes": 193647,
+      "archiveSha256": "720237056c11c6f95ba1909a61e2ce983e70cb25cd8b1f468879c0e2e690e5e6",
+      "archiveMembers": 155,
+      "log": "edges.log",
+      "logSha256": "65e852f0a9cff39f3ba9680bf825123543c6ac3cd6eb11946aedeac2f1dfcb82",
+      "logBytes": 230958,
+      "originalExit": 1,
+      "normalizedLogSha256": "2101947556562d7745a40b6e1a0cbd0d57ed131605f83b9d28094206c94c3553",
+      "normalizedLogBytes": 230952,
+      "physicalFrames": [
+        {
+          "physicalLinesOneBased": [
+            2,
+            3
+          ],
+          "physicalLengths": [
+            65538,
+            3100
+          ],
+          "decodedPredecessorPayload": 65536,
+          "reversibleEscapeBytes": 0
+        },
+        {
+          "physicalLinesOneBased": [
+            5,
+            6
+          ],
+          "physicalLengths": [
+            65538,
+            3108
+          ],
+          "decodedPredecessorPayload": 65536,
+          "reversibleEscapeBytes": 0
+        }
+      ],
+      "classification": "confirmed_guarded_red",
+      "runtimeSummary": {
+        "tests": 4,
+        "suites": 0,
+        "pass": 2,
+        "fail": 2,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "fullRgbaBuffers": 10,
+      "unchangedOriginalSemanticOracle": true,
+      "replayedReceiptSha256": "5869e347c11332aec1e252c3dfe4c3412308284b0555aa5f2d8a07c707fdb63e",
+      "fullRgbaDigests": [
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "2163c7f195ad5354f966b275d426eb6c28e6f45f76e763f774662068cc19da72",
+        "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "2163c7f195ad5354f966b275d426eb6c28e6f45f76e763f774662068cc19da72",
+        "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      ],
+      "types": {
+        "originalExit": 1,
+        "classification": "confirmed_guarded_red",
+        "unchangedOriginalSemanticOracle": true,
+        "receiptSha256": "4026d37893310a29e552be32b730a70c0e50f587828f51626c673b2bd107c694"
+      }
+    },
+    {
+      "archive": "r41-fresh-v2-failure-original.zip",
+      "archiveBytes": 132885,
+      "archiveSha256": "9ff02183ebcfbfafe1750546130dd7f8bfa52f318518393989ea19ee409a8616",
+      "archiveMembers": 134,
+      "log": "focused-r41-geometry-edges.log",
+      "logSha256": "31d3316dcc1d773958d0fe429c2085c918658da0789b2f6bd446da9667983795",
+      "logBytes": 325504,
+      "originalExit": 0,
+      "normalizedLogSha256": "b1938881c401a758f7b6fcaef7b1f11a1547c16b194fe017e9ec2b4adb5e86f1",
+      "normalizedLogBytes": 325488,
+      "physicalFrames": [
+        {
+          "physicalLinesOneBased": [
+            2,
+            3
+          ],
+          "physicalLengths": [
+            65538,
+            3100
+          ],
+          "decodedPredecessorPayload": 65536,
+          "reversibleEscapeBytes": 0
+        },
+        {
+          "physicalLinesOneBased": [
+            4,
+            5
+          ],
+          "physicalLengths": [
+            65540,
+            28073
+          ],
+          "decodedPredecessorPayload": 65536,
+          "reversibleEscapeBytes": 2
+        },
+        {
+          "physicalLinesOneBased": [
+            6,
+            7
+          ],
+          "physicalLengths": [
+            65538,
+            3108
+          ],
+          "decodedPredecessorPayload": 65536,
+          "reversibleEscapeBytes": 0
+        },
+        {
+          "physicalLinesOneBased": [
+            8,
+            9
+          ],
+          "physicalLengths": [
+            65540,
+            28081
+          ],
+          "decodedPredecessorPayload": 65536,
+          "reversibleEscapeBytes": 2
+        }
+      ],
+      "classification": "no_gap_observed",
+      "runtimeSummary": {
+        "tests": 4,
+        "suites": 0,
+        "pass": 4,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "fullRgbaBuffers": 14,
+      "unchangedOriginalSemanticOracle": true,
+      "replayedReceiptSha256": "35d00192c00b17148d1a576ea0390bcf4fe48f4bc736725b563d65f5a7bf073b",
+      "fullRgbaDigests": [
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "2163c7f195ad5354f966b275d426eb6c28e6f45f76e763f774662068cc19da72",
+        "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "2163c7f195ad5354f966b275d426eb6c28e6f45f76e763f774662068cc19da72",
+        "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd",
+        "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      ]
+    }
+  ],
+  "allExact": true
+}

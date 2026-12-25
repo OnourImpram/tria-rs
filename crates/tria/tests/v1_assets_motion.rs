@@ -272,3 +272,212 @@ fn stage_texture_budget_rejects_oversized_allocations() {
     // 4-byte budget succeeds.
     assert!(Imported::from_asset_with_texture_budget(&asset, 4).is_ok());
 }
+
+/// One normal-mapped triangle with a tangent-only morph. The normal map has a
+/// strong component along +U, so turning the tangent changes actual lighting.
+fn tangent_morph() -> Imported {
+    let mut bin = Vec::new();
+    for values in [
+        vec![-0.8f32, -0.8, 0.0, 0.8, -0.8, 0.0, 0.0, 0.8, 0.0],
+        [0.0, 0.0, 1.0].repeat(3),
+        [1.0, 0.0, 0.0, -1.0].repeat(3),
+        vec![0.0, 0.0, 1.0, 0.0, 0.5, 1.0],
+        [-1.0, 1.0, 0.0].repeat(3),
+        vec![0.0, 1.0],
+        vec![0.0, 1.0],
+    ] {
+        bin.extend(values.into_iter().flat_map(f32::to_le_bytes));
+    }
+    let uri = format!("data:application/octet-stream;base64,{}", b64_encode(&bin));
+    let png = png_1x1([218, 128, 218, 255]);
+    let json = format!(
+        r#"{{
+        "asset": {{"version":"2.0"}},
+        "buffers":[{{"uri":"{uri}","byteLength":{}}}],
+        "bufferViews":[
+            {{"buffer":0,"byteOffset":0,"byteLength":36}},
+            {{"buffer":0,"byteOffset":36,"byteLength":36}},
+            {{"buffer":0,"byteOffset":72,"byteLength":48}},
+            {{"buffer":0,"byteOffset":120,"byteLength":24}},
+            {{"buffer":0,"byteOffset":144,"byteLength":36}},
+            {{"buffer":0,"byteOffset":180,"byteLength":8}},
+            {{"buffer":0,"byteOffset":188,"byteLength":8}}
+        ],
+        "accessors":[
+            {{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[-0.8,-0.8,0],"max":[0.8,0.8,0]}},
+            {{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"}},
+            {{"bufferView":2,"componentType":5126,"count":3,"type":"VEC4"}},
+            {{"bufferView":3,"componentType":5126,"count":3,"type":"VEC2"}},
+            {{"bufferView":4,"componentType":5126,"count":3,"type":"VEC3"}},
+            {{"bufferView":5,"componentType":5126,"count":2,"type":"SCALAR","min":[0],"max":[1]}},
+            {{"bufferView":6,"componentType":5126,"count":2,"type":"SCALAR"}}
+        ],
+        "images":[{{"uri":"{png}"}}],"textures":[{{"source":0}}],
+        "materials":[{{"normalTexture":{{"index":0}},"pbrMetallicRoughness":{{"metallicFactor":0}}}}],
+        "meshes":[{{"weights":[0],"primitives":[{{"attributes":{{"POSITION":0,"NORMAL":1,"TANGENT":2,"TEXCOORD_0":3}},"material":0,"targets":[{{"TANGENT":4}}]}}]}}],
+        "nodes":[{{"mesh":0}}],"scenes":[{{"nodes":[0]}}],"scene":0,
+        "animations":[{{"samplers":[{{"input":5,"output":6}}],"channels":[{{"sampler":0,"target":{{"node":0,"path":"weights"}}}}]}}]
+    }}"#,
+        bin.len()
+    );
+    Imported::gltf(&json, |_| None).unwrap()
+}
+
+#[test]
+fn tangent_morph_render_matches_cpu_and_gpu_rest_geometry_and_round_trip() {
+    let mut imported = tangent_morph();
+    imported.stage.lights.sun = Some(Sun {
+        direction: Vec3::new(
+            std::f32::consts::FRAC_1_SQRT_2,
+            0.0,
+            std::f32::consts::FRAC_1_SQRT_2,
+        ),
+        color: [2.0; 3],
+    });
+    let camera = PerspectiveCamera::new(
+        Vec3::new(0.0, 0.0, 3.0),
+        Vec3::ZERO,
+        Vec3::Y,
+        0.8,
+        1.0,
+        0.1,
+        20.0,
+    )
+    .unwrap();
+    let image = |stage: &Stage| {
+        let frame = stage
+            .extract_with_camera(
+                camera.view_matrix().unwrap(),
+                camera.projection_matrix().unwrap(),
+                camera.eye(),
+                true,
+            )
+            .unwrap();
+        let mut fb = SoftwareFramebuffer::new(64, 64).unwrap();
+        fb.render(&frame).unwrap();
+        fb
+    };
+    let rest = image(&imported.stage);
+    let handle = imported.stage.node_bindings(imported.nodes[0].unwrap())[0].mesh;
+    imported
+        .motion
+        .sample(&mut imported.stage, 0, 1.0, Playback::Once)
+        .unwrap();
+    let cpu = image(&imported.stage);
+    assert_eq!(
+        imported
+            .stage
+            .meshes
+            .get(handle)
+            .unwrap()
+            .tangents()
+            .unwrap()[0],
+        [0.0, 1.0, 0.0, -1.0]
+    );
+    assert_ne!(
+        cpu.checksum(),
+        rest.checksum(),
+        "turning a normal-map axis must change pixels"
+    );
+
+    // This path keeps the original streams and active weights for GPU work.
+    // Rendering them with SoftwareFramebuffer exercises its GPU-rest deformation code.
+    imported
+        .motion
+        .sample_gpu(&mut imported.stage, 0, 1.0, Playback::Once)
+        .unwrap();
+    assert_eq!(
+        imported
+            .stage
+            .meshes
+            .get(handle)
+            .unwrap()
+            .tangents()
+            .unwrap()[0],
+        [1.0, 0.0, 0.0, -1.0]
+    );
+    let gpu_rest = image(&imported.stage);
+    assert_eq!(cpu.compare(&gpu_rest, 1).unwrap().changed_pixels, 0);
+    let bytes = tria::export::GlbExport::new(&imported.stage)
+        .to_bytes()
+        .unwrap();
+    let asset = tria::assets::load_glb(&bytes).unwrap();
+    assert_eq!(
+        asset.meshes[0].primitives[0].mesh.morph_targets()[0].tangent_deltas[0],
+        [-1.0, 1.0, 0.0]
+    );
+    let roundtrip = Imported::from_asset(&asset).unwrap();
+    let binding = roundtrip.stage.node_bindings(roundtrip.nodes[0].unwrap())[0];
+    assert_eq!(
+        roundtrip
+            .stage
+            .meshes
+            .get(binding.mesh)
+            .unwrap()
+            .tangents()
+            .unwrap()[0],
+        [0.0, 1.0, 0.0, -1.0]
+    );
+    assert_eq!(
+        cpu.compare(&image(&roundtrip.stage), 1)
+            .unwrap()
+            .changed_pixels,
+        0
+    );
+
+    imported
+        .motion
+        .sample(&mut imported.stage, 0, 0.0, Playback::Once)
+        .unwrap();
+    assert_eq!(
+        rest.compare(&image(&imported.stage), 1)
+            .unwrap()
+            .changed_pixels,
+        0
+    );
+}
+
+#[test]
+fn tangent_morph_export_preserves_direction_and_refuses_overflow() {
+    let mut imported = tangent_morph();
+    let node = imported.nodes[0].unwrap();
+    imported
+        .motion
+        .sample_gpu(&mut imported.stage, 0, 1.0, Playback::Once)
+        .unwrap();
+    let handle = imported.stage.node_bindings(node)[0].mesh;
+    let mut mesh = (**imported.stage.meshes.get(handle).unwrap()).clone();
+    mesh.set_tangents(Some(vec![[2.0, 0.0, 0.0, -1.0]; 3]))
+        .unwrap();
+    let mut targets = mesh.morph_targets().to_vec();
+    targets[0].tangent_deltas = vec![[-2.0, 2.0, 0.0]; 3];
+    mesh.set_morph_targets(targets).unwrap();
+    imported.stage.meshes.replace(handle, mesh.clone()).unwrap();
+
+    // GLB normalizes non-unit rest tangents, which requires the same scaling on
+    // the attached tangent deltas. Otherwise the final normal-map axis turns.
+    let bytes = tria::export::GlbExport::new(&imported.stage)
+        .to_bytes()
+        .unwrap();
+    let asset = tria::assets::load_glb(&bytes).unwrap();
+    let p = &asset.meshes[0].primitives[0];
+    assert_eq!(
+        p.mesh.morph_targets()[0].tangent_deltas[0],
+        [-1.0, 1.0, 0.0]
+    );
+    assert_eq!(
+        p.morphed(&[1.0]).unwrap().tangents().unwrap()[0],
+        [0.0, 1.0, 0.0, -1.0]
+    );
+
+    // A finite authored weight can overflow a tangent with no position/normal
+    // changes. Export must reject that pose, not produce a file it cannot read.
+    mesh.set_tangents(Some(vec![[1.0, 0.0, 0.0, -1.0]; 3]))
+        .unwrap();
+    imported.stage.meshes.replace(handle, mesh).unwrap();
+    imported.stage.set_node_morph_weights(node, vec![f32::MAX]);
+    let error = tria::export::GlbExport::new(&imported.stage)
+        .to_bytes()
+        .unwrap_err();
+    assert!(error.to_string().contains("tangent"), "{error}");
+}

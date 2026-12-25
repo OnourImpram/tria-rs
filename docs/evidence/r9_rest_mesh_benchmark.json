@@ -1,0 +1,79 @@
+{
+  "scope": "CPU rest mesh stream storage and CPU-to-GPU animation mode switch time; not RSS, GPU upload/residency, or renderer frame rate",
+  "baseline_commit": "2816da0ef6cc9378f27b646ee24e645a6de1b2ac",
+  "implementation": "one shared immutable rest MeshData per source Primitive on a CPU-to-GPU mode transition",
+  "machine": {
+    "architecture": "x86_64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "visible_logical_cpus": 9,
+    "environment": "shared cloud executor; substantial timing variability"
+  },
+  "command": "CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 cargo run --locked --offline -p tria --no-default-features --features assets --example rest_mesh_bench",
+  "build": { "profile": "dev", "opt_level": 0, "debug_info": 0, "incremental": false },
+  "fixture": {
+    "format": "runtime-generated GLB with one authored indexed UV sphere, two position morph targets and independent single-joint skins",
+    "vertices_per_mesh": 2145,
+    "source_meshes": 1,
+    "one_instance_glb_bytes": 198676,
+    "sixty_four_instance_glb_bytes": 221448,
+    "instances": [1,64],
+    "animation": "combined joint translation and morph-weight channels"
+  },
+  "method": {
+    "timed_phase": "Motion::sample_gpu after Motion::sample CPU pose at t=0.5 (CPU deformation/GLB generation not timed)",
+    "warmup_switches_per_workload": 1,
+    "recorded_switches_per_workload": 6,
+    "ordering": "alternating one-instance and sixty-four-instance mode switches per iteration",
+    "allocations": "distinct Arc::as_ptr of concurrently live stage rest MeshData",
+    "bytes": "sum lengths * element sizes for vertices, indices, optional UV/tangent/color/joint/weight streams and morph deltas; excludes metadata, capacities, palettes, allocator overhead and CPU bake data",
+    "timing_unit": "microseconds"
+  },
+  "baseline": {
+    "one_instance": {
+      "logical_stream_bytes": 219216,
+      "unique_stream_bytes": 219216,
+      "unique_rest_allocations": 1,
+      "skin_palettes": 1,
+      "raw_us": [357,216,120,82,130,117],
+      "median_us": 125
+    },
+    "sixty_four_instances": {
+      "logical_stream_bytes": 14029824,
+      "unique_stream_bytes": 14029824,
+      "unique_rest_allocations": 64,
+      "skin_palettes": 64,
+      "raw_us": [30712,5926,6275,6456,8354,17602],
+      "median_us": 7405
+    }
+  },
+  "optimized": {
+    "one_instance": {
+      "logical_stream_bytes": 219216,
+      "unique_stream_bytes": 219216,
+      "unique_rest_allocations": 1,
+      "skin_palettes": 1,
+      "raw_us": [1561,33908,72,77,885,637],
+      "median_us": 761
+    },
+    "sixty_four_instances": {
+      "logical_stream_bytes": 14029824,
+      "unique_stream_bytes": 219216,
+      "unique_rest_allocations": 1,
+      "skin_palettes": 64,
+      "raw_us": [10516,5569,3978,3275,9191,6081],
+      "median_us": 5825
+    }
+  },
+  "correctness_control": {
+    "fixture_instances": 2,
+    "cpu_baked_vs_gpu_rest_software_reference_at_t_0_5": {
+      "before_changed_pixels": 0,
+      "before_max_delta": 0,
+      "after_changed_pixels": 0,
+      "after_max_delta": 0
+    },
+    "independent_handles_weights_palettes": "verified before and after",
+    "old_gpu_snapshot_after_switch_and_hot_replacement": "verified after"
+  },
+  "interpretation": "Unique CPU rest mesh stream payload for 64 instances is reduced from 14,029,824 to 219,216 bytes (98.4375% reduction, 13,810,608 bytes saved). Source geometry, logical stream bytes and independent palettes are unchanged. Timings are noisy (including the one-instance control); no reliable switch-latency speedup is claimed."
+}

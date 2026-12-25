@@ -1,0 +1,192 @@
+Exact R24 production, regression expected red (exit 101)
+========================================================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-math v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-math)
+   Compiling tria-scene v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-scene)
+   Compiling tria-geometry v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-geometry)
+   Compiling tria-physics v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 10.51s
+     Running tests/r24_contact_mass.rs (<workspace>/tria-target-r8-physics/release/build/tria-physics/4c2ccc6fbe651121/out/r24_contact_mass-4c2ccc6fbe651121)
+
+running 10 tests
+test elastic_sphere_pair_preserves_analytic_momentum_and_energy_across_mass_scales ... elastic ratio=1:1, scale=1e18, vx=(-1, 1)
+elastic ratio=2:3, scale=1e18, vx=(-1.4000001, 0.6)
+ok
+test finite_elastic_final_velocity_survives_overlarge_intermediate_delta ... wide elastic vy=-200000000000000000000000000000000000000, expected=200000000000000000000000000000000000000
+
+thread 'finite_elastic_final_velocity_survives_overlarge_intermediate_delta' (159) panicked at crates/tria-physics/tests/r24_contact_mass.rs:510:9:
+assertion failed: (actual.velocity.y / speed - 1.).abs() < 2e-6
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test finite_off_center_impulse_survives_overlarge_intermediate_torque ... wide normal m=1e36, e=0, vx=100, wz=0, expected=(48.97959,6.122449)
+
+thread 'finite_off_center_impulse_survives_overlarge_intermediate_torque' (160) panicked at crates/tria-physics/tests/r24_contact_mass.rs:367:21:
+mass=1e36, reverse=false, iterations=1, e=0, RigidBody { position: Vec3 { x: -0.19892003, y: 0.0, z: 0.0 }, rotation: Quat { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }, velocity: Vec3 { x: 100.0, y: 0.0, z: 0.0 }, angular_velocity: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, force: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, torque: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, inv_mass: 1e-36, inv_inertia_local: Vec3 { x: 1.5e-38, y: 1.5e-38, z: 1.5e-38 }, linear_damping: 0.0, angular_damping: 0.0, is_sleeping: false, sleep_timer: 0.0, is_kinematic: false, is_sensor: false, shape: Box { half_extents: Vec3 { x: 10.0, y: 10.0, z: 10.0 } }, material: PhysicsMaterial { restitution: 0.0, friction: 0.0 } }
+FAILED
+test fixed_plane_null_inertia_does_not_discard_finite_translated_contact ... translated plane m=1e30, x=1e10, vy=-2
+
+thread 'fixed_plane_null_inertia_does_not_discard_finite_translated_contact' (161) panicked at crates/tria-physics/tests/r24_contact_mass.rs:473:17:
+x=1e10, mass=1e30, reverse=false, RigidBody { position: Vec3 { x: 10000000000.0, y: 0.46433336, z: 0.0 }, rotation: Quat { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }, velocity: Vec3 { x: 0.0, y: -2.0, z: 0.0 }, angular_velocity: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, force: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, torque: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, inv_mass: 1e-30, inv_inertia_local: Vec3 { x: 1e-29, y: 1e-29, z: 1e-29 }, linear_damping: 0.0, angular_damping: 0.0, is_sleeping: false, sleep_timer: 0.0, is_kinematic: false, is_sensor: false, shape: Sphere { radius: 0.5 }, material: PhysicsMaterial { restitution: 0.0, friction: 0.0 } }
+FAILED
+test newly_admitted_heavy_normal_load_does_not_overflow_friction_torque ... wide friction m=1e36, mu=0.25, vx=175, vy=0, wz=-6.187437, expected=(175,0,-6.187437)
+wide friction m=1e36, mu=1, vx=142.03235, vy=0, wz=-inf, expected=(142.03235,0,-14.346848)
+
+thread 'newly_admitted_heavy_normal_load_does_not_overflow_friction_torque' (162) panicked at crates/tria-physics/tests/r24_contact_mass.rs:428:21:
+mass=1e36, reverse=false, iterations=1, mu=1, RigidBody { position: Vec3 { x: 0.0002, y: 9.91892, z: 0.0 }, rotation: Quat { w: 1.0, x: 0.0, y: 0.0, z: 0.0 }, velocity: Vec3 { x: 142.03235, y: 0.0, z: 0.0 }, angular_velocity: Vec3 { x: NaN, y: NaN, z: -inf }, force: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, torque: Vec3 { x: 0.0, y: 0.0, z: 0.0 }, inv_mass: 1e-36, inv_inertia_local: Vec3 { x: 2.5e-38, y: 2.5e-38, z: 2.5e-38 }, linear_damping: 0.0, angular_damping: 0.0, is_sleeping: false, sleep_timer: 0.0, is_kinematic: false, is_sensor: false, shape: Sphere { radius: 10.0 }, material: PhysicsMaterial { restitution: 0.0, friction: 1.0 } }
+FAILED
+test normal_accumulator_still_bounds_tangential_friction_across_mass_scales ... friction mass=1e18, vx=0.75, vy=0, wz=-1.2249974 (expected spin -1.2249974)
+ok
+test normal_static_contact_response_is_invariant_under_finite_mass_rescaling ... plane mass=1e18, e=0, final normal speed=0
+plane mass=1e18, e=0.5, final normal speed=1
+box mass=1e18, e=0, final normal speed=0
+box mass=1e18, e=0.5, final normal speed=1
+sphere mass=1e18, e=0, final normal speed=0
+sphere mass=1e18, e=0.5, final normal speed=1
+ok
+test off_center_box_contact_preserves_rotational_effective_mass_at_heavy_scales ... off-center mass=1e18, vx=0.42363107 (expected 0.4236311), wz=1.2103746 (expected 1.2103746)
+ok
+test unrepresentable_impulse_does_not_poison_state_and_large_finite_row_can_solve ... finite reciprocal near max, f32 effective sum infinity: vx=(-1, 1)
+ok
+test zero_effective_mass_kinematic_overlap_does_not_change_scripted_velocities ... ok
+
+failures:
+
+failures:
+    finite_elastic_final_velocity_survives_overlarge_intermediate_delta
+    finite_off_center_impulse_survives_overlarge_intermediate_torque
+    fixed_plane_null_inertia_does_not_discard_finite_translated_contact
+    newly_admitted_heavy_normal_load_does_not_overflow_friction_torque
+
+test result: FAILED. 6 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p tria-physics --test r24_contact_mass`
+
+R24.1 corrected public regressions (exit 0)
+===========================================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-physics v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 5.60s
+     Running tests/r24_contact_mass.rs (<workspace>/tria-target-r8-physics/release/build/tria-physics/4c2ccc6fbe651121/out/r24_contact_mass-4c2ccc6fbe651121)
+
+running 10 tests
+test elastic_sphere_pair_preserves_analytic_momentum_and_energy_across_mass_scales ... elastic ratio=1:1, scale=1e18, vx=(-1, 1)
+elastic ratio=2:3, scale=1e18, vx=(-1.4000001, 0.6)
+ok
+test finite_elastic_final_velocity_survives_overlarge_intermediate_delta ... wide elastic vy=200000000000000000000000000000000000000, expected=200000000000000000000000000000000000000
+wide elastic vy=200000000000000000000000000000000000000, expected=200000000000000000000000000000000000000
+ok
+test finite_off_center_impulse_survives_overlarge_intermediate_torque ... wide normal m=1e36, e=0, vx=48.97959, wz=6.122449, expected=(48.97959,6.122449)
+wide normal m=1e36, e=0.5, vx=23.469385, wz=9.183674, expected=(23.469387,9.183674)
+ok
+test fixed_plane_null_inertia_does_not_discard_finite_translated_contact ... translated plane m=1e30, x=1e10, vy=0.000000036437086
+ok
+test newly_admitted_heavy_normal_load_does_not_overflow_friction_torque ... wide friction m=1e36, mu=0.25, vx=175, vy=0, wz=-6.187437, expected=(175,0,-6.187437)
+wide friction m=1e36, mu=1, vx=142.03235, vy=0, wz=-14.346848, expected=(142.03235,0,-14.346848)
+ok
+test normal_accumulator_still_bounds_tangential_friction_across_mass_scales ... friction mass=1e18, vx=0.75, vy=0, wz=-1.2249974 (expected spin -1.2249974)
+ok
+test normal_static_contact_response_is_invariant_under_finite_mass_rescaling ... plane mass=1e18, e=0, final normal speed=0
+plane mass=1e18, e=0.5, final normal speed=1
+box mass=1e18, e=0, final normal speed=0
+box mass=1e18, e=0.5, final normal speed=1
+sphere mass=1e18, e=0, final normal speed=0
+sphere mass=1e18, e=0.5, final normal speed=1
+ok
+test off_center_box_contact_preserves_rotational_effective_mass_at_heavy_scales ... off-center mass=1e18, vx=0.42363107 (expected 0.4236311), wz=1.2103746 (expected 1.2103746)
+ok
+test unrepresentable_impulse_does_not_poison_state_and_large_finite_row_can_solve ... finite reciprocal near max, f32 effective sum infinity: vx=(-1, 1)
+ok
+test zero_effective_mass_kinematic_overlap_does_not_change_scripted_velocities ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+R24.1 staged response private tests (exit 0)
+============================================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-physics v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 4.92s
+     Running unittests src/lib.rs (<workspace>/tria-target-r8-physics/release/build/tria-physics/224828ddd25d1c30/out/tria_physics-224828ddd25d1c30)
+
+running 3 tests
+test contact_impulse::tests::representable_response_can_use_impulse_widened_before_subtraction ... ok
+test contact_impulse::tests::unrepresentable_final_update_leaves_both_bodies_unchanged ... ok
+test contact_impulse::tests::ordinary_response_never_uses_wide_fallback ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s
+
+R24.1 strict Clippy (exit 0)
+============================
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Checking tria-math v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-math)
+    Checking tria-scene v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-scene)
+    Checking tria-geometry v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-geometry)
+    Checking tria-physics v1.0.0 (<workspace>/tria-r24_1-physics/crates/tria-physics)
+    Finished `dev` profile [unoptimized] target(s) in 6.17s
+
+R24.1 full physics + geometry + scene release summaries (exit 0)
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.35s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.49s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+Aggregate: 264 passed; 5 ignored; 0 failed.
+Formatting and diff checks: exit 0.

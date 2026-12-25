@@ -1,0 +1,39 @@
+{
+  "scope": "Exact literal import and WASM URL adaptation to installed public package only; original test semantics unchanged.",
+  "tests": [
+    {
+      "path": "packages/tria-web/test/r38-default-material-raw.test.mjs",
+      "changedLines": [
+        6,
+        7,
+        8,
+        9,
+        67,
+        68
+      ],
+      "sourceBytes": 5263,
+      "sourceSha256": "144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d",
+      "adaptedBytes": 5298,
+      "adaptedSha256": "c2f2311f024a89ecbfeeafa95a3d5e7daae0240e1343ba945a81a6f6e0891a5f",
+      "changedLiteralImportsAndWasmUrlsOnly": true,
+      "inverseExact": true
+    },
+    {
+      "path": "packages/tria-web/test/r38-legacy-texture-owner.test.mjs",
+      "changedLines": [
+        9,
+        10,
+        11,
+        12,
+        15,
+        16
+      ],
+      "sourceBytes": 12961,
+      "sourceSha256": "b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d",
+      "adaptedBytes": 12996,
+      "adaptedSha256": "35a16a54f8fc89343761bfc5704a3207b3ad3e73d713fc4783e6786ba1d319f3",
+      "changedLiteralImportsAndWasmUrlsOnly": true,
+      "inverseExact": true
+    }
+  ]
+}

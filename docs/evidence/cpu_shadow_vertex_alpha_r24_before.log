@@ -1,0 +1,18 @@
+6d075e8 raster.rs and local_shadows.rs identical to existing R21 optimized build
+rustc 1.100.1 (20ddd0171 2026-11-25)
+directional alpha=0.0 cutoff=0.5: shade actual/expected=67/194, lit=194/194, center actual/expected=[194, 194, 194, 255]/[194, 194, 194, 255]; differing_pixels=552, depth_exact=true
+directional alpha=0.25 cutoff=0.5: shade actual/expected=67/194, lit=194/194, center actual/expected=[194, 194, 194, 255]/[194, 194, 194, 255]; differing_pixels=552, depth_exact=true
+directional alpha=0.5 cutoff=0.5: shade actual/expected=67/67, lit=194/194, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+directional alpha=0.5 cutoff=0.50000006: shade actual/expected=67/194, lit=194/194, center actual/expected=[194, 194, 194, 255]/[194, 194, 194, 255]; differing_pixels=552, depth_exact=true
+directional alpha=1.0 cutoff=1.0: shade actual/expected=67/67, lit=194/194, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+spot alpha=0.0 cutoff=0.5: shade actual/expected=0/151, lit=137/137, center actual/expected=[0, 0, 0, 255]/[155, 155, 155, 255]; differing_pixels=4352, depth_exact=true
+spot alpha=0.25 cutoff=0.5: shade actual/expected=0/151, lit=137/137, center actual/expected=[0, 0, 0, 255]/[155, 155, 155, 255]; differing_pixels=4352, depth_exact=true
+spot alpha=0.5 cutoff=0.5: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+spot alpha=0.5 cutoff=0.50000006: shade actual/expected=0/151, lit=137/137, center actual/expected=[0, 0, 0, 255]/[155, 155, 155, 255]; differing_pixels=4352, depth_exact=true
+spot alpha=1.0 cutoff=1.0: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+point alpha=0.0 cutoff=0.5: shade actual/expected=0/151, lit=137/137, center actual/expected=[0, 0, 0, 255]/[155, 155, 155, 255]; differing_pixels=4312, depth_exact=true
+point alpha=0.25 cutoff=0.5: shade actual/expected=0/151, lit=137/137, center actual/expected=[0, 0, 0, 255]/[155, 155, 155, 255]; differing_pixels=4312, depth_exact=true
+point alpha=0.5 cutoff=0.5: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+point alpha=0.5 cutoff=0.50000006: shade actual/expected=0/151, lit=137/137, center actual/expected=[0, 0, 0, 255]/[155, 155, 155, 255]; differing_pixels=4312, depth_exact=true
+point alpha=1.0 cutoff=1.0: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+9/15 constant-alpha comparisons have visible ghost shadows

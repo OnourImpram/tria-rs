@@ -1,0 +1,50 @@
+{
+  "scope": "TS-only safe source test against exact R30 WASM. Stale raw boundary spy intercepts before allocating or invoking native; no leak/trap claim.",
+  "finalR30": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+  "testFirst": "dc2dd1b69e2b71bdf07dfa6f1478f11e6a5cb4b2",
+  "sourceFix": "2db96d8b175169fc4a674aface401281afe4a99f",
+  "testSha256": "04d24853d0a4d90a3ff1f6defaf07f8bc5606a2b8cd385dec040a88f62f73d05",
+  "engineSha256": "302327678fc2036c0556a5fe0083c20c9d9661046189a90c419e4075f7037d8e",
+  "node": "v24.24.0",
+  "wasm": {
+    "cpu": "b91b0bde260919ba9fe394b7c8085ebd08f83ed9853f9fc42064248b60ce1379",
+    "assetEnabled": "b6fd0c2c0ff9aca54b097cfe1b4d4b54cb61ca09758a1570db250d0414af4e5d"
+  },
+  "baseline": {
+    "exit": 1,
+    "pass": 0,
+    "fail": 2,
+    "staleRawCallsPerModule": 1,
+    "independentLiveControlsPassedBeforeAssertion": true,
+    "rawSha256": "51eb68b2e98150ea2c93802da23622b46e4f0eeb9e7dbbc4e710e01806a369cb",
+    "normalizedSha256": "68ac3ac7f8b23c8304488db6556ee15ac846c1dd1c49bf9883b4f60f32baca3d",
+    "normalization": "two local checkout URL prefixes replaced by portable file:///tria/; four whitespace-only lines normalized for Git diff hygiene"
+  },
+  "corrected": {
+    "exit": 0,
+    "pass": 2,
+    "fail": 0,
+    "skip": 0,
+    "staleRawCallsPerModule": 0,
+    "rawSha256": "61d4fc430458e34ee390ccdf4aa21a7a11a899f1341be88da21319138496f8b1"
+  },
+  "scoped": {
+    "exit": 0,
+    "pass": 18,
+    "fail": 0,
+    "skip": 0,
+    "R13Lifecycle": 5,
+    "R28RendererLoops": 5,
+    "R30Ply": 6,
+    "R31Disposal": 2,
+    "R30SourceWitnessRecordsExact": 8,
+    "rawSha256": "6b8ffaebe03f90372a29ef7de3c7de786a41afd18aa3f8d1305344998d86d5aa"
+  },
+  "notRun": [
+    "TypeScript compiler (no existing verified local compiler)",
+    "fresh WASM build",
+    "full suite",
+    "hosted CI",
+    "browser/GPU"
+  ]
+}

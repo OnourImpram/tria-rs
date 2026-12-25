@@ -1,0 +1,1022 @@
+{
+  "scope": "Read-only exact hosted R12\u201318 job artifact retrieved after completion. Actual full-headed raw/Studio and Chromium/Firefox WebGL2 gates passed; SDK feature headless WebGPU failed afterward. This does not establish all Linux browser/distribution gates passed or new split-feature fix passed on host.",
+  "run_id": 51565699049,
+  "job_id": 159371668027,
+  "commit": "7e952227a744c244155edf86f06d32bb268db1ad",
+  "job_log": {
+    "file": "r12-18-hosted-linux-job159371668027.log",
+    "sha256": "9edb82354f95d8c0c0da3e53eb48ec9cccd9844378a183840bbbcb0b5155689c",
+    "bytes": 198567
+  },
+  "diagnostics_artifact": {
+    "id": 17760497440,
+    "file": "r12-18-hosted-linux-diagnostics.zip",
+    "sha256": "a33952519959a4c663c9826a77428ddb813ffc64e75a23455a52a6778e9b0f94",
+    "members": 84
+  },
+  "raw": {
+    "profile": "software-vulkan-headful",
+    "mode": "headful-x11",
+    "headless": false,
+    "args": [
+      "--enable-unsafe-webgpu",
+      "--enable-unsafe-swiftshader",
+      "--use-angle=vulkan",
+      "--enable-features=Vulkan",
+      "--use-vulkan=swiftshader",
+      "--ozone-platform=x11"
+    ],
+    "status": "passed",
+    "browserVersion": "151.0.7922.34",
+    "native": {
+      "format": "rgba8unorm",
+      "rgba": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "queueMs": 10.100000000093132,
+      "adapter": {
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "description": ""
+      }
+    },
+    "composited": {
+      "width": 160,
+      "height": 120,
+      "redFraction": 1,
+      "pixel": [
+        255,
+        0,
+        0,
+        255
+      ]
+    },
+    "independent_visible_png_sha256": "e53d8b2757dd4fe1b221c67a9fd577e1c41c54a9d1343ca8b826c4ec0a6a5c4a",
+    "independent_visible_red_fraction": 1.0
+  },
+  "headed_step_status": {
+    "raw_exit": 0,
+    "studio_exit": 0
+  },
+  "actual_headed_studio_report": {
+    "version": "1.0.0",
+    "browser": "chromium",
+    "browserVersion": "151.0.7922.34",
+    "mobile": false,
+    "deviceEvidence": "desktop browser",
+    "browserProfile": "software-vulkan-headful",
+    "browserMode": "headful-x11",
+    "headless": false,
+    "browserArgs": [
+      "--enable-unsafe-webgpu",
+      "--enable-unsafe-swiftshader",
+      "--use-angle=vulkan",
+      "--enable-features=Vulkan",
+      "--use-vulkan=swiftshader",
+      "--ozone-platform=x11"
+    ],
+    "sceneEvidence": [
+      {
+        "index": 0,
+        "name": "glTF PBR Gallery",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 2814,
+          "coverage": 0.267822265625,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.4794108072916667,
+          "occupiedCells": 11,
+          "width": 993,
+          "height": 784,
+          "sha256": "c910bb62f86c0e310cb8a2b33d6a969a60ee26f2aee78465f97bb0a12442c34c",
+          "renderSerial": 2,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 2,
+            "ms": 1584.1999999999534
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "0",
+            "serial": 2,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 1,
+        "name": "Physical PBR Matrix",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 4823,
+          "coverage": 0.637451171875,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.2158203125,
+          "occupiedCells": 16,
+          "width": 993,
+          "height": 784,
+          "sha256": "b5fd062a9d546f10ed9774db2f51daa31ced12260b499af8e290e8c2d58096bb",
+          "renderSerial": 11,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 11,
+            "ms": 1890.2000000001863
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "1",
+            "serial": 11,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 2,
+        "name": "4-Cascade CSM Shadows",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 2535,
+          "coverage": 0.8894856770833334,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.032470703125,
+          "occupiedCells": 16,
+          "width": 993,
+          "height": 784,
+          "sha256": "8ddf4c56e86e5fb8c811bfa0cd1856e2cffe61fdd6125fea61302a29e43f06ff",
+          "renderSerial": 13,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 13,
+            "ms": 2774.1999999999534
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "2",
+            "serial": 13,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 3,
+        "name": "Clustered Forward+ (64 Lights)",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 8229,
+          "coverage": 0.7107747395833334,
+          "dominantRgb": [
+            4,
+            6,
+            14
+          ],
+          "dominantRgbCoverage": 0.19889322916666666,
+          "occupiedCells": 16,
+          "width": 993,
+          "height": 784,
+          "sha256": "d5e494d4b86bee9ff30158f42147387f1cb34ca308147bbd057bade87f5cf92e",
+          "renderSerial": 15,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 15,
+            "ms": 4358.09999999986
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "3",
+            "serial": 15,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 4,
+        "name": "GPU Skinning, Morph & IK",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 915,
+          "coverage": 0.5271809895833334,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.3046875,
+          "occupiedCells": 12,
+          "width": 993,
+          "height": 784,
+          "sha256": "8b9223bb50a72cbd976d90bf770c7d23c7b0ac1c284cd433afec925ad0c843c2",
+          "renderSerial": 17,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 17,
+            "ms": 934.1000000000931
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "4",
+            "serial": 17,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 5,
+        "name": "6-DOF Physics Sandbox",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 1592,
+          "coverage": 0.6315104166666666,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.229248046875,
+          "occupiedCells": 14,
+          "width": 993,
+          "height": 784,
+          "sha256": "365cef31e0a1ca215809a2ba840ad689f788cb456a5ecf8ffcc08d1546882391",
+          "renderSerial": 21,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 21,
+            "ms": 2378.9000000001397
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "5",
+            "serial": 21,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 6,
+        "name": "3D Gaussian Splatting",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 1456,
+          "coverage": 0.23567708333333334,
+          "dominantRgb": [
+            6,
+            9,
+            18
+          ],
+          "dominantRgbCoverage": 0.4568684895833333,
+          "occupiedCells": 9,
+          "width": 993,
+          "height": 784,
+          "sha256": "9ec627ad38a53207453d9fac724349890d747e36d8a5a9c7b36fe2c340c4e56c",
+          "renderSerial": 23,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 23,
+            "ms": 541.5999999998603
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "6",
+            "serial": 23,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 7,
+        "name": "Live Shader Graph",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 2393,
+          "coverage": 0.4290364583333333,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.4017740885416667,
+          "occupiedCells": 13,
+          "width": 993,
+          "height": 784,
+          "sha256": "4951d6e641f2ba74ed9970dcdd519e10f1567d0f3d83679e6c85a7a42cddf6f2",
+          "renderSerial": 26,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 26,
+            "ms": 523.2999999998137
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "7",
+            "serial": 26,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 8,
+        "name": "Deterministic Particles",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 2134,
+          "coverage": 0.748291015625,
+          "dominantRgb": [
+            5,
+            8,
+            16
+          ],
+          "dominantRgbCoverage": 0.211669921875,
+          "occupiedCells": 16,
+          "width": 993,
+          "height": 784,
+          "sha256": "ed9f88e2d7153df0a4fbfbd8838b324a09fadedc5200946aa7fc42bba7599c3c",
+          "renderSerial": 29,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 29,
+            "ms": 1873.8000000000466
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "8",
+            "serial": 29,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      },
+      {
+        "index": 9,
+        "name": "SDF/fBm Terrain + QEM LOD + Octree",
+        "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+        "pixels": {
+          "colors": 4193,
+          "coverage": 0.730224609375,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.18595377604166666,
+          "occupiedCells": 16,
+          "width": 993,
+          "height": 784,
+          "sha256": "447d6dd15f8a19e5ead509fd5715a66aec921b85b75e8601c8eda35d702e4264",
+          "renderSerial": 32,
+          "gpuFence": {
+            "kind": "webgpu",
+            "serial": 32,
+            "ms": 1610.6000000000931
+          },
+          "canvasState": {
+            "id": "gpu",
+            "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+            "scene": "9",
+            "serial": 32,
+            "hidden": false,
+            "documentHidden": false,
+            "opacity": "1",
+            "display": "block",
+            "visibility": "visible",
+            "rect": [
+              992.8125,
+              784
+            ],
+            "physical": [
+              993,
+              784
+            ]
+          },
+          "captureAttempts": 1,
+          "rejectedCaptures": []
+        }
+      }
+    ],
+    "platform": "linux-x64",
+    "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+    "sha256": "bff6dc8b0ee39de1b2d5aaf5f9df5cea25698b98065e08287aa1bd1be7fb2b64",
+    "pixelTest": {
+      "width": 993,
+      "height": 784,
+      "bg": [
+        8,
+        13,
+        22
+      ],
+      "covered": 188238
+    },
+    "gallery": [
+      "WebGPU \u00b7 4\u00d7 MSAA",
+      "16",
+      "16",
+      "36,552"
+    ],
+    "hit": "Polar bearings",
+    "scenesPassed": 10,
+    "scenesVerified": 10,
+    "errors": [],
+    "external_requests": [],
+    "external": []
+  },
+  "actual_studio_png_hashes_verified": true,
+  "chromium_webgl2": {
+    "browser": "158.0.8127.88",
+    "backend": "WebGL2 \u00b7 GLES HDR",
+    "scenes": 10
+  },
+  "firefox_webgl2": {
+    "browser": "153.0",
+    "backend": "WebGL2 \u00b7 GLES HDR",
+    "scenes": 10
+  },
+  "native_vulkan": {
+    "adapter_tests_passed": 57,
+    "required_skips": [],
+    "optional_compression": {
+      "cases": [
+        {
+          "tier": "downlevel",
+          "family": "astc",
+          "advertised": false,
+          "result": "fallback-exact"
+        },
+        {
+          "tier": "downlevel",
+          "family": "bc7",
+          "advertised": true,
+          "result": "sampled-exact"
+        },
+        {
+          "tier": "downlevel",
+          "family": "etc2",
+          "advertised": false,
+          "result": "fallback-exact"
+        },
+        {
+          "tier": "full",
+          "family": "astc",
+          "advertised": false,
+          "result": "fallback-exact"
+        },
+        {
+          "tier": "full",
+          "family": "bc7",
+          "advertised": true,
+          "result": "sampled-exact"
+        },
+        {
+          "tier": "full",
+          "family": "etc2",
+          "advertised": false,
+          "result": "fallback-exact"
+        }
+      ],
+      "sampled_exact": 2,
+      "fallback_exact": 4
+    }
+  },
+  "web_package_node_tests_passed": 148,
+  "verified_npm_both_public_entrypoints": true,
+  "benchmark_six_kernels_passed": true,
+  "actual_sdk_contract_probes": [
+    {
+      "browser": "158.0.8127.88",
+      "backend": "webgpu",
+      "flags": [
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--use-vulkan=swiftshader",
+        "--disable-vulkan-surface"
+      ]
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "index",
+      "sync": false,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "index",
+      "sync": true,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "gpu",
+      "sync": false,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "initialize",
+      "pass": true,
+      "module": "gpu",
+      "sync": true,
+      "fetches": 1,
+      "dimensions": [
+        61,
+        67
+      ],
+      "nodes": 1
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgpu",
+      "offscreen": false,
+      "fencedDraws": 4,
+      "events": []
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgpu",
+      "offscreen": true,
+      "fencedDraws": 4,
+      "events": []
+    },
+    {
+      "browser": "158.0.8127.88",
+      "backend": "webgl2",
+      "flags": [
+        "--ignore-gpu-blocklist",
+        "--use-gl=angle",
+        "--use-angle=swiftshader"
+      ]
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgl2",
+      "offscreen": false,
+      "fencedDraws": 5,
+      "events": [
+        "device_lost",
+        "restored"
+      ]
+    },
+    {
+      "probe": "lifecycle",
+      "pass": true,
+      "backend": "webgl2",
+      "offscreen": true,
+      "fencedDraws": 5,
+      "events": [
+        "device_lost",
+        "restored"
+      ]
+    }
+  ],
+  "actual_sdk_feature_reports": [
+    {
+      "backend": "webgpu",
+      "browser": "158.0.8127.88",
+      "stages": [
+        {
+          "stage": "red",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              255,
+              255,
+              255,
+              255
+            ],
+            [
+              255,
+              255,
+              255,
+              255
+            ]
+          ]
+        }
+      ],
+      "pass": false,
+      "error": "linear sample not mixed 255,255,255,255,255,255,255,255"
+    },
+    {
+      "backend": "webgl2",
+      "browser": "158.0.8127.88",
+      "stages": [
+        {
+          "stage": "red",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              218,
+              0,
+              149,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "blue",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              149,
+              0,
+              218,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "green",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              218,
+              0,
+              149,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "midpoint",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              187,
+              0,
+              187,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "line",
+          "stats": {
+            "instances": 1,
+            "triangles": 2,
+            "drawCalls": 1,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              32,
+              32
+            ],
+            [
+              32,
+              15
+            ]
+          ],
+          "rgba": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              0,
+              255
+            ]
+          ],
+          "pick": {
+            "nodeId": 2,
+            "kind": "flatTriangle",
+            "depth": 0.9753901958465576,
+            "frameCount": 4
+          }
+        },
+        {
+          "stage": "sprite",
+          "stats": {
+            "instances": 1,
+            "triangles": 2,
+            "drawCalls": 1,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              32,
+              32
+            ],
+            [
+              32,
+              15
+            ]
+          ],
+          "rgba": [
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              0,
+              255
+            ]
+          ],
+          "pick": {
+            "nodeId": 3,
+            "kind": "flatTriangle",
+            "depth": 0.9753901958465576,
+            "frameCount": 5
+          }
+        }
+      ],
+      "pass": true
+    }
+  ],
+  "later_hosted_steps_not_run": [
+    "Web package headed WebGPU",
+    "Web package WebGL2",
+    "flat-canvas control",
+    "crate_bundle",
+    "package.py",
+    "verify_bundle.py",
+    "verified source ZIP upload"
+  ],
+  "hosted_distribution_artifact_present": false,
+  "new_scoped_feature_routing_commit": "03cc0cf50181fb3cffa5d6e911e9464b58ef8f98",
+  "new_feature_profile_hosted_result": "pending"
+}

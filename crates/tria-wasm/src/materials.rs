@@ -7,7 +7,7 @@ use tria::render::{
 };
 use wasm_bindgen::prelude::*;
 
-use crate::{Failure, Result, TriaEngine, geometry::in_use, textures::ImageSlot};
+use crate::{Failure, Result, TriaEngine, geometry::in_use, ids::Ids, textures::ImageSlot};
 
 /// One field of a [`Material`] and how it looks as numbers.
 enum Slot<'a> {
@@ -141,7 +141,7 @@ pub(crate) fn images(material: &mut Material) -> [&mut ImageSlot; 6] {
     ]
 }
 
-fn model_numbers(model: ShadingModel, shaders: &[ShaderHandle]) -> [f64; 2] {
+fn model_numbers(model: ShadingModel, shaders: &Ids<ShaderHandle>) -> [f64; 2] {
     match model {
         ShadingModel::Standard => [0.0, 0.0],
         ShadingModel::Physical => [1.0, 0.0],
@@ -151,13 +151,13 @@ fn model_numbers(model: ShadingModel, shaders: &[ShaderHandle]) -> [f64; 2] {
         ShadingModel::Depth => [5.0, 0.0],
         ShadingModel::Toon { steps } => [6.0, f64::from(steps)],
         ShadingModel::CustomShader(handle) => {
-            let index = shaders.iter().position(|shader| *shader == handle);
-            [7.0, index.map_or(-1.0, |i| i as f64)]
+            let index = shaders.find(|shader| *shader == handle);
+            [7.0, index.map_or(-1.0, f64::from)]
         }
     }
 }
 
-fn model_from([model, parameter]: [f64; 2], shaders: &[ShaderHandle]) -> Result<ShadingModel> {
+fn model_from([model, parameter]: [f64; 2], shaders: &Ids<ShaderHandle>) -> Result<ShadingModel> {
     Ok(match model as u32 {
         0 => ShadingModel::Standard,
         1 => ShadingModel::Physical,
@@ -173,8 +173,9 @@ fn model_from([model, parameter]: [f64; 2], shaders: &[ShaderHandle]) -> Result<
             return Err(Failure(message));
         }
         _ => {
-            let shader = (parameter >= 0.0)
-                .then(|| shaders.get(parameter as usize))
+            let shader = ((0.0..=f64::from(u32::MAX)).contains(&parameter)
+                && parameter.fract() == 0.0)
+                .then(|| shaders.get(parameter as u32).ok())
                 .flatten()
                 .ok_or_else(|| {
                     format!("`shader` is {parameter}, expected an id from compilePreset()")
@@ -246,6 +247,15 @@ impl TriaEngine {
                 .split_at_checked(slot.len())
                 .ok_or_else(|| format!("`{name}` needs {} numbers", slot.len()))?;
             rest = tail;
+            // For IOR the zero value is a distinct legacy mode. Validate
+            // the JS f64 domain before a tiny nonzero value rounds to zero
+            // or a value just below one rounds up to one.
+            if name == "ior" && numbers[0] != 0.0 && numbers[0] < 1.0 {
+                return Err(Failure(format!(
+                    "invalid material: `ior` is {}, expected 0 or a finite number that is 1 or more",
+                    numbers[0]
+                )));
+            }
             match slot {
                 Slot::Numbers(all) => {
                     for (target, value) in all.iter_mut().zip(numbers) {
@@ -379,6 +389,8 @@ impl TriaEngine {
     pub(crate) fn free_material(&mut self, id: u32) {
         if let Some(handle) = self.materials.remove(id) {
             self.stage.materials.remove(handle);
+            #[cfg(feature = "assets")]
+            self.forget_model_material(id);
         }
     }
 }

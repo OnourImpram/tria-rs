@@ -1,0 +1,139 @@
+{
+  "status": "PASS",
+  "scope": "official Three.js binary export -> actual installed Tria CPU import/render/pick; no renderer comparison",
+  "three": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "name": "three",
+    "version": "0.188.0",
+    "revision": "188",
+    "registry": "https://registry.npmjs.org/three/0.188.0",
+    "tarball": "https://registry.npmjs.org/three/-/three-0.188.0.tgz",
+    "integrity": "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==",
+    "shasum": "879daea3c8c4236dc03ad440dc9cb06702d70b43",
+    "tag": "r188",
+    "tagObject": "8fdbde6ae66652f1fe0f5017cb3bf19cf41b1c33",
+    "commit": "ef8cc6431ec0caea30aa9326dcf5d55d83f77391",
+    "tree": "82d33590963df3224ce385ce28723865158a741f",
+    "exporterBlob": "0e39f51964593a4cc9e7a708b52c4a44cc02fc54",
+    "exporterBytes": 93934
+  },
+  "installedThree": {
+    "name": "three",
+    "version": "0.188.0",
+    "exporterBlob": "0e39f51964593a4cc9e7a708b52c4a44cc02fc54",
+    "exporterBytes": 93934
+  },
+  "tria": {
+    "name": "@tria-rs/web",
+    "version": "1.0.0",
+    "archiveSha256": "2950555ef6682a9ebadad66a989d1bdef9b51ff7d2ddb7ab242161c1bc444e26",
+    "archiveBytes": 2372692
+  },
+  "scripts": {
+    "export-bridge.mjs": "c60f6c70edbedffdf9eeb3f1d442523ea7449ec6805f6142d78be5e7fd78aa14",
+    "bridge-export.html": "e24df6ac43d30a6848c5e43e3d6b32c3b02c5d19e8d4f573ca41ceec4913b3e0",
+    "bridge-import.mjs": "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622",
+    "three-pin.mjs": "1ce698546c4cdc62fc952e5062cc632b4fc6a9d3409d78b2d76654ee91d64874"
+  },
+  "runnerSha256": "3891fc4ad50813c17eeef806ae55d4e43e0531b7455c156011203151f2dfb54c",
+  "browser": {
+    "version": "158.0.8127.88",
+    "renderer": "none",
+    "loopbackRequests": [
+      "/bridge-export.html",
+      "/export-bridge.mjs",
+      "/node_modules/three/build/three.core.js",
+      "/node_modules/three/build/three.module.js",
+      "/node_modules/three/examples/jsm/exporters/GLTFExporter.js"
+    ],
+    "blockedExternalRequests": []
+  },
+  "export": {
+    "threeRevision": "188",
+    "bytes": 1228,
+    "sha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579",
+    "world": [
+      0.5,
+      0,
+      0
+    ],
+    "bounds": {
+      "min": [
+        -0.5,
+        -0.75,
+        0
+      ],
+      "max": [
+        1.5,
+        0.75,
+        0
+      ]
+    }
+  },
+  "witness": {
+    "backend": "cpu",
+    "triaVersion": "1.0.0",
+    "wasmSha256": "5fcb16ba858aee53a4573e3060cd2b128e18fd086e20ab0862e85fd1ee66c253",
+    "viewport": [
+      192,
+      144
+    ],
+    "glbBytes": 1228,
+    "glbSha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579",
+    "generator": "THREE.GLTFExporter r188",
+    "world": [
+      0.5,
+      0,
+      0
+    ],
+    "bounds": {
+      "min": [
+        -0.5,
+        -0.75,
+        0
+      ],
+      "max": [
+        1.5,
+        0.75,
+        0
+      ],
+      "center": [
+        0.5,
+        0,
+        0
+      ],
+      "size": [
+        2,
+        1.5,
+        0
+      ]
+    },
+    "material": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "changedPixels": 2090,
+    "pixel": [
+      96,
+      72
+    ],
+    "pixelRgba": [
+      0,
+      0,
+      255,
+      255
+    ],
+    "hit": {
+      "node": "BridgeTriangle",
+      "primitive": {
+        "kind": "triangle",
+        "index": 0
+      }
+    },
+    "rgbaSha256": "90807d7963f52a85abf010353ce287fefafce721da851f965789f63b8c50e635",
+    "pngSha256": "c9604144b79816ef2bdf77730d5807778955325689254c7d8f6137426514d913"
+  }
+}

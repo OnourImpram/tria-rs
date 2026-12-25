@@ -52,6 +52,11 @@ impl WorldBounds {
         }
     }
 
+    /// Center of the transformed object (before any styling expansion).
+    pub(crate) const fn center(&self) -> Vec3 {
+        self.center
+    }
+
     /// World-aligned box that is larger by `margin` on every side.
     pub(crate) fn grown(self, margin: f32) -> Self {
         let reach = self.reach + Vec3::ONE * margin;
@@ -62,10 +67,171 @@ impl WorldBounds {
         }
     }
 
+    /// Exact support of a wide homogeneous row over the stored oriented box.
+    fn support_wide(&self, [x, y, z, w]: [f64; 4]) -> f64 {
+        let dot = |v: Vec3| x * f64::from(v.x) + y * f64::from(v.y) + z * f64::from(v.z);
+        dot(self.center) + w + self.axes.iter().map(|&v| dot(v).abs()).sum::<f64>()
+    }
+
+    /// Bound the sum of the magnitudes of the terms in one f32 clip row
+    /// transform, not just the possibly cancellation-dominated result.
+    fn clip_magnitude(&self, row: [f32; 4]) -> f64 {
+        let center = self.center.to_array().map(f64::from);
+        let axes = self.axes.map(|v| v.to_array().map(f64::from));
+        let max: [f64; 3] =
+            std::array::from_fn(|i| center[i].abs() + axes.iter().map(|a| a[i].abs()).sum::<f64>());
+        f64::from(row[3]).abs()
+            + (0..3)
+                .map(|i| f64::from(row[i]).abs() * max[i])
+                .sum::<f64>()
+    }
+
+    /// Conservative upper support of an actual raster clip inequality.
+    /// Combine the original VP rows in f64, never a pre-rounded f32 plane
+    /// (W +/- X can lose W entirely under a large camera translation).
+    ///
+    /// A row transform has four f32 products and three additions. Use
+    /// 64*f32::EPSILON times the total absolute term magnitude as an
+    /// outward allowance covering both row transforms, the inequality
+    /// sum, and the additional style expansion operations. Include an
+    /// underflow allowance. If intermediates could approach f32 overflow
+    /// the footprint is unknown, and the caller must retain the style.
+    fn upper_clip_support(&self, a: [f32; 4], b: [f32; 4], sign: f64, margin: f64) -> Option<f64> {
+        let magnitude = self.clip_magnitude(a) + self.clip_magnitude(b) + margin;
+        if !magnitude.is_finite() || magnitude >= f64::from(f32::MAX) * 0.5 {
+            return None;
+        }
+        let combined = std::array::from_fn(|i| f64::from(a[i]) + sign * f64::from(b[i]));
+        let allowance = magnitude * (64.0 * f64::from(f32::EPSILON)) + f64::from(f32::MIN_POSITIVE);
+        let upper = self.support_wide(combined) + margin + allowance;
+        upper.is_finite().then_some(upper)
+    }
+
+    /// Maximum world size of a one-pixel floor for a conventional camera
+    /// whose viewport aspect agrees with its projection. Stage does not know
+    /// output dimensions, so bound even a viewport of one row. The returned
+    /// scales convert world reach to clip-space X and Y reach.
+    ///
+    /// A skew/asymmetric perspective projection or unrepresentable bound is unknown:
+    /// retain the style rather than guess the size of its pixel footprint.
+    pub(crate) fn world_style_floor(&self, vp: Mat4) -> Option<(f32, [f32; 2])> {
+        let xyz = |i| {
+            let [x, y, z, _] = row(vp, i);
+            Vec3::new(x, y, z)
+        };
+        let (x, y, w) = (xyz(0), xyz(1), xyz(3));
+        let scales = [x.length(), y.length()];
+        if scales.iter().any(|s| !s.is_finite() || *s <= 0.0) {
+            return None;
+        }
+        let (x, y) = (x.try_normalize()?, y.try_normalize()?);
+        if x.dot(y).abs() > 1e-4 {
+            return None;
+        }
+        if w != Vec3::ZERO {
+            let w = w.try_normalize()?;
+            if x.dot(w).abs() > 1e-4 || y.dot(w).abs() > 1e-4 {
+                return None;
+            }
+        }
+        // The raster computes W in f32 too: bound cancellation and
+        // rounding before using its maximum in the one-pixel floor.
+        let max_w = self.upper_clip_support(row(vp, 3), [0.; 4], 1.0, 0.0)?;
+        if max_w <= 0.0 {
+            return None;
+        }
+        let minimum = ((2.0 * max_w / f64::from(scales[1])) as f32).next_up();
+        (minimum.is_finite() && minimum > 0.0).then_some((minimum, scales))
+    }
+
+    /// Side-plane support of the posed geometry plus actual styled
+    /// clip-space reach. The matching viewport aspect converts world reach
+    /// by the X/Y row scale. Retain the conservative grown-box depth test.
+    pub(crate) fn may_contain_world_style(&self, vp: Mat4, reach: f32, scales: [f32; 2]) -> bool {
+        if !reach.is_finite() || reach < 0.0 {
+            return true;
+        }
+        let reach = reach.next_up();
+        let grown = self.grown(reach);
+        if !reach.is_finite() || !grown.reach.is_finite() {
+            return true;
+        }
+        let [x, y, z, w] = [0, 1, 2, 3].map(|i| row(vp, i));
+        let [mx, my] = scales.map(|s| f64::from(reach) * f64::from(s));
+        // Never reject on an unknown support (including possible overflow).
+        // Retain even if the other rows are finite.
+        let support = [
+            self.upper_clip_support(w, x, 1.0, mx),
+            self.upper_clip_support(w, x, -1.0, mx),
+            self.upper_clip_support(w, y, 1.0, my),
+            self.upper_clip_support(w, y, -1.0, my),
+            grown.upper_clip_support(z, [0.; 4], 1.0, 0.0),
+            grown.upper_clip_support(w, z, -1.0, 0.0),
+        ];
+        support.iter().any(Option::is_none) || !support.into_iter().flatten().any(|s| s < 0.0)
+    }
+
     /// Lowest and highest corner of the world-aligned box around these bounds.
     pub(crate) fn corners(&self) -> [Vec3; 2] {
         [self.center - self.reach, self.center + self.reach]
     }
+}
+
+fn morph_bounds(mesh: &MeshData, morph_weights: &[f32]) -> Option<Aabb> {
+    if morph_weights.is_empty() || mesh.morph_targets().is_empty() {
+        mesh.bounds()
+    } else {
+        mesh.morphed_bounds(morph_weights)
+    }
+}
+
+/// Whether the broad culling box already uses exactly the relevant skin
+/// palette (or no skin at all). Only transparent sorting needs the subset.
+pub(crate) fn transparency_bounds_reuse_culling(
+    mesh: &MeshData,
+    skin: Option<&SkinPalette>,
+) -> bool {
+    let Some(palette) = skin.filter(|p| !p.matrices.is_empty()) else {
+        return true;
+    };
+    if mesh.joints().is_none() || mesh.weights().is_none() {
+        return true;
+    }
+    let active = mesh.active_skin_joints();
+    active.len() == palette.matrices.len()
+        && active.iter().enumerate().all(|(i, &j)| i == usize::from(j))
+}
+
+/// Conservative positional bounds for transparent ordering only. Restrict
+/// the joint union to indices that actually deform vertices. Mixed-weight
+/// poses remain conservatively approximated by transformed whole-mesh boxes.
+pub(crate) fn transparency_pose_bounds(
+    mesh: &MeshData,
+    morph_weights: &[f32],
+    skin: Option<&SkinPalette>,
+) -> Option<Aabb> {
+    let morphed = morph_bounds(mesh, morph_weights)?;
+    let Some(palette) = skin.filter(|p| !p.matrices.is_empty()) else {
+        return Some(morphed);
+    };
+    if mesh.active_skin_joints().is_empty() {
+        return Some(morphed);
+    }
+    // The raw ID cache is sorted; clamping the same way as CPU/GPU
+    // deformation keeps it monotonic, including out-of-range IDs.
+    let max = palette.matrices.len() - 1;
+    let mut last = None;
+    let mut posed = (!mesh.is_fully_weighted()).then_some(morphed);
+    for &id in mesh.active_skin_joints() {
+        let index = usize::from(id).min(max);
+        if last == Some(index) {
+            continue;
+        }
+        last = Some(index);
+        let part = morphed.transformed(palette.matrices[index])?;
+        posed = Some(posed.map_or(part, |bounds| bounds.union(part)));
+    }
+    posed
 }
 
 /// Local bounds of a mesh as drawn, after morph targets and skinning.
@@ -78,11 +244,7 @@ pub(crate) fn posed_bounds(
     morph_weights: &[f32],
     skin: Option<&SkinPalette>,
 ) -> Option<Aabb> {
-    let morphed = if morph_weights.is_empty() || mesh.morph_targets().is_empty() {
-        mesh.bounds()?
-    } else {
-        mesh.morphed_bounds(morph_weights)?
-    };
+    let morphed = morph_bounds(mesh, morph_weights)?;
     match skin {
         Some(palette)
             if !palette.matrices.is_empty()
@@ -257,4 +419,58 @@ fn csm_reach(view_projection: Mat4, eye: Vec3, csm: &CsmSettings) -> Option<(f32
     let depth_limit = (near + far) * 0.5 + radius;
     let filter = 3.0 * 2.0 * radius / texels + csm.normal_bias;
     (depth_limit.is_finite() && filter.is_finite()).then_some((depth_limit, filter))
+}
+
+#[cfg(test)]
+mod world_style_tests {
+    use super::*;
+
+    #[test]
+    fn floor_uses_farthest_positive_clip_w_and_rejects_unknown_footprints() {
+        let b = WorldBounds::new(
+            Aabb::new(Vec3::new(-1., -1., -8.), Vec3::new(1., 1., -2.)).unwrap(),
+            Mat4::IDENTITY,
+        );
+        let projection = Mat4::perspective_rh_zo(std::f32::consts::FRAC_PI_2, 1., 1., 20.).unwrap();
+        let (min, scales) = b.world_style_floor(projection).unwrap();
+        // A one-row image at the far end (W=8) has a 16-unit pixel.
+        assert!((15.999..=16.001).contains(&min));
+        assert!((scales[1] - 1.0).abs() < 1e-6);
+        let (min, _) = b.world_style_floor(Mat4::IDENTITY).unwrap();
+        assert!((2.0..=2.001).contains(&min));
+
+        let mut skew = Mat4::IDENTITY;
+        skew.elements[4] = 0.25;
+        assert!(b.world_style_floor(skew).is_none());
+        let mut tiny = Mat4::IDENTITY;
+        tiny.elements[5] = f32::MIN_POSITIVE;
+        tiny.elements[15] = f32::MAX;
+        assert!(b.world_style_floor(tiny).is_none());
+
+        assert!(b.may_contain_world_style(Mat4::IDENTITY, f32::MAX, [1.; 2]));
+        assert!(b.may_contain_world_style(Mat4::IDENTITY, f32::INFINITY, [1.; 2]));
+    }
+
+    #[test]
+    fn wide_style_support_accounts_for_f32_clip_cancellation() {
+        for (x, half) in [(1e9_f32, 10.0_f32 / 3.0), (1e6, 10.0 / 999.0)] {
+            let eye = Vec3::new(x, 0., 0.);
+            let view = Mat4::look_at_rh(eye, eye - Vec3::Z, Vec3::Y).unwrap();
+            let projection = Mat4::orthographic_rh_zo(-half, half, -half, half, 0., 10.).unwrap();
+            let vp = projection.mul_mat4(view);
+            let b = WorldBounds::new(
+                Aabb::new(Vec3::ZERO, Vec3::ZERO).unwrap(),
+                Mat4::from_translation(Vec3::new(x, 0., -5.)),
+            );
+            let volume = ViewVolume::new(vp);
+            let physical_reach = 0.0005_f32.hypot(0.0005);
+            // Both fixtures were admitted by the old physical culling test.
+            assert!(volume.may_contain(&b.grown(physical_reach)));
+            let (floor, scales) = b.world_style_floor(vp).unwrap();
+            let reach = (0.5 * floor).hypot(0.5 * floor);
+            // This directly exercises the wide support even without the
+            // Stage monotonic guard.
+            assert!(b.may_contain_world_style(vp, reach, scales));
+        }
+    }
 }
