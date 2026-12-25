@@ -63,6 +63,52 @@ class PagesBackendGuideTests(unittest.TestCase):
             verify(page.replace('data-backend-profile="cpu"', 'data-backend-profile="unknown"', 1))
 
 
+class PagesDeveloperIndexTests(unittest.TestCase):
+    def test_compact_index_and_historical_evidence_contract(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+
+        class Sections(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.ids = {}
+                self.options = []
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if "id" in a:
+                    self.ids[a["id"]] = (tag, a)
+                if tag == "option" and a.get("value") in {"all", "scene", "recipe", "route", "doc"}:
+                    self.options.append(a["value"])
+
+        h = Sections()
+        h.feed(page)
+        for key, tag in (
+            ("developer-index", "section"), ("developer-index-tools", "div"),
+            ("developer-index-search", "input"), ("developer-index-kind", "select"),
+            ("developer-index-status", "p"), ("developer-index-results", "ul"),
+            ("r46-static-comparison", "article"), ("r46-moving-comparison", "article"),
+        ):
+            self.assertIn(key, h.ids)
+            self.assertEqual(h.ids[key][0], tag)
+        self.assertIn("hidden", h.ids["developer-index-tools"][1])
+        self.assertEqual(h.ids["developer-index-search"][1]["maxlength"], "120")
+        self.assertEqual(h.options, ["all", "scene", "recipe", "route", "doc"])
+        self.assertEqual(h.ids["developer-index-status"][1]["role"], "status")
+        for href in (
+            "packages/tria-web/README.md#editing-imported-model-resources",
+            "docs/ASSETS.md#exact-gltf-level-zero-sampling",
+            "docs/OPAQUE_MATERIAL_PREPARATION.md",
+            "docs/LOCAL_NVIDIA_WEBGPU_COMPARISON.md",
+        ):
+            self.assertIn('href="https://github.com/OnourImpram/tria-rs/blob/main/' + href + '"', page)
+        self.assertIn("Historical R46", page)
+        for value in ("29.35 / 35.70", "29.30 / 30.30", "34.90 / 42.50",
+                      "31.45 / 34.50", "17.25 / 22.10", "18.00 / 22.10",
+                      "20.60 / 22.90", "19.85 / 20.60"):
+            self.assertIn(value, page)
+
+
 class PagesAssemblyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="tria-pages-test-")

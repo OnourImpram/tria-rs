@@ -384,8 +384,9 @@ impl GpuMesh {
     }
 }
 
-type SamplerKey = ([AddressMode; 2], TextureFilter);
-const DEFAULT_SAMPLER: SamplerKey = ([AddressMode::Repeat; 2], TextureFilter::Linear);
+// The final flag distinguishes explicitly authored level-zero bilinear views.
+type SamplerKey = ([AddressMode; 2], TextureFilter, bool);
+const DEFAULT_SAMPLER: SamplerKey = ([AddressMode::Repeat; 2], TextureFilter::Linear, false);
 
 struct GpuTexture {
     source: Weak<Texture>,
@@ -995,7 +996,11 @@ impl Cache {
         if let Entry::Vacant(slot) = self.textures.entry(key) {
             let (w, h) = (source.width(), source.height());
             crate::gpu::check_extent(device, w, h)?;
-            let sampler = (source.address_modes(), source.filter());
+            let sampler = (
+                source.address_modes(),
+                source.filter(),
+                source.linear_level_zero(),
+            );
             self.samplers
                 .entry(sampler)
                 .or_insert_with(|| make_sampler(device, sampler, self.anisotropy_clamp));
@@ -1419,6 +1424,7 @@ fn upload_texture_with_mips(
     // Ensure a full mip pyramid is uploaded when dimensions > 1
     let owned_with_mips;
     let tex_ref = if source.filter() == TextureFilter::Linear
+        && !source.linear_level_zero()
         && source.mip_levels() == 1
         && (source.width() > 1 || source.height() > 1)
     {
@@ -1602,7 +1608,7 @@ fn pack_cluster_indices_texels(indices: &[u32]) -> Vec<[f32; 4]> {
 
 fn make_sampler(
     device: &wgpu::Device,
-    (modes, filter): SamplerKey,
+    (modes, filter, linear_level_zero): SamplerKey,
     anisotropy_clamp: u16,
 ) -> wgpu::Sampler {
     let [u, v] = modes.map(|mode| match mode {
@@ -1611,6 +1617,7 @@ fn make_sampler(
         AddressMode::ClampToEdge => wgpu::AddressMode::ClampToEdge,
     });
     let nearest = filter == TextureFilter::Nearest;
+    let level_zero = nearest || linear_level_zero;
     let mode = if nearest {
         wgpu::FilterMode::Nearest
     } else {
@@ -1619,6 +1626,8 @@ fn make_sampler(
     device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some(if nearest {
             "Tria nearest level-0 sampler"
+        } else if linear_level_zero {
+            "Tria linear level-0 sampler"
         } else {
             "Tria anisotropic PBR sampler"
         }),
@@ -1627,12 +1636,16 @@ fn make_sampler(
         mag_filter: mode,
         min_filter: mode,
         mipmap_filter: mode,
-        lod_max_clamp: if nearest {
+        lod_max_clamp: if level_zero {
             0.0
         } else {
             wgpu::SamplerDescriptor::default().lod_max_clamp
         },
-        anisotropy_clamp: if nearest { 1 } else { anisotropy_clamp.max(1) },
+        anisotropy_clamp: if level_zero {
+            1
+        } else {
+            anisotropy_clamp.max(1)
+        },
         ..Default::default()
     })
 }

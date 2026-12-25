@@ -11,6 +11,7 @@ on:
       - 'scripts/test_build_pages.py'
       - 'scripts/test_pages_browser.cjs'
       - 'scripts/pages-backend-guide-browser.cjs'
+      - 'scripts/pages-developer-index-browser.cjs'
       - 'scripts/pages_tasks.py'
       - 'scripts/pages-tasks/**'
       - 'scripts/studio.py'

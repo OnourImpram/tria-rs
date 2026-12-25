@@ -44,7 +44,8 @@ const SUPPORTED_EXTENSIONS: &[&str] = &[
 /// Renderer-compatible sampling interpretation of a glTF texture.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GltfTextureFilter {
-    /// Existing linear sampling policy, including unsupported filter fallbacks.
+    /// Linear filtering, including unsupported fallbacks and explicit level-zero
+    /// linear sampling (the latter is recorded separately on ParsedGltf).
     Linear,
     /// Explicit glTF NEAREST magnification and NEAREST minification (level zero).
     Nearest,
@@ -59,13 +60,14 @@ pub enum GltfTextureFilter {
 pub struct ParsedGltf {
     asset: Asset,
     texture_filters: Vec<GltfTextureFilter>,
+    texture_linear_level_zero: Vec<bool>,
     cameras: Vec<GltfCamera>,
     camera_bindings: Vec<GltfCameraBinding>,
 }
 
 impl ParsedGltf {
-    /// Parsed asset. Warnings omit the supported exact nearest pair because its
-    /// filter is retained; other non-default filter warnings are unchanged.
+    /// Parsed asset. Warnings omit supported exact nearest and level-zero linear
+    /// pairs because their policies are retained; other warnings are unchanged.
     pub fn asset(&self) -> &Asset {
         &self.asset
     }
@@ -73,6 +75,13 @@ impl ParsedGltf {
     /// One filter interpretation per `asset().textures` entry, in source order.
     pub fn texture_filters(&self) -> &[GltfTextureFilter] {
         &self.texture_filters
+    }
+
+    /// Per-source-texture flag for an explicit glTF LINEAR/LINEAR pair.
+    /// Distinguishes level-zero bilinear filtering from the default mipmapped
+    /// linear policy without changing the existing filter enum.
+    pub fn texture_linear_level_zero(&self) -> &[bool] {
+        &self.texture_linear_level_zero
     }
 
     /// All camera definitions in source order, including unused definitions.
@@ -143,8 +152,9 @@ pub fn load_gltf_from<'a>(
 }
 
 /// Parse JSON glTF or GLB with the same resource and metadata budgets as
-/// [`load_gltf_from`], retaining explicit NEAREST/NEAREST sampling for a
-/// filter-aware renderer, and retaining authored camera definitions and source-node
+/// [`load_gltf_from`], retaining explicitly authored NEAREST/NEAREST and
+/// LINEAR/LINEAR level-zero sampling for a filter-aware renderer, and retaining
+/// authored camera definitions and source-node
 /// references. Other non-default or mixed filter pairs still
 /// warn and use the existing linear sampling policy. No resources are fetched
 /// except through the caller's resolver; the document is parsed only once.
@@ -165,6 +175,7 @@ fn load_gltf_impl<'a>(
     let (doc, bin) = parse_document(bytes, &mut limits)?;
     let (cameras, camera_bindings) = camera::load(&doc, &mut limits)?;
     let mut texture_filters = Vec::new();
+    let mut texture_linear_level_zero = Vec::new();
     let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
     let mut asset = Asset::default();
     for ext in &doc.extensions_used {
@@ -182,7 +193,7 @@ fn load_gltf_impl<'a>(
         &mut asset,
         &mut limits,
         &mut resolve,
-        retain_filters.then_some(&mut texture_filters),
+        retain_filters.then_some((&mut texture_filters, &mut texture_linear_level_zero)),
     )?;
     geometry::load(&doc, &reader, &mut asset, &mut limits)?;
     // Resolve the format's implicit material after all authored references were checked.
@@ -206,6 +217,7 @@ fn load_gltf_impl<'a>(
     Ok(ParsedGltf {
         asset,
         texture_filters,
+        texture_linear_level_zero,
         cameras,
         camera_bindings,
     })

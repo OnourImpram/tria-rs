@@ -94,6 +94,7 @@ export const triaengine_set_light: (a: number, b: number, c: number, d: number) 
 export const triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
 export const triaengine_set_node_material: (a: number, b: number, c: number) => [number, number];
+export const triaengine_set_node_material_at: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_node_mesh: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_node_name: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_node_parent: (a: number, b: number, c: number, d: number) => [number, number];

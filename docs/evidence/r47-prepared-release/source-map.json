@@ -1,0 +1,82 @@
+{
+  "encoded_patch": {
+    "bytes": 15028,
+    "decoded_bytes": 11123,
+    "decoded_sha256": "bfe2059e9eabff7680e57b51237c6910f2cd4b0ba4631eabcca7fc6d714b62eb",
+    "encoding": "RFC 4648 base64, lines wrapped at 76 characters",
+    "file": "test-only.patch.b64",
+    "sha256": "bac9c3a905e5c741375c8cac03de86048ddf53fe792594dabf96502fc5a66945"
+  },
+  "extraction": {
+    "cargo_lock_sha256": "30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d",
+    "derived_public_receipt": true,
+    "host": "x86_64 Linux AMD EPYC 9V74 cloud; logical CPU3",
+    "not_byte_identical_raw_archive": true,
+    "original_runs": [
+      {
+        "bytes": 153253,
+        "exit": 0,
+        "guard_rows": 56,
+        "run": 1,
+        "sha256": "04300093fa18be0adbfc6df85baa0eecd03a149db4c3fe77f720622fdd6306de",
+        "timing_samples": 1344
+      },
+      {
+        "bytes": 153248,
+        "exit": 0,
+        "guard_rows": 56,
+        "run": 2,
+        "sha256": "26d4e9cb5ad8b5efd8a26933e15b0111473350221969ef470597c8d14acdbc02",
+        "timing_samples": 1344
+      }
+    ],
+    "private_original_zip_bytes": 43690,
+    "private_original_zip_sha256": "7722388169d6764b8fe50b82b68484ac798e986efa449251adb9702793073d9b",
+    "rustc": "1.101.0 (4fe83d837 2026-12-22)"
+  },
+  "frozen_tree": "ae975554e7b6394892f81ad88edcb13ea3ecc26d",
+  "patch": {
+    "bytes": 11123,
+    "sha256": "bfe2059e9eabff7680e57b51237c6910f2cd4b0ba4631eabcca7fc6d714b62eb"
+  },
+  "paths": [
+    {
+      "new": {
+        "bytes": 34777,
+        "git": "2b900a78ec901cdef166186b8e23465384818645",
+        "mode": "100644",
+        "sha256": "5cfd3313cc8a00107b491084471670c96c712fd7a544743cfc4b93c4c9cfe845"
+      },
+      "old": {
+        "bytes": 26198,
+        "git": "feaccd42217b4f1ae9bd1df5a3167efd901c10e2",
+        "mode": "100644",
+        "sha256": "78230091483d6a22813ac231bf2c588cbdd6ef974351eaeef3fa964862501e75"
+      },
+      "path": "crates/tria-wgpu/src/r47_material_memo_tests.rs"
+    },
+    {
+      "new": {
+        "bytes": 108469,
+        "git": "5f67dfc370e8b63bb26d3e2bc68439b138113d83",
+        "mode": "100644",
+        "sha256": "1ac0079e2753f27c582c525c0450d303546a9904457a030f870f6e7015cbc6c5"
+      },
+      "old": {
+        "bytes": 108162,
+        "git": "1f35c446a7a872e0788afa94aef4463c75fa2ffa",
+        "mode": "100644",
+        "sha256": "ec75c3e06765205b89674bc0077a4cd2028ec5f628f5bd849897686f08011dd9"
+      },
+      "path": "crates/tria-wgpu/src/scene.rs"
+    }
+  ],
+  "release_executable_sha256": "915c6958c1d8900fee3233b4850c50fc0c466cefb96b384695cc22262c9eeaa6",
+  "test_only_scope_audit": {
+    "changed_paths_exact": true,
+    "loader_shader_runtime_manifest_unchanged": true,
+    "prior_test_source_prefix_exact": true,
+    "scene_changes_cfg_test_only": true
+  },
+  "test_only_tree": "fd9a3bc73ee1d1460e9cf636e1cc5787e96e2250"
+}

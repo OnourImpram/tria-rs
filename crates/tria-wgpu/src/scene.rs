@@ -246,7 +246,19 @@ pub(crate) fn emissive_slot(m: &Material) -> &Option<Arc<tria_render::Texture>> 
     }
 }
 
+// Test-only operation witness, never a release-path counter.
+#[cfg(test)]
+std::thread_local! {
+    static R47_MATERIAL_WORK: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
+    static R47_DISABLE_OPAQUE_MEMO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
+    #[cfg(test)]
+    R47_MATERIAL_WORK.with(|work| {
+        let (packs, intern) = work.get();
+        work.set((packs + 1, intern));
+    });
     let model = m.effective_shading_model();
     let toon_steps = match model {
         ShadingModel::Toon { steps } => u32::from(steps),
@@ -386,6 +398,150 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
     }
 }
 
+fn pack_draw_material(draw: &Draw) -> PhysicalMaterialUniformV5 {
+    let mut mat = pack_material(&draw.material);
+    if !draw.shadows.receive {
+        mat.flags[0] |= 512;
+    }
+    mat
+}
+
+type MaterialBits = [u32; size_of::<PhysicalMaterialUniformV5>() / size_of::<u32>()];
+
+/// The original canonical row table. Allocation identity never replaces the
+/// exact packed words plus five ordered texture identities as the row key.
+#[derive(Default)]
+struct MaterialRows {
+    rows: Vec<PhysicalMaterialUniformV5>,
+    indices: HashMap<(MaterialBits, MaterialTexKey), u32>,
+}
+
+impl MaterialRows {
+    fn intern(&mut self, mat: PhysicalMaterialUniformV5, textures: MaterialTexKey) -> u32 {
+        // The primitive slice has the exact same packed words without
+        // requiring Bytemuck's optional const-generic array Pod impl.
+        // Some native targets (notably iOS) do not unify that feature.
+        #[cfg(test)]
+        R47_MATERIAL_WORK.with(|work| {
+            let (packs, intern) = work.get();
+            work.set((packs, intern + 1));
+        });
+        let bits: MaterialBits =
+            bytemuck::cast_slice::<PhysicalMaterialUniformV5, u32>(std::slice::from_ref(&mat))
+                .try_into()
+                .expect("packed material record size");
+        let key = (bits, textures);
+        *self.indices.entry(key).or_insert_with(|| {
+            let idx = self.rows.len() as u32;
+            self.rows.push(mat);
+            idx
+        })
+    }
+
+    fn push_item(
+        &mut self,
+        draw_records: &mut Vec<DrawRecordV5>,
+        mut rec: DrawRecordV5,
+        mat: PhysicalMaterialUniformV5,
+        textures: MaterialTexKey,
+    ) {
+        rec.meta[0] = self.intern(mat, textures);
+        draw_records.push(rec);
+    }
+}
+
+const OPAQUE_MEMO_SLOTS: usize = 16;
+const OPAQUE_MEMO_PROBES: usize = 4;
+const OPAQUE_MEMO_TRIAL: usize = 32;
+
+/// This shortcut is only for the standard opaque triangle color path, where
+/// receive-shadow is the sole per-draw material override. Raw, selected,
+/// custom and caster records still use the canonical exact-key interner.
+#[derive(Clone, Copy, Eq, PartialEq)]
+struct OpaqueMaterialKey {
+    source: *const Material,
+    receive: bool,
+    textures: MaterialTexKey,
+}
+
+impl OpaqueMaterialKey {
+    fn bucket(self) -> usize {
+        let p = self.source as usize;
+        // Bounded indexing only; a collision is never equality.
+        ((p >> 4) ^ (p >> 10) ^ (p >> 17) ^ usize::from(!self.receive)) & (OPAQUE_MEMO_SLOTS - 1)
+    }
+}
+
+/// A bounded, frame-local shortcut for repeated immutable source material
+/// allocations. It contains no strong references or cross-frame state.
+struct OpaqueMaterialMemo {
+    slots: [Option<(OpaqueMaterialKey, u32)>; OPAQUE_MEMO_SLOTS],
+    enabled: bool,
+    misses_before_reuse: usize,
+    saw_reuse: bool,
+}
+
+impl OpaqueMaterialMemo {
+    fn new(visible_draw_count: usize) -> Self {
+        let enabled = visible_draw_count >= OPAQUE_MEMO_TRIAL;
+        #[cfg(test)]
+        let enabled = enabled && !R47_DISABLE_OPAQUE_MEMO.get();
+        Self {
+            slots: [None; OPAQUE_MEMO_SLOTS],
+            enabled,
+            misses_before_reuse: 0,
+            saw_reuse: false,
+        }
+    }
+
+    fn row(
+        &mut self,
+        draw: &Draw,
+        textures: MaterialTexKey,
+        rows: &mut MaterialRows,
+        pack: impl FnOnce() -> PhysicalMaterialUniformV5,
+    ) -> u32 {
+        if !self.enabled {
+            return rows.intern(pack(), textures);
+        }
+
+        let key = OpaqueMaterialKey {
+            source: Arc::as_ptr(&draw.material),
+            receive: draw.shadows.receive,
+            textures,
+        };
+        let start = key.bucket();
+        let mut vacant = None;
+        for step in 0..OPAQUE_MEMO_PROBES {
+            let slot = (start + step) & (OPAQUE_MEMO_SLOTS - 1);
+            match self.slots[slot] {
+                Some((candidate, idx)) if candidate == key => {
+                    self.saw_reuse = true;
+                    return idx;
+                }
+                Some(_) => {}
+                None => {
+                    vacant = Some(slot);
+                    break;
+                }
+            }
+        }
+        let idx = rows.intern(pack(), textures);
+        if let Some(slot) = vacant {
+            self.slots[slot] = Some((key, idx));
+        }
+        if !self.saw_reuse {
+            self.misses_before_reuse += 1;
+            // A scene with only distinct sources should not keep paying even
+            // the bounded probes. This is a performance heuristic only.
+            if self.misses_before_reuse >= OPAQUE_MEMO_TRIAL {
+                self.enabled = false;
+            }
+        }
+        idx
+    }
+}
+
 pub(crate) fn is_neutral_post(p: &PostProcessConfig) -> bool {
     !p.bloom_enabled
         && !p.ssao_enabled
@@ -440,13 +596,18 @@ impl Prepared {
         let mut morph_weights = Vec::<f32>::new();
 
         // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
-        struct OpaqueGroup {
-            key: BatchKey,
-            items: Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>,
-            untextured_unlit_opaque: bool,
-            static_pose: bool,
+        struct OpaqueItem<'a> {
+            record: DrawRecordV5,
+            draw: &'a Draw,
+            // An outlined opaque draw already packed this exact row for its
+            // later selection record. Use that copy on a memo miss.
+            selected: Option<usize>,
         }
-        let mut opaque_groups = Vec::<OpaqueGroup>::new();
+        struct OpaqueGroup<'a> {
+            key: BatchKey,
+            items: Vec<OpaqueItem<'a>>,
+        }
+        let mut opaque_groups = Vec::<OpaqueGroup<'_>>::new();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
         let mut blended = Vec::<Blended>::new();
         let mut flat_batches = Vec::<Batch>::new();
@@ -576,12 +737,37 @@ impl Prepared {
                     0,
                 ],
             };
-            let mut mat_gpu = pack_material(&draw.material);
-            if !draw.shadows.receive {
-                mat_gpu.flags[0] |= 512;
-            }
             let key = BatchKey::from_draw(draw);
+            // TriangleList has no styled-flat expansion. Keep source
+            // references in the ordinary opaque groups and pack their
+            // material only when the unchanged group order is flattened.
+            if !caster_only
+                && key.topology == Topology::TriangleList
+                && !draw.material.transparent()
+            {
+                let selected_index = outlined(draw).then(|| {
+                    let index = selected.len();
+                    selected.push((key, rec, pack_draw_material(draw)));
+                    index
+                });
+                let g = opaque_map.entry(key).or_insert_with(|| {
+                    opaque_groups.push(OpaqueGroup {
+                        key,
+                        items: Vec::new(),
+                    });
+                    opaque_groups.len() - 1
+                });
+                opaque_groups[*g].items.push(OpaqueItem {
+                    record: rec,
+                    draw,
+                    selected: selected_index,
+                });
+                stats.instances += 1;
+                stats.triangles += draw.mesh.triangle_count() as u64;
+                continue;
+            }
 
+            let mut mat_gpu = pack_draw_material(draw);
             if caster_only {
                 if !draw.shadows.cast {
                     continue;
@@ -666,33 +852,14 @@ impl Prepared {
             }
             match draw.mesh.topology() {
                 Topology::TriangleList => {
-                    if draw.material.transparent() {
-                        blended.push(Blended {
-                            sort_depth,
-                            key,
-                            record: rec,
-                            material: mat_gpu,
-                            flat: None,
-                        });
-                    } else {
-                        let g = opaque_map.entry(key).or_insert_with(|| {
-                            opaque_groups.push(OpaqueGroup {
-                                key,
-                                items: Vec::new(),
-                                untextured_unlit_opaque: true,
-                                static_pose: true,
-                            });
-                            opaque_groups.len() - 1
-                        });
-                        let group = &mut opaque_groups[*g];
-                        group.untextured_unlit_opaque = group.untextured_unlit_opaque
-                            && untextured_opaque_unlit(draw, key, &mat_gpu);
-                        group.static_pose = group.static_pose
-                            && rec.meta[2] == 0
-                            && rec.morph_meta[0] == 0
-                            && rec.morph_meta[3] == 0;
-                        group.items.push((rec, mat_gpu));
-                    }
+                    debug_assert!(draw.material.transparent());
+                    blended.push(Blended {
+                        sort_depth,
+                        key,
+                        record: rec,
+                        material: mat_gpu,
+                        flat: None,
+                    });
                 }
                 Topology::LineList | Topology::PointList if draw.material.alpha_blended() => {
                     // Standard raw BLEND uses the same stable center order as
@@ -750,41 +917,33 @@ impl Prepared {
         // texture binding identities. Different texture groups never alias here,
         // even when the numerical uniforms happen to match.
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
-        let mut materials = Vec::new();
-        type MaterialBits = [u32; size_of::<PhysicalMaterialUniformV5>() / size_of::<u32>()];
-        let mut material_indices = HashMap::<(MaterialBits, MaterialTexKey), u32>::new();
+        let mut material_rows = MaterialRows::default();
+        let mut material_memo = OpaqueMaterialMemo::new(frame.draws.len());
         let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
-        let mut push_item = |draw_records: &mut Vec<DrawRecordV5>,
-                             mut rec: DrawRecordV5,
-                             mat: PhysicalMaterialUniformV5,
-                             textures: MaterialTexKey| {
-            // The primitive slice has the exact same packed words without
-            // requiring Bytemuck's optional const-generic array Pod impl.
-            // Some native targets (notably iOS) do not unify that feature.
-            let bits: MaterialBits =
-                bytemuck::cast_slice::<PhysicalMaterialUniformV5, u32>(std::slice::from_ref(&mat))
-                    .try_into()
-                    .expect("packed material record size");
-            let key = (bits, textures);
-            let idx = *material_indices.entry(key).or_insert_with(|| {
-                let idx = materials.len() as u32;
-                materials.push(mat);
-                idx
-            });
-            rec.meta[0] = idx;
-            draw_records.push(rec);
-        };
 
-        for OpaqueGroup {
-            key,
-            items,
-            untextured_unlit_opaque,
-            static_pose,
-        } in opaque_groups
-        {
+        for OpaqueGroup { key, items } in opaque_groups {
             let start = draw_records.len() as u32;
-            for (rec, mat) in items {
-                push_item(&mut draw_records, rec, mat, key.textures);
+            let mut untextured_unlit_opaque = true;
+            let mut static_pose = true;
+            for OpaqueItem {
+                mut record,
+                draw,
+                selected: selected_index,
+            } in items
+            {
+                let row = material_memo.row(draw, key.textures, &mut material_rows, || {
+                    selected_index.map_or_else(|| pack_draw_material(draw), |i| selected[i].2)
+                });
+                // Use the canonical row's exact packed bits for R44/R46
+                // pipeline eligibility; the authored MASK(0) check remains.
+                untextured_unlit_opaque = untextured_unlit_opaque
+                    && untextured_opaque_unlit(draw, key, &material_rows.rows[row as usize]);
+                static_pose = static_pose
+                    && record.meta[2] == 0
+                    && record.morph_meta[0] == 0
+                    && record.morph_meta[3] == 0;
+                record.meta[0] = row;
+                draw_records.push(record);
             }
             batches.push(Batch {
                 key,
@@ -803,7 +962,7 @@ impl Prepared {
             let flat = item.flat.is_some();
             let range = item.flat.unwrap_or_else(|| {
                 let start = draw_records.len() as u32;
-                push_item(
+                material_rows.push_item(
                     &mut draw_records,
                     item.record,
                     item.material,
@@ -843,7 +1002,7 @@ impl Prepared {
                     start = end;
                     expanded = next_expanded;
                 }
-                push_item(&mut draw_records, rec, mat, key.textures);
+                material_rows.push_item(&mut draw_records, rec, mat, key.textures);
             }
             let end = draw_records.len() as u32;
             if start != end {
@@ -862,7 +1021,7 @@ impl Prepared {
         for (key, items) in point_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, rec, mat, key.textures);
+                material_rows.push_item(&mut draw_records, rec, mat, key.textures);
             }
             point_batches.push(Batch {
                 key,
@@ -878,7 +1037,7 @@ impl Prepared {
         for (key, items) in caster_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, rec, mat, key.textures);
+                material_rows.push_item(&mut draw_records, rec, mat, key.textures);
             }
             caster_batches.push(Batch {
                 key,
@@ -894,7 +1053,7 @@ impl Prepared {
             .into_iter()
             .map(|(key, rec, mat)| {
                 let start = draw_records.len() as u32;
-                push_item(&mut draw_records, rec, mat, key.textures);
+                material_rows.push_item(&mut draw_records, rec, mat, key.textures);
                 Batch {
                     key,
                     range: start..start + 1,
@@ -908,7 +1067,7 @@ impl Prepared {
 
         if draw_records.is_empty() {
             draw_records.push(DrawRecordV5::zeroed());
-            materials.push(PhysicalMaterialUniformV5::zeroed());
+            material_rows.rows.push(PhysicalMaterialUniformV5::zeroed());
         }
 
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
@@ -1267,7 +1426,7 @@ impl Prepared {
             particle_camera_plain,
             particle_camera_textured,
             draw_records,
-            materials,
+            materials: material_rows.rows,
             batches,
             line_batches,
             point_batches,
@@ -2612,3 +2771,7 @@ mod tests {
         assert_eq!(size_of::<FlatVertexGpu>(), 56);
     }
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r47_material_memo_tests.rs"]
+mod r47_material_memo_tests;

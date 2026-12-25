@@ -38,7 +38,7 @@ pub(super) fn load<'a>(
     asset: &mut Asset,
     limits: &mut Limits,
     resolve: &mut impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
-    mut texture_filters: Option<&mut Vec<GltfTextureFilter>>,
+    mut texture_sampling: Option<(&mut Vec<GltfTextureFilter>, &mut Vec<bool>)>,
 ) -> Result<()> {
     for image in &doc.images {
         let source = match image_source(image)? {
@@ -105,17 +105,20 @@ pub(super) fn load<'a>(
                 .ok_or(AssetError::Invalid("sampler index"))?,
             None => &default_sampler,
         };
-        // Only an explicitly authored exact pair maps to the existing native nearest
-        // level-zero policy. The legacy wrapping-only route retains its warning.
+        // Only explicitly authored exact pairs select level-zero sampling.
+        // The legacy wrapping-only route retains its previous warnings.
         let nearest = sampler.mag_filter == Some(9728) && sampler.min_filter == Some(9728);
-        if let Some(filters) = texture_filters.as_mut() {
+        let linear_level_zero =
+            sampler.mag_filter == Some(9729) && sampler.min_filter == Some(9729);
+        if let Some((filters, level_zero)) = texture_sampling.as_mut() {
             filters.push(if nearest {
                 GltfTextureFilter::Nearest
             } else {
                 GltfTextureFilter::Linear
             });
+            level_zero.push(linear_level_zero);
         }
-        if !(nearest && texture_filters.is_some())
+        if !((nearest || linear_level_zero) && texture_sampling.is_some())
             && (sampler.mag_filter.is_some_and(|f| f != 9729)
                 || sampler.min_filter.is_some_and(|f| f != 9987))
         {

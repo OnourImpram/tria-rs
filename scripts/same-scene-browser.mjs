@@ -6,7 +6,8 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
 import {WIDTH,HEIGHT,workload,inspectPicture,inspectOfficialReferenceDraws} from '../packages/tria-web/examples/same-scene.mjs';
-import {NotComparable,assertCapture,assertComparableDevices,assertStableDevice,checkPicture,assertSamePicture,runGatedWorkload} from './same-scene-gate.mjs';
+import {NotComparable,assertCapture,assertComparableDevices,assertStableDevice,checkPicture,assertSamePicture,runGatedWorkload,
+  nvidiaHardwareLaunchOptions,parseNvidiaSmiInventory,isNvidiaHardwareProfile} from './same-scene-gate.mjs';
 import {installSameSceneObservers} from './same-scene-observers.mjs';
 import {identifyOfficialBody,verifyOfficialImport} from './same-scene-reference-release.mjs';
 const require=createRequire(import.meta.url),{browserLaunchOptions}=require('./browser-launch.cjs');
@@ -111,10 +112,24 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
       catch(error){report.comparator={...report.comparator,...notRun(error.stderr?.toString().trim()||error.message)};throw error;}
     }
     const hosted=await serve(root,reference,officialReference);server=hosted.server;
-    const launch=browserLaunchOptions('chromium',process.platform,process.env);browser=await chromium.launch(launch.options);
-    const profile={browserVersion:browser.version(),requestedProfile:launch.profile,mode:launch.mode,args:launch.options.args??[]};
+    const launch=nvidiaHardwareLaunchOptions('chromium',process.platform,process.env)||
+      browserLaunchOptions('chromium',process.platform,process.env);
+    const hardwareMode=isNvidiaHardwareProfile(launch.profile);
+    if(hardwareMode&&!officialReference)throw Error('NVIDIA hardware comparison requires the verified official release');
+    const inventory=()=>{
+      const raw=execFileSync('nvidia-smi.exe',
+        ['--query-gpu=name,pci.device_id,driver_version','--format=csv,noheader,nounits'],
+        {encoding:'utf8',timeout:10000,maxBuffer:4096,windowsHide:true});
+      return {raw,identity:parseNvidiaSmiInventory(raw)};
+    };
+    const initialInventory=hardwareMode?inventory():null,hardware=initialInventory?.identity??null;
+    browser=await chromium.launch(launch.options);
+    const profile={browserVersion:browser.version(),requestedProfile:launch.profile,mode:launch.mode,args:launch.options.args??[],
+      ...(hardware?{hardware}:{})};
     report.browser={version:profile.browserVersion,requestedProfile:profile.requestedProfile,mode:profile.mode,args:profile.args,
-      environment:'Actual configured-device adapter metadata per route; matching surfaced identities do not prove physical hardware identity.'};
+      ...(hardware?{hardware,hardwareInventory:initialInventory}:{}),
+      environment:hardware?'Acceptance requires one local NVIDIA-SMI device model and PCI ID matching both actual configured GPUAdapterInfo records; no serial or GPU execution-time claim.':
+        'Actual configured-device adapter metadata per route; matching surfaced identities do not prove physical hardware identity.'};
     const expected={width:WIDTH,height:HEIGHT,samples:1,devicePixelRatio:1,profile};
     for(const item of report.workloads){
       const page=await browser.newPage({viewport:{width:WIDTH,height:HEIGHT},deviceScaleFactor:1}),errors=[];
@@ -204,6 +219,15 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
               const failure={route:path.key,...rejected(e)};failures.push(failure);
               (pic.evidence.failures??=[]).push(failure);
             }
+          }
+          if(hardware){
+            // Untimed pre/post checks only: a changed/ambiguous OS inventory
+            // prevents this workload from publishing timing.
+            try{
+              const current=inventory();
+              item.hardwareInventory??={};item.hardwareInventory[phase]=current;
+              if(JSON.stringify(current.identity)!==JSON.stringify(hardware))throw Error('NVIDIA inventory changed');
+            }catch(e){failures.push({route:'browser-pair',code:'adapter_unverified',reason:String(e.message||e)});}
           }
           if(captured.three){
             try{assertComparableDevices(captured.webgpu.device,captured.three.device,expected);}

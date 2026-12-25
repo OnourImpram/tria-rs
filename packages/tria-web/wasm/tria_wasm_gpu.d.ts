@@ -246,6 +246,13 @@ export class TriaEngine {
    */
   node_receives_shadow(id: number): boolean;
   /**
+   * Gives one zero-based attachment of a mesh node another material.
+   *
+   * Leaves every other attachment, skin palette, morph driver, layer,
+   * geometry and owned resource in place.
+   */
+  set_node_material_at(id: number, part_index: number, material: number): void;
+  /**
    * Adds a node below `parent`, or at the top, and returns its id.
    *
    * Without a geometry it is a group. `trs` holds position, rotation as `[x, y, z, w]` and
@@ -404,7 +411,9 @@ export class TriaEngine {
   update_texture(id: number, width: number, height: number, rgba: Uint8Array): void;
   /**
    * Changes the wrapping and filter of an existing texture. Omitted settings
-   * retain their current values. Pixel data and resource IDs stay unchanged.
+   * retain their current values, including an authored level-zero linear
+   * policy. Explicitly choosing a filter selects the ordinary native
+   * filter policy. Pixel data and resource IDs stay unchanged.
    */
   set_texture_sampling(id: number, wrap_u?: string | null, wrap_v?: string | null, sampling?: string | null): void;
   /**
@@ -828,6 +837,7 @@ export interface InitOutput {
   readonly triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_set_node_material: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_set_node_material_at: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_mesh: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_name: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_parent: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -863,13 +873,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2010: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1924: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2885: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2876: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1673: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1578: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8374: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1675: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1583: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2890: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2881: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2015: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1929: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8379: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
