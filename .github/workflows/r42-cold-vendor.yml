@@ -1,0 +1,315 @@
+name: R42 dedicated cold-vendor verification (temporary)
+on:
+  push:
+    branches: [hezarfen/r42-cold-vendor]
+permissions:
+  contents: read
+jobs:
+  offline-vendor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact normalized source and independent locked-inventory pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-cold-vendor"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r42-cold-vendor.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e
+          test "$(git rev-parse HEAD^{tree})" = "3eb4b16c448f11515ce714fec7aed9f95cfeda85"
+          test "$(git rev-parse HEAD^)" = "4ebf794943e9264361b0d315de9578185a9e42a3"
+          test -z "$(git status --porcelain)"
+          test ! -e vendor && test ! -L vendor
+          test ! -e .cargo/config.toml && test ! -L .cargo/config.toml
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          cat > "$e/source-pins.sha256" <<'PINS'
+          40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98  Cargo.toml
+          c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348  crates/tria-wgpu/Cargo.toml
+          1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95  crates/tria-wasm/Cargo.toml
+          ca68972acbf7b64923745436b6692a6c542b3adfba87b058370835c18029680d  apps/studio/Cargo.toml
+          f15db424bc64f1cbe0a5ec723fc00f577c76ec37de4f59a91fef119b9ff26a29  apps/showcase-game/Cargo.toml
+          593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422  Cargo.lock
+          30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d  crates/tria-wgpu/Cargo.lock
+          36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6  crates/tria-wasm/Cargo.lock
+          a8195ee4b49bc24267c53d8edee20c3c86ae0216827fcb850a46bad77c9e230c  apps/studio/Cargo.lock
+          024f454b26963c5b2829bc93f1f657ff16f4570c1a98310983f2ab85419df3fe  apps/showcase-game/Cargo.lock
+          84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de  rust-toolchain.toml
+          0d524376485849e519ca7bd83b7a3ec9874ae4cd11910b974fb545014ed1f4e2  scripts/verify_offline.py
+          de8ccb657d249d7cc992f763df179f931bc321302aaba0945f85a79dbf272ffe  scripts/dependency_inventory.py
+          5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d  scripts/verify_bundle.py
+          2740fdb6651fe367f9f6379105ad37cd8294437b7320d54ce2c99202ff14ccbc  .github/workflows/ci.yml
+          PINS
+          sha256sum -c "$e/source-pins.sha256" | tee "$e/source-before.log"
+          cat > "$e/independent-guard.py" <<'PY'
+          #!/usr/bin/env python3
+          """Strict independent receipt guard for the exact R42 dedicated cold-vendor lane."""
+          from pathlib import Path
+          import copy
+          import hashlib
+          import json
+          import re
+          import sys
+          import tomllib
+          
+          WORKSPACES = {
+              "core": "Cargo.toml",
+              "gpu": "crates/tria-wgpu/Cargo.toml",
+              "wasm": "crates/tria-wasm/Cargo.toml",
+              "studio": "apps/studio/Cargo.toml",
+              "game": "apps/showcase-game/Cargo.toml",
+          }
+          COUNTS = [65, 268, 164, 170, 60]
+          LOCK_SHA = [
+              "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422",
+              "30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d",
+              "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6",
+              "a8195ee4b49bc24267c53d8edee20c3c86ae0216827fcb850a46bad77c9e230c",
+              "024f454b26963c5b2829bc93f1f657ff16f4570c1a98310983f2ab85419df3fe",
+          ]
+          UNION_SHA = "15229e7073b9e8a1bcf9b5bec105e695ab000265d7df409dc48b8ae3e6f57d2f"
+          REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
+          CONFIG = {"source": {"crates-io": {"replace-with": "vendored-sources"},
+                               "vendored-sources": {"directory": "vendor"}}}
+          GATES = {
+              "core-host": "cargo test --locked --offline --manifest-path Cargo.toml --workspace --all-features",
+              "core-minimal": "cargo test --locked --offline --manifest-path Cargo.toml -p tria --no-default-features",
+              "gpu-host": "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets",
+              "gpu-webgl-wasm": "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown",
+              "wasm-host": "cargo test --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib",
+              "wasm-target": "cargo check --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+              "studio-target": "cargo check --locked --offline --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+              "game-host": "cargo test --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features",
+              "game-target": "cargo check --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+          }
+          SCOPE = "Cargo offline, installed toolchain, host and wasm32; not physical target tests"
+          VENDOR_SCOPE = "vendor metadata and locked checksums, not a security review"
+          
+          
+          def sha(data):
+              return hashlib.sha256(data).hexdigest()
+          
+          
+          def digest(value):
+              return sha(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
+          
+          
+          def save(path, value):
+              path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf8")
+          
+          
+          def expected(root):
+              """Independent exact lockfile identity union, not importing product inventory."""
+              packages, workspaces = {}, {}
+              for (label, manifest), count, lock_sha in zip(WORKSPACES.items(), COUNTS, LOCK_SHA):
+                  lock = Path(manifest).with_name("Cargo.lock")
+                  data = (root / lock).read_bytes()
+                  assert sha(data) == lock_sha, lock
+                  rows = set()
+                  for p in tomllib.loads(data.decode("utf8"))["package"]:
+                      if "source" not in p:
+                          continue
+                      assert p["source"] == REGISTRY, p
+                      assert re.fullmatch("[0-9a-f]{64}", p["checksum"]), p
+                      identity = p["name"] + "-" + p["version"]
+                      assert re.fullmatch("[A-Za-z0-9_.+\\-]+", identity), identity
+                      assert identity not in rows, identity
+                      rows.add(identity)
+                      row = {k:p[k] for k in ("name", "version", "source", "checksum")}
+                      old = packages.setdefault(identity, {**row, "workspaces":[]})
+                      assert all(old[k] == v for k,v in row.items()), identity
+                      old["workspaces"].append(label)
+                  assert len(rows) == count, (label,len(rows))
+                  workspaces[label] = dict(manifest=manifest, lockfile=lock.as_posix(),
+                                           lock_sha256=lock_sha, registry_packages=count)
+              result = dict(schema="tria-lockfile-inventory-v1",workspaces=workspaces,
+                            registry_packages=len(packages),packages=dict(sorted(packages.items())))
+              assert len(packages) == 277 and digest(result) == UNION_SHA
+              return result
+          
+          
+          def snapshot(root, expected_inventory):
+              """Hash every vendor metadata file; actual payload hashes remain official gate."""
+              vendor = root / "vendor"
+              assert vendor.is_dir() and not vendor.is_symlink() and vendor.resolve() == vendor
+              assert {p.name for p in vendor.iterdir()} == set(expected_inventory["packages"])
+              cfg = root / ".cargo/config.toml"
+              assert cfg.is_file() and not cfg.is_symlink() and cfg.resolve() == cfg
+              data = cfg.read_bytes()
+              assert tomllib.loads(data.decode("utf8")) == CONFIG
+              rows = []
+              for identity, pkg in expected_inventory["packages"].items():
+                  path = vendor / identity
+                  assert path.is_dir() and not path.is_symlink() and path.resolve() == path
+                  meta = path / ".cargo-checksum.json"
+                  assert meta.is_file() and not meta.is_symlink() and meta.resolve() == meta
+                  b = meta.read_bytes()
+                  d = json.loads(b)
+                  files = d["files"]
+                  assert d["package"] == pkg["checksum"], identity
+                  assert isinstance(files, dict) and "Cargo.toml" in files, identity
+                  assert all(isinstance(p,str) and re.fullmatch("[0-9a-f]{64}",v)
+                             for p,v in files.items()), identity
+                  rows.append(dict(identity=identity, packageChecksum=pkg["checksum"],
+                                   metadataBytes=len(b), metadataSha256=sha(b), listedFiles=len(files)))
+              return dict(configSha256=sha(data),packages=rows,
+                          listedFiles=sum(r["listedFiles"] for r in rows))
+          
+          
+          def validate(exp, pre, post, offline, post_report, exits, log, rustc, cargo):
+              assert exp["registry_packages"] == 277 and digest(exp) == UNION_SHA, "lock union"
+              assert exits == {"vendor":0,"offline":0,"inventory-after":0}, ("actual exits",exits)
+              assert pre == post, "vendor metadata/config changed"
+              assert len(pre["packages"]) == 277 and pre["listedFiles"] > 0
+              assert [r["identity"] for r in pre["packages"]] == list(exp["packages"])
+              assert pre["listedFiles"] == sum(r["listedFiles"] for r in pre["packages"])
+              for r in pre["packages"]:
+                  assert r["packageChecksum"] == exp["packages"][r["identity"]]["checksum"]
+                  assert r["listedFiles"] >= 1 and r["metadataBytes"] > 0
+                  assert re.fullmatch("[0-9a-f]{64}",r["metadataSha256"])
+              assert re.fullmatch("[0-9a-f]{64}",pre["configSha256"])
+              assert offline["schema"] == "tria-cold-offline-v1" and offline["status"] == "passed"
+              assert offline["scope"] == SCOPE
+              assert offline["empty_cargo_home"] is True and offline["empty_target_dir"] is True
+              assert offline["offline"] is True
+              assert offline["lockfiles"] == exp["workspaces"] and offline["registry_packages"] == 277
+              vendor = offline["vendor"]
+              assert vendor["status"] == "passed" and vendor["registry_packages"] == 277
+              assert vendor["scope"] == VENDOR_SCOPE
+              assert vendor["verified_files"] == pre["listedFiles"]
+              assert type(vendor["verified_bytes"]) is int and vendor["verified_bytes"] > 0
+              assert post_report == {**exp, "vendor":vendor}, "post official full vendor verification"
+              assert rustc and cargo and offline["toolchain"] == {"rustc":rustc,"cargo":cargo}
+              rows = offline["gates"]
+              assert len(rows) == len(GATES) == 9
+              for row, (name, command) in zip(rows,GATES.items()):
+                  assert row["name"] == name and row["command"] == command and type(row["exit"]) is int and row["exit"] == 0, row
+                  assert isinstance(row["log_tail"],list) and 0 < len(row["log_tail"]) <= 20
+                  assert all(isinstance(line,str) for line in row["log_tail"])
+              assert [x for x in log.splitlines() if x.startswith("Checking ")] == ["Checking "+x for x in GATES]
+              assert log.splitlines().count("Passed 9 cold offline Cargo checks across 5 workspaces") == 1
+              return dict(status="passed", verified_gates=list(GATES), registry_packages=277,
+                          workspace_counts=[v["registry_packages"] for v in exp["workspaces"].values()],
+                          vendor=vendor, lock_union_sha256=UNION_SHA, metadata_snapshot_sha256=digest(pre),
+                          empty_cargo_home=True,empty_target_dir=True,offline=True,
+                          scope="Actual Cargo locked/offline host and wasm32 checks after online vendor fetch; not physical targets, security review, OS-network isolation, or a vendored release ZIP.")
+          
+          
+          def main():
+              mode,location,evidence = sys.argv[1:]
+              root=Path(location).resolve(); e=Path(evidence).resolve()
+              exp=expected(root)
+              if mode=="expect":
+                  save(e/"expected-lock-inventory.json",exp)
+              elif mode in ("before","after"):
+                  save(e/("vendor-metadata-"+mode+".json"),snapshot(root,exp))
+              elif mode=="receipt":
+                  read=lambda n:json.loads((e/n).read_text())
+                  exits={k:int((e/(k+".exit")).read_text()) for k in ("vendor","offline","inventory-after")}
+                  assert read("expected-lock-inventory.json") == exp
+                  result=validate(exp,read("vendor-metadata-before.json"),read("vendor-metadata-after.json"),
+                                  read("offline.json"),read("inventory-after.json"),exits,
+                                  (e/"offline.log").read_text(),(e/"rustc.txt").read_text().strip(),
+                                  (e/"cargo.txt").read_text().strip())
+                  save(e/"independent-receipt.json",result)
+                  print(json.dumps(result,indent=2))
+              else:
+                  raise ValueError("Unknown mode: "+mode)
+          
+          
+          if __name__=="__main__":
+              main()
+          PY
+          echo 'c68c017fefbedb916173def5d22f73948a111a1749a1b5775fb44c1cb56696cc  '"$e/independent-guard.py" | sha256sum -c -
+          python3 -B "$e/independent-guard.py" expect "$PWD" "$e"
+      - name: Documented toolchain and native development prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-cold-vendor"
+          df -h "$PWD" "$RUNNER_TEMP" /tmp | tee "$e/disk-before.txt"
+          sudo apt-get update 2>&1 | tee "$e/apt-update.log"
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$e/apt-install.log"
+          rustup target add wasm32-unknown-unknown 2>&1 | tee "$e/rustup-target.log"
+          rustc -Vv | tee "$e/rustc.txt"
+          cargo -V | tee "$e/cargo.txt"
+          rustup target list --installed | tee "$e/targets.txt"
+          grep -Fx wasm32-unknown-unknown "$e/targets.txt"
+      - name: Online lock-exact union vendoring (all five workspaces)
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-cold-vendor"
+          # Separate online fetch home; no restored Cargo cache or target.
+          fetch_home="$(mktemp -d "$RUNNER_TEMP/r42-vendor-fetch.XXXXXX")"
+          trap 'rm -rf -- "$fetch_home"' EXIT
+          test -z "$(ls -A "$fetch_home")"
+          mkdir -p .cargo
+          set +e
+          CARGO_HOME="$fetch_home" CARGO_NET_OFFLINE=false timeout --signal=TERM --kill-after=60s 20m cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml 2> "$e/vendor.log"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/vendor.exit"
+          cp .cargo/config.toml "$e/cargo-config.toml"
+          cat "$e/vendor.log"
+          test "$rc" = 0
+          python3 -B "$e/independent-guard.py" before "$PWD" "$e"
+          du -sh vendor "$fetch_home" | tee "$e/vendor-disk.txt"
+      - name: Official actual cold nine host/WASM checks and post inventory
+        shell: bash
+        timeout-minutes: 125
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-cold-vendor"
+          # The official script constructs its own fresh empty Cargo home and target,
+          # sets CARGO_NET_OFFLINE=true and executes the documented nine gates.
+          # A process timeout is recorded as failure, never upgraded to a pass.
+          export TMPDIR="$RUNNER_TEMP"
+          df -h "$PWD" "$RUNNER_TEMP" "$TMPDIR" | tee "$e/disk-before-offline.txt"
+          set +e
+          timeout --signal=TERM --kill-after=60s 110m python3 -B scripts/verify_offline.py --report "$e/offline.json" 2>&1 | tee "$e/offline.log"
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$rc" > "$e/offline.exit"
+          set +e
+          python3 -B scripts/dependency_inventory.py --vendor vendor --report "$e/inventory-after.json" 2>&1 | tee "$e/inventory-after.log"
+          inventory_rc=${PIPESTATUS[0]}
+          set -e
+          printf '%s\n' "$inventory_rc" > "$e/inventory-after.exit"
+          python3 -B "$e/independent-guard.py" after "$PWD" "$e"
+          git diff --exit-code HEAD
+          git ls-files --others --exclude-standard > "$e/untracked-after.txt"
+          printf '%s\n' '.cargo/config.toml' | diff -u - "$e/untracked-after.txt"
+          sha256sum -c "$e/source-pins.sha256" | tee "$e/source-after.log"
+          df -h "$PWD" "$RUNNER_TEMP" "$TMPDIR" | tee "$e/disk-after.txt"
+          python3 -B "$e/independent-guard.py" receipt "$PWD" "$e"
+          test "$rc" = 0 && test "$inventory_rc" = 0
+      - name: Seal actual reports even on failure (no vendor/cache/archive upload)
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-cold-vendor"
+          mkdir -p "$e"
+          cd "$e"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r42-cold-vendor
+          path: ${{ runner.temp }}/r42-cold-vendor/
+          if-no-files-found: error
+          retention-days: 30
