@@ -676,18 +676,30 @@ pub(crate) fn solve_velocity(
     }
 }
 
+// Error-free TwoSum of two finite represented f32 values in f64.
+// Their sum and its residual are within the f64 exponent range, even
+// when one term is many orders of magnitude larger than the other.
+fn exact_anchor_sum(center: f32, arm: f32) -> (f64, f64) {
+    let (a, b) = (f64::from(center), f64::from(arm));
+    let hi = a + b;
+    let b_virtual = hi - a;
+    let a_virtual = hi - b_virtual;
+    let lo = (a - a_virtual) + (b - b_virtual);
+    (hi, lo)
+}
+
 // At an exactly collapsed distance joint, choose the line of distinct
-// finite body centers for a position-only recovery. Widen the represented
-// relative frame before deciding it is truly zero: independently rounded
-// world anchor positions can coincide even when their relative gap is not
-// zero. Leave ambiguous centers and unrepresentable directions alone.
+// finite body centers for a position-only recovery. Compare the exact
+// represented anchor sums, not rounded world positions or rounded
+// relative differences: either can hide a nonzero gap. Leave ambiguous
+// centers and unrepresentable directions alone.
 fn collapsed_distance_axis(centers: [Vec3; 2], arms: [Vec3; 2]) -> Option<Vec3> {
     if !centers.iter().chain(&arms).all(|v| v.is_finite()) {
         return None;
     }
-    let center_gap = Wide::from(centers[1]) - Wide::from(centers[0]);
-    let relative_gap = center_gap + (Wide::from(arms[1]) - Wide::from(arms[0]));
-    if relative_gap.0 != [0.0; 3] {
+    let [a, b] = centers.map(Vec3::to_array);
+    let [ra, rb] = arms.map(Vec3::to_array);
+    if (0..3).any(|i| exact_anchor_sum(a[i], ra[i]) != exact_anchor_sum(b[i], rb[i])) {
         return None;
     }
     (centers[1] - centers[0]).try_normalize()
@@ -754,6 +766,24 @@ mod numerical_tests {
                 Some(-direction)
             );
         }
+        // The exact anchor sums share a nonzero residual that would
+        // disappear in an ordinary f64 addition. Equality must still
+        // hold in both endpoint orders for H+1 == 1+H.
+        let h = 2.0_f32.powi(56);
+        let centers = [Vec3::X, Vec3::X * h];
+        let arms = [Vec3::X * h, Vec3::X];
+        assert_eq!(exact_anchor_sum(1.0, h), (f64::from(h), 1.0));
+        assert_eq!(exact_anchor_sum(h, 1.0), (f64::from(h), 1.0));
+        assert_eq!(centers[0] + arms[0], centers[1] + arms[1]);
+        assert_eq!(collapsed_distance_axis(centers, arms), Some(Vec3::X));
+        assert_eq!(
+            collapsed_distance_axis([centers[1], centers[0]], [arms[1], arms[0]]),
+            Some(-Vec3::X)
+        );
+        // Large opposite center/arm values exactly cancel.
+        let axis = Vec3::X * h;
+        assert_eq!(collapsed_distance_axis([-axis, axis], [axis, -axis]), Some(Vec3::X));
+        assert_eq!(collapsed_distance_axis([axis, -axis], [-axis, axis]), Some(-Vec3::X));
     }
 
     #[test]
@@ -767,6 +797,21 @@ mod numerical_tests {
         let relative = (Wide::from(c[1]) - Wide::from(c[0]))
             + (Wide::from(arms[1]) - Wide::from(arms[0]));
         assert_eq!(relative.0, [0.03125, 0.0, 0.0]);
+        assert!(collapsed_distance_axis(c, arms).is_none());
+        assert!(collapsed_distance_axis([c[1], c[0]], [arms[1], arms[0]]).is_none());
+
+        // A widened subtraction of relative parts can also lose the
+        // gap: (H-1) + (2-H) rounds to zero in f64, despite the exact
+        // represented anchor sums H+1 and H+2 being distinct.
+        let h = 2.0_f32.powi(56);
+        let c = [Vec3::X, Vec3::X * h];
+        let arms = [Vec3::X * h, Vec3::X * 2.0];
+        assert_eq!(c[0] + arms[0], c[1] + arms[1]);
+        let rounded_relative = (Wide::from(c[1]) - Wide::from(c[0]))
+            + (Wide::from(arms[1]) - Wide::from(arms[0]));
+        assert_eq!(rounded_relative.0, [0.0; 3]);
+        assert_eq!(exact_anchor_sum(1.0, h), (f64::from(h), 1.0));
+        assert_eq!(exact_anchor_sum(h, 2.0), (f64::from(h), 2.0));
         assert!(collapsed_distance_axis(c, arms).is_none());
         assert!(collapsed_distance_axis([c[1], c[0]], [arms[1], arms[0]]).is_none());
 
