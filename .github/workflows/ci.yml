@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ['work/r48-optional-uniform-build']
   pull_request:
   workflow_dispatch:
 permissions:

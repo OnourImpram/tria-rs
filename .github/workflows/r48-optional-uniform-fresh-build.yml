@@ -1,0 +1,175 @@
+name: R48 isolated optional uniform fresh build
+on:
+  push:
+    branches: ['work/r48-optional-uniform-build']
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact isolated owner source and complete input closure before build
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r48-optional-uniform-fresh-web
+          test "$GITHUB_REF" = refs/heads/work/r48-optional-uniform-build
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git rev-parse HEAD HEAD^{tree} > dist/r48-optional-uniform-fresh-web/checkout.txt
+          python3 -B - <<'PY'
+          import hashlib,json,os,subprocess,sys,tempfile
+          from pathlib import Path
+          root=Path.cwd()
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import input_snapshot
+          from package import project
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          git=lambda *args,**kw:subprocess.check_output(['git',*args],**kw)
+          ci='.github/workflows/ci.yml'
+          helper='.github/workflows/r48-optional-uniform-fresh-build.yml'
+          raw=(root/ci).read_bytes()
+          needle=b"    branches-ignore: ['work/r48-optional-uniform-build']\n"
+          assert raw.count(needle)==1
+          old=raw.replace(needle,b'')
+          assert sha(old)=='2740fdb6651fe367f9f6379105ad37cd8294437b7320d54ce2c99202ff14ccbc'
+          old_blob=git('hash-object','-w','--stdin',input=old).decode().strip()
+          assert old_blob=='6970f699fae3860ebb90243dfc1cc3b2ac8ee12c'
+          # Reverse only the two transient workflow edits in a private index;
+          # the resulting complete tree proves exactly the reviewed owner3.
+          with tempfile.TemporaryDirectory() as t:
+              env={**os.environ,'GIT_INDEX_FILE':str(Path(t)/'index')}
+              git('read-tree','HEAD',env=env)
+              git('update-index','--cacheinfo','100644',old_blob,ci,env=env)
+              git('update-index','--force-remove',helper,env=env)
+              source_tree=git('write-tree',env=env).decode().strip()
+          assert source_tree=='fea86abfc3041678ff52bc543177d1955b88d935'
+          expected={
+              'crates/tria-wgpu/src/gpu.rs':('70dda5ebd789e65250e65e5c0b03ff2eebf892c6',191282,'9b64a14a7e7c716a11a738675f9217855c801461f555bd810e1bd79537144a0f'),
+              'crates/tria-wgpu/src/r48_uniform_tests.rs':('adbb50cb4adae9b14db8850d7fc68da4b6d56314',15262,'d64fd6b53e989b7f4b31ba50c2ad610217fa3c650cd8c897fb142b41712027d5'),
+              'docs/GPU_OPTIONAL_UNIFORM_UPLOADS.md':('dfa5f0df73703e2c1adcbcc40f1d2efc4afb2660',3066,'6689b70217347664d1fa5d34b13b8c8d18a5cf51272b5968e218b09d6c8a810f'),
+          }
+          for p,(blob,size,digest) in expected.items():
+              b=(root/p).read_bytes()
+              assert len(b)==size and sha(b)==digest
+              assert git('ls-tree','HEAD','--',p).decode().split('\t')[0]==f'100644 blob {blob}'
+          prior=json.loads((root/'packages/tria-web/wasm/BUILD_BINDING.json').read_bytes())
+          assert prior['mode']=='fresh_build' and len(prior['inputs']['files'])==215 and len(prior['outputs'])==11
+          assert prior['inputs']['sha256']=='fa13f8ff8cff8158a389eccaad0f33f240efee918e9de527bf50786d9d0480da'
+          inputs=input_snapshot(root,{p for p,_ in project(rebuilding_web=True)},'web')
+          assert len(inputs['files'])==216 and inputs['sha256']=='f2ef641b70142a2cf831e8871dd6220e23c6109faf9f013509fff438b06a7b07'
+          changed=dict(prior['inputs']['files'])
+          changed['crates/tria-wgpu/src/gpu.rs']=expected['crates/tria-wgpu/src/gpu.rs'][2]
+          changed['crates/tria-wgpu/src/r48_uniform_tests.rs']=expected['crates/tria-wgpu/src/r48_uniform_tests.rs'][2]
+          assert inputs['files']==changed
+          report={'head':git('rev-parse','HEAD').decode().strip(),'tree':git('rev-parse','HEAD^{tree}').decode().strip(),'isolatedSourceTree':source_tree,
+                  'oldCiBlob':old_blob,'exactOwnerPaths':expected,'inputCount':216,'inputSha256':inputs['sha256'],'inputs':inputs['files'],
+                  'priorOutputs':prior['outputs']}
+          (root/'dist/r48-optional-uniform-fresh-web/source.json').write_text(json.dumps(report,indent=2)+'\n')
+          print('Exact optional-only source tree and actual 216 input closure verified.')
+          PY
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Install locked build tools
+        run: |
+          set -euo pipefail
+          (
+            rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+            rustup default 1.101.0
+            rustc -Vv
+            cargo install wasm-bindgen-cli --version 0.2.105 --locked
+            wasm-bindgen --version
+          ) 2>&1 | tee dist/r48-optional-uniform-fresh-web/tools.log
+      - name: Fresh source-bound CPU and GPU WASM
+        run: |
+          set -euo pipefail
+          python3 scripts/web_sources.py --build 2>&1 | tee dist/r48-optional-uniform-fresh-web/build.log
+          python3 scripts/web_sources.py 2>&1 | tee dist/r48-optional-uniform-fresh-web/verify.log
+          node packages/tria-web/check-wasm-binding.mjs 2>&1 | tee dist/r48-optional-uniform-fresh-web/check-binding.log
+          git diff --name-status --no-renames > dist/r48-optional-uniform-fresh-web/changed.txt
+          (cd packages/tria-web/wasm && sha256sum * > ../../../dist/r48-optional-uniform-fresh-web/wasm.sha256)
+          python3 -B - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          d=Path('dist/r48-optional-uniform-fresh-web')
+          s=json.loads((d/'source.json').read_bytes())
+          b=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_bytes())
+          assert b['mode']=='fresh_build' and len(b['inputs']['files'])==216 and len(b['outputs'])==11
+          assert b['inputs']['files']==s['inputs'] and b['inputs']['sha256']==s['inputSha256']
+          assert set(b['outputs'])==set(s['priorOutputs'])
+          assert b['outputs']['packages/tria-web/wasm/tria_wasm_gpu_bg.wasm']!=s['priorOutputs']['packages/tria-web/wasm/tria_wasm_gpu_bg.wasm']
+          for p,h in b['outputs'].items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==h
+          rows=(d/'changed.txt').read_text().splitlines()
+          allowed={p for p in b['outputs'] if p.startswith('packages/tria-web/wasm/')}|{'packages/tria-web/wasm/BUILD_BINDING.json','packages/tria-web/wasm/SOURCES.sha256'}
+          paths=[]
+          for row in rows:
+              status,path=row.split('\t')
+              assert status=='M' and path in allowed and path not in paths
+              paths.append(path)
+          assert {'packages/tria-web/wasm/BUILD_BINDING.json','packages/tria-web/wasm/SOURCES.sha256','packages/tria-web/wasm/tria_wasm_gpu_bg.wasm'}<=set(paths)
+          print('Fresh 216/11 binding; only actual generated module/binding/stamp updates.')
+          PY
+      - name: Strict SDK and installed package tests
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/tria-web --ignore-scripts
+          packages/tria-web/node_modules/.bin/tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r48-optional-uniform-fresh-web/sdk.log
+          grep -Fx 'ℹ tests 407' dist/r48-optional-uniform-fresh-web/sdk.log
+          grep -Fx 'ℹ pass 407' dist/r48-optional-uniform-fresh-web/sdk.log
+          grep -Fx 'ℹ fail 0' dist/r48-optional-uniform-fresh-web/sdk.log
+          python3 scripts/npm_consumer.py --out dist/r48-optional-uniform-fresh-web/npm 2>&1 | tee dist/r48-optional-uniform-fresh-web/npm-consumer.log
+          python3 -B - <<'PY'
+          import hashlib,json,tarfile
+          from pathlib import Path,PurePosixPath
+          d=Path('dist/r48-optional-uniform-fresh-web/npm')
+          p=d/'tria-rs-web-1.0.0.tgz'
+          r=json.loads((d/'web-package-report.json').read_bytes())
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          assert r['name']=='@tria-rs/web' and r['version']=='1.0.0' and len(r['files'])==70
+          assert p.stat().st_size==r['archiveBytes'] and sha(p.read_bytes())==r['archiveSha256']
+          expected={x['path']:{'bytes':x['bytes'],'sha256':x['sha256']} for x in r['files']}
+          assert len(expected)==70
+          actual={}
+          with tarfile.open(p,'r:gz') as z:
+              for m in z.getmembers():
+                  n=PurePosixPath(m.name)
+                  assert m.isfile() and n.parts[0]=='package' and len(n.parts)>1 and '..' not in n.parts
+                  name=PurePosixPath(*n.parts[1:]).as_posix()
+                  assert name not in actual
+                  raw=z.extractfile(m).read()
+                  actual[name]={'bytes':len(raw),'sha256':sha(raw)}
+          assert actual==expected and sum(x['bytes'] for x in actual.values())==r['unpackedBytes']
+          b=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_bytes())
+          assert actual['wasm/BUILD_BINDING.json']['sha256']==sha(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_bytes())
+          for k,h in b['outputs'].items():
+              assert k.startswith('packages/tria-web/')
+              assert actual[k.removeprefix('packages/tria-web/')]['sha256']==h
+          for name in ('primitivePlacementWitness','lightInspectionWitness','nodeInspectionWitness','mrTextureOwnershipWitness','textureSamplingWitness','materialAttachmentWitness','firstCpuWitness','wasm','ribbonWitness'):
+              assert name in r
+          print('Exact installed package 70-member report, both bound modules, six focused installs/types, quickstart and ribbon witnesses verified.')
+          PY
+          git diff --name-status --no-renames | cmp - dist/r48-optional-uniform-fresh-web/changed.txt
+      - name: Hash retained exact generated and audit evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          if test -d dist/r48-optional-uniform-fresh-web; then
+            (find packages/tria-web/wasm dist/r48-optional-uniform-fresh-web -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r48-optional-uniform-fresh-web/SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r48-optional-uniform-fresh-web
+          path: |
+            packages/tria-web/wasm/
+            dist/r48-optional-uniform-fresh-web/
+          if-no-files-found: error
