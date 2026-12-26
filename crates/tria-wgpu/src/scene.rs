@@ -2441,7 +2441,10 @@ mod tests {
                 first.globals.cluster_params[..3],
                 before.globals.cluster_params[..3]
             );
-            assert_eq!(first.globals.cluster_params[3], if separate { 2 } else { 0 });
+            assert_eq!(
+                first.globals.cluster_params[3],
+                if separate { 2 } else { 0 }
+            );
             assert!(before.cluster_query_rows.is_none());
             let expected_rows = separate.then(|| {
                 [0, 1, 3].map(|r| std::array::from_fn(|c| projection.elements[r + 4 * c]))

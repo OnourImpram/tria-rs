@@ -35,17 +35,94 @@ struct Case {
 }
 
 const CASES: [Case; 11] = [
-    Case { name: "x_pos", pixel: [128, 128], shift: [0.25, 0.0], light_offset: [-0.0021089494163424263, 0.0], target: true, orthographic: false },
-    Case { name: "x_neg", pixel: [144, 128], shift: [-0.375, 0.0], light_offset: [0.002, 0.0], target: true, orthographic: false },
-    Case { name: "y_pos", pixel: [128, 85], shift: [0.0, -0.375], light_offset: [0.0, -0.0025], target: true, orthographic: false },
-    Case { name: "y_neg", pixel: [128, 171], shift: [0.0, 0.375], light_offset: [0.0, 0.0025], target: true, orthographic: false },
-    Case { name: "corner", pixel: [128, 85], shift: [0.25, -0.375], light_offset: [-0.0015, -0.0022], target: true, orthographic: false },
-    Case { name: "edge", pixel: [0, 128], shift: [0.75, 0.0], light_offset: [-0.0021089494163424263, 0.0], target: true, orthographic: false },
-    Case { name: "outer_corner", pixel: [0, 0], shift: [0.75, 0.75], light_offset: [-0.0015, 0.0015], target: true, orthographic: false },
-    Case { name: "interior", pixel: [120, 128], shift: [0.25, -0.25], light_offset: [0.0, 0.0], target: false, orthographic: false },
-    Case { name: "same_cell", pixel: [127, 128], shift: [0.25, 0.0], light_offset: [0.0, 0.0], target: false, orthographic: false },
-    Case { name: "reset", pixel: [120, 128], shift: [0.0, 0.0], light_offset: [0.0, 0.0], target: false, orthographic: false },
-    Case { name: "ortho", pixel: [128, 128], shift: [0.0, 0.0], light_offset: [0.0, 0.0], target: false, orthographic: true },
+    Case {
+        name: "x_pos",
+        pixel: [128, 128],
+        shift: [0.25, 0.0],
+        light_offset: [-0.0021089494163424263, 0.0],
+        target: true,
+        orthographic: false,
+    },
+    Case {
+        name: "x_neg",
+        pixel: [144, 128],
+        shift: [-0.375, 0.0],
+        light_offset: [0.002, 0.0],
+        target: true,
+        orthographic: false,
+    },
+    Case {
+        name: "y_pos",
+        pixel: [128, 85],
+        shift: [0.0, -0.375],
+        light_offset: [0.0, -0.0025],
+        target: true,
+        orthographic: false,
+    },
+    Case {
+        name: "y_neg",
+        pixel: [128, 171],
+        shift: [0.0, 0.375],
+        light_offset: [0.0, 0.0025],
+        target: true,
+        orthographic: false,
+    },
+    Case {
+        name: "corner",
+        pixel: [128, 85],
+        shift: [0.25, -0.375],
+        light_offset: [-0.0015, -0.0022],
+        target: true,
+        orthographic: false,
+    },
+    Case {
+        name: "edge",
+        pixel: [0, 128],
+        shift: [0.75, 0.0],
+        light_offset: [-0.0021089494163424263, 0.0],
+        target: true,
+        orthographic: false,
+    },
+    Case {
+        name: "outer_corner",
+        pixel: [0, 0],
+        shift: [0.75, 0.75],
+        light_offset: [-0.0015, 0.0015],
+        target: true,
+        orthographic: false,
+    },
+    Case {
+        name: "interior",
+        pixel: [120, 128],
+        shift: [0.25, -0.25],
+        light_offset: [0.0, 0.0],
+        target: false,
+        orthographic: false,
+    },
+    Case {
+        name: "same_cell",
+        pixel: [127, 128],
+        shift: [0.25, 0.0],
+        light_offset: [0.0, 0.0],
+        target: false,
+        orthographic: false,
+    },
+    Case {
+        name: "reset",
+        pixel: [120, 128],
+        shift: [0.0, 0.0],
+        light_offset: [0.0, 0.0],
+        target: false,
+        orthographic: false,
+    },
+    Case {
+        name: "ortho",
+        pixel: [128, 128],
+        shift: [0.0, 0.0],
+        light_offset: [0.0, 0.0],
+        target: false,
+        orthographic: true,
+    },
 ];
 
 #[derive(Clone, Copy, Debug)]
@@ -85,7 +162,11 @@ fn sample_world(c: Case) -> [f64; 3] {
 
 fn light_position(c: Case) -> Vec3 {
     let p = sample_world(c);
-    Vec3::new((p[0] + c.light_offset[0]) as f32, (p[1] + c.light_offset[1]) as f32, -1.998)
+    Vec3::new(
+        (p[0] + c.light_offset[0]) as f32,
+        (p[1] + c.light_offset[1]) as f32,
+        -1.998,
+    )
 }
 
 fn lights(c: Case, kind: Kind) -> (Vec<PointLight>, Vec<SpotLight>) {
@@ -94,7 +175,12 @@ fn lights(c: Case, kind: Kind) -> (Vec<PointLight>, Vec<SpotLight>) {
     let target = Vec3::new(s[0] as f32, s[1] as f32, s[2] as f32);
     match kind {
         Kind::Point => (
-            vec![PointLight { position: light, color: [0.0, 1.0, 0.0], intensity: 30.0, range: RANGE }],
+            vec![PointLight {
+                position: light,
+                color: [0.0, 1.0, 0.0],
+                intensity: 30.0,
+                range: RANGE,
+            }],
             Vec::new(),
         ),
         Kind::Spot => (
@@ -117,8 +203,12 @@ fn cluster_camera(c: Case) -> Frame {
     let mut f = Frame::new_with_camera(Mat4::IDENTITY, p, Vec3::ZERO);
     // Every actual row exercises replacement (or exact reset), not additive
     // jitter. No temporal post effect is active.
-    f.apply_subpixel_jitter([0.125 / SIZE as f32, -0.125 / SIZE as f32]).unwrap();
-    let offset = [(2.0 * c.shift[0] / W) as f32, (-2.0 * c.shift[1] / W) as f32];
+    f.apply_subpixel_jitter([0.125 / SIZE as f32, -0.125 / SIZE as f32])
+        .unwrap();
+    let offset = [
+        (2.0 * c.shift[0] / W) as f32,
+        (-2.0 * c.shift[1] / W) as f32,
+    ];
     f.apply_subpixel_jitter(offset).unwrap();
     assert_eq!(f.jitter_offset, offset);
     assert_eq!(f.unjittered_projection_matrix(), p);
@@ -152,7 +242,11 @@ fn bounds(c: Case) -> [[f64; 2]; 2] {
     let p = projection(c);
     let q = r / d;
     std::array::from_fn(|i| {
-        let center = if i == 0 { f64::from(l.x) } else { f64::from(l.y) };
+        let center = if i == 0 {
+            f64::from(l.x)
+        } else {
+            f64::from(l.y)
+        };
         let f = f64::from(p.elements[5 * i]);
         if c.orthographic {
             return [f * (center - r) - 0.00005, f * (center + r) + 0.00005];
@@ -162,7 +256,10 @@ fn bounds(c: Case) -> [[f64; 2]; 2] {
         let legacy_r = r / (d - r);
         let lo = (cx - tangent) / (1.0 - q * q);
         let hi = (cx + tangent) / (1.0 - q * q);
-        [f * lo.min(cx - legacy_r) - 0.00005, f * hi.max(cx + legacy_r) + 0.00005]
+        [
+            f * lo.min(cx - legacy_r) - 0.00005,
+            f * hi.max(cx + legacy_r) + 0.00005,
+        ]
     })
 }
 
@@ -176,13 +273,25 @@ struct Geometry {
 fn geometry(c: Case, kind: Kind) -> Geometry {
     let sample = sample_world(c);
     let l = light_position(c);
-    let d = (sample[0] - f64::from(l.x)).hypot(sample[1] - f64::from(l.y)).hypot(sample[2] - f64::from(l.z));
+    let d = (sample[0] - f64::from(l.x))
+        .hypot(sample[1] - f64::from(l.y))
+        .hypot(sample[2] - f64::from(l.z));
     let margin = f64::from(RANGE) - d;
     assert!(margin > 0.0005, "strictly illuminated sample {}", c.name);
     assert!((f64::from(l.z) - sample[2]) / d > 0.55);
     let g = cluster_camera(c);
-    let projected = g.view_projection.transform_point(Vec3::new(sample[0] as f32, sample[1] as f32, sample[2] as f32)).unwrap();
-    let screen = [(f64::from(projected.x) * 0.5 + 0.5) * W, (0.5 - f64::from(projected.y) * 0.5) * W];
+    let projected = g
+        .view_projection
+        .transform_point(Vec3::new(
+            sample[0] as f32,
+            sample[1] as f32,
+            sample[2] as f32,
+        ))
+        .unwrap();
+    let screen = [
+        (f64::from(projected.x) * 0.5 + 0.5) * W,
+        (0.5 - f64::from(projected.y) * 0.5) * W,
+    ];
     let physical = [c.pixel[0] as f64 + 0.5, c.pixel[1] as f64 + 0.5];
     for i in 0..2 {
         assert!((screen[i] - physical[i]).abs() < 0.0002);
@@ -193,8 +302,14 @@ fn geometry(c: Case, kind: Kind) -> Geometry {
     assert!(inside_tile(raw));
     let [[xmin, xmax], [ymin, ymax]] = bounds(c);
     let screen_bounds = [
-        [(xmin * 0.5 + 0.5) * W + c.shift[0], (xmax * 0.5 + 0.5) * W + c.shift[0]],
-        [(0.5 - ymax * 0.5) * W + c.shift[1], (0.5 - ymin * 0.5) * W + c.shift[1]],
+        [
+            (xmin * 0.5 + 0.5) * W + c.shift[0],
+            (xmax * 0.5 + 0.5) * W + c.shift[0],
+        ],
+        [
+            (0.5 - ymax * 0.5) * W + c.shift[1],
+            (0.5 - ymin * 0.5) * W + c.shift[1],
+        ],
     ];
     // Every visible point in the conservative sphere projection lies in the
     // one known physical pixel, even for possible MSAA sample positions.
@@ -205,7 +320,9 @@ fn geometry(c: Case, kind: Kind) -> Geometry {
     }
     let (points, spots) = lights(c, kind);
     if let Some(spot) = spots.first() {
-        let toward = (Vec3::new(sample[0] as f32, sample[1] as f32, sample[2] as f32) - l).try_normalize().unwrap();
+        let toward = (Vec3::new(sample[0] as f32, sample[1] as f32, sample[2] as f32) - l)
+            .try_normalize()
+            .unwrap();
         assert!(toward.dot(spot.direction) > spot.inner_angle.cos());
     }
     let p = projection(c);
@@ -216,10 +333,15 @@ fn geometry(c: Case, kind: Kind) -> Geometry {
         grid.assign_lights(Mat4::IDENTITY, p, &points, &spots);
         let z = grid.depth_slice(PLANE as f32);
         assert_eq!(z, 9);
-        let has_raw = grid.lights_in_cluster(raw[0] as u32, raw[1] as u32, z).contains(&0);
+        let has_raw = grid
+            .lights_in_cluster(raw[0] as u32, raw[1] as u32, z)
+            .contains(&0);
         assert_eq!(has_raw, !c.target, "stable grid raw cell {}", c.name);
         if inside_tile(stable) {
-            assert!(grid.lights_in_cluster(stable[0] as u32, stable[1] as u32, z).contains(&0));
+            assert!(
+                grid.lights_in_cluster(stable[0] as u32, stable[1] as u32, z)
+                    .contains(&0)
+            );
             assert_eq!(stable != raw, c.target);
         } else {
             assert!(c.target);
@@ -245,7 +367,11 @@ fn geometry(c: Case, kind: Kind) -> Geometry {
     } else {
         assert!(!c.target);
     }
-    Geometry { stable, raw, range_margin: margin }
+    Geometry {
+        stable,
+        raw,
+        range_margin: margin,
+    }
 }
 
 #[test]
@@ -256,8 +382,16 @@ fn r65_cluster_jitter_analytic() {
             let g = geometry(c, kind);
             println!(
                 "R65_JITTER_GEOMETRY kind={} case={} target={} ortho={} x={} y={} sx={} sy={} rx={} ry={} margin={:.9} support_one_pixel=true stable_grid_exact=true",
-                kind.name(), c.name, u8::from(c.target), u8::from(c.orthographic),
-                c.pixel[0], c.pixel[1], g.stable[0], g.stable[1], g.raw[0], g.raw[1],
+                kind.name(),
+                c.name,
+                u8::from(c.target),
+                u8::from(c.orthographic),
+                c.pixel[0],
+                c.pixel[1],
+                g.stable[0],
+                g.stable[1],
+                g.raw[0],
+                g.raw[1],
                 g.range_margin
             );
             rows += 1;
@@ -271,20 +405,35 @@ fn draw() -> Draw {
     // Uniform emissive red confirms coverage of the *entire* panel; clear is
     // contrasting blue. The punctual light is pure green. The plane extends
     // beyond the frame even when jitter reveals a formerly offscreen edge.
-    let positions = [
-        [-2.2, -2.2], [2.2, -2.2], [2.2, 2.2], [-2.2, 2.2],
-    ];
+    let positions = [[-2.2, -2.2], [2.2, -2.2], [2.2, 2.2], [-2.2, 2.2]];
     let mesh = MeshData::from_vertices(
-        positions.map(|[x, y]| Vertex { position: Vec3::new(x, y, -2.0), normal: Vec3::Z, uv: [0.0; 2] }).to_vec(),
+        positions
+            .map(|[x, y]| Vertex {
+                position: Vec3::new(x, y, -2.0),
+                normal: Vec3::Z,
+                uv: [0.0; 2],
+            })
+            .to_vec(),
         vec![0, 1, 2, 0, 2, 3],
-    ).unwrap();
+    )
+    .unwrap();
     let material = Material {
-        base_color: [1.0; 4], roughness: 0.75, metallic: 0.0,
-        specular: 0.0, emissive: [0.035, 0.0, 0.0], ..Default::default()
+        base_color: [1.0; 4],
+        roughness: 0.75,
+        metallic: 0.0,
+        specular: 0.0,
+        emissive: [0.035, 0.0, 0.0],
+        ..Default::default()
     };
-    let node = Scene::new().add_root(Node::new("R65 entire receiver panel")).unwrap();
+    let node = Scene::new()
+        .add_root(Node::new("R65 entire receiver panel"))
+        .unwrap();
     Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY)
-        .unwrap().with_shadows(NodeShadows { cast: false, receive: false })
+        .unwrap()
+        .with_shadows(NodeShadows {
+            cast: false,
+            receive: false,
+        })
 }
 
 fn fill(f: &mut Frame, c: Case, kind: Kind, d: &Draw) {
@@ -324,7 +473,8 @@ fn frames(c: Case, kind: Kind, d: &Draw) -> (Frame, Frame, Frame) {
 
 fn capture(mode: &str, kind: Kind, c: Case, role: &str, rgba: &[u8]) {
     if let Some(folder) = std::env::var_os("TRIA_R65_JITTER_RAW") {
-        let path = PathBuf::from(folder).join(format!("{mode}-{}-{}-{role}.rgba", kind.name(), c.name));
+        let path =
+            PathBuf::from(folder).join(format!("{mode}-{}-{}-{role}.rgba", kind.name(), c.name));
         assert!(!path.exists(), "fresh raw capture path");
         std::fs::write(path, rgba).unwrap();
     }
@@ -336,7 +486,11 @@ fn pixels(rgba: &[u8]) -> &[[u8; 4]] {
 }
 
 fn differences(a: &[u8], b: &[u8]) -> usize {
-    pixels(a).iter().zip(pixels(b)).filter(|(x, y)| x != y).count()
+    pixels(a)
+        .iter()
+        .zip(pixels(b))
+        .filter(|(x, y)| x != y)
+        .count()
 }
 
 #[test]
@@ -352,9 +506,12 @@ fn actual_clustered_jitter_matches_same_vp_all_lights() {
         ("tier1", true, 1, RenderTier::WebGl2Downlevel),
     ] {
         let mut gpu = pollster::block_on(Renderer::headless(Options {
-            force_fallback_adapter: true, force_tier1, sample_count: samples,
+            force_fallback_adapter: true,
+            force_tier1,
+            sample_count: samples,
             ..Options::default()
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(gpu.tier(), tier);
         assert_eq!(gpu.sample_count(), samples);
         assert_eq!(gpu.hdr_format(), wgpu::TextureFormat::Rgba16Float);
@@ -362,7 +519,10 @@ fn actual_clustered_jitter_matches_same_vp_all_lights() {
         assert_eq!(adapter.backend, wgpu::Backend::Vulkan);
         assert_eq!(adapter.device_type, wgpu::DeviceType::Cpu);
         assert!(adapter.name.to_lowercase().contains("llvmpipe"));
-        println!("R65_JITTER_ADAPTER mode={mode} tier={tier:?} samples={samples} hdr={:?} {adapter:?}", gpu.hdr_format());
+        println!(
+            "R65_JITTER_ADAPTER mode={mode} tier={tier:?} samples={samples} hdr={:?} {adapter:?}",
+            gpu.hdr_format()
+        );
         let d = draw();
         for kind in [Kind::Point, Kind::Spot] {
             for c in CASES {
@@ -370,13 +530,31 @@ fn actual_clustered_jitter_matches_same_vp_all_lights() {
                 let (dark, all, clustered) = frames(c, kind, &d);
                 let mut images = Vec::new();
                 let mut graph = None;
-                for (role, f) in [("dark", &dark), ("all", &all), ("clustered", &clustered), ("repeat", &clustered)] {
+                for (role, f) in [
+                    ("dark", &dark),
+                    ("all", &all),
+                    ("clustered", &clustered),
+                    ("repeat", &clustered),
+                ] {
                     let im = gpu.render_to_rgba(f, SIZE as u32, SIZE as u32).unwrap();
                     gpu.check_errors().unwrap();
                     assert_eq!((im.width, im.height), (SIZE as u32, SIZE as u32));
-                    assert_eq!((im.stats.instances, im.stats.triangles, im.stats.color_draws, im.stats.shadow_draws), (1, 2, 1, 0));
-                    let names: Vec<String> = gpu.plan().ordered_names().map(str::to_owned).collect();
-                    assert!(!names.iter().any(|n| n.contains("ssao") || n.contains("taa") || n.contains("ssr") || n.contains("froxel") || n.contains("bloom")));
+                    assert_eq!(
+                        (
+                            im.stats.instances,
+                            im.stats.triangles,
+                            im.stats.color_draws,
+                            im.stats.shadow_draws
+                        ),
+                        (1, 2, 1, 0)
+                    );
+                    let names: Vec<String> =
+                        gpu.plan().ordered_names().map(str::to_owned).collect();
+                    assert!(!names.iter().any(|n| n.contains("ssao")
+                        || n.contains("taa")
+                        || n.contains("ssr")
+                        || n.contains("froxel")
+                        || n.contains("bloom")));
                     if let Some(ref expected) = graph {
                         assert_eq!(&names, expected);
                     } else {
@@ -387,16 +565,41 @@ fn actual_clustered_jitter_matches_same_vp_all_lights() {
                 }
                 assert_eq!(images[1].stats, images[2].stats);
                 assert_eq!(images[2].stats, images[3].stats);
-                assert_eq!(images[1].stats.mesh_uploads + images[1].stats.texture_uploads, 0);
-                let (dark, all, current, repeat) = (&images[0].rgba, &images[1].rgba, &images[2].rgba, &images[3].rgba);
+                assert_eq!(
+                    images[1].stats.mesh_uploads + images[1].stats.texture_uploads,
+                    0
+                );
+                let (dark, all, current, repeat) = (
+                    &images[0].rgba,
+                    &images[1].rgba,
+                    &images[2].rgba,
+                    &images[3].rgba,
+                );
                 let i = c.pixel[1] * SIZE + c.pixel[0];
                 let dark_pixel = pixels(dark)[i];
                 let lit_pixel = pixels(all)[i];
                 let actual_pixel = pixels(current)[i];
-                assert!(dark_pixel[0] > 0 && dark_pixel[1] == 0 && dark_pixel[2] == 0 && dark_pixel[3] == 255);
-                assert!(pixels(dark).iter().all(|&p| p == dark_pixel), "complete uniform geometry coverage");
-                assert!(lit_pixel[1] > 24, "independent actual all-light positive {} {:?}: {:?}", c.name, kind, lit_pixel);
-                assert_eq!([lit_pixel[0], lit_pixel[2], lit_pixel[3]], [dark_pixel[0], dark_pixel[2], dark_pixel[3]]);
+                assert!(
+                    dark_pixel[0] > 0
+                        && dark_pixel[1] == 0
+                        && dark_pixel[2] == 0
+                        && dark_pixel[3] == 255
+                );
+                assert!(
+                    pixels(dark).iter().all(|&p| p == dark_pixel),
+                    "complete uniform geometry coverage"
+                );
+                assert!(
+                    lit_pixel[1] > 24,
+                    "independent actual all-light positive {} {:?}: {:?}",
+                    c.name,
+                    kind,
+                    lit_pixel
+                );
+                assert_eq!(
+                    [lit_pixel[0], lit_pixel[2], lit_pixel[3]],
+                    [dark_pixel[0], dark_pixel[2], dark_pixel[3]]
+                );
                 assert_eq!(differences(all, dark), 1, "exact one-pixel support");
                 assert_eq!(current, repeat, "same-frame actual repeat");
                 let diff = differences(all, current);
@@ -414,14 +617,26 @@ fn actual_clustered_jitter_matches_same_vp_all_lights() {
                     assert_eq!(current, all, "healthy independent control {}", c.name);
                     assert_eq!(diff, 0);
                 }
-                println!("R65_JITTER_ROW mode={mode} kind={} case={} target={} x={} y={} bytes={} dark_g={} all_g={} actual_g={} separation=1 reference_diff={diff} repeat_exact=true stats_exact=true graph_exact=true",
-                    kind.name(), c.name, u8::from(c.target), c.pixel[0], c.pixel[1], all.len(),
-                    dark_pixel[1], lit_pixel[1], actual_pixel[1]);
+                println!(
+                    "R65_JITTER_ROW mode={mode} kind={} case={} target={} x={} y={} bytes={} dark_g={} all_g={} actual_g={} separation=1 reference_diff={diff} repeat_exact=true stats_exact=true graph_exact=true",
+                    kind.name(),
+                    c.name,
+                    u8::from(c.target),
+                    c.pixel[0],
+                    c.pixel[1],
+                    all.len(),
+                    dark_pixel[1],
+                    lit_pixel[1],
+                    actual_pixel[1]
+                );
                 rows += 1;
             }
         }
     }
     assert_eq!((rows, targets, controls), (66, 42, 24));
     println!("R65_JITTER_DONE rows={rows} targets={targets} controls={controls} red={red}");
-    assert_eq!(red, 0, "R65 Forward+ jitter tile omitted a visible punctual light");
+    assert_eq!(
+        red, 0,
+        "R65 Forward+ jitter tile omitted a visible punctual light"
+    );
 }

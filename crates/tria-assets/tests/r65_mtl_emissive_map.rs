@@ -11,7 +11,9 @@ const OBJ: &str = "mtllib night.mtl\no plate\nv 0 0 .25\nv 1 0 .25\nv 0 1 .25\nv
 const GLOW_PIXELS: [u8; 16] = [
     255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 0, 255, 255,
 ];
-const DIFF_PIXELS: [u8; 16] = [0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255];
+const DIFF_PIXELS: [u8; 16] = [
+    0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255,
+];
 
 fn png(pixels: &[u8; 16]) -> Vec<u8> {
     let mut out = Vec::new();
@@ -57,9 +59,12 @@ fn geometry(asset: &Asset) {
     assert_eq!(p.material, Some(0));
     assert_eq!(p.mesh.triangle_count(), 1);
     assert_eq!(p.mesh.vertices().len(), 3);
-    assert!(p.mesh.vertices().iter().all(|v| {
-        v.uv == [0.25, 0.75] && v.normal.to_array() == [0., 0., 1.]
-    }));
+    assert!(
+        p.mesh
+            .vertices()
+            .iter()
+            .all(|v| { v.uv == [0.25, 0.75] && v.normal.to_array() == [0., 0., 1.] })
+    );
 }
 fn texture(asset: &Asset, id: usize, png: &[u8], pixels: [u8; 16]) {
     let t = &asset.textures[id];
@@ -155,9 +160,15 @@ fn r65_desired_independent_slots_and_literal_names() {
         && plain.textures.len() == 1
         && plain.images.len() == 1
         && selected(&plain, 0, UvTransform::default(), &g);
-    assert!(old_plain || green_plain, "R65 unexpected literal slot shape");
+    assert!(
+        old_plain || green_plain,
+        "R65 unexpected literal slot shape"
+    );
     println!("R65_MTL_LITERAL old={old_plain} selected={green_plain} unchanged_geometry=true");
-    assert!(green && green_plain, "R65 explicit emissive map slots must retain literal names");
+    assert!(
+        green && green_plain,
+        "R65 explicit emissive map slots must retain literal names"
+    );
 }
 
 #[test]
@@ -165,13 +176,33 @@ fn r65_desired_complete_triplet_transforms() {
     let g = png(&GLOW_PIXELS);
     let cases = [
         ("plain", "", UvTransform::default()),
-        ("combined", "-s 2 .5 1 -o .25 .625 0", uv([2., 0.5], [0.25, -0.125])),
-        ("reversed", "-o .25 .625 0 -s 2 .5 1", uv([2., 0.5], [0.25, -0.125])),
+        (
+            "combined",
+            "-s 2 .5 1 -o .25 .625 0",
+            uv([2., 0.5], [0.25, -0.125]),
+        ),
+        (
+            "reversed",
+            "-o .25 .625 0 -s 2 .5 1",
+            uv([2., 0.5], [0.25, -0.125]),
+        ),
         ("offset", "-o 0 .75 0", uv([1., 1.], [0., -0.75])),
         ("scale", "-s 2 .5 7", uv([2., 0.5], [0., 0.5])),
-        ("reflection", "-s -1 -1 -2 -o 1 .5 -5", uv([-1., -1.], [1., 1.5])),
-        ("zero_scale", "-s 0 0 1 -o .25 .75 0", uv([0., 0.], [0.25, 0.25])),
-        ("wide_cancel", "-s 1 3e38 1 -o 0 -3e38 0", uv([1., 3e38], [0., 1.])),
+        (
+            "reflection",
+            "-s -1 -1 -2 -o 1 .5 -5",
+            uv([-1., -1.], [1., 1.5]),
+        ),
+        (
+            "zero_scale",
+            "-s 0 0 1 -o .25 .75 0",
+            uv([0., 0.], [0.25, 0.25]),
+        ),
+        (
+            "wide_cancel",
+            "-s 1 3e38 1 -o 0 -3e38 0",
+            uv([1., 3e38], [0., 1.]),
+        ),
     ];
     let mut gaps = 0;
     for (label, args, expected) in cases {
@@ -193,7 +224,10 @@ fn r65_desired_complete_triplet_transforms() {
         println!("R65_MTL_TRANSFORM case={label} old={old} selected={green} geometry_exact=true");
         gaps += usize::from(!green);
     }
-    assert_eq!(gaps, 0, "R65 complete emissive triplets must preserve the independent UV transform");
+    assert_eq!(
+        gaps, 0,
+        "R65 complete emissive triplets must preserve the independent UV transform"
+    );
 }
 
 #[test]
@@ -211,7 +245,9 @@ fn r65_desired_unresolved_and_zero_factor() {
         geometry(&a);
         assert_eq!(a.materials[0].emissive, [0.; 3]);
         let old = calls == [LIB] && absent(&a, 0);
-        let green = calls == [LIB, GLOW] && a.images.len() == 1 && a.textures.len() == 1
+        let green = calls == [LIB, GLOW]
+            && a.images.len() == 1
+            && a.textures.len() == 1
             && selected(&a, 0, UvTransform::default(), &g);
         assert!(old || green, "R65 unexpected zero-factor shape {label}");
         println!("R65_MTL_ZERO case={label} old={old} selected={green} factor_zero=true");
@@ -227,16 +263,23 @@ fn r65_desired_unresolved_and_zero_factor() {
     geometry(&a);
     let old = calls == [LIB] && absent(&a, 0);
     let green = calls == [LIB, GLOW]
-        && a.textures.len() == 1 && a.images.len() == 1
+        && a.textures.len() == 1
+        && a.images.len() == 1
         && a.materials[0].emissive_texture == Some(0)
         && a.materials[0].uv.emissive == uv([2., 0.5], [0.25, -0.125])
         && a.textures[0].image == 0
         && matches!(&a.images[0], Image::External(uri) if uri == GLOW)
         && matches!(a.decode_texture(0), Err(AssetError::MissingResource(uri)) if uri == GLOW);
-    assert!(old || green, "R65 unexpected external emissive resource shape");
+    assert!(
+        old || green,
+        "R65 unexpected external emissive resource shape"
+    );
     println!("R65_MTL_EXTERNAL old={old} selected={green} geometry_exact=true");
     gaps += usize::from(!green);
-    assert_eq!(gaps, 0, "R65 emissive selection must retain zero factor and unresolved literal resource");
+    assert_eq!(
+        gaps, 0,
+        "R65 emissive selection must retain zero factor and unresolved literal resource"
+    );
 }
 
 #[test]
@@ -247,10 +290,34 @@ fn r65_desired_replacement_is_slot_local() {
     let mapped = format!("map_Ke -s 2 .5 1 -o .25 .625 0 {GLOW}");
     let plain = format!("map_Ke {LATER}");
     let cases = [
-        ("reset", format!("{mapped}\n{plain}"), vec![LIB, DIFF, GLOW, LATER], 2, UvTransform::default()),
-        ("replace", format!("{plain}\n{mapped}"), vec![LIB, DIFF, LATER, GLOW], 2, transform),
-        ("unknown_after", format!("{mapped}\nmap_Ke -clamp on {LATER}"), vec![LIB, DIFF, GLOW], 1, transform),
-        ("short_after", format!("{mapped}\nmap_Ke -s 2 {LATER}"), vec![LIB, DIFF, GLOW], 1, transform),
+        (
+            "reset",
+            format!("{mapped}\n{plain}"),
+            vec![LIB, DIFF, GLOW, LATER],
+            2,
+            UvTransform::default(),
+        ),
+        (
+            "replace",
+            format!("{plain}\n{mapped}"),
+            vec![LIB, DIFF, LATER, GLOW],
+            2,
+            transform,
+        ),
+        (
+            "unknown_after",
+            format!("{mapped}\nmap_Ke -clamp on {LATER}"),
+            vec![LIB, DIFF, GLOW],
+            1,
+            transform,
+        ),
+        (
+            "short_after",
+            format!("{mapped}\nmap_Ke -s 2 {LATER}"),
+            vec![LIB, DIFF, GLOW],
+            1,
+            transform,
+        ),
     ];
     let mut gaps = 0;
     for (label, rest, expected_calls, id, expected_uv) in cases {
@@ -264,9 +331,13 @@ fn r65_desired_replacement_is_slot_local() {
         prior_diffuse(&a, &d);
         let old = calls == [LIB, DIFF] && absent(&a, 1);
         let green = calls == expected_calls
-            && a.images.len() == id + 1 && a.textures.len() == id + 1
+            && a.images.len() == id + 1
+            && a.textures.len() == id + 1
             && selected(&a, id, expected_uv, &g);
-        assert!(old || green, "R65 unexpected emissive replacement shape {label}");
+        assert!(
+            old || green,
+            "R65 unexpected emissive replacement shape {label}"
+        );
         if green {
             for i in 1..=id {
                 texture(&a, i, &g, GLOW_PIXELS);
@@ -275,7 +346,10 @@ fn r65_desired_replacement_is_slot_local() {
         println!("R65_MTL_REPLACE case={label} old={old} selected={green} base_exact=true");
         gaps += usize::from(!green);
     }
-    assert_eq!(gaps, 0, "R65 accepted emissive map replacement must be slot-local");
+    assert_eq!(
+        gaps, 0,
+        "R65 accepted emissive map replacement must be slot-local"
+    );
 }
 
 #[test]
@@ -283,13 +357,41 @@ fn r65_desired_malformed_triplets_reject_before_resolver() {
     let d = png(&DIFF_PIXELS);
     let g = png(&GLOW_PIXELS);
     let cases = [
-        ("duplicate_scale", format!("-s 1 1 1 -s 2 2 1 {GLOW}"), "duplicate map_Ke option"),
-        ("duplicate_offset", format!("-o 0 0 0 -o 1 1 0 {GLOW}"), "duplicate map_Ke option"),
-        ("nan_first", format!("-s NaN 1 1 {GLOW}"), "expected finite number"),
-        ("inf_second", format!("-o 0 inf 0 {GLOW}"), "expected finite number"),
-        ("overflow_third", format!("-s 1 1 1e100 {GLOW}"), "expected finite number"),
-        ("missing_image", "-s 1 1 1".into(), "missing map_Ke image name"),
-        ("wide_overflow", format!("-s 1 3.4e38 1 -o 0 3.4e38 0 {GLOW}"), "map_Ke UV offset out of range"),
+        (
+            "duplicate_scale",
+            format!("-s 1 1 1 -s 2 2 1 {GLOW}"),
+            "duplicate map_Ke option",
+        ),
+        (
+            "duplicate_offset",
+            format!("-o 0 0 0 -o 1 1 0 {GLOW}"),
+            "duplicate map_Ke option",
+        ),
+        (
+            "nan_first",
+            format!("-s NaN 1 1 {GLOW}"),
+            "expected finite number",
+        ),
+        (
+            "inf_second",
+            format!("-o 0 inf 0 {GLOW}"),
+            "expected finite number",
+        ),
+        (
+            "overflow_third",
+            format!("-s 1 1 1e100 {GLOW}"),
+            "expected finite number",
+        ),
+        (
+            "missing_image",
+            "-s 1 1 1".into(),
+            "missing map_Ke image name",
+        ),
+        (
+            "wide_overflow",
+            format!("-s 1 3.4e38 1 -o 0 3.4e38 0 {GLOW}"),
+            "map_Ke UV offset out of range",
+        ),
     ];
     let mut gaps = 0;
     for (label, args, reason) in cases {
@@ -299,7 +401,11 @@ fn r65_desired_malformed_triplets_reject_before_resolver() {
             Some(&d),
             Some(&g),
         );
-        assert_eq!(calls, [LIB, DIFF], "R65 rejected emissive-map must not resolve");
+        assert_eq!(
+            calls,
+            [LIB, DIFF],
+            "R65 rejected emissive-map must not resolve"
+        );
         let old = if let Ok(a) = &result {
             prior_diffuse(a, &d);
             absent(a, 1)
@@ -311,7 +417,10 @@ fn r65_desired_malformed_triplets_reject_before_resolver() {
         println!("R65_MTL_MALFORMED case={label} old={old} typed_line5={green} calls=2");
         gaps += usize::from(!green);
     }
-    assert_eq!(gaps, 0, "R65 malformed emissive triplets must fail before their resolver request");
+    assert_eq!(
+        gaps, 0,
+        "R65 malformed emissive triplets must fail before their resolver request"
+    );
 }
 
 #[test]
@@ -321,32 +430,97 @@ fn r65_desired_mixed_map_resource_limits() {
     let text = mtl(&format!("map_Kd -s 2 1 1 -o 0 .25 0 {DIFF}\nmap_Ke {GLOW}"));
     let bytes = text.len() + d.len() + g.len();
     let cases = [
-        ("exact", 4, bytes, None, vec![LIB, DIFF, GLOW], None, vec![LIB, DIFF]),
-        ("second_bytes", 4, bytes - 1, Some(AssetError::Limit("external image bytes")), vec![LIB, DIFF, GLOW], None, vec![LIB, DIFF]),
-        ("second_entry", 2, bytes, Some(AssetError::Limit("texture count")), vec![LIB, DIFF], Some(AssetError::Limit("OBJ batches")), vec![LIB, DIFF]),
-        ("batch_entry", 3, bytes, Some(AssetError::Limit("OBJ batches")), vec![LIB, DIFF, GLOW], None, vec![LIB, DIFF]),
-        ("library_bytes", 4, text.len() - 1, Some(AssetError::Limit("material library bytes")), vec![LIB], Some(AssetError::Limit("material library bytes")), vec![LIB]),
+        (
+            "exact",
+            4,
+            bytes,
+            None,
+            vec![LIB, DIFF, GLOW],
+            None,
+            vec![LIB, DIFF],
+        ),
+        (
+            "second_bytes",
+            4,
+            bytes - 1,
+            Some(AssetError::Limit("external image bytes")),
+            vec![LIB, DIFF, GLOW],
+            None,
+            vec![LIB, DIFF],
+        ),
+        (
+            "second_entry",
+            2,
+            bytes,
+            Some(AssetError::Limit("texture count")),
+            vec![LIB, DIFF],
+            Some(AssetError::Limit("OBJ batches")),
+            vec![LIB, DIFF],
+        ),
+        (
+            "batch_entry",
+            3,
+            bytes,
+            Some(AssetError::Limit("OBJ batches")),
+            vec![LIB, DIFF, GLOW],
+            None,
+            vec![LIB, DIFF],
+        ),
+        (
+            "library_bytes",
+            4,
+            text.len() - 1,
+            Some(AssetError::Limit("material library bytes")),
+            vec![LIB],
+            Some(AssetError::Limit("material library bytes")),
+            vec![LIB],
+        ),
     ];
     let mut gaps = 0;
     for (label, entries, encoded, expected, expected_calls, legacy, legacy_calls) in cases {
         let (result, calls) = load(
             &text,
-            Limits { max_entries: entries, max_buffer_bytes: encoded, ..Limits::default() },
+            Limits {
+                max_entries: entries,
+                max_buffer_bytes: encoded,
+                ..Limits::default()
+            },
             Some(&d),
             Some(&g),
         );
         let err = result.as_ref().err();
-        let old = err == legacy.as_ref() && calls == legacy_calls && match &result {
-            Ok(a) => { prior_diffuse(a, &d); absent(a, 1) }
-            Err(_) => true,
-        };
-        let green = err == expected.as_ref() && calls == expected_calls && match &result {
-            Ok(a) => { prior_diffuse(a, &d); a.images.len() == 2 && a.textures.len() == 2 && selected(a, 1, UvTransform::default(), &g) }
-            Err(_) => true,
-        };
-        assert!(old || green, "R65 unexpected resource-limit outcome {label}");
-        println!("R65_MTL_LIMIT case={label} old={old} selected={green} calls={}", calls.len());
+        let old = err == legacy.as_ref()
+            && calls == legacy_calls
+            && match &result {
+                Ok(a) => {
+                    prior_diffuse(a, &d);
+                    absent(a, 1)
+                }
+                Err(_) => true,
+            };
+        let green = err == expected.as_ref()
+            && calls == expected_calls
+            && match &result {
+                Ok(a) => {
+                    prior_diffuse(a, &d);
+                    a.images.len() == 2
+                        && a.textures.len() == 2
+                        && selected(a, 1, UvTransform::default(), &g)
+                }
+                Err(_) => true,
+            };
+        assert!(
+            old || green,
+            "R65 unexpected resource-limit outcome {label}"
+        );
+        println!(
+            "R65_MTL_LIMIT case={label} old={old} selected={green} calls={}",
+            calls.len()
+        );
         gaps += usize::from(!green);
     }
-    assert_eq!(gaps, 0, "R65 mixed emissive maps must charge both exact budgets");
+    assert_eq!(
+        gaps, 0,
+        "R65 mixed emissive maps must charge both exact budgets"
+    );
 }

@@ -1723,10 +1723,7 @@ fn cluster_storage_cells<'a>(
 
 // Tier 1 packs two integer cells per texel. Stable clip rows are appended
 // as three raw Rgba32Float texels (not converted from integer bit patterns).
-fn cluster_texture_cells(
-    cells: &[[u32; 2]],
-    query: Option<&[[f32; 4]; 3]>,
-) -> Vec<[f32; 4]> {
+fn cluster_texture_cells(cells: &[[u32; 2]], query: Option<&[[f32; 4]; 3]>) -> Vec<[f32; 4]> {
     let mut packet = pack_cluster_cells_texels(cells);
     if let Some(rows) = query {
         packet.extend_from_slice(rows);

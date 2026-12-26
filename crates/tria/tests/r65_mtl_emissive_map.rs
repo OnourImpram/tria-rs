@@ -1,12 +1,12 @@
 //! Independent authored emission-only CPU/GLB witness, no external assets.
 #![cfg(feature = "assets")]
 
+use std::fmt::Write as _;
 use tria::{
     assets::{self, Asset, Limits, UvTransform},
     export::GlbExport,
     prelude::*,
 };
-use std::fmt::Write as _;
 
 const SIZE: [u32; 2] = [101, 81];
 const LIB: &str = "night.mtl";
@@ -19,7 +19,12 @@ const PIXELS: [u8; 16] = [
 // coordinates below are its desired transformed top-left sample locations.
 const RAW_UV: [f32; 2] = [0.25, 0.75];
 const EXPECTED_TOP: [[f32; 2]; 4] = [[0.25, 0.75], [0.75, 0.25], [0.75, 0.75], [0.25, 0.25]];
-const EXPECTED: [[u8; 4]; 4] = [[0, 0, 255, 255], [0, 255, 0, 255], [255, 0, 255, 255], [255, 0, 0, 255]];
+const EXPECTED: [[u8; 4]; 4] = [
+    [0, 0, 255, 255],
+    [0, 255, 0, 255],
+    [255, 0, 255, 255],
+    [255, 0, 0, 255],
+];
 const BAKED: [[f32; 3]; 4] = [[0., 0., 1.], [0., 1., 0.], [1., 0., 1.], [1., 0., 0.]];
 const OPTIONS: [&str; 4] = [
     "",
@@ -91,14 +96,20 @@ fn parse(kind: Source) -> (Asset, Vec<String>) {
             IMG => Some(image.as_slice()),
             _ => panic!("R65 unexpected facade resolver URI {uri:?}"),
         }
-    }).unwrap();
+    })
+    .unwrap();
     assert_eq!(asset.meshes.len(), 1);
     assert_eq!(asset.meshes[0].primitives.len(), 4);
     assert_eq!(asset.materials.len(), 4);
     for (i, p) in asset.meshes[0].primitives.iter().enumerate() {
         assert_eq!(p.material, Some(i));
         assert_eq!(p.mesh.triangle_count(), 2);
-        assert!(p.mesh.vertices().iter().all(|v| v.uv == RAW_UV && v.normal == Vec3::Z));
+        assert!(
+            p.mesh
+                .vertices()
+                .iter()
+                .all(|v| v.uv == RAW_UV && v.normal == Vec3::Z)
+        );
     }
     (asset, calls)
 }
@@ -140,12 +151,18 @@ fn coverage(im: &SoftwareFramebuffer) -> usize {
 }
 fn difference(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) -> usize {
     assert_eq!(a.depth(), b.depth());
-    a.pixels().iter().zip(b.pixels()).filter(|(a, b)| a != b).count()
+    a.pixels()
+        .iter()
+        .zip(b.pixels())
+        .filter(|(a, b)| a != b)
+        .count()
 }
 fn pick(stage: &Stage) {
     let f = frame(stage);
     for [x, y] in SITES {
-        let hit = f.pick(Ray::new(Vec3::new(x, y, 2.), -Vec3::Z).unwrap()).unwrap();
+        let hit = f
+            .pick(Ray::new(Vec3::new(x, y, 2.), -Vec3::Z).unwrap())
+            .unwrap();
         assert!((hit.position - Vec3::new(x, y, 0.25)).length() < 1e-6);
         assert!((hit.uv[0] - RAW_UV[0]).abs() < 1e-6);
         assert!((hit.uv[1] - RAW_UV[1]).abs() < 1e-6);
@@ -157,7 +174,12 @@ fn reopen(stage: &Stage) -> (Vec<u8>, Imported) {
     (glb, model)
 }
 fn desired_uv(i: usize) -> UvTransform {
-    UvTransform { set: 0, scale: SCALE[i], offset: OFFSET[i], rotation: 0. }
+    UvTransform {
+        set: 0,
+        scale: SCALE[i],
+        offset: OFFSET[i],
+        rotation: 0.,
+    }
 }
 fn assert_render_metadata(model: &Imported) {
     let bindings = model.stage.node_bindings(model.nodes[0].unwrap());
@@ -171,7 +193,10 @@ fn assert_render_metadata(model: &Imported) {
         assert_eq!(texture.color_space(), ColorSpace::Srgb);
         assert_eq!(texture.address_modes(), [AddressMode::Repeat; 2]);
         assert_eq!(texture.filter(), TextureFilter::Linear);
-        assert_eq!(texture.sample(EXPECTED_TOP[i]), EXPECTED[i].map(|x| f32::from(x) / 255.));
+        assert_eq!(
+            texture.sample(EXPECTED_TOP[i]),
+            EXPECTED[i].map(|x| f32::from(x) / 255.)
+        );
     }
 }
 
@@ -199,7 +224,9 @@ fn r65_prior_independent_baked_and_white_cpu_glb() {
     assert_eq!(difference(&reference, &render(&back.stage, 1)), 0);
     let (_, white_back) = reopen(&white.stage);
     assert_eq!(difference(&ordinary, &render(&white_back.stage, 1)), 0);
-    println!("R65_MTL_CPU_PRIOR coverage={cov} white_diff={cov} endpoints_exact=true workers_exact=true glb_exact=true");
+    println!(
+        "R65_MTL_CPU_PRIOR coverage={cov} white_diff={cov} endpoints_exact=true workers_exact=true glb_exact=true"
+    );
 }
 
 #[test]
@@ -217,7 +244,10 @@ fn r65_prior_zero_emission_is_not_promoted_by_map() {
     assert_eq!(difference(&a, &b), 0);
     let (_, back) = reopen(&mapped.stage);
     assert_eq!(difference(&a, &render(&back.stage, 1)), 0);
-    println!("R65_MTL_CPU_ZERO coverage={} no_factor_promotion=true rgba_depth_exact=true glb_exact=true", coverage(&a));
+    println!(
+        "R65_MTL_CPU_ZERO coverage={} no_factor_promotion=true rgba_depth_exact=true glb_exact=true",
+        coverage(&a)
+    );
 }
 
 #[test]
@@ -226,13 +256,27 @@ fn r65_desired_emissive_cpu_and_glb_match_baked() {
     let (baked, _) = parse(Source::Baked);
     let (white, _) = parse(Source::White);
     let old = calls == [LIB]
-        && a.textures.is_empty() && a.images.is_empty()
-        && a.materials.iter().all(|m| m.emissive_texture.is_none() && m.uv.emissive == UvTransform::default());
+        && a.textures.is_empty()
+        && a.images.is_empty()
+        && a.materials
+            .iter()
+            .all(|m| m.emissive_texture.is_none() && m.uv.emissive == UvTransform::default());
     let green = calls == [LIB, IMG, IMG, IMG, IMG]
-        && a.textures.len() == 4 && a.images.len() == 4
-        && a.materials.iter().enumerate().all(|(i, m)| m.emissive_texture == Some(i) && m.uv.emissive == desired_uv(i));
-    assert!(old || green, "R65 unexpected facade emissive resource shape");
-    assert!(a.materials.iter().all(|m| m.emissive == [1.; 3] && m.base_color_texture.is_none()));
+        && a.textures.len() == 4
+        && a.images.len() == 4
+        && a.materials
+            .iter()
+            .enumerate()
+            .all(|(i, m)| m.emissive_texture == Some(i) && m.uv.emissive == desired_uv(i));
+    assert!(
+        old || green,
+        "R65 unexpected facade emissive resource shape"
+    );
+    assert!(
+        a.materials
+            .iter()
+            .all(|m| m.emissive == [1.; 3] && m.base_color_texture.is_none())
+    );
     let source = Imported::from_asset(&a).unwrap();
     let baked = Imported::from_asset(&baked).unwrap();
     let white = Imported::from_asset(&white).unwrap();
@@ -248,10 +292,18 @@ fn r65_desired_emissive_cpu_and_glb_match_baked() {
     assert_eq!(difference(&ordinary, &reference), cov);
     let color_diff = difference(&actual, &reference);
     let plain_diff = difference(&actual, &ordinary);
-    assert!(old && color_diff == cov && plain_diff == 0 || green && color_diff == 0 && plain_diff == cov,
-        "R65 unexpected emissive CPU image or reference");
-    println!("R65_MTL_CPU_TARGET old={old} selected={green} coverage={cov} baked_diff={color_diff} plain_diff={plain_diff} depth_exact=true");
-    assert!(green, "R65 authored emissive texture must render the independent baked reference");
+    assert!(
+        old && color_diff == cov && plain_diff == 0
+            || green && color_diff == 0 && plain_diff == cov,
+        "R65 unexpected emissive CPU image or reference"
+    );
+    println!(
+        "R65_MTL_CPU_TARGET old={old} selected={green} coverage={cov} baked_diff={color_diff} plain_diff={plain_diff} depth_exact=true"
+    );
+    assert!(
+        green,
+        "R65 authored emissive texture must render the independent baked reference"
+    );
     assert_eq!(centers(&actual), EXPECTED);
     assert_render_metadata(&source);
     assert_eq!(difference(&actual, &render(&source.stage, 4)), 0);
@@ -261,7 +313,12 @@ fn r65_desired_emissive_cpu_and_glb_match_baked() {
     assert!(json.contains("emissiveTexture") && json.contains("KHR_texture_transform"));
     let re = assets::load_gltf_with_sampler_filters(&glb, Limits::default(), |_| None).unwrap();
     for i in 0..4 {
-        let matches: Vec<_> = re.asset().materials.iter().filter(|m| m.uv.emissive == desired_uv(i)).collect();
+        let matches: Vec<_> = re
+            .asset()
+            .materials
+            .iter()
+            .filter(|m| m.uv.emissive == desired_uv(i))
+            .collect();
         assert_eq!(matches.len(), 1);
         assert_eq!(matches[0].emissive, [1.; 3]);
         let slot = matches[0].emissive_texture.unwrap();
@@ -272,5 +329,8 @@ fn r65_desired_emissive_cpu_and_glb_match_baked() {
     pick(&loaded.stage);
     assert_eq!(difference(&actual, &render(&loaded.stage, 1)), 0);
     assert_eq!(difference(&actual, &render(&loaded.stage, 4)), 0);
-    println!("R65_MTL_CPU_EXACT glb_bytes={} four_emissive_slots=true transform_exact=true workers_exact=true rgba_depth_exact=true", glb.len());
+    println!(
+        "R65_MTL_CPU_EXACT glb_bytes={} four_emissive_slots=true transform_exact=true workers_exact=true rgba_depth_exact=true",
+        glb.len()
+    );
 }

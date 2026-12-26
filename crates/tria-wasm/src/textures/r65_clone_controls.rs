@@ -54,7 +54,11 @@ fn r65_texture_clone_legacy_controls() {
     assert!(a.linear_level_zero() && b.linear_level_zero());
     assert!(a.uses_secondary_uv() && b.uses_secondary_uv());
     let m = e
-        .set_material(None, "normalTexture,occlusionTexture", &[f64::from(source); 2])
+        .set_material(
+            None,
+            "normalTexture,occlusionTexture",
+            &[f64::from(source); 2],
+        )
         .unwrap();
     assert_eq!(e.texture_users(source).unwrap(), 1);
     assert_eq!(e.texture_users(peer).unwrap(), 0);
@@ -73,10 +77,17 @@ fn r65_texture_clone_legacy_controls() {
     assert!(storage.compressed_data().is_some());
     let id = e.textures.insert(Arc::new(storage));
     assert_eq!(e.texture_size(id).unwrap(), [4, 4]);
-    assert!(e.texture_pixel_snapshot(id, 64).unwrap_err().0.contains("compressed"));
+    assert!(
+        e.texture_pixel_snapshot(id, 64)
+            .unwrap_err()
+            .0
+            .contains("compressed")
+    );
     let d = mipped();
     assert_eq!(d.rgba(), PIXELS);
     assert_eq!(d.mip_level_data(1).unwrap().0, 1);
     assert_eq!(d.mip_level_data(1).unwrap().1, 1);
-    println!("R65_RAW_TEXTURE_CLONE_CONTROL independent_outer=true shared_rgba=true isolated_sampler_update=true compressed_placeholder_denied=true stored_mip_healthy=true");
+    println!(
+        "R65_RAW_TEXTURE_CLONE_CONTROL independent_outer=true shared_rgba=true isolated_sampler_update=true compressed_placeholder_denied=true stored_mip_healthy=true"
+    );
 }

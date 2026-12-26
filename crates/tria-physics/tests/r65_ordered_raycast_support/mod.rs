@@ -136,8 +136,7 @@ fn ordinary_world(mirrored: bool, reverse: bool) -> (PhysicsWorld, [BodyId; 8]) 
             1 => world.add_body(RigidBody::sensor_sphere(a * 0.25, 0.125)),
             2 => world.add_body(RigidBody::kinematic_capsule(a * 2.0, 0.25, 0.5)),
             3 => {
-                let mut body =
-                    RigidBody::static_box(a * 3.0, Vec3::new(2.0, 0.5, 0.25));
+                let mut body = RigidBody::static_box(a * 3.0, Vec3::new(2.0, 0.5, 0.25));
                 // Exact cyclic rotation: local Z maps to world X.
                 body.rotation = Quat::new(0.5, 0.5, 0.5, 0.5);
                 world.add_body(body)
@@ -192,16 +191,18 @@ pub fn ordinary(query: Query, phase: &str) {
                 }
                 check_legacy_bits(&world, Vec3::ZERO, direction, 7.0, &all);
 
-                let shorter = query(
-                    &world, Vec3::ZERO, direction, previous(7.0), &mut |_, _| true,
-                );
+                let shorter = query(&world, Vec3::ZERO, direction, previous(7.0), &mut |_, _| {
+                    true
+                });
                 assert_eq!(ids(&shorter), wanted[..5]);
-                let exact = query(
-                    &world, Vec3::ZERO, direction, 7.0 / 4.0, &mut |_, _| true,
-                );
+                let exact = query(&world, Vec3::ZERO, direction, 7.0 / 4.0, &mut |_, _| true);
                 assert_eq!(ids(&exact), wanted[..2]);
                 let just_short = query(
-                    &world, Vec3::ZERO, direction, previous(7.0 / 4.0), &mut |_, _| true,
+                    &world,
+                    Vec3::ZERO,
+                    direction,
+                    previous(7.0 / 4.0),
+                    &mut |_, _| true,
                 );
                 assert_eq!(ids(&just_short), wanted[..1]);
                 let inside = query(&world, Vec3::ZERO, direction, 0.0, &mut |_, _| true);
@@ -213,10 +214,7 @@ pub fn ordinary(query: Query, phase: &str) {
                 assert_eq!(ids(&filtered), [body[2], body[4]]);
                 assert_eq!(bits(filtered[0]), bits(all[1]));
                 assert_eq!(bits(filtered[1]), bits(all[3]));
-                assert!(
-                    query(&world, Vec3::ZERO, direction, 7.0, &mut |_, _| false)
-                        .is_empty()
-                );
+                assert!(query(&world, Vec3::ZERO, direction, 7.0, &mut |_, _| false).is_empty());
                 assert_eq!(snapshot(&world), before);
                 println!(
                     "R65_RAY_ALL_ORDINARY phase={phase} mirrored={mirrored} reverse={reverse} scale={scale_index} all=6 mesh_once=true shorter=5 inclusive=2 just_short=1 zero=1 role_filter=2 sensor_excluded=true legacy_bits=true state_exact=true"
@@ -345,7 +343,10 @@ pub fn long_cutoff(query: Query, phase: &str) {
             assert_eq!(beyond_hit.distance.to_bits(), LIMIT.to_bits());
             assert!(beyond_hit.point.distance(a * (7.0 / 512.0)) < 1e-6);
             let extended = query(&world, origin, a, LIMIT + 1.0, &mut |_, _| true);
-            assert_eq!(ids(&extended), [wanted[0], wanted[1], wanted[2], wanted[3], body[4]]);
+            assert_eq!(
+                ids(&extended),
+                [wanted[0], wanted[1], wanted[2], wanted[3], body[4]]
+            );
             assert_eq!(bits(extended[4]), bits(beyond_hit));
             check_legacy_bits(&world, origin, a * 7.0, LIMIT, &hits);
             check_legacy_bits(&world, origin, a, LIMIT + 1.0, &extended);

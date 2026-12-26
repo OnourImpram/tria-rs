@@ -12,11 +12,7 @@ fn word(args: &str) -> (&str, &str) {
         .map_or((args, ""), |(token, rest)| (token, rest.trim_start()))
 }
 
-fn map_texture(
-    mut args: &str,
-    line: usize,
-    emissive: bool,
-) -> Result<Option<(&str, UvTransform)>> {
+fn map_texture(mut args: &str, line: usize, emissive: bool) -> Result<Option<(&str, UvTransform)>> {
     if args.is_empty() {
         return Ok(None);
     }
