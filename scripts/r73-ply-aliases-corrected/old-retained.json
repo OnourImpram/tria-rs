@@ -1,0 +1,198 @@
+{
+  "actualPass": 56,
+  "classification": "actual_R73_retained_R57_R66_R70_PLY_all_pass",
+  "profiles": {
+    "retained-facade-debug": {
+      "passed": 6,
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 824,
+          "sha256": "c16e7325ae4a2394bcc85770d5ca64ca4da99b1bdaad9f7c7f34f988c2143192"
+        },
+        "stdout": {
+          "bytes": 703,
+          "sha256": "f0bd8836edf1a57efd657676012b1068494ece024745a600e80ba67695fc14be"
+        }
+      },
+      "targets": {
+        "r57_ply_face_uv": {
+          "passed": 2,
+          "tests": [
+            "r57_desired_face_corner_charts_match_baked_cpu_and_glb",
+            "r57_prior_independent_baked_chart_reference_renders_and_exports"
+          ]
+        },
+        "r66_ply_face_colors": {
+          "passed": 2,
+          "tests": [
+            "r66_desired_face_ply_cpu_glb_matches_independent_bake",
+            "r66_prior_plain_ply_cpu_glb"
+          ]
+        },
+        "r70_ply_edges": {
+          "passed": 2,
+          "tests": [
+            "r70_desired_edge_cpu_and_ordinary_glb_match_manual",
+            "r70_prior_manual_line_and_point_cpu_glb"
+          ]
+        }
+      }
+    },
+    "retained-facade-release": {
+      "passed": 6,
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 831,
+          "sha256": "1d8d8f305b649ca9c8307a50f51f72240fef59a5660bfe48f921e78edf893d57"
+        },
+        "stdout": {
+          "bytes": 703,
+          "sha256": "2a12fb8f2953c74e98b785c2138bd6edfe363897a0eb634c883105d05c4b9a6f"
+        }
+      },
+      "targets": {
+        "r57_ply_face_uv": {
+          "passed": 2,
+          "tests": [
+            "r57_desired_face_corner_charts_match_baked_cpu_and_glb",
+            "r57_prior_independent_baked_chart_reference_renders_and_exports"
+          ]
+        },
+        "r66_ply_face_colors": {
+          "passed": 2,
+          "tests": [
+            "r66_desired_face_ply_cpu_glb_matches_independent_bake",
+            "r66_prior_plain_ply_cpu_glb"
+          ]
+        },
+        "r70_ply_edges": {
+          "passed": 2,
+          "tests": [
+            "r70_desired_edge_cpu_and_ordinary_glb_match_manual",
+            "r70_prior_manual_line_and_point_cpu_glb"
+          ]
+        }
+      }
+    },
+    "retained-geometry-debug": {
+      "passed": 22,
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 869,
+          "sha256": "65ef58c9169ed16595d751d59f8cfd16c7cf883990395a30321da008f883abca"
+        },
+        "stdout": {
+          "bytes": 1679,
+          "sha256": "c73eac1108b8564c2cb2d3772fcb8668f9e987a5ff27bc40e3a00da9b7eca5f9"
+        }
+      },
+      "targets": {
+        "r57_ply_face_uv": {
+          "passed": 7,
+          "tests": [
+            "r57_desired_polygon_corner_mapping_and_shared_no_seam",
+            "r57_desired_seam_split_preserves_source_normals_and_rgba",
+            "r57_desired_selected_corner_uv_malformed_records_reject",
+            "r57_desired_split_uv_survives_existing_vertex_ply_export",
+            "r57_desired_triangle_corner_uvs_all_encodings_and_property_orders",
+            "r57_prior_baked_vertex_uv_and_point_cloud",
+            "r57_prior_strip_concave_and_invalid_boundaries"
+          ]
+        },
+        "r66_ply_face_colors": {
+          "passed": 9,
+          "tests": [
+            "r66_desired_color_alias_and_unused_vertex",
+            "r66_desired_combined_uv_and_normal_color_seams",
+            "r66_desired_face_color_all_encodings_and_order",
+            "r66_desired_quad_color_and_native_ply_flattening",
+            "r66_desired_selected_domain_and_limits",
+            "r66_desired_vertex_override_and_mixed_face_fallback",
+            "r66_prior_partial_and_unsupported_color_schema",
+            "r66_prior_uv_chart_smooth_normals",
+            "r66_prior_vertex_color_plain_points_and_strips"
+          ]
+        },
+        "r70_ply_edges": {
+          "passed": 6,
+          "tests": [
+            "r70_desired_explicit_edge_aggregate_preflight",
+            "r70_desired_explicit_edge_occurrences_all_encodings",
+            "r70_desired_explicit_edge_typed_domains_and_schema",
+            "r70_prior_mixed_face_edge_strips_and_writers",
+            "r70_prior_plain_points_unknown_edges_and_zero_count",
+            "r70_prior_truncated_binary_remains_exact_error"
+          ]
+        }
+      }
+    },
+    "retained-geometry-release": {
+      "passed": 22,
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 876,
+          "sha256": "a37b0bfc0bcd77f82c29cce0b4738abacf6c9e6754ef6abccd896f8079f40de8"
+        },
+        "stdout": {
+          "bytes": 1679,
+          "sha256": "c73eac1108b8564c2cb2d3772fcb8668f9e987a5ff27bc40e3a00da9b7eca5f9"
+        }
+      },
+      "targets": {
+        "r57_ply_face_uv": {
+          "passed": 7,
+          "tests": [
+            "r57_desired_polygon_corner_mapping_and_shared_no_seam",
+            "r57_desired_seam_split_preserves_source_normals_and_rgba",
+            "r57_desired_selected_corner_uv_malformed_records_reject",
+            "r57_desired_split_uv_survives_existing_vertex_ply_export",
+            "r57_desired_triangle_corner_uvs_all_encodings_and_property_orders",
+            "r57_prior_baked_vertex_uv_and_point_cloud",
+            "r57_prior_strip_concave_and_invalid_boundaries"
+          ]
+        },
+        "r66_ply_face_colors": {
+          "passed": 9,
+          "tests": [
+            "r66_desired_color_alias_and_unused_vertex",
+            "r66_desired_combined_uv_and_normal_color_seams",
+            "r66_desired_face_color_all_encodings_and_order",
+            "r66_desired_quad_color_and_native_ply_flattening",
+            "r66_desired_selected_domain_and_limits",
+            "r66_desired_vertex_override_and_mixed_face_fallback",
+            "r66_prior_partial_and_unsupported_color_schema",
+            "r66_prior_uv_chart_smooth_normals",
+            "r66_prior_vertex_color_plain_points_and_strips"
+          ]
+        },
+        "r70_ply_edges": {
+          "passed": 6,
+          "tests": [
+            "r70_desired_explicit_edge_aggregate_preflight",
+            "r70_desired_explicit_edge_occurrences_all_encodings",
+            "r70_desired_explicit_edge_typed_domains_and_schema",
+            "r70_prior_mixed_face_edge_strips_and_writers",
+            "r70_prior_plain_points_unknown_edges_and_zero_count",
+            "r70_prior_truncated_binary_remains_exact_error"
+          ]
+        }
+      }
+    }
+  }
+}

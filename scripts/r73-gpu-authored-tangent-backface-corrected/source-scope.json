@@ -1,0 +1,28 @@
+{
+  "base": "35883656d2d52ea254f0543942811adbe2f772d0",
+  "baseTree": "d7e97a46b1fe3a4027ec49dd830ad59256a9b29a",
+  "fixtureSha256": "4ffa117835bbc4561377e90e29fe7f38612e87e82f51db03b67ddcd9980ebbeb",
+  "nativeProductPaths": 219,
+  "oldActual": {
+    "artifact": 17931497571,
+    "helper": "11ffb3cf010526aed8d8756fc5d8e0be417267c8",
+    "manifestSha256": "88de9e63e31e5dd3f77f672a2f246f2a693d4ca0e7ff905519eec5a4f9555049",
+    "primarySha256": "f4eeee1b124cf3648b80c38933d1eb0d0950fb7e16d421ecd232bfc731a9b6cf",
+    "run": 51997683344
+  },
+  "product": "b1047254ed17639074ad47a3ed8b97ddc547c6cb",
+  "productTree": "7d4739e9fc502775976f703417cb003490c5f341",
+  "r72AnchorSha256": "9401b0f1427df056909aee21e0b934e8e49b09196531337b0c3b2fccd611b627",
+  "retainedSource": [
+    "crates/tria-wgpu/src/r54_static_bundle_tests.rs",
+    "crates/tria-wgpu/tests/r55_screen_refraction_gpu.rs",
+    "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_desired.rs",
+    "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_supplement.rs",
+    "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_support/mod.rs",
+    "crates/tria-wgpu/tests/r72_varying_mask_alpha_order.rs",
+    "crates/tria-wgpu/tests/wave0_webgl2_spike.rs"
+  ],
+  "sourcePinCount": 228,
+  "test": "3ef5bfad0204da1737c35c3f22e3f63b4bfff521",
+  "testTree": "b240311260e01a152a8267314d7c262d41898b05"
+}

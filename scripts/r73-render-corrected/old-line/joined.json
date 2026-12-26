@@ -1,0 +1,20 @@
+{
+  "classification": "R73_actual_two_profile_old_strict",
+  "complete_raw": 744,
+  "complete_raw_bytes": 4816896,
+  "cross_profile_whole_raw_exact": true,
+  "profiles": {
+    "debug": {
+      "marker_sha256": "9cb6d9fbf808eb0b77006d36d28c5511fa98a0555c21ba888be7460ed8710dea",
+      "raw_canonical_sha256": "807648161bffaec15bd98a39cc0eb26e30fda4dbd20d4946210f2babe3e53e6f",
+      "receipt_sha256": "6077da2696a354306031bba252d989492c9a5fbba8a0201387432e2f72525c6d",
+      "runtime": 101
+    },
+    "release": {
+      "marker_sha256": "9cb6d9fbf808eb0b77006d36d28c5511fa98a0555c21ba888be7460ed8710dea",
+      "raw_canonical_sha256": "807648161bffaec15bd98a39cc0eb26e30fda4dbd20d4946210f2babe3e53e6f",
+      "receipt_sha256": "6077da2696a354306031bba252d989492c9a5fbba8a0201387432e2f72525c6d",
+      "runtime": 101
+    }
+  }
+}

@@ -1,0 +1,3 @@
+e28193d4d70ec3f963a8de3fbfd3ffd28970922c99f707452b495e1cac3c025e  crates/tria-render/tests/r72_world_sprite_subview.rs
+3e01d98205dbbb9c11660be0f50058f5c057edba629e78b55638ff4e14b7b41c  crates/tria-render/tests/r44_camera_subview_render.rs
+3293e515cc89366eee855196eeeee68681f9b00f0cc225f13cb0067dcdefe318  crates/tria-render/tests/r33_raw_line_coverage.rs

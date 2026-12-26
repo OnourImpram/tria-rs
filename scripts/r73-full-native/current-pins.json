@@ -1,0 +1,12 @@
+{
+  "accepted_prior": "35883656d2d52ea254f0543942811adbe2f772d0",
+  "accepted_prior_tree": "d7e97a46b1fe3a4027ec49dd830ad59256a9b29a",
+  "current_native_inventory_entries": 533,
+  "current_native_inventory_sha256": "d29231b6ed5b8789b34e26a99e94c3525b49211c4de23bf1c9b01bf4948625ba",
+  "prior_native_inventory_entries": 526,
+  "prior_native_inventory_sha256": "e553a6a5f6908c74369518168a415d38d1891bd117f37e4d9daa5879de61062f",
+  "product": "b1047254ed17639074ad47a3ed8b97ddc547c6cb",
+  "product_tree": "7d4739e9fc502775976f703417cb003490c5f341",
+  "test_only": "3ef5bfad0204da1737c35c3f22e3f63b4bfff521",
+  "test_only_tree": "b240311260e01a152a8267314d7c262d41898b05"
+}
