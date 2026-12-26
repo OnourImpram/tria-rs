@@ -1,0 +1,10 @@
+M	.github/workflows/ci.yml
+A	scripts/r75-ply-geometry-old/helper-pins.sha256
+A	scripts/r75-ply-geometry-old/run-r75-ply-old.py
+A	scripts/r75-ply-geometry-old/source-pins.sha256
+A	scripts/r75-ply-geometry-old/verify-r75-ply-geometry.py
+A	scripts/r75-ply-geometry-old/wire-oracle.json
+A	scripts/r75-ply-geometry-old/wire-oracle.py
+A	scripts/r75-root-old/helper-pins.sha256
+A	scripts/r75-root-old/paths.txt
+A	scripts/r75-root-old/verify.sh

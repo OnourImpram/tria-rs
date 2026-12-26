@@ -1,0 +1,8 @@
+996900a665729915b5bb9e6afb3520e1427af3e839c3acf7e5f10925a11859c4  scripts/r75-ply-geometry-old/helper-pins.sha256
+3886a12798575d48d116f2ef0c645a557dc6b166e2b118e77e569a08c6dd9e7e  scripts/r75-ply-geometry-old/run-r75-ply-old.py
+01aec56db5785c7c4b7a576c2ae024e06badb1566b54be6f6918acefdb269e98  scripts/r75-ply-geometry-old/source-pins.sha256
+d79a254ecf04965a2946a1036983cb6366398dcde5065e3f0eee460ac1c9af84  scripts/r75-ply-geometry-old/verify-r75-ply-geometry.py
+faf471a0596c031dfedc0921211faa6de46ea3ae7233199b41c83cdaeee3f392  scripts/r75-ply-geometry-old/wire-oracle.json
+ddacd578b7f42762b733716208c311766bf42e67cee043942a41916d93f87211  scripts/r75-ply-geometry-old/wire-oracle.py
+4c65e40b2f647c8b2314ae5e632f6f3cd5069411dd11ce0e0e50e64febb58083  scripts/r75-root-old/paths.txt
+a746e4395a260d88e7da2459dc4cf6d075d3d53aa2d58b5e9fc462ea5f375b53  scripts/r75-root-old/verify.sh
