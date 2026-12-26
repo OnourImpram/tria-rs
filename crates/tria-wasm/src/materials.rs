@@ -394,3 +394,6 @@ impl TriaEngine {
         }
     }
 }
+
+#[cfg(test)]
+mod r63_clone_tests;
