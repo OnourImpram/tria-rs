@@ -1,0 +1,57 @@
+name: R64 exact hosted formatter
+on:
+  push:
+    branches: ['work/r64-format-hosted']
+permissions:
+  contents: read
+jobs:
+  formatter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind exact integrated product
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 262199648d41ac67ee16bded4f3a530302910e80
+          test "$(git rev-parse HEAD~1^{tree})" = 1d36e1354864c9279d42513e3e106f1d16b5f918
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = $'.github/workflows/ci.yml\n.github/workflows/r64-format.yml'
+          mkdir -p "$RUNNER_TEMP/r64-format"
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD~1^{tree} > "$RUNNER_TEMP/r64-format/source-pin.txt"
+          test -z "$(git status --porcelain)"
+      - name: Actual rustfmt all five manifests
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r64-format"
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          cargo +1.101.0 fmt --version > "$E/rustfmt.txt"
+          for m in Cargo.toml crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            cargo +1.101.0 fmt --manifest-path "$m" --all
+          done
+          git diff --check
+          git diff --name-only > "$E/changed-paths.txt"
+          python3 - "$E/changed-paths.txt" <<'PY'
+          import sys
+          from pathlib import Path
+          allowed={'crates/tria-geometry/src/formats.rs','crates/tria-physics/src/lib.rs','crates/tria-physics/src/primitive_overlap.rs','crates/tria-physics/tests/r64_primitive_overlap_wide_exact.rs','crates/tria-render/src/lib.rs','crates/tria-render/src/post.rs','crates/tria-render/src/raster.rs','crates/tria-render/src/world_clip.rs','crates/tria/src/lib.rs'}
+          names=Path(sys.argv[1]).read_text().splitlines()
+          if not set(names)<=allowed: raise SystemExit(f'Formatting touched frozen or unrelated paths: {set(names)-allowed}')
+          PY
+          git diff --binary > "$E/rustfmt.patch"
+          for m in Cargo.toml crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            cargo +1.101.0 fmt --manifest-path "$m" --all -- --check
+          done
+          git diff --check
+          git add -u
+          git write-tree > "$E/formatted-helper-tree.txt"
+          (cd "$E"; sha256sum source-pin.txt rustfmt.txt changed-paths.txt rustfmt.patch formatted-helper-tree.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-hosted-rustfmt
+          path: ${{ runner.temp }}/r64-format/
+          if-no-files-found: error
