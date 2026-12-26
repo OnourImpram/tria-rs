@@ -36,7 +36,8 @@ def check_packed_types(stage, consumer):
               "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts",
               "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts",
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
-              "r68-texture-colorspace.types.ts")
+              "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
+              "r69-orthographic-camera.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1119,6 +1120,66 @@ def check_packed_texture_colorspace(stage, consumer):
             "invalidJsRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_stl_geometry(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r69-stl-geometry.test.mjs", 4, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R69_WEB_STL ")) for line in lines
+            if line.startswith("# R69_WEB_STL ")]
+    # Actual independent old reference from each CPU-capable source and installed entry.
+    reference = "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+    probes = [[255, 0, 0, 255], [0, 255, 0, 255]]
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"reference":reference,"probes":probes}
+        expected.extend([
+            {**common,"case":"prior","geometry":True,"glbAlpha":0.49803921580314636,
+             "legacyClone":True,"inUse":True},
+            {**common,"case":"adopted","sourceViewExact":True,"crossRealm":True,"forms":4,
+             "independentIds":True,"alphaExact":True,"ordinaryGlbExact":True,
+             "reimport":entry=="GPU-capable CPU","invalidViews":6,"invalidViewRawCalls":0,
+             "malformed":5,"sourceCap":8388608,"oneOver":True,"staleOwnerNoRaw":True,
+             "noIdConsumed":True,"fullCpuExact":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"explicitStaticStlGeometry":True,
+            "independentGeometryId":True,"sourceCap":8388608,
+            "noAutomaticNodeMaterial":True,"invalidViewRawCalls":0,
+            "retainedOldReferenceExact":True}
+
+
+def check_packed_orthographic_camera(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r69-orthographic-camera.test.mjs", 6, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R69_ORTHOGRAPHIC ")) for line in lines
+            if line.startswith("# R69_ORTHOGRAPHIC ")]
+    # Exact old actual perspective and independently baked orthographic controls.
+    gold = {
+        "perspective": {"sha256":"e55d74c3b94a124e6c3bfccf5643cdea3b5c2f423c019ad7a05508fcd4ddd7a0",
+                        "counts":[100,72]},
+        "orthographic": {"sha256":"22ff9c462eb95640c54c8c568e5c6bdb78c39390439f49fbdcbbdaf423fc47ca",
+                         "counts":[144,144],"probes":[[30,36],[66,36]]},
+        "resized": {"sha256":"2811560b88b2a9fb0e4ef3b7b89a3b2214c69ca8c40c6cf46cfded362680858a",
+                    "counts":[180,180],"probes":[[37,36],[82,36]]},
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","perspectiveShape":True,"divergentRays":True,
+             "bakedFullRgba":True,"legacyOrbit":True,"perspectiveGlb":True},
+            {**common,"case":"active","ownedSnapshot":True,"parallelRays":True,
+             "projectionPick":True,"behindRejected":True,"stableIds":True,"resizeFixedBounds":True,
+             "symmetricGlb":True,"fullRgbaExact":True,"perspectiveRestored":True},
+            {**common,"case":"denials","invalidOptions":11,"atomic":True,"readOnce":True,
+             "reentrantDisposedRawCalls":0,"disposedRawCalls":0,"unrelatedOwnerHealthy":True,
+             "orbitAtomic":True,"fitRejected":True,"jsonExportRejected":True,
+             "malformedImportRetained":True,"validJsonRestored":True,"rawPacket":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"activeSymmetricOrthographic":True,
+            "legacyPerspectiveRetained":True,"unsupportedProjectionAtomic":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1213,6 +1274,10 @@ def main():
         package_report["geometryAffineWitness"]["types"]=packed_types["r67-geometry-affine.types.ts"]
         package_report["textureColorSpaceWitness"]=check_packed_texture_colorspace(stage,consumer)
         package_report["textureColorSpaceWitness"]["types"]=packed_types["r68-texture-colorspace.types.ts"]
+        package_report["stlGeometryWitness"]=check_packed_stl_geometry(stage,consumer)
+        package_report["stlGeometryWitness"]["types"]=packed_types["r69-stl-geometry.types.ts"]
+        package_report["orthographicCameraWitness"]=check_packed_orthographic_camera(stage,consumer)
+        package_report["orthographicCameraWitness"]["types"]=packed_types["r69-orthographic-camera.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

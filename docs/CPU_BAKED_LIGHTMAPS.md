@@ -90,10 +90,11 @@ calculation.
   their existing semantics. This standalone call does not compose the
   panorama or screen-refraction options.
 
-The option is **native CPU only**. It is not a GPU shader, GLB or scene-file
-extension, Web SDK option, light-probe grid, IES profile, or an exact
-implementation of Three.js light maps. It is a small reference shading
-capability with independent authored UV and irradiance controls.
+This CPU option remains a standalone reference shading path. The separate
+[native GPU baked-lightmap profile](GPU_BAKED_LIGHTMAPS.md) has its own
+explicit admission and typed fallback. Neither option is a GLB or
+scene-file extension, Web SDK option, light-probe grid, IES profile, or an
+exact implementation of Three.js light maps.
 
 ## Verification
 

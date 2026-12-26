@@ -28,7 +28,7 @@ use std::{
 };
 
 use tria::app::custom_shader_source;
-use tria::camera::PerspectiveCamera;
+use tria::camera::{OrthographicCamera, PerspectiveCamera};
 use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{BodyId, JointId, PhysicsWorld};
@@ -181,7 +181,9 @@ pub struct TriaEngine {
     #[cfg(all(target_arch = "wasm32", feature = "gpu"))]
     temporal_identity: Arc<()>,
     stage: Stage,
+    // Keep the last perspective setup for explicit lookAt restoration.
     camera: PerspectiveCamera,
+    orthographic_camera: Option<OrthographicCamera>,
     width: u32,
     height: u32,
     // Allocated by the first CPU render, so drawing on the GPU does not pay for it.
@@ -237,6 +239,7 @@ impl TriaEngine {
             temporal_identity: Arc::new(()),
             stage: Stage::default(),
             camera,
+            orthographic_camera: None,
             width,
             height,
             framebuffer: None,
@@ -268,7 +271,8 @@ impl TriaEngine {
         })
     }
 
-    /// Resizes the viewport and updates the camera aspect ratio.
+    /// Resizes the viewport. Perspective aspect follows the viewport; authored
+    /// orthographic magnifications remain fixed.
     pub fn resize(&mut self, width: u32, height: u32) -> Result<()> {
         check_viewport(width, height)?;
         self.set_viewport(width, height)
@@ -310,7 +314,7 @@ impl TriaEngine {
         )
     }
 
-    /// Updates the perspective camera with an explicit world-up vector.
+    /// Updates and activates the perspective camera with an explicit world-up vector.
     /// Invalid poses or an incompatible active orbit leave the previous
     /// camera and controls intact.
     pub fn set_camera_with_up(
@@ -338,7 +342,11 @@ impl TriaEngine {
             far,
         )?;
         let old = std::mem::replace(&mut self.camera, camera);
-        self.restart_controls().inspect_err(|_| self.camera = old)
+        self.restart_controls().inspect_err(|_| self.camera = old)?;
+        if self.orthographic_camera.take().is_some() {
+            self.reset_camera_projection_history();
+        }
+        Ok(())
     }
 
     /// Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
@@ -641,10 +649,14 @@ impl TriaEngine {
     }
 
     /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+    /// A loaded cloud requires perspective; an absent cloud still returns zero.
     pub fn project_splats_batch(&mut self) -> Result<u32> {
         let Some(cloud) = &self.splat_cloud else {
             return Ok(0);
         };
+        if self.orthographic_camera.is_some() {
+            return Err("Gaussian splat projection requires a perspective camera".into());
+        }
         let view = self.camera.view_matrix()?;
         let proj = self.camera.projection_matrix()?;
         let projected = cloud.project_and_sort(view, proj, self.width, self.height, 0.05);
@@ -671,7 +683,9 @@ impl TriaEngine {
 
     /// Takes the viewport size without the pixel limit of the CPU renderer.
     fn set_viewport(&mut self, width: u32, height: u32) -> Result<()> {
-        self.camera.set_aspect(width as f32 / height as f32)?;
+        if self.orthographic_camera.is_none() {
+            self.camera.set_aspect(width as f32 / height as f32)?;
+        }
         if (self.width, self.height) != (width, height) {
             (self.width, self.height) = (width, height);
             self.framebuffer = None;
@@ -687,11 +701,8 @@ impl TriaEngine {
     fn snapshot(&mut self) -> Result<Frame> {
         self.pose_skins()?;
         self.move_lights()?;
-        let view = self.camera.view_matrix()?;
-        let proj = self.camera.projection_matrix()?;
-        let mut frame = self
-            .stage
-            .extract_with_camera(view, proj, self.camera.eye(), true)?;
+        let (view, proj, eye) = self.active_camera_matrices()?;
+        let mut frame = self.stage.extract_with_camera(view, proj, eye, true)?;
         let effects = &frame.post_process;
         if effects.taa_enabled || effects.ssr_enabled || effects.motion_blur_enabled {
             self.stage.record_temporal_history(proj.mul_mat4(view))?;
@@ -744,8 +755,12 @@ impl TriaEngine {
         Ok(self.render_internal()?.pixels().as_ptr() as usize)
     }
 
-    /// Exports the current scene state as deterministic canonical JSON via `tria::serialize`.
+    /// Exports the current perspective scene state as deterministic canonical JSON.
+    /// The scene document does not represent an active orthographic projection.
     pub fn export_scene_json(&self) -> Result<String> {
+        if self.orthographic_camera.is_some() {
+            return Err("scene JSON export does not support an orthographic camera".into());
+        }
         let mut doc = SceneDocument::from_stage(&self.stage, self.camera)?;
         doc.clear = self.clear_color;
         doc.ambient = self.ambient.unwrap_or(doc.ambient);
@@ -763,13 +778,13 @@ impl TriaEngine {
 
     /// Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
     /// Unlike scene JSON, includes supported image textures, morph weights and live skin
-    /// bindings. Current world-resolved punctual lights and an optional perspective camera
+    /// bindings. Current world-resolved punctual lights and an optional active camera
     /// are saved without drawing or modifying the stage. Running animation clips, physics,
     /// particles, splats, shadows, environment and post effects are not exported.
     pub fn export_scene_glb(&self, camera: bool) -> Result<Vec<u8>> {
         let rig = self.resolved_export_lights()?;
         let glb = tria::export::GlbExport::new(&self.stage).lighting_rig(&rig);
-        let glb = if camera { glb.camera(self.camera) } else { glb };
+        let glb = self.with_export_camera(glb, camera);
         #[cfg(feature = "assets")]
         let glb = self.export_model_skins(glb);
         Ok(glb.to_bytes()?)
@@ -784,7 +799,7 @@ impl TriaEngine {
         {
             let rig = self.resolved_export_lights()?;
             let glb = tria::export::GlbExport::new(&self.stage).lighting_rig(&rig);
-            let glb = if camera { glb.camera(self.camera) } else { glb };
+            let glb = self.with_export_camera(glb, camera);
             let glb = self.export_model_skins(glb);
             Ok(self.export_model_animations(glb)?.to_bytes()?)
         }
@@ -807,6 +822,9 @@ impl TriaEngine {
         self.ambient = Some(doc.ambient);
         self.stage = stage;
         self.camera = camera;
+        if self.orthographic_camera.take().is_some() {
+            self.reset_camera_projection_history();
+        }
         // Y-up orbit controls go on from the new view unless the imported
         // orientation is incompatible. The SDK also releases DOM listeners.
         if self.restart_controls().is_err() {

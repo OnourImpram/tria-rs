@@ -1100,6 +1100,43 @@ impl Cache {
         Ok(())
     }
 
+    // The explicit profile reuses the ordinary source Arc and weak lifetime,
+    // but its separate sampler always uses the configured filter at LOD0.
+    pub(crate) fn ensure_baked_texture(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        source: &Arc<Texture>,
+        stats: &mut Stats,
+    ) -> Result<(), GpuError> {
+        self.ensure_texture(device, queue, source, stats)?;
+        let key = (
+            source.address_modes(),
+            source.filter(),
+            source.filter() == TextureFilter::Linear,
+        );
+        self.samplers
+            .entry(key)
+            .or_insert_with(|| make_sampler(device, key, 1));
+        stats.resident_textures = self.textures.len();
+        Ok(())
+    }
+
+    pub(crate) fn baked_texture_view_and_sampler(
+        &self,
+        source: &Arc<Texture>,
+    ) -> (&wgpu::TextureView, &wgpu::Sampler) {
+        let key = (
+            source.address_modes(),
+            source.filter(),
+            source.filter() == TextureFilter::Linear,
+        );
+        (
+            &self.textures[&(Arc::as_ptr(source) as usize)].view,
+            &self.samplers[&key],
+        )
+    }
+
     pub(crate) fn tex_view_and_sampler(
         &self,
         key: usize,

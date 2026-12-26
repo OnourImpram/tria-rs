@@ -287,6 +287,12 @@ export class TriaEngine {
    */
   node_name(id: number): string;
   /**
+   * Parses one caller-owned binary or ASCII STL file into an independent
+   * static geometry. Source bytes are limited to 8 MiB; the parser's own
+   * geometry admission remains in force. No node or material is created.
+   */
+  import_stl(bytes: Uint8Array): number;
+  /**
    * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
    * has no vertices.
    */
@@ -362,7 +368,8 @@ export class TriaEngine {
    */
   pan_controls(dx: number, dy: number, height: number): void;
   /**
-   * `[eye, target, fov y, near, far]` of the camera, 9 numbers.
+   * `[eye, target, fov y, near, far]` of the retained perspective camera, 9 numbers.
+   * Use `orthographic_camera_values` to query the active orthographic setup.
    */
   camera_values(): Float32Array;
   /**
@@ -386,11 +393,23 @@ export class TriaEngine {
    */
   camera_controls_active(): boolean;
   /**
+   * Activates an explicitly authored symmetric orthographic camera.
+   * Magnifications are positive half-extents; resize does not change them.
+   * End orbit first. Projected Gaussian splat batches require perspective.
+   * Every failed validation preserves the active projection and scene.
+   */
+  set_orthographic_camera(eye: Float32Array, target: Float32Array, up: Float32Array, x_mag: number, y_mag: number, near: number, far: number): void;
+  /**
+   * Owned `[eye3, target3, up3, xMag, yMag, near, far]` of the active
+   * symmetric orthographic camera, or an empty list for perspective.
+   */
+  orthographic_camera_values(): Float32Array;
+  /**
    * Advances animations and camera controls. Returns whether anything still moves.
    */
   update(dt: number): boolean;
   /**
-   * The authored world-up vector of the current perspective camera.
+   * The authored world-up vector of the active camera.
    */
   camera_up(): Float32Array;
   /**
@@ -736,7 +755,7 @@ export class TriaEngine {
   /**
    * Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
    * Unlike scene JSON, includes supported image textures, morph weights and live skin
-   * bindings. Current world-resolved punctual lights and an optional perspective camera
+   * bindings. Current world-resolved punctual lights and an optional active camera
    * are saved without drawing or modifying the stage. Running animation clips, physics,
    * particles, splats, shadows, environment and post effects are not exported.
    */
@@ -746,7 +765,8 @@ export class TriaEngine {
    */
   enable_studio_ibl(intensity: number): void;
   /**
-   * Exports the current scene state as deterministic canonical JSON via `tria::serialize`.
+   * Exports the current perspective scene state as deterministic canonical JSON.
+   * The scene document does not represent an active orthographic projection.
    */
   export_scene_json(): string;
   /**
@@ -760,7 +780,7 @@ export class TriaEngine {
    */
   load_splats_packed(data: Float32Array): number;
   /**
-   * Updates the perspective camera with an explicit world-up vector.
+   * Updates and activates the perspective camera with an explicit world-up vector.
    * Invalid poses or an incompatible active orbit leave the previous
    * camera and controls intact.
    */
@@ -775,6 +795,7 @@ export class TriaEngine {
   add_particle_preset(preset: string, x: number, y: number, z: number, seed: bigint): number;
   /**
    * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+   * A loaded cloud requires perspective; an absent cloud still returns zero.
    */
   project_splats_batch(): number;
   /**
@@ -825,7 +846,8 @@ export class TriaEngine {
    */
   height(): number;
   /**
-   * Resizes the viewport and updates the camera aspect ratio.
+   * Resizes the viewport. Perspective aspect follows the viewport; authored
+   * orthographic magnifications remain fixed.
    */
   resize(width: number, height: number): void;
   /**
@@ -913,6 +935,7 @@ export interface InitOutput {
   readonly triaengine_gltf_variant_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_height: (a: number) => number;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_import_stl: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_join_physics_distance: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_join_physics_hinge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -946,6 +969,7 @@ export interface InitOutput {
   readonly triaengine_node_values: (a: number, b: number, c: number) => void;
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
+  readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_pick_ndc: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_pixel: (a: number, b: number, c: number, d: number) => void;
@@ -993,6 +1017,7 @@ export interface InitOutput {
   readonly triaengine_set_node_shadows: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => void;
   readonly triaengine_set_node_visible: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_set_orthographic_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
   readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -1021,13 +1046,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1838: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1722: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3114: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3105: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2203: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2115: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8658: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2240: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2152: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3151: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3142: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1863: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1742: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8695: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

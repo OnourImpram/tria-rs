@@ -2325,6 +2325,51 @@ impl PhysicsWorld {
             .collect()
     }
 
+    /// Finds original body IDs whose admitted closed triangle mesh surface
+    /// intersects a world-space query sphere, using the current body pose.
+    ///
+    /// Both windings and closed faces, edges and vertices are included.
+    /// This is a surface query, not an inside test for a closed mesh shell.
+    /// The finite nonnegative radius is inclusive; zero queries a point.
+    /// Results are unique in ascending ID order. The predicate is invoked
+    /// once per overlapping usable mesh body, including sensors and sleeping,
+    /// fixed or kinematic bodies. Invalid queries return an empty vector
+    /// without invoking the predicate. Other collider shapes, missing meshes
+    /// and unusable mesh poses are skipped.
+    ///
+    /// Only triangles admitted by the physics mesh constructor participate.
+    /// The prepared local BVH is reused and distance candidates use widened
+    /// represented normalized poses and conservative rational certificates,
+    /// without expanding the radius. Ill-conditioned or unrepresentable
+    /// candidates may be rejected. This does not change collision winding,
+    /// contact resolution, body state, trigger snapshots or accumulated time.
+    #[must_use]
+    pub fn overlap_sphere_mesh_surfaces_filtered(
+        &self,
+        center: Vec3,
+        radius: f32,
+        mut include: impl FnMut(BodyId, &RigidBody) -> bool,
+    ) -> Vec<BodyId> {
+        if !center.is_finite() || !radius.is_finite() || radius < 0.0 {
+            return Vec::new();
+        }
+        let center = Wide::from(center);
+        let radius = f64::from(radius);
+        self.bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(index, body)| {
+                let ColliderShape::Mesh(mesh_id) = body.shape else {
+                    return None;
+                };
+                let mesh = self.meshes.get(mesh_id.0)?;
+                let query = primitive_overlap::MeshSphereQuery::new(body, center, radius)?;
+                let id = BodyId(index);
+                (mesh.overlaps_sphere_surface(&query) && include(id, body)).then_some(id)
+            })
+            .collect()
+    }
+
     /// Recover crossings that an end-pose AABB would miss. Only gather static mesh
     /// transforms if a dynamic body actually traveled far enough to need the test.
     fn stop_mesh_crossings(&mut self, moving: &[(usize, Vec3)]) -> Vec<ContactManifold> {

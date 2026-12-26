@@ -138,13 +138,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl` from file bytes, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
-| `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
+| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
@@ -167,6 +167,16 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   when passing options, put scale inside the options instead of using a fifth
   argument. Options are resolved before looking up or interning the built-in
   geometry; native node admission still uses the usual cached resource semantics.
+- `engine.geometries.fromStl(bytes)` parses a caller-owned binary or ASCII STL
+  into an independent static geometry ID on both CPU-capable entries. Pass an
+  `ArrayBuffer` or the exact `Uint8Array` subview (maximum 8 MiB, checked before
+  copying into WASM; the native parser has its own geometry bounds). Parsed
+  positions, indices, flat/fallback normals and any explicit Magics-style
+  linear vertex RGBA are retained. This does not add nodes or materials:
+  choose and bind a material yourself. Header alpha never sets blending.
+  Malformed or oversized input is rejected before creating a resource.
+  No implicit fetch, unit conversion, OBJ/PLY import or general STL color
+  convention is added.
 - `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
   line mesh containing open borders and creases from a triangle geometry. For example,
   a unit box at the default angle has 12 edges, not its face diagonals. Use a material
@@ -711,7 +721,7 @@ Use `engine.pick()` for visual selection instead.
 
 ### Overhead views and pointer rays
 
-The web camera is perspective. Set an explicit, nonparallel world-up vector
+The web camera is perspective by default. Set an explicit, nonparallel world-up vector
 to orient a top-down view without replacing the scene or invalidating its IDs:
 
 ```ts
@@ -724,8 +734,8 @@ if (ray) {
 }
 ```
 
-Omitted up and projection options keep their current values (+Y initially).
-`camera.get()` retains its previous shape; `getUp()` returns the authored
+Omitted up and perspective projection options keep their current values (+Y initially).
+For perspective views, `camera.get()` retains its previous shape; `getUp()` returns the authored
 world-up vector. The camera ray starts on the near clipping plane, not at the
 eye, has a unit direction, and is unbounded. `ray(x,y)` uses NDC (+Y up);
 `rayAt(x,y,element?)` takes continuous top-left-origin physical pixels or CSS
@@ -737,8 +747,42 @@ exactly vertical view. End them before changing to an incompatible pose.
 Invalid camera changes do not alter the previous pose or controls. An
 incompatible scene import stops orbit and releases its DOM listeners and
 touch-action override. A compatible +Y-up scene import retains the orbit.
-These are orientation and ray-query APIs for perspective cameras, not
-orthographic projection.
+### Symmetric orthographic views
+
+Use an explicitly authored orthographic camera in either Web entry without
+replacing the scene or changing its resource IDs:
+
+```ts
+engine.camera.endOrbit();
+engine.camera.setOrthographic({
+  eye: [0, 0, 4], target: [0, 0, 0], up: [0, 1, 0],
+  xMag: 2, yMag: 1.5, near: 0.1, far: 250,
+});
+const orthographic = engine.camera.getOrthographic();
+console.log(orthographic?.xMag);
+engine.camera.lookAt({ eye: [3, 2, 5], target: [0, 0, 0] });
+```
+
+Magnifications are positive half-extents in camera space, and the finite
+near/far distances are explicit. Resize keeps both authored extents fixed
+(unlike perspective's automatic aspect update). The returned orthographic
+state is an owned snapshot, or null in perspective mode. `get()` rejects
+orthographic mode instead of reporting inactive perspective values; `getUp()`
+returns the active authored up in either mode. Camera rays are parallel in an
+orthographic view, start on the near plane, and work with `toScreen`,
+`pick`, `pickAt` and `pickPixel` using the active camera. Calling `lookAt`
+explicitly returns to perspective, retaining the earlier perspective
+projection defaults and the active up when omitted.
+
+End orbit before adopting an orthographic camera. Orbit, fit and scene JSON
+export remain perspective-only and reject in orthographic mode without
+changing the scene or camera. Likewise, adopting orthographic mode while
+projected Gaussian splat batches are resident, or projecting a loaded
+Gaussian cloud while orthographic is active, is rejected. GLB snapshot
+export supports the active symmetric orthographic camera. This explicit
+camera API does not provide off-center projection, automatic imported
+glTF camera adoption, or a new orthographic orbit, post-effect or splat
+rendering profile.
 
 ### Picking styled geometry as well as triangles
 
@@ -921,7 +965,8 @@ does not rename or rebind the imported material lookup.
 ### Scene JSON and scene replacement
 
 `engine.exportSceneJson()` is a deterministic structural scene document,
-**not a lossless glTF export or a running-session save**. It records the
+**not a lossless glTF export or a running-session save**. This export requires
+a perspective camera; it rejects active orthographic mode. It records the
 hierarchy, transforms, meshes, material parameters, camera and lighting.
 Attached lights are saved at their resolved world pose even before drawing,
 but their node attachments are not preserved by the JSON round trip.
@@ -938,7 +983,8 @@ new IDs from `scene.find()`, `scene.ids()` and the resource accessors. Runtime
 particle emitters and splat clouds in the previous scene are discarded too;
 the next `particles.stepBatch(dt)` or `splats.project()` cannot revive them.
 Add or load them again if the new scene needs them. A failed import leaves
-the current scene and runtime effects intact.
+the current scene and runtime effects intact, including the active camera.
+A successful import restores the document's perspective camera.
 
 ### Export a GLB for another 3D tool
 
@@ -953,8 +999,9 @@ const file = new Blob([new Uint8Array(glb)], { type: "model/gltf-binary" });
 // Save or upload the file, or pass the bytes to another glTF loader.
 ```
 
-Set `engine.exportGlb({camera: false})` to omit the engine's perspective
-camera. The snapshot includes the currently visible hierarchy, supported
+Set `engine.exportGlb({camera: false})` to omit the active camera. The default
+includes the active perspective or supported symmetric orthographic camera.
+The snapshot includes the currently visible hierarchy, supported
 mesh and material streams, embedded RGBA textures (PNG), current morph
 weights, live skin bindings and resolved punctual lights. Taking it does
 not require rendering a frame or change the scene. Node-following light

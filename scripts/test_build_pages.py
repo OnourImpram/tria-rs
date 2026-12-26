@@ -53,6 +53,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r67-studio-keyboard-guide/verify-guide.py",
                          "scripts/r68-studio-wgsl/wgsl-browser.cjs",
                          "scripts/r68-studio-wgsl/verify-wgsl.py",
+                         "scripts/r69-studio-zero-node/zero-node-browser.cjs",
+                         "scripts/r69-studio-zero-node/verify-zero-node.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -311,6 +313,59 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
         subprocess.run(["node", "--check", str(folder / "wgsl-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-wgsl.py"), "--self-test"], text=True)
+        self.assertIn("exact old/desired branches; 18 malformed/mixed rejected", proof)
+    def test_permanent_studio_zero_node_selection_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio WGSL native retrieval and focus controls\n'
+        start = '      - name: Actual Studio hierarchy zero NodeId native selection and clear controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Zero NodeId gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        runner = ('node scripts/r69-studio-zero-node/zero-node-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/rgba"')
+        guard = ('python3 -B scripts/r69-studio-zero-node/verify-zero-node.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --evidence "$E/rgba"')
+        for command in (runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-zero-node"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'mode':'fresh_for_observation'", step)
+        self.assertIn("'schema':'tria-r69-studio-build-origin-v1'", step)
+        self.assertIn("'job':job", step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('test "$(find "$E/rgba" -type f | wc -l)" -eq 26', step)
+        self.assertIn("test \"$(find \"$E/rgba\" -type f -name '*.rgba' | wc -l)\" -eq 26", step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 35', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertIn("- 'scripts/r69-studio-zero-node/**'", workflow)
+        folder = ROOT / "scripts/r69-studio-zero-node"
+        pins = {
+            "zero-node-browser.cjs": "d39de1a202e9d186dcf38a2b7136bc699846efaf2edd8685e06bd85310b00026",
+            "verify-zero-node.py": "500d69b28cae4ee74f8bfd069ae918ed69e5cc0e69f01bde841029c3750eec7c",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "zero-node-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-zero-node.py"), "--self-test"], text=True)
         self.assertIn("exact old/desired branches; 18 malformed/mixed rejected", proof)
 
 

@@ -13,6 +13,7 @@ use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
+    baked_lightmap::{self, GpuBakedLightmap, GpuBakedLightmapStatus},
     cache::{Cache, CustomPipelineState, FrameDataStore},
     effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
@@ -130,6 +131,8 @@ pub enum GpuError {
     InvalidTarget,
     /// Invalid portable frame data.
     Frame(FrameError),
+    /// Invalid authored explicit baked diffuse irradiance binding.
+    BakedLightmap(tria_render::CpuBakedLightmapError),
     /// A frame cannot be mapped to GPU resources.
     InvalidFrame(&'static str),
     /// Render scheduling failed.
@@ -159,6 +162,7 @@ impl fmt::Display for GpuError {
             }
             Self::InvalidTarget => f.write_str("incompatible color target"),
             Self::Frame(error) => error.fmt(f),
+            Self::BakedLightmap(error) => error.fmt(f),
             Self::InvalidFrame(reason) => write!(f, "invalid GPU frame: {reason}"),
             Self::Graph(error) => write!(f, "invalid GPU schedule: {error:?}"),
             Self::Backend(error) => write!(f, "graphics backend error: {error}"),
@@ -175,6 +179,7 @@ impl std::error::Error for GpuError {
             Self::CreateSurface(e) => Some(e),
             Self::Acquire(e) => Some(e),
             Self::Frame(e) => Some(e),
+            Self::BakedLightmap(e) => Some(e),
             _ => None,
         }
     }
@@ -281,6 +286,7 @@ pub struct Renderer {
     static_opaque_bundle: static_opaque_bundle::State,
     screen_refraction_pipeline: Option<screen_refraction::Pipeline>,
     background_pipeline: Option<background::Pipeline>,
+    baked_lightmap_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r56_background_trace: (u32, u32),
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -546,6 +552,7 @@ impl Renderer {
             static_opaque_bundle: static_opaque_bundle::State::default(),
             screen_refraction_pipeline: None,
             background_pipeline: None,
+            baked_lightmap_pipeline: None,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r56_background_trace: (0, 0),
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -726,6 +733,7 @@ impl Renderer {
         self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.screen_refraction_pipeline = None;
         self.background_pipeline = None;
+        self.baked_lightmap_pipeline = None;
         self.cache.clear();
         self.post_groups.clear();
         self.pool = None;
@@ -783,6 +791,7 @@ impl Renderer {
             // together with groups that could keep its invalid resources alive.
             self.screen_refraction_pipeline = None;
             self.background_pipeline = None;
+            self.baked_lightmap_pipeline = None;
             if self
                 .pool
                 .as_ref()
@@ -844,12 +853,38 @@ impl Renderer {
         self.render_inner(frame, target, profile)
     }
 
+    /// Submit explicitly bound native baked diffuse irradiance on the Full HDR
+    /// route, or report why the exact ordinary renderer was retained. Authored
+    /// binding and extent errors precede target writes. No material or frame
+    /// mutation, and no background/screen-refraction profile composition.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_baked_lightmaps(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[GpuBakedLightmap<'_>],
+    ) -> Result<(Stats, GpuBakedLightmapStatus), GpuError> {
+        self.render_inner_options(frame, target, NativeRenderProfile::default(), requests)
+            .map(|(stats, _, status)| (stats, status))
+    }
+
     fn render_inner(
         &mut self,
         frame: &Frame,
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
+        self.render_inner_options(frame, target, profile, &[])
+            .map(|(stats, status, _)| (stats, status))
+    }
+
+    fn render_inner_options(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        profile: NativeRenderProfile<'_>,
+        baked_requests: &[GpuBakedLightmap<'_>],
+    ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
             || target.dimension() != wgpu::TextureDimension::D2
@@ -864,7 +899,15 @@ impl Renderer {
             mip_level_count: Some(1),
             ..Default::default()
         });
-        self.draw_view_inner(frame, &view, target.width(), target.height(), true, profile)
+        self.draw_view_inner(
+            frame,
+            &view,
+            target.width(),
+            target.height(),
+            true,
+            profile,
+            baked_requests,
+        )
     }
 
     pub(crate) fn draw_view(
@@ -882,10 +925,12 @@ impl Renderer {
             height,
             reuse_previous_history,
             NativeRenderProfile::default(),
+            &[],
         )
-        .map(|(stats, _)| stats)
+        .map(|(stats, _, _)| stats)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn draw_view_inner(
         &mut self,
         frame: &Frame,
@@ -894,7 +939,8 @@ impl Renderer {
         height: u32,
         reuse_previous_history: bool,
         profile: NativeRenderProfile<'_>,
-    ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
+        baked_requests: &[GpuBakedLightmap<'_>],
+    ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         self.check_frame_errors()?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         {
@@ -911,15 +957,42 @@ impl Renderer {
 
         let full_tier = self.tier == RenderTier::WebGpuFull;
         let hdr_is_ldr = self.hdr_format == TextureFormat::Rgba8Unorm;
-        let mut data = Prepared::new(
+        let (mut baked_plan, mut baked_status) = baked_lightmap::admit(
             frame,
-            self.options.shadow_size,
-            width,
-            height,
-            self.format.is_srgb(),
-            full_tier,
-            hdr_is_ldr,
+            baked_requests,
+            &self.device,
+            self.tier,
+            self.effective_samples,
+            self.hdr_format,
         )?;
+        let mut data = if let Some(map) = &mut baked_plan {
+            Prepared::new_with_baked(
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+                Some(map),
+            )?
+        } else {
+            Prepared::new(
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+            )?
+        };
+        if baked_plan.as_ref().is_some_and(|map| !map.complete()) {
+            baked_plan = None;
+            baked_status = GpuBakedLightmapStatus::LegacyFallback(
+                baked_lightmap::GpuBakedLightmapFallback::PreparedScene,
+            );
+        }
         if data.shadow_layers() > 0 {
             // Preserve the authored shadow extent admission even when no
             // submitted caster can write a depth value in this frame.
@@ -1003,6 +1076,30 @@ impl Renderer {
             self.invalidate_frame_bind_groups();
         }
         uploaded?;
+        let baked_bindings = if let Some(map) = &baked_plan {
+            let pipeline = self.baked_lightmap_pipeline.get_or_insert_with(|| {
+                baked_lightmap::Pipeline::new(&self.device, &self.pipelines, self.effective_samples)
+            });
+            let bindings = baked_lightmap::FrameBindings::new(
+                &self.device,
+                &self.queue,
+                pipeline,
+                &mut self.cache,
+                map,
+                &mut data.stats,
+            )?;
+            let extra_color_draws = bindings.extra_color_draws(&data);
+            data.stats.color_draws = data
+                .stats
+                .color_draws
+                .checked_add(extra_color_draws)
+                .ok_or(GpuError::InvalidFrame(
+                    "baked lightmap color draw count overflow",
+                ))?;
+            Some(bindings)
+        } else {
+            None
+        };
 
         // Write per-frame uniform buffers
         self.queue.write_buffer(
@@ -1272,6 +1369,7 @@ impl Renderer {
         // An active sky requires its HDR scene pass and cannot use the
         // exclusive ordinary render bundle (nor a direct-output route).
         let bundle_eligible = !background_active
+            && baked_bindings.is_none()
             && static_opaque_bundle::eligible(
                 frame,
                 &data,
@@ -1587,6 +1685,54 @@ impl Renderer {
                     // Preserve the old group and packed record order, but
                     // draw each contiguous color-cull run with its own winding.
                     for (range, cull) in batch.color_runs() {
+                        // A bound Standard material is in the General opaque
+                        // lane. Split only its contiguous active record spans,
+                        // preserving the previous color winding and exact order.
+                        if let Some(bindings) = &baked_bindings
+                            && let Some(runs) = bindings.runs(range.clone())
+                        {
+                            debug_assert!(matches!(lane, OpaqueLane::General));
+                            let pipeline = self.baked_lightmap_pipeline.as_ref().unwrap();
+                            let mesh = self.cache.mesh(batch.key.mesh);
+                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            pass.set_index_buffer(
+                                mesh.indices.slice(..),
+                                wgpu::IndexFormat::Uint32,
+                            );
+                            for (span, group) in runs {
+                                let (selected, material) = match group {
+                                    Some(group) => (pipeline.pipeline(cull), bindings.group(group)),
+                                    None => (
+                                        match cull {
+                                            OpaqueFaceCull::Ccw => &pipe.pbr_opaque_cull,
+                                            OpaqueFaceCull::Cw => &pipe.pbr_opaque_reflected_cull,
+                                            OpaqueFaceCull::Both => &pipe.pbr_opaque_double,
+                                        },
+                                        self.cache.material_group(batch.key.textures),
+                                    ),
+                                };
+                                pass.set_pipeline(selected);
+                                pass.set_bind_group(1, pbr_draw_group, &[]);
+                                pass.set_bind_group(2, material, &[]);
+                                pass.set_bind_group(3, &mesh.morph_group, &[]);
+                                if self.supports_first_instance {
+                                    pass.draw_indexed(0..mesh.count, 0, span);
+                                } else {
+                                    let off = u64::from(span.start) * 4;
+                                    pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                                    pass.draw_indexed(0..mesh.count, 0, 0..(span.end - span.start));
+                                }
+                                #[cfg(all(test, not(target_arch = "wasm32")))]
+                                {
+                                    self.r54_trace.direct += 1;
+                                }
+                            }
+                            // The next ordinary run must restore its exact
+                            // general or static pipeline and material layout.
+                            cur_pbr_state = None;
+                            static_group_bound = false;
+                            continue;
+                        }
                         #[cfg(all(test, not(target_arch = "wasm32")))]
                         {
                             self.r44_unlit_draws += u32::from(specialized);
@@ -2536,6 +2682,10 @@ impl Renderer {
             return Err(GpuError::Backend(
                 "unreliable screen-refraction submission".to_owned(),
             ));
+        } else if baked_bindings.is_some() {
+            return Err(GpuError::Backend(
+                "unreliable baked-lightmap submission".to_owned(),
+            ));
         } else if background_active {
             // The same observed asynchronous fault that invalidated the
             // optional resources must not certify the profile as Applied.
@@ -2557,6 +2707,7 @@ impl Renderer {
                 environment_background: background_status,
                 screen_refraction: screen_status,
             },
+            baked_status,
         ))
     }
 

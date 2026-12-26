@@ -868,10 +868,12 @@ function refreshTree() {
     btn.onclick = () => {
       if (!studio) return;
       setTreeTabStop(btn);
-      const pickedName = studio.select_node(n.id);
-      $('picked').textContent = pickedName || '—';
-      dirty = true;
-      refreshTree();
+      try {
+        const pickedName = studio.select_hierarchy_node(n.id);
+        $('picked').textContent = pickedName || '—';
+        dirty = true;
+        refreshTree();
+      } catch (e) { signal(fmtErr(e)); }
     };
     frag.appendChild(btn);
   }
@@ -1318,7 +1320,7 @@ $('mat-reset').onclick = () => {
 };
 $('clear-pick').onclick = () => {
   if (!studio) return;
-  studio.select_node(0);
+  studio.clear_selection();
   $('picked').textContent = '—';
   dirty = true;
   refreshTree();

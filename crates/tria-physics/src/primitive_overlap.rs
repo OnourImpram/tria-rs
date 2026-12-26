@@ -463,3 +463,116 @@ pub(crate) fn swept_overlaps(body: &RigidBody, start: Wide, end: Wide, radius: f
     };
     sweep_core(start, end, half, Enclosed::sum(radius, body_radius))
 }
+
+// The mesh query uses the same enclosure arithmetic and represented pose
+// convention as the primitive sweep. Its narrowphase is separate from
+// contact/adjacency rules and never rounds a projected point onto the mesh.
+pub(crate) struct MeshSphereQuery {
+    center: Wide,
+    center_bound: EnclosedVec,
+    radius: f64,
+}
+
+impl MeshSphereQuery {
+    pub(crate) fn new(body: &RigidBody, center: Wide, radius: f64) -> Option<Self> {
+        if !body.position.is_finite() || !center.finite() || !radius.is_finite() || radius < 0.0 {
+            return None;
+        }
+        let (center, center_bound) =
+            local_sweep_point(center, Wide::from(body.position), Some(unturned(body)))?;
+        Some(Self {
+            center,
+            center_bound,
+            radius,
+        })
+    }
+
+    // The minimum possible separation from the enclosed local center to
+    // an AABB is a lower bound, not an acceptance test. Inconclusive bounds
+    // keep the branch; only a definite separation can prune it.
+    pub(crate) fn touches_bounds(&self, bounds: tria_geometry::Aabb) -> bool {
+        let low = Wide::from(bounds.min());
+        let high = Wide::from(bounds.max());
+        let mut distance2 = Enclosed::point(0.0);
+        for i in 0..3 {
+            let below = Enclosed::sum(low.0[i], -self.center_bound[i].high).low;
+            let above = Enclosed::sum(self.center_bound[i].low, -high.0[i]).low;
+            let outside = Enclosed::point(below.max(above).max(0.0));
+            distance2 = distance2.plus(outside.square_nonnegative());
+        }
+        // The finite f32 radius was promoted exactly; its square is exact.
+        !distance2.finite() || distance2.low <= self.radius * self.radius
+    }
+
+    // A candidate with weights (d-u-v, u, v)/d is on the closed
+    // triangle if each weight is nonnegative. Check feasibility and
+    // compare the *scaled* actual residual instead of rounding u/d,
+    // v/d and the reconstructed closest point. This also certifies
+    // rational edge tangencies, strict point hits and adjacent misses.
+    fn certify(&self, vertices: [Wide; 3], d: f64, u: f64, v: f64) -> bool {
+        // F32 geometry and the represented normalized local center have
+        // magnitudes far below 2^134. Bounding d to 2^320 also keeps
+        // products and squared scaled residuals well inside finite f64
+        // range, so interval min/max cannot hide an overflow or NaN.
+        // Very ill-conditioned candidates outside this scope may miss.
+        const MAX_DENOMINATOR: f64 = f64::from_bits(1343_u64 << 52); // 2^320
+        if !(d > 0.0 && d <= MAX_DENOMINATOR && (0.0..=d).contains(&u) && (0.0..=d).contains(&v)) {
+            return false;
+        }
+        let w = Enclosed::sum(d, -u).minus(Enclosed::point(v));
+        if !w.finite() || w.low < 0.0 {
+            return false;
+        }
+        let [a, b, c] = vertices;
+        let mut distance2 = Enclosed::point(0.0);
+        for i in 0..3 {
+            let residual = self.center_bound[i]
+                .scaled(d)
+                .minus(w.scaled(a.0[i]))
+                .minus(Enclosed::product(u, b.0[i]))
+                .minus(Enclosed::product(v, c.0[i]));
+            if !residual.finite() {
+                return false;
+            }
+            distance2 = distance2.plus(residual.abs().square_nonnegative());
+        }
+        let limit2 = Enclosed::product(self.radius, d)
+            .positive_part()
+            .square_nonnegative();
+        distance2.finite() && limit2.finite() && distance2.high <= limit2.low
+    }
+
+    pub(crate) fn touches_triangle(&self, corners: [tria_math::Vec3; 3]) -> bool {
+        let vertices = corners.map(Wide::from);
+        if !vertices.iter().all(|vertex| vertex.finite()) {
+            return false;
+        }
+        // Evaluate the closed boundary explicitly. An edge's stationary
+        // point is only a proposed feasible witness, so rounded dot
+        // products cannot make a point off the triangle be admitted.
+        for [i, j, k] in [[0, 1, 2], [1, 2, 0], [2, 0, 1]] {
+            let edge_vertices = [vertices[i], vertices[j], vertices[k]];
+            if self.certify(edge_vertices, 1.0, 0.0, 0.0) {
+                return true;
+            }
+            let edge = vertices[j] - vertices[i];
+            let d = edge.dot(edge);
+            let u = (self.center - vertices[i]).dot(edge);
+            if self.certify(edge_vertices, d, u, 0.0) {
+                return true;
+            }
+        }
+        // Orthogonal projection onto the supporting plane, expressed as
+        // barycentric numerators with the squared area denominator. The
+        // feasibility proof excludes candidates outside the closed face.
+        let [a, b, c] = vertices;
+        let ab = b - a;
+        let ac = c - a;
+        let aq = self.center - a;
+        let normal = ab.cross(ac);
+        let d = normal.dot(normal);
+        let u = aq.cross(ac).dot(normal);
+        let v = ab.cross(aq).dot(normal);
+        self.certify(vertices, d, u, v)
+    }
+}

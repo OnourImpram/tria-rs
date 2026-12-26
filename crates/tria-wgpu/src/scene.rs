@@ -708,6 +708,29 @@ impl Prepared {
         full_tier: bool,
         hdr_is_ldr: bool,
     ) -> Result<Self, GpuError> {
+        Self::new_with_baked(
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new_with_baked(
+        frame: &Frame,
+        default_shadow_size: u32,
+        width: u32,
+        height: u32,
+        output_is_srgb: bool,
+        full_tier: bool,
+        hdr_is_ldr: bool,
+        mut baked: Option<&mut crate::baked_lightmap::RecordMap<'_>>,
+    ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
         let sun = frame
             .sun
@@ -1124,6 +1147,9 @@ impl Prepared {
                     |i| selected[i].1,
                 );
                 record.meta[0] = row;
+                if let Some(map) = baked.as_deref_mut() {
+                    map.observe(draw, draw_records.len() as u32, key.textures);
+                }
                 draw_records.push(record);
             }
             let end = draw_records.len() as u32;
