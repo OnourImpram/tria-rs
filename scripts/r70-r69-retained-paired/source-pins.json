@@ -1,0 +1,58 @@
+{
+  "current": {
+    "commit": "f184a1015109a2084a1bac33cc34e37d2efdce84",
+    "files": {
+      "crates/tria-wgpu/Cargo.lock": {
+        "bytes": 68363,
+        "sha256": "30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d"
+      },
+      "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_desired.rs": {
+        "bytes": 1627,
+        "sha256": "f41a491e7d32762a5c5b1b5fd25839e854097164764bb286ab9e91c73b96464e"
+      },
+      "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_support/mod.rs": {
+        "bytes": 22865,
+        "sha256": "07816d8ffb195791ca08f4a650723546b770a6321d2e3c47f1a2e5436304cfa7"
+      }
+    },
+    "gitInventory": {
+      "bytes": 585527,
+      "rows": 5181,
+      "sha256": "0e4b3f9d73b59c43358153a8412b1edbb035c57be07ff34dec164e4c3d30d76c"
+    },
+    "priorV1TestOnlyAlias": {
+      "commit": "8f4c72dc4bb6df065e8dacd155ddce66f3585219",
+      "currentFileSha256": "6d24e4fe3d4f9350505089e54955ceb436d746f4089ff27825c3dcbbe3d8e605",
+      "exactTestOnlyDeltaSha256": "41f84982f1dead51966cd9810ea648052dbd98fa57574a96379656801dafa21f",
+      "nonTestPrefixBytes": 178267,
+      "priorFileSha256": "cc35e3f3b131ffdc89a661509fbf3513961aded7eb018955dc5a2d3d13d758f7",
+      "soleChangedPath": "crates/tria-render/src/frame.rs",
+      "tree": "8be41f0333ef0b4594484e02598b0359a784e327",
+      "unchangedNonTestPrefixSha256": "aed48f5e4a9924e9737a8ee7a824d6e86ef1de54763ecca81c35496f326fd41b"
+    },
+    "tree": "9cb4c6dbaabda2939f5c74d997570e00cfc91e73"
+  },
+  "old": {
+    "commit": "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f",
+    "files": {
+      "crates/tria-wgpu/Cargo.lock": {
+        "bytes": 68363,
+        "sha256": "30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d"
+      },
+      "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_desired.rs": {
+        "bytes": 1627,
+        "sha256": "f41a491e7d32762a5c5b1b5fd25839e854097164764bb286ab9e91c73b96464e"
+      },
+      "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_support/mod.rs": {
+        "bytes": 22865,
+        "sha256": "07816d8ffb195791ca08f4a650723546b770a6321d2e3c47f1a2e5436304cfa7"
+      }
+    },
+    "gitInventory": {
+      "bytes": 583963,
+      "rows": 5166,
+      "sha256": "b8ef509514950fadec7d377ba725373b05cb6caf8bc1188a15d406e3b9def0d9"
+    },
+    "tree": "086418123a95bc12842c2067e6c64dfe74f598d8"
+  }
+}

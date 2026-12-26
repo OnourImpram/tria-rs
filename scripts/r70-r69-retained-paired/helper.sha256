@@ -1,0 +1,6 @@
+a9c1e6ab087ebe3ec706f798c222245afbe71265cbcbd21a8f88a66d61cfff38  scripts/r70-r69-retained-paired/anchor-map.json
+468266aa9f5c19dca2485abdebb4d3df130e6952d1e7d3485a105c2732fa135a  scripts/r70-r69-retained-paired/run-lane.sh
+34be4f0747d2589017ffafe282004573cfe72f769151f20dac3d2f45f75625a6  scripts/r70-r69-retained-paired/source-pins.json
+80f022381c32dc5d604f116c7dacc4bc665752fb73839720bbb96b92ce14e94b  scripts/r70-r69-retained-paired/verify-manifest.py
+8c8add1e307c6645fc4423d037edc1efe5d0366e3b11360b7b92d643f84ebff4  scripts/r70-r69-retained-paired/verify-paired.py
+0c27f39644db5c3164001335eff16902cf0c0d04bc0312267a66c7fc140acb23  scripts/r70-r69-retained-paired/verify-r69-gpu-baked-lightmap.py
