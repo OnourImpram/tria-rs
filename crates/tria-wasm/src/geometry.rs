@@ -477,6 +477,9 @@ mod r56_readback_tests;
 mod r59_clone_tests;
 
 #[cfg(test)]
+mod r62_normals_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
