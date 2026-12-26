@@ -180,6 +180,21 @@ export class TriaEngine {
    */
   node_materials(id: number): Uint32Array;
   /**
+   * Returns one nearest double-sided geometric triangle hit per retained
+   * draw, ordered by nonnegative world-ray distance, then retained draw
+   * ordinal. Different attachments of the same node remain separate.
+   * The caller supplies a world ray and a retained draw limit (1..=4096).
+   * The limit counts every retained draw (including non-triangles); excess
+   * rejects the query before building the complete validated frame picker,
+   * not after truncating results. It is not a scene extraction budget.
+   * No camera culling, alpha/occlusion or custom displacement is evaluated.
+   * Does not render or advance frame history.
+   *
+   * The flat packet contains nine numbers per hit: node id, retained draw
+   * ordinal, distance, world x/y/z, source u/v, original triangle ordinal.
+   */
+  pick_draw_hits(origin: Float32Array, direction: Float32Array, max_draws: number): Float64Array;
+  /**
    * Resizes a node within its parent.
    */
   set_node_scale(id: number, x: number, y: number, z: number): void;
@@ -866,6 +881,7 @@ export interface InitOutput {
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_orthographic_camera_values: (a: number) => [number, number];
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_pick_pixel: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_pick_raw_ray: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];

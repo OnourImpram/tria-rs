@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1325,6 +1325,85 @@ def check_packed_manual_morph(stage, consumer):
             "invalidJsRawCalls":0,"disposedRawCalls":0}
 
 
+
+def check_packed_draw_hits(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r74-draw-hits.test.mjs", 6, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R74_DRAW_HITS ")) for line in lines
+            if line.startswith("# R74_DRAW_HITS ")]
+    # Genuine old source and installed both-CPU-entry full ordered-draw
+    # reference controls, not a guessed or product-generated golden image.
+    gold = {
+        "bytes":27648,"centerPixel":[255,0,0,255],"styledPixel":[0,255,0,255],
+        "maskedPixel":[255,0,0,255],"nearestTriangle":1,"nearestZ":2,
+        "sourceIndices":[0,1,2,3,4,5],
+        "rgba":"4520f89237409d3a99802bad6f580f204ef623602f5a61ad13e88331778478af",
+        "layerRgba":"37c558ef1c83b5a89d61a3242119ccf84752e79154006dd9e7461ad88de5bc21",
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","legacyTrianglePixelRaw":True,
+             "activeLayers":True,"noRenderQuery":True},
+            {**common,"case":"order","nearestPerDraw":True,"occluded":True,
+             "tieDrawOrder":True,"sourceTriangleUv":True,"offCamera":True,
+             "zeroDistance":True,"alphaIndependent":True,"bothProjections":True,
+             "activeLayers":True,"owned":True,"completeRgbaRetained":True,
+             "noSceneFrameMutation":True},
+            {**common,"case":"denials","invalidJs":12,"invalidJsRawCalls":0,
+             "readOnce":True,"iteratorReads":0,"nativeDenials":3,
+             "reentrantDisposeRawCalls":0,"malformedPacket":10,
+             "healthyAfterDenials":True,"completeRgbaRetained":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"nearestPerRetainedDraw":True,
+            "orderedDistanceThenDraw":True,"explicitRetainedDrawLimit":True,
+            "ownedSnapshot":True,"noRenderQuery":True,"invalidJsRawCalls":0,
+            "disposedRawCalls":0}
+
+
+def check_packed_obj_sidecars(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r74-obj-sidecars.test.mjs", 5, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R74_OBJ_WEB ")) for line in lines
+            if line.startswith("# R74_OBJ_WEB ")]
+    wire = {
+        "obj":"0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918",
+        "mtl":"0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9",
+        "second":"a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3",
+        "files":[
+            ["../materials/demo.mtl",184,"0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9"],
+            ["second.mtl",75,"a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"],
+            ["./tile image.tga",30,"e9de5c170d5caebc31dd967d8dcdb315a29b14be82def65536ed531166ccc09a"],
+            ["emissive Ç.tga",30,"8d8e69b952b46ecc3b89094cb4112d18b6e57e7977450426a94a439adb8b998b"],
+            ["normal.tga",30,"8d6f864bbcd528bdd5c10a572b0fd4dbe56dff023797be03235cc65dd1685938"],
+            ["tile image.tga",30,"527f925c1c676d28738762174ea8a772a53596984a10e55548455af92a9bec32"],
+        ],
+    }
+    assert len(rows)==5
+    adopted=rows[2]
+    assert all(re.fullmatch(r"[0-9a-f]{64}",adopted[k]) for k in ("rgba","glb"))
+    assert isinstance(adopted["bytes"],int) and adopted["bytes"]>500
+    expected = [
+        {"case":"base","wire":wire,"rgba":"d537fdb58d6e8962740777377f0a4fcec1a8ae8bd8d9c4bf36532043f50bcd0d",
+         "assetOnly":True},
+        {"case":"gltf-control","reads":1,"rgba":"6249460e3bad0c3703c5ff8eacb6bd34b52980ded382c16a84f05c593e0666ed",
+         "retired":True},
+        {"case":"adopt","wire":wire,"rgba":adopted["rgba"],"glb":adopted["glb"],"bytes":adopted["bytes"],
+         "geometry":3,"textures":3,"owned":True,"rawExact":True,"fetches":0},
+        {"case":"denials","invalidMap":9,"invalidSource":5,"invalidCaps":1,"invalidOptions":2,
+         "stale":True,"rawDenials":3,"atomic":True,"afterValid":True},
+        {"case":"lifetime","view":True,"mapOverrides":0,"placement":True,"external":True,
+         "retired":True,"disposedRawCalls":0},
+    ]
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"assetOnly":True,"callerOwned":True,"literalMap":True,
+            "fetches":0,"invalidAtomic":True,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1431,6 +1510,10 @@ def main():
         package_report["localWorldPointsWitness"]["types"]=packed_types["r72-local-world.types.ts"]
         package_report["manualMorphWeightsWitness"]=check_packed_manual_morph(stage,consumer)
         package_report["manualMorphWeightsWitness"]["types"]=packed_types["r73-manual-morph.types.ts"]
+        package_report["orderedDrawHitsWitness"]=check_packed_draw_hits(stage,consumer)
+        package_report["orderedDrawHitsWitness"]["types"]=packed_types["r74-draw-hits.types.ts"]
+        package_report["objSidecarsWitness"]=check_packed_obj_sidecars(stage,consumer)
+        package_report["objSidecarsWitness"]["types"]=packed_types["r74-obj-sidecars.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

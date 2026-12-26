@@ -1,7 +1,7 @@
-/** glTF and GLB models with their animations. */
+/** glTF/GLB models with their animations and caller-owned static Wavefront models. */
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
-import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
+import { AssetTransfer, fileBytes, sourceFileBytes } from "./asset-transport.ts";
 import { checkId, checkNumber, checkOptions, type Keys } from "./options.ts";
 import { localTypedView } from "./views.ts";
 import type {
@@ -12,10 +12,101 @@ import type {
   MaterialId,
   ModelOptions,
   NodeId,
+  ObjModelOptions,
   PlayOptions,
 } from "./types.ts";
 
 const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true, materialVariant: true };
+const OBJ_KEYS: Keys<ObjModelOptions> = { ...NODE_KEYS, name: true };
+const OBJ_SOURCE_BYTES = 16 * 1024 * 1024;
+const OBJ_SIDECAR_BYTES = 32 * 1024 * 1024;
+const OBJ_KEY_BYTES = 64 * 1024;
+const OBJ_MAX_KEYS = 256;
+const OBJ_MAX_KEY_BYTES = 4096;
+const objMapSize = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
+const objMapForEach = Map.prototype.forEach;
+
+function objNumber(name: string, value: number): number {
+  if (typeof value !== "number" || !Number.isFinite(Math.fround(value))) {
+    throw new TypeError(`${name} must be a finite Float32 number`);
+  }
+  return value;
+}
+
+// Snapshot all caller-controlled tuple elements before invoking any raw
+// placement operation, including euler_rotation. Do not read iterators.
+function objTuple<T extends readonly number[]>(name: string, source: T | undefined, length: number): T | undefined {
+  if (source === undefined) return undefined;
+  if (source === null || typeof source !== "object" || source.length !== length) {
+    throw new TypeError(`${name} must contain ${length} numbers`);
+  }
+  const values: number[] = [];
+  for (let i = 0; i < length; i++) values.push(objNumber(`${name}[${i}]`, source[i]));
+  return values as unknown as T;
+}
+
+function objPlacement(options: ObjModelOptions): ObjModelOptions {
+  checkOptions("OBJ model", options, OBJ_KEYS);
+  if ("lights" in options || "materialVariant" in options) throw new TypeError("OBJ has no glTF light or variant options");
+  const { name, parent, position, rotation, euler, scale, visible } = options;
+  if (name !== undefined && typeof name !== "string") throw new TypeError("name must be a string");
+  if (visible !== undefined && typeof visible !== "boolean") throw new TypeError("visible must be a boolean");
+  if (rotation !== undefined && euler !== undefined) throw new TypeError("pass rotation or euler, not both");
+  const q = objTuple("rotation", rotation, 4);
+  if (q !== undefined && q.every(v => Math.fround(v) === 0)) throw new TypeError("rotation must not be zero");
+  return {
+    name, parent,
+    position: objTuple("position", position, 3),
+    rotation: q,
+    euler: objTuple("euler", euler, 3),
+    scale: typeof scale === "number" ? objNumber("scale", scale) : objTuple("scale", scale, 3),
+    visible,
+  };
+}
+
+// Genuine cross-realm Map only. Intrinsic size and traversal ignore caller
+// get/iterator/forEach overrides. Validate every supplied byte range before
+// allocating the combined payload, then copy exactly the local views.
+function packedObjSidecars(files: ReadonlyMap<string, FileData>): [Uint8Array, Uint32Array, Uint8Array, Uint32Array] {
+  let count: number;
+  try { count = objMapSize.call(files); } catch { throw new TypeError("OBJ sidecars must be a Map"); }
+  if (count > OBJ_MAX_KEYS) throw new RangeError("OBJ sidecar count limit exceeded");
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+  const entries: [Uint8Array, Uint8Array][] = [];
+  let nameBytes = 0, dataBytes = 0;
+  objMapForEach.call(files, (value: unknown, name: unknown) => {
+    if (typeof name !== "string" || name.length === 0 || name.includes("\0")) {
+      throw new TypeError("OBJ sidecar names must be nonempty NUL-free strings");
+    }
+    // UTF-8 cannot occupy fewer bytes than the source UTF-16 code units.
+    // Bound before encoding, and reject lossy lone-surrogate replacement.
+    if (name.length > OBJ_MAX_KEY_BYTES) throw new RangeError("OBJ sidecar name byte limit exceeded");
+    const key = encoder.encode(name);
+    if (key.length > OBJ_MAX_KEY_BYTES) throw new RangeError("OBJ sidecar name byte limit exceeded");
+    if (decoder.decode(key) !== name) throw new TypeError("OBJ sidecar name must be valid Unicode");
+    const bytes = fileBytes(value as FileData);
+    nameBytes += key.length;
+    dataBytes += bytes.length;
+    if (nameBytes > OBJ_KEY_BYTES || dataBytes > OBJ_SIDECAR_BYTES) {
+      throw new RangeError("OBJ sidecar aggregate byte limit exceeded");
+    }
+    entries.push([key, bytes]);
+  });
+  const names = new Uint8Array(nameBytes), payload = new Uint8Array(dataBytes);
+  const nameOffsets = new Uint32Array(count + 1), dataOffsets = new Uint32Array(count + 1);
+  let n = 0, d = 0;
+  entries.forEach(([key, bytes], i) => {
+    names.set(key, n);
+    payload.set(bytes, d);
+    n += key.length;
+    d += bytes.length;
+    nameOffsets[i + 1] = n;
+    dataOffsets[i + 1] = d;
+  });
+  return [names, nameOffsets, payload, dataOffsets];
+}
+
 const PLAY_KEYS: Keys<PlayOptions> = { loop: true, speed: true, time: true, fade: true };
 
 // WebAssembly would otherwise coerce invalid numbers to valid-looking ordinals.
@@ -260,6 +351,26 @@ export class Models {
     const bytes = sourceFileBytes(data);
     assertEngineLive(this.raw);
     return this.raw.gltf_material_variant_names(bytes);
+  }
+
+  /**
+   * Synchronously adopts a static UTF-8 OBJ from local bytes and a genuine
+   * caller-owned Map of exact MTL/image names to bytes. No fetch/path lookup.
+   * Caps: 16 MiB source, 32 MiB all supplied sidecars, 256 keys, 64 KiB total
+   * key UTF-8 bytes and 4 KiB per key; native decoded-view limits also apply.
+   * The caller may reuse all bytes after return. The model owns its resources.
+   */
+  loadObj(data: FileData, sidecars: ReadonlyMap<string, FileData> = new Map(), options: ObjModelOptions = {}): Model {
+    assertEngineLive(this.raw);
+    const placed = objPlacement(options);
+    assertEngineLive(this.raw);
+    const source = new Uint8Array(sourceFileBytes(data, OBJ_SOURCE_BYTES));
+    const packed = packedObjSidecars(sidecars);
+    assertEngineLive(this.raw);
+    return this.place({ ...placed, lights: false }, name => {
+      assertEngineLive(this.raw);
+      return this.raw.load_obj(source, ...packed, name);
+    });
   }
 
   /** Adds a standalone binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */

@@ -140,8 +140,22 @@ fn clip_segment(mut a: Corner, mut b: Corner) -> Option<(Corner, Corner)> {
 /// index by exponent and leading mantissa bits leaves a few comparisons per call.
 /// The result equals the reference for every input, without a `powf` per channel.
 pub(crate) fn encode(c: f32) -> u8 {
+    encode_table().encode(c)
+}
+
+fn encode_table() -> &'static EncodeTable {
     static TABLE: std::sync::OnceLock<EncodeTable> = std::sync::OnceLock::new();
-    TABLE.get_or_init(EncodeTable::new).encode(c)
+    TABLE.get_or_init(EncodeTable::new)
+}
+
+// Share the exact existing transfer boundaries with the explicit native GPU
+// display LUT. The ordinary CPU encode/decode arithmetic is unchanged.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn display_transfer_tables() -> ([f32; 256], [f32; 256]) {
+    (
+        std::array::from_fn(|code| decode(code as u8)),
+        encode_table().first,
+    )
 }
 
 struct EncodeTable {

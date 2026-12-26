@@ -2422,6 +2422,67 @@ impl PhysicsWorld {
             .collect()
     }
 
+    /// Finds original body IDs whose admitted closed triangle surfaces
+    /// intersect a sphere swept along the closed straight segment from
+    /// `start` to `end`, using current body poses only.
+    ///
+    /// Both windings and closed faces, edges and vertices participate. The
+    /// finite nonnegative radius is inclusive; zero sweeps a point, and a
+    /// zero-length segment uses [`Self::overlap_sphere_mesh_surfaces_filtered`]
+    /// exactly. A closed shell is a surface, not a filled solid. Results
+    /// are unique and in ascending original ID order. The predicate is
+    /// invoked once per overlapping usable mesh, including sensors and
+    /// sleeping, fixed or kinematic bodies. Invalid query values return an
+    /// empty vector without invoking the predicate. Other collider shapes,
+    /// missing meshes and unusable mesh poses are skipped.
+    ///
+    /// Only triangles admitted by the physics mesh constructor participate.
+    /// The prepared local BVH is reused. Endpoint tests use the existing
+    /// static surface query; interior candidates use conservative rational
+    /// distance certificates in widened represented normalized poses, with
+    /// no expanded radius. Ill-conditioned or unrepresentable comparisons
+    /// may be rejected. This occupancy query is not time of impact, a shape
+    /// cast, continuous collision detection or a contact/solver step. No
+    /// body state, joints, contact/trigger snapshots or accumulated time
+    /// are changed.
+    #[must_use]
+    pub fn overlap_swept_sphere_mesh_surfaces_filtered(
+        &self,
+        start: Vec3,
+        end: Vec3,
+        radius: f32,
+        mut include: impl FnMut(BodyId, &RigidBody) -> bool,
+    ) -> Vec<BodyId> {
+        if !start.is_finite() || !end.is_finite() || !radius.is_finite() || radius < 0.0 {
+            return Vec::new();
+        }
+        if start == end {
+            return self.overlap_sphere_mesh_surfaces_filtered(start, radius, include);
+        }
+        // Same finite lexicographic endpoint policy as the primitive sweep.
+        let (start, end) = if start.to_array() > end.to_array() {
+            (end, start)
+        } else {
+            (start, end)
+        };
+        let start = Wide::from(start);
+        let end = Wide::from(end);
+        let radius = f64::from(radius);
+        self.bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(index, body)| {
+                let ColliderShape::Mesh(mesh_id) = body.shape else {
+                    return None;
+                };
+                let mesh = self.meshes.get(mesh_id.0)?;
+                let query = primitive_overlap::MeshSweptSphereQuery::new(body, start, end, radius)?;
+                let id = BodyId(index);
+                (mesh.overlaps_swept_sphere_surface(&query) && include(id, body)).then_some(id)
+            })
+            .collect()
+    }
+
     /// Recover crossings that an end-pose AABB would miss. Only gather static mesh
     /// transforms if a dynamic body actually traveled far enough to need the test.
     fn stop_mesh_crossings(&mut self, moving: &[(usize, Vec3)]) -> Vec<ContactManifold> {

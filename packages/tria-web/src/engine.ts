@@ -58,6 +58,7 @@ import type {
   OrbitOptions,
   ParticlePreset,
   PickResult,
+  DrawPickResult,
   PixelPickResult,
   RawRayPickOptions,
   RawRayPickResult,
@@ -2482,6 +2483,65 @@ export abstract class EngineBase {
     const height = element ? element.clientHeight : this.height;
     if (width === 0 || height === 0) return null;
     return this.pick((x / width) * 2 - 1, 1 - (y / height) * 2);
+  }
+
+  /**
+   * One nearest geometric triangle per retained draw, including occluded
+   * draws and distinct attachments of the same node. Ordered by ray distance,
+   * then original draw ordinal. The explicit integer limit 1..4096 counts
+   * every retained draw, not just hits, and excess rejects rather than
+   * truncating. Visible active layers, current pose and off-camera retained
+   * geometry participate. Ignores alpha, sidedness and custom displacement.
+   * Does not render or advance frame history; results and tuples are owned.
+   */
+  pickDrawHits(ray: Readonly<WorldRay>, maxDraws: number): DrawPickResult[] {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(maxDraws) || maxDraws < 1 || maxDraws > 4096) {
+      throw new TypeError("draw hit limit must be an integer from 1 to 4096");
+    }
+    checkOptions("world ray", ray, WORLD_RAY_KEYS);
+    const vector = (name: string, value: Vec3Tuple): Float32Array => {
+      if (typeof value !== "object" || value === null || value.length !== 3) {
+        throw new TypeError(`${name} must contain three finite numbers`);
+      }
+      const packed = new Float32Array(3);
+      for (let i = 0; i < 3; i += 1) {
+        const component = value[i];
+        if (typeof component !== "number" || !Number.isFinite(component) ||
+            !Number.isFinite(Math.fround(component))) {
+          throw new TypeError(`${name}[${i}] must be a finite Float32 number`);
+        }
+        packed[i] = component;
+      }
+      return packed;
+    };
+    // Read each declared field and component once; ignore user iterators.
+    const origin = vector("origin", ray.origin), direction = vector("direction", ray.direction);
+    assertEngineLive(this.raw);
+    const packet = this.raw.pick_draw_hits(origin, direction, maxDraws);
+    const invalid = () => new Error("invalid ordered draw hit packet");
+    if (!(packet instanceof Float64Array) || packet.length % 9 !== 0 ||
+        packet.length / 9 > maxDraws) throw invalid();
+    const result: DrawPickResult[] = [];
+    const seen = new Set<number>();
+    const index = (n: number) => Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff;
+    for (let i = 0; i < packet.length; i += 9) {
+      const fields: number[] = [];
+      for (let j = 0; j < 9; j += 1) {
+        const value = packet[i + j];
+        if (!Number.isFinite(value)) throw invalid();
+        fields.push(value);
+      }
+      const [nodeId, draw, distance, x, y, z, u, v, triangle] = fields;
+      const prev = result[result.length - 1];
+      if (!index(nodeId) || !index(draw) || !index(triangle) ||
+          draw >= maxDraws || seen.has(draw) || distance < 0 ||
+          (prev && (prev.distance > distance ||
+            (prev.distance === distance && prev.draw >= draw)))) throw invalid();
+      seen.add(draw);
+      result.push({ nodeId, draw, distance, position: [x, y, z], uv: [u, v], triangle });
+    }
+    return result;
   }
 
   /**

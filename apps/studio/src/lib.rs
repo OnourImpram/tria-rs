@@ -97,6 +97,8 @@ pub struct StudioTelemetry {
 /// Persistent scene, simulation, and inspector state shared across frames.
 pub struct Exhibit {
     mode: u32,
+    // Only admitted local binary glTF triangle meshes may use the static GLB route.
+    static_local_glb: bool,
     stage: Stage,
     motion: Motion,
     active_clip: usize,
@@ -137,6 +139,7 @@ impl Exhibit {
         }
         Ok(Self {
             mode,
+            static_local_glb: false,
             stage: built.stage,
             motion: built.motion,
             active_clip: 0,
@@ -200,6 +203,24 @@ impl Exhibit {
             LocalAsset::Gltf(parsed) => parsed.asset(),
             LocalAsset::Obj(asset) => asset,
         };
+        // Do not infer static eligibility solely from an empty clip list:
+        // skin and morph data can exist without a playable animation.
+        let static_local_glb = data.starts_with(b"glTF")
+            && asset.animations.is_empty()
+            && asset.skins.is_empty()
+            && asset
+                .nodes
+                .iter()
+                .all(|node| node.skin.is_none() && node.weights.is_none())
+            && !asset.meshes.is_empty()
+            && asset.meshes.iter().all(|mesh| {
+                mesh.weights.is_empty()
+                    && mesh.primitives.iter().all(|primitive| {
+                        primitive.mesh.topology() == Topology::TriangleList
+                            && primitive.influences.is_none()
+                            && primitive.morph_targets.is_empty()
+                    })
+            });
         let instance = asset.instantiate()?;
         let mut triangles = 0usize;
         let mut draws = 0usize;
@@ -236,6 +257,7 @@ impl Exhibit {
         }
         Ok(Self {
             mode: SCENE_COUNT,
+            static_local_glb,
             stage: model.stage,
             motion: model.motion,
             active_clip: 0,
@@ -277,6 +299,7 @@ impl Exhibit {
         };
         Ok(Self {
             mode: SCENE_COUNT,
+            static_local_glb: false,
             stage: built.stage,
             motion: Motion::default(),
             active_clip: 0,
@@ -351,6 +374,7 @@ impl Exhibit {
         let distance = bounds.half_extents().length().max(0.5) * 3.2;
         Ok(Self {
             mode: SCENE_COUNT,
+            static_local_glb: false,
             stage,
             motion: Motion::default(),
             active_clip: 0,
@@ -1255,6 +1279,77 @@ impl Exhibit {
         )
     }
 
+    /// Whether the current visible local binary glTF stage is eligible for
+    /// Studio's bounded static triangle-mesh snapshot. This is not a lossless
+    /// source export or a full project save.
+    #[must_use]
+    pub fn can_export_static_glb(&self) -> bool {
+        if !self.static_local_glb {
+            return false;
+        }
+        let Ok(nodes) = self.stage.scene.world_nodes() else {
+            return false;
+        };
+        let mut any = false;
+        for node in nodes.into_iter().filter(|node| node.visible) {
+            for binding in self.stage.node_bindings(node.id) {
+                if binding.layer_mask & self.stage.layer_mask == 0 {
+                    continue;
+                }
+                let (Some(mesh), Some(material)) = (
+                    self.stage.meshes.get(binding.mesh),
+                    self.stage.materials.get(binding.material),
+                ) else {
+                    return false;
+                };
+                if mesh.indices().is_empty() {
+                    continue;
+                }
+                if mesh.topology() != Topology::TriangleList
+                    || binding.skin_index.is_some()
+                    || mesh.joints().is_some()
+                    || mesh.weights().is_some()
+                    || !mesh.morph_targets().is_empty()
+                    || !matches!(
+                        material.shading_model,
+                        ShadingModel::Standard | ShadingModel::Physical | ShadingModel::Unlit
+                    )
+                    || [
+                        &material.texture,
+                        &material.normal_texture,
+                        &material.metallic_roughness_texture,
+                        &material.occlusion_texture,
+                        &material.emissive_texture,
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|texture| texture.compressed_data().is_some())
+                {
+                    return false;
+                }
+                any = true;
+            }
+        }
+        any
+    }
+
+    /// Export the visible supported static local GLB using the existing native
+    /// stage writer. Hidden nodes and live rendering effects are omitted.
+    /// No scene, history, selection or render state is modified.
+    pub fn export_static_glb(&self) -> Result<Vec<u8>> {
+        if !self.can_export_static_glb() {
+            return Err(
+                "Open a supported local static triangle-mesh GLB with visible meshes.".into(),
+            );
+        }
+        let bytes = tria::export::GlbExport::new(&self.stage).to_bytes()?;
+        // Result-size cap after serialization, not a bound on the writer's allocations.
+        if bytes.len() > 64 * 1024 * 1024 {
+            return Err("Export exceeds the Studio 64 MiB local GLB limit.".into());
+        }
+        Ok(bytes)
+    }
+
     fn scene_document_for_export(&self) -> Result<(SceneDocument, Vec<tria::serialize::LeftOut>)> {
         let cam = match self.last_camera {
             Some(c) => c,
@@ -1606,3 +1701,6 @@ mod tests {
 
 #[cfg(test)]
 mod r73_scene_json_export_tests;
+
+#[cfg(test)]
+mod r74_static_glb_export_tests;

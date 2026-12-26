@@ -655,6 +655,37 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Returns one nearest double-sided geometric triangle hit per retained
+     * draw, ordered by nonnegative world-ray distance, then retained draw
+     * ordinal. Different attachments of the same node remain separate.
+     * The caller supplies a world ray and a retained draw limit (1..=4096).
+     * The limit counts every retained draw (including non-triangles); excess
+     * rejects the query before building the complete validated frame picker,
+     * not after truncating results. It is not a scene extraction budget.
+     * No camera culling, alpha/occlusion or custom displacement is evaluated.
+     * Does not render or advance frame history.
+     *
+     * The flat packet contains nine numbers per hit: node id, retained draw
+     * ordinal, distance, world x/y/z, source u/v, original triangle ordinal.
+     * @param {Float32Array} origin
+     * @param {Float32Array} direction
+     * @param {number} max_draws
+     * @returns {Float64Array}
+     */
+    pick_draw_hits(origin, direction, max_draws) {
+        const ptr0 = passArrayF32ToWasm0(origin, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(direction, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_pick_draw_hits(this.__wbg_ptr, ptr0, len0, ptr1, len1, max_draws);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v3 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v3;
+    }
+    /**
      * Resizes a node within its parent.
      * @param {number} id
      * @param {number} x

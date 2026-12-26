@@ -216,6 +216,21 @@ export class TriaEngine {
    */
   node_materials(id: number): Uint32Array;
   /**
+   * Returns one nearest double-sided geometric triangle hit per retained
+   * draw, ordered by nonnegative world-ray distance, then retained draw
+   * ordinal. Different attachments of the same node remain separate.
+   * The caller supplies a world ray and a retained draw limit (1..=4096).
+   * The limit counts every retained draw (including non-triangles); excess
+   * rejects the query before building the complete validated frame picker,
+   * not after truncating results. It is not a scene extraction budget.
+   * No camera culling, alpha/occlusion or custom displacement is evaluated.
+   * Does not render or advance frame history.
+   *
+   * The flat packet contains nine numbers per hit: node id, retained draw
+   * ordinal, distance, world x/y/z, source u/v, original triangle ordinal.
+   */
+  pick_draw_hits(origin: Float32Array, direction: Float32Array, max_draws: number): Float64Array;
+  /**
    * Resizes a node within its parent.
    */
   set_node_scale(id: number, x: number, y: number, z: number): void;
@@ -755,6 +770,12 @@ export class TriaEngine {
    */
   load_glb(bytes: Uint8Array, name: string, lights: boolean): number;
   /**
+   * Imports caller-owned UTF-8 OBJ and literal MTL/image bytes as a static
+   * model. Each packed offset table starts at zero and ends at its buffer
+   * length. No URL, filesystem, or JavaScript resolver is consulted.
+   */
+  load_obj(source: Uint8Array, names: Uint8Array, name_offsets: Uint32Array, data: Uint8Array, data_offsets: Uint32Array, name: string): number;
+  /**
    * Loads a JSON glTF file whose other files are in `files`.
    */
   load_gltf(json: string, files: Map<string, Uint8Array>, name: string, lights: boolean): number;
@@ -1004,6 +1025,7 @@ export interface InitOutput {
   readonly triaengine_load_glb_with: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_load_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_load_gltf_variant: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
+  readonly triaengine_load_obj: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1031,6 +1053,7 @@ export interface InitOutput {
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_pick_ndc: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_pixel: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_raw_ray: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
@@ -1110,13 +1133,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2289: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2201: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3200: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3191: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1901: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1780: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8744: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1937: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1815: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2327: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2239: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3238: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3229: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8783: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

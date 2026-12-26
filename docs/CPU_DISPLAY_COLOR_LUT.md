@@ -47,9 +47,12 @@ fn rotate_channels(target: &mut SoftwareFramebuffer) -> Result<(), DisplayColorL
   Native worker requests are clamped to 1 through 16 (zero means one);
   WebAssembly code executes this Rust pass serially.
 
-This API is a **CPU reference renderer** capability. It is not a browser SDK
-option, GPU shader, HDR/pre-tone-mapping or arbitrary gamut transform, LUT
-file parser (including `.cube`), GLB extension, or full Three.js addon parity.
+This API is a **CPU reference renderer** capability. The separate
+[native GPU display LUT](GPU_DISPLAY_COLOR_LUT.md) consumes the same borrowed
+table on a bounded completed-display texture path, with f32 interpolation.
+Neither API is a browser SDK option, HDR/pre-tone-mapping or arbitrary gamut
+transform, LUT file parser (including `.cube`), GLB extension, or full Three.js
+addon parity.
 A table authored for display-encoded RGB is not automatically converted by
 this API. Without an explicit call, rendering and every existing effect
 remain unchanged.

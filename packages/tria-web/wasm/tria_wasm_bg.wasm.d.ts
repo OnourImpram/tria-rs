@@ -80,6 +80,7 @@ export const triaengine_node_world: (a: number, b: number) => [number, number, n
 export const triaengine_node_world_to_local: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_orthographic_camera_values: (a: number) => [number, number];
 export const triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
+export const triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_pick_pixel: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_pick_raw_ray: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];

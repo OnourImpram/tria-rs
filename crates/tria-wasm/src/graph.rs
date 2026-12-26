@@ -670,6 +670,72 @@ impl TriaEngine {
         ])
     }
 
+    /// Returns one nearest double-sided geometric triangle hit per retained
+    /// draw, ordered by nonnegative world-ray distance, then retained draw
+    /// ordinal. Different attachments of the same node remain separate.
+    /// The caller supplies a world ray and a retained draw limit (1..=4096).
+    /// The limit counts every retained draw (including non-triangles); excess
+    /// rejects the query before building the complete validated frame picker,
+    /// not after truncating results. It is not a scene extraction budget.
+    /// No camera culling, alpha/occlusion or custom displacement is evaluated.
+    /// Does not render or advance frame history.
+    ///
+    /// The flat packet contains nine numbers per hit: node id, retained draw
+    /// ordinal, distance, world x/y/z, source u/v, original triangle ordinal.
+    pub fn pick_draw_hits(
+        &mut self,
+        origin: &[f32],
+        direction: &[f32],
+        max_draws: u32,
+    ) -> Result<Vec<f64>> {
+        let origin = <[f32; 3]>::try_from(origin)
+            .map_err(|_| "draw hit ray origin must contain three numbers")?;
+        let direction = <[f32; 3]>::try_from(direction)
+            .map_err(|_| "draw hit ray direction must contain three numbers")?;
+        finite("draw hit ray origin", &origin)?;
+        finite("draw hit ray direction", &direction)?;
+        let ray = Ray::new(Vec3::from_array(origin), Vec3::from_array(direction))
+            .ok_or("draw hit ray requires a finite nonzero direction")?;
+        if !(1..=4096).contains(&max_draws) {
+            return Err("draw hit limit must be from 1 to 4096 retained draws".into());
+        }
+
+        self.pose_skins()?;
+        let (view, projection, eye) = self.active_camera_matrices()?;
+        let frame = self
+            .stage
+            .extract_with_camera(view, projection, eye, false)?;
+        if frame.draws.len() > max_draws as usize {
+            return Err("retained draw count exceeds draw hit limit".into());
+        }
+        // Reuse the native validated snapshot index, including its current
+        // skin/morph pose, original triangle order and draw-distance ties.
+        let hits = frame.picker()?.pick_draw_hits(ray);
+        let mut packet = Vec::with_capacity(hits.len() * 9);
+        for hit in hits {
+            let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
+            let draw = u32::try_from(hit.draw).map_err(|_| "draw hit ordinal overflow")?;
+            let triangle = u32::try_from(hit.triangle).map_err(|_| "draw hit triangle overflow")?;
+            if !hit.position.is_finite() || hit.uv.iter().any(|x| !x.is_finite()) {
+                return Err("nonrepresentable draw hit".into());
+            }
+            let [x, y, z] = hit.position.to_array().map(f64::from);
+            let [u, v] = hit.uv.map(f64::from);
+            packet.extend_from_slice(&[
+                f64::from(*node),
+                f64::from(draw),
+                f64::from(hit.distance),
+                x,
+                y,
+                z,
+                u,
+                v,
+                f64::from(triangle),
+            ]);
+        }
+        Ok(packet)
+    }
+
     /// Bounded world-radius geometric query of retained unstyled indexed line
     /// segments and point occurrences. Does not draw or advance frame history.
     ///
@@ -823,3 +889,8 @@ mod r71_draw_layer_tests;
 mod r72_local_world_controls;
 #[cfg(test)]
 mod r72_local_world_tests;
+
+#[cfg(test)]
+mod r74_draw_hits_controls;
+#[cfg(test)]
+mod r74_draw_hits_tests;

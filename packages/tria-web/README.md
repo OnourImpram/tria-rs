@@ -142,10 +142,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGltf`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickRawRay`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - Built-in shapes accept the same `NodeOptions` as `addMesh`, in addition to the
@@ -175,7 +175,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   linear vertex RGBA are retained. This does not add nodes or materials:
   choose and bind a material yourself. Header alpha never sets blending.
   Malformed or oversized input is rejected before creating a resource.
-  No implicit fetch, unit conversion, OBJ/PLY import or general STL color
+  No implicit fetch, unit conversion, OBJ/PLY geometry import or general STL color
   convention is added.
 - `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
   line mesh containing open borders and creases from a triangle geometry. For example,
@@ -238,6 +238,30 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   ```
   A modified cached primitive is no longer the built-in shape requested by later
   `addPrimitive` calls, as with other geometry updates.
+- In the asset-capable `@tria-rs/web/gpu` entry, `engine.models.loadObj(bytes, sidecars, options)`
+  synchronously imports a static UTF-8 Wavefront OBJ with caller-owned MTL and image bytes.
+
+  ```ts
+  const model = engine.models.loadObj(objBytes, new Map([
+    ["materials/chair.mtl", mtlBytes],
+    ["./chair color.tga", diffuseBytes],
+  ]), { name: "Chair" });
+  ```
+
+  Map keys are exact names as authored in the OBJ or MTL, not paths to resolve;
+  the example assumes those exact names are present in the file. No URL,
+  filesystem, asynchronous resolver or implicit fetch is used. Empty values
+  are distinct from missing keys. Input is an ArrayBuffer or exact Uint8Array
+  view; a genuine Map also works across realms. All supplied bytes are bounded
+  (16 MiB source, 32 MiB sidecars, 256 keys, 64 KiB total key UTF-8 bytes, 4 KiB
+  per key); native parser/image limits and a 64 MiB logical decoded RGBA8
+  texture-view budget apply separately. Static triangle/line/point geometry,
+  supported diffuse/emissive/normal maps, material names and warnings follow
+  the existing native OBJ reader. Missing MTL libraries warn; unresolved
+  referenced images fail during import. Returned models use the existing
+  scene/edit/removal ownership and ordinary GLB export. Reuse your input bytes
+  after the synchronous call returns. This is not a Web OBJ URL loader, texture
+  height-map support, MTL writer or arbitrary format sniffing.
 - `engine.models.load(url)` resolves relative buffers and images for JSON glTF and GLB next
   to the final document URL after any HTTP redirects, including a GLB with both embedded and
   external resources. The default model name still comes from the original request. Normal
@@ -867,6 +891,33 @@ coverage, including dash gaps, occlusion by closer triangles and the current
 skin/morph pose. It does not test alpha masks, transparency compositing or
 custom shader displacement. Unstyled single-pixel lines/points, particles,
 splats and debug lines are not selected.
+
+### Ordered triangle hits for overlapping draws
+
+Use `engine.pickDrawHits(ray, maxDraws)` in either Web entry to cycle through
+overlapping or occluded triangle geometry, with one nearest hit per retained
+draw. Supply an arbitrary finite world ray or a camera ray. The explicit
+integer limit (1 to 4096) bounds all retained draws, including non-triangles,
+before building the validated snapshot picker; excess throws even on a miss.
+It is not a budget for scene extraction or a limit that silently truncates
+the returned list.
+
+```ts
+const drawHits = engine.pickDrawHits(engine.camera.ray(0, 0), 256);
+for (const hit of drawHits) {
+  console.log(hit.nodeId, hit.draw, hit.distance, hit.triangle);
+}
+```
+
+The owned list is ordered by nonnegative world-ray distance, then snapshot
+draw ordinal for equal distances. Distinct attachments on the same node
+remain separate; the draw ordinal is not a persistent ID. The query returns
+the original triangle index and interpolated source UV at the current
+skin/morph pose. It respects visible active layers, keeps off-camera retained
+draws, does not render or advance frame history, and returns an empty list
+on a miss. It is not every intersected triangle or framebuffer visibility:
+alpha, custom shader displacement, sidedness culling, lines, points, styled
+primitives, particles and splats do not participate in coverage.
 
 ### Bounded world-radius picking of unstyled lines and points
 

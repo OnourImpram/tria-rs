@@ -1,0 +1,133 @@
+{
+  "classification": "actual_old_positive_copy_and_guarded_missing_display_capture_api",
+  "complete_legacy_bytes": 19456,
+  "complete_legacy_raw": 10,
+  "mode": "old",
+  "profiles": {
+    "debug": {
+      "api": {
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "file": "tests/r74_display_capture_api.rs",
+            "line": 9,
+            "message": "no method named `capture_display` found for mutable reference `&mut Renderer` in the current scope",
+            "method": "capture_display"
+          },
+          {
+            "code": "E0599",
+            "file": "tests/r74_display_capture_api.rs",
+            "line": 10,
+            "message": "no method named `render_with_display_maps` found for mutable reference `&mut Renderer` in the current scope",
+            "method": "render_with_display_maps"
+          }
+        ],
+        "jsonl": {
+          "bytes": 121993,
+          "sha256": "4dabea22198688a78e61335d8d85f27dfda489e09d22a0b666d4841939fd40e4"
+        },
+        "rc": 101,
+        "stderr": {
+          "bytes": 4317,
+          "sha256": "e22f908394a1c265fb7aecabde14bffcbb937f96bf1fabc0f1428b0532953783"
+        }
+      },
+      "legacy": {
+        "actual_exit": 0,
+        "adapters": [
+          "R74_CAPTURE_ADAPTER scope=legacy-full1 tier=WebGpuFull samples=1 format=Rgba8UnormSrgb AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        "marker_sha256": "3a3720184f60ae625b1730111f4c02ca4b4e1fe80e37632580c81014680554bf",
+        "markers": 7,
+        "raw": {
+          "legacy-monitor.rgba": {
+            "bytes": 3072,
+            "sha256": "41551037db9eefda4e6eede6eb2117d13a3cc207b4f0f0ab8d880917fa5cca4a"
+          },
+          "legacy-sentinel.rgba": {
+            "bytes": 3072,
+            "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+          },
+          "legacy-source-a.rgba": {
+            "bytes": 256,
+            "sha256": "3ddc67482b30381f4b0cf5977bcbd7cdd376e57171b746d096018ef7a64dfa5e"
+          },
+          "legacy-source-b.rgba": {
+            "bytes": 256,
+            "sha256": "cf33574827aa329952312198d6e7d3a4f2665287e98be4e6cace155dc3ef88ca"
+          },
+          "legacy-unbound.rgba": {
+            "bytes": 3072,
+            "sha256": "1a7493ff2f2bde5f78405d46eb01abfeaea9b0a95fa5b6cec211b05faa0cf1d3"
+          }
+        },
+        "raw_bytes": 9728,
+        "raw_canonical_sha256": "7fd054ab6fd6ef5d1142b22a7bae64ba76f80eecf3d5a8ee57d5771f70cb0a9e",
+        "raw_count": 5
+      }
+    },
+    "release": {
+      "api": {
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "file": "tests/r74_display_capture_api.rs",
+            "line": 9,
+            "message": "no method named `capture_display` found for mutable reference `&mut Renderer` in the current scope",
+            "method": "capture_display"
+          },
+          {
+            "code": "E0599",
+            "file": "tests/r74_display_capture_api.rs",
+            "line": 10,
+            "message": "no method named `render_with_display_maps` found for mutable reference `&mut Renderer` in the current scope",
+            "method": "render_with_display_maps"
+          }
+        ],
+        "jsonl": {
+          "bytes": 122923,
+          "sha256": "ebb69df37d65c96231267d1ca4a2306f3aa22395f506e3dbf38dc1250c3895f2"
+        },
+        "rc": 101,
+        "stderr": {
+          "bytes": 4317,
+          "sha256": "832cfa30fe0b7063d3ed4b43c54bb6951ec52a5fe0dc83cf917a64c41a093d3b"
+        }
+      },
+      "legacy": {
+        "actual_exit": 0,
+        "adapters": [
+          "R74_CAPTURE_ADAPTER scope=legacy-full1 tier=WebGpuFull samples=1 format=Rgba8UnormSrgb AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        "marker_sha256": "3a3720184f60ae625b1730111f4c02ca4b4e1fe80e37632580c81014680554bf",
+        "markers": 7,
+        "raw": {
+          "legacy-monitor.rgba": {
+            "bytes": 3072,
+            "sha256": "41551037db9eefda4e6eede6eb2117d13a3cc207b4f0f0ab8d880917fa5cca4a"
+          },
+          "legacy-sentinel.rgba": {
+            "bytes": 3072,
+            "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+          },
+          "legacy-source-a.rgba": {
+            "bytes": 256,
+            "sha256": "3ddc67482b30381f4b0cf5977bcbd7cdd376e57171b746d096018ef7a64dfa5e"
+          },
+          "legacy-source-b.rgba": {
+            "bytes": 256,
+            "sha256": "cf33574827aa329952312198d6e7d3a4f2665287e98be4e6cace155dc3ef88ca"
+          },
+          "legacy-unbound.rgba": {
+            "bytes": 3072,
+            "sha256": "1a7493ff2f2bde5f78405d46eb01abfeaea9b0a95fa5b6cec211b05faa0cf1d3"
+          }
+        },
+        "raw_bytes": 9728,
+        "raw_canonical_sha256": "7fd054ab6fd6ef5d1142b22a7bae64ba76f80eecf3d5a8ee57d5771f70cb0a9e",
+        "raw_count": 5
+      }
+    }
+  },
+  "profiles_whole_byte_exact": true
+}

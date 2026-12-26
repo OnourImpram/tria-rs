@@ -54,6 +54,67 @@ class OptionalCompressionEvidenceTests(unittest.TestCase):
         self.assertEqual((result['sampled_exact'],result['fallback_exact']),(0,6))
 
 
+class R74CaptureQualityRegistrationTests(unittest.TestCase):
+    def test_frozen_capture_inputs_and_parser_negatives(self):
+        import subprocess
+        import sys
+        helper = ROOT / "scripts/r74-display-capture"
+        for name, digest in {
+            "fixture-pins.sha256": "0602e31d6584e5cfddcf1af15287e7ba485fd71bade0d9a5b8e3752f0b6f5fbe",
+            "old-actual-joined.json": "cbabe4d9abf2d5a929966db7e4b49b25f506775674940079aea5b9bf47c9253f",
+            "verify-r74-display-capture.py": "5c6c3d9e142819a41bdd8686648c61585e05cd974fd4ac6645446c77faa2d5de",
+        }.items():
+            self.assertEqual(hashlib.sha256((helper / name).read_bytes()).hexdigest(), digest)
+        for script, expected in (
+            ("verify-quality-inputs.py", "three source/manifest positives, eleven malformed observations rejected"),
+            ("verify-r74-display-capture.py", "four positive controls and thirteen malformed observations rejected"),
+        ):
+            output = subprocess.check_output([sys.executable, "-B", str(helper / script), "--self-test"], text=True)
+            self.assertIn(expected, output)
+            self.assertIn("No native runtime claim.", output)
+
+    def test_capture_tests_are_moved_only_to_required_vulkan_proof(self):
+        import check
+        import subprocess
+        import sys
+        capture_tests = ("r74_display_capture_legacy_host_copy",
+                         "r74_display_capture_direct_monitor_and_atomic_rejections")
+        for strict in (False, True):
+            with self.subTest(strict=strict), tempfile.TemporaryDirectory() as directory:
+                report = Path(directory) / "quality.json"
+                args = ["check.py", "--group", "gpu", "--adapter", "--window", "--report", str(report)]
+                if strict:
+                    args.append("--require-vulkan-parity")
+                summary = "test result: ok. 1 passed; 0 failed; 0 ignored;\n"
+                compression = "\n".join(
+                    f"COMPRESSION_CAPABILITY tier={tier} family={family} advertised=false result=fallback-exact"
+                    for tier in ("full", "downlevel") for family in ("bc7", "etc2", "astc")
+                )
+                def fake_run(cmd, **kwargs):
+                    return subprocess.CompletedProcess(cmd, 0, stdout=summary + compression + "\n")
+                # Registration-only synthetic process receipts; not native/GPU evidence.
+                with mock.patch.object(check, "ROOT", Path(directory)), \
+                     mock.patch.object(sys, "argv", args), \
+                     mock.patch.object(check.subprocess, "check_output", return_value="rustc synthetic"), \
+                     mock.patch.object(check.subprocess, "run", side_effect=fake_run), \
+                     mock.patch("builtins.print"):
+                    check.main()
+                checks = json.loads(report.read_text())["checks"]
+                names = [row["name"] for row in checks]
+                broad = next(row["command"] for row in checks if row["name"] == "adapter-tests")
+                skipped = {broad.split()[i + 1] for i, part in enumerate(broad.split()) if part == "--skip"}
+                if strict:
+                    self.assertTrue({"cpu_and_gpu_draw_the_same_picture", *capture_tests} <= skipped)
+                    self.assertEqual(names.count("r74-display-capture-proof"), 1)
+                    self.assertLess(names.index("adapter-tests"), names.index("r74-display-capture-proof"))
+                    self.assertLess(names.index("r74-display-capture-proof"), names.index("native-window"))
+                    selected = next(row["command"] for row in checks if row["name"] == "r74-display-capture-proof")
+                    self.assertEqual(selected, "bash scripts/r74-display-capture/run-quality.sh " + str(report.parent / "r74-display-capture"))
+                else:
+                    self.assertTrue(set(capture_tests).isdisjoint(skipped))
+                    self.assertNotIn("r74-display-capture-proof", names)
+
+
 class TierEvidenceTests(unittest.TestCase):
     sample = ("running 1 test\ntest cpu_and_gpu_draw_the_same_picture ... Vulkan · 1× on llvmpipe\n"
               + "\n".join(f"{name:18} 0.100 {limit:.2f} 0.01 %" for name, limit in SCENE_LIMITS.items())
