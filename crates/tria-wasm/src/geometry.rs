@@ -1,6 +1,6 @@
 //! Meshes from typed arrays.
 use tria::geometry::{MeshData, Topology, Vertex, merge_meshes_compatible};
-use tria::math::Vec3;
+use tria::math::{Mat4, Vec3};
 use tria::render::{FieldIssue, FrameError, Handle};
 use tria::serialize::{PRIMITIVES, primitive_mesh};
 use wasm_bindgen::prelude::*;
@@ -443,6 +443,86 @@ impl TriaEngine {
         Ok(self.geometries.insert(Geometry { handle, smooth }))
     }
 
+    /// Bakes a finite, invertible column-major affine matrix into a new static
+    /// local geometry. Preserves represented streams and the source's normal
+    /// update policy. The stored payload (including hidden UV0) must fit the
+    /// caller's byte budget, at most 64 MiB; transport memory is additional.
+    pub fn transformed_geometry(&mut self, id: u32, matrix: &[f32], max_bytes: u32) -> Result<u32> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("geometry transform maxBytes exceeds 64 MiB".into()));
+        }
+        let geometry = self.geometries.get(id)?;
+        let source = self
+            .stage
+            .meshes
+            .get(geometry.handle)
+            .ok_or("missing mesh")?;
+        if source.joints().is_some()
+            || source.weights().is_some()
+            || !source.morph_targets().is_empty()
+        {
+            return Err(Failure(
+                "cannot transform geometry with skin or morph streams".into(),
+            ));
+        }
+        static_mesh_payload(source)
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry transform payload exceeds maxBytes")?;
+        let elements: [f32; 16] = matrix
+            .try_into()
+            .map_err(|_| Failure("geometry transform requires 16 column-major numbers".into()))?;
+        let matrix = Mat4::from_cols(elements);
+        let normal = matrix
+            .inverse_transpose_affine()
+            .ok_or("geometry transform must be finite, affine and invertible")?;
+        // The native transform uses this f32 triple product for winding and
+        // tangent handedness. Reject lost or contradictory orientation before
+        // copying a mesh, even if the higher-precision affine inverse exists.
+        let axis = |v| matrix.transform_vector(v);
+        let determinant = axis(Vec3::X).cross(axis(Vec3::Y)).dot(axis(Vec3::Z));
+        let [x, y, z] =
+            [0, 4, 8].map(|i| [elements[i], elements[i + 1], elements[i + 2]].map(f64::from));
+        let determinant64 = x[0] * (y[1] * z[2] - y[2] * z[1])
+            + x[1] * (y[2] * z[0] - y[0] * z[2])
+            + x[2] * (y[0] * z[1] - y[1] * z[0]);
+        if !determinant.is_finite()
+            || determinant == 0.0
+            || determinant64 == 0.0
+            || determinant.is_sign_negative() != determinant64.is_sign_negative()
+        {
+            return Err(Failure(
+                "geometry transform orientation is outside f32 range".into(),
+            ));
+        }
+        source.validate()?;
+        // Preserve intentional zero directions, but do not silently replace an
+        // authored nonzero normal or tangent with zero after numeric overflow.
+        let valid_direction = |transform: Mat4, v: Vec3| {
+            v == Vec3::ZERO
+                || transform
+                    .transform_vector(v)
+                    .try_normalize()
+                    .is_some_and(Vec3::is_finite)
+        };
+        if source.vertices().iter().any(|v| {
+            matrix.transform_point(v.position).is_none() || !valid_direction(normal, v.normal)
+        }) || source.tangents().is_some_and(|values| {
+            values
+                .iter()
+                .any(|t| !valid_direction(matrix, Vec3::new(t[0], t[1], t[2])))
+        }) {
+            return Err(Failure(
+                "geometry transform position or direction is outside f32 range".into(),
+            ));
+        }
+        let smooth = geometry.smooth;
+        let mesh = source.transformed(matrix)?;
+        mesh.validate()?;
+        let handle = self.stage.meshes.insert(mesh);
+        Ok(self.geometries.insert(Geometry { handle, smooth }))
+    }
+
     /// Recomputes the stored indexed triangle mesh's base normals in place.
     ///
     /// Retains the geometry ID, other vertex streams and normal update policy.
@@ -582,6 +662,12 @@ mod r66_merge_controls;
 
 #[cfg(test)]
 mod r66_merge_tests;
+
+#[cfg(test)]
+mod r67_affine_controls;
+
+#[cfg(test)]
+mod r67_affine_tests;
 
 #[cfg(test)]
 mod tests {

@@ -35,7 +35,7 @@ def check_packed_types(stage, consumer):
               "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
               "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts",
               "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts",
-              "r66-geometry-merge.types.ts")
+              "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1002,6 +1002,62 @@ def check_packed_geometry_merge(stage, consumer):
             "invalidJsRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_geometry_affine(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r67-geometry-affine.test.mjs", 8, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R67_GEOMETRY_AFFINE ")) for line in lines
+            if line.startswith("# R67_GEOMETRY_AFFINE ")]
+    # Independent old authored frame, pick and decoded GLB references; both
+    # public/native APIs were absent when these exact controls were observed.
+    gold = {'baked': {'pixel': [66, 45],
+               'probe': [255, 0, 0, 255],
+               'sha256': 'b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e'},
+     'bakedPrimitiveSha256': '4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1',
+     'edited': {'pixel': [66, 45],
+                'probe': [0, 255, 0, 255],
+                'sha256': 'd6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664'},
+     'original': {'pixel': [38, 47],
+                  'probe': [255, 0, 0, 255],
+                  'sha256': 'd58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c'},
+     'originalPrimitiveSha256': 'fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e'}
+    lossy = {'pixel': [38, 47],
+     'probe': [255, 255, 255, 255],
+     'sha256': 'e5d189459ac1cc0f3420bb04ec61b31064330ba07cbff09583f16b02d02dabb7'}
+    imported_gold = {'baked': {'pixel': [66, 45],
+               'probe': [0, 255, 255, 255],
+               'sha256': 'bf7eeb2ef1d5c80c9cdc15dbc0eac60e9aaf93c88a8707e77eba3d73f996f632'},
+     'bakedPrimitiveSha256': 'a2a87736e9ae27626de6142c0fa78aa8897e048e5be9e93fa87c639e60635c00',
+     'original': {'pixel': [38, 47],
+                  'probe': [0, 255, 255, 255],
+                  'sha256': '48e8296f640874c10e3896ee5339b770c0febf37700c2da663d88d05d7ef92fb'},
+     'originalPrimitiveSha256': '61e3867f9a86b5ea65004ec69528bfa571ff89aa86c509f38d970a213fcbea04'}
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","lossy":lossy,"storedLocalUnchanged":True,
+             "cloneMergeHealthy":True,"partialReadbackLosesColor":True},
+            {**common,"case":"independent","distinctId":True,"sourceBeforeBindingExact":True,
+             "reflectedWindingAndNormals":True,"allGlbStreams":True,
+             "independentEditRemove":True,"boundRemovalDenied":True},
+            {**common,"case":"denials","invalidJs":15,"invalidJsRawCalls":0,"invalidNative":5,
+             "rawDirectDenials":6,"readOnce":[1]*16,"uncheckedIterator":False,
+             "intrinsicCrossRealm":True,"rawPacketExact":True,"disposedRawCalls":0,
+             "laterGetterReads":0,"noIdConsumption":True,"unrelatedOwnerHealthy":True},
+        ])
+    common = {"entry":"GPU-capable CPU","gold":imported_gold}
+    expected.extend([
+        {**common,"case":"imported-control","originalUV0AndUV1Exact":True,
+         "selectedUV1":True,"legacyCloneHealthy":True},
+        {**common,"case":"imported","hiddenUV0Preserved":True,"selectedUV1":True,
+         "sourceRetired":True,"independentResourceLive":True,"fullReferenceExact":True},
+    ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"staticLocalAffine":True,"distinctGeometryId":True,
+            "allRepresentedStreamsExact":True,"explicitRebindOnly":True,
+            "orientationAndNormalPolicy":True,"invalidJsRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1092,6 +1148,8 @@ def main():
         package_report["textureCloneWitness"]["types"]=packed_types["r65-texture-clone.types.ts"]
         package_report["compatibleGeometryMergeWitness"]=check_packed_geometry_merge(stage,consumer)
         package_report["compatibleGeometryMergeWitness"]["types"]=packed_types["r66-geometry-merge.types.ts"]
+        package_report["geometryAffineWitness"]=check_packed_geometry_affine(stage,consumer)
+        package_report["geometryAffineWitness"]["types"]=packed_types["r67-geometry-affine.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

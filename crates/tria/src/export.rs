@@ -136,11 +136,20 @@ enum ExportCamera {
     Orthographic(OrthographicCamera),
 }
 
+#[cfg(feature = "assets")]
+#[derive(Clone)]
+struct ExportAssetCameras<'a> {
+    definitions: &'a [crate::assets::GltfCamera],
+    // Source binding order is retained for deterministic error reporting.
+    bindings: Vec<(NodeId, usize)>,
+}
+
 /// Collects what goes into the file.
 ///
 /// Exported are the visible node tree, supported vertex streams, named morph targets, explicitly
 /// supplied skins, transform and morph-weight clips, punctual stage lights, an optional native
-/// perspective or symmetric orthographic camera, RGBA textures as PNG, and materials with
+/// perspective or symmetric orthographic camera, explicitly supplied original glTF camera
+/// resources and bindings (with the `assets` feature), RGBA textures as PNG, and materials with
 /// clearcoat, sheen, iridescence, transmission,
 /// IOR, specular, anisotropy, emissive strength and the unlit flag. This writer omits hidden
 /// nodes, particles, splats, debug lines, rectangular lights, shadows, the environment and
@@ -159,6 +168,8 @@ pub struct GlbExport<'a> {
     stage: &'a Stage,
     lighting_rig: Option<&'a LightingRig>,
     camera: Option<ExportCamera>,
+    #[cfg(feature = "assets")]
+    asset_cameras: Option<ExportAssetCameras<'a>>,
     animations: Vec<ExportAnimation<'a>>,
     skins: Vec<(NodeId, &'a Skin)>,
 }
@@ -171,6 +182,8 @@ impl<'a> GlbExport<'a> {
             stage,
             lighting_rig: None,
             camera: None,
+            #[cfg(feature = "assets")]
+            asset_cameras: None,
             animations: Vec::new(),
             skins: Vec::new(),
         }
@@ -188,12 +201,62 @@ impl<'a> GlbExport<'a> {
     /// glTF supports symmetric signed half-extents. Off-center native bounds
     /// have no equivalent projection at the same eye; writing such a camera
     /// returns a named `ExportError::Invalid` instead of shifting the eye.
-    /// Only one explicit camera is written; original source camera resources
-    /// and bindings are not discovered automatically.
+    /// Only one explicit native snapshot camera is written; original source
+    /// camera resources and bindings are not discovered automatically.
     #[must_use]
     pub const fn orthographic_camera(mut self, camera: OrthographicCamera) -> Self {
         self.camera = Some(ExportCamera::Orthographic(camera));
         self
+    }
+
+    /// Adds or replaces the original glTF camera resource set of a parsed asset.
+    ///
+    /// Retains every definition in source order, including unused resources,
+    /// optional names and absent perspective aspect/far fields. The selected
+    /// instance's `nodes` slice maps source node ordinals to live stage IDs.
+    /// A missing entry or `None` omits that binding, not its definition.
+    /// Explicit mapped camera nodes must be distinct and part of the visible
+    /// exported tree; ambiguous, foreign, stale or hidden IDs produce a named
+    /// [`ExportError::Invalid`]. Current node transforms and hierarchy are used.
+    ///
+    /// This does not activate cameras or discover original resources automatically.
+    /// Existing explicit native snapshot selection remains independent; if
+    /// supplied, the snapshot is appended after the authored definitions as a
+    /// separate root. An empty parsed camera set clears this optional authoring.
+    #[cfg(feature = "assets")]
+    pub fn asset_cameras(
+        mut self,
+        parsed: &'a crate::assets::ParsedGltf,
+        nodes: &[Option<NodeId>],
+    ) -> Result<Self, ExportError> {
+        let definitions = parsed.cameras();
+        let mut bindings = Vec::new();
+        let mut seen = HashSet::new();
+        for binding in parsed.camera_bindings() {
+            let Some(node) = nodes.get(binding.source_node).copied().flatten() else {
+                continue;
+            };
+            if binding.camera_index >= definitions.len() {
+                return Err(invalid(
+                    "asset_cameras",
+                    "camera_index",
+                    "must index an authored camera definition",
+                ));
+            }
+            if !seen.insert(node) {
+                return Err(invalid(
+                    "asset_cameras",
+                    "nodes",
+                    format!("maps multiple camera bindings to {node:?}"),
+                ));
+            }
+            bindings.push((node, binding.camera_index));
+        }
+        self.asset_cameras = Some(ExportAssetCameras {
+            definitions,
+            bindings,
+        });
+        Ok(self)
     }
 
     /// Uses an already world-resolved lighting rig instead of the stage's stored lights.
@@ -321,6 +384,26 @@ impl<'a> GlbExport<'a> {
         let index: HashMap<NodeId, usize> = order.iter().copied().zip(0..).collect();
         let find = |id: NodeId| index.get(&id).copied().ok_or(ExportError::MissingNode(id));
 
+        #[cfg(feature = "assets")]
+        let camera_bindings = {
+            let mut bindings = HashMap::new();
+            if let Some(authored) = &self.asset_cameras {
+                // Use the very same visible tree as the writer, not a separate
+                // ancestry walk or assumptions about source node ordinals.
+                for &(node, camera) in &authored.bindings {
+                    if !index.contains_key(&node) {
+                        return Err(invalid(
+                            "asset_cameras",
+                            "nodes",
+                            format!("maps {node:?} outside the visible exported scene"),
+                        ));
+                    }
+                    bindings.insert(node, camera);
+                }
+                out.asset_cameras(authored.definitions)?;
+            }
+            bindings
+        };
         let mut target_counts = HashMap::new();
         for id in &order {
             let Some(node) = scene.node(*id) else {
@@ -337,6 +420,10 @@ impl<'a> GlbExport<'a> {
                 let _ = write!(json, ",\"children\":{children:?}");
             }
             json.push_str(&placement(*node.transform()));
+            #[cfg(feature = "assets")]
+            if let Some(camera) = camera_bindings.get(id) {
+                let _ = write!(json, r#","camera":{camera}"#);
+            }
             let skin = self.skins.iter().find(|(n, _)| n == id).map(|(_, s)| *s);
             if let Some((mesh, targets)) = out.mesh(self.stage, *id, node.name(), skin.is_some())? {
                 target_counts.insert(*id, targets);
@@ -651,7 +738,7 @@ struct Writer {
     textures: Vec<String>,
     animations: Vec<String>,
     light_defs: Vec<String>,
-    camera_def: Option<String>,
+    camera_defs: Vec<String>,
     extensions: Vec<&'static str>,
     seen_meshes: HashMap<(usize, usize, bool), String>,
     seen_groups: HashMap<String, usize>,
@@ -1535,6 +1622,62 @@ impl Writer {
         Ok(())
     }
 
+    #[cfg(feature = "assets")]
+    fn asset_cameras(&mut self, cameras: &[crate::assets::GltfCamera]) -> Result<(), ExportError> {
+        use crate::assets::GltfCameraProjection;
+
+        for camera in cameras {
+            let mut json = String::from("{");
+            if let Some(name) = &camera.name {
+                json.push_str(r#""name":"#);
+                write_json_str(&mut json, name);
+                json.push(',');
+            }
+            // These definitions have already passed the asset parser's typed
+            // admission. Preserve metadata rather than activating a native view.
+            match camera.projection {
+                GltfCameraProjection::Perspective {
+                    aspect_ratio,
+                    yfov,
+                    znear,
+                    zfar,
+                } => {
+                    json.push_str(r#""type":"perspective","perspective":{"#);
+                    if let Some(aspect) = aspect_ratio {
+                        let _ = write!(json, r#""aspectRatio":{aspect:?},"#);
+                    }
+                    let _ = write!(json, r#""yfov":{yfov:?},"znear":{znear:?}"#);
+                    if let Some(far) = zfar {
+                        let _ = write!(json, r#","zfar":{far:?}"#);
+                    }
+                    json.push_str("}}");
+                }
+                GltfCameraProjection::Orthographic {
+                    xmag,
+                    ymag,
+                    znear,
+                    zfar,
+                } => {
+                    json.push_str(r#""type":"orthographic","orthographic":{"#);
+                    let _ = write!(
+                        json,
+                        r#""xmag":{xmag:?},"ymag":{ymag:?},"znear":{znear:?},"zfar":{zfar:?}"#
+                    );
+                    json.push_str("}}");
+                }
+                _ => {
+                    return Err(invalid(
+                        "asset_cameras",
+                        "projection",
+                        "has no supported glTF encoding",
+                    ));
+                }
+            }
+            self.camera_defs.push(json);
+        }
+        Ok(())
+    }
+
     fn camera(&mut self, camera: ExportCamera) -> Result<(), ExportError> {
         let (eye, target, up, definition) = match camera {
             ExportCamera::Perspective(camera) => {
@@ -1593,9 +1736,10 @@ impl Writer {
             })
             .ok_or_else(|| invalid("camera", "target", "gives no direction to look in"))?;
         let pose = Transform::new(eye, turn.rotation(), Vec3::ONE);
-        self.camera_def = Some(definition);
+        let camera_index = self.camera_defs.len();
+        self.camera_defs.push(definition);
         self.nodes.push(format!(
-            "{{\"name\":\"camera\"{},\"camera\":0}}",
+            "{{\"name\":\"camera\"{},\"camera\":{camera_index}}}",
             placement(pose)
         ));
         Ok(())
@@ -1616,12 +1760,11 @@ impl Writer {
                 self.light_defs.join(",")
             );
         }
-        let cameras: Vec<String> = self.camera_def.into_iter().collect();
         for (name, items) in [
             ("nodes", &self.nodes),
             ("meshes", &self.meshes),
             ("skins", &self.skins),
-            ("cameras", &cameras),
+            ("cameras", &self.camera_defs),
             ("materials", &self.materials),
             ("textures", &self.textures),
             ("samplers", &self.samplers),

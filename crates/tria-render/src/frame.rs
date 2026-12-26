@@ -693,7 +693,7 @@ fn full_mip_levels(width: u32, height: u32) -> u32 {
 /// At most three source texels overlap a floor-halved destination cell.
 /// Compute endpoints in integer units of 1/destination_size to avoid losing
 /// the last texel (or precision on large single-row textures).
-fn mip_footprint(index: u32, source: u32, destination: u32) -> [(usize, f32); 3] {
+pub(crate) fn mip_footprint(index: u32, source: u32, destination: u32) -> [(usize, f32); 3] {
     let source = u64::from(source);
     let destination = u64::from(destination);
     let a = u64::from(index) * source;

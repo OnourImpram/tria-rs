@@ -1,9 +1,10 @@
 //! Image effects of the CPU renderer. They follow the shaders in
 //! `tria-wgpu/shaders/post_v4.wgsl` and `effects_v7.wgsl` step by step, so a preview shows what
-//! a GPU shows.
+//! a GPU shows. The CPU lens uses complete source footprints on odd image extents;
+//! the GPU reduction is unchanged.
 use tria_math::{Mat4, Vec3};
 
-use crate::{Frame, PostProcessConfig, bands::for_rows, effects::luma};
+use crate::{Frame, PostProcessConfig, bands::for_rows, effects::luma, frame::mip_footprint};
 
 /// A small image that is sampled like a texture: bilinear and clamped at the edges.
 pub(crate) struct Layer<const N: usize> {
@@ -240,26 +241,64 @@ pub(crate) fn depth_of_field(
         [r * open, g * open, b * open, a]
     };
 
-    // Color with the radius of the nearest of four pixels. Pixels at another depth count less.
+    // Color with the radius of the nearest contributing pixel. Pixels at another depth count less.
     let (w, h) = ((width / 2).max(1), (height / 2).max(1));
-    let half = Layer::new(w, h, workers, |hx, hy| {
-        let x = ((hx as f32 + 0.5) / w as f32 * width as f32 - 0.5) as usize;
-        let y = ((hy as f32 + 0.5) / h as f32 * height as f32 - 0.5) as usize;
-        let at: [[usize; 2]; 4] =
-            std::array::from_fn(|k| [(x + k % 2).min(width - 1), (y + k / 2).min(height - 1)]);
-        let radii = at.map(|[x, y]| radius(x, y));
-        let nearest = radii[0].min(radii[1]).min(radii[2].min(radii[3]));
-        let (mut sum, mut total) = ([0.0; 3], 0.0);
-        for ([x, y], r) in at.into_iter().zip(radii) {
-            let weight = (1.0 - (r - nearest)).clamp(0.0, 1.0);
-            let c = lit(x, y);
-            for k in 0..3 {
-                sum[k] += c[k] * weight;
+    // A center-mapped 2×2 block can omit an entire source row or column when
+    // an axis has odd extent. Use proportional source-cell overlap there,
+    // including all nonzero-area taps in the nearest-depth decision. The
+    // framebuffer's pixel budget keeps each extent representable as u32.
+    let odd = (width > 1 && !width.is_multiple_of(2)) || (height > 1 && !height.is_multiple_of(2));
+    let half = if odd {
+        Layer::new(w, h, workers, |hx, hy| {
+            let xs = mip_footprint(hx as u32, width as u32, w as u32);
+            let ys = mip_footprint(hy as u32, height as u32, h as u32);
+            let taps: [(usize, usize, f32, f32); 9] = std::array::from_fn(|k| {
+                let (x, wx) = xs[k % 3];
+                let (y, wy) = ys[k / 3];
+                let area = wx * wy;
+                let r = if area > 0.0 {
+                    radius(x, y)
+                } else {
+                    f32::INFINITY
+                };
+                (x, y, area, r)
+            });
+            let nearest = taps.iter().fold(f32::INFINITY, |n, tap| n.min(tap.3));
+            let (mut sum, mut total) = ([0.0; 3], 0.0);
+            for (x, y, area, r) in taps {
+                if area == 0.0 {
+                    continue;
+                }
+                let weight = area * (1.0 - (r - nearest)).clamp(0.0, 1.0);
+                let c = lit(x, y);
+                for k in 0..3 {
+                    sum[k] += c[k] * weight;
+                }
+                total += weight;
             }
-            total += weight;
-        }
-        [sum[0] / total, sum[1] / total, sum[2] / total, nearest]
-    });
+            [sum[0] / total, sum[1] / total, sum[2] / total, nearest]
+        })
+    } else {
+        // Keep the existing even-axis and singleton 2×2 arithmetic unchanged.
+        Layer::new(w, h, workers, |hx, hy| {
+            let x = ((hx as f32 + 0.5) / w as f32 * width as f32 - 0.5) as usize;
+            let y = ((hy as f32 + 0.5) / h as f32 * height as f32 - 0.5) as usize;
+            let at: [[usize; 2]; 4] =
+                std::array::from_fn(|k| [(x + k % 2).min(width - 1), (y + k / 2).min(height - 1)]);
+            let radii = at.map(|[x, y]| radius(x, y));
+            let nearest = radii[0].min(radii[1]).min(radii[2].min(radii[3]));
+            let (mut sum, mut total) = ([0.0; 3], 0.0);
+            for ([x, y], r) in at.into_iter().zip(radii) {
+                let weight = (1.0 - (r - nearest)).clamp(0.0, 1.0);
+                let c = lit(x, y);
+                for k in 0..3 {
+                    sum[k] += c[k] * weight;
+                }
+                total += weight;
+            }
+            [sum[0] / total, sum[1] / total, sum[2] / total, nearest]
+        })
+    };
 
     // Largest radius per tile. With its neighbors it bounds what can reach a pixel.
     let tiles = Layer::new(

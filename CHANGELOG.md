@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+
+### Round 67: complete odd-size CPU depth of field, checked camera framing, authored GLB cameras, affine Web geometry and Studio keyboard guide
+
+- CPU depth-of-field reduction includes every positive-overlap source cell on odd axes. The six thin near-object cases per profile no longer disappear, with 12 corrected and 300 retained full color/depth buffers across debug/release and worker controls. Even-path arithmetic and GPU reduction remain unchanged.
+- Add native scale-relative checked perspective framing with atomic rejection of unrepresentable or impossible bounds, retained projection and shake, and explicit tiny-to-ordinary scale controls. [Scope](docs/CAMERA_CHECKED_FRAMING.md).
+- Preserve explicitly selected original glTF camera definitions and visible mapped node bindings in native GLB export, independently of a native snapshot. The actual legacy bytes and finite official r188 reference remain exact. [Scope](docs/ASSETS.md).
+- Preserve finite nonnegative unshadowed HDR punctual-light contributions when a small scalar alone incorrectly falls below the existing cutoff. Actual software Vulkan replay corrected exactly 24 full buffers to the ordinary-radiance reference and retained the other 480. Linked-shadow policy remains unchanged. [Scope](docs/GPU_PUNCTUAL_RADIANCE_FACTORIZATION.md).
+- Add independent static affine geometry baking to the Web SDK with explicit bounds, reflected winding, tangent handedness and inverse-transpose normals. Reject skin/morph and unsupported or numerically unusable cases without resource mutation. The exact fresh dual-WASM binding has 252 source inputs and 11 outputs. Actual SDK 588/588, installed 220/220, 21 strict type cases in each resolution mode and all 70 package members passed. [SDK](packages/tria-web/README.md).
+- Add a native, keyboard-discoverable Studio essentials disclosure on desktop/mobile, including a no-script path. Actual independent observation verified 28 complete RGBA frames, four discovery lanes and two native-control lanes; all 18 old native frames remained exact. The same-build Pages regression is permanently registered.
+- Corrected actual root workspace: 1,502 passed and 13 ignored in each debug/release profile; separate exact scoped native, SDK-native, software GPU and Studio controls passed. [Native](https://github.com/OnourImpram/tria-rs/actions/runs/51931648145), [GPU](https://github.com/OnourImpram/tria-rs/actions/runs/51931513391), [SDK native](https://github.com/OnourImpram/tria-rs/actions/runs/51931968692), [fresh Web and Studio](https://github.com/OnourImpram/tria-rs/actions/runs/51931816372). Final platform, official r188 comparison, distribution and live Pages validation remain separate release gates.
+
+### Round 66: color LUT, PLY face colors, animation retiming, geometry merge and keyboard containment
+
+- Add opt-in native CPU display color LUTs, bounded PLY per-face RGB(A), positive uniform clip retiming including cubic derivatives, independent Web-compatible static geometry merging, finite authored GPU point/spot ranges and focus-contained Studio shortcuts. [PR32](https://github.com/OnourImpram/tria-rs/pull/32).
+- Exact released source passed 14 premerge and 7 postmerge mandatory platform jobs, 580 SDK and 212 installed-package tests, 114 same-scene r188 visual controls, and byte-verified 36-file live Pages. Software-host timing varies by scene; this is not general or physical-GPU superiority. No registry publication.
+
+### Round 65: precise clustered lighting, native interoperation and accessible Studio
+
+- Scoped native/SDK/Studio improvements, including explicit material/texture and interaction controls, were independently verified. The exact archived candidate passed 574 SDK, 206 installed tests, both official r188 comparisons and distribution validation. [PR31 and scoped evidence](https://github.com/OnourImpram/tria-rs/pull/31).
+
 ### Round 64: CPU world clipping, finite primitive overlap, STL facet colors, SSAO clear-depth isolation, node transforms and Studio keyboard navigation
 - Add opt-in per-draw CPU world clipping, preserving perspective-correct varying interpolation and validating planes before writes. The corrected native runs matched 556 complete raw buffers, including 278 matching debug/release pairs. [Scope](docs/CPU_WORLD_CLIPPING.md).
 - Add bounded primitive overlap queries with closed represented sphere/box/capsule boundaries, deterministic sorted results, and an exact fallback for extreme represented sphere and zero-height capsule comparisons. Both native profiles passed seven focused tests and 64 exact markers, including 36 extreme boundary cases. [Scope](docs/PHYSICS_PRIMITIVE_OVERLAP.md).

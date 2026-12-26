@@ -352,6 +352,50 @@ export class Geometries {
   }
 
   /**
+   * Bakes a column-major local affine matrix into a new independent static geometry ID.
+   * The matrix must contain exactly 16 finite float32-representable numbers, with bottom
+   * row [0, 0, 0, 1], and represent an invertible affine transform. Positions, normals
+   * and tangent directions are transformed; reflections reverse triangle winding and
+   * tangent handedness. Other stored streams and the normal update policy are retained.
+   * The stored mesh payload must fit maxBytes (at most 64 MiB; transport is additional).
+   * Rejects skin or morph streams and numerically unusable transforms before resource
+   * creation. No existing geometry, material, node or posed geometry is changed.
+   */
+  transformed(id: GeometryId, matrix: Float32Array | readonly number[], maxBytes = 64 * 1024 * 1024): GeometryId {
+    assertEngineLive(this.raw);
+    const geometryId = checkId("geometryId", id);
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number in [0, 67108864]");
+    }
+    const view = localTypedView(matrix, "Float32Array");
+    const list = Array.isArray(matrix) ? matrix : view;
+    if (list === null) throw new TypeError("matrix must be an array or Float32Array");
+    const count = list.length;
+    assertEngineLive(this.raw);
+    if (count !== 16) throw new RangeError("matrix must have 16 column-major numbers");
+    const snapshot = new Float32Array(16);
+    for (let i = 0; i < 16; i++) {
+      const value = list[i];
+      assertEngineLive(this.raw);
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new TypeError("matrix must have 16 finite numbers");
+      }
+      // Check the authored bottom row before conversion: rounding must not
+      // turn a projective matrix into an apparently valid affine matrix.
+      if (i % 4 === 3 && value !== (i === 15 ? 1 : 0)) {
+        throw new RangeError("matrix must have affine bottom row [0, 0, 0, 1]");
+      }
+      const rounded = Math.fround(value);
+      if (!Number.isFinite(rounded) || (value !== 0 && rounded === 0)) {
+        throw new RangeError("matrix element is outside float32 range");
+      }
+      snapshot[i] = rounded;
+    }
+    assertEngineLive(this.raw);
+    return this.raw.transformed_geometry(geometryId, snapshot, maxBytes);
+  }
+
+  /**
    * Recomputes area-weighted base normals from the stored indexed triangles, for every
    * node using this geometry. Retains its ID, vertex and index order, other authored
    * streams and existing normal update policy. Unused or degenerate vertices with no

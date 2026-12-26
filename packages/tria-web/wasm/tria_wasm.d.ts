@@ -284,6 +284,13 @@ export class TriaEngine {
    */
   primitive_geometry(kind: string): number;
   /**
+   * Bakes a finite, invertible column-major affine matrix into a new static
+   * local geometry. Preserves represented streams and the source's normal
+   * update policy. The stored payload (including hidden UV0) must fit the
+   * caller's byte budget, at most 64 MiB; transport memory is additional.
+   */
+  transformed_geometry(id: number, matrix: Float32Array, max_bytes: number): number;
+  /**
    * Copies a stored mesh's local position and index streams in one native read.
    * The little-endian packet starts with topology, vertex count and index count (u32),
    * followed by xyz f32 values and u32 indices. `max_bytes` bounds their combined payload
@@ -835,6 +842,7 @@ export interface InitOutput {
   readonly triaengine_telemetry_json: (a: number) => [number, number];
   readonly triaengine_texture_pixel_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_texture_size: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_transformed_geometry: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_update: (a: number, b: number) => [number, number, number];
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
