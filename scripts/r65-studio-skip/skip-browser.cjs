@@ -29,9 +29,16 @@ async function context(browser,origin,label,w,h,signals,noJS=false){
  return {c,p};
 }
 async function active(p){return p.evaluate(()=>{
+ const selector=e=>{
+  if(!e||e===document.documentElement)return 'html';
+  const siblings=Array.from(e.parentElement?.children||[]).filter(x=>x.localName===e.localName);
+  return selector(e.parentElement)+' > '+e.localName+':nth-of-type('+(siblings.indexOf(e)+1)+')';
+ };
  const a=document.activeElement;
- return {id:a.id,tag:a.tagName,cls:typeof a.className==='string'?a.className:'',text:a.textContent.trim().slice(0,120),
-   href:a.getAttribute('href'),inHeader:!!a.closest('header'),inMain:!!a.closest('main'),focusVisible:a.matches(':focus-visible')};
+ return {id:a.id,tag:a.tagName,cls:typeof a.className==='string'?a.className:'',
+   text:(a===document.body?'':(a.innerText||a.textContent||'')).trim().slice(0,100),
+   href:a.getAttribute('href'),inHeader:!!a.closest('header'),inMain:!!a.closest('main'),focusVisible:a.matches(':focus-visible'),
+   path:selector(a),documentHasFocus:document.hasFocus()};
 })}
 async function address(p){return p.evaluate(()=>({path:location.pathname,search:location.search,hash:location.hash,historyLength:history.length,
  navigationEntries:performance.getEntriesByType('navigation').length,timeOrigin:performance.timeOrigin}))}
@@ -129,11 +136,18 @@ async function studioRoute(browser,base,origin,spec,signals){
    const afterActivation=await address(p),afterState=await state(p);
    bypass={key,focused,header,returned,beforeActivation,afterActivation,beforeState,afterState};
   }else{
-   tabPath.push(first);
-   for(let i=0;i<10&&tabPath.at(-1).id!=='viewport';i++){
-    await p.keyboard.press('Tab');tabPath.push(await active(p));
+   // V4 actual #cpu starts AFTER the canvas fragment, not at the header.
+   // Capture the exact natural path; the independent guard compares every
+   // observed route-specific identity, including anonymous controls and
+   // the document focus cycle. Never skip or guess the old path.
+   tabPath.push(first);const seen=new Set([first.path+'|'+first.documentHasFocus]);
+   while(tabPath.length<128&&tabPath.at(-1).id!=='viewport'){
+    await p.keyboard.press('Tab');const a=await active(p);tabPath.push(a);
+    const k=a.path+'|'+a.documentHasFocus;
+    assert(!seen.has(k),'Natural focus repeated before viewport: '+JSON.stringify({label,tabPath}));
+    seen.add(k);
    }
-   destination=tabPath.at(-1);assert.equal(destination.id,'viewport','Existing viewport not keyboard reachable');
+   destination=tabPath.at(-1);assert.equal(destination.id,'viewport','Existing viewport not keyboard reachable: '+JSON.stringify({label,tabPath}));
   }
   const afterNavigation=await address(p),afterState=await state(p);
   const destinationAccess=await access(p,'#viewport');
@@ -191,7 +205,7 @@ async function main(){
  const buildRunId=Number(process.env.GITHUB_RUN_ID),buildAttempt=Number(process.env.GITHUB_RUN_ATTEMPT),buildJob=process.env.GITHUB_JOB;
  assert(Number.isSafeInteger(buildRunId)&&buildRunId>0&&Number.isSafeInteger(buildAttempt)&&buildAttempt>0&&/^[A-Za-z0-9_-]+$/.test(buildJob));
  const sr={};
- for(const n of ['apps/site/index.html','apps/site/landing.css','apps/site/landing.js','apps/studio/index.html','scripts/r65-studio-skip/skip-browser.cjs','scripts/r65-studio-skip/verify-skip.py']){
+ for(const n of ['apps/site/index.html','apps/site/landing.css','apps/site/landing.js','apps/studio/index.html','scripts/r65-studio-skip/skip-browser.cjs','scripts/r65-studio-skip/verify-skip.py','scripts/r65-studio-skip/old-tab-trace.json']){
   const root=n.startsWith('apps/')?buildSource:testSource;
   const b=getRegular(path.join(root,n));assert.deepEqual(b,git(root,'show','HEAD:'+n));sr[n]=pair(b);
  }
