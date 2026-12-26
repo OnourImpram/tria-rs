@@ -1317,6 +1317,26 @@ impl Cache {
         &self.custom_pipelines[wgsl][&state].pipeline
     }
 
+    // R68 test-only inspection of genuine native cached resources.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn r68_test_texture(&self, key: usize) -> Option<&wgpu::Texture> {
+        self.textures.get(&key).map(|t| &t._texture)
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn r68_test_group_inventory(&self) -> (usize, usize, usize) {
+        (
+            self.textures.len(),
+            self.material_groups.len(),
+            self.single_tex_groups.len(),
+        )
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn r68_test_has_material_group(&self, key: &MaterialTexKey) -> bool {
+        self.material_groups.contains_key(key)
+    }
+
     #[cfg(all(test, not(target_arch = "wasm32")))]
     pub(crate) fn r59_test_pipeline_inventory(&self) -> (usize, usize, usize) {
         (
