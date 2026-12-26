@@ -1,0 +1,98 @@
+name: R66 exact source formatter (evidence only)
+on:
+  push:
+    branches: ['work/r66-source-format']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  normalize:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify source and helper lineage
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r66-format"; mkdir "$E"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 9c27935520c8ac76b35fe1556f008f704603346e
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 5109217246eab3ae358b6f1ae2ed854a42423803
+          test -z "$(git status --porcelain)"
+          test "$(git diff --name-status HEAD^ HEAD)" = $'M\t.github/workflows/ci.yml\nA\t.github/workflows/r66-source-format.yml\nA\tscripts/r66-format-allowed.txt'
+          git log -3 --format='%H %T %P' > "$E/checkout.txt"
+          cat scripts/r66-format-allowed.txt > "$E/allowed.txt"
+          test -n "$(cat "$E/allowed.txt")"
+          python3 - "$E" <<'PY'
+          import hashlib,json,pathlib,subprocess,sys
+          E=pathlib.Path(sys.argv[1]);paths=E.joinpath('allowed.txt').read_text().splitlines()
+          assert paths==sorted(set(paths)) and all(x.endswith('.rs') for x in paths)
+          d={}
+          for p in paths:
+            b=pathlib.Path(p).read_bytes();assert b==subprocess.check_output(['git','show','HEAD^:'+p])
+            d[p]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          E.joinpath('before.json').write_text(json.dumps(d,indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Actual pinned rustfmt on all five manifests
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r66-format"
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          rustc -Vv > "$E/rustc.txt"
+          cargo -V > "$E/cargo.txt"
+          rustfmt --version > "$E/rustfmt.txt"
+          for p in Cargo.toml crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            echo "$p"
+            cargo fmt --manifest-path "$p" --all
+          done > "$E/format.log" 2>&1
+          for p in Cargo.toml crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            echo "$p"
+            cargo fmt --manifest-path "$p" --all -- --check
+          done > "$E/check.log" 2>&1
+          git diff --check
+          git diff --name-only > "$E/changed.txt"
+          git diff --binary > "$E/formatter.patch"
+          python3 - "$E" <<'PY'
+          import hashlib,json,pathlib,subprocess,sys
+          E=pathlib.Path(sys.argv[1]);allowed=set(E.joinpath('allowed.txt').read_text().splitlines())
+          changed=E.joinpath('changed.txt').read_text().splitlines()
+          assert set(changed)<=allowed and len(set(changed))==len(changed)
+          assert not subprocess.check_output(['git','ls-files','--others','--exclude-standard']).strip()
+          before=json.loads(E.joinpath('before.json').read_text());after={}
+          for p in sorted(allowed):
+            b=pathlib.Path(p).read_bytes()
+            after[p]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+            assert (before[p]!=after[p])==(p in changed),p
+            if p in changed:
+              q=E/'normalized'/p;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(b)
+          E.joinpath('after.json').write_text(json.dumps(after,indent=2,sort_keys=True)+'\n')
+          print('R66_FORMAT_ACTUAL',len(changed),'of',len(allowed),'allowed Rust paths')
+          PY
+      - name: Seal actual output
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r66-format";mkdir -p "$E"
+          python3 - "$E" <<'PY'
+          import hashlib,json,pathlib,sys
+          E=pathlib.Path(sys.argv[1]);m={}
+          for p in sorted(E.rglob('*')):
+            assert not p.is_symlink()
+            if p.is_file():
+              b=p.read_bytes();m[p.relative_to(E).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          E.joinpath('manifest.json').write_text(json.dumps({'files':m},indent=2,sort_keys=True)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r66-source-format-original
+          path: ${{ runner.temp }}/r66-format
+          if-no-files-found: error
