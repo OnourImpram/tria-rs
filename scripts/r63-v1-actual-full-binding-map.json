@@ -1,0 +1,191 @@
+{
+  "archive_bytes": 1392769,
+  "archive_sha256": "6c6b6a1ccab2d7b4a54e680f7f0cc9b28a3d972fc3791e2ab14e4acf67bf5d11",
+  "artifact": 17891432734,
+  "assets": {
+    "asset": {
+      "debug_offline_guard_receipt_sha": "d834c98dbcf07930c4981b9f6cc766fd684d99aadd342545320f6d3c20b07a3b",
+      "marker_sha": "edd0514cf4c81d19f0be798dd0597c7589adf77d80382e387f28b283c9c71f19",
+      "markers": 28,
+      "rows": {
+        "r63_desired_continued_limits": {
+          "markers": [
+            "R63 native probe limit-exact: Ok(1,3,3)",
+            "R63 native probe limit-file-low: Err(Limit(\"OBJ bytes\"))",
+            "R63 native probe limit-index-low: Err(Limit(\"triangle indices\"))",
+            "R63 native probe limit-polygon: Err(Limit(\"256 corners per polygon\"))",
+            "R63 exact raw byte cap, continued triangle index cap, 256/257 logical corner boundary"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_face_lf_crlf_and_quad": {
+          "markers": [
+            "R63 native probe face-lf: Ok(1,3,3)",
+            "R63 native probe face-crlf: Ok(1,3,3)",
+            "R63 native probe face-quad: Ok(1,4,6)",
+            "R63 exact continued LF/CRLF triangle, independent quad winding and attributes match"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_line_continuation": {
+          "markers": [
+            "R63 native probe line-lf: Ok(1,3,4)",
+            "R63 native probe line-crlf: Ok(1,3,4)",
+            "R63 exact continued line pair order, relative UV references and no implicit bridge"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_logical_diagnostics": {
+          "markers": [
+            "R63 native probe diagnostic-dangling: Err(Wavefront { line: 11, reason: \"unterminated OBJ continuation\" })",
+            "R63 native probe diagnostic-later: Err(Wavefront { line: 11, reason: \"index out of range\" })",
+            "R63 native probe diagnostic-next: Err(Wavefront { line: 13, reason: \"index out of range\" })",
+            "R63 exact dangling start11, later-fragment start11, next physical13 diagnostics"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_numeric_token_continuation": {
+          "markers": [
+            "R63 native probe numeric-position: Ok(1,3,3)",
+            "R63 native probe numeric-uv: Ok(1,3,3)",
+            "R63 native probe numeric-normal: Ok(1,3,3)",
+            "R63 exact numeric token splice and position/UV/normal source rows"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_point_continuation": {
+          "markers": [
+            "R63 native probe point-lf: Ok(1,2,3)",
+            "R63 native probe point-crlf: Ok(1,2,3)",
+            "R63 exact continued point occurrences=3 unique=2 and RGB"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_resolver_and_mixed_topology": {
+          "markers": [
+            "R63 native probe resolver: Ok(3,8,10)",
+            "R63 resolver calls=[\"folder/longname.mtl\"]",
+            "R63 exact resolver literal once, material and three ordered topology batches"
+          ],
+          "status": "ok"
+        },
+        "r63_prior_per_statement_limits_and_malformed_controls": {
+          "markers": [
+            "R63 prior file/index caps, plain 256 polygon/762 indices, 257 cap, ordinary malformed and freeform exact"
+          ],
+          "status": "ok"
+        },
+        "r63_prior_plain_topologies_and_literal_controls": {
+          "markers": [
+            "R63 prior plain topology positions/indices/UV/RGB exact; LF/CRLF/BOM; comment backslash and literal resolver exact"
+          ],
+          "status": "ok"
+        }
+      },
+      "target_bytes": 2450,
+      "target_member": "targets/debug-r63-obj-asset.log",
+      "target_sha": "4af01022aa7b14a3e5dff60740493f75681b1a51f204c86288d22b888f78a3cc",
+      "tests": 9
+    },
+    "facade": {
+      "debug_offline_guard_receipt_sha": "fe34a358cf7bd6ecf30917a2b5e13be5317a0f93a21ce6052b1971b923f98c6b",
+      "marker_sha": "080fb0d4cb56f58bbbaf4d1e2cc113d9ce005e59e449654ad66c3d4cfd7ffdd1",
+      "markers": 15,
+      "rows": {
+        "r63_desired_face_native_cpu_and_glb": {
+          "markers": [
+            "R63 desired CPU face: prior coverage=432",
+            "R63 facade probe face-lf: Ok",
+            "R63 facade probe face-crlf: Ok",
+            "R63 exact CPU face: coverage=432 GLB bytes=1564 indices=3 LF/CRLF workers1/4 color_diff=0 depth_diff=0"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_line_native_cpu_and_glb": {
+          "markers": [
+            "R63 desired CPU line: prior coverage=61",
+            "R63 facade probe line-lf: Ok",
+            "R63 facade probe line-crlf: Ok",
+            "R63 exact CPU line: coverage=61 GLB bytes=1396 indices=4 LF/CRLF workers1/4 color_diff=0 depth_diff=0"
+          ],
+          "status": "ok"
+        },
+        "r63_desired_point_native_cpu_and_glb": {
+          "markers": [
+            "R63 desired CPU point: prior coverage=2",
+            "R63 facade probe point-lf: Ok",
+            "R63 facade probe point-crlf: Ok",
+            "R63 exact CPU point: coverage=2 GLB bytes=1356 indices=3 LF/CRLF workers1/4 color_diff=0 depth_diff=0"
+          ],
+          "status": "ok"
+        },
+        "r63_prior_ordinary_native_cpu_and_glb_controls": {
+          "markers": [
+            "R63 prior CPU face: coverage=432 GLB bytes=1564 indices=3 color_diff=0 depth_diff=0",
+            "R63 prior CPU line: coverage=61 GLB bytes=1396 indices=4 color_diff=0 depth_diff=0",
+            "R63 prior CPU point: coverage=2 GLB bytes=1356 indices=3 color_diff=0 depth_diff=0"
+          ],
+          "status": "ok"
+        }
+      },
+      "target_bytes": 1315,
+      "target_member": "targets/debug-r63-obj-facade.log",
+      "target_sha": "e5c2cbdcee3401d6b454c413bd7a994e269b6e12aadcc65862df233e547d1d22",
+      "tests": 4
+    }
+  },
+  "full": {
+    "debug": {
+      "bytes": 1530187,
+      "marker_count": 150,
+      "marker_sha": "63b93d357c5ba6569c061f551c5824d83cd9d2efbda8c1373bccf5eb1817ef58",
+      "passed": 1430,
+      "sha256": "e70bac7b47d7aeae1e7f27a492a36aa75ce37f9d8a9718fa2358580f60e05b3e"
+    },
+    "release": {
+      "bytes": 1405395,
+      "marker_count": 107,
+      "marker_sha": "216919ac249e5d500db256ed65da25fb974a255ddd8b90c04e17c2e095789738",
+      "passed": 821,
+      "sha256": "ced972468bb4e2aa4f1602801b9937b7063b2a08247705299039d86c077bf253"
+    }
+  },
+  "normalized_lint_source": "c68ffdb348b72229adec4704c311289ce072938b",
+  "normalized_lint_tree": "cf3a36becbc0ce3f5839aa2890982e8e289ef6a6",
+  "old_r62_offline_obj_summary_sha": "fcbfd6f1071d58b9188b60f66acff9f07130e729a86dee5b3ce4910533a0e716",
+  "old_r62_offline_old_new_sha": "4b288e4e72ae44faeea29bd85fe51c7cd4e274e946ec0414ee003c93a4790fa2",
+  "prior_native_raw_exact": 1210,
+  "renderer": {
+    "debug-desired": {
+      "marker_sha": "9f434c05b28063ae82b9667084ea0b5a2e0f3a46b010ef722b956e17c4f0bf92",
+      "markers": 39,
+      "target_bytes": 4326,
+      "target_member": "targets/debug-r63-lightmap-desired.log",
+      "target_sha": "df64872df40f234099f2ea611f6058bfa21c7ecd1f77ecc10be2497865461a25"
+    },
+    "debug-legacy": {
+      "marker_sha": "74b43403c3c3119513c3aac1f9f11fd1c5f3ca8de07e0fca049dddb7d2836ba3",
+      "markers": 16,
+      "target_bytes": 2458,
+      "target_member": "targets/debug-r63-lightmap-legacy.log",
+      "target_sha": "6d83302a15f185d82d78708207ea1a276ea564f74dffb93dba7b3e5199c236d8"
+    },
+    "release-desired": {
+      "marker_sha": "9f434c05b28063ae82b9667084ea0b5a2e0f3a46b010ef722b956e17c4f0bf92",
+      "markers": 39,
+      "target_bytes": 4328,
+      "target_member": "targets/release-r63-lightmap-desired.log",
+      "target_sha": "d836839f8968b7752c29cd87764f4773efb1accb9b6e09bc7224138a4bb0256f"
+    },
+    "release-legacy": {
+      "marker_sha": "74b43403c3c3119513c3aac1f9f11fd1c5f3ca8de07e0fca049dddb7d2836ba3",
+      "markers": 16,
+      "target_bytes": 2460,
+      "target_member": "targets/release-r63-lightmap-legacy.log",
+      "target_sha": "ea0576be10891692ffb4173dec38519ac601a54bc4ce889158f46e50e2e33ba5"
+    }
+  },
+  "schema": "tria-r63-v1-actual-full-binding-map-v1",
+  "source": "bc7b3496fb844531c2eab5213cf4e93b8fe5ec11",
+  "source_tree": "18243444943b1e362748fdb14f483b02126ce4f1"
+}

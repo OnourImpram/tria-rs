@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ['work/r63-native-focused-v2']
   pull_request:
   workflow_dispatch:
 permissions:

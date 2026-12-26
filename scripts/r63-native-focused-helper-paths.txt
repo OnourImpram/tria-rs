@@ -1,0 +1,15 @@
+.github/workflows/r63-native-focused-v2.yml
+scripts/r63-lightmap-baseline-raw-map.json
+scripts/r63-native-focused-helper-paths.txt
+scripts/r63-obj-baseline-receipts/OLD_SHA256SUMS
+scripts/r63-obj-baseline-receipts/asset-debug-receipt.json
+scripts/r63-obj-baseline-receipts/asset-release-receipt.json
+scripts/r63-obj-baseline-receipts/facade-debug-receipt.json
+scripts/r63-obj-baseline-receipts/facade-release-receipt.json
+scripts/r63-obj-baseline-receipts/verify-r63-obj-continuation.py
+scripts/r63-v1-actual-full-binding-map.json
+scripts/run-r63-native-focused.sh
+scripts/verify-r63-cpu-baked-lightmap.py
+scripts/verify-r63-lightmap-old-new-parity.py
+scripts/verify-r63-native-focused-binding.py
+scripts/verify-r63-native-focused-source.sh
