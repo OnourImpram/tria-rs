@@ -1,6 +1,7 @@
 //! Camera pose, framing and the orbit controls that the page drives with pointer events.
-use tria::camera::{CameraError, PanMode, PerspectiveCamera, PointerControls};
-use tria::math::Vec3;
+use tria::camera::{CameraError, OrthographicCamera, PanMode, PerspectiveCamera, PointerControls};
+use tria::geometry::Ray;
+use tria::math::{Mat4, Vec3};
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, finite, positive};
@@ -48,9 +49,65 @@ fn start(settings: Settings, camera: &PerspectiveCamera) -> Result<Controls> {
     Ok(Controls { settings, pointer })
 }
 
+impl TriaEngine {
+    /// Render/pick matrices of the active projection. The old perspective path
+    /// keeps exactly its previous matrix construction and error behavior.
+    pub(crate) fn active_camera_matrices(&self) -> Result<(Mat4, Mat4, Vec3)> {
+        if let Some(camera) = self.orthographic_camera {
+            Ok((camera.view_matrix()?, camera.projection_matrix()?, camera.eye()))
+        } else {
+            Ok((self.camera.view_matrix()?, self.camera.projection_matrix()?, self.camera.eye()))
+        }
+    }
+
+    pub(crate) fn active_camera_eye(&self) -> Vec3 {
+        self.orthographic_camera.map_or(self.camera.eye(), |camera| camera.eye())
+    }
+
+    pub(crate) fn active_view_projection(&self) -> Result<Mat4> {
+        Ok(if let Some(camera) = self.orthographic_camera {
+            camera.view_projection_matrix()?
+        } else {
+            self.camera.view_projection_matrix()?
+        })
+    }
+
+    pub(crate) fn active_camera_ray(&self, x: f32, y: f32) -> Result<Ray> {
+        Ok(if let Some(camera) = self.orthographic_camera {
+            camera.ray_from_ndc(x, y)?
+        } else {
+            self.camera.ray_from_ndc(x, y)?
+        })
+    }
+
+    /// Projection-kind changes are discontinuities, not ordinary camera motion.
+    pub(crate) fn reset_camera_projection_history(&mut self) {
+        self.stage.reset_temporal_history();
+        #[cfg(all(target_arch = "wasm32", feature = "gpu"))]
+        {
+            self.temporal_identity = std::sync::Arc::new(());
+        }
+    }
+
+    pub(crate) fn with_export_camera<'a>(
+        &self,
+        glb: tria::export::GlbExport<'a>,
+        include: bool,
+    ) -> tria::export::GlbExport<'a> {
+        if !include {
+            glb
+        } else if let Some(camera) = self.orthographic_camera {
+            glb.orthographic_camera(camera)
+        } else {
+            glb.camera(self.camera)
+        }
+    }
+}
+
 #[wasm_bindgen]
 impl TriaEngine {
-    /// `[eye, target, fov y, near, far]` of the camera, 9 numbers.
+    /// `[eye, target, fov y, near, far]` of the retained perspective camera, 9 numbers.
+    /// Use `orthographic_camera_values` to query the active orthographic setup.
     #[must_use]
     pub fn camera_values(&self) -> Vec<f32> {
         let mut all = self.camera.eye().to_array().to_vec();
@@ -60,16 +117,85 @@ impl TriaEngine {
         all
     }
 
-    /// The authored world-up vector of the current perspective camera.
+    /// The authored world-up vector of the active camera.
     #[must_use]
     pub fn camera_up(&self) -> Vec<f32> {
-        self.camera.up().to_array().to_vec()
+        self.orthographic_camera
+            .map_or(self.camera.up(), |camera| camera.up())
+            .to_array()
+            .to_vec()
+    }
+
+    /// Activates an explicitly authored symmetric orthographic camera.
+    /// Magnifications are positive half-extents; resize does not change them.
+    /// End orbit first. Projected Gaussian splat batches require perspective.
+    /// Every failed validation preserves the active projection and scene.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_orthographic_camera(
+        &mut self,
+        eye: &[f32],
+        target: &[f32],
+        up: &[f32],
+        x_mag: f32,
+        y_mag: f32,
+        near: f32,
+        far: f32,
+    ) -> Result<()> {
+        if self.controls.is_some() {
+            return Err("end orbit controls before adopting an orthographic camera".into());
+        }
+        if !self.stage.splat_batches.is_empty() {
+            return Err("projected Gaussian splat batches require a perspective camera".into());
+        }
+        let vector = |name: &str, v: &[f32]| -> Result<Vec3> {
+            let &[x, y, z] = v else {
+                return Err(Failure(format!("expected three `{name}` values")));
+            };
+            finite(name, v)?;
+            Ok(Vec3::new(x, y, z))
+        };
+        positive("xMag", &[x_mag])?;
+        positive("yMag", &[y_mag])?;
+        let camera = OrthographicCamera::new(
+            vector("eye", eye)?,
+            vector("target", target)?,
+            vector("up", up)?,
+            -x_mag,
+            x_mag,
+            -y_mag,
+            y_mag,
+            near,
+            far,
+        )?;
+        // Admit only a finite complete view-projection before changing state.
+        camera.snapshot()?;
+        let switched = self.orthographic_camera.replace(camera).is_none();
+        if switched {
+            self.reset_camera_projection_history();
+        }
+        Ok(())
+    }
+
+    /// Owned `[eye3, target3, up3, xMag, yMag, near, far]` of the active
+    /// symmetric orthographic camera, or an empty list for perspective.
+    #[must_use]
+    pub fn orthographic_camera_values(&self) -> Vec<f32> {
+        let Some(camera) = self.orthographic_camera else {
+            return Vec::new();
+        };
+        let mut all = camera.eye().to_array().to_vec();
+        all.extend(camera.target().to_array());
+        all.extend(camera.up().to_array());
+        let [_, x_mag, _, y_mag] = camera.bounds();
+        all.extend([x_mag, y_mag]);
+        all.extend(camera.clip_distances());
+        all
     }
 
     /// Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
     /// camera ray through NDC (positive Y is up), starting on the near plane.
     pub fn camera_ray(&self, ndc_x: f32, ndc_y: f32) -> Result<Vec<f32>> {
-        let ray = self.camera.ray_from_ndc(ndc_x, ndc_y)?;
+        let ray = self.active_camera_ray(ndc_x, ndc_y)?;
         let mut values = ray.origin().to_array().to_vec();
         values.extend(ray.direction().to_array());
         Ok(values)
@@ -84,6 +210,9 @@ impl TriaEngine {
     /// Moves the camera along its view direction until a node, or the scene, fits into the
     /// picture, `margin` times as far as needed. Returns false if there is no mesh.
     pub fn fit_camera(&mut self, id: Option<u32>, margin: f32) -> Result<bool> {
+        if self.orthographic_camera.is_some() {
+            return Err("fit requires a perspective camera, not an orthographic camera".into());
+        }
         positive("margin", &[margin])?;
         self.pose_skins()?;
         let Some(bounds) = self.bounds(id)? else {
@@ -125,6 +254,9 @@ impl TriaEngine {
         min_elevation: f32,
         max_elevation: f32,
     ) -> Result<()> {
+        if self.orthographic_camera.is_some() {
+            return Err("orbit controls do not support an orthographic camera".into());
+        }
         crate::nonnegative("smoothing", &[smoothing])?;
         finite("autoRotate", &[auto_rotate])?;
         // Positive infinity is the documented unbounded default. NaN must
@@ -200,3 +332,5 @@ impl TriaEngine {
 mod r69_orthographic_controls;
 #[cfg(test)]
 mod r69_orthographic_tests;
+#[cfg(test)]
+mod r69_splat_camera_boundary;

@@ -44,6 +44,10 @@ mod world_clip;
 pub use world_clip::{CpuDrawClipPlane, CpuWorldClipError};
 mod baked_lightmap;
 pub use baked_lightmap::{CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv};
+#[doc(hidden)]
+pub use baked_lightmap::validate_baked_lightmaps;
+mod opacity_mask;
+pub use opacity_mask::{CpuDrawOpacityMask, CpuOpacityMaskError, CpuOpacityMaskUv};
 mod background;
 #[doc(hidden)]
 pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};

@@ -989,14 +989,19 @@ impl Exhibit {
         Ok(self.selected_name())
     }
 
-    /// Select a node explicitly from the Studio hierarchy tree using its raw `NodeId::get()`.
+    /// Legacy selection entry point: a raw `NodeId::get()` of zero clears selection.
     pub fn select_node_raw(&mut self, raw_id: u64) -> String {
-        self.gizmo.cancel_drag(&mut self.stage);
         if raw_id == 0 {
-            self.chosen = None;
-            self.gizmo.target = None;
+            self.clear_hierarchy_selection();
             return String::new();
         }
+        self.select_hierarchy_node_raw(raw_id)
+    }
+
+    /// Select an exact hierarchy node, including the valid raw ID zero.
+    /// Unknown or tombstoned nodes retain the legacy nonzero miss behavior.
+    pub(crate) fn select_hierarchy_node_raw(&mut self, raw_id: u64) -> String {
+        self.gizmo.cancel_drag(&mut self.stage);
         let found = self.stage.scene.world_nodes().ok().and_then(|nodes| {
             nodes
                 .into_iter()
@@ -1006,6 +1011,13 @@ impl Exhibit {
         self.chosen = found;
         self.gizmo.target = found;
         self.selected_name()
+    }
+
+    /// Clear selection and the gizmo target without reserving any raw node ID.
+    pub(crate) fn clear_hierarchy_selection(&mut self) {
+        self.gizmo.cancel_drag(&mut self.stage);
+        self.chosen = None;
+        self.gizmo.target = None;
     }
 
     /// Sets the active [`TransformGizmo`] mode (`Translate`, `Rotate`, or `Scale`).
@@ -1114,7 +1126,7 @@ impl Exhibit {
         self.history.can_redo()
     }
 
-    /// Currently selected node ID (`0` when none).
+    /// Legacy selected node ID (`0` when none or when the selected node has ID zero).
     #[must_use]
     pub fn selected_raw_id(&self) -> u64 {
         self.chosen.map_or(0, NodeId::get)
@@ -1297,6 +1309,42 @@ mod tests {
                 px[0].abs_diff(bg[0]) > 6 || px[1].abs_diff(bg[1]) > 6 || px[2].abs_diff(bg[2]) > 6
             })
             .count()
+    }
+
+    #[test]
+    fn hierarchy_selection_retains_legacy_clear_and_missing_behavior() {
+        let mut exhibit = Exhibit::new(7).unwrap();
+        let id = exhibit
+            .stage
+            .scene
+            .world_nodes()
+            .unwrap()
+            .into_iter()
+            .map(|node| node.id)
+            .find(|id| id.get() != 0)
+            .unwrap();
+        let name = exhibit.stage.scene.node(id).unwrap().name().to_owned();
+
+        assert_eq!(exhibit.select_node_raw(id.get()), name);
+        assert_eq!(exhibit.chosen, Some(id));
+        assert_eq!(exhibit.gizmo.target, Some(id));
+        assert_eq!(exhibit.select_node_raw(0), "");
+        assert_eq!(exhibit.chosen, None);
+        assert_eq!(exhibit.gizmo.target, None);
+
+        assert_eq!(exhibit.select_hierarchy_node_raw(id.get()), name);
+        assert_eq!(exhibit.chosen, Some(id));
+        assert_eq!(exhibit.gizmo.target, Some(id));
+        exhibit.clear_hierarchy_selection();
+        assert_eq!(exhibit.chosen, None);
+        assert_eq!(exhibit.gizmo.target, None);
+        assert_eq!(exhibit.selected_name(), "");
+        assert_eq!(exhibit.selected_raw_id(), 0);
+
+        assert_eq!(exhibit.select_hierarchy_node_raw(id.get()), name);
+        assert_eq!(exhibit.select_hierarchy_node_raw(u64::MAX), "");
+        assert_eq!(exhibit.chosen, None);
+        assert_eq!(exhibit.gizmo.target, None);
     }
 
     #[test]

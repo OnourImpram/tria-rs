@@ -152,6 +152,23 @@ impl TriangleMesh {
         found.iter().for_each(|i| visit(&self.triangles[*i]));
     }
 
+    /// Visits only possible local surface candidates and stops after the
+    /// first certified hit. The tree's leaf visitation order is not exposed.
+    pub(crate) fn overlaps_sphere_surface(
+        &self,
+        query: &crate::primitive_overlap::MeshSphereQuery,
+    ) -> bool {
+        let mut hit = false;
+        self.tree.search(
+            |bounds| query.touches_bounds(bounds),
+            |i| {
+                hit = query.touches_triangle(self.triangles[i].corners);
+                !hit
+            },
+        );
+        hit
+    }
+
     /// Whether the surface around `region` falls away from `direction` on all sides, so that
     /// nothing next to it is closer.
     fn closest(&self, triangle: &Triangle, region: Region, direction: Vec3) -> bool {

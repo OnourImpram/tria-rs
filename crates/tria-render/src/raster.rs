@@ -8,7 +8,8 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuBakedLightmap, CpuBakedLightmapError, CpuDrawClipPlane, CpuWorldClipError, CsmSettings,
+    CpuBakedLightmap, CpuBakedLightmapError, CpuDrawClipPlane, CpuDrawOpacityMask,
+    CpuOpacityMaskError, CpuWorldClipError, CsmSettings,
     DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
     FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
     NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
@@ -22,6 +23,7 @@ use crate::{
     lighting::SpotCone,
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
+    opacity_mask::{self, PreparedOpacityMask},
     post::{self, Layer, Selection, ambient_occlusion, bloom},
     refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
@@ -1010,6 +1012,7 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
     vertex_color: [f32; 4],
     screen: Option<(&OpaqueSnapshot, [usize; 2], f32)>,
     baked: Option<PreparedLightmap<'_>>,
+    opacity: Option<PreparedOpacityMask<'_>>,
 ) -> Option<[f32; 4]> {
     let Lighting {
         frame,
@@ -1047,6 +1050,12 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
         }
     }
     if let Some(cutoff) = m.alpha_cutoff {
+        if let Some(mask) = opacity {
+            base[3] *= mask.sample(uv, secondary_uv)?;
+            if !base[3].is_finite() {
+                return None;
+            }
+        }
         if base[3] < cutoff {
             return None;
         }
@@ -1606,6 +1615,16 @@ fn apply_post_process_hdr(
     });
 }
 
+// Explicit standalone per-render bindings all share the existing original
+// draw ordinals. Keep the ordinary path empty and avoid adding positional
+// options to every renderer call as new borrowed scopes are introduced.
+#[derive(Default)]
+struct DrawBindings<'a> {
+    baked: &'a [PreparedLightmap<'a>],
+    clip_planes: &'a [CpuDrawClipPlane],
+    opacity_masks: &'a [PreparedOpacityMask<'a>],
+}
+
 impl SoftwareFramebuffer {
     /// Draw a complete frame using the CPU reference pipeline (multi-light physical PBR,
     /// TBN normal maps, MR/AO/emissive maps, CSM shadows, IBL, fog, skinning/morphs,
@@ -1637,7 +1656,16 @@ impl SoftwareFramebuffer {
     ) -> Result<(), CpuBakedLightmapError> {
         frame.validate()?;
         let prepared = baked_lightmap::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(frame, workers, None, None, &prepared, &[])?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                baked: &prepared,
+                ..Default::default()
+            },
+        )?;
         Ok(())
     }
 
@@ -1657,7 +1685,48 @@ impl SoftwareFramebuffer {
     ) -> Result<(), CpuWorldClipError> {
         frame.validate()?;
         let planes = world_clip::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(frame, workers, None, None, &[], &planes)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                clip_planes: &planes,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
+    /// Render explicit, independent green opacity masks on bounded CPU MASK triangles.
+    ///
+    /// The existing base factor, vertex alpha and base-map alpha are multiplied
+    /// by the decoded linear green sample before the ordinary inclusive cutoff.
+    /// Surviving samples are opaque and use the ordinary color and depth paths.
+    /// All bindings and the ordinary frame are validated before target writes.
+    /// Empty bindings retain ordinary rendering. The source is borrowed; the
+    /// request never modifies a material or frame. Only ordinary static,
+    /// noncaster, nonselected triangle draws are supported. Geometry-only
+    /// queries and shadow rendering are unchanged. This standalone option does
+    /// not compose the separate lightmap, cutaway or panorama/refraction profiles.
+    pub fn render_with_opacity_masks(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuDrawOpacityMask<'_>],
+        workers: usize,
+    ) -> Result<(), CpuOpacityMaskError> {
+        frame.validate()?;
+        let masks = opacity_mask::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                opacity_masks: &masks,
+                ..Default::default()
+            },
+        )?;
         Ok(())
     }
 
@@ -1727,7 +1796,13 @@ impl SoftwareFramebuffer {
             },
             None => (None, None),
         };
-        self.render_frame::<true, true, false>(frame, workers, screen, background, &[], &[])?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            screen,
+            background,
+            DrawBindings::default(),
+        )?;
         Ok(NativeRenderProfileStatus {
             environment_background: background_status,
             screen_refraction: screen_status,
@@ -1759,8 +1834,7 @@ impl SoftwareFramebuffer {
             workers,
             None,
             None,
-            &[],
-            &[],
+            DrawBindings::default(),
         )
     }
 
@@ -1774,9 +1848,13 @@ impl SoftwareFramebuffer {
         workers: usize,
         mut screen: Option<OpaqueSnapshot>,
         background: Option<BackgroundAdmission<'_>>,
-        baked: &[PreparedLightmap<'_>],
-        clip_planes: &[CpuDrawClipPlane],
+        bindings: DrawBindings<'_>,
     ) -> Result<(), FrameError> {
+        let DrawBindings {
+            baked,
+            clip_planes,
+            opacity_masks,
+        } = bindings;
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
         let len = width * height;
@@ -1871,31 +1949,35 @@ impl SoftwareFramebuffer {
                     .ok()
                     .map(|i| baked[i]);
                 let plane = world_clip::for_draw(clip_planes, draw_index);
-                batch.push((draw, binding, plane, Ok(ScreenMesh::default())));
+                let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
+                batch.push((draw, binding, plane, opacity, Ok(ScreenMesh::default())));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, mesh) in chunk {
+                for (draw, binding, _, opacity, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
                         cpu_vp,
                         [width, height],
-                        binding.is_some_and(PreparedLightmap::needs_complementary),
+                        binding.is_some_and(PreparedLightmap::needs_complementary)
+                            || opacity.is_some_and(PreparedOpacityMask::needs_complementary),
                     );
                 }
             });
             let mut batch = batch
                 .into_iter()
-                .map(|(draw, binding, plane, mesh)| mesh.map(|mesh| (draw, binding, plane, mesh)))
+                .map(|(draw, binding, plane, opacity, mesh)| {
+                    mesh.map(|mesh| (draw, binding, plane, opacity, mesh))
+                })
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, binding, plane, mesh) in &batch {
+                for (draw, binding, plane, opacity, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
                             &light,
@@ -1904,6 +1986,7 @@ impl SoftwareFramebuffer {
                             TriangleContext {
                                 baked: *binding,
                                 clip_plane: *plane,
+                                opacity: *opacity,
                                 ..Default::default()
                             },
                         );
@@ -2128,7 +2211,7 @@ impl ScreenMesh {
         draw: &Draw,
         vp: Mat4,
         [width, height]: [usize; 2],
-        baked_complementary: bool,
+        explicit_complementary: bool,
     ) -> Result<Self, FrameError> {
         if let Some(flat) = frame.flat_triangles(draw, vp, [width as u32, height as u32]) {
             let corner = |v: FlatVertex| Corner {
@@ -2153,7 +2236,7 @@ impl ScreenMesh {
         }
         let vertices = draw.mesh.vertices();
         let colors = draw.mesh.colors();
-        let secondary_uvs = if baked_complementary || draw.material.uses_secondary_pbr_uv() {
+        let secondary_uvs = if explicit_complementary || draw.material.uses_secondary_pbr_uv() {
             draw.mesh.secondary_sampling_uv()
         } else {
             None
@@ -3238,6 +3321,7 @@ struct TriangleContext<'a> {
     screen: Option<&'a OpaqueSnapshot>,
     baked: Option<PreparedLightmap<'a>>,
     clip_plane: Option<&'a CpuDrawClipPlane>,
+    opacity: Option<PreparedOpacityMask<'a>>,
 }
 
 impl Band<'_> {
@@ -3410,12 +3494,14 @@ impl Band<'_> {
             screen,
             baked,
             clip_plane,
+            opacity,
         } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
         let surface_secondary = draw.material.uses_secondary_pbr_uv();
-        let secondary =
-            surface_secondary || baked.is_some_and(PreparedLightmap::needs_complementary);
+        let secondary = surface_secondary
+            || baked.is_some_and(PreparedLightmap::needs_complementary)
+            || opacity.is_some_and(PreparedOpacityMask::needs_complementary);
         let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,
@@ -3576,6 +3662,7 @@ impl Band<'_> {
                         vcol,
                         screen.map(|snapshot| (snapshot, [x, y], depth)),
                         baked,
+                        opacity,
                     )
                 };
                 let Some(mut src) = color else {

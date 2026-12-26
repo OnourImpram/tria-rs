@@ -578,6 +578,45 @@ impl Texture {
         self.sample_bilinear(uv, self.width, self.height, &self.rgba)
     }
 
+    /// Coverage-only green sample for the admitted decoded linear opacity source.
+    /// Keep ordinary RGB and alpha sampling unchanged. The new coverage path
+    /// uses the same level-zero addressing and tap order, preserving a common
+    /// positive-weight green byte exactly just as ordinary alpha coverage does.
+    pub(crate) fn sample_opacity_green(&self, uv: [f32; 2]) -> f32 {
+        debug_assert!(self.compressed.is_none() && self.color_space == ColorSpace::Linear);
+        debug_assert!(uv.iter().all(|v| v.is_finite()));
+        if self.filter == TextureFilter::Nearest {
+            let x = self.modes[0].nearest(uv[0], self.width);
+            let y = self.modes[1].nearest(uv[1], self.height);
+            return f32::from(self.rgba[4 * (y * self.width as usize + x) + 1]) / 255.0;
+        }
+        let x = self.modes[0].coord(uv[0], self.width);
+        let y = self.modes[1].coord(uv[1], self.height);
+        let fx = x - x.floor();
+        let fy = y - y.floor();
+        let mut out = 0.0;
+        let mut min_green = u8::MAX;
+        let mut max_green = u8::MIN;
+        for (dx, wx) in [(0, 1. - fx), (1, fx)] {
+            for (dy, wy) in [(0, 1. - fy), (1, fy)] {
+                let u = self.modes[0].index(x.floor() as i32 + dx, self.width);
+                let v = self.modes[1].index(y.floor() as i32 + dy, self.height);
+                let green = self.rgba[4 * (v * self.width as usize + u) + 1];
+                let weight = wx * wy;
+                if weight > 0.0 {
+                    min_green = min_green.min(green);
+                    max_green = max_green.max(green);
+                }
+                out += weight * (f32::from(green) / 255.0);
+            }
+        }
+        if min_green == max_green {
+            f32::from(min_green) / 255.0
+        } else {
+            out.clamp(0.0, 1.0)
+        }
+    }
+
     // Keep the original level-zero closest-texel arithmetic and color decode;
     // selected decoded mips supply only their own dimensions and texel storage.
     fn sample_nearest(&self, uv: [f32; 2], width: u32, height: u32, rgba: &[u8]) -> [f32; 4] {
@@ -4351,6 +4390,62 @@ mod tests {
                 .constant_alpha_byte(),
             None
         );
+    }
+
+    #[test]
+    fn r69_opacity_green_constant_and_varying_level_zero() {
+        // Four represented bilinear weights here sum one code below one in
+        // the existing RGB arithmetic. Ordinary sampling stays unchanged.
+        let uv = [f32::from_bits(0x3e804189), f32::from_bits(0x3e92f1aa)];
+        let make = |green: [u8; 4]| {
+            let rgba = green
+                .into_iter()
+                .enumerate()
+                .flat_map(|(i, g)| [17 * i as u8, g, 255 - 11 * i as u8, 31 * i as u8])
+                .collect();
+            Texture::new(2, 2, rgba)
+                .unwrap()
+                .with_color_space(ColorSpace::Linear)
+        };
+        let white = make([255; 4]);
+        assert_eq!(white.sample(uv)[1].to_bits(), 0x3f7fffff);
+        assert_eq!(white.sample_opacity_green(uv), 1.0);
+        for g in [0, 127, 128, 255] {
+            for mode in [
+                AddressMode::Repeat,
+                AddressMode::MirrorRepeat,
+                AddressMode::ClampToEdge,
+            ] {
+                let t = make([g; 4]).with_address_modes(mode, mode);
+                for filter in [TextureFilter::Nearest, TextureFilter::Linear] {
+                    let view = t.clone().with_filter(filter);
+                    for coord in [uv, [-0.001, 1.1], [0.5, 0.5], [0.25, 0.75]] {
+                        assert_eq!(view.sample_opacity_green(coord), f32::from(g) / 255.0);
+                    }
+                }
+            }
+        }
+        let varied = make([0, 127, 128, 255]);
+        for mode in [
+            AddressMode::Repeat,
+            AddressMode::MirrorRepeat,
+            AddressMode::ClampToEdge,
+        ] {
+            let t = varied.clone().with_address_modes(mode, mode);
+            for coord in [uv, [-0.15, 1.1], [0.5, 0.5], [1.0, 0.25]] {
+                assert_eq!(
+                    t.sample_opacity_green(coord),
+                    t.sample(coord)[1].clamp(0.0, 1.0)
+                );
+            }
+            let nearest = t.with_filter(TextureFilter::Nearest);
+            for coord in [uv, [-0.15, 1.1], [0.5, 0.5], [1.0, 0.25]] {
+                assert_eq!(nearest.sample_opacity_green(coord), nearest.sample(coord)[1]);
+            }
+        }
+        // Zero-weight neighboring green bytes cannot spoil exact coverage.
+        assert_eq!(varied.sample_opacity_green([0.75, 0.75]), 1.0);
+        assert_eq!(varied.sample_opacity_green([0.25, 0.75]), 128.0 / 255.0);
     }
 
     #[test]
