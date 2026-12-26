@@ -32,6 +32,7 @@ mod joint;
 mod mesh;
 mod normal;
 mod precision;
+mod primitive_overlap;
 
 // Test-only algorithmic work counts, not wall-time estimates.
 #[cfg(test)]
@@ -2172,6 +2173,46 @@ impl PhysicsWorld {
             }
         }
         best.map(|(_, hit)| hit)
+    }
+
+    /// Finds original body IDs whose closed sphere, box or capsule volume
+    /// intersects a world-space query sphere. The query reads current poses,
+    /// including sleeping, static, kinematic and sensor bodies.
+    ///
+    /// The predicate receives an overlapping supported primitive and its ID;
+    /// return true to include it. Results are unique and in ascending ID order.
+    /// The finite nonnegative radius is inclusive; zero is a point query.
+    /// Invalid query inputs return an empty list without invoking the predicate.
+    /// Unusable primitive geometry, planes and triangle meshes are skipped.
+    ///
+    /// Spherical boundaries use the sign of the exact represented-input
+    /// polynomial when the widened ordinary calculation is uncertain.
+    /// Oriented boxes and positive-height capsules use widened local distance
+    /// arithmetic with the represented normalized quaternion, not exact
+    /// arithmetic for arbitrary ill-conditioned transforms. This is a static
+    /// read-only query, not a contact pass, broadphase cache, or shape cast.
+    /// Body state, existing contacts and trigger snapshots are unchanged.
+    #[must_use]
+    pub fn overlap_sphere_primitives_filtered(
+        &self,
+        center: Vec3,
+        radius: f32,
+        mut include: impl FnMut(BodyId, &RigidBody) -> bool,
+    ) -> Vec<BodyId> {
+        if !center.is_finite() || !radius.is_finite() || radius < 0.0 {
+            return Vec::new();
+        }
+        let center = Wide::from(center);
+        let radius = f64::from(radius);
+        self.bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(index, body)| {
+                let id = BodyId(index);
+                (primitive_overlap::overlaps(body, center, radius) && include(id, body))
+                    .then_some(id)
+            })
+            .collect()
     }
 
     /// Recover crossings that an end-pose AABB would miss. Only gather static mesh

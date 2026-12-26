@@ -34,7 +34,7 @@ def check_packed_types(stage, consumer):
               "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
               "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
               "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts",
-              "r63-material-clone.types.ts")
+              "r63-material-clone.types.ts","r64-transform-snapshot.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -874,6 +874,38 @@ def check_packed_material_clone(stage, consumer):
             "invalidRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_transform_snapshot(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r64-transform-snapshot.test.mjs", 8, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R64_TRANSFORM_SNAPSHOT ")) for line in lines
+            if line.startswith("# R64_TRANSFORM_SNAPSHOT ")]
+    # The same independent authored old R63 scene and desired pose passed
+    # both positional/native controls before the object overload was added.
+    before = {"sha256": "9e42d3bc69b292536bc2c4326ca877d31fb5544eec6a276bd6dc61ab8d93b130",
+              "probes": [[255,0,0,255],[0,0,0,255],[0,255,0,255]]}
+    after = {"sha256": "509133ad502d17995c9c5404f744a96dcf9ddf7459c614b2a2f2e46c22153461",
+             "probes": [[0,0,0,255],[255,0,0,255],[0,255,0,255]]}
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"before":before,"next":after,"analyticHierarchy":True,"independentFullReference":True}
+        expected.extend([
+            {**common,"case":"control","positionalRawCalls":4,"legacyDefaultReset":True,
+             "legacyArrayLike":True,"legacyGetterRejection":True,"nativeAtomicRotationReject":True,"authoredZeroNegativeScale":True},
+            {**common,"case":"restore","rawCalls":3,"oldRoundTripExact":True,"snapshotNonAliasing":True,
+             "stableResources":True,"stableNodeIdentity":True},
+            {**common,"case":"getters","rawCalls":4,"propertyReads":[1,1,1],"lengthReads":[1,1,1],
+             "elementReads":[[1,1,1],[1,1,1,1],[1,1,1]],"ownReads":{"position":1,"rotation":1,"scale":1},
+             "noIterator":True,"ownedValidatedScalars":True},
+            {**common,"case":"denials","invalidDenied":12,"invalidRawCalls":0,"nativeInvalidRotationCalls":1,
+             "staleNativeCalls":1,"disposedRawCalls":0,"reentrantDisposedRawCalls":0,
+             "independentOwnerHealthy":True,"zeroNegativeScaleExact":True,"rejectionsAtomic":True,"totalRawCalls":6},
+        ])
+    # Do not conflate booleans with numeric 0/1 in the receipt.
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"existingRawSetter":True,"positionalOverloadRetained":True,
+            "snapshotReadOnce":True,"snapshotNonAliasing":True,"invalidRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -958,6 +990,8 @@ def main():
         package_report["recomputeNormalsWitness"]["types"]=packed_types["r62-recompute-smooth-normals.types.ts"]
         package_report["materialCloneWitness"]=check_packed_material_clone(stage,consumer)
         package_report["materialCloneWitness"]["types"]=packed_types["r63-material-clone.types.ts"]
+        package_report["transformSnapshotWitness"]=check_packed_transform_snapshot(stage,consumer)
+        package_report["transformSnapshotWitness"]["types"]=packed_types["r64-transform-snapshot.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

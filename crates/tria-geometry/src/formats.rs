@@ -60,7 +60,10 @@ fn corners(mesh: &MeshData) -> std::result::Result<&[[u32; 3]], MeshError> {
 }
 
 /// Triangles with flat normals. A zero or missing file normal is computed.
-fn facets(triangles: Vec<([Vec3; 3], Vec3)>) -> Result<MeshData> {
+fn facets(
+    triangles: Vec<([Vec3; 3], Vec3)>,
+    colors: Option<Vec<[f32; 4]>>,
+) -> Result<MeshData> {
     let vertices = triangles.into_iter().flat_map(|(p, given)| {
         let normal = (p[1] - p[0])
             .cross(p[2] - p[0])
@@ -75,13 +78,62 @@ fn facets(triangles: Vec<([Vec3; 3], Vec3)>) -> Result<MeshData> {
     });
     let vertices: Vec<Vertex> = vertices.collect();
     let indices = (0..vertices.len() as u32).collect();
-    Ok(MeshData::from_vertices(vertices, indices)?.welded(0.0)?)
+    let mut mesh = MeshData::from_vertices(vertices, indices)?;
+    // Attach the facet colors before welding: color is part of vertex identity,
+    // just like the flat normal. Equal complete attributes can still share.
+    if let Some(colors) = colors {
+        mesh.set_colors(Some(colors))?;
+    }
+    Ok(mesh.welded(0.0)?)
+}
+
+/// The explicit Magics-style convention uses a complete COLOR=RGBA marker
+/// inside the 80-byte binary header. Never guess colors from attribute words
+/// on an unmarked file, since other STL color conventions are incompatible.
+fn binary_stl_colors(
+    header: &[u8],
+    records: &[[u8; 50]],
+) -> Result<Option<Vec<[f32; 4]>>> {
+    let Some(marker) = header.windows(10).rfind(|p| p.starts_with(b"COLOR=")) else {
+        return Ok(None);
+    };
+    if records.is_empty() {
+        return Ok(None);
+    }
+    let default = [marker[6], marker[7], marker[8]].map(|v| f32::from(v) / 255.0);
+    let alpha = f32::from(marker[9]) / 255.0;
+    // This function only receives admitted, whole facet records. Bound and
+    // reserve the new per-corner stream before decoding any colors.
+    let corners = records
+        .len()
+        .checked_mul(3)
+        .ok_or_else(|| MeshFileError::Format("STL facet color item limit".into()))?;
+    let mut colors = Vec::new();
+    colors
+        .try_reserve_exact(corners)
+        .map_err(|_| MeshFileError::Format("STL facet color allocation failed".into()))?;
+    for record in records {
+        let word = u16::from_le_bytes([record[48], record[49]]);
+        let [r, g, b] = if word & 0x8000 != 0 {
+            default
+        } else {
+            [word & 31, (word >> 5) & 31, (word >> 10) & 31]
+                .map(|v| f32::from(v) / 31.0)
+        };
+        let c = Color::from_srgb(r, g, b, alpha);
+        colors.extend([[c.r, c.g, c.b, c.a]; 3]);
+    }
+    Ok(Some(colors))
 }
 
 /// Reads a binary or text STL file. Facets keep hard edges.
 ///
 /// Bytes after the facets of a binary file are ignored, and keywords of a text file may be
-/// in upper case.
+/// in upper case. A complete binary-header `COLOR=RGBA` marker admits the Magics-style
+/// facet color convention. The last complete marker supplies the default sRGB color and
+/// global alpha; facet overrides become linear RGBA vertex colors. Unmarked files and
+/// incomplete markers remain colorless. No material blend mode or other color convention
+/// is inferred.
 ///
 /// ```
 /// use tria_geometry::{MeshData, parse_stl, to_stl};
@@ -94,13 +146,20 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
     let named_solid = start.is_some_and(|word| word.eq_ignore_ascii_case(b"solid"));
     // A binary file may also begin with "solid", so trust the announced length first. With
     // more bytes than announced, a zero in the head tells it from text.
-    if let Some(count) = bytes.get(80..84) {
-        let count = u32::from_le_bytes([count[0], count[1], count[2], count[3]]) as usize;
+    if let Some(count) = bytes
+        .get(80..84)
+        .map(|count| u32::from_le_bytes([count[0], count[1], count[2], count[3]]) as usize)
+        .filter(|&count| count <= MAX_ITEMS)
+    {
+        // The existing cap also keeps the announced byte count representable
+        // on 32-bit targets. Do not multiply an unadmitted count.
         let size = 84 + count * 50;
         let longer = bytes.len() > size && count > 0;
         let is_binary = !named_solid || bytes[..84].contains(&0);
-        if count <= MAX_ITEMS && (bytes.len() == size || longer && is_binary) {
-            let triangles = bytes[84..size].as_chunks::<50>().0.iter().map(|record| {
+        if bytes.len() == size || longer && is_binary {
+            let records = bytes[84..size].as_chunks::<50>().0;
+            let colors = binary_stl_colors(&bytes[..80], records)?;
+            let triangles = records.iter().map(|record| {
                 let v = |at: usize| {
                     let n = |k: usize| {
                         let i = at + k * 4;
@@ -110,7 +169,7 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
                 };
                 ([v(12), v(24), v(36)], v(0))
             });
-            return facets(triangles.collect());
+            return facets(triangles.collect(), colors);
         }
     }
     if !named_solid {
@@ -153,7 +212,7 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
     if triangles.is_empty() {
         return bad("the STL file has no facets");
     }
-    facets(triangles)
+    facets(triangles, None)
 }
 
 fn vector<'a>(mut words: impl Iterator<Item = &'a str>, line: usize) -> Result<Vec3> {

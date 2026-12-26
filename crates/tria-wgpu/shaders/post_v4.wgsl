@@ -247,7 +247,12 @@ fn fs_ssao(in: FsIn) -> @location(0) vec4<f32> {
     var sum = 0.0;
     for (var i: i32 = 0; i < SSAO_TAPS; i = i + 1) {
         let q = clamp(at + ssao_offset(i, turn, spread), vec2<i32>(0), last);
-        sum = sum + ssao_occlusion(ssao_point(q, textureLoad(t_depth_1x, q, 0).r) - p, n);
+        // Clear depth represents no surface, so it cannot occlude this point.
+        let sample_depth = textureLoad(t_depth_1x, q, 0).r;
+        if (sample_depth >= 0.99999) {
+            continue;
+        }
+        sum = sum + ssao_occlusion(ssao_point(q, sample_depth) - p, n);
     }
     return vec4<f32>(vec3<f32>(ssao_visibility(sum)), 1.0);
 }
@@ -274,7 +279,12 @@ fn fs_ssao_msaa(in: FsIn) -> @location(0) vec4<f32> {
     var sum = 0.0;
     for (var i: i32 = 0; i < SSAO_TAPS; i = i + 1) {
         let q = clamp(at + ssao_offset(i, turn, spread), vec2<i32>(0), last);
-        sum = sum + ssao_occlusion(ssao_point(q, textureLoad(t_depth_ms, q, 0)) - p, n);
+        // Clear depth represents no surface, so it cannot occlude this point.
+        let sample_depth = textureLoad(t_depth_ms, q, 0);
+        if (sample_depth >= 0.99999) {
+            continue;
+        }
+        sum = sum + ssao_occlusion(ssao_point(q, sample_depth) - p, n);
     }
     return vec4<f32>(vec3<f32>(ssao_visibility(sum)), 1.0);
 }

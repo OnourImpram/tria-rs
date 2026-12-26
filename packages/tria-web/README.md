@@ -520,6 +520,27 @@ not exact real-arithmetic positions at arbitrary scales, and does not
 retarget existing animation keys, skin or physics state. The existing
 single-node `setParent` retains its semantics.
 
+### Restore a local transform snapshot
+
+Use the complete local position, quaternion and scale of a node for an
+inspector, gizmo or undo step. Pass the copied `getTransform(id)` result
+(or `get(id).transform`) directly to `setTransform`. One native call
+validates and replaces all three components; a rejected edit does not
+partially move the node. The existing positional overload and its defaults
+remain available.
+
+```ts
+const selection = engine.scene.addGroup("Selection");
+const savedPose = engine.scene.getTransform(selection);
+engine.scene.setTransform(selection, [1, 0, 0], [0, 0, 0, 1], [1, 2, 1]);
+engine.scene.setTransform(selection, savedPose);
+```
+
+The snapshot holds authored **local** coordinates relative to the node's
+current parent, including zero or negative scale. It does not reparent the
+node, clone resources, save its world matrix, freeze animation or rewrite
+physics state. An update or animation may subsequently move the node.
+
 ### Atomic local transform batches
 
 For an animation or a scene editor, update many local transforms without a

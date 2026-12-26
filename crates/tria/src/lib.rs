@@ -103,7 +103,8 @@ pub mod prelude {
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CpuBakedLightmap,
-            CpuBakedLightmapError, CpuBakedLightmapUv, CsmSettings, CustomShaderSource,
+            CpuBakedLightmapError, CpuBakedLightmapUv, CpuDrawClipPlane, CpuWorldClipError,
+            CsmSettings, CustomShaderSource,
             DebugLineBatch, DebugLineVertex, DirectionalLight, Draw, Effect, EffectChain,
             EnvironmentBackground, EnvironmentBackgroundFallback, EnvironmentBackgroundStatus,
             EnvironmentMap, Fog, Frame, FrameError, FramePixelPicker, IblData, LightShadow,
