@@ -1,0 +1,584 @@
+{
+  "classification": "confirmed_guarded_red",
+  "controls": [
+    {
+      "case": "control",
+      "cloneMergeHealthy": true,
+      "entry": "CPU",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "lossy": {
+        "pixel": [
+          38,
+          47
+        ],
+        "probe": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "sha256": "e5d189459ac1cc0f3420bb04ec61b31064330ba07cbff09583f16b02d02dabb7"
+      },
+      "partialReadbackLosesColor": true,
+      "storedLocalUnchanged": true
+    },
+    {
+      "case": "control",
+      "cloneMergeHealthy": true,
+      "entry": "GPU-capable CPU",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "lossy": {
+        "pixel": [
+          38,
+          47
+        ],
+        "probe": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "sha256": "e5d189459ac1cc0f3420bb04ec61b31064330ba07cbff09583f16b02d02dabb7"
+      },
+      "partialReadbackLosesColor": true,
+      "storedLocalUnchanged": true
+    },
+    {
+      "case": "imported-control",
+      "entry": "GPU-capable CPU",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            255,
+            255
+          ],
+          "sha256": "bf7eeb2ef1d5c80c9cdc15dbc0eac60e9aaf93c88a8707e77eba3d73f996f632"
+        },
+        "bakedPrimitiveSha256": "a2a87736e9ae27626de6142c0fa78aa8897e048e5be9e93fa87c639e60635c00",
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            0,
+            255,
+            255,
+            255
+          ],
+          "sha256": "48e8296f640874c10e3896ee5339b770c0febf37700c2da663d88d05d7ef92fb"
+        },
+        "originalPrimitiveSha256": "61e3867f9a86b5ea65004ec69528bfa571ff89aa86c509f38d970a213fcbea04"
+      },
+      "legacyCloneHealthy": true,
+      "originalUV0AndUV1Exact": true,
+      "selectedUV1": true
+    }
+  ],
+  "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+  "guardedRed": 5,
+  "positive": 3,
+  "rawBytes": 11704,
+  "rawSha256": "69c7298d0320f3fbf4d16931dcc8c728f87722d7713111f55c1363a4b633b936",
+  "rc": 1,
+  "stderrBytes": 0,
+  "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests": 8,
+  "witnesses": [
+    {
+      "case": "control",
+      "cloneMergeHealthy": true,
+      "entry": "CPU",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "lossy": {
+        "pixel": [
+          38,
+          47
+        ],
+        "probe": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "sha256": "e5d189459ac1cc0f3420bb04ec61b31064330ba07cbff09583f16b02d02dabb7"
+      },
+      "partialReadbackLosesColor": true,
+      "storedLocalUnchanged": true
+    },
+    {
+      "case": "independent-absent",
+      "entry": "CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "publicType": "undefined",
+      "rawType": "undefined",
+      "unchanged": true
+    },
+    {
+      "case": "denials-absent",
+      "entry": "CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "publicType": "undefined",
+      "rawType": "undefined",
+      "unchanged": true
+    },
+    {
+      "case": "control",
+      "cloneMergeHealthy": true,
+      "entry": "GPU-capable CPU",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "lossy": {
+        "pixel": [
+          38,
+          47
+        ],
+        "probe": [
+          255,
+          255,
+          255,
+          255
+        ],
+        "sha256": "e5d189459ac1cc0f3420bb04ec61b31064330ba07cbff09583f16b02d02dabb7"
+      },
+      "partialReadbackLosesColor": true,
+      "storedLocalUnchanged": true
+    },
+    {
+      "case": "independent-absent",
+      "entry": "GPU-capable CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "publicType": "undefined",
+      "rawType": "undefined",
+      "unchanged": true
+    },
+    {
+      "case": "denials-absent",
+      "entry": "GPU-capable CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "b00ece2c4c7cc334eec12d050ed9740568b4358a9ce090c891a1aad81efa0f4e"
+        },
+        "bakedPrimitiveSha256": "4fde8ed1bbb0e7db5618ce0969dcf0acf603b5e61b15c57b5cc0907639818eb1",
+        "edited": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "sha256": "d6383f93ed74f08492bc81174deedc7a85f7ca7da90af121053391bd0825c664"
+        },
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "d58b7b82fb09c2598106709298c6e0692dc41218a7e73c2c538e347f0503147c"
+        },
+        "originalPrimitiveSha256": "fb90cc4ae4769f00c69960eaa109c4a0876b3521bfbf09ce3dfd2d3e98fc924e"
+      },
+      "publicType": "undefined",
+      "rawType": "undefined",
+      "unchanged": true
+    },
+    {
+      "case": "imported-control",
+      "entry": "GPU-capable CPU",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            255,
+            255
+          ],
+          "sha256": "bf7eeb2ef1d5c80c9cdc15dbc0eac60e9aaf93c88a8707e77eba3d73f996f632"
+        },
+        "bakedPrimitiveSha256": "a2a87736e9ae27626de6142c0fa78aa8897e048e5be9e93fa87c639e60635c00",
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            0,
+            255,
+            255,
+            255
+          ],
+          "sha256": "48e8296f640874c10e3896ee5339b770c0febf37700c2da663d88d05d7ef92fb"
+        },
+        "originalPrimitiveSha256": "61e3867f9a86b5ea65004ec69528bfa571ff89aa86c509f38d970a213fcbea04"
+      },
+      "legacyCloneHealthy": true,
+      "originalUV0AndUV1Exact": true,
+      "selectedUV1": true
+    },
+    {
+      "case": "imported-absent",
+      "entry": "GPU-capable CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "baked": {
+          "pixel": [
+            66,
+            45
+          ],
+          "probe": [
+            0,
+            255,
+            255,
+            255
+          ],
+          "sha256": "bf7eeb2ef1d5c80c9cdc15dbc0eac60e9aaf93c88a8707e77eba3d73f996f632"
+        },
+        "bakedPrimitiveSha256": "a2a87736e9ae27626de6142c0fa78aa8897e048e5be9e93fa87c639e60635c00",
+        "original": {
+          "pixel": [
+            38,
+            47
+          ],
+          "probe": [
+            0,
+            255,
+            255,
+            255
+          ],
+          "sha256": "48e8296f640874c10e3896ee5339b770c0febf37700c2da663d88d05d7ef92fb"
+        },
+        "originalPrimitiveSha256": "61e3867f9a86b5ea65004ec69528bfa571ff89aa86c509f38d970a213fcbea04"
+      },
+      "publicType": "undefined",
+      "rawType": "undefined",
+      "unchanged": true
+    }
+  ]
+}
