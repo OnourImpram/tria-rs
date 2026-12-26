@@ -1,0 +1,49 @@
+name: R63 exact-source formatter evidence
+on:
+  push:
+    branches: ['work/r63-format-preflight']
+permissions:
+  contents: read
+jobs:
+  formatter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact tracked input source pin, fail closed
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-format
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git rev-parse HEAD~1)" = "eaa6b5cb14b8708979da3d5445a88869f58f5554"
+          test "$(git rev-parse HEAD~4)" = "3eba41b06b3085bb5ca7ee531adf694d3da95d39"
+          test "$(git rev-parse HEAD~4^{tree})" = "973bad6f2aa816621a33da7c05fb22bb40746f49"
+          expected="4a22ba87e83d9c53bf969a67f0035f25e291c627"
+          idx=$(mktemp)
+          rm "$idx"
+          export GIT_INDEX_FILE="$idx"
+          trap 'rm -f "$idx"' EXIT
+          git read-tree HEAD
+          git update-index --force-remove -- .github/workflows/r63-format.yml scripts/r63-format.sh
+          git update-index --add --cacheinfo "100644,6970f699fae3860ebb90243dfc1cc3b2ac8ee12c,.github/workflows/ci.yml"
+          actual=$(git write-tree)
+          test "$actual" = "$expected"
+          printf "helper=%s\nhelper_tree=%s\nproduct_parent=%s\nbase_parent=%s\nbase_tree=%s\nexpected_product=%s\nactual_product=%s\n" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD~1)" "$(git rev-parse HEAD~4)" "$(git rev-parse HEAD~4^{tree})" "$expected" "$actual" > dist/r63-format/source-pin.txt
+          cat dist/r63-format/source-pin.txt
+      - name: Exact rustfmt normalization and five workspace checks
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          rustup default 1.101.0
+          bash scripts/r63-format.sh "$PWD/dist/r63-format"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r63-format-evidence
+          path: dist/r63-format/
+          if-no-files-found: error
