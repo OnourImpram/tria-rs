@@ -756,7 +756,18 @@ fn eval_punctual_light(
         atten = atten * local_shadow(light, world_pos, n, l_dir, dist);
     }
     if (atten <= 1e-6) {
-        return vec3<f32>(0.0);
+        // A small scalar intensity alone does not bound authored HDR RGB
+        // radiance. Admit the finite positive unshadowed contribution when
+        // its represented radiance exceeds the existing cutoff. Leave the
+        // linked-shadow path, zero/negative attenuation, nonfinite values
+        // and ordinary above-cutoff arithmetic unchanged.
+        let rgb = light.color_intensity.rgb;
+        if (!(light.spot_angles.z <= 0.5 && atten > 0.0
+            && all(rgb >= vec3<f32>(0.0))
+            && all((bitcast<vec3<u32>>(rgb) & vec3<u32>(0x7fffffffu)) < vec3<u32>(0x7f800000u))
+            && any(rgb * atten > vec3<f32>(1e-6)))) {
+            return vec3<f32>(0.0);
+        }
     }
     return eval_direct_brdf(mat, albedo, metallic, roughness, f0, n, v, l_dir, light.color_intensity.rgb * atten);
 }

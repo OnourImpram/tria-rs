@@ -87,7 +87,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` / `map_Ke` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared and projective matrices, and singular matrices without a valid surviving orthonormal basis, fail. Affine matrices with exact zero-scale columns are accepted when the remaining columns form a representable TRS; the missing directions have a deterministic rotation completion, since their original rotation/signs cannot be recovered. This preserves the local matrix within float tolerance, not new rendering of singular draws or singular camera/skin activation. Instanced nodes generate child nodes sharing one mesh; an explicit authored node-wide initial morph-weight override is retained on those children, and a shared authored morph animation is sampled without duplicating key data. Instanced skinning, independent per-instance weights and independent per-instance animation are not added. Renderer-aware glTF import retains the bounded FLOAT VEC3 linear RGB `_COLOR_0` convention for triangle groups; other custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
-| Authored cameras | Native filter-aware glTF/GLB parse retains perspective and orthographic projection definitions, names and original node references (including shared/unbound resources) | Explicit finite native activation from a live selected scene node. No automatic camera selection, Web camera API, infinite native perspective, sheared/singular pose activation or general camera re-export. |
+| Authored cameras | Native filter-aware glTF/GLB parse retains perspective and orthographic projection definitions, names and original node references (including shared/unbound resources) | Explicit finite native activation from a live selected scene node. Explicit native authored resource/binding GLB re-export; no automatic camera selection, Web camera API, infinite native perspective or sheared/singular pose activation. |
 | Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, bounded complementary UV0/UV1 sampling for triangle normal, metallic-roughness, AO and emissive slots, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Filter-aware native and Web model imports preserve explicit NEAREST/NEAREST and LINEAR/LINEAR level-zero sampling. Other unsupported non-default, mixed or mip filter pairs warn and fall back to the existing linear policy. The wrapping-only Asset route still uses linear. |
 | Textures | PNG, JPEG, WebP and supported TGA to RGBA8 on request. Opt-in `ktx2` supports RGBA8, LDR BasisLZ/ETC1S and UASTC. Low-level assets retain UV coordinates and encoded images | No AVIF decoder in the asset crate (optional supported core fallback works). No general color-profile or KTX orientation/alpha normalization guarantee. See the texture path table below. |
 | Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
@@ -571,16 +571,41 @@ JSON depth/token and expansion-entry budgets also bound camera data. Dependency
 inspection still does not guarantee semantic validity or activation. The legacy
 `load_gltf`/`load_glb` return type and public `Asset` literals remain unchanged and do
 not carry camera metadata. Direct `Imported::glb`/`gltf` and the Web SDK do not expose
-camera definitions; keep the `ParsedGltf` sidecar for native activation. Stage
-serialization/export does not automatically discover imported camera definitions or
-bindings. The explicit `GlbExport::camera` accepts a finite perspective camera, and
+camera definitions; keep the `ParsedGltf` sidecar for native activation or explicit
+authored-camera export. Stage serialization/export does not automatically discover
+imported camera definitions or bindings.
+
+Using the original parsed asset and its current imported model from above:
+
+```rust
+use tria::export::GlbExport;
+
+let glb = GlbExport::new(&model.stage)
+    .asset_cameras(&parsed, &model.nodes)?
+    .to_bytes()?;
+```
+
+With the native `assets` feature, `asset_cameras` writes all source definitions in
+order, including shared or unbound resources, absent perspective aspect/far fields
+and original optional names (even duplicate or empty names). It attaches the camera
+references to the current visible nodes using the supplied source-ordinal mapping.
+Current local transforms and hierarchy are used; camera-only animation can be
+included separately with `asset_animation`. Missing mapping entries or `None`
+omit only the binding. Explicit foreign, stale, duplicate mapped or hidden camera
+nodes (including below hidden ancestors) return a named invalid export error.
+Reapplying `asset_cameras` replaces the authored set; a parsed empty set clears it.
+This is not automatic camera activation, source-container reconstruction or Web API.
+
+The explicit `GlbExport::camera` accepts a finite perspective camera, and
 `GlbExport::orthographic_camera` accepts a native orthographic camera with finite
 symmetric bounds (including signed, reversed axes) and nonnegative near clipping.
 Off-center bounds cannot be expressed by glTF's orthographic half-extents at the same
 camera eye; export returns a named bounds error rather than silently shifting the
-eye. A builder writes only the last explicitly selected camera, as a native pose
-snapshot; original camera resources, names, hierarchy and bindings are not
-automatically reconstructed.
+eye. A builder writes only the last explicitly selected native pose snapshot.
+When used alongside `asset_cameras`, that snapshot is appended as its own camera
+definition and root node; authored bindings retain their definition ordinals.
+Without the authored opt-in, the original single-snapshot or camera-free export
+is unchanged.
 
 ## Gaussian splat interchange
 
@@ -887,10 +912,11 @@ memory and time budgets outside the importer and keep each resolver restricted.
 
 `GlbExport::new(&stage)` writes an ordinary binary glTF 2.0 file. It writes the visible node
 tree, supported mesh streams, named morph targets, five core textures as PNG, retained material
-factors and stage punctual lights. Attach one optional native camera with
+factors and stage punctual lights. Attach one optional native camera snapshot with
 `GlbExport::camera` (perspective) or `GlbExport::orthographic_camera` (symmetric
-orthographic), clips with `clip`/`animation`/`asset_animation`, and skins with
-`skin(node, &skin)`. The exporter does not discover original source clips or skeletons from
+orthographic), original native glTF camera resources and live node references with
+`asset_cameras` (the `assets` feature), clips with `clip`/`animation`/`asset_animation`,
+and skins with `skin(node, &skin)`. The exporter does not discover original source clips or skeletons from
 the live stage. For actual authoring use the unbaked source geometry and a selected-scene node
 mapping rather than a CPU-deformed snapshot.
 
@@ -900,7 +926,7 @@ round-tripped. Geometry compression (Draco/meshopt) and texture compression (KTX
 re-encoded. RGBA texture bytes can be converted between linear and sRGB for the target
 glTF slot; the alpha policy and original mip metadata are not guaranteed to survive. A
 GPU-only compressed texture fails rather than being exported as fake RGBA.
-Light hierarchy/animation, original imported camera resources/bindings, ignored material-extension maps, unsupported source
+Light hierarchy/animation, original imported camera resources/bindings unless explicitly supplied, ignored material-extension maps, unsupported source
 sampler filter pairs, original image codec/profile, arbitrary material shading models, environment,
 shadows, particles, splats, debug lines and image effects do not survive as equivalent authored
 glTF features. Lines and points export basic topology, not renderer-specific sizes or dash styles.

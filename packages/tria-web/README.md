@@ -197,6 +197,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   transforms, welding, posed geometry, material grouping or automatic node
   rebinding are performed; release unneeded source resources explicitly.
 
+- `engine.geometries.transformed(id, matrix, maxBytes = 64 * 1024 * 1024)` bakes an
+  invertible local affine matrix into a new independent static geometry. The
+  16 finite column-major numbers must be within float32 range and the original
+  bottom row must be [0, 0, 0, 1]. Positions, normals (inverse transpose) and tangent
+  directions are transformed; a reflection reverses triangle winding and tangent
+  handedness. Other stored streams, including complementary imported UVs, and the
+  normal-update policy remain intact. Positions or directions that cannot be
+  represented, unusable matrix orientation, skin or morph streams, stale IDs and
+  exceeded integer byte budgets are rejected without allocating a resource ID.
+  The stored payload is capped at 64 MiB, excluding temporary transport memory.
+  Explicitly bind the new resource to a node and release it when no longer in use.
+  Nothing is automatically rebound, and no world or animated pose is sampled.
+
 - `engine.geometries.readMesh(id, maxBytes = 64 * 1024 * 1024)` reads the stored
   local xyz positions, explicit indices and topology together as independent, mutable
   typed arrays (float32 and uint32). The combined payload must fit the integer budget
@@ -449,6 +462,30 @@ position in the list. A geometry used by another node remains in use until that
 node is removed or rebound. There is no automatic transform or node-tree merge.
 See [checked compatible mesh merge](../../docs/COMPATIBLE_MESH_MERGE.md) for the
 native scope and the stricter static Web resource bridge.
+
+### Bake a local affine transform before merging
+
+For example, bake a reflected and stretched copy of a static triangle into a
+new local geometry, then bind it explicitly. The existing geometry is unchanged.
+
+```ts
+const source = engine.geometries.create({
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+});
+const baked = engine.geometries.transformed(source, [
+  -2, 0, 0, 0,
+  0, 1, 0, 0,
+  0, 0, 1, 0,
+  1, 0, 0, 1,
+]);
+const material = engine.materials.create({ unlit: true });
+engine.scene.addMesh("Baked triangle", baked, material);
+engine.geometries.remove(source);
+```
+
+Use the local geometry resource's coordinates, not a node's world transform.
+The transform retains optional stored vertex streams and the source's normal
+update policy; it neither welds vertices nor bakes skinning or morph animation.
 
 ### Rebuild stored base normals
 

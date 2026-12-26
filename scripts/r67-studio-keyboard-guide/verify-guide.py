@@ -94,6 +94,14 @@ def equivalent(a,b,ignore=(),vis=False):
     at,bt=a["tree"],b["tree"]
     if vis:at,bt=([{k:v for k,v in row.items() if k!="visible"} for row in arr] for arr in (at,bt))
     assert at==bt
+def authored_home_reentry(a,b):
+    # A rebuilt Studio instance creates new process-global NodeIds. Keep all
+    # ordered authored rows and other controls exact, but require fresh IDs.
+    assert {n["id"] for n in a["tree"]}.isdisjoint(n["id"] for n in b["tree"])
+    aa,bb=deepcopy(a),deepcopy(b)
+    for v in (aa,bb):
+        v["tree"]=[{k:x for k,x in n.items() if k!="id"} for n in v["tree"]]
+    equivalent(aa,bb)
 def reset(s,scene):
     yaw,pitch=DEFAULTS[scene]
     assert s["scene"]==scene and s["camera"]=={"yaw":yaw,"pitch":pitch,"zoom":1,"time":0,"playing":False}
@@ -139,14 +147,22 @@ def lane(r,v,desired,ev):
     raw0=ev.frame(b["pixels"],b["state"],view+"-initial.rgba")
     native=r["native"];assert len(native)==len(KEYS)
     prior=b;last_frame=b["pixels"];last_raw=raw0
+    home=b["state"];seen_ids={n["id"] for n in home["tree"]}
     for i,(x,(key,name)) in enumerate(zip(native,KEYS,strict=True)):
         step(x,a,view,desired,key,"viewport",name is not None,False if desired else None)
         assert x["active"]==b["active"];event(x["events"],key,b["active"],True,click=key=="Space")
         s,t=prior["state"],x["state"]
         if key=="ArrowRight":equivalent(s,t,("yaw",),True);assert t["camera"]["yaw"]==s["camera"]["yaw"]-14*.0085
         elif key in ("=","-"):equivalent(s,t,("zoom",),True);assert t["camera"]["zoom"]==s["camera"]["zoom"]*(.85 if key=="=" else 1.18)
-        elif key=="r":reset(t,1);equivalent(b["state"],t)
-        elif key in ("3","0","2"):reset(t,{"3":2,"0":9,"2":1}[key])
+        elif key=="r":reset(t,1);equivalent(home,t)
+        elif key in ("3","0","2"):
+            reset(t,{"3":2,"0":9,"2":1}[key])
+            fresh={n["id"] for n in t["tree"]}
+            assert seen_ids.isdisjoint(fresh)
+            seen_ids.update(fresh)
+            if key=="2":
+                authored_home_reentry(b["state"],t)
+                home=t
         else:
             assert key=="Space";equivalent(s,t,("time","playing"),True);assert t["camera"]["playing"] is (not s["camera"]["playing"]) and t["camera"]["time"]>=s["camera"]["time"]
         if name:
@@ -160,7 +176,7 @@ def lane(r,v,desired,ev):
     else:
         g=r["guide"];keys(g,("trace","before","toggles","next","returned"));trace(g["trace"])
         before=g["before"];shot(before,a,view,True,"guide",False,True,True)
-        assert before["state"]==b["state"] and before["active"]==g["trace"][-1]
+        assert before["state"]==home and before["active"]==g["trace"][-1]
         gr=ev.frame(before["pixels"],before["state"],view+"-guide-before.rgba")
         frame_eq(b["pixels"],before["pixels"],raw0,gr)
         assert len(g["toggles"])==4
@@ -245,9 +261,9 @@ def self_test():
         def dom0(view,target,opened=False,no=False):
             return {"address":addr(),"active":act(target),"guide":guide0(view,opened,target=="guide"),
                 "hint":{"text":"Drag orbit · Wheel zoom · Click pick · G/E/S gizmo · Drop .glb/.obj/.ply/.hdr/.exr","visible":view=="desktop"},"skipHidden":no}
-        def neutral(scene=1):
+        def neutral(scene=1,first_id=1):
             yaw,pitch=DEFAULTS[scene]
-            return {"scene":scene,"name":NAMES[scene],"picked":"—","tree":[{"id":1,"name":"one","depth":0,"visible":True,"selected":False},{"id":2,"name":"two","depth":1,"visible":True,"selected":False}],
+            return {"scene":scene,"name":NAMES[scene],"picked":"—","tree":[{"id":first_id,"name":"one","depth":0,"visible":True,"selected":False},{"id":first_id+1,"name":"two","depth":1,"visible":True,"selected":False}],
                 "camera":{"yaw":yaw,"pitch":pitch,"zoom":1,"time":0,"playing":False},"engine":"cpu","preference":"cpu","backend":"CPU · Rust/WASM",
                 "forcedCpu":True,"forcedWebGl2":False,"licenseOpen":False,"controls":{"light":"-16","elev":"49","speed":"1"}}
         def shot0(view,target,s,opened=False):return {**dom0(view,target,opened),"state":deepcopy(s)}
@@ -260,12 +276,14 @@ def self_test():
         ls=[];nj=[]
         for view,w,h in VIEWS:
             base=neutral();initial=shot0(view,"body",base);first=shot0(view,SKIP,base);vp=shot0(view,"viewport",base);vp["pixels"]=px(view+"-initial.rgba",base,0,1)
-            x=deepcopy(base);steps=[];serial=1
+            x=deepcopy(base);steps=[];serial=1;first_id=1
             for key,name in KEYS:
                 if key=="ArrowRight":x["camera"]["yaw"]-=14*.0085
                 elif key in ("=","-"):x["camera"]["zoom"]*=.85 if key=="=" else 1.18
-                elif key=="r":x=neutral()
-                elif key in ("3","0","2"):x=neutral({"3":2,"0":9,"2":1}[key])
+                elif key=="r":x=neutral(first_id=first_id)
+                elif key in ("3","0","2"):
+                    first_id+=2
+                    x=neutral({"3":2,"0":9,"2":1}[key],first_id)
                 else:x["camera"]["playing"]=not x["camera"]["playing"];x["camera"]["time"]+=.01
                 step0={"key":key,**shot0(view,"viewport",x),"events":events0("viewport",key,True,key=="Space"),"pixels":None}
                 if name:
@@ -275,9 +293,10 @@ def self_test():
             row={"view":view,"w":w,"h":h,"initial":initial,"first":first,"activation":"Enter" if view=="desktop" else "Space","viewport":vp,"native":steps,"count":int(desired),"guide":None}
             static={"view":view,"w":w,"h":h,"initial":dom0(view,"body",no=True),"count":int(desired),"guide":None}
             if desired:
-                bf=shot0(view,"guide",base);bf["pixels"]=px(view+"-guide-before.rgba",base,0,serial)
-                toggles=[{"key":key,**shot0(view,"guide",base,opened),"events":events0("guide",key,False),"pixels":px(view+"-guide-"+str(i)+".rgba",base,0,serial)} for i,(key,opened) in enumerate(zip(("Enter","Space","Space","Enter"),(True,False,True,False),strict=True))]
-                row["guide"]={"trace":[act("guide")],"before":bf,"toggles":toggles,"next":shot0(view,"next",base),"returned":shot0(view,"guide",base)}
+                home=deepcopy(x)
+                bf=shot0(view,"guide",home);bf["pixels"]=px(view+"-guide-before.rgba",home,0,serial)
+                toggles=[{"key":key,**shot0(view,"guide",home,opened),"events":events0("guide",key,False),"pixels":px(view+"-guide-"+str(i)+".rgba",home,0,serial)} for i,(key,opened) in enumerate(zip(("Enter","Space","Space","Enter"),(True,False,True,False),strict=True))]
+                row["guide"]={"trace":[act("guide")],"before":bf,"toggles":toggles,"next":shot0(view,"next",home),"returned":shot0(view,"guide",home)}
                 static["guide"]={"trace":[act("guide")],"before":dom0(view,"guide",no=True),"opened":dom0(view,"guide",True,True),"closed":dom0(view,"guide",no=True)}
             ls.append(row);nj.append(static)
         return {"schema":"tria-r67-studio-keyboard-guide-v1","scope":SCOPE,"source":{},"playwright":"1.62.1","browser":"151.0.0.1","lanes":ls,"noJs":nj,"signals":{"errors":[],"external":[],"http":[]},"targetPassed":desired}
@@ -309,7 +328,17 @@ def self_test():
         reject(lambda a:a["signals"]["external"].append("unexpected"))
         reject(lambda a:a["lanes"][1]["initial"]["hint"].update(visible=True),False)
         reject(lambda a:None,True,1)
-    print("Parser-only R67 guide checks: exact old/desired branches; 19 malformed/mixed rejected; no actual browser claim.")
+        reject(lambda a:a["lanes"][0]["native"][0]["state"]["tree"][0].update(id=999))
+        reject(lambda a:a["lanes"][0]["native"][3]["state"]["tree"][0].update(id=999))
+        reject(lambda a:a["lanes"][0]["native"][4]["state"]["tree"][0].update(id=4))
+        reject(lambda a:a["lanes"][0]["native"][5]["state"]["tree"][0].update(id=1))
+        reject(lambda a:a["lanes"][0]["native"][6]["state"]["tree"][0].update(id=3))
+        reject(lambda a:a["lanes"][0]["native"][6]["state"]["tree"][0].update(name="changed"))
+        reject(lambda a:a["lanes"][0]["native"][6]["state"]["tree"].reverse())
+        reject(lambda a:a["lanes"][0]["native"][6]["state"]["tree"][0].update(visible=False))
+        reject(lambda a:a["lanes"][0]["native"][9]["state"]["tree"][0].update(id=1))
+        reject(lambda a:a["lanes"][0]["guide"]["before"]["state"]["tree"][0].update(id=1))
+    print("Parser-only R67 guide checks: exact old/desired branches; 29 malformed/mixed rejected; no actual browser claim.")
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--self-test",action="store_true")
     for n in ("raw","runner-exit","test-source","build-source","pages","binding","origin","expected-host","evidence"):p.add_argument("--"+n,type=Path)

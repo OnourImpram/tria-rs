@@ -102,6 +102,17 @@ aside{border:1px solid var(--line);border-radius:var(--radius);background:var(--
 #preset-share .preset-share-help,#preset-share-status{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.45}
 #preset-share-status:empty{display:none}
 #preset-share-manual{width:100%;margin-top:8px;padding:9px;color:var(--text);background:var(--panel);border:1px solid var(--dim);border-radius:6px;font:12px/1.5 var(--mono);resize:vertical;overflow-wrap:anywhere}
+/* Native disclosure: keep discoverable shortcuts outside the viewport. */
+#viewport-keyboard-help{margin-top:12px;min-width:0;border:1px solid var(--dim);border-radius:8px;background:var(--panel)}
+#viewport-keyboard-help>summary{cursor:pointer;min-height:44px;padding:11px 12px;color:var(--text);font-size:13px;line-height:1.6;font-weight:650;overflow-wrap:anywhere;scroll-margin-block:12px}
+#viewport-keyboard-help>summary::marker{color:var(--amber-hi)}
+#viewport-keyboard-help>summary:hover{background:var(--panel-hi);border-radius:7px}
+#viewport-keyboard-help>summary:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-3px;border-radius:7px}
+#viewport-keyboard-help>p{padding:0 12px 10px;font-size:12px;line-height:1.5}
+#viewport-keyboard-help>dl{margin:0;padding:0 12px 10px;font-size:12px;line-height:1.5}
+#viewport-keyboard-help>dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+#viewport-keyboard-help dt{color:var(--amber-hi);font-weight:650;overflow-wrap:anywhere}
+#viewport-keyboard-help dd{margin:0;color:var(--muted);overflow-wrap:anywhere}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px 12px;display:flex;flex-direction:column;gap:11px;min-width:0}
 .card-title{font:650 10.5px/1.4 var(--mono);letter-spacing:.065em;text-transform:uppercase;color:var(--amber-hi);display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap;overflow-wrap:anywhere}
@@ -293,6 +304,17 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="preset-share-status" role="status"></p>
         <textarea id="preset-share-manual" aria-label="Exact preset link for manual copy" rows="2" readonly hidden></textarea>
       </section>
+      <details id="viewport-keyboard-help">
+        <summary>Keyboard controls</summary>
+        <p>In a running Studio, focus the viewport first: use Tab and activate Skip to viewport, or click its canvas.</p>
+        <dl>
+          <div><dt>Arrow keys</dt><dd>Orbit the view.</dd></div>
+          <div><dt>+ or = / -</dt><dd>Zoom in or out.</dd></div>
+          <div><dt>1–9 / 0</dt><dd>Open presets 1–9 or preset 10.</dd></div>
+          <div><dt>Space</dt><dd>Play or pause.</dd></div>
+          <div><dt>R</dt><dd>Reset the view, timeline, lighting and playback-speed controls.</dd></div>
+        </dl>
+      </details>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Studio panels">
