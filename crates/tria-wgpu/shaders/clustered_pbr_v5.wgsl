@@ -860,7 +860,13 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             // then the texture alpha. Reassociation can change a cutoff ULP.
             mask_alpha = (mat.base_color.a * vertex_alpha) * mat.anisotropy.w;
         } else if (p.mask_vertex_alpha.y != 0.0) {
-            mask_alpha = tex_base.a * mat.base_color.a * p.mask_vertex_alpha.x;
+            if ((mat.flags.x & 16384u) != 0u) {
+                // Proved ordinary nearest decoded varying alpha: canonical
+                // CPU factor × authored vertex, then the actual texture sample.
+                mask_alpha = (mat.base_color.a * p.mask_vertex_alpha.x) * tex_base.a;
+            } else {
+                mask_alpha = tex_base.a * mat.base_color.a * p.mask_vertex_alpha.x;
+            }
         }
         if (mask_alpha < cutoff) {
             discard;

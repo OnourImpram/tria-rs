@@ -321,8 +321,38 @@ fn rgbe_to_linear(r: u8, g: u8, b: u8, e: u8) -> [f32; 3] {
     ]
 }
 
+// The selected indexed subset uses 8-bit indices into an explicit 24-bit BGR
+// palette. The declared first index and length must both fit that index domain.
+fn valid_tga_palette(
+    color_map_type: u8,
+    first: usize,
+    length: usize,
+    entry_bits: usize,
+    descriptor: u8,
+) -> bool {
+    color_map_type == 1
+        && entry_bits == 24
+        && descriptor & 0x0f == 0
+        && length != 0
+        && first.checked_add(length).is_some_and(|end| end <= 256)
+}
+
+// Borrow the validated BGR palette entry for each selected index. Ordinary
+// RGB/gray record bytes pass through unchanged. No decoded-index buffer or
+// palette allocation is needed; RLE repeats can reuse the borrowed entry.
+fn tga_pixel<'a>(pixel: &'a [u8], palette: Option<(&'a [u8], usize)>) -> Result<&'a [u8]> {
+    let Some((colors, first)) = palette else {
+        return Ok(pixel);
+    };
+    let outside = || AssetError::Decode("TGA palette index outside color map".into());
+    let index = usize::from(*pixel.first().ok_or_else(outside)?);
+    let offset = index.checked_sub(first).ok_or_else(outside)? * 3;
+    // The source index is one byte, so this offset cannot exceed 765.
+    colors.get(offset..offset + 3).ok_or_else(outside)
+}
+
 /// Checks whether `bytes` starts with a structurally plausible TGA header for supported types
-/// (`2` uncompressed RGB, `3` uncompressed grey, `10` RLE RGB, `11` RLE grey).
+/// (`1/9` indexed RGB, `2/10` RGB, `3/11` grey; raw/RLE).
 pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
     if bytes.len() < 18 {
         return false;
@@ -334,7 +364,16 @@ pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
     let bpp = bytes[16];
     let descriptor = bytes[17];
     let alpha_bits = descriptor & 0x0f;
-    let valid_type_bpp = matches!((image_type, bpp), (2 | 10, 24 | 32) | (3 | 11, 8));
+    let valid_indexed = matches!((image_type, bpp), (1 | 9, 8))
+        && valid_tga_palette(
+            color_map_type,
+            usize::from(u16::from_le_bytes([bytes[3], bytes[4]])),
+            usize::from(u16::from_le_bytes([bytes[5], bytes[6]])),
+            usize::from(bytes[7]),
+            descriptor,
+        );
+    let valid_type_bpp =
+        matches!((image_type, bpp), (2 | 10, 24 | 32) | (3 | 11, 8)) || valid_indexed;
     color_map_type <= 1
         && width > 0
         && height > 0
@@ -343,11 +382,14 @@ pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
         && alpha_bits <= 8
 }
 
-/// Decodes an uncompressed or RLE Truevision TGA image (24/32 bpp RGB or 8 bpp greyscale)
-/// into top-left origin RGBA8 pixels under `limits`.
+/// Decodes an uncompressed or RLE Truevision TGA image into top-left origin
+/// RGBA8 pixels under `limits`. Supports 24/32-bit truecolor, 8-bit greyscale,
+/// and 8-bit indexed images (types 1/9) with an explicit 24-bit BGR palette.
+/// Indexed colors are opaque; the declared first index and palette length
+/// must fit the 8-bit index domain. Out-of-range indices are rejected.
 ///
-/// Truncated payloads return an exact `AssetError::Decode` reporting expected vs actual bytes
-/// and never fabricate missing pixel data.
+/// Truncated raw payloads report the exact byte shortfall. Truncated or
+/// overrunning RLE packets fail; missing pixel data is never fabricated.
 pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded TGA bytes"));
@@ -358,6 +400,7 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     let id_len = usize::from(bytes[0]);
     let color_map_type = bytes[1];
     let image_type = bytes[2];
+    let cmap_first = usize::from(u16::from_le_bytes([bytes[3], bytes[4]]));
     let cmap_length = usize::from(u16::from_le_bytes([bytes[5], bytes[6]]));
     let cmap_entry_bits = usize::from(bytes[7]);
     let width = u32::from(u16::from_le_bytes([bytes[12], bytes[13]]));
@@ -372,6 +415,18 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         (2 | 10, 24) => 3usize,
         (2 | 10, 32) => 4usize,
         (3 | 11, 8) => 1usize,
+        (1 | 9, 8) if cmap_entry_bits == 24 => {
+            if !valid_tga_palette(
+                color_map_type,
+                cmap_first,
+                cmap_length,
+                cmap_entry_bits,
+                descriptor,
+            ) {
+                return Err(AssetError::Invalid("TGA indexed color map"));
+            }
+            1usize
+        }
         _ => {
             return Err(AssetError::Unsupported(format!(
                 "TGA image type {image_type} with {bpp} bpp"
@@ -407,7 +462,11 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     }
 
     let raw = &bytes[data_offset..];
-    let is_rle = matches!(image_type, 10 | 11);
+    // The palette begins after the image ID and is included in the already
+    // checked metadata extent. Only the selected indexed types inspect it.
+    let palette = matches!(image_type, 1 | 9)
+        .then(|| (&bytes[data_offset - cmap_bytes..data_offset], cmap_first));
+    let is_rle = matches!(image_type, 9..=11);
     let top_to_bottom = (descriptor & 0x20) != 0;
     let right_to_left = (descriptor & 0x10) != 0;
     let w = width as usize;
@@ -464,7 +523,8 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         }
         for i in 0..pixel_count {
             let start = i * bytes_per_pixel;
-            write_pixel(&mut out, i, &raw[start..start + bytes_per_pixel]);
+            let px = tga_pixel(&raw[start..start + bytes_per_pixel], palette)?;
+            write_pixel(&mut out, i, px);
         }
     } else {
         let mut pos = 0usize;
@@ -485,6 +545,7 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
                     .get(pos..pos + bytes_per_pixel)
                     .ok_or_else(|| AssetError::Decode("truncated TGA RLE pixel".into()))?;
                 pos += bytes_per_pixel;
+                let px = tga_pixel(px, palette)?;
                 for k in 0..count {
                     write_pixel(&mut out, written + k, px);
                 }
@@ -496,7 +557,8 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
                 pos += needed;
                 for k in 0..count {
                     let start = k * bytes_per_pixel;
-                    write_pixel(&mut out, written + k, &span[start..start + bytes_per_pixel]);
+                    let px = tga_pixel(&span[start..start + bytes_per_pixel], palette)?;
+                    write_pixel(&mut out, written + k, px);
                 }
             }
             written += count;

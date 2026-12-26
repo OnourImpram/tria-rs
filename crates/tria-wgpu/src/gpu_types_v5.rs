@@ -65,7 +65,8 @@ pub struct PhysicalMaterialUniformV5 {
     /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
     /// slot), bit9=receives no shadows, bit10=occlusion uses the complementary
     /// UV stream, bit11=emissive uses it, bit12=metallic-roughness uses it,
-    /// bit13=normal uses it (sampling and the derivative tangent frame).
+    /// bit13=normal uses it (sampling and the derivative tangent frame),
+    /// bit14=private proved ordinary color varying-nearest MASK alpha order.
     /// `y`: bands of toon shading, 0 for every other model.
     /// `z`: exact constant decoded texture alpha proof for an explicit MASK (0/1).
     /// `w`: raw color MASK mode, 0=off, 1=constant line, 2=exact line segment bounds,

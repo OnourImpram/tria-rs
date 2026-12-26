@@ -768,6 +768,44 @@ export class TriaEngine {
         }
     }
     /**
+     * Converts a local point through the current authored world transform.
+     * Returns an owned finite position. A singular forward transform can
+     * collapse axes and remains valid when the resulting point is finite.
+     * @param {number} id
+     * @param {Float32Array} point
+     * @returns {Float32Array}
+     */
+    node_local_to_world(id, point) {
+        const ptr0 = passArrayF32ToWasm0(point, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_node_local_to_world(this.__wbg_ptr, id, ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
+    }
+    /**
+     * Converts a world point through the inverse current authored transform.
+     * Numerically singular or unrepresentable inverses and nonfinite results
+     * are errors. This does not change or render the scene.
+     * @param {number} id
+     * @param {Float32Array} point
+     * @returns {Float32Array}
+     */
+    node_world_to_local(id, point) {
+        const ptr0 = passArrayF32ToWasm0(point, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_node_world_to_local(this.__wbg_ptr, id, ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
+    }
+    /**
      * Whether shadows darken the mesh of a node.
      * @param {number} id
      * @returns {boolean}
