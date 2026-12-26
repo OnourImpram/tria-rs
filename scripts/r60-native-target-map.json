@@ -1,0 +1,55 @@
+{
+  "scope": "R60 exact new native targets and existing R60 unit count deltas; predictions checked against actual",
+  "new_targets": [
+    {
+      "package": "tria-render",
+      "target": "tests/r60_raw_world_radius_legacy.rs",
+      "name": "raw-ray-legacy",
+      "passed": 2,
+      "markers": 2,
+      "sha": "d2a7b3d19c316c35fb6a0e107c6a6f1e819b45562aef4377a61cb9474e1a246b",
+      "release": true,
+      "independent_guard": "actual V1 old raw-image receipt replay"
+    },
+    {
+      "package": "tria-render",
+      "target": "tests/r60_raw_world_radius_desired.rs",
+      "name": "raw-ray-desired",
+      "passed": 6,
+      "markers": 51,
+      "sha": null,
+      "release": true,
+      "independent_guard": "51-row exact world-radius owner corrected guard, both profiles"
+    },
+    {
+      "package": "tria-assets",
+      "target": "tests/r60_khr_meshopt_rc.rs",
+      "name": "khr-meshopt-rc",
+      "passed": 18,
+      "markers": 49,
+      "sha": null,
+      "release": false,
+      "independent_guard": "unchanged strict tiny16 and official2 owner guard, full block exact marker multiset matches both focused groups"
+    },
+    {
+      "package": "tria-assets",
+      "target": "tests/r60_khr_meshopt_rc_admission.rs",
+      "name": "khr-meshopt-admission",
+      "passed": 6,
+      "markers": 17,
+      "sha": "7553cd827a3766ea8a1e8e426107903486d293d08677cd87c5d839b865112ec9",
+      "release": false
+    },
+    {
+      "package": "tria",
+      "target": "tests/r60_khr_meshopt_rc.rs",
+      "name": "khr-meshopt-facade",
+      "passed": 1,
+      "markers": 4,
+      "sha": null,
+      "release": false,
+      "independent_guard": "four exact source witness labels, dynamic coverage/GLB byte report, no timing claim"
+    }
+  ],
+  "existing_targets": []
+}
