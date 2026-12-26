@@ -160,6 +160,34 @@ its nonuniform-scale limitation. This original Tria lesson demonstrates
 its own bounded multi-selection contract, not a claim about all
 Three.js editor or scene-graph operations.
 
+## Follow-on: make one shared geometry unique before editing
+
+Open the optional native disclosure in the existing resource-ownership
+task, download `make-geometry-unique.mjs` into the installed Node
+consumer, and run `node make-geometry-unique.mjs`. The two original
+procedural tiles share one textured static mesh. Recreating geometry
+from the partial `readMesh` snapshot loses authored UV/color data in
+this example; updating the shared source widens both tiles.
+
+The lesson uses `geometries.clone` and `scene.setMesh` to attach a
+distinct geometry to the right node, then explicitly widens its
+positions only. The right tile's measured local triangle area doubles
+from 0.25 to 0.5 while the left geometry, stored snapshot and both
+node identities stay unchanged. The texture/picks and whole CPU frames
+match independent directly authored references. The original geometry
+can be retired after its last user; the clone survives. Premature
+removal of either geometry, shared material or retained texture is
+rejected without modifying the witnessed scene.
+
+This is static stored geometry, not a material, node, skin, morph,
+animation or currently posed clone. The material remains shared; an
+owned readback is not an entire geometry clone. No external models,
+files, GPU or network execution is needed. The
+[pinned Three.js r188 BufferGeometry source](https://github.com/mrdoob/three.js/blob/r188/src/core/BufferGeometry.js)
+and [official clone documentation](https://threejs.org/docs/pages/BufferGeometry.html#clone)
+provide related conceptual guidance, not a claim of identical APIs
+or all-attribute/backend behavior.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -182,6 +210,9 @@ file under `scripts/pages-tasks/materials/` as `recipes/select-material-variant.
 The independent hierarchy follow-on admits exactly one digest-pinned
 tracked regular source under `scripts/pages-tasks/hierarchy/` as
 `recipes/group-selection-atomically.mjs`.
+The unique-geometry follow-on admits exactly one digest-pinned tracked
+regular source under `scripts/pages-tasks/ownership/` as
+`recipes/make-geometry-unique.mjs`.
 Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
@@ -200,11 +231,12 @@ python3 scripts/pages-tasks/verify-animation-export.py /path/to/consumer /path/t
 python3 scripts/pages-tasks/verify-mesh-snapshot.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-material-variant-lesson.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-atomic-grouping.py /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-unique-geometry.py /path/to/consumer /path/to/web-package-report.json
 ```
 
-These are six original checked learning recipes and four separate follow-ons,
-**separate from** the SDK unit-test
-totals. They were exercised against the exact local R44 fresh package tar
+These are six original checked learning recipes and five separate follow-ons,
+**separate from** the SDK unit-test totals. The original six recipes were
+exercised against the exact local R44 fresh package tar
 (2,457,395 bytes, SHA-256
 `ae292b469ea0a9a95f38405eeccbf7b851f7988e1a84f4b0b6863bf12b46c173`),
 all 65 members. The fresh package's 212 input / 11 output binding matched
@@ -217,9 +249,13 @@ has 70 members and a 213 input / 11 output build binding. The six recipes
 also passed on that exact offline-installed package, with all 70 member
 hashes identical before and after. The recipe runner deliberately pins the
 current 70-member inventory; update that count only with a verified change
-to the packed package inventory. The existing npm consumer gate runs these
-six recipes on its same isolated installed package and exact report before
-writing the final report, without repacking or reinstalling.
+to the packed package inventory. The existing npm consumer gate runs the
+six original recipes and five later follow-ons on the same isolated installed
+package and exact report before writing the final report, without repacking
+or reinstalling. The R44 and R45 receipts establish the original six only.
+Each follow-on has a separate installed-package receipt; the current
+integrated fresh gate must verify all of them on the new canonical package
+rather than rely on historical receipts.
 
 Browser checks independently compare every
 displayed code byte, actual clipboard contents and native downloads (even

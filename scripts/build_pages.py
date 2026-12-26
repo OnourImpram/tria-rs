@@ -27,6 +27,7 @@ from pages_tasks import (
     ANIMATION_EXPORT_BYTES, ANIMATION_EXPORT_SHA256,
     MESH_SNAPSHOT_SOURCE, MESH_SNAPSHOT_DOWNLOAD, MESH_SNAPSHOT_BYTES, MESH_SNAPSHOT_SHA256,
     ATOMIC_GROUPING_SOURCE, ATOMIC_GROUPING_DOWNLOAD, ATOMIC_GROUPING_BYTES, ATOMIC_GROUPING_SHA256,
+    UNIQUE_GEOMETRY_SOURCE, UNIQUE_GEOMETRY_DOWNLOAD, UNIQUE_GEOMETRY_BYTES, UNIQUE_GEOMETRY_SHA256,
 )
 
 SITE_PREFIX = "apps/site/"
@@ -234,6 +235,26 @@ def collect_atomic_grouping_download(root, source_names):
     return {ATOMIC_GROUPING_DOWNLOAD: raw}
 
 
+def collect_unique_geometry_download(root, source_names):
+    """Only the single exact tracked unique geometry exercise, never a directory copy."""
+    root = lexical(root)
+    directory_name = str(Path(UNIQUE_GEOMETRY_SOURCE).parent).replace(os.sep, "/") + "/"
+    tracked = {name for name in source_names if name.startswith(directory_name)}
+    if tracked != {UNIQUE_GEOMETRY_SOURCE}:
+        raise ValueError("Tracked unique geometry exercise inventory differs from the exact single source")
+    directory = lexical(root / directory_name)
+    if not directory.is_dir():
+        raise ValueError("Missing unique geometry exercise directory")
+    source = regular(root / UNIQUE_GEOMETRY_SOURCE)
+    actual = {regular(p).name for p in directory.iterdir()}
+    if actual != {source.name}:
+        raise ValueError("Unique geometry exercise directory differs from the single source")
+    raw = source.read_bytes()
+    if len(raw) != UNIQUE_GEOMETRY_BYTES or digest(raw) != UNIQUE_GEOMETRY_SHA256:
+        raise ValueError("Pages unique geometry exercise differs from exact source")
+    return {UNIQUE_GEOMETRY_DOWNLOAD: raw}
+
+
 def collect_material_variant_download(root, source_names):
     """Only the single exact tracked authored material choice exercise, never a directory copy."""
     root = lexical(root)
@@ -345,8 +366,9 @@ def collect_pages_static(root, source_names):
     mesh_snapshot = collect_mesh_snapshot_download(root, source_names)
     material_variant = collect_material_variant_download(root, source_names)
     atomic_grouping = collect_atomic_grouping_download(root, source_names)
+    unique_geometry = collect_unique_geometry_download(root, source_names)
     validate_material_variant_lesson(files["index.html"])
-    for added in (downloads, fixture, migration, animation_export, mesh_snapshot, material_variant, atomic_grouping):
+    for added in (downloads, fixture, migration, animation_export, mesh_snapshot, material_variant, atomic_grouping, unique_geometry):
         if files.keys() & added.keys():
             raise ValueError("Generated recipe downloads overlap Pages source")
         files.update(added)

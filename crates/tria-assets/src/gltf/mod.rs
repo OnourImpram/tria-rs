@@ -35,6 +35,8 @@ const SUPPORTED_EXTENSIONS: &[&str] = &[
     "EXT_texture_avif",
     "EXT_mesh_gpu_instancing",
     "EXT_meshopt_compression",
+    // Khronos Release Candidate, not yet ratified; shared bounded decoder.
+    "KHR_meshopt_compression",
     "KHR_texture_transform",
     variants::NAME,
     #[cfg(feature = "draco")]
@@ -234,7 +236,7 @@ fn load_gltf_impl<'a>(
     let mut texture_filters = Vec::new();
     let mut texture_linear_level_zero = Vec::new();
     let mut instance_colors = Vec::new();
-    let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
+    let inferred = meshopt_admitted_placeholders(&doc, bin.is_some())?;
     let mut asset = Asset::default();
     for ext in &doc.extensions_used {
         if !SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
@@ -305,7 +307,10 @@ fn load_gltf_impl<'a>(
 /// limits are checked on import, and image decoding has separate limits. URI strings are
 /// returned once, in first-occurrence order (buffers then images), without path or URL
 /// normalization. Embedded resources are omitted; GLB BIN length and padding and
-/// `EXT_meshopt_compression` parent view bounds and stride agreement are checked.
+/// meshopt parent view bounds and stride agreement are checked. The
+/// `KHR_meshopt_compression` Release Candidate additionally validates declared
+/// compressed layouts and fallback ownership; proven tagged KHR fallbacks
+/// are omitted from external dependencies.
 ///
 /// This function does not resolve resources, decode embedded data or images, or validate
 /// accessor contents. A successful manifest is not a guarantee that the full asset loads.
@@ -338,7 +343,7 @@ fn inspect_gltf_dependencies_impl(
 ) -> Result<Vec<String>> {
     let is_glb = bytes.starts_with(b"glTF");
     let (doc, bin, _) = parse_document(bytes, &mut limits, ordinal)?;
-    let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
+    let inferred = meshopt_admitted_placeholders(&doc, bin.is_some())?;
     let mut names = Vec::new();
     let mut seen = HashSet::new();
     for (index, buffer) in doc.buffers.iter().enumerate() {
@@ -504,24 +509,123 @@ fn buffer_length(buffer: &raw::Buffer) -> Result<usize> {
     Ok(buffer.byte_length)
 }
 
-// Validate both representations' declared layout before any resource is
-// resolved. EXT permits a required compressed view's absent fallback buffer
-// to omit the optional fallback marker. Infer only buffers used exclusively
-// as such parents, never the compressed sources or a real GLB BIN buffer.
-fn meshopt_inferred_placeholders(doc: &raw::Document, has_bin: bool) -> Result<Vec<bool>> {
-    const PARENT: u8 = 1;
-    const OTHER: u8 = 2;
-    let required = doc
-        .extensions_required
+// Validate new RC descriptor constraints before either manifest inspection
+// or the full import resolves external bytes. The existing decoder still
+// validates the actual bitstream and charges the decoded allocation budget.
+fn validate_khr_meshopt(
+    doc: &raw::Document,
+    view: &raw::View,
+    parent: &raw::Buffer,
+    ext: &raw::ViewMeshopt,
+    has_bin: bool,
+) -> Result<()> {
+    use meshopt::{Filter, Mode};
+    use raw::MeshoptFlavor;
+
+    if parent.extensions.fallback() == Some(MeshoptFlavor::Ext) {
+        return Err(AssetError::Invalid("meshopt fallback namespace mismatch"));
+    }
+    let source = doc
+        .buffers
+        .get(ext.buffer)
+        .ok_or(AssetError::Invalid("meshopt source buffer index"))?;
+    if source.extensions.fallback().is_some() {
+        return Err(AssetError::Invalid("meshopt source is fallback buffer"));
+    }
+    if source.uri.is_none() && !(has_bin && ext.buffer == 0) {
+        return Err(AssetError::Invalid("meshopt KHR compressed source absent"));
+    }
+    if ext.byte_length == 0
+        || ext
+            .byte_offset
+            .checked_add(ext.byte_length)
+            .is_none_or(|end| end > source.byte_length)
+    {
+        return Err(AssetError::Invalid("meshopt source span"));
+    }
+    if ext.count == 0
+        || view
+            .byte_stride
+            .is_some_and(|stride| !(4..=252).contains(&stride) || !stride.is_multiple_of(4))
+    {
+        return Err(AssetError::Invalid("meshopt count or parent stride"));
+    }
+    let expected = ext
+        .count
+        .checked_mul(ext.byte_stride)
+        .ok_or(AssetError::Limit("meshopt output size overflow"))?;
+    if expected != view.byte_length {
+        return Err(AssetError::Invalid("meshopt output byteLength mismatch"));
+    }
+    let mode = Mode::parse(&ext.mode)?;
+    let filter = Filter::parse(ext.filter.as_deref())?;
+    let stride = ext.byte_stride;
+    let mode_valid = match mode {
+        Mode::Attributes => (4..=256).contains(&stride) && stride.is_multiple_of(4),
+        Mode::Triangles => matches!(stride, 2 | 4) && ext.count.is_multiple_of(3),
+        Mode::Indices => matches!(stride, 2 | 4),
+    };
+    if !mode_valid {
+        return Err(AssetError::Invalid("meshopt mode, count or stride"));
+    }
+    if mode != Mode::Attributes && filter != Filter::None {
+        return Err(AssetError::Invalid("meshopt filter on index mode"));
+    }
+    let filter_valid = match filter {
+        Filter::None => true,
+        Filter::Octahedral | Filter::Color => matches!(stride, 4 | 8),
+        Filter::Quaternion => stride == 8,
+        Filter::Exponential => stride.is_multiple_of(4),
+    };
+    if !filter_valid {
+        return Err(AssetError::Invalid("meshopt filter stride"));
+    }
+    Ok(())
+}
+
+// Validate declared layout and fallback ownership before resolving resources.
+// EXT's existing parent checks and untagged required placeholder inference are
+// retained. Track both namespaces separately so a required EXT view cannot
+// authorize an absent optional KHR fallback (or vice versa). Only a verified
+// KHR-tagged fallback may skip a physical external resource; real GLB BIN
+// bytes still undergo the ordinary length/padding/budget check.
+fn meshopt_admitted_placeholders(doc: &raw::Document, has_bin: bool) -> Result<Vec<bool>> {
+    use raw::MeshoptFlavor;
+
+    const EXT_PARENT: u8 = 1;
+    const KHR_PARENT: u8 = 2;
+    const OTHER: u8 = 4;
+    let mut required = 0;
+    for ext in &doc.extensions_required {
+        match ext.as_str() {
+            "EXT_meshopt_compression" => required |= EXT_PARENT,
+            "KHR_meshopt_compression" => required |= KHR_PARENT,
+            _ => (),
+        }
+    }
+    let mut khr_present = false;
+    for buffer in &doc.buffers {
+        if buffer.extensions.meshopt_khr.is_some() {
+            if buffer.extensions.meshopt.is_some() {
+                return Err(AssetError::Invalid("meshopt buffer extension conflict"));
+            }
+            khr_present = true;
+        }
+    }
+    khr_present |= doc
+        .buffer_views
         .iter()
-        .any(|ext| ext == "EXT_meshopt_compression");
-    let mut usage = if required {
+        .any(|view| view.extensions.meshopt_khr.is_some());
+    let mut usage = if required != 0 || khr_present {
         vec![0_u8; doc.buffers.len()]
     } else {
         Vec::new()
     };
     for view in &doc.buffer_views {
-        if let Some(ext) = &view.extensions.meshopt {
+        if view.extensions.meshopt.is_some() && view.extensions.meshopt_khr.is_some() {
+            return Err(AssetError::Invalid("meshopt bufferView extension conflict"));
+        }
+        if let Some((flavor, ext)) = view.extensions.compression() {
             let parent = doc
                 .buffers
                 .get(view.buffer)
@@ -541,8 +645,15 @@ fn meshopt_inferred_placeholders(doc: &raw::Document, has_bin: bool) -> Result<V
             {
                 return Err(AssetError::Invalid("meshopt parent byteStride mismatch"));
             }
+            let flag = match flavor {
+                MeshoptFlavor::Ext => EXT_PARENT,
+                MeshoptFlavor::Khr => {
+                    validate_khr_meshopt(doc, view, parent, ext, has_bin)?;
+                    KHR_PARENT
+                }
+            };
             if let Some(flags) = usage.get_mut(view.buffer) {
-                *flags |= PARENT;
+                *flags |= flag;
             }
             if let Some(flags) = usage.get_mut(ext.buffer) {
                 *flags |= OTHER;
@@ -551,23 +662,38 @@ fn meshopt_inferred_placeholders(doc: &raw::Document, has_bin: bool) -> Result<V
             *flags |= OTHER;
         }
     }
-    Ok(usage
+    usage
         .into_iter()
         .enumerate()
         .map(|(index, flags)| {
-            flags == PARENT && doc.buffers[index].uri.is_none() && !(has_bin && index == 0)
+            let buffer = &doc.buffers[index];
+            let real_bin = buffer.uri.is_none() && has_bin && index == 0;
+            let physical = buffer.uri.is_some() || real_bin;
+            if buffer.extensions.fallback() == Some(MeshoptFlavor::Khr) {
+                if flags & !KHR_PARENT != 0 {
+                    return Err(AssetError::Invalid("meshopt KHR fallback buffer ownership"));
+                }
+                if !physical && required & KHR_PARENT == 0 {
+                    return Err(AssetError::Invalid("meshopt optional KHR fallback absent"));
+                }
+                return Ok(!real_bin);
+            }
+
+            // All references to an untagged absent fallback must be eligible
+            // compressed parent references with their own namespaces required.
+            // Plain views and compressed source references set OTHER, a bit
+            // which is never present in required.
+            if !physical && flags & KHR_PARENT != 0 && flags & !required != 0 {
+                return Err(AssetError::Invalid("meshopt KHR fallback absent or shared"));
+            }
+            Ok(!physical && flags != 0 && flags & !required == 0)
         })
-        .collect())
+        .collect()
 }
 
-fn meshopt_placeholder(buffer: &raw::Buffer, inferred: bool) -> bool {
-    buffer.uri.is_none()
-        && (inferred
-            || buffer
-                .extensions
-                .meshopt
-                .as_ref()
-                .is_some_and(|m| m.fallback))
+fn meshopt_placeholder(buffer: &raw::Buffer, admitted_skip: bool) -> bool {
+    admitted_skip
+        || (buffer.uri.is_none() && buffer.extensions.fallback() == Some(raw::MeshoptFlavor::Ext))
 }
 
 // A GLB may contain one embedded buffer, with up to three zero padding bytes.
