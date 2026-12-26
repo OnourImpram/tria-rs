@@ -135,6 +135,46 @@ impl std::fmt::Display for MeshError {
 
 impl std::error::Error for MeshError {}
 
+// Shared with the positions-only constructor: one double-precision cross
+// accumulation per represented index occurrence, in original triangle order.
+fn accumulated_area_normals(
+    vertex_count: usize,
+    indices: &[u32],
+    position: impl Fn(usize) -> Vec3,
+) -> Vec<[f64; 3]> {
+    let mut normals = vec![[0.0_f64; 3]; vertex_count];
+    for tri in indices.as_chunks::<3>().0 {
+        let p = |i: usize| position(tri[i] as usize).to_array().map(f64::from);
+        let [a, b, c] = [p(0), p(1), p(2)];
+        let ab: [f64; 3] = core::array::from_fn(|i| b[i] - a[i]);
+        let ac: [f64; 3] = core::array::from_fn(|i| c[i] - a[i]);
+        let cross = [
+            ab[1] * ac[2] - ab[2] * ac[1],
+            ab[2] * ac[0] - ab[0] * ac[2],
+            ab[0] * ac[1] - ab[1] * ac[0],
+        ];
+        for &index in tri {
+            for (component, addition) in normals[index as usize].iter_mut().zip(cross) {
+                *component += addition;
+            }
+        }
+    }
+    normals
+}
+
+fn normalized_area_normal([x, y, z]: [f64; 3]) -> Option<Vec3> {
+    let length = (x * x + y * y + z * z).sqrt();
+    if length > 0.0 {
+        Some(Vec3::new(
+            (x / length) as f32,
+            (y / length) as f32,
+            (z / length) as f32,
+        ))
+    } else {
+        None
+    }
+}
+
 fn validate_indices(
     vertex_count: usize,
     indices: &[u32],
@@ -286,37 +326,12 @@ impl MeshData {
     /// Vertices without a usable normal receive zero, as do the initial UVs.
     pub fn from_positions(positions: Vec<Vec3>, indices: Vec<u32>) -> Result<Self, MeshError> {
         validate_indices(positions.len(), &indices, Topology::TriangleList)?;
-        let mut normals = vec![[0.0_f64; 3]; positions.len()];
-        for tri in indices.as_chunks::<3>().0 {
-            let p = |i: usize| positions[tri[i] as usize].to_array().map(f64::from);
-            let [a, b, c] = [p(0), p(1), p(2)];
-            let ab: [f64; 3] = core::array::from_fn(|i| b[i] - a[i]);
-            let ac: [f64; 3] = core::array::from_fn(|i| c[i] - a[i]);
-            let cross = [
-                ab[1] * ac[2] - ab[2] * ac[1],
-                ab[2] * ac[0] - ab[0] * ac[2],
-                ab[0] * ac[1] - ab[1] * ac[0],
-            ];
-            for &index in tri {
-                for (component, addition) in normals[index as usize].iter_mut().zip(cross) {
-                    *component += addition;
-                }
-            }
-        }
+        let normals = accumulated_area_normals(positions.len(), &indices, |i| positions[i]);
         let vertices = positions
             .into_iter()
             .zip(normals)
-            .map(|(position, [x, y, z])| {
-                let length = (x * x + y * y + z * z).sqrt();
-                let normal = if length > 0.0 {
-                    Vec3::new(
-                        (x / length) as f32,
-                        (y / length) as f32,
-                        (z / length) as f32,
-                    )
-                } else {
-                    Vec3::ZERO
-                };
+            .map(|(position, n)| {
+                let normal = normalized_area_normal(n).unwrap_or(Vec3::ZERO);
                 Vertex {
                     position,
                     normal,
@@ -325,6 +340,44 @@ impl MeshData {
             })
             .collect();
         Self::from_vertices(vertices, indices)
+    }
+
+    /// Returns an owned mesh with area-weighted base normals recomputed from
+    /// its represented indexed triangle geometry in double precision.
+    ///
+    /// Existing vertex/index order, positions, sampling and authored UVs,
+    /// colors, skin data, bounds, and position-only or empty morph targets
+    /// are retained. Vertices without a usable accumulated normal keep their
+    /// authored normal, including its floating-point bits. This does not weld
+    /// vertices or change seams; expand corners first for independent faces.
+    ///
+    /// Returns [`MeshError::InvalidIndexCount`] for non-triangle topology and
+    /// [`MeshError::InvalidPrimitive`] if tangents or nonempty normal/tangent
+    /// morph streams are present. Those dependent attributes must be rebuilt
+    /// separately. This operates on base geometry, not a deformed pose.
+    /// The source mesh is never modified.
+    pub fn recomputed_smooth_normals(&self) -> Result<Self, MeshError> {
+        if self.topology != Topology::TriangleList {
+            return Err(MeshError::InvalidIndexCount);
+        }
+        if self.tangents.is_some()
+            || self.morph_targets.iter().any(|target| {
+                !target.normal_deltas.is_empty() || !target.tangent_deltas.is_empty()
+            })
+        {
+            return Err(MeshError::InvalidPrimitive);
+        }
+        self.validate()?;
+        let normals = accumulated_area_normals(self.vertices.len(), &self.indices, |i| {
+            self.vertices[i].position
+        });
+        let mut rebuilt = self.clone();
+        for (vertex, n) in rebuilt.vertices.iter_mut().zip(normals) {
+            if let Some(normal) = normalized_area_normal(n) {
+                vertex.normal = normal;
+            }
+        }
+        Ok(rebuilt)
     }
 
     /// Attaches per-vertex tangents (`[tx, ty, tz, handedness]`) after validating length and finiteness.

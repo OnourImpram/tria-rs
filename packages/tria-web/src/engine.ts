@@ -72,6 +72,7 @@ import type {
   SunShadowOptions,
   TextureId,
   TextureOptions,
+  TexturePixelSnapshot,
   TextureSamplingOptions,
   TextureTransportOptions,
   UvTransform,
@@ -482,6 +483,48 @@ export class Textures {
     assertEngineLive(this.raw);
     this.raw.set_texture_sampling(texture, wrapU, wrapV, filter);
     return this;
+  }
+
+  /**
+   * Copies the stored decoded level-zero RGBA8 pixels, top row first, and current
+   * sampling/color settings. No color conversion, filtering, mip or GPU readback.
+   * `maxBytes` is an integer RGBA payload budget in [0, 64 MiB], default 64 MiB,
+   * checked by native code before copying; temporary transport memory is additional.
+   * GPU-compressed textures cannot be read this way. The independent data remains
+   * usable after the texture or engine is removed; use update() to apply edits.
+   */
+  readPixels(id: TextureId, maxBytes = 64 * 1024 * 1024): TexturePixelSnapshot {
+    assertEngineLive(this.raw);
+    const textureId = checkId("textureId", id);
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const packet = this.raw.texture_pixel_snapshot(textureId, maxBytes);
+    const header = 28;
+    if (packet.byteLength < header) throw new Error("invalid texture snapshot header");
+    const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    const width = view.getUint32(0, true);
+    const height = view.getUint32(4, true);
+    const color = view.getUint32(8, true);
+    const u = view.getUint32(12, true);
+    const v = view.getUint32(16, true);
+    const sampling = view.getUint32(20, true);
+    const flag = view.getUint32(24, true);
+    const payload = width * height * 4;
+    if (width === 0 || height === 0 || !Number.isSafeInteger(payload) ||
+        payload > maxBytes || packet.byteLength !== header + payload ||
+        color > 1 || u > 2 || v > 2 || sampling > 1 || flag > 1 ||
+        (flag !== 0 && sampling !== 0)) {
+      throw new Error("invalid texture snapshot packet");
+    }
+    const wraps = ["repeat", "mirror", "clamp"] as const;
+    return {
+      width, height, data: packet.slice(header),
+      colorSpace: color === 0 ? "srgb" : "linear",
+      wrapU: wraps[u], wrapV: wraps[v],
+      filter: sampling === 0 ? "linear" : "nearest",
+      linearLevelZero: flag === 1,
+    };
   }
 
   /** Width and height in pixels. */

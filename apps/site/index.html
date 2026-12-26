@@ -777,7 +777,7 @@ try {
         <p class="sdk-task-expected"><strong>Expected:</strong> 2 updates; world positions [-2, 1, 0] and [3, 2, 0].</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r8-batch.test.mjs#L112-L143">Pinned example/test source <span aria-hidden="true">→</span></a></div>
       </article>
-      <article class="sdk-task" data-sdk-task="share-and-release" data-sdk-topic="scene" data-sdk-terms="ownership lifecycle cleanup lifetime shared resources geometry memory dispose delete reuse" id="sdk-task-share-and-release">
+      <article class="sdk-task" data-sdk-task="share-and-release" data-sdk-topic="scene" data-sdk-terms="ownership lifecycle cleanup lifetime shared resources geometry memory dispose delete reuse geometries.clone unique geometry" id="sdk-task-share-and-release">
         <p class="eyebrow">Scene &amp; resources · Node CPU</p>
         <h3>Reuse a mesh, then release it safely</h3><p>Share a geometry/material across two nodes, keep the last reference alive, and release both only after the nodes are removed.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addMesh</code></li><li><code>scene.remove</code></li><li><code>geometries.remove</code></li><li><code>materials.remove</code></li><li><code>dispose</code></li></ul>
@@ -816,6 +816,14 @@ try {
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Early removal denied while one node uses it; both resources released after the last user.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/readme.test.mjs#L182-L198">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+        <details id="unique-geometry-lesson" class="unique-geometry-disclosure">
+          <summary id="unique-geometry-title">Next: make one mesh unique before editing</summary>
+          <p>Editing a shared geometry changes all its users. <code>geometries.clone</code> creates an independent static geometry, preserving its stored mesh attributes. A <code>readMesh</code> snapshot only includes positions, indices and topology; rebuilding from that alone can lose attributes.</p>
+          <p>Download this asset-free Node CPU lesson. Two original textured tiles share one mesh. Clone it, use <code>scene.setMesh</code> on just the right node, then widen only the clone. Color, UVs, picks, source bounds and independent full-frame CPU references verify what changes and what stays.</p>
+          <p class="sdk-task-command" id="unique-geometry-command"><code>node make-geometry-unique.mjs</code></p>
+          <a id="unique-geometry-download" class="sdk-task-export-download" href="recipes/make-geometry-unique.mjs" download="make-geometry-unique.mjs">Download unique geometry .mjs</a>
+          <p>Release each geometry only after its last user. Materials stay shared; this does not clone nodes, materials, skin or morph bindings, or currently posed geometry. No models, network, output files or GPU required.</p>
+        </details>
       </article>
       <article class="sdk-task" data-sdk-task="sample-a-model-clip" data-sdk-topic="assets" data-sdk-terms="gltf glb model import clips skin morph skeletal animation ribbon sample file exportGlb retained animation export reopen roundtrip" id="sdk-task-sample-a-model-clip">
         <p class="eyebrow">Assets &amp; animation · Node CPU</p>

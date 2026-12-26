@@ -164,6 +164,71 @@ impl TriaEngine {
         self.replace_texture(id, &old, Arc::new(new))
     }
 
+    /// Copies the stored decoded level-zero RGBA8 pixels and sampling metadata.
+    /// The little-endian packet contains seven u32 header values, then the
+    /// original top-first RGBA bytes. The payload budget is at most 64 MiB.
+    /// GPU-compressed views have no decoded RGBA here and are rejected.
+    pub fn texture_pixel_snapshot(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        const HEADER: usize = 28;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("`maxBytes` must be at most 64 MiB".into()));
+        }
+        let texture = self.textures.get(id)?;
+        // Compressed textures expose a white CPU placeholder, not decoded
+        // pixels. Never copy that placeholder into a successful snapshot.
+        if texture.compressed_data().is_some() {
+            return Err("cannot read decoded pixels of a compressed texture".into());
+        }
+        let (width, height) = (texture.width(), texture.height());
+        let payload = (width as usize)
+            .checked_mul(height as usize)
+            .and_then(|pixels| pixels.checked_mul(4))
+            .ok_or("texture snapshot byte length overflow")?;
+        let rgba = texture.rgba();
+        if payload == 0 || payload != rgba.len() {
+            return Err(Failure("invalid decoded texture RGBA layout".into()));
+        }
+        if payload > max_bytes as usize {
+            return Err(Failure(format!(
+                "texture snapshot exceeds maxBytes ({max_bytes})"
+            )));
+        }
+        let total = HEADER
+            .checked_add(payload)
+            .ok_or("texture snapshot length overflow")?;
+        let color = match texture.color_space() {
+            ColorSpace::Srgb => 0u32,
+            ColorSpace::Linear => 1,
+        };
+        let mode = |mode| match mode {
+            AddressMode::Repeat => 0u32,
+            AddressMode::MirrorRepeat => 1,
+            AddressMode::ClampToEdge => 2,
+        };
+        let [u, v] = texture.address_modes();
+        let sampling = match texture.filter() {
+            TextureFilter::Linear => 0u32,
+            TextureFilter::Nearest => 1,
+        };
+        // One allocation, after layout, compressed-data and byte-cap checks.
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(total)?;
+        for value in [
+            width,
+            height,
+            color,
+            mode(u),
+            mode(v),
+            sampling,
+            u32::from(texture.linear_level_zero()),
+        ] {
+            packet.extend_from_slice(&value.to_le_bytes());
+        }
+        packet.extend_from_slice(rgba);
+        Ok(packet)
+    }
+
     /// `[width, height]` of a texture.
     pub fn texture_size(&self, id: u32) -> Result<Vec<u32>> {
         let texture = self.textures.get(id)?;
@@ -326,3 +391,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod r60_readback_tests;

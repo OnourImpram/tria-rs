@@ -109,6 +109,7 @@ pub mod prelude {
             IblData, LightShadow, LightingRig, LineStyle, Material, NativeRenderProfile,
             NativeRenderProfileStatus, NodeShadows, ParticleBatch, ParticleInstance, Pick,
             PickPrimitive, PixelPick, PointLight, PointStyle, PostProcessConfig, RawPointPixelPick,
+            RawRayPick, RawRayPickSettings, RawRayPrimitive,
             RectAreaLight, SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionFallback,
             ScreenRefractionSettings, ScreenRefractionStatus, ShaderHandle, ShadingModel, SizeUnit,
             SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, SpotLight, Stage, Sun,

@@ -193,6 +193,19 @@ export interface PixelSource {
 }
 
 /**
+ * Independent snapshot of a decoded texture's original, stored level-zero
+ * pixels and sampler/color settings. Not filtered or read back from the GPU.
+ */
+export interface TexturePixelSnapshot extends Readonly<Required<TextureOptions>> {
+  readonly width: number;
+  readonly height: number;
+  /** Mutable caller-owned RGBA8 bytes, top row first. */
+  readonly data: Uint8Array;
+  /** An explicitly authored level-zero linear GPU sampler, distinct from the ordinary linear policy. */
+  readonly linearLevelZero: boolean;
+}
+
+/**
  * An image that a browser can draw, or pixels.
  * A caller-owned VideoFrame is read at its displayed size and is not closed by Tria.
  */

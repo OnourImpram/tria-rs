@@ -37,6 +37,8 @@ pub use store::{Handle, Store};
 mod effects;
 mod post;
 mod raster;
+mod raw_ray;
+pub use raw_ray::{RawRayPick, RawRayPickSettings, RawRayPrimitive};
 pub use raster::FramePixelPicker;
 mod background;
 #[doc(hidden)]
