@@ -410,6 +410,13 @@ export class TriaEngine {
    */
   set_texture_sampling(id: number, wrap_u?: string | null, wrap_v?: string | null, sampling?: string | null): void;
   /**
+   * Copies the stored decoded level-zero RGBA8 pixels and sampling metadata.
+   * The little-endian packet contains seven u32 header values, then the
+   * original top-first RGBA bytes. The payload budget is at most 64 MiB.
+   * GPU-compressed views have no decoded RGBA here and are rejected.
+   */
+  texture_pixel_snapshot(id: number, max_bytes: number): Uint8Array;
+  /**
    * Adds an RGBA image with the given sampling filter. `nearest` uses
    * mip level zero on both renderers; `linear` keeps the default behavior.
    */
@@ -795,6 +802,7 @@ export interface InitOutput {
   readonly triaengine_step_physics: (a: number, b: number) => [number, number, number];
   readonly triaengine_stop_controls: (a: number) => void;
   readonly triaengine_telemetry_json: (a: number) => [number, number];
+  readonly triaengine_texture_pixel_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_texture_size: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_update: (a: number, b: number) => [number, number, number];
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];

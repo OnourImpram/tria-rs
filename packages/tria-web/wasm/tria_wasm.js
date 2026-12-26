@@ -1413,6 +1413,24 @@ export class TriaEngine {
         }
     }
     /**
+     * Copies the stored decoded level-zero RGBA8 pixels and sampling metadata.
+     * The little-endian packet contains seven u32 header values, then the
+     * original top-first RGBA bytes. The payload budget is at most 64 MiB.
+     * GPU-compressed views have no decoded RGBA here and are rejected.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    texture_pixel_snapshot(id, max_bytes) {
+        const ret = wasm.triaengine_texture_pixel_snapshot(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Adds an RGBA image with the given sampling filter. `nearest` uses
      * mip level zero on both renderers; `linear` keeps the default behavior.
      * @param {number} width
