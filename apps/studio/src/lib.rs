@@ -1255,8 +1255,7 @@ impl Exhibit {
         )
     }
 
-    /// Export the active scene graph, camera, lights, materials, CSM, and post-processing as canonical JSON (`tria::serialize`).
-    pub fn export_scene_json(&self) -> Result<String> {
+    fn scene_document_for_export(&self) -> Result<(SceneDocument, Vec<tria::serialize::LeftOut>)> {
         let cam = match self.last_camera {
             Some(c) => c,
             None => PerspectiveCamera::new(
@@ -1269,8 +1268,36 @@ impl Exhibit {
                 100.0,
             )?,
         };
-        let doc = SceneDocument::from_stage(&self.stage, cam)?;
+        Ok(SceneDocument::from_stage_with_left_out(&self.stage, cam)?)
+    }
+
+    /// Export canonical SceneDocument JSON for the supported static scene content.
+    pub fn export_scene_json(&self) -> Result<String> {
+        let (doc, _) = self.scene_document_for_export()?;
         Ok(doc.to_json()?)
+    }
+
+    /// Internal Studio browser packet: the exact canonical document bytes and
+    /// native omissions from the same snapshot, not a complete project save.
+    #[cfg(target_arch = "wasm32")]
+    fn export_scene_json_packet(&self) -> Result<String> {
+        let (doc, omitted) = self.scene_document_for_export()?;
+        let json = doc.to_json()?;
+        let mut packet = format!(r#"{{"document":"{}","omissions":["#, escape_json(&json));
+        for (i, item) in omitted.iter().enumerate() {
+            if i > 0 {
+                packet.push(',');
+            }
+            let _ = write!(
+                packet,
+                r#"{{"code":"{}","path":"{}","message":"{}"}}"#,
+                escape_json(item.code),
+                escape_json(&item.path),
+                escape_json(item.message)
+            );
+        }
+        packet.push_str("]}");
+        Ok(packet)
     }
 }
 
@@ -1576,3 +1603,6 @@ mod tests {
         assert!(!ex.gizmo_pointer_down(cam, -0.99, -0.99).unwrap());
     }
 }
+
+#[cfg(test)]
+mod r73_scene_json_export_tests;

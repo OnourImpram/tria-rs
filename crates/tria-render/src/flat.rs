@@ -246,16 +246,32 @@ impl Frame {
         let indices = draw.mesh.indices();
         match (draw.mesh.topology(), &m.line, &m.point) {
             (Topology::LineList, Some(style), _) => {
+                // A world-width stroke uses the same isotropic view-plane
+                // magnification as a world-sized billboard. Keep its
+                // endpoint, width floor, clipping and dash arithmetic.
+                let view = if style.units == SizeUnit::World {
+                    View {
+                        per_unit: world_flat_subview_per_unit(
+                            self,
+                            view_projection,
+                            [width, height],
+                        )
+                        .unwrap_or(view.per_unit),
+                        ..view
+                    }
+                } else {
+                    view
+                };
                 stroke(view, style, &ends, indices.as_chunks::<2>().0, &mut out);
             }
             (Topology::PointList, _, Some(style)) => {
                 // A perspective subview shifts the center through P[8]/P[9],
                 // not the focal scale of an ordinary world-sized billboard.
-                // Keep lines, pixel-sized points, and unsupported cameras on
-                // the existing combined-row norm path.
+                // Keep pixel-sized points and unsupported cameras on the
+                // existing combined-row norm path.
                 let view = if style.units == SizeUnit::World {
                     View {
-                        per_unit: world_sprite_subview_per_unit(
+                        per_unit: world_flat_subview_per_unit(
                             self,
                             view_projection,
                             [width, height],
@@ -289,7 +305,7 @@ impl Frame {
 // with matched effective pixel aspect use this correction. The combined
 // VP Y row contains p5*up + p9*back; its norm increases when the subview
 // shifts vertically even though the local view-plane magnification is p5.
-fn world_sprite_subview_per_unit(
+fn world_flat_subview_per_unit(
     frame: &Frame,
     view_projection: Mat4,
     [width, height]: [u32; 2],
@@ -325,7 +341,7 @@ fn world_sprite_subview_per_unit(
     {
         return None;
     }
-    // The existing billboard expands in isotropic pixel units. Only
+    // Existing flat geometry expands in isotropic pixel units. Only
     // admit X/Y world-to-pixel scales that agree within the represented
     // f32 camera-aspect rounding budget; no new stretched-viewport policy.
     let x = focal[0] * f64::from(width);

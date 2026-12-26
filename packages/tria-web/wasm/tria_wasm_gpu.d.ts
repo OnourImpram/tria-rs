@@ -712,6 +712,11 @@ export class TriaEngine {
    */
   load_gltf_variant(json: string, files: Map<string, Uint8Array>, name: string, lights: boolean, ordinal: number): number;
   /**
+   * Owned current weights in authored target order of a live model morph
+   * node, including during playback and for skinned nodes.
+   */
+  model_morph_weights(id: number, node: number): Float32Array;
+  /**
    * Validates binary glTF metadata and returns unique literal external resource names.
    * The container and embedded BIN are checked without resolving or importing sidecars.
    */
@@ -725,6 +730,13 @@ export class TriaEngine {
    * literal external resource names, before any Web transport or scene change.
    */
   gltf_dependency_names(json: string): string[];
+  /**
+   * Edits the current weights of an owned, unskinned, position-only morph
+   * node without changing its authored rest pose or animation channels.
+   * Active or fading actions, incompatible attachments and nonfinite bounds
+   * are rejected before any state changes.
+   */
+  set_model_morph_weights(id: number, node: number, weights: Float32Array): void;
   /**
    * Inspects ordered material variant names in JSON glTF or GLB bytes,
    * without resolving resources or adopting an asset.
@@ -1000,6 +1012,7 @@ export interface InitOutput {
   readonly triaengine_model_durations: (a: number, b: number, c: number) => void;
   readonly triaengine_model_material_names: (a: number, b: number, c: number) => void;
   readonly triaengine_model_materials: (a: number, b: number, c: number) => void;
+  readonly triaengine_model_morph_weights: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_model_root: (a: number, b: number, c: number) => void;
   readonly triaengine_model_warnings: (a: number, b: number, c: number) => void;
   readonly triaengine_new: (a: number, b: number, c: number) => void;
@@ -1054,6 +1067,7 @@ export interface InitOutput {
   readonly triaengine_set_light: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_set_model_morph_weights: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_node_material: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_node_material_at: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1096,13 +1110,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1891: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1770: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3184: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3175: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2273: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2185: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8728: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2289: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2201: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3200: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3191: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1901: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1780: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8744: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -66,7 +66,8 @@ pub struct PhysicalMaterialUniformV5 {
     /// slot), bit9=receives no shadows, bit10=occlusion uses the complementary
     /// UV stream, bit11=emissive uses it, bit12=metallic-roughness uses it,
     /// bit13=normal uses it (sampling and the derivative tangent frame),
-    /// bit14=private proved ordinary color varying-nearest MASK alpha order.
+    /// bit14=private proved ordinary color varying-nearest MASK alpha order,
+    /// bit15=private proved ordinary color authored rear tangent orientation.
     /// `y`: bands of toon shading, 0 for every other model.
     /// `z`: exact constant decoded texture alpha proof for an explicit MASK (0/1).
     /// `w`: raw color MASK mode, 0=off, 1=constant line, 2=exact line segment bounds,

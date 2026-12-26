@@ -337,6 +337,38 @@ or consume a geometry ID. This is explicit static geometry adoption, not a
 browser OBJ/MTL or mesh PLY loader, a STL writer or a promise of visual
 parity with other renderers.
 
+### Native mesh PLY alternate vertex attribute names
+
+The ordinary native mesh reader also accepts complete, unique scalar
+vertex-name groups found in [Three.js r188's PLYLoader](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/examples/jsm/loaders/PLYLoader.js).
+These are interchange conventions, not mandatory PLY properties.
+
+- Positions: either `px/py/pz` or `posx/posy/posz`, declared as float32
+  or float64. An existing complete `x/y/z` group takes precedence.
+  Without that group, partial canonical names, mixed or ambiguous alternate
+  families, duplicate names, lists and unsupported types do not satisfy
+  the required position schema.
+- Optional normals: `normalx/normaly/normalz`, and optional UVs: `tx/ty`,
+  declared as float32 or float64. These groups are selected only when
+  the corresponding existing normal or UV names are absent.
+- Optional colors: `diffuse_r/diffuse_g/diffuse_b`, all scalar
+  `uchar/uint8`, only when existing RGB names are absent. The values
+  must be integers in the declared unsigned-byte range. RGB is converted
+  from sRGB to linear using the existing reader; the existing alpha
+  names retain their linear meaning. Alpha-only, partial or otherwise
+  unselected optional groups retain their previous custom-field behavior.
+
+The groups work for ordinary ASCII, binary little-endian and binary
+big-endian PLY; the reader retains its existing finite vertex validation,
+UV V flip, normal generation when authored normals are absent, ordered
+triangle/point/edge topology and face-corner/face-color processing. Native
+PLY and ordinary GLB writers retain the resulting supported streams, not
+the original alias property spellings. This is not arbitrary property
+mapping, a new browser mesh PLY loader, a Gaussian-splat change or general
+PLY/Three.js rendering parity. The pinned r188 reference comparison covers
+ordered positions, authored normals, raw UVs and RGB endpoints only on
+valid triangle/point fixtures; edge topology and alpha are native controls.
+
 ### Native mesh PLY face-corner UVs
 
 The native mesh reader `tria::geometry::parse_ply` accepts the commonly

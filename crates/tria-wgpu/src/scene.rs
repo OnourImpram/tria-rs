@@ -541,6 +541,167 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
 // Private built-in color-only material proof. The numeric flag is exact in
 // both full-tier u32 storage and the Tier1 f32 material transport.
 const VARYING_NEAREST_MASK_ORDER: u32 = 1 << 14;
+// Private built-in color-only authored rear tangent orientation proof. The
+// existing integer/float material transports represent this bit exactly.
+const AUTHORED_REAR_TANGENT: u32 = 1 << 15;
+
+// The positive, rigid, separately represented unjittered camera scope
+// matches ordinary CPU authored rear-normal-map admission. Do not guess
+// facing from a combined-only, reflected, scaled or custom camera.
+fn authored_rear_camera(frame: &Frame) -> bool {
+    let projection = frame.unjittered_projection_matrix();
+    if frame.jitter_offset != [0.0; 2]
+        || !projection.is_finite()
+        || !frame.view.is_affine()
+        || projection != frame.projection
+        || projection.mul_mat4(frame.view) != frame.view_projection
+        || frame.view_projection != frame.unjittered_view_projection()
+        || frame.view_projection.inverse().is_none()
+    {
+        return false;
+    }
+    let p = projection.elements;
+    if p[0] <= 0.0 || p[5] <= 0.0 {
+        return false;
+    }
+    let e = frame.view.elements;
+    let right = Vec3::new(e[0], e[4], e[8]);
+    let up = Vec3::new(e[1], e[5], e[9]);
+    let back = Vec3::new(e[2], e[6], e[10]);
+    const TOLERANCE: f32 = 1e-4;
+    if [right, up, back]
+        .into_iter()
+        .any(|axis| (axis.length_squared() - 1.0).abs() > TOLERANCE)
+        || right.dot(up).abs() > TOLERANCE
+        || right.dot(back).abs() > TOLERANCE
+        || up.dot(back).abs() > TOLERANCE
+        || right.cross(up).dot(back) <= 0.0
+    {
+        return false;
+    }
+    let eye = frame
+        .view
+        .transform_vec4([frame.eye.x, frame.eye.y, frame.eye.z, 1.0]);
+    if eye.iter().any(|v| !v.is_finite())
+        || eye[..3].iter().any(|v| v.abs() > TOLERANCE)
+        || eye[3] != 1.0
+    {
+        return false;
+    }
+    frame.orthographic_mesh_view_direction().is_some()
+        || (p[10] < -1.0
+            && p[14] < 0.0
+            && p[11] == -1.0
+            && p[15] == 0.0
+            && [p[1], p[2], p[3], p[4], p[6], p[7], p[8], p[9], p[12], p[13]]
+                .into_iter()
+                .all(|v| v == 0.0))
+}
+
+// Guard the represented sign against cancellation in the promoted
+// differences/products and sum. Ambiguous and degenerate axes keep
+// their old interpretation.
+fn robust_positive_orientation(terms: [f64; 6]) -> bool {
+    let value: f64 = terms.iter().sum();
+    let magnitude: f64 = terms.iter().map(|term| term.abs()).sum();
+    value.is_finite() && magnitude.is_finite() && value > 32.0 * f64::EPSILON * magnitude
+}
+
+fn authored_rear_draw_candidate(draw: &Draw) -> bool {
+    let m = &draw.material;
+    if !m.normal_texture.as_ref().is_some_and(|texture| {
+        texture.color_space() == ColorSpace::Linear && texture.compressed_data().is_none()
+    }) || !m.double_sided
+        || !matches!(
+            m.effective_shading_model(),
+            ShadingModel::Standard | ShadingModel::Normal
+        )
+        || m.transparent()
+        || m.alpha_cutoff.is_some()
+        || m.transmission != 0.0
+        || m.anisotropy != 0.0
+        || m.normal_scale <= 0.0
+        || !m.normal_scale.is_finite()
+        || draw.mesh.topology() != Topology::TriangleList
+        || draw.mesh.tangents().is_none()
+        || draw.skin_index.is_some()
+        || draw.mesh.joints().is_some()
+        || draw.mesh.weights().is_some()
+        || !draw.morph_weights.is_empty()
+        || !draw.mesh.morph_targets().is_empty()
+        || draw.selected
+        || draw.shadows.cast
+        || !draw.model.is_affine()
+        || draw.model.inverse_transpose_affine() != Some(draw.normal)
+    {
+        return false;
+    }
+    let legacy = upper3_det(draw.model);
+    if !legacy.is_finite() || legacy <= 0.0 {
+        return false;
+    }
+    let e = draw.model.elements.map(f64::from);
+    robust_positive_orientation([
+        e[0] * e[5] * e[10],
+        e[4] * e[9] * e[2],
+        e[8] * e[1] * e[6],
+        -e[8] * e[5] * e[2],
+        -e[4] * e[1] * e[10],
+        -e[0] * e[9] * e[6],
+    ])
+}
+
+fn authored_rear_frame_admitted(frame: &Frame, default_shadow_size: u32) -> bool {
+    frame.csm.is_none()
+        && frame.lights.point_shadows.is_empty()
+        && frame.lights.spot_shadows.is_empty()
+        && (default_shadow_size == 0 || frame.shadow_bounds().is_none())
+        && !frame.draws.iter().any(|draw| {
+            (draw.layer_mask & frame.layer_mask) != 0
+                && !draw.mesh.indices().is_empty()
+                && !draw.material.fully_masked()
+                && draw.material.transmission != 0.0
+        })
+        && authored_rear_camera(frame)
+}
+
+// Positive affine models with verified inverse-transpose preserve the
+// object-space winding/normal alignment. Prove every triangle's outward
+// authored corners and exact same signed hand without inferring a corner
+// property from an interpolated fragment value. The mesh is immutable
+// under its Arc while preparing this frame.
+fn outward_authored_tangent_mesh(mesh: &tria_geometry::MeshData) -> bool {
+    let Some(tangents) = mesh.tangents() else {
+        return false;
+    };
+    let vertices = mesh.vertices();
+    let xyz = |v: Vec3| [f64::from(v.x), f64::from(v.y), f64::from(v.z)];
+    mesh.indices().as_chunks::<3>().0.iter().all(|indices| {
+        let i = [
+            indices[0] as usize,
+            indices[1] as usize,
+            indices[2] as usize,
+        ];
+        let hand = tangents[i[0]][3];
+        if (hand != 1.0 && hand != -1.0) || i.iter().any(|&k| tangents[k][3] != hand) {
+            return false;
+        }
+        let [p0, p1, p2] = i.map(|k| xyz(vertices[k].position));
+        let a: [f64; 3] = std::array::from_fn(|j| p1[j] - p0[j]);
+        let b: [f64; 3] = std::array::from_fn(|j| p2[j] - p0[j]);
+        i.into_iter().all(|k| {
+            let n = xyz(vertices[k].normal);
+            robust_positive_orientation([
+                a[1] * b[2] * n[0],
+                a[2] * b[0] * n[1],
+                a[0] * b[1] * n[2],
+                -a[2] * b[1] * n[0],
+                -a[0] * b[2] * n[1],
+                -a[1] * b[0] * n[2],
+            ])
+        })
+    })
+}
 
 fn varying_nearest_mask_order(draw: &Draw, constant_vertex_alpha: bool) -> bool {
     let material = &draw.material;
@@ -1171,6 +1332,11 @@ impl Prepared {
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
         let mut material_rows = MaterialRows::default();
         let mut material_memo = OpaqueMaterialMemo::new(frame.draws.len());
+        // Only a qualifying normal-mapped draw asks for either proof.
+        // Reuse the mesh-only proof for each live Arc in this frame rather
+        // than scanning its triangles for every transformed instance.
+        let mut authored_rear_frame = None;
+        let mut authored_rear_meshes = HashMap::<usize, bool>::new();
         let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
 
         #[cfg(test)]
@@ -1211,16 +1377,29 @@ impl Prepared {
                     run_start = end;
                 }
                 previous_cull = Some(color_cull);
-                let row = if baked.is_none()
-                    && selected_index.is_none()
-                    && varying_nearest_mask_order(draw, morph_meta[2] != 0)
-                {
-                    // This is a per-draw proof, not a material identity
-                    // property. The old memo key intentionally stays unchanged:
-                    // only proved records bypass it and use the full packed
-                    // bits (including bit14) plus the same texture identities.
+                let ordinary_color = baked.is_none() && selected_index.is_none();
+                let mask_order =
+                    ordinary_color && varying_nearest_mask_order(draw, morph_meta[2] != 0);
+                let authored_rear = ordinary_color
+                    && authored_rear_draw_candidate(draw)
+                    && *authored_rear_frame.get_or_insert_with(|| {
+                        authored_rear_frame_admitted(frame, default_shadow_size)
+                    })
+                    && *authored_rear_meshes
+                        .entry(key.mesh)
+                        .or_insert_with(|| outward_authored_tangent_mesh(&draw.mesh));
+                let row = if mask_order || authored_rear {
+                    // These are per-draw proofs, not material identity
+                    // properties. The old memo key intentionally stays
+                    // unchanged; proved records use the full packed words
+                    // plus the same texture identities.
                     let mut mat = pack_draw_material(draw);
-                    mat.flags[0] |= VARYING_NEAREST_MASK_ORDER;
+                    if mask_order {
+                        mat.flags[0] |= VARYING_NEAREST_MASK_ORDER;
+                    }
+                    if authored_rear {
+                        mat.flags[0] |= AUTHORED_REAR_TANGENT;
+                    }
                     material_rows.intern(mat, key.textures)
                 } else {
                     material_memo.row(draw, key.textures, &mut material_rows, || {

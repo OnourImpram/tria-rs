@@ -118,6 +118,11 @@ impl AnimationExportBudget {
 mod r57_variant_tests;
 
 #[cfg(test)]
+mod r73_manual_morph_controls;
+#[cfg(test)]
+mod r73_manual_morph_tests;
+
+#[cfg(test)]
 mod r54_animation_budget_tests {
     use super::*;
 
@@ -346,6 +351,27 @@ impl Model {
 }
 
 impl TriaEngine {
+    /// Resolve an imported morph driver by both owning model and live node.
+    /// Replaced/removed attachments retire their driver independently of TRS.
+    fn model_morph_node(&self, id: u32, node: u32) -> Result<(&Model, NodeId, &[f32])> {
+        let model = self.models.get(id)?;
+        let node = *self.nodes.get(node)?;
+        let morph = model
+            .morphs
+            .iter()
+            .find(|morph| morph.node == node)
+            .ok_or("node is not an owned model morph node")?;
+        if self.stage.scene.node(node).is_none() || self.stage.node_bindings(node).is_empty() {
+            return Err("model morph node is not live".into());
+        }
+        let weights = self
+            .stage
+            .node_morph_weights(node)
+            .filter(|weights| !weights.is_empty() && weights.len() == morph.rest.len())
+            .ok_or("missing or inconsistent model morph weights")?;
+        Ok((model, node, weights))
+    }
+
     /// Moves an asset into the scene below a new node and returns the id of the model.
     fn add_asset(&mut self, parsed: &ParsedGltf, name: &str, lights: bool) -> Result<u32> {
         let imported = Imported::from_parsed_gltf(parsed)?;
@@ -1139,6 +1165,62 @@ impl TriaEngine {
     /// What the file asked for and the engine left out.
     pub fn model_warnings(&self, id: u32) -> Result<Vec<String>> {
         Ok(self.models.get(id)?.warnings.clone())
+    }
+
+    /// Owned current weights in authored target order of a live model morph
+    /// node, including during playback and for skinned nodes.
+    pub fn model_morph_weights(&self, id: u32, node: u32) -> Result<Vec<f32>> {
+        let (_, _, weights) = self.model_morph_node(id, node)?;
+        Ok(weights.to_vec())
+    }
+
+    /// Edits the current weights of an owned, unskinned, position-only morph
+    /// node without changing its authored rest pose or animation channels.
+    /// Active or fading actions, incompatible attachments and nonfinite bounds
+    /// are rejected before any state changes.
+    pub fn set_model_morph_weights(&mut self, id: u32, node: u32, weights: &[f32]) -> Result<()> {
+        let (model, node, current) = self.model_morph_node(id, node)?;
+        if !model.actions.is_empty() {
+            return Err(
+                "stop model playback and finish any fade before editing morph weights".into(),
+            );
+        }
+        if weights.len() != current.len()
+            || weights.iter().any(|weight| !(0.0..=1.0).contains(weight))
+        {
+            return Err("expected one finite morph weight in [0, 1] per authored target".into());
+        }
+        if model.skins.iter().any(|bound| bound.node == node) {
+            return Err("manual morph editing does not support skinned nodes".into());
+        }
+        let world = self.stage.scene.world_matrix(node)?;
+        for part in self.stage.node_bindings(node) {
+            let mesh = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+            if part.skin_index.is_some() || mesh.joints().is_some() || mesh.weights().is_some() {
+                return Err("manual morph editing does not support skin streams".into());
+            }
+            let targets = mesh.morph_targets();
+            if targets.len() != weights.len()
+                || targets.iter().any(|target| {
+                    target.position_deltas.is_empty()
+                        || target.position_deltas.len() != mesh.vertices().len()
+                        || !target.normal_deltas.is_empty()
+                        || !target.tangent_deltas.is_empty()
+                })
+            {
+                return Err(
+                    "manual morph editing requires consistent position-only targets".into(),
+                );
+            }
+            mesh.morphed_bounds(weights)
+                .and_then(|bounds| bounds.transformed(world))
+                .ok_or("manual morph bounds are not finite")?;
+        }
+        // All current attachments and the world bounds have passed. Only the
+        // selected node's live weights change; the shared meshes, peers, model
+        // mixer, original rest vector and retained clip data are untouched.
+        self.stage.set_node_morph_weights(node, weights.to_vec());
+        Ok(())
     }
 
     /// Starts a clip and fades all others out over `fade` seconds. A clip that already plays

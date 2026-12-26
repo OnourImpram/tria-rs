@@ -377,6 +377,73 @@ struct Element {
     face_color: bool,
 }
 
+// These optional vertex naming conventions are recognized only as complete,
+// unique scalar groups. Existing property names retain their exact behavior;
+// partial optional custom groups are still ignored.
+#[derive(Default)]
+struct VertexAliases {
+    position: bool,
+    normal: bool,
+    uv: bool,
+    color: bool,
+}
+
+fn complete_vertex_alias_group(
+    element: &Element,
+    names: &[&str],
+    valid_kind: fn(Scalar) -> bool,
+) -> bool {
+    names.iter().all(|&name| {
+        let mut fields = element.properties.iter().filter(|p| p.name == name);
+        fields
+            .next()
+            .is_some_and(|p| p.count.is_none() && valid_kind(p.kind))
+            && fields.next().is_none()
+    })
+}
+
+fn vertex_aliases(element: &Element) -> Result<VertexAliases> {
+    let has = |name: &str| element.properties.iter().any(|p| p.name == name);
+    let any = |names: &[&str]| names.iter().copied().any(has);
+    let float = |kind| matches!(kind, Scalar::F32 | Scalar::F64);
+    let complete = |names: &[&str]| complete_vertex_alias_group(element, names, float);
+    let canonical_position = ["x", "y", "z"];
+    let short_position = ["px", "py", "pz"];
+    let long_position = ["posx", "posy", "posz"];
+    let position = if canonical_position.into_iter().all(has) {
+        false
+    } else if !any(&canonical_position)
+        && ((complete(&short_position) && !any(&long_position))
+            || (complete(&long_position) && !any(&short_position)))
+    {
+        true
+    } else {
+        return bad("PLY element `vertex` needs the properties x, y and z");
+    };
+    let legacy_rgb = [
+        "red",
+        "green",
+        "blue",
+        "r",
+        "g",
+        "b",
+        "diffuse_red",
+        "diffuse_green",
+        "diffuse_blue",
+    ];
+    Ok(VertexAliases {
+        position,
+        normal: !any(&["nx", "ny", "nz"]) && complete(&["normalx", "normaly", "normalz"]),
+        uv: !any(&["u", "s", "texture_u", "v", "t", "texture_v"]) && complete(&["tx", "ty"]),
+        color: !any(&legacy_rgb)
+            && complete_vertex_alias_group(
+                element,
+                &["diffuse_r", "diffuse_g", "diffuse_b"],
+                |kind| matches!(kind, Scalar::U8),
+            ),
+    })
+}
+
 // The optional Stanford/Open3D edge convention uses two named scalar
 // vertex indices. Do not adopt edges in a mixed face/strip document: the
 // single-topology mesh reader retains its existing triangle result there.
@@ -841,6 +908,11 @@ impl Body<'_> {
 /// gives a point cloud unless it uses explicit edge-only scalar integer `vertex1` and
 /// `vertex2` properties, which preserve ordered line pairs and per-vertex attributes.
 /// Edges in mixed face/strip files and per-edge attributes remain ignored.
+/// Complete scalar floating vertex aliases `px/py/pz` or `posx/posy/posz`,
+/// `normalx/normaly/normalz` and `tx/ty`, and scalar unsigned-byte
+/// `diffuse_r/diffuse_g/diffuse_b` are recognized only in the absence of the
+/// corresponding existing names. Partial optional custom groups stay ignored.
+/// The existing position, normal, UV and color conventions take precedence.
 /// Missing triangle normals are computed. An ordinary face
 /// can supply a floating texcoord list of two values per corner, overriding
 /// per-vertex UVs; distinct mappings split vertices after normal generation.
@@ -921,14 +993,15 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
         let is_face = matches!(element.name.as_str(), "face" | "tristrips");
         let is_strip = element.name == "tristrips";
         let edge_vertex_limit = edge_vertices.filter(|_| selected_edge_element(element));
-        if is_vertex {
+        let aliases = if is_vertex {
+            let aliases = vertex_aliases(element)?;
             let has = |name: &str| element.properties.iter().any(|p| p.name == name);
-            if !["x", "y", "z"].into_iter().all(has) {
-                return bad("PLY element `vertex` needs the properties x, y and z");
-            }
-            has_normals = ["nx", "ny", "nz"].into_iter().all(has);
-            has_colors = has("red") || has("r") || has("diffuse_red");
-        }
+            has_normals = aliases.normal || ["nx", "ny", "nz"].into_iter().all(has);
+            has_colors = aliases.color || has("red") || has("r") || has("diffuse_red");
+            aliases
+        } else {
+            VertexAliases::default()
+        };
         for _ in 0..element.count {
             if element.corner_uv {
                 face_indices.clear();
@@ -1045,14 +1118,35 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                     "x" => vertex.position.x = plain,
                     "y" => vertex.position.y = plain,
                     "z" => vertex.position.z = plain,
+                    "px" | "posx" if aliases.position => vertex.position.x = plain,
+                    "py" | "posy" if aliases.position => vertex.position.y = plain,
+                    "pz" | "posz" if aliases.position => vertex.position.z = plain,
                     "nx" => vertex.normal.x = plain,
                     "ny" => vertex.normal.y = plain,
                     "nz" => vertex.normal.z = plain,
+                    "normalx" if aliases.normal => vertex.normal.x = plain,
+                    "normaly" if aliases.normal => vertex.normal.y = plain,
+                    "normalz" if aliases.normal => vertex.normal.z = plain,
                     "u" | "s" | "texture_u" => vertex.uv[0] = plain,
                     "v" | "t" | "texture_v" => vertex.uv[1] = 1.0 - plain,
+                    "tx" if aliases.uv => vertex.uv[0] = plain,
+                    "ty" if aliases.uv => vertex.uv[1] = 1.0 - plain,
                     "red" | "r" | "diffuse_red" => color[0] = share,
                     "green" | "g" | "diffuse_green" => color[1] = share,
                     "blue" | "b" | "diffuse_blue" => color[2] = share,
+                    name @ ("diffuse_r" | "diffuse_g" | "diffuse_b") if aliases.color => {
+                        if !property.kind.contains_integer(value) {
+                            return bad(
+                                "PLY aliased vertex color must be an integer of its declared unsigned-byte type",
+                            );
+                        }
+                        let channel = match name {
+                            "diffuse_r" => 0,
+                            "diffuse_g" => 1,
+                            _ => 2,
+                        };
+                        color[channel] = share;
+                    }
                     "alpha" | "a" => color[3] = share,
                     _ => {}
                 }
