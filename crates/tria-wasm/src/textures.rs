@@ -417,3 +417,8 @@ mod r60_readback_tests;
 mod r65_clone_controls;
 #[cfg(test)]
 mod r65_clone_tests;
+
+#[cfg(test)]
+mod r68_colorspace_controls;
+#[cfg(test)]
+mod r68_colorspace_tests;

@@ -4856,3 +4856,7 @@ mod r54_static_bundle_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r59_custom_pipeline_retention_tests.rs"]
 mod r59_custom_pipeline_retention_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r68_shadow_only_map_tests.rs"]
+mod r68_shadow_only_map_tests;
