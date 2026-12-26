@@ -1,0 +1,365 @@
+{
+  "schema": "tria-r72-first-local-glb-old-origin-v1",
+  "acceptedCommit": "041c4a354b95fb56969fc8fb5ebc4992c8689754",
+  "acceptedTree": "29e5caf04d22921650b47f0b8840fa7924159c11",
+  "testCommit": "0a507219d79b7b5b16eea2b588d21fd1165615c2",
+  "testTree": "c75ba58e6e47a09d49b376b093afcbae6341f95e",
+  "producer": {
+    "run": 51980650595,
+    "job": 160716086464,
+    "artifact": 17924119014,
+    "helper": "11016205aa66f9c235e4824b45c1f6b13f893642",
+    "helperTree": "d32191313e1049c7f1dd04b50c183f8d878b9a08",
+    "source": "3259ddbd97185b38937e6a4092c664ae9dc3d1c7",
+    "sourceTree": "9b8468472b7879eb351ee8fc948ea79e98000b54",
+    "original": {
+      "bytes": 5542114,
+      "sha256": "4fc7e9c00fd13ca5b9b63ce076135d8b0df3bccbeab612a79c6434e2a81a3d1a"
+    },
+    "archive": {
+      "bytes": 2799986,
+      "sha256": "958ad1fe828ae631a92bcd1ccf33b5fef4574d2bf6dc03c37e0214d5c60ed4cc"
+    },
+    "report": {
+      "bytes": 284500,
+      "sha256": "b2019efc1209852ef0202dfd6bd23bb2d88f6c222448a87a43013fc2377dedb3"
+    },
+    "binding": {
+      "bytes": 33310,
+      "sha256": "ebd3fe4c5ac6a143ff7d57f3d7469a3816d91c22cb71b7b242312e3785e1d4c8"
+    },
+    "inputCount": 269,
+    "inputDigest": "7c644f30768a83ce1a0a84564cae221dff955707f603a48d7a1cbfcd77480fc8",
+    "outputCount": 11,
+    "zipInventory": {
+      "dist/r71-combined-fresh-web/affine-actual-receipts.json": {
+        "bytes": 33274,
+        "sha256": "1ab87617970b04dea4d2e5b2b52a052a033591fc4148395eb3d55d906f7d381e"
+      },
+      "dist/r71-combined-fresh-web/affine-installed.tap": {
+        "bytes": 8120,
+        "sha256": "8cd9e8ff1ff5ca11d947f891bda95e80dedcdfa4356b8b54faf21ea2bb317fb3"
+      },
+      "dist/r71-combined-fresh-web/affine-source.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/affine-source.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/affine-source.tap": {
+        "bytes": 8119,
+        "sha256": "aa3c06597730cc60cbe630db2df17d583f24dc4765b1df0f493323e9747bdf58"
+      },
+      "dist/r71-combined-fresh-web/build.log": {
+        "bytes": 182,
+        "sha256": "d71ed60cffbad77e2aaebe7bc5bb80d72284af62d7f821ae4a9da00e561b32b1"
+      },
+      "dist/r71-combined-fresh-web/changed.txt": {
+        "bytes": 418,
+        "sha256": "cf3d5184fbe1c37931d9b7caf5f1d4a6d95c0d618a39f3cefbd1445bf1d8068f"
+      },
+      "dist/r71-combined-fresh-web/checkout.txt": {
+        "bytes": 41,
+        "sha256": "f043d8d31fd1cdd00a3a7a888616459cd6f2bf112ea879e36dba4ddf7ec24bb3"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/canonical-consumer.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/drawlayers-join.json": {
+        "bytes": 44939,
+        "sha256": "2118fed06e7fc7b652ceab08a67709e06b6a71a450c2d47b90b6b50b793ae154"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/installed-origin.json": {
+        "bytes": 530,
+        "sha256": "28c93ccac243a8cee01fb90682502cd4cf024bff0d529d97aecbf83b6ebf9eed"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/installed.receipt.json": {
+        "bytes": 14219,
+        "sha256": "8d9158005764c863defe4a790822c312e928e37f49bd80cb3ccaaec374b91781"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/installed.stdout": {
+        "bytes": 5565,
+        "sha256": "e95dc69445c7266bf05ed5abecf59d9862157c7802f8c1abce2f711a8645fb27"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/manifest.json": {
+        "bytes": 5968,
+        "sha256": "f2b9538fb6c28c3aba10e421fab1e10f34a17d066a12b8288eb36763c60c537f"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/node-version.command.json": {
+        "bytes": 107,
+        "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/node-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/node-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/node-version.stdout": {
+        "bytes": 9,
+        "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-installed.receipt.json": {
+        "bytes": 14285,
+        "sha256": "812e5433efa42f4e9f1c7942203c8985b4fed080a6573d7abe8f1e2b14482bc2"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-manifest.json": {
+        "bytes": 12891,
+        "sha256": "242e44f49fcc57dddacd9f785383231da15cd0709e300ac77889834f4fb22632"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-source-pin.json": {
+        "bytes": 1422,
+        "sha256": "12b1b5044f71b3bb77dd00cd0a7c00aa4e8ec8e1babdd39921e71be330886a24"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-source-type-Bundler.receipt.json": {
+        "bytes": 823,
+        "sha256": "42b993df5df52750ace9ce58593d32ec473ac92e28b2aeb2d8224c9bb8044bdf"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-source-type-NodeNext.receipt.json": {
+        "bytes": 823,
+        "sha256": "42b993df5df52750ace9ce58593d32ec473ac92e28b2aeb2d8224c9bb8044bdf"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-source.receipt.json": {
+        "bytes": 14285,
+        "sha256": "1573cb6a81967ba03b5b6f733b2bf69549f5d293942101efe672391b76f7fe76"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-type-Bundler.receipt.json": {
+        "bytes": 823,
+        "sha256": "9d1259a41abc1996419e3d6fa07bfffdf4cf83a4fa192e085805e629fac87ddc"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/old-type-NodeNext.receipt.json": {
+        "bytes": 823,
+        "sha256": "9d1259a41abc1996419e3d6fa07bfffdf4cf83a4fa192e085805e629fac87ddc"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/package-pin.json": {
+        "bytes": 328,
+        "sha256": "d59d2814ad1fd1c3e43c03a0116c53e2ac70f528b0d4d934eba3fddda7e3a67f"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-pin.json": {
+        "bytes": 1836,
+        "sha256": "3d7b543fd31b7bb202c6706dd1ec8a46e751209aea3d2abef0bc7c464ceb280b"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-Bundler.command.json": {
+        "bytes": 289,
+        "sha256": "0e7df4abf51504f7227a41693d4cba57abad3a0460bcaad7cf70bbeb4138d91b"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-Bundler.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-Bundler.json": {
+        "bytes": 630,
+        "sha256": "d2758a9f9a4de737603c3a7b4f0deeec58ffde28fcfd790c56fc84c12817ad27"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-Bundler.receipt.json": {
+        "bytes": 364,
+        "sha256": "56db778ad9a819da0be8b25aabb1d141613de863d005ec436040e7dd90e8d290"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-Bundler.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-Bundler.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-NodeNext.command.json": {
+        "bytes": 290,
+        "sha256": "c9f032e903e65f1371b1e9d8649a30750098ae23d9f66079aea4a46b8153aaaa"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-NodeNext.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-NodeNext.json": {
+        "bytes": 633,
+        "sha256": "a9b85fab6cbd95efbec93c61f3e0d68b7c597b8759e81115f632625af296c833"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-NodeNext.receipt.json": {
+        "bytes": 364,
+        "sha256": "56db778ad9a819da0be8b25aabb1d141613de863d005ec436040e7dd90e8d290"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-NodeNext.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source-types-NodeNext.stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source.command.json": {
+        "bytes": 220,
+        "sha256": "7fc8f994f5dede7ba91dd9c69723adecd8da958d506824ce11fe7c95dfd221ef"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source.receipt.json": {
+        "bytes": 14409,
+        "sha256": "15112dc8ccc57ebb62d54954c983809f8b426d9f457e509c06d3f28b5709dd8d"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/source.stdout": {
+        "bytes": 5564,
+        "sha256": "5759e734cb3d66161d718b902920d74c57adbaad8fafd638b8f5af202a6d5f73"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/summary.json": {
+        "bytes": 59,
+        "sha256": "c9bc1e274d77e3d9aea1f8717734af28dcc0fc2b6ac807739a1d40b7cc93f42e"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/typescript-version.command.json": {
+        "bytes": 198,
+        "sha256": "aaba6c221fd87ccd5fe7a21f6265d02cfaccf2acaf5ae9953cafb864e6ee0920"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/typescript-version.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/typescript-version.stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "dist/r71-combined-fresh-web/drawlayers/typescript-version.stdout": {
+        "bytes": 14,
+        "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+      },
+      "dist/r71-combined-fresh-web/gpu-clippy-tee.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/gpu-clippy.command.txt": {
+        "bytes": 122,
+        "sha256": "3872910a766bec6f9af224fcaea93d93650b3cb25a5ced2a055e0e60e6fffb34"
+      },
+      "dist/r71-combined-fresh-web/gpu-clippy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/gpu-clippy.log": {
+        "bytes": 11697,
+        "sha256": "9b40afb1fd5d190d7777cba5bf054fc45219cb8404c54ea3725b4cc4b583b559"
+      },
+      "dist/r71-combined-fresh-web/npm-consumer-tee.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/npm-consumer.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/npm-consumer.log": {
+        "bytes": 243569,
+        "sha256": "78d14de0ec48c33bad9dfe87bc21144288681f11e11cc4bcf047b8c3de683c46"
+      },
+      "dist/r71-combined-fresh-web/npm/tria-rs-web-1.0.0.tgz": {
+        "bytes": 2799986,
+        "sha256": "958ad1fe828ae631a92bcd1ccf33b5fef4574d2bf6dc03c37e0214d5c60ed4cc"
+      },
+      "dist/r71-combined-fresh-web/npm/web-package-report.json": {
+        "bytes": 284500,
+        "sha256": "b2019efc1209852ef0202dfd6bd23bb2d88f6c222448a87a43013fc2377dedb3"
+      },
+      "dist/r71-combined-fresh-web/sdk-emission.json": {
+        "bytes": 3846,
+        "sha256": "be54db7ab19439fbe62da7ffdf37df408cc6676703895ddda95ecc72b6089455"
+      },
+      "dist/r71-combined-fresh-web/sdk-tee.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/sdk.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "dist/r71-combined-fresh-web/sdk.log": {
+        "bytes": 868365,
+        "sha256": "2c1bc7bb365d315e3134fed9e7df6254562e0762149e793e3a2c3da0e2c96630"
+      },
+      "dist/r71-combined-fresh-web/source-pin.txt": {
+        "bytes": 366,
+        "sha256": "edab1285ced12fd4f049bbd706a687eff21c70dc66d4b65c760156de7cfdb4b1"
+      },
+      "dist/r71-combined-fresh-web/strict-receipt.json": {
+        "bytes": 5722,
+        "sha256": "2878549c9caef09c958beb47808fd0d05678b5d2b4cb05966bf3750ea6b4a7a3"
+      },
+      "dist/r71-combined-fresh-web/verify.log": {
+        "bytes": 124,
+        "sha256": "d5a3e092679f41f61d1b555833ea9e1ba28995ba4c22155cdc5ebadbb6179df6"
+      },
+      "dist/r71-combined-fresh-web/wasm.sha256": {
+        "bytes": 848,
+        "sha256": "92de5e33710cc23bcc9267ac39bce6938bd8b7a0afb7a46332748693a1740921"
+      },
+      "packages/tria-web/wasm/BUILD_BINDING.json": {
+        "bytes": 33310,
+        "sha256": "ebd3fe4c5ac6a143ff7d57f3d7469a3816d91c22cb71b7b242312e3785e1d4c8"
+      },
+      "packages/tria-web/wasm/SOURCES.sha256": {
+        "bytes": 28659,
+        "sha256": "1abf34d5b12e963755fabb271a4f3f48a2fff3e783c8f86b5241fbd0fb459d4a"
+      },
+      "packages/tria-web/wasm/tria_wasm.d.ts": {
+        "bytes": 50239,
+        "sha256": "bbd3cf5509c9c4f818194f27863d400ba8533b85edad889913e72f054f96c69f"
+      },
+      "packages/tria-web/wasm/tria_wasm.js": {
+        "bytes": 93527,
+        "sha256": "cfe7f69291ac37990d7285ff34ed60aa00f41a90628c0ec8a97ddfadd1a66703"
+      },
+      "packages/tria-web/wasm/tria_wasm_bg.wasm": {
+        "bytes": 1912925,
+        "sha256": "2a480313ea5ad59a3d2f49663807f7f74d219d90fad9776cc28c54c36189a7b7"
+      },
+      "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": {
+        "bytes": 16604,
+        "sha256": "61379d09a7a9ea6204bafbec3dd377f125cdb1fea4fb203b5a70ad4f1e6ee1b3"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu.d.ts": {
+        "bytes": 57499,
+        "sha256": "968512cbfa36995a2bbab50977abd77529babeaf5015b09895da2b02744bdb0f"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu.js": {
+        "bytes": 288479,
+        "sha256": "d8523ad4eb56b2d18699ab24fa2007a5823a708482e96b5f1af327f658bb27a2"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": {
+        "bytes": 5133687,
+        "sha256": "19edb5954c0545d2d34a00e0c61c691e77e84840802d7a01cfa682df20d571c1"
+      },
+      "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": {
+        "bytes": 19024,
+        "sha256": "891b5a5eb6942c058c28602dd98626755a3d87c42372cfb046837d5dc9214cb5"
+      }
+    }
+  },
+  "artifactName": "r71-combined-fresh-web-v2",
+  "node": "v24.22.3",
+  "fixtures": {
+    "scripts/r72-first-local-glb/native-reference.mjs": {
+      "bytes": 9924,
+      "sha256": "094c422f6f402bd5c16351fe88817f2acb26d88e119a6ed5fe0e07e0519514b4"
+    },
+    "scripts/r72-first-local-glb/cleanroom.py": {
+      "bytes": 16150,
+      "sha256": "ac3b00b3563eff9af2a842f26911179b9d3383684cffe0be4d2aa1352bf153d0"
+    },
+    "scripts/three-glb-bridge/bridge-import.mjs": {
+      "bytes": 4989,
+      "sha256": "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622"
+    },
+    "docs/evidence/three-glb-bridge/bridge.glb": {
+      "bytes": 1228,
+      "sha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"
+    }
+  }
+}

@@ -1,332 +1,525 @@
-name: Tria quality and distribution
+name: R72 guarded actual old baselines across six independent scopes
 on:
   push:
-  pull_request:
-  workflow_dispatch:
+    branches: ['work/r72-guarded-old']
 permissions:
   contents: read
+  actions: read
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: rustup target add wasm32-unknown-unknown
-      - run: python scripts/test_release_quality.py
-      - run: python scripts/test_package_inventory.py
-      - run: python scripts/test_web_sources.py
-      - run: python scripts/test_dependency_inventory.py
-      - run: python scripts/test_native_readback_evidence.py
-      - if: runner.os == 'Linux'
-        run: python scripts/test_offline_gate.py
-      - run: python scripts/verify_bundle.py --checkout
-      - run: python scripts/check.py --group core
-      - run: python scripts/check.py --group wasm
-      - run: python scripts/check.py --group game
-      - run: python scripts/consumer.py
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
-
-  msrv-linux-wasm:
+  world-sprite-subview-old:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      TRIA_R72_EVIDENCE_PARENT_COMMIT: 0a507219d79b7b5b16eea2b588d21fd1165615c2
+      TRIA_R72_EVIDENCE_PARENT_TREE: c75ba58e6e47a09d49b376b093afcbae6341f95e
+      TRIA_R72_ACCEPTED_MAIN: 041c4a354b95fb56969fc8fb5ebc4992c8689754
+      TRIA_R72_ACCEPTED_TREE: 29e5caf04d22921650b47f0b8840fa7924159c11
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
-          rustc +1.88.0 -Vv
-          cargo +1.88.0 -V
-      - run: cargo +1.88.0 check --locked -p tria --no-default-features
-      - run: cargo +1.88.0 check --locked --workspace --all-features --all-targets
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 4
+        persist-credentials: false
+    - name: Exact R72 frozen test source and all immutable helper files
+      shell: bash
+      run: 'set -euo pipefail
 
-  offline-vendor:
-    # Full vendoring fetches every cross-platform locked source. Keep this explicitly
-    # requested job distinct from the ordinary faster cached build lanes.
-    if: github.event_name == 'workflow_dispatch'
+        printf "%s  %s\n" 583af8aafdb6e6def5800ed84f643358f23e89fc54c38d1d9d0643ccdaf3b693 scripts/verify-r72-test-tree.sh | sha256sum -c -
+
+        bash scripts/verify-r72-test-tree.sh
+
+        '
+    - name: Exact test-only parent, accepted R71 base, and frozen helper
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "$TRIA_R72_EVIDENCE_PARENT_COMMIT"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "$TRIA_R72_EVIDENCE_PARENT_TREE"
+
+        test "$(git rev-parse HEAD~2)" = "$TRIA_R72_ACCEPTED_MAIN"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "$TRIA_R72_ACCEPTED_TREE"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''R72_SPRITE_HOSTED_PINS''
+
+        1c3aeabbe2f4d7e4e4bcd0e779c59581072167d70dae7312f3616c25cdc433ea  scripts/r72-world-sprite-subview-old/fixture-pins.sha256
+
+        1ec9a4550ca683cd2aa469425b973811c491777a353ed8027556c0eb0ca81b12  scripts/r72-world-sprite-subview-old/helper-pins.sha256
+
+        f3370f6eba93546a2bb310ee379008e601f48134150effcde60a1164a3383f3c  scripts/r72-world-sprite-subview-old/source-pins-old.sha256
+
+        abc10f5828af9521edd9e041f06fa76111bf1098da6476da6b7321b1b6de7755  scripts/r72-world-sprite-subview-old/run-r72-world-sprite-subview.sh
+
+        88dea20e7d81904c175b72e99c0f9e432311dc2b92c2701663b2fc6a3d91bbf6  scripts/r72-world-sprite-subview-old/verify-r72-world-sprite-subview.py
+
+        R72_SPRITE_HOSTED_PINS
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc +1.101.0 -Vv
+
+        cargo +1.101.0 -V
+
+        cargo +1.101.0 fetch --locked
+
+        '
+    - name: Actual old world-sized perspective sprite discrepancy and retained complete controls
+      run: 'set -euo pipefail
+
+        H=scripts/r72-world-sprite-subview-old
+
+        bash "$H/run-r72-world-sprite-subview.sh" old "$RUNNER_TEMP/r72-world-sprite-subview-old" "$H"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r72-world-sprite-subview-old-proof
+        path: ${{ runner.temp }}/r72-world-sprite-subview-old
+        if-no-files-found: error
+  indexed-tga-old:
     runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          mkdir -p .cargo
-          cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml
-          python3 scripts/verify_offline.py --report dist/offline.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-offline-report
-          path: dist/offline.json
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Exact R72 frozen test source and all immutable helper files
+      shell: bash
+      run: 'set -euo pipefail
 
-  graphics-linux:
+        printf "%s  %s\n" 583af8aafdb6e6def5800ed84f643358f23e89fc54c38d1d9d0643ccdaf3b693 scripts/verify-r72-test-tree.sh | sha256sum -c -
+
+        bash scripts/verify-r72-test-tree.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Pinned exact old helper and native toolchain
+      shell: bash
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test -z "$(git status --porcelain)"
+
+        printf ''%s  %s\n'' 8b682f7de481574f0016c72ff54e6d608d597359fef80667942abec1244c4798 scripts/r72-indexed-tga-old/helper-pins.sha256 | sha256sum -c -
+
+        sha256sum -c scripts/r72-indexed-tga-old/helper-pins.sha256
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc +1.101.0 -Vv
+
+        cargo +1.101.0 -V
+
+        test "$(node -v)" = v24.22.3
+
+        '
+    - name: Root-authorized pinned official r188 archive only
+      shell: bash
+      run: 'set -euo pipefail
+
+        npm pack three@0.188.0 --pack-destination "$RUNNER_TEMP"
+
+        TAR="$RUNNER_TEMP/three-0.188.0.tgz"
+
+        test "$(wc -c < "$TAR")" = 4490394
+
+        printf ''%s  %s\n'' 6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9 "$TAR" | sha256sum -c -
+
+        '
+    - name: Actual old indexed TGA, retained TGA and pinned r188 reference
+      shell: bash
+      run: 'set -euo pipefail
+
+        H=scripts/r72-indexed-tga-old
+
+        E="$RUNNER_TEMP/r72-indexed-tga-old"
+
+        TAR="${R72_R188_TAR:-$RUNNER_TEMP/three-0.188.0.tgz}"
+
+        REF="${R72_R188_PACKAGE:-$RUNNER_TEMP/r72-r188-reference}"
+
+        test -f "$TAR"
+
+        bash "$H/run-r72-indexed-tga.sh" "$E" "$H" "$TAR" "$REF" ''041c4a354b95fb56969fc8fb5ebc4992c8689754'' ''0a507219d79b7b5b16eea2b588d21fd1165615c2'' "$GITHUB_SHA"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r72-indexed-tga-old-proof
+        path: ${{ runner.temp }}/r72-indexed-tga-old
+        if-no-files-found: error
+  robust-outline-old:
     runs-on: ubuntu-24.04
+    timeout-minutes: 35
     env:
-      WGPU_BACKEND: vulkan
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Preflight all tracked shared crate inputs before builds
-        run: python3 scripts/crate_bundle.py --preflight
-      - run: |
-          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
-          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
-          npx playwright install --with-deps chromium firefox
-      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
-      - run: python3 scripts/check.py --group studio --report dist/studio.json
-      - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
-      - run: python3 scripts/studio.py
-      - name: Studio fresh-frame synchronization and launch profile controls
-        run: |
-          node --test scripts/test_browser_launch.cjs
-          node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, headful Xvfb software Vulkan)
-        env:
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          # The hosted headless shell produced persistent black screenshots
-          # despite completed GPU fences. Use Playwright's full Chromium, X11
-          # under Xvfb and normal Vulkan surface presentation explicitly.
-          # All 10 composited scene and backend gates remain unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          # Run the independent raw canvas diagnostic and the real Studio gate
-          # under the same headed profile, even if the first one fails.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            raw=0; node scripts/verify-webgpu-compositor.cjs dist/raw-webgpu-compositor || raw=$?
-            smoke=0; node scripts/browser-smoke.cjs dist/test-linux-chromium || smoke=$?
-            printf "{\"raw_exit\":%d,\"studio_exit\":%d}\n" "$raw" "$smoke" > dist/headful-webgpu-status.json
-            echo "Raw WebGPU diagnostic exit=$raw; strict Studio gate exit=$smoke"
-            if ((raw != 0 || smoke != 0)); then exit 1; fi
-          '
-      - name: Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
-      - name: Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)
-        env:
-          TRIA_BROWSER: firefox
-          TRIA_EXPECT_BACKEND: WebGL2
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
-      - name: Web package is current, typechecks and passes its tests
-        run: |
-          python3 scripts/web_sources.py
-          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
-          python3 scripts/notices.py --web --check
-          npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
-          python3 scripts/npm_consumer.py
-          node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
-      - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2
-        run: |
-          set -o pipefail
-          # Discover the actual Mesa software Vulkan driver installed on this runner.
-          # Scope driver overrides to this step; the ordinary browser jobs stay unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -n "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Software Vulkan ICD: $icd"
-          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
-          # The existing lifecycle/contract probes passed headless. The WebGPU
-          # feature probe tests exact composited pixels and must use the same
-          # full headed profile as the now-proven Studio presentation gate.
-          gpu=0
-          (
-            export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful
-            export TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"
-            export TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels
-            unset CHROME_BIN
-            xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-web-sdk-features.cjs
-          ) 2>&1 | tee dist/web-sdk-features-webgpu.log || gpu=$?
-          # Preserve the previously successful WebGL2 path (outer shell's
-          # existing Chromium binary/flags). Both feature invocations are required.
-          gl=0
-          TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features-webgl2.log || gl=$?
-          cat dist/web-sdk-features-webgpu.log dist/web-sdk-features-webgl2.log > dist/web-sdk-features.log
-          printf '{"webgpu_exit":%d,"webgl2_exit":%d}\n' "$gpu" "$gl" > dist/web-sdk-feature-status.json
-          if ((gpu != 0 || gl != 0)); then exit 1; fi
-      - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
-        env:
-          TRIA_WEB_BACKEND: webgpu
-          TRIA_PAGE: web
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
-      - name: Web package draws on a canvas with WebGL2
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
-      - name: Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-          TRIA_FLAT_CONTROL: '1'
-        run: |
-          if node scripts/browser-smoke.cjs dist/flat-control > dist/flat-control.log 2>&1; then
-            echo 'Invisible canvas unexpectedly passed'; exit 1
-          fi
-          grep -F 'Empty or localized canvas:' dist/flat-control.log
-      - run: python3 scripts/crate_bundle.py
-      - run: python3 scripts/package.py dist/tria-rs-source.zip
-      - id: verify_source_zip
-        run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
-      - uses: actions/upload-artifact@v4
-        if: ${{ success() && steps.verify_source_zip.outcome == 'success' }}
-        with:
-          name: tria-distribution-linux
-          path: dist/tria-rs-source.zip
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-linux-diagnostics
-          path: |
-            dist/
-            !dist/tria-rs-source.zip
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Exact R72 frozen test source and all immutable helper files
+      shell: bash
+      run: 'set -euo pipefail
 
-  graphics-windows:
-    runs-on: windows-latest
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install chromium
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests
-      - shell: pwsh
-        env:
-          WGPU_BACKEND: dx12
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/native_readback_evidence.py --backend Dx12 --report dist/win-dx12-status.json dist/win-dx12-readback.log
-          exit $LASTEXITCODE
-      - run: python scripts/studio.py
-      - name: Windows Chromium auto-cascade smoke (10 scenes)
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium
-      - name: Windows Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium-webgl2
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-windows-graphics
-          path: dist/
+        printf "%s  %s\n" 583af8aafdb6e6def5800ed84f643358f23e89fc54c38d1d9d0643ccdaf3b693 scripts/verify-r72-test-tree.sh | sha256sum -c -
 
-  graphics-macos-ios:
-    runs-on: macos-latest
+        bash scripts/verify-r72-test-tree.sh
+
+        '
+    - name: Exact accepted prior and frozen R72 geometry old source
+      shell: bash
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git show -s --format=%P HEAD)" = "0a507219d79b7b5b16eea2b588d21fd1165615c2"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "c75ba58e6e47a09d49b376b093afcbae6341f95e"
+
+        test "$(git show -s --format=%P HEAD^)" = "041c4a354b95fb56969fc8fb5ebc4992c8689754"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "29e5caf04d22921650b47f0b8840fa7924159c11"
+
+        test -z "$(git status --porcelain)"
+
+        roots=(Cargo.toml Cargo.lock crates/tria-geometry crates/tria-math)
+
+        test "$(git ls-tree -r HEAD~2 -- "${roots[@]}" | sha256sum | cut -d'' '' -f1)" = "b7c37f6074592168cdb0f2d7e62ce8441d5e9af5a6bfcd8d9d887ee08b12baad"
+
+        test "$(git ls-tree -r HEAD^ -- "${roots[@]}" | sha256sum | cut -d'' '' -f1)" = "333b80da1ec998e9df0778959e23563f995436daac4dfb4bd7743d1c6dde3eb2"
+
+        git diff --exit-code HEAD^ HEAD -- "${roots[@]}"
+
+        sha256sum -c <<''R72_OUTLINE_PINS''
+
+        0c027352f1db59e9eab44678840abf0b11d0d76128b09d8a3be9c0e8832cc4b2  crates/tria-geometry/src/tools.rs
+
+        c438b6dbc3b22a57106aa6fcebdbf0f676bef622bd2710702f9a4f47fc67b040  crates/tria-geometry/src/mesh.rs
+
+        d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629  crates/tria-math/src/vec3.rs
+
+        97f85ca4fd248c381aae103b76025685cd82fd063057d063b3fb9f5a7aff0f67  crates/tria-geometry/tests/r72_outline_legacy.rs
+
+        02b6013c960ea7091de6ced3947d8600e0249a86e1f76f75cd9ab208ab133fd4  crates/tria-geometry/tests/r72_outline_desired.rs
+
+        0695c3d12fb8d3220653e5807fc63d2728c8570794bb433b706139b828f9ae5d  crates/tria-geometry/tests/r72_outline_support/mod.rs
+
+        701a42f2221c32e691d5c123082ddba0ea957ef681b5794b370d4552d1435bfe  scripts/r72-outline-old/outline-oracle.py
+
+        c42700fbbdcf4a03f1000abc1bcddbc30288d8ee85b68cd74be7eaa43e7abcfc  scripts/r72-outline-old/verify-r72-outline.py
+
+        4f8befc74c957424fc7638ef29d6e8c3bcaa8dcadca1db15b54ad4e7ac7b45d7  scripts/r72-outline-old/run-r72-outline.sh
+
+        R72_OUTLINE_PINS
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Actual pinned Rust
+      shell: bash
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        test "$(rustc -V)" = "rustc 1.101.0 (4fe83d837 2026-12-22)"
+
+        test "$(cargo -V)" = "cargo 1.101.0 (6b5fa4792 2026-12-16)"
+
+        '
+    - name: Actual healthy old outline controls and three precise runtime-red cases in both profiles
+      shell: bash
+      run: "set -euo pipefail\nE=\"$RUNNER_TEMP/r72-outline-old\"\nH=scripts/r72-outline-old\nrc=0\nbash \"$H/run-r72-outline.sh\" old \"$E\" \"$H\" || rc=$?\nmkdir -p \"$E\"\n{\n  git rev-parse HEAD HEAD^{tree} HEAD^ 'HEAD~1^{tree}' HEAD~2 'HEAD~2^{tree}'\n  rustc -V\n  cargo -V\n  git ls-tree -r HEAD~2 -- Cargo.toml Cargo.lock crates/tria-geometry crates/tria-math | sha256sum\n  git ls-tree -r HEAD^ -- Cargo.toml Cargo.lock crates/tria-geometry crates/tria-math | sha256sum\n  git ls-tree -r HEAD -- Cargo.toml Cargo.lock crates/tria-geometry crates/tria-math | sha256sum\n} > \"$E/checkout.txt\"\nprintf '%s\\n' \"$rc\" > \"$E/runner.exit\"\ntest -z \"$(git status --porcelain --untracked-files=no)\"\n(cd \"$E\"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)\nexit \"$rc\"\n"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r72-robust-outline-old-proof
+        path: ${{ runner.temp }}/r72-outline-old
+        if-no-files-found: error
+  gpu-varying-mask-alpha-order-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
     env:
+      RUSTUP_TOOLCHAIN: 1.101.0
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      TRIA_R72_TEST_SOURCE_COMMIT: 0a507219d79b7b5b16eea2b588d21fd1165615c2
+      TRIA_R72_TEST_SOURCE_TREE: c75ba58e6e47a09d49b376b093afcbae6341f95e
+      TRIA_R72_BASE_COMMIT: 041c4a354b95fb56969fc8fb5ebc4992c8689754
+      TRIA_R72_BASE_TREE: 29e5caf04d22921650b47f0b8840fa7924159c11
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install webkit
-      - name: Cross-compile libraries for iOS device and simulator
-        run: |
-          cargo check --locked --workspace --lib --target aarch64-apple-ios
-          cargo check --manifest-path crates/tria-wgpu/Cargo.toml --locked --lib --target aarch64-apple-ios
-          cargo check --locked --workspace --lib --target aarch64-apple-ios-sim
-      - name: macOS Metal unit/spike and adapter probe
-        env:
-          WGPU_BACKEND: metal
-        run: |
-          mkdir -p dist
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
-          probe="$(cargo run --quiet --locked --manifest-path crates/tria-wgpu/Cargo.toml --example adapter_probe)"
-          case "$probe" in
-            TRIA_ADAPTER_UNAVAILABLE)
-              echo "METAL_ADAPTER=NOT_RUN (preflight: no compatible adapter)" | tee dist/macos-metal-status.txt ;;
-            TRIA_ADAPTER_AVAILABLE)
-              set -o pipefail
-              cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | tee dist/macos-metal-readback.log
-              if grep -Fq 'NOT RUN:' dist/macos-metal-readback.log; then exit 1; fi
-              echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt ;;
-            *) echo "Unexpected adapter probe output: $probe"; exit 1 ;;
-          esac
-      - run: python3 scripts/studio.py
-      - name: Desktop Apple WebKit smoke
-        env:
-          TRIA_BROWSER: webkit
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit
-      - name: Desktop Apple WebKit Tier1 WebGL2 smoke
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
-      - name: Desktop WebKit mobile-viewport CPU emulation (not physical iOS)
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_MOBILE: '1'
-          TRIA_EXPECT_BACKEND: CPU
-        run: node scripts/browser-smoke.cjs dist/test-ios-webkit
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-macos-ios-graphics
-          path: dist/
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Exact R72 frozen test source and all immutable helper files
+      shell: bash
+      run: 'set -euo pipefail
+
+        printf "%s  %s\n" 583af8aafdb6e6def5800ed84f643358f23e89fc54c38d1d9d0643ccdaf3b693 scripts/verify-r72-test-tree.sh | sha256sum -c -
+
+        bash scripts/verify-r72-test-tree.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact R72 accepted/test-only lineage, helper and locked native cache
+      shell: bash
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "$TRIA_R72_TEST_SOURCE_COMMIT"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "$TRIA_R72_TEST_SOURCE_TREE"
+
+        test "$(git rev-parse HEAD^^)" = "$TRIA_R72_BASE_COMMIT"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "$TRIA_R72_BASE_TREE"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''R72_MASK_ORDER_OLD_HELPER_PINS''
+
+        9a0e6c98349d9ce9fb7ee3d21ecd80a048c6eef5c0ab555f4d59bbd0d6adf4fe  scripts/r72-mask-alpha-order-old/run-lane.sh
+
+        371b6593a6ceef60e1e238549bf932c30ee4524d4ff59898cc9398978df2f393  scripts/r72-mask-alpha-order-old/self-test-verifier.py
+
+        d997231fb33a9be1b31d671e226c13a7253bd1917cc5b0db8a9adb1a24316107  scripts/r72-mask-alpha-order-old/source-and-helper.paths
+
+        e7691e40ee90b0ca8a3dd803fc8dd6d46f7521bac915115be1c54b0da1ac7592  scripts/r72-mask-alpha-order-old/source-and-helper.sha256
+
+        e5043631dcf4690089834268650735f31368dfcb3b3960f5baf50ffdac870032  scripts/r72-mask-alpha-order-old/verify-old-manifest.py
+
+        7183f0b1f44cad2561f90d8cc3c1c14217615641ac34441fcdecd1372b424c83  scripts/r72-mask-alpha-order-old/verify-r72-mask-alpha-order.py
+
+        R72_MASK_ORDER_OLD_HELPER_PINS
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        sudo apt-get update
+
+        sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+
+        cargo +1.101.0 fetch --locked --manifest-path crates/tria-wgpu/Cargo.toml
+
+        '
+    - name: Actual old CPU canonical MASK and GPU varying-alpha threshold on three native profiles
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r72-mask-alpha-order-old/run-lane.sh "$RUNNER_TEMP/r72-mask-alpha-order-old"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r72-varying-mask-alpha-order-old-proof
+        path: ${{ runner.temp }}/r72-mask-alpha-order-old
+        if-no-files-found: error
+  sdk-localworld-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      R72_ACCEPTED: 041c4a354b95fb56969fc8fb5ebc4992c8689754
+      R72_TEST: 0a507219d79b7b5b16eea2b588d21fd1165615c2
+      R72_TEST_TREE: c75ba58e6e47a09d49b376b093afcbae6341f95e
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Exact R72 frozen test source and all immutable helper files
+      shell: bash
+      run: 'set -euo pipefail
+
+        printf "%s  %s\n" 583af8aafdb6e6def5800ed84f643358f23e89fc54c38d1d9d0643ccdaf3b693 scripts/verify-r72-test-tree.sh | sha256sum -c -
+
+        bash scripts/verify-r72-test-tree.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Locked native compiler
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustup default 1.101.0
+
+        rustc -vV
+
+        cargo --version
+
+        '
+    - name: R72 separate localworld native old missing-method and healthy controls
+      run: 'set -euo pipefail
+
+        python3 scripts/r72-sdk-localworld-old/r72-sdk-old-baseline.py --repo "$PWD" --lane native --out "$RUNNER_TEMP/r72-sdk-localworld-old-native" --accepted "$R72_ACCEPTED" --test "$R72_TEST" --test-tree "$R72_TEST_TREE"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r72-sdk-localworld-old-native
+        path: ${{ runner.temp }}/r72-sdk-localworld-old-native/
+        if-no-files-found: error
+        include-hidden-files: true
+  sdk-shared-node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      R72_ACCEPTED: 041c4a354b95fb56969fc8fb5ebc4992c8689754
+      R72_TEST: 0a507219d79b7b5b16eea2b588d21fd1165615c2
+      R72_TEST_TREE: c75ba58e6e47a09d49b376b093afcbae6341f95e
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Exact R72 frozen test source and all immutable helper files
+      shell: bash
+      run: 'set -euo pipefail
+
+        printf "%s  %s\n" 583af8aafdb6e6def5800ed84f643358f23e89fc54c38d1d9d0643ccdaf3b693 scripts/verify-r72-test-tree.sh | sha256sum -c -
+
+        bash scripts/verify-r72-test-tree.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - uses: actions/download-artifact@v4
+      with:
+        name: r71-combined-fresh-web-v2
+        run-id: '51980650595'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r72-prior-web-original
+    - name: Shared exact accepted TypeScript compiler
+      shell: bash
+      run: "set -euo pipefail\nC=\"$RUNNER_TEMP/r72-old-ts\"\nE=\"$RUNNER_TEMP/r72-old-node-shared-setup\"\nmkdir \"$C\" \"$E\"\nfor f in package.json package-lock.json; do\n  git show \"$R72_ACCEPTED:packages/tria-web/$f\" > \"$C/$f\"\n  cmp \"$C/$f\" \"packages/tria-web/$f\"\n  cp \"$C/$f\" \"$E/$f\"\ndone\nset +e\nnpm ci --prefix \"$C\" --ignore-scripts --no-audit --no-fund 2>&1 | tee \"$E/compiler-npm-ci.log\"\nexits=(\"${PIPESTATUS[@]}\")\nset -e\nprintf '%s\\n' \"${exits[0]}\" > \"$E/compiler-npm-ci.exit\"\nprintf '%s\\n' \"${exits[1]}\" > \"$E/compiler-npm-ci-tee.exit\"\ntest \"${exits[0]}\" = 0\ntest \"${exits[1]}\" = 0\nnode --version | tee \"$E/node-version.txt\"\nnpm --version | tee \"$E/npm-version.txt\"\nnode \"$C/node_modules/typescript/bin/tsc\" --version | tee \"$E/typescript-version.txt\"\ntest \"$(cat \"$E/node-version.txt\")\" = v24.22.3\ntest \"$(cat \"$E/npm-version.txt\")\" = 11.19.1\ntest \"$(cat \"$E/typescript-version.txt\")\" = 'Version 6.0.2'\n"
+    - name: R72 localworld independently witnessed source, actual installed and dual strict old types
+      id: localworld-old
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        python3 scripts/r72-sdk-localworld-old/r72-sdk-old-baseline.py --repo "$PWD" --lane node --out "$RUNNER_TEMP/r72-sdk-localworld-old-node" --accepted "$R72_ACCEPTED" --test "$R72_TEST" --test-tree "$R72_TEST_TREE" --prior-dir "$RUNNER_TEMP/r72-prior-web-original" --compiler-dir "$RUNNER_TEMP/r72-old-ts"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      id: localworld-upload
+      with:
+        name: r72-sdk-localworld-old-node
+        path: ${{ runner.temp }}/r72-sdk-localworld-old-node/
+        if-no-files-found: error
+        include-hidden-files: true
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r72-sdk-old-node-shared-setup
+        path: ${{ runner.temp }}/r72-old-node-shared-setup/
+        if-no-files-found: error
+        include-hidden-files: true
+    - name: Mandatory actual localworld old result
+      if: always()
+      shell: bash
+      env:
+        LOCAL_WORLD: ${{ steps.localworld-old.outcome }}
+        UPLOAD: ${{ steps.localworld-upload.outcome }}
+      run: 'set -euo pipefail
+
+        test "$LOCAL_WORLD" = success
+
+        test "$UPLOAD" = success
+
+        '
+  first-local-glb-old:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/work/r72-guarded-old'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 4
+    - name: Exact R72 frozen test source and all immutable helper files
+      shell: bash
+      run: 'set -euo pipefail
+
+        printf "%s  %s\n" 583af8aafdb6e6def5800ed84f643358f23e89fc54c38d1d9d0643ccdaf3b693 scripts/verify-r72-test-tree.sh | sha256sum -c -
+
+        bash scripts/verify-r72-test-tree.sh
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Download the one previously admitted R71 actual Web archive (no rebuild)
+      uses: actions/download-artifact@v4
+      with:
+        name: r71-combined-fresh-web-v2
+        path: ${{ runner.temp }}/r72-prior-web
+        run-id: 51980650595
+        repository: ${{ github.repository }}
+        github-token: ${{ github.token }}
+    - name: Clean-room old route red with same actual package and frozen independent native control
+      shell: bash
+      run: "set -euo pipefail\ntest \"$(git rev-parse HEAD^)\" = \"0a507219d79b7b5b16eea2b588d21fd1165615c2\"\ntest \"$(git rev-parse HEAD^^)\" = \"041c4a354b95fb56969fc8fb5ebc4992c8689754\"\ntest \"$(git rev-parse HEAD^^^{tree})\" = \"29e5caf04d22921650b47f0b8840fa7924159c11\"\ntest \"$(git rev-parse HEAD^^{tree})\" = \"c75ba58e6e47a09d49b376b093afcbae6341f95e\"\ngit worktree add --detach \"$RUNNER_TEMP/r72-clean-old-source\" \"0a507219d79b7b5b16eea2b588d21fd1165615c2\"\npython3 -B scripts/r72-first-local-glb-old/verify-old.py \\\n  --helper \"$PWD\" --test \"$RUNNER_TEMP/r72-clean-old-source\" \\\n  --producer \"$RUNNER_TEMP/r72-prior-web\" \\\n  --origin \"$PWD/scripts/r72-first-local-glb-old/origin.json\" \\\n  --out \"$RUNNER_TEMP/r72-first-local-glb-old\"\n"
+    - name: Preserve original actual evidence and any partial setup failure
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r72-first-local-glb-old
+        path: ${{ runner.temp }}/r72-first-local-glb-old/
+        if-no-files-found: error
+        retention-days: 30

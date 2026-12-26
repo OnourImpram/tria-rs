@@ -1,0 +1,8 @@
+057f30932f5bd2c7ebf0121a54cba94377fa9b6f7bc43e93aefb19ebf26653c4  scripts/r72-indexed-tga-old/wire-oracle.json
+b3d468a3db7ae78d798dbf4eb39c3402d042ff64b49cd94fcf41f36447f844cc  scripts/r72-indexed-tga-old/wire_oracle.py
+036c6705f4d618a1ebb0f3c60285db7e2add2d7a04832f3cada46d0af972d2c3  scripts/r72-indexed-tga-old/verify-r72-indexed-tga.py
+75e39bf1a000445200264cd54f4de8621409a8659516191f56686c828f9d5c0f  scripts/r72-indexed-tga-old/verify-r72-official-r188-tga.mjs
+3cad4396278fe71ee78ea43da7825dcdac9054deeca4489c61a020267be2ac6c  scripts/r72-indexed-tga-old/verify-r72-retained-tga.py
+ec8ebcff3771384067213e57a83b3f1028de878f9680f57e2b2b47ec2ffa3b99  scripts/r72-indexed-tga-old/extract-r72-r188-tga.py
+6a3959dd63d9b63e65fd51029015727b9b842b9164bd41e1fed65c8c1221e34d  scripts/r72-indexed-tga-old/run-r72-indexed-tga.sh
+c075fc337ec067001a9abe859ec5d4ec636c0accbb2f1292d7158944d756ee83  scripts/r72-indexed-tga-old/source-pins.sha256
