@@ -1,0 +1,3 @@
+.github/workflows/r61-fresh.yml
+scripts/r61-helper-paths.txt
+scripts/verify-r61-product-tree.sh
