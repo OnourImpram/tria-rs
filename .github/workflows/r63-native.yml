@@ -1,0 +1,228 @@
+name: R63 exact combined native and strict evidence
+on:
+  push:
+    branches: ['work/r63-combined-build']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-native
+          bash scripts/verify-r63-product-tree.sh | tee dist/r63-native/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r63-native/checkout.txt
+      - name: Actual native workspace and all independent corrected guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > dist/r63-native/rustc.txt
+          cargo -V > dist/r63-native/cargo.txt
+          bash scripts/run-r63-combined-native.sh "$PWD/dist/r63-native"
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-native
+          (cd dist/r63-native && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r63-native/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r63-native-combined
+          path: dist/r63-native/
+          if-no-files-found: error
+  strict-wasm-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-strict
+          bash scripts/verify-r63-product-tree.sh | tee dist/r63-strict/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r63-strict/checkout.txt
+      - name: Exact strict toolchain and required system packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv | tee dist/r63-strict/rustc.txt
+          cargo -V | tee dist/r63-strict/cargo.txt
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Combined strict host and WASM profiles
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          result=0
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r63-strict/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r63-strict/exit.tsv
+            if ((rc != 0)); then result=1; tail -60 "dist/r63-strict/$name.log"; fi
+          }
+          record studio-host cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features
+          record core-wasm cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-wasm cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-webgl cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-all cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record studio-wasm cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-base cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-assets cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets --lib --target wasm32-unknown-unknown -- -D warnings
+          record core-native cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings
+          record core-fmt cargo fmt --all --check
+          record wasm-host-assets cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets -- --nocapture
+          record wasm-host-base cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features -- --nocapture
+          record wasm-native-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --all-features --all-targets -- -D warnings
+          record wasm-native-base-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --all-targets -- -D warnings
+          record wasm-fmt cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all --check
+          test "$(wc -l < dist/r63-strict/exit.tsv)" -eq 15 || result=1
+          exit "$result"
+      - name: Strict15 actual host counts and retained texture/normal plus new material-clone markers
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-r63-strict-host.py dist/r63-strict > dist/r63-strict/guard.json
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-strict
+          (cd dist/r63-strict && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r63-strict/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r63-strict-combined
+          path: dist/r63-strict/
+          if-no-files-found: error
+
+  gpu-actual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact product and native software Vulkan source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-native-gpu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash scripts/verify-r63-product-tree.sh | tee dist/r63-native-gpu/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+          dpkg-query -W mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > dist/r63-native-gpu/mesa-packages.txt
+          sha256sum -c - <<'CHECKSUMS'
+          608c537fd1062efd9e97b031278a3dccfe9a020a4bf0e23ea362fb28c8fcbeab  scripts/r60-custom-failed-baseline-verified.json
+          3ca84e428224a5fb0a6cae81dc50bd641b28ea7297aede8a4a07b54c2643e826  scripts/r61-hdr-paired-corrected-raw-map.json
+          578bec552a6329890317b166aaf872a3397cd6becbef1acdab5f0ae0c0e265ab  scripts/r61-skin-cpu-baseline-verified.json
+          057e3f6e3fcf8aeec50e06f1b84ccbf331cf97f7f14a225406e3ece8553ee359  scripts/r61-skin-gpu-baseline-verified.json
+          1f6ecc71dc92c46e7d932de39158c3d221dbc2fa9d2fd85cf095198bab99d36e  scripts/r62-froxel-accepted-corrected-raw-maps.json
+          2db53353c9318ff02e74fddaf04f9693435ce77876263d52b595a8279f3e223f  scripts/r63-taa-baseline-verified.json
+          c8b41e6742973e19ea9dbd188b11e2f51ac56c96c7ebe87d904a50af061a8824  scripts/run-r58-combined-gpu.sh
+          17b7a4cb274ed7ecb2db82bb916d75359ac022dd83fef12cf8a50e7a2f0945b8  scripts/run-r59-combined-gpu.sh
+          8c7f8a5d91c7790a41ce8e7a82c2f3bb39e5e75e73be0e813ced3d21666b3594  scripts/run-r60-combined-gpu.sh
+          a11a8bb60ddac35807217f24d312432b2b933bdc474705c2875a1fd6a3e885b7  scripts/run-r61-combined-gpu.sh
+          04c548efc285d216887b87d766d395c2cee1a7c6698f4551e2a4b5bdfe29649a  scripts/run-r62-combined-gpu.sh
+          c74eb05147514c63670d98bc81df4521fd36ae59cb8af4322870c71f69e7290b  scripts/run-r62-froxel-corrected.sh
+          b8d33e879545170fde1382dc458d71dd9bf7b395f58cdb7fbc2306004fe36297  scripts/run-r63-combined-gpu.sh
+          ff35b9e1c35fa86cc314a573faa7ce13c995fc76ac02f52976577387e9c95a2a  scripts/verify-r41-skin-normal-transform.py
+          692725413ecea700421ac30a8fdec0df017050f144a77e6e7eb9d753883253d3  scripts/verify-r42-hiz-native.py
+          a54213c6bc62f77836d1c6df1517b5cc388e635d3fda2e26e26418f9858c0b28  scripts/verify-r42-skin-tangent-handedness.py
+          c1a9beaebb21c10d9414a27d60ab4b5dd05115869e82577371c41c6e12d33f21  scripts/verify-r58-combined-gpu.py
+          80adc1594a7d7eee903ecdfec9ca8b13391a03d327ca4b08e10ffc1b652581aa  scripts/verify-r58-full4-native-v2.py
+          8e8937b4c10d25f1f8325cd5d3b2ca33f150c390e8be4c5b4c4e244bc783a8fb  scripts/verify-r58-orthographic-ssr.py
+          b8889e2b7de6254a923727b8b45a819c335aa83b76a5c9d91ed37296f6053c0a  scripts/verify-r59-custom-pipeline-retention.py
+          d7ce18d3c58b7eb8b5bfd66a9427eb96531b8ed994e9d311cc06dc1a02d05074  scripts/verify-r60-combined-gpu.py
+          a96624461afcd82318ee918f043e80cdaa3155692bce403e0dcf2a501d0a52a7  scripts/verify-r60-custom-failed-retention.py
+          6d9b28fdd3526898be1b8f7c6e9609f18ae154b1d8000afe135eee3084534ef6  scripts/verify-r60-old-new-parity.py
+          922217bdcd254d17336aa85bff6ad4cdeb3923616a8e42f429ce59a101ab8ae8  scripts/verify-r61-combined-gpu.py
+          0a2e6b5b90bec67dc799f4ba51007a3e603e3966901b20bd6349808ab6c7fff9  scripts/verify-r61-hdr-offaxis-subview.py
+          f8a6361bbf8e0c02852f349829fb8e2bbafb4c0ce49b235b731b3d3359bf1c6f  scripts/verify-r61-hdr-retained-corrected.py
+          77f40fbef2dc5d8246ef7cebf316410ebdffaa570e21aec8b6c91633d10bd4d2  scripts/verify-r61-reflected-skin-normals.py
+          979bd1f3d39e55266c1ce684fa87d3104e900b528545f2339bf7f1de00087c05  scripts/verify-r61-skin-old-new-parity.py
+          d75ef83910051a5429c3b64386f57a0ab148baec5474711a5094764a23a9fcd2  scripts/verify-r62-combined-gpu.py
+          744afc56cfefd02b0215ddd45bc04869e367a2ce02f08b2851879f617b70d41d  scripts/verify-r62-froxel-retained-corrected.py
+          89a73c219c29be32c59a4271a99442c0a4ea59f99053bb14eaa5d9512b2ab99e  scripts/verify-r62-orthographic-froxel.py
+          579f61cfa484f4c6c0584899cbac91a902ef31cbf9bea63e991cf9ac0fd38ad9  scripts/verify-r63-combined-gpu.py
+          890043cee0ec1dff965b5a4e96741c35e804170b9cc52592bdfff09b5913aac5  scripts/verify-r63-taa-old-new-parity.py
+          7cc48bad0e4941f8ebb33ba216283bc5b78e3a0cc49a900766e177c6bcf44499  scripts/verify-r63-taa-previous-clip.py
+          CHECKSUMS
+          git status --porcelain --untracked-files=no | tee dist/r63-native-gpu/checkout-status-before.txt
+          test ! -s dist/r63-native-gpu/checkout-status-before.txt
+      - name: Actual retained native GPU and corrected R63 TAA proof
+        shell: bash
+        run: bash scripts/run-r63-combined-gpu.sh dist/r63-native-gpu
+      - name: Preserve complete or partial original native GPU manifest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-native-gpu
+          git status --porcelain --untracked-files=no > dist/r63-native-gpu/checkout-status-after.txt
+          python3 - <<'PYMANIFEST'
+          import hashlib,json,pathlib
+          root=pathlib.Path('dist/r63-native-gpu');out=root/'manifest.json'
+          assert not out.exists()
+          rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes()
+                  rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':rows,'scope':'complete or partial exact current native GPU evidence'},indent=2,sort_keys=True)+'\n')
+          print('R63_GPU_ARTIFACT_FILES',len(rows)+1)
+          PYMANIFEST
+          test ! -s dist/r63-native-gpu/checkout-status-after.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r63-native-gpu-combined
+          path: dist/r63-native-gpu/
+          if-no-files-found: error
