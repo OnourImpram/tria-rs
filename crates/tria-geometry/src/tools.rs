@@ -12,6 +12,30 @@ fn key(p: Vec3) -> Key {
     p.to_array().map(|v| (v + 0.0).to_bits())
 }
 
+// The ordinary f32 path is the outline's existing admission and sharp-edge
+// policy. Recover a lost face only when that normal cannot be formed.
+fn outline_face_normal(p: [Vec3; 3]) -> Option<Vec3> {
+    if let Some(normal) = (p[1] - p[0]).cross(p[2] - p[0]).try_normalize() {
+        return Some(normal);
+    }
+    // Widen the represented positions before subtracting or multiplying:
+    // widening an already zero or overflowing f32 area cannot recover it.
+    let [a, b, c] = p.map(|v| v.to_array().map(f64::from));
+    let ab: [f64; 3] = core::array::from_fn(|i| b[i] - a[i]);
+    let ac: [f64; 3] = core::array::from_fn(|i| c[i] - a[i]);
+    let [x, y, z] = [
+        ab[1] * ac[2] - ab[2] * ac[1],
+        ab[2] * ac[0] - ab[0] * ac[2],
+        ab[0] * ac[1] - ab[1] * ac[0],
+    ];
+    let length = (x * x + y * y + z * z).sqrt();
+    if !(length > 0.0 && length.is_finite()) {
+        return None;
+    }
+    let normal = Vec3::new((x / length) as f32, (y / length) as f32, (z / length) as f32);
+    normal.is_finite().then_some(normal)
+}
+
 /// Checks both count limits before allocating the corner map or output indices.
 fn expanded_index_count(count: usize, max_vertices: usize) -> Result<u32, MeshError> {
     if count > max_vertices {
@@ -223,13 +247,18 @@ impl MeshData {
         Ok(out)
     }
 
-    /// Every triangle edge once, as a line mesh.
+    /// Every edge of an admitted triangle once, as a line mesh.
+    ///
+    /// A face whose ordinary f32 normal cannot normalize is retried with
+    /// widened represented-position arithmetic; faces without a usable
+    /// normal are omitted. Equal geometric positions share an edge.
     pub fn wireframe(&self) -> Result<Self, MeshError> {
         self.outline(|_, _| true)
     }
 
     /// Edges where two faces meet at more than `angle` radians, and open borders, as a
     /// line mesh. Around 0.02 shows the shape of a box without its diagonals.
+    /// Uses the same face admission as [`Self::wireframe`].
     ///
     /// ```
     /// use tria_geometry::MeshData;
@@ -254,7 +283,7 @@ impl MeshData {
         let mut lookup: HashMap<[Key; 2], usize> = HashMap::new();
         for t in self.indices().as_chunks::<3>().0 {
             let p = [0, 1, 2].map(|k| self.vertices()[t[k] as usize].position);
-            let Some(face) = (p[1] - p[0]).cross(p[2] - p[0]).try_normalize() else {
+            let Some(face) = outline_face_normal(p) else {
                 continue;
             };
             for k in 0..3 {

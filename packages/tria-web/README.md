@@ -137,7 +137,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `fromStl` from file bytes, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -376,6 +376,26 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 - While studio or HDR image-based lighting is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
+
+### Convert a point across node spaces
+
+Convert an authored point between a node's local coordinates and the current
+world coordinates with `scene.localToWorld(id, point)` or `scene.worldToLocal(id, point)`.
+Both entries compose the live parent hierarchy, including nonuniform scale,
+reflection and shear. The input is a three-number point representable as
+finite Float32 values; the returned tuple is owned, not an in-place edit.
+A singular forward transform may collapse axes. The inverse rejects
+numerically singular or unrepresentable transforms, and either direction
+rejects nonfinite results. These queries neither render nor alter scene state.
+
+```ts
+const pointFrame = engine.scene.addGroup("Point frame", { position: [2, 0, 0], scale: [2, 1, 1] });
+const worldPoint = engine.scene.localToWorld(pointFrame, [1, 0, 0]); // [4, 0, 0]
+const localPoint = engine.scene.worldToLocal(pointFrame, worldPoint); // [1, 0, 0]
+```
+
+These are authored positions, not transformed directions or normals,
+projected screen coordinates, or the deformed vertices of a skinned mesh.
 
 ### HDR environment lighting
 

@@ -538,6 +538,34 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
     }
 }
 
+// Private built-in color-only material proof. The numeric flag is exact in
+// both full-tier u32 storage and the Tier1 f32 material transport.
+const VARYING_NEAREST_MASK_ORDER: u32 = 1 << 14;
+
+fn varying_nearest_mask_order(draw: &Draw, constant_vertex_alpha: bool) -> bool {
+    let material = &draw.material;
+    material.alpha_cutoff.is_some()
+        && constant_vertex_alpha
+        && draw.mesh.colors().is_some()
+        && draw.mesh.topology() == Topology::TriangleList
+        && !draw.selected
+        && !draw.shadows.cast
+        && draw.skin_index.is_none()
+        && draw.morph_weights.is_empty()
+        && !material.transparent()
+        && material.transmission == 0.0
+        && matches!(
+            material.effective_shading_model(),
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
+        && material.texture.as_ref().is_some_and(|texture| {
+            texture.filter() == tria_render::TextureFilter::Nearest
+                && texture.mip_levels() == 1
+                && texture.compressed_data().is_none()
+                && texture.constant_alpha_byte().is_none()
+        })
+}
+
 fn pack_draw_material(draw: &Draw) -> PhysicalMaterialUniformV5 {
     let mut mat = pack_material(&draw.material);
     if !draw.shadows.receive {
@@ -1183,9 +1211,22 @@ impl Prepared {
                     run_start = end;
                 }
                 previous_cull = Some(color_cull);
-                let row = material_memo.row(draw, key.textures, &mut material_rows, || {
-                    selected_index.map_or_else(|| pack_draw_material(draw), |i| selected[i].2)
-                });
+                let row = if baked.is_none()
+                    && selected_index.is_none()
+                    && varying_nearest_mask_order(draw, morph_meta[2] != 0)
+                {
+                    // This is a per-draw proof, not a material identity
+                    // property. The old memo key intentionally stays unchanged:
+                    // only proved records bypass it and use the full packed
+                    // bits (including bit14) plus the same texture identities.
+                    let mut mat = pack_draw_material(draw);
+                    mat.flags[0] |= VARYING_NEAREST_MASK_ORDER;
+                    material_rows.intern(mat, key.textures)
+                } else {
+                    material_memo.row(draw, key.textures, &mut material_rows, || {
+                        selected_index.map_or_else(|| pack_draw_material(draw), |i| selected[i].2)
+                    })
+                };
                 // Use the canonical row's exact packed bits for R44/R46
                 // pipeline eligibility; the authored MASK(0) check remains.
                 untextured_unlit_opaque = untextured_unlit_opaque

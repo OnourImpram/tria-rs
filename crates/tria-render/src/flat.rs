@@ -249,6 +249,23 @@ impl Frame {
                 stroke(view, style, &ends, indices.as_chunks::<2>().0, &mut out);
             }
             (Topology::PointList, _, Some(style)) => {
+                // A perspective subview shifts the center through P[8]/P[9],
+                // not the focal scale of an ordinary world-sized billboard.
+                // Keep lines, pixel-sized points, and unsupported cameras on
+                // the existing combined-row norm path.
+                let view = if style.units == SizeUnit::World {
+                    View {
+                        per_unit: world_sprite_subview_per_unit(
+                            self,
+                            view_projection,
+                            [width, height],
+                        )
+                        .unwrap_or(view.per_unit),
+                        ..view
+                    }
+                } else {
+                    view
+                };
                 let scale = point_scale(style, draw.model);
                 let size = [style.size[0] * scale[0], style.size[1] * scale[1]];
                 let uv = |u, v| m.base_color_uv.apply([u, v]);
@@ -266,6 +283,62 @@ impl Frame {
         }
         Some(out)
     }
+}
+
+// Only separately represented, ordinary unjittered perspective cameras
+// with matched effective pixel aspect use this correction. The combined
+// VP Y row contains p5*up + p9*back; its norm increases when the subview
+// shifts vertically even though the local view-plane magnification is p5.
+fn world_sprite_subview_per_unit(
+    frame: &Frame,
+    view_projection: Mat4,
+    [width, height]: [u32; 2],
+) -> Option<f32> {
+    let p = frame.unjittered_projection_matrix().elements;
+    if p[9] == 0.
+        || width == 0
+        || height == 0
+        || view_projection != frame.view_projection
+        || !view_projection.is_finite()
+        || !crate::refraction::canonical_camera_pose(frame)
+        || p[10] >= -1.
+        || p[14] >= 0.
+        || p[11] != -1.
+        || p[15] != 0.
+        || [p[1], p[2], p[3], p[4], p[6], p[7], p[12], p[13]]
+            .into_iter()
+            .any(|v| v != 0.)
+    {
+        return None;
+    }
+    // Bounded represented focal and shift terms. Preserve the original
+    // conservative legacy route rather than inferring arbitrary projective
+    // geometry, reversed axes, or an extreme camera/profile.
+    const LIMIT: f64 = 1024.;
+    let focal = [f64::from(p[0]), f64::from(p[5])];
+    if focal
+        .into_iter()
+        .any(|v| !(1. / LIMIT..=LIMIT).contains(&v))
+        || [p[8], p[9]]
+            .into_iter()
+            .zip(focal)
+            .any(|(shift, f)| {
+                (shift != 0. && !shift.is_normal())
+                    || (f64::from(shift) / f).abs() > LIMIT
+            })
+    {
+        return None;
+    }
+    // The existing billboard expands in isotropic pixel units. Only
+    // admit X/Y world-to-pixel scales that agree within the represented
+    // f32 camera-aspect rounding budget; no new stretched-viewport policy.
+    let x = focal[0] * f64::from(width);
+    let y = focal[1] * f64::from(height);
+    if (x - y).abs() > 8. * f64::from(f32::EPSILON) * x.max(y) {
+        return None;
+    }
+    let per_unit = p[5] * 0.5 * height as f32;
+    per_unit.is_normal().then_some(per_unit)
 }
 
 /// A vertex of the mesh in the image.

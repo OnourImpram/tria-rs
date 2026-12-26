@@ -1543,6 +1543,36 @@ function packedBatch(
   return [packedIds, packedValues];
 }
 
+/** Snapshot a checked point before crossing the native boundary. */
+function convertNodePoint(
+  raw: RawEngine, nodeId: NodeId, point: Vec3Tuple, toLocal: boolean,
+): [number, number, number] {
+  assertEngineLive(raw);
+  const id = checkId("nodeId", nodeId);
+  if (typeof point !== "object" || point === null || point.length !== 3) {
+    throw new TypeError("`point` must contain three finite Float32 numbers");
+  }
+  const packed = new Float32Array(3);
+  // A structural getter can mutate the caller's array or dispose its owner.
+  // Read each declared index once, without consulting the iterator.
+  for (let i = 0; i < 3; i += 1) {
+    const value = point[i];
+    if (typeof value !== "number" || !Number.isFinite(value) ||
+        !Number.isFinite(Math.fround(value))) {
+      throw new TypeError(`\`point[${i}]\` must be a finite Float32 number`);
+    }
+    packed[i] = value;
+  }
+  assertEngineLive(raw);
+  const result = toLocal ? raw.node_world_to_local(id, packed) : raw.node_local_to_world(id, packed);
+  if (result.length !== 3) throw new Error("invalid native point result");
+  const x = result[0], y = result[1], z = result[2];
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+    throw new Error("invalid native point result");
+  }
+  return [x, y, z];
+}
+
 /** The node tree, `engine.scene`. */
 export class Scene {
   private readonly raw: RawEngine;
@@ -1733,6 +1763,24 @@ export class Scene {
   /** Position of the node in the world. */
   worldPosition(nodeId: NodeId): [number, number, number] {
     return vec3(this.worldMatrix(nodeId), 12);
+  }
+
+  /**
+   * Converts a node-local point through its current authored hierarchy.
+   * Returns an owned position, without changing the input, scene or frame.
+   * A finite forward transform may collapse an axis.
+   */
+  localToWorld(nodeId: NodeId, point: Vec3Tuple): [number, number, number] {
+    return convertNodePoint(this.raw, nodeId, point, false);
+  }
+
+  /**
+   * Converts a world point into current node-local coordinates.
+   * Throws for numerically singular or unrepresentable inverses, invalid
+   * points or nonfinite results. Returns an owned position without rendering.
+   */
+  worldToLocal(nodeId: NodeId, point: Vec3Tuple): [number, number, number] {
+    return convertNodePoint(this.raw, nodeId, point, true);
   }
 
   /**
