@@ -18,6 +18,21 @@ fn statement(raw: &str) -> (&str, &str) {
         .map_or((text, ""), |(k, v)| (k, v.trim()))
 }
 
+// Match the old str::lines() LF/CRLF handling, but keep whether a physical
+// newline was present. A final literal backslash without a newline is data.
+fn physical_line(raw: &str) -> (&str, bool) {
+    let Some(raw) = raw.strip_suffix('\n') else {
+        return (raw, false);
+    };
+    let raw = raw.strip_suffix('\r').unwrap_or(raw);
+    if let Some(prefix) = raw.strip_suffix('\\').filter(|p| !p.contains('#')) {
+        // Do not join a backslash in comment text into the next statement.
+        (prefix, true)
+    } else {
+        (raw, false)
+    }
+}
+
 fn number(field: Option<&str>, line: usize) -> Result<f32> {
     field
         .and_then(|s| s.parse::<f32>().ok())
@@ -413,6 +428,9 @@ fn finish_mesh(
 
 /// Import Wavefront OBJ polygon faces and explicit line and point elements.
 /// Missing material libraries retain named material slots and produce warnings.
+/// A backslash immediately before LF or CRLF, outside comments, joins the
+/// next physical line without adding whitespace. Diagnostics identify the
+/// first physical line of a continued statement.
 /// Vertex colors are taken as sRGB from 0 to 1, as other tools write them, and
 /// become linear. Uses default limits.
 pub fn load_obj(text: &str) -> Result<Asset> {
@@ -447,8 +465,35 @@ pub fn load_obj_with<'a>(
     };
     let mut mesh = empty("OBJ");
     let mut face = Vec::new();
-    for (index, raw) in text.trim_start_matches('\u{feff}').lines().enumerate() {
+    let mut physical = text
+        .trim_start_matches('\u{feff}')
+        .split_inclusive('\n')
+        .enumerate();
+    let mut logical = String::new();
+    while let Some((index, raw)) = physical.next() {
         let line = index + 1;
+        let (mut fragment, mut continued) = physical_line(raw);
+        let raw = if continued {
+            // Reuse a single scratch string only for joined statements. Its
+            // logical length cannot exceed the already charged source bytes.
+            logical.clear();
+            loop {
+                logical
+                    .try_reserve(fragment.len())
+                    .map_err(|_| AssetError::Limit("OBJ continuation bytes"))?;
+                logical.push_str(fragment);
+                if !continued {
+                    break;
+                }
+                let (_, next) = physical
+                    .next()
+                    .ok_or_else(|| malformed(line, "unterminated OBJ continuation"))?;
+                (fragment, continued) = physical_line(next);
+            }
+            logical.as_str()
+        } else {
+            fragment
+        };
         let (key, args) = statement(raw);
         match key {
             "v" | "vn" | "vt" => src.add(key, args, line, max_source)?,

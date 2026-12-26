@@ -81,7 +81,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 
 | Input | What is preserved | Boundary |
 |---|---|---|
-| Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. No implicit vertex-only point clouds, continuation lines or free-form geometry. |
+| Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
@@ -205,6 +205,24 @@ native stage. The existing ordinary GLB writer can retain the supported
 transformed diffuse map using `KHR_texture_transform`, and reimport it as
 ordinary glTF. This does not introduce an MTL writer, browser OBJ loader,
 general Wavefront option support or Three.js rendering parity.
+
+### Native OBJ logical-line continuation
+
+Native OBJ readers `load_obj`, `load_obj_with` and the `Imported::obj` facade
+accept a backslash immediately before LF or CRLF outside comments. The
+newline and backslash are removed without inserting whitespace, so both
+face/line/point references and split numeric tokens or literal material-library
+names are preserved. Interior backslashes and a final backslash without a
+newline remain literal; whitespace after the backslash is not a continuation.
+An unfinished continuation fails with an explicit diagnostic. Malformed
+continued statements report their first physical line, and later statements
+retain physical line numbering.
+
+The original OBJ bytes are charged against the same file budget, and logical
+face corner and topology index limits still apply. Ordinary lines are borrowed;
+only joined statements use a reusable scratch string. Comment text does not
+consume the next physical statement. MTL parsing, path interpretation, the
+browser loader and unsupported free-form geometry remain unchanged.
 
 ### Native mesh PLY face-corner UVs
 

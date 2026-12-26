@@ -25,7 +25,7 @@ pub use advanced::{
     SampleCurve3, capsule, compute_smooth_normals, cone, icosahedron, lathe, merge_meshes, torus,
     torus_knot, tube_along_curve,
 };
-pub use bvh::{BoundsBvh, MeshBvh, MeshHit};
+pub use bvh::{BoundsBvh, MeshBvh, MeshClosestPoint, MeshHit};
 pub use compatible_merge::merge_meshes_compatible;
 pub use extrude::{Bevel, ExtrudeOptions, extrude_along_curve, extrude_with};
 pub use formats::{MeshFileError, parse_ply, parse_stl, to_obj, to_ply, to_stl};

@@ -436,6 +436,33 @@ normal policy. A successful rebuild of a cached primitive keeps existing
 users on their ID; future primitive requests use the original shape again.
 Clone static geometry first if the existing shared users must not change.
 
+### Edit one shared material independently
+
+If two nodes share a material, updating its values changes both. Clone the
+material before editing only one of them. The clone starts with the same
+current values and a new material ID; choose which node or mesh part uses it.
+
+```ts
+const textureId = engine.textures.create({
+  width: 1, height: 1, data: new Uint8Array([255, 220, 150, 255]),
+});
+const sharedPaint = engine.materials.create({ texture: textureId, roughness: 0.8 });
+const shapeId = engine.geometries.primitive("box");
+engine.scene.addMesh("left", shapeId, sharedPaint);
+const rightNode = engine.scene.addMesh("right", shapeId, sharedPaint, { position: [2, 0, 0] });
+const editablePaint = engine.materials.clone(sharedPaint);
+engine.scene.setMaterial(rightNode, editablePaint);
+engine.materials.update(editablePaint, { roughness: 0.25 }); // left remains rough
+```
+
+Texture IDs (including imported sampling views) and custom shader handles
+remain shared. Editing a shared texture's pixels or sampler therefore affects
+both materials; cloning a material does not copy its images or shader. No
+node or model is automatically rebound or cloned. An independently cloned
+material is not owned by the imported model, and protects its referenced
+textures even if it has not yet been attached to a node. Release each unused
+material and, when its last material user is gone, its textures explicitly.
+
 ### Resource ownership
 
 Two nodes can share one geometry and material. Free the resources only after

@@ -30,6 +30,7 @@ export const triaengine_clear_hemisphere: (a: number) => void;
 export const triaengine_clear_ibl: (a: number) => void;
 export const triaengine_clear_sun: (a: number) => void;
 export const triaengine_clone_geometry: (a: number, b: number) => [number, number, number];
+export const triaengine_clone_material: (a: number, b: number) => [number, number, number];
 export const triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
 export const triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
 export const triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];

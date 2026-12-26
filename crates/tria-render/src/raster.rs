@@ -8,11 +8,13 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
-    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CpuBakedLightmap, CpuBakedLightmapError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
+    baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -1006,6 +1008,7 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
     gradient: Option<SurfaceGradient>,
     vertex_color: [f32; 4],
     screen: Option<(&OpaqueSnapshot, [usize; 2], f32)>,
+    baked: Option<PreparedLightmap<'_>>,
 ) -> Option<[f32; 4]> {
     let Lighting {
         frame,
@@ -1230,6 +1233,10 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
                 };
             }
         }
+    }
+
+    if let Some(baked) = baked {
+        baked.add_diffuse(&mut linear, uv, secondary_uv, albedo, metallic, ao);
     }
 
     let mut eval_light = |l_dir: Vec3, radiance: [f32; 3]| {
@@ -1614,6 +1621,25 @@ impl SoftwareFramebuffer {
         self.render_with_workers_impl::<true>(frame, workers)
     }
 
+    /// Render explicit baked diffuse lightmaps on bounded standard CPU triangle draws.
+    ///
+    /// Resolve bindings against original draw ordinals. All binding errors and
+    /// ordinary frame validation errors are returned before writing the target.
+    /// Empty or valid zero-intensity bindings retain the ordinary rendering path.
+    /// Later ordinary rendering errors have the same behavior as `render`.
+    /// This standalone option does not compose native panorama/refraction profiles.
+    pub fn render_with_baked_lightmaps(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuBakedLightmap<'_>],
+        workers: usize,
+    ) -> Result<(), CpuBakedLightmapError> {
+        frame.validate()?;
+        let prepared = baked_lightmap::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(frame, workers, None, None, &prepared)?;
+        Ok(())
+    }
+
     /// Render using the explicitly opted CPU smooth screen-transmission profile.
     ///
     /// Supported frames sample one immutable opaque scene color/depth snapshot.
@@ -1680,7 +1706,7 @@ impl SoftwareFramebuffer {
             },
             None => (None, None),
         };
-        self.render_frame::<true, true, false>(frame, workers, screen, background)?;
+        self.render_frame::<true, true, false>(frame, workers, screen, background, &[])?;
         Ok(NativeRenderProfileStatus {
             environment_background: background_status,
             screen_refraction: screen_status,
@@ -1707,7 +1733,13 @@ impl SoftwareFramebuffer {
         workers: usize,
     ) -> Result<(), FrameError> {
         frame.validate()?;
-        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(frame, workers, None, None)
+        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
+            frame,
+            workers,
+            None,
+            None,
+            &[],
+        )
     }
 
     fn render_frame<
@@ -1720,6 +1752,7 @@ impl SoftwareFramebuffer {
         workers: usize,
         mut screen: Option<OpaqueSnapshot>,
         background: Option<BackgroundAdmission<'_>>,
+        baked: &[PreparedLightmap<'_>],
     ) -> Result<(), FrameError> {
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -1800,34 +1833,48 @@ impl SoftwareFramebuffer {
         // visible opaque draw in its original order. The plan proves that
         // no other visible draw follows the optical surface.
         let opaque_end = screen.as_ref().map_or(frame.draws.len(), |s| s.draw_index);
-        let mut draws = frame.draws[..opaque_end].iter().filter(visible).peekable();
+        let mut draws = frame.draws[..opaque_end]
+            .iter()
+            .enumerate()
+            .filter(|(_, draw)| visible(draw))
+            .peekable();
         while draws.peek().is_some() {
             let mut batch = Vec::new();
             let mut vertices = 0;
-            while let Some(draw) = draws.next_if(|_| vertices < VERTEX_BATCH) {
+            while let Some((draw_index, draw)) = draws.next_if(|_| vertices < VERTEX_BATCH) {
                 vertices += draw.mesh.vertices().len();
-                batch.push((draw, Ok(ScreenMesh::default())));
+                let binding = baked
+                    .binary_search_by_key(&draw_index, |b| b.draw_index)
+                    .ok()
+                    .map(|i| baked[i]);
+                batch.push((draw, binding, Ok(ScreenMesh::default())));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, mesh) in chunk {
-                    *mesh = ScreenMesh::new(frame, draw, cpu_vp, [width, height]);
+                for (draw, binding, mesh) in chunk {
+                    *mesh = ScreenMesh::new_with_complementary(
+                        frame,
+                        draw,
+                        cpu_vp,
+                        [width, height],
+                        binding.is_some_and(PreparedLightmap::needs_complementary),
+                    );
                 }
             });
             let mut batch = batch
                 .into_iter()
-                .map(|(draw, mesh)| mesh.map(|mesh| (draw, mesh)))
+                .map(|(draw, binding, mesh)| mesh.map(|mesh| (draw, binding, mesh)))
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, mesh) in &mut batch {
+            for (draw, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, mesh) in &batch {
+                for (draw, binding, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
-                            &light, draw, mesh, None,
+                            &light, draw, mesh, None, *binding,
                         );
                     }
                 }
@@ -1853,6 +1900,7 @@ impl SoftwareFramebuffer {
                         draw,
                         &mesh,
                         Some(snapshot),
+                        None,
                     );
                 }
             });
@@ -1958,7 +2006,7 @@ fn selection_mask<const OPT_LOCAL: bool>(
     for_each(bands, workers, |mut band| {
         for (draw, mesh) in &meshes {
             if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                band.draw_mesh::<false, OPT_LOCAL, false, false>(light, draw, mesh, None);
+                band.draw_mesh::<false, OPT_LOCAL, false, false>(light, draw, mesh, None, None);
             }
         }
     });
@@ -2018,11 +2066,16 @@ struct ScreenMesh {
 }
 
 impl ScreenMesh {
-    fn new(
+    fn new(frame: &Frame, draw: &Draw, vp: Mat4, size: [usize; 2]) -> Result<Self, FrameError> {
+        Self::new_with_complementary(frame, draw, vp, size, false)
+    }
+
+    fn new_with_complementary(
         frame: &Frame,
         draw: &Draw,
         vp: Mat4,
         [width, height]: [usize; 2],
+        baked_complementary: bool,
     ) -> Result<Self, FrameError> {
         if let Some(flat) = frame.flat_triangles(draw, vp, [width as u32, height as u32]) {
             let corner = |v: FlatVertex| Corner {
@@ -2047,7 +2100,7 @@ impl ScreenMesh {
         }
         let vertices = draw.mesh.vertices();
         let colors = draw.mesh.colors();
-        let secondary_uvs = if draw.material.uses_secondary_pbr_uv() {
+        let secondary_uvs = if baked_complementary || draw.material.uses_secondary_pbr_uv() {
             draw.mesh.secondary_sampling_uv()
         } else {
             None
@@ -3108,6 +3161,7 @@ impl Band<'_> {
         draw: &Draw,
         mesh: &ScreenMesh,
         screen: Option<&OpaqueSnapshot>,
+        baked: Option<PreparedLightmap<'_>>,
     ) {
         let corners = &mesh.corners;
         let top = self.top;
@@ -3120,7 +3174,7 @@ impl Band<'_> {
             visit_clipped_triangle(tri, |t| {
                 if specialize {
                     self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false>(
-                        light, draw, t, false, None,
+                        light, draw, t, false, None, None,
                     );
                 } else {
                     self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION>(
@@ -3129,6 +3183,7 @@ impl Band<'_> {
                         t,
                         mip_sampling,
                         screen,
+                        baked,
                     );
                 }
             })
@@ -3246,10 +3301,13 @@ impl Band<'_> {
         tri: [Corner; 3],
         mip_sampling: bool,
         screen: Option<&OpaqueSnapshot>,
+        baked: Option<PreparedLightmap<'_>>,
     ) {
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
-        let secondary = draw.material.uses_secondary_pbr_uv();
+        let surface_secondary = draw.material.uses_secondary_pbr_uv();
+        let secondary =
+            surface_secondary || baked.is_some_and(PreparedLightmap::needs_complementary);
         let allow_both = flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
         let Some(PixelTriangle {
             points: p,
@@ -3297,8 +3355,8 @@ impl Band<'_> {
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
-        let mip_plane =
-            (!PLAIN_UNLIT && mip_sampling).then(|| SurfaceMipPlane::new(tri, pairs, secondary));
+        let mip_plane = (!PLAIN_UNLIT && mip_sampling)
+            .then(|| SurfaceMipPlane::new(tri, pairs, surface_secondary));
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
         let iw = tri.map(|v| 1.0 / v.clip[3]);
@@ -3395,6 +3453,7 @@ impl Band<'_> {
                         }),
                         vcol,
                         screen.map(|snapshot| (snapshot, [x, y], depth)),
+                        baked,
                     )
                 };
                 let Some(mut src) = color else {

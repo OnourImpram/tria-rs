@@ -15,6 +15,7 @@ const {verifyAtomicGrouping} = require('./pages-tasks/atomic-grouping-browser.cj
 const {verifyUniqueGeometry} = require('./pages-tasks/unique-geometry-browser.cjs');
 const {verifyTextureInspection} = require('./pages-tasks/texture-inspection-browser.cjs');
 const {verifySceneJsonLesson} = require('./pages-tasks/scene-json-browser.cjs');
+const {verifyNormalRepairLesson} = require('./pages-tasks/normal-repair-browser.cjs');
 const {verifyBackendGuide} = require('./pages-backend-guide-browser.cjs');
 const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
 const {verifyStudioPreset,verifyStudioSource} = require('./pages-studio-preset-browser.cjs');
@@ -434,6 +435,7 @@ async function landing(page,base,width,label) {
     report.uniqueGeometry = await verifyUniqueGeometry({browser,base,origin,captureSignals});
     report.textureInspection = await verifyTextureInspection({browser,base,origin,captureSignals});
     report.sceneJsonLesson = await verifySceneJsonLesson({browser,base,origin,captureSignals});
+    report.normalRepairLesson = await verifyNormalRepairLesson({browser,base,origin,captureSignals});
     report.backendGuide = await verifyBackendGuide({browser,base,origin,captureSignals,evidence});
     report.developerIndex = await verifyDeveloperIndex({browser,base,origin,captureSignals,screenshot});
     report.studioPreset = await verifyStudioPreset({browser,base,origin,captureSignals,screenshot,root});

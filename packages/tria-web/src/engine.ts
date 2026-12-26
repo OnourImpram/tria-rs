@@ -825,6 +825,17 @@ export class Materials {
     return this;
   }
 
+  /**
+   * Copies the current material values to a new, independently editable ID.
+   * Texture IDs and custom shaders stay shared; this does not rebind any node.
+   * A texture stays live while either material uses it, even without a node.
+   * Throws for a removed or invalid source or a disposed engine.
+   */
+  clone(id: MaterialId): MaterialId {
+    assertEngineLive(this.raw);
+    return this.raw.clone_material(checkId("materialId", id));
+  }
+
   /** All settings as they are now. */
   get(id: MaterialId): MaterialValues {
     const fields = Object.entries(MATERIAL_FIELDS);

@@ -327,6 +327,16 @@ impl TriaEngine {
         })
     }
 
+    /// Adds an independent editable material ID with the same current values.
+    /// Referenced texture views and the custom shader handle remain shared.
+    /// The source and existing node bindings are unchanged.
+    pub fn clone_material(&mut self, id: u32) -> Result<u32> {
+        let handle = *self.materials.get(id)?;
+        let material = Arc::clone(self.stage.materials.get(handle).ok_or("missing material")?);
+        let handle = self.stage.materials.share(material);
+        Ok(self.materials.insert(handle))
+    }
+
     /// Numbers of the named fields of a material, in the form that `set_material` takes.
     pub fn material_values(&self, id: u32, names: &str) -> Result<Vec<f64>> {
         let handle = *self.materials.get(id)?;
@@ -394,3 +404,6 @@ impl TriaEngine {
         }
     }
 }
+
+#[cfg(test)]
+mod r63_clone_tests;

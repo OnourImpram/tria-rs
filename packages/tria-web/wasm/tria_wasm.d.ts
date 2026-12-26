@@ -437,6 +437,12 @@ export class TriaEngine {
    */
   set_material(id: number | null | undefined, names: string, values: Float64Array): number;
   /**
+   * Adds an independent editable material ID with the same current values.
+   * Referenced texture views and the custom shader handle remain shared.
+   * The source and existing node bindings are unchanged.
+   */
+  clone_material(id: number): number;
+  /**
    * Numbers of the named fields of a material, in the form that `set_material` takes.
    */
   material_values(id: number, names: string): Float64Array;
@@ -716,6 +722,7 @@ export interface InitOutput {
   readonly triaengine_clear_ibl: (a: number) => void;
   readonly triaengine_clear_sun: (a: number) => void;
   readonly triaengine_clone_geometry: (a: number, b: number) => [number, number, number];
+  readonly triaengine_clone_material: (a: number, b: number) => [number, number, number];
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
