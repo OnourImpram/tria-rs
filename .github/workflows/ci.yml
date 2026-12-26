@@ -1,332 +1,853 @@
-name: Tria quality and distribution
-on:
+name: R70 exact native corrected workspace and five scoped proofs
+'on':
   push:
-  pull_request:
-  workflow_dispatch:
+    branches:
+    - work/r70-corrected-native
 permissions:
   contents: read
+  actions: read
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: rustup target add wasm32-unknown-unknown
-      - run: python scripts/test_release_quality.py
-      - run: python scripts/test_package_inventory.py
-      - run: python scripts/test_web_sources.py
-      - run: python scripts/test_dependency_inventory.py
-      - run: python scripts/test_native_readback_evidence.py
-      - if: runner.os == 'Linux'
-        run: python scripts/test_offline_gate.py
-      - run: python scripts/verify_bundle.py --checkout
-      - run: python scripts/check.py --group core
-      - run: python scripts/check.py --group wasm
-      - run: python scripts/check.py --group game
-      - run: python scripts/consumer.py
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
-
-  msrv-linux-wasm:
+  native-full:
     runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
-          rustc +1.88.0 -Vv
-          cargo +1.88.0 -V
-      - run: cargo +1.88.0 check --locked -p tria --no-default-features
-      - run: cargo +1.88.0 check --locked --workspace --all-features --all-targets
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets
+    - &id001
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Exact common normalized lineage and immutable helper bytes
+      run: 'set -euo pipefail
 
-  offline-vendor:
-    # Full vendoring fetches every cross-platform locked source. Keep this explicitly
-    # requested job distinct from the ordinary faster cached build lanes.
-    if: github.event_name == 'workflow_dispatch'
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "8f4c72dc4bb6df065e8dacd155ddce66f3585219"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "8be41f0333ef0b4594484e02598b0359a784e327"
+
+        test "$(git rev-parse HEAD~2)" = "83f50fac3d87320e7d33f4b38a6668b9a54afab0"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "e040e9f7cfc4d60a2d04212b218f2bb2054ac347"
+
+        test "$(git rev-parse HEAD~3)" = "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f"
+
+        test "$(git rev-parse ''HEAD~3^{tree}'')" = "086418123a95bc12842c2067e6c64dfe74f598d8"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''ROOT_HELPER_PINS''
+
+        4cd4e5b900e5ba17bc2a0f90e057bc0666fe92b4a37d44f09bee79c00e1f97c1  crates/tria-wgpu/tests/r70_baked_residency_same_frame.rs
+
+        44a129a17779f09cd2c52abb998b12106f5a081a174cecdb18dec66f0929d99f  scripts/r70-baked-residency-corrected/r69-accepted-raw-hashes.json
+
+        9262437cb871568cdc23e317a0235e3f3e6fef87866c0e9516ccf309fa802c15  scripts/r70-baked-residency-corrected/replay-old.py
+
+        27e367df9914d6abd107859c90aedcbe1ba18c1024944357e0572d95239ed923  scripts/r70-baked-residency-corrected/run-lane.sh
+
+        3b73fe3f6060fc82ba2981b70368f1c2752b885d810e17451a3e67a4b0f48353  scripts/r70-baked-residency-corrected/self-test-verifier.py
+
+        8399c6474aea0e5da2310bbf5cfd5c99558cb9b9083a9188c699ec35e96e8d31  scripts/r70-baked-residency-corrected/source-and-helper.paths
+
+        9841e23bd616234c21b3c7bf0ed80b05098e81befbb202d3424ebfbfaac323b5  scripts/r70-baked-residency-corrected/source-and-helper.sha256
+
+        c1c45347fe6fa4efc8c525026210091309ffc2e9acffbaee6efe8b8fbdb27c21  scripts/r70-baked-residency-corrected/verify-corrected-manifest.py
+
+        e74f325e5438c87e5ab9b5b1a0550b651748b6441002478bcb12fac1d2dab35a  scripts/r70-baked-residency-corrected/verify-r69-baked-supplement.py
+
+        0c27f39644db5c3164001335eff16902cf0c0d04bc0312267a66c7fc140acb23  scripts/r70-baked-residency-corrected/verify-r69-gpu-baked-lightmap.py
+
+        41975fbc2f5c9bbb1274af1f5dea7be760d1e69e29f5bf196a0a34d173a195a5  scripts/r70-baked-residency-corrected/verify-r70-baked-residency.py
+
+        8f5db45199dc87cb28142dac4ac2b745b6bce18812d9826b04bedcd908136fd4  scripts/r70-baked-residency-corrected/verify-r70-baked-shared.py
+
+        77318bcb6f94ed89c5b2c76ed9b3aedc42de694b5d3ca20448bf3f3a608836b1  scripts/r70-baked-residency-corrected/verify-retained-r69.py
+
+        045f892a51f8f1d9c6d42db85c775f4c1451d1da536f4901beb124d7dffb5e2e  scripts/r70-full-native/run-workspace.sh
+
+        fead8a7c3cf3dd41ddedd7570b42f5786a3cbd7acf7b58703fbbabf9516a56f4  scripts/r70-full-native/verify-workspace.py
+
+        d1c942529f29f9191a44ffc6027eec9ad96374148d4d7dc19382785aed903dde  scripts/r70-perspective-transparency-corrected/fixture-pins.sha256
+
+        3b949524bee764625b2ca6962b29746bf1088018046bebb25af9b89b874fe2d5  scripts/r70-perspective-transparency-corrected/helper-pins.sha256
+
+        76bb8135e5e25b173b0e1b693e19f3963702bb8f2053d57d1a28f56990ac0aa8  scripts/r70-perspective-transparency-corrected/prior-old-map.json
+
+        5eb6e6852cb02635a58c29f0d4572bb7fa02a2197b9459b711e65b29db5af354  scripts/r70-perspective-transparency-corrected/run-r70-perspective-transparency-corrected.sh
+
+        5c1cafeb4c32c23a357f2dae82191347762e6aa632a67e704d47f8c76a937fc1  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency-joined.py
+
+        7b285a722dcc0831a2efcaa0ac8632c54ffd266f3b56420c6c907bc5d606cc08  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency.py
+
+        7c0a7320928be169d018101a464f0e8bacec7e7fe352a7c2c78c69c0c3c200bc  scripts/r70-ply-edges/fixture-pins.sha256
+
+        28da29e5cd7304fad0c4e33914abe0d2e4187b7ff4ca0a50fda7534133414955  scripts/r70-ply-edges/old-joined.json
+
+        164cf02fb0a063d4c7a6cb7e056ff5396bfd59150c4a87ef6e5943da4e4acb2f  scripts/r70-ply-edges/verify-r70-ply-edges.py
+
+        65f5632969143806c08b8eaaedcf9f5e53e2965bbb64cbdecdff9d6a5b13cdde  scripts/r70-scene-authored-corrected/current-pins.json
+
+        c3fdcb01d0fc542bd906d253716494dfa17e8e7e8e5121d652724d448725dfd2  scripts/r70-scene-authored-corrected/make_current_pins.py
+
+        d6623c46da2446d152de003f03e154cfd8649e5cc9b4352cf35b01e20238b6f0  scripts/r70-scene-authored-corrected/old-original.zip
+
+        9aa6a8584b0eaf346f49a3bf35e6d90463b0f3486832ff7cc5b6981ff93e495b  scripts/r70-scene-authored-corrected/prior-scene-actual.json
+
+        1ca4029b057db7ff32bcd7624fdeb0b53700344b24ce9bd7b14f7e25bbbc7730  scripts/r70-scene-authored-corrected/run-r70-scene-authored.sh
+
+        1c16d6cb5fadd6bec0aab35485655c44c7b21a2fdc0e982e80c719d1147e5ac5  scripts/r70-scene-authored-corrected/run-r70-scene-corrected-joined.sh
+
+        2777a38869f3a767712cd9464b30861d25c351cfd0aa3e5128f6d4d16b09bf9d  scripts/r70-scene-authored-corrected/verify-r70-scene-authored.py
+
+        4fc055166712998cfb7ea572387a6620002ad00e165806e4877abd265cdc7b95  scripts/r70-scene-authored-corrected/verify-r70-scene-corrected-joined.py
+
+        0679766a071cea7f74573e6ec0648c19c19e9b5c1d51ff8bf91e0db44373eb0e  scripts/r70-sdk-rawray-corrected/r70-rawray-corrected-proof.py
+
+        ROOT_HELPER_PINS
+
+        '
+    - &id002
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Actual pinned Rust, formatter, Clippy
+      run: rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+    - name: Complete locked root native workspace actual two-profile strict verification
+      run: bash scripts/r70-full-native/run-workspace.sh "$RUNNER_TEMP/r70-full-native" scripts/r70-full-native
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r70-full-native-corrected-proof
+        path: ${{ runner.temp }}/r70-full-native
+        if-no-files-found: error
+  ply-edge-corrected:
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          mkdir -p .cargo
-          cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml
-          python3 scripts/verify_offline.py --report dist/offline.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-offline-report
-          path: dist/offline.json
+    - *id001
+    - name: Exact common normalized lineage and immutable helper bytes
+      run: 'set -euo pipefail
 
-  graphics-linux:
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "8f4c72dc4bb6df065e8dacd155ddce66f3585219"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "8be41f0333ef0b4594484e02598b0359a784e327"
+
+        test "$(git rev-parse HEAD~2)" = "83f50fac3d87320e7d33f4b38a6668b9a54afab0"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "e040e9f7cfc4d60a2d04212b218f2bb2054ac347"
+
+        test "$(git rev-parse HEAD~3)" = "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f"
+
+        test "$(git rev-parse ''HEAD~3^{tree}'')" = "086418123a95bc12842c2067e6c64dfe74f598d8"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''ROOT_HELPER_PINS''
+
+        4cd4e5b900e5ba17bc2a0f90e057bc0666fe92b4a37d44f09bee79c00e1f97c1  crates/tria-wgpu/tests/r70_baked_residency_same_frame.rs
+
+        44a129a17779f09cd2c52abb998b12106f5a081a174cecdb18dec66f0929d99f  scripts/r70-baked-residency-corrected/r69-accepted-raw-hashes.json
+
+        9262437cb871568cdc23e317a0235e3f3e6fef87866c0e9516ccf309fa802c15  scripts/r70-baked-residency-corrected/replay-old.py
+
+        27e367df9914d6abd107859c90aedcbe1ba18c1024944357e0572d95239ed923  scripts/r70-baked-residency-corrected/run-lane.sh
+
+        3b73fe3f6060fc82ba2981b70368f1c2752b885d810e17451a3e67a4b0f48353  scripts/r70-baked-residency-corrected/self-test-verifier.py
+
+        8399c6474aea0e5da2310bbf5cfd5c99558cb9b9083a9188c699ec35e96e8d31  scripts/r70-baked-residency-corrected/source-and-helper.paths
+
+        9841e23bd616234c21b3c7bf0ed80b05098e81befbb202d3424ebfbfaac323b5  scripts/r70-baked-residency-corrected/source-and-helper.sha256
+
+        c1c45347fe6fa4efc8c525026210091309ffc2e9acffbaee6efe8b8fbdb27c21  scripts/r70-baked-residency-corrected/verify-corrected-manifest.py
+
+        e74f325e5438c87e5ab9b5b1a0550b651748b6441002478bcb12fac1d2dab35a  scripts/r70-baked-residency-corrected/verify-r69-baked-supplement.py
+
+        0c27f39644db5c3164001335eff16902cf0c0d04bc0312267a66c7fc140acb23  scripts/r70-baked-residency-corrected/verify-r69-gpu-baked-lightmap.py
+
+        41975fbc2f5c9bbb1274af1f5dea7be760d1e69e29f5bf196a0a34d173a195a5  scripts/r70-baked-residency-corrected/verify-r70-baked-residency.py
+
+        8f5db45199dc87cb28142dac4ac2b745b6bce18812d9826b04bedcd908136fd4  scripts/r70-baked-residency-corrected/verify-r70-baked-shared.py
+
+        77318bcb6f94ed89c5b2c76ed9b3aedc42de694b5d3ca20448bf3f3a608836b1  scripts/r70-baked-residency-corrected/verify-retained-r69.py
+
+        045f892a51f8f1d9c6d42db85c775f4c1451d1da536f4901beb124d7dffb5e2e  scripts/r70-full-native/run-workspace.sh
+
+        fead8a7c3cf3dd41ddedd7570b42f5786a3cbd7acf7b58703fbbabf9516a56f4  scripts/r70-full-native/verify-workspace.py
+
+        d1c942529f29f9191a44ffc6027eec9ad96374148d4d7dc19382785aed903dde  scripts/r70-perspective-transparency-corrected/fixture-pins.sha256
+
+        3b949524bee764625b2ca6962b29746bf1088018046bebb25af9b89b874fe2d5  scripts/r70-perspective-transparency-corrected/helper-pins.sha256
+
+        76bb8135e5e25b173b0e1b693e19f3963702bb8f2053d57d1a28f56990ac0aa8  scripts/r70-perspective-transparency-corrected/prior-old-map.json
+
+        5eb6e6852cb02635a58c29f0d4572bb7fa02a2197b9459b711e65b29db5af354  scripts/r70-perspective-transparency-corrected/run-r70-perspective-transparency-corrected.sh
+
+        5c1cafeb4c32c23a357f2dae82191347762e6aa632a67e704d47f8c76a937fc1  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency-joined.py
+
+        7b285a722dcc0831a2efcaa0ac8632c54ffd266f3b56420c6c907bc5d606cc08  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency.py
+
+        7c0a7320928be169d018101a464f0e8bacec7e7fe352a7c2c78c69c0c3c200bc  scripts/r70-ply-edges/fixture-pins.sha256
+
+        28da29e5cd7304fad0c4e33914abe0d2e4187b7ff4ca0a50fda7534133414955  scripts/r70-ply-edges/old-joined.json
+
+        164cf02fb0a063d4c7a6cb7e056ff5396bfd59150c4a87ef6e5943da4e4acb2f  scripts/r70-ply-edges/verify-r70-ply-edges.py
+
+        65f5632969143806c08b8eaaedcf9f5e53e2965bbb64cbdecdff9d6a5b13cdde  scripts/r70-scene-authored-corrected/current-pins.json
+
+        c3fdcb01d0fc542bd906d253716494dfa17e8e7e8e5121d652724d448725dfd2  scripts/r70-scene-authored-corrected/make_current_pins.py
+
+        d6623c46da2446d152de003f03e154cfd8649e5cc9b4352cf35b01e20238b6f0  scripts/r70-scene-authored-corrected/old-original.zip
+
+        9aa6a8584b0eaf346f49a3bf35e6d90463b0f3486832ff7cc5b6981ff93e495b  scripts/r70-scene-authored-corrected/prior-scene-actual.json
+
+        1ca4029b057db7ff32bcd7624fdeb0b53700344b24ce9bd7b14f7e25bbbc7730  scripts/r70-scene-authored-corrected/run-r70-scene-authored.sh
+
+        1c16d6cb5fadd6bec0aab35485655c44c7b21a2fdc0e982e80c719d1147e5ac5  scripts/r70-scene-authored-corrected/run-r70-scene-corrected-joined.sh
+
+        2777a38869f3a767712cd9464b30861d25c351cfd0aa3e5128f6d4d16b09bf9d  scripts/r70-scene-authored-corrected/verify-r70-scene-authored.py
+
+        4fc055166712998cfb7ea572387a6620002ad00e165806e4877abd265cdc7b95  scripts/r70-scene-authored-corrected/verify-r70-scene-corrected-joined.py
+
+        0679766a071cea7f74573e6ec0648c19c19e9b5c1d51ff8bf91e0db44373eb0e  scripts/r70-sdk-rawray-corrected/r70-rawray-corrected-proof.py
+
+        ROOT_HELPER_PINS
+
+        '
+    - *id002
+    - name: Actual pinned Rust
+      run: rustup toolchain install 1.101.0 --profile minimal
+    - name: Actual corrected explicit PLY edge and retained geometry/CPU/GLB
+      run: 'set -euo pipefail
+
+        python3 -B scripts/r70-ply-edges/verify-r70-ply-edges.py --repo "$PWD" --mode corrected --out "$RUNNER_TEMP/r70-ply-edges-corrected"
+        --baseline scripts/r70-ply-edges/old-joined.json --baseline-sha256 28da29e5cd7304fad0c4e33914abe0d2e4187b7ff4ca0a50fda7534133414955
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r70-ply-edges-corrected-proof
+        path: ${{ runner.temp }}/r70-ply-edges-corrected
+        if-no-files-found: error
+  scene-authored-corrected:
     runs-on: ubuntu-24.04
-    env:
-      WGPU_BACKEND: vulkan
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Preflight all tracked shared crate inputs before builds
-        run: python3 scripts/crate_bundle.py --preflight
-      - run: |
-          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
-          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
-          npx playwright install --with-deps chromium firefox
-      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
-      - run: python3 scripts/check.py --group studio --report dist/studio.json
-      - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
-      - run: python3 scripts/studio.py
-      - name: Studio fresh-frame synchronization and launch profile controls
-        run: |
-          node --test scripts/test_browser_launch.cjs
-          node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, headful Xvfb software Vulkan)
-        env:
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          # The hosted headless shell produced persistent black screenshots
-          # despite completed GPU fences. Use Playwright's full Chromium, X11
-          # under Xvfb and normal Vulkan surface presentation explicitly.
-          # All 10 composited scene and backend gates remain unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          # Run the independent raw canvas diagnostic and the real Studio gate
-          # under the same headed profile, even if the first one fails.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            raw=0; node scripts/verify-webgpu-compositor.cjs dist/raw-webgpu-compositor || raw=$?
-            smoke=0; node scripts/browser-smoke.cjs dist/test-linux-chromium || smoke=$?
-            printf "{\"raw_exit\":%d,\"studio_exit\":%d}\n" "$raw" "$smoke" > dist/headful-webgpu-status.json
-            echo "Raw WebGPU diagnostic exit=$raw; strict Studio gate exit=$smoke"
-            if ((raw != 0 || smoke != 0)); then exit 1; fi
-          '
-      - name: Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
-      - name: Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)
-        env:
-          TRIA_BROWSER: firefox
-          TRIA_EXPECT_BACKEND: WebGL2
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
-      - name: Web package is current, typechecks and passes its tests
-        run: |
-          python3 scripts/web_sources.py
-          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
-          python3 scripts/notices.py --web --check
-          npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
-          python3 scripts/npm_consumer.py
-          node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
-      - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2
-        run: |
-          set -o pipefail
-          # Discover the actual Mesa software Vulkan driver installed on this runner.
-          # Scope driver overrides to this step; the ordinary browser jobs stay unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -n "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Software Vulkan ICD: $icd"
-          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
-          # The existing lifecycle/contract probes passed headless. The WebGPU
-          # feature probe tests exact composited pixels and must use the same
-          # full headed profile as the now-proven Studio presentation gate.
-          gpu=0
-          (
-            export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful
-            export TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"
-            export TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels
-            unset CHROME_BIN
-            xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-web-sdk-features.cjs
-          ) 2>&1 | tee dist/web-sdk-features-webgpu.log || gpu=$?
-          # Preserve the previously successful WebGL2 path (outer shell's
-          # existing Chromium binary/flags). Both feature invocations are required.
-          gl=0
-          TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features-webgl2.log || gl=$?
-          cat dist/web-sdk-features-webgpu.log dist/web-sdk-features-webgl2.log > dist/web-sdk-features.log
-          printf '{"webgpu_exit":%d,"webgl2_exit":%d}\n' "$gpu" "$gl" > dist/web-sdk-feature-status.json
-          if ((gpu != 0 || gl != 0)); then exit 1; fi
-      - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
-        env:
-          TRIA_WEB_BACKEND: webgpu
-          TRIA_PAGE: web
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
-      - name: Web package draws on a canvas with WebGL2
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
-      - name: Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-          TRIA_FLAT_CONTROL: '1'
-        run: |
-          if node scripts/browser-smoke.cjs dist/flat-control > dist/flat-control.log 2>&1; then
-            echo 'Invisible canvas unexpectedly passed'; exit 1
-          fi
-          grep -F 'Empty or localized canvas:' dist/flat-control.log
-      - run: python3 scripts/crate_bundle.py
-      - run: python3 scripts/package.py dist/tria-rs-source.zip
-      - id: verify_source_zip
-        run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
-      - uses: actions/upload-artifact@v4
-        if: ${{ success() && steps.verify_source_zip.outcome == 'success' }}
-        with:
-          name: tria-distribution-linux
-          path: dist/tria-rs-source.zip
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-linux-diagnostics
-          path: |
-            dist/
-            !dist/tria-rs-source.zip
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Exact common normalized lineage and immutable helper bytes
+      run: 'set -euo pipefail
 
-  graphics-windows:
-    runs-on: windows-latest
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install chromium
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests
-      - shell: pwsh
-        env:
-          WGPU_BACKEND: dx12
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/native_readback_evidence.py --backend Dx12 --report dist/win-dx12-status.json dist/win-dx12-readback.log
-          exit $LASTEXITCODE
-      - run: python scripts/studio.py
-      - name: Windows Chromium auto-cascade smoke (10 scenes)
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium
-      - name: Windows Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium-webgl2
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-windows-graphics
-          path: dist/
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
-  graphics-macos-ios:
-    runs-on: macos-latest
+        test "$(git rev-parse HEAD^)" = "8f4c72dc4bb6df065e8dacd155ddce66f3585219"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "8be41f0333ef0b4594484e02598b0359a784e327"
+
+        test "$(git rev-parse HEAD~2)" = "83f50fac3d87320e7d33f4b38a6668b9a54afab0"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "e040e9f7cfc4d60a2d04212b218f2bb2054ac347"
+
+        test "$(git rev-parse HEAD~3)" = "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f"
+
+        test "$(git rev-parse ''HEAD~3^{tree}'')" = "086418123a95bc12842c2067e6c64dfe74f598d8"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''ROOT_HELPER_PINS''
+
+        4cd4e5b900e5ba17bc2a0f90e057bc0666fe92b4a37d44f09bee79c00e1f97c1  crates/tria-wgpu/tests/r70_baked_residency_same_frame.rs
+
+        44a129a17779f09cd2c52abb998b12106f5a081a174cecdb18dec66f0929d99f  scripts/r70-baked-residency-corrected/r69-accepted-raw-hashes.json
+
+        9262437cb871568cdc23e317a0235e3f3e6fef87866c0e9516ccf309fa802c15  scripts/r70-baked-residency-corrected/replay-old.py
+
+        27e367df9914d6abd107859c90aedcbe1ba18c1024944357e0572d95239ed923  scripts/r70-baked-residency-corrected/run-lane.sh
+
+        3b73fe3f6060fc82ba2981b70368f1c2752b885d810e17451a3e67a4b0f48353  scripts/r70-baked-residency-corrected/self-test-verifier.py
+
+        8399c6474aea0e5da2310bbf5cfd5c99558cb9b9083a9188c699ec35e96e8d31  scripts/r70-baked-residency-corrected/source-and-helper.paths
+
+        9841e23bd616234c21b3c7bf0ed80b05098e81befbb202d3424ebfbfaac323b5  scripts/r70-baked-residency-corrected/source-and-helper.sha256
+
+        c1c45347fe6fa4efc8c525026210091309ffc2e9acffbaee6efe8b8fbdb27c21  scripts/r70-baked-residency-corrected/verify-corrected-manifest.py
+
+        e74f325e5438c87e5ab9b5b1a0550b651748b6441002478bcb12fac1d2dab35a  scripts/r70-baked-residency-corrected/verify-r69-baked-supplement.py
+
+        0c27f39644db5c3164001335eff16902cf0c0d04bc0312267a66c7fc140acb23  scripts/r70-baked-residency-corrected/verify-r69-gpu-baked-lightmap.py
+
+        41975fbc2f5c9bbb1274af1f5dea7be760d1e69e29f5bf196a0a34d173a195a5  scripts/r70-baked-residency-corrected/verify-r70-baked-residency.py
+
+        8f5db45199dc87cb28142dac4ac2b745b6bce18812d9826b04bedcd908136fd4  scripts/r70-baked-residency-corrected/verify-r70-baked-shared.py
+
+        77318bcb6f94ed89c5b2c76ed9b3aedc42de694b5d3ca20448bf3f3a608836b1  scripts/r70-baked-residency-corrected/verify-retained-r69.py
+
+        045f892a51f8f1d9c6d42db85c775f4c1451d1da536f4901beb124d7dffb5e2e  scripts/r70-full-native/run-workspace.sh
+
+        fead8a7c3cf3dd41ddedd7570b42f5786a3cbd7acf7b58703fbbabf9516a56f4  scripts/r70-full-native/verify-workspace.py
+
+        d1c942529f29f9191a44ffc6027eec9ad96374148d4d7dc19382785aed903dde  scripts/r70-perspective-transparency-corrected/fixture-pins.sha256
+
+        3b949524bee764625b2ca6962b29746bf1088018046bebb25af9b89b874fe2d5  scripts/r70-perspective-transparency-corrected/helper-pins.sha256
+
+        76bb8135e5e25b173b0e1b693e19f3963702bb8f2053d57d1a28f56990ac0aa8  scripts/r70-perspective-transparency-corrected/prior-old-map.json
+
+        5eb6e6852cb02635a58c29f0d4572bb7fa02a2197b9459b711e65b29db5af354  scripts/r70-perspective-transparency-corrected/run-r70-perspective-transparency-corrected.sh
+
+        5c1cafeb4c32c23a357f2dae82191347762e6aa632a67e704d47f8c76a937fc1  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency-joined.py
+
+        7b285a722dcc0831a2efcaa0ac8632c54ffd266f3b56420c6c907bc5d606cc08  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency.py
+
+        7c0a7320928be169d018101a464f0e8bacec7e7fe352a7c2c78c69c0c3c200bc  scripts/r70-ply-edges/fixture-pins.sha256
+
+        28da29e5cd7304fad0c4e33914abe0d2e4187b7ff4ca0a50fda7534133414955  scripts/r70-ply-edges/old-joined.json
+
+        164cf02fb0a063d4c7a6cb7e056ff5396bfd59150c4a87ef6e5943da4e4acb2f  scripts/r70-ply-edges/verify-r70-ply-edges.py
+
+        65f5632969143806c08b8eaaedcf9f5e53e2965bbb64cbdecdff9d6a5b13cdde  scripts/r70-scene-authored-corrected/current-pins.json
+
+        c3fdcb01d0fc542bd906d253716494dfa17e8e7e8e5121d652724d448725dfd2  scripts/r70-scene-authored-corrected/make_current_pins.py
+
+        d6623c46da2446d152de003f03e154cfd8649e5cc9b4352cf35b01e20238b6f0  scripts/r70-scene-authored-corrected/old-original.zip
+
+        9aa6a8584b0eaf346f49a3bf35e6d90463b0f3486832ff7cc5b6981ff93e495b  scripts/r70-scene-authored-corrected/prior-scene-actual.json
+
+        1ca4029b057db7ff32bcd7624fdeb0b53700344b24ce9bd7b14f7e25bbbc7730  scripts/r70-scene-authored-corrected/run-r70-scene-authored.sh
+
+        1c16d6cb5fadd6bec0aab35485655c44c7b21a2fdc0e982e80c719d1147e5ac5  scripts/r70-scene-authored-corrected/run-r70-scene-corrected-joined.sh
+
+        2777a38869f3a767712cd9464b30861d25c351cfd0aa3e5128f6d4d16b09bf9d  scripts/r70-scene-authored-corrected/verify-r70-scene-authored.py
+
+        4fc055166712998cfb7ea572387a6620002ad00e165806e4877abd265cdc7b95  scripts/r70-scene-authored-corrected/verify-r70-scene-corrected-joined.py
+
+        0679766a071cea7f74573e6ec0648c19c19e9b5c1d51ff8bf91e0db44373eb0e  scripts/r70-sdk-rawray-corrected/r70-rawray-corrected-proof.py
+
+        ROOT_HELPER_PINS
+
+        '
+    - name: Install exact Rust toolchain
+      shell: bash
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt
+
+        rustup default 1.101.0
+
+        rustc --version
+
+        '
+    - name: Corrected authored scene and retained package proof
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r70-scene-authored-corrected/run-r70-scene-corrected-joined.sh dist/r70-scene-authored-proof scripts/r70-scene-authored-corrected
+        "$GITHUB_SHA"
+
+        '
+    - name: Preserve actual authored scene proof, including failures
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r70-scene-authored-corrected-proof
+        path: dist/r70-scene-authored-proof
+        if-no-files-found: error
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+  sdk-rawray-native-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      R70_PRODUCT: 8f4c72dc4bb6df065e8dacd155ddce66f3585219
+      R70_PRODUCT_TREE: 8be41f0333ef0b4594484e02598b0359a784e327
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install webkit
-      - name: Cross-compile libraries for iOS device and simulator
-        run: |
-          cargo check --locked --workspace --lib --target aarch64-apple-ios
-          cargo check --manifest-path crates/tria-wgpu/Cargo.toml --locked --lib --target aarch64-apple-ios
-          cargo check --locked --workspace --lib --target aarch64-apple-ios-sim
-      - name: macOS Metal unit/spike and adapter probe
-        env:
-          WGPU_BACKEND: metal
-        run: |
-          mkdir -p dist
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
-          probe="$(cargo run --quiet --locked --manifest-path crates/tria-wgpu/Cargo.toml --example adapter_probe)"
-          case "$probe" in
-            TRIA_ADAPTER_UNAVAILABLE)
-              echo "METAL_ADAPTER=NOT_RUN (preflight: no compatible adapter)" | tee dist/macos-metal-status.txt ;;
-            TRIA_ADAPTER_AVAILABLE)
-              set -o pipefail
-              cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | tee dist/macos-metal-readback.log
-              if grep -Fq 'NOT RUN:' dist/macos-metal-readback.log; then exit 1; fi
-              echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt ;;
-            *) echo "Unexpected adapter probe output: $probe"; exit 1 ;;
-          esac
-      - run: python3 scripts/studio.py
-      - name: Desktop Apple WebKit smoke
-        env:
-          TRIA_BROWSER: webkit
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit
-      - name: Desktop Apple WebKit Tier1 WebGL2 smoke
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
-      - name: Desktop WebKit mobile-viewport CPU emulation (not physical iOS)
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_MOBILE: '1'
-          TRIA_EXPECT_BACKEND: CPU
-        run: node scripts/browser-smoke.cjs dist/test-ios-webkit
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-macos-ios-graphics
-          path: dist/
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Exact common normalized lineage and immutable helper bytes
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "8f4c72dc4bb6df065e8dacd155ddce66f3585219"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "8be41f0333ef0b4594484e02598b0359a784e327"
+
+        test "$(git rev-parse HEAD~2)" = "83f50fac3d87320e7d33f4b38a6668b9a54afab0"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "e040e9f7cfc4d60a2d04212b218f2bb2054ac347"
+
+        test "$(git rev-parse HEAD~3)" = "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f"
+
+        test "$(git rev-parse ''HEAD~3^{tree}'')" = "086418123a95bc12842c2067e6c64dfe74f598d8"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''ROOT_HELPER_PINS''
+
+        4cd4e5b900e5ba17bc2a0f90e057bc0666fe92b4a37d44f09bee79c00e1f97c1  crates/tria-wgpu/tests/r70_baked_residency_same_frame.rs
+
+        44a129a17779f09cd2c52abb998b12106f5a081a174cecdb18dec66f0929d99f  scripts/r70-baked-residency-corrected/r69-accepted-raw-hashes.json
+
+        9262437cb871568cdc23e317a0235e3f3e6fef87866c0e9516ccf309fa802c15  scripts/r70-baked-residency-corrected/replay-old.py
+
+        27e367df9914d6abd107859c90aedcbe1ba18c1024944357e0572d95239ed923  scripts/r70-baked-residency-corrected/run-lane.sh
+
+        3b73fe3f6060fc82ba2981b70368f1c2752b885d810e17451a3e67a4b0f48353  scripts/r70-baked-residency-corrected/self-test-verifier.py
+
+        8399c6474aea0e5da2310bbf5cfd5c99558cb9b9083a9188c699ec35e96e8d31  scripts/r70-baked-residency-corrected/source-and-helper.paths
+
+        9841e23bd616234c21b3c7bf0ed80b05098e81befbb202d3424ebfbfaac323b5  scripts/r70-baked-residency-corrected/source-and-helper.sha256
+
+        c1c45347fe6fa4efc8c525026210091309ffc2e9acffbaee6efe8b8fbdb27c21  scripts/r70-baked-residency-corrected/verify-corrected-manifest.py
+
+        e74f325e5438c87e5ab9b5b1a0550b651748b6441002478bcb12fac1d2dab35a  scripts/r70-baked-residency-corrected/verify-r69-baked-supplement.py
+
+        0c27f39644db5c3164001335eff16902cf0c0d04bc0312267a66c7fc140acb23  scripts/r70-baked-residency-corrected/verify-r69-gpu-baked-lightmap.py
+
+        41975fbc2f5c9bbb1274af1f5dea7be760d1e69e29f5bf196a0a34d173a195a5  scripts/r70-baked-residency-corrected/verify-r70-baked-residency.py
+
+        8f5db45199dc87cb28142dac4ac2b745b6bce18812d9826b04bedcd908136fd4  scripts/r70-baked-residency-corrected/verify-r70-baked-shared.py
+
+        77318bcb6f94ed89c5b2c76ed9b3aedc42de694b5d3ca20448bf3f3a608836b1  scripts/r70-baked-residency-corrected/verify-retained-r69.py
+
+        045f892a51f8f1d9c6d42db85c775f4c1451d1da536f4901beb124d7dffb5e2e  scripts/r70-full-native/run-workspace.sh
+
+        fead8a7c3cf3dd41ddedd7570b42f5786a3cbd7acf7b58703fbbabf9516a56f4  scripts/r70-full-native/verify-workspace.py
+
+        d1c942529f29f9191a44ffc6027eec9ad96374148d4d7dc19382785aed903dde  scripts/r70-perspective-transparency-corrected/fixture-pins.sha256
+
+        3b949524bee764625b2ca6962b29746bf1088018046bebb25af9b89b874fe2d5  scripts/r70-perspective-transparency-corrected/helper-pins.sha256
+
+        76bb8135e5e25b173b0e1b693e19f3963702bb8f2053d57d1a28f56990ac0aa8  scripts/r70-perspective-transparency-corrected/prior-old-map.json
+
+        5eb6e6852cb02635a58c29f0d4572bb7fa02a2197b9459b711e65b29db5af354  scripts/r70-perspective-transparency-corrected/run-r70-perspective-transparency-corrected.sh
+
+        5c1cafeb4c32c23a357f2dae82191347762e6aa632a67e704d47f8c76a937fc1  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency-joined.py
+
+        7b285a722dcc0831a2efcaa0ac8632c54ffd266f3b56420c6c907bc5d606cc08  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency.py
+
+        7c0a7320928be169d018101a464f0e8bacec7e7fe352a7c2c78c69c0c3c200bc  scripts/r70-ply-edges/fixture-pins.sha256
+
+        28da29e5cd7304fad0c4e33914abe0d2e4187b7ff4ca0a50fda7534133414955  scripts/r70-ply-edges/old-joined.json
+
+        164cf02fb0a063d4c7a6cb7e056ff5396bfd59150c4a87ef6e5943da4e4acb2f  scripts/r70-ply-edges/verify-r70-ply-edges.py
+
+        65f5632969143806c08b8eaaedcf9f5e53e2965bbb64cbdecdff9d6a5b13cdde  scripts/r70-scene-authored-corrected/current-pins.json
+
+        c3fdcb01d0fc542bd906d253716494dfa17e8e7e8e5121d652724d448725dfd2  scripts/r70-scene-authored-corrected/make_current_pins.py
+
+        d6623c46da2446d152de003f03e154cfd8649e5cc9b4352cf35b01e20238b6f0  scripts/r70-scene-authored-corrected/old-original.zip
+
+        9aa6a8584b0eaf346f49a3bf35e6d90463b0f3486832ff7cc5b6981ff93e495b  scripts/r70-scene-authored-corrected/prior-scene-actual.json
+
+        1ca4029b057db7ff32bcd7624fdeb0b53700344b24ce9bd7b14f7e25bbbc7730  scripts/r70-scene-authored-corrected/run-r70-scene-authored.sh
+
+        1c16d6cb5fadd6bec0aab35485655c44c7b21a2fdc0e982e80c719d1147e5ac5  scripts/r70-scene-authored-corrected/run-r70-scene-corrected-joined.sh
+
+        2777a38869f3a767712cd9464b30861d25c351cfd0aa3e5128f6d4d16b09bf9d  scripts/r70-scene-authored-corrected/verify-r70-scene-authored.py
+
+        4fc055166712998cfb7ea572387a6620002ad00e165806e4877abd265cdc7b95  scripts/r70-scene-authored-corrected/verify-r70-scene-corrected-joined.py
+
+        0679766a071cea7f74573e6ec0648c19c19e9b5c1d51ff8bf91e0db44373eb0e  scripts/r70-sdk-rawray-corrected/r70-rawray-corrected-proof.py
+
+        ROOT_HELPER_PINS
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/download-artifact@v4
+      with:
+        name: r70-sdk-rawray-old-native
+        run-id: '51962656136'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r70-sdk-rawray-native-old
+    - name: Locked native compiler
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustup default 1.101.0
+
+        rustc -vV
+
+        cargo --version
+
+        '
+    - name: R70 actual native corrected host all four profiles and exact old evidence
+      run: 'set -euo pipefail
+
+        python3 scripts/r70-sdk-rawray-corrected/r70-rawray-corrected-proof.py --repo "$PWD" --source "$R70_PRODUCT" --source-tree
+        "$R70_PRODUCT_TREE" --lane native --old-proof "$RUNNER_TEMP/r70-sdk-rawray-native-old" --out "$RUNNER_TEMP/r70-sdk-rawray-native-corrected"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r70-sdk-rawray-native-corrected-proof
+        path: ${{ runner.temp }}/r70-sdk-rawray-native-corrected/
+        include-hidden-files: true
+        if-no-files-found: error
+  perspective-transparency-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      TRIA_R70_CORRECTED_PRODUCT_COMMIT: 8f4c72dc4bb6df065e8dacd155ddce66f3585219
+      TRIA_R70_CORRECTED_PRODUCT_TREE: 8be41f0333ef0b4594484e02598b0359a784e327
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 4
+        persist-credentials: false
+    - name: Exact common normalized lineage and immutable helper bytes
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "8f4c72dc4bb6df065e8dacd155ddce66f3585219"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "8be41f0333ef0b4594484e02598b0359a784e327"
+
+        test "$(git rev-parse HEAD~2)" = "83f50fac3d87320e7d33f4b38a6668b9a54afab0"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "e040e9f7cfc4d60a2d04212b218f2bb2054ac347"
+
+        test "$(git rev-parse HEAD~3)" = "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f"
+
+        test "$(git rev-parse ''HEAD~3^{tree}'')" = "086418123a95bc12842c2067e6c64dfe74f598d8"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''ROOT_HELPER_PINS''
+
+        4cd4e5b900e5ba17bc2a0f90e057bc0666fe92b4a37d44f09bee79c00e1f97c1  crates/tria-wgpu/tests/r70_baked_residency_same_frame.rs
+
+        44a129a17779f09cd2c52abb998b12106f5a081a174cecdb18dec66f0929d99f  scripts/r70-baked-residency-corrected/r69-accepted-raw-hashes.json
+
+        9262437cb871568cdc23e317a0235e3f3e6fef87866c0e9516ccf309fa802c15  scripts/r70-baked-residency-corrected/replay-old.py
+
+        27e367df9914d6abd107859c90aedcbe1ba18c1024944357e0572d95239ed923  scripts/r70-baked-residency-corrected/run-lane.sh
+
+        3b73fe3f6060fc82ba2981b70368f1c2752b885d810e17451a3e67a4b0f48353  scripts/r70-baked-residency-corrected/self-test-verifier.py
+
+        8399c6474aea0e5da2310bbf5cfd5c99558cb9b9083a9188c699ec35e96e8d31  scripts/r70-baked-residency-corrected/source-and-helper.paths
+
+        9841e23bd616234c21b3c7bf0ed80b05098e81befbb202d3424ebfbfaac323b5  scripts/r70-baked-residency-corrected/source-and-helper.sha256
+
+        c1c45347fe6fa4efc8c525026210091309ffc2e9acffbaee6efe8b8fbdb27c21  scripts/r70-baked-residency-corrected/verify-corrected-manifest.py
+
+        e74f325e5438c87e5ab9b5b1a0550b651748b6441002478bcb12fac1d2dab35a  scripts/r70-baked-residency-corrected/verify-r69-baked-supplement.py
+
+        0c27f39644db5c3164001335eff16902cf0c0d04bc0312267a66c7fc140acb23  scripts/r70-baked-residency-corrected/verify-r69-gpu-baked-lightmap.py
+
+        41975fbc2f5c9bbb1274af1f5dea7be760d1e69e29f5bf196a0a34d173a195a5  scripts/r70-baked-residency-corrected/verify-r70-baked-residency.py
+
+        8f5db45199dc87cb28142dac4ac2b745b6bce18812d9826b04bedcd908136fd4  scripts/r70-baked-residency-corrected/verify-r70-baked-shared.py
+
+        77318bcb6f94ed89c5b2c76ed9b3aedc42de694b5d3ca20448bf3f3a608836b1  scripts/r70-baked-residency-corrected/verify-retained-r69.py
+
+        045f892a51f8f1d9c6d42db85c775f4c1451d1da536f4901beb124d7dffb5e2e  scripts/r70-full-native/run-workspace.sh
+
+        fead8a7c3cf3dd41ddedd7570b42f5786a3cbd7acf7b58703fbbabf9516a56f4  scripts/r70-full-native/verify-workspace.py
+
+        d1c942529f29f9191a44ffc6027eec9ad96374148d4d7dc19382785aed903dde  scripts/r70-perspective-transparency-corrected/fixture-pins.sha256
+
+        3b949524bee764625b2ca6962b29746bf1088018046bebb25af9b89b874fe2d5  scripts/r70-perspective-transparency-corrected/helper-pins.sha256
+
+        76bb8135e5e25b173b0e1b693e19f3963702bb8f2053d57d1a28f56990ac0aa8  scripts/r70-perspective-transparency-corrected/prior-old-map.json
+
+        5eb6e6852cb02635a58c29f0d4572bb7fa02a2197b9459b711e65b29db5af354  scripts/r70-perspective-transparency-corrected/run-r70-perspective-transparency-corrected.sh
+
+        5c1cafeb4c32c23a357f2dae82191347762e6aa632a67e704d47f8c76a937fc1  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency-joined.py
+
+        7b285a722dcc0831a2efcaa0ac8632c54ffd266f3b56420c6c907bc5d606cc08  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency.py
+
+        7c0a7320928be169d018101a464f0e8bacec7e7fe352a7c2c78c69c0c3c200bc  scripts/r70-ply-edges/fixture-pins.sha256
+
+        28da29e5cd7304fad0c4e33914abe0d2e4187b7ff4ca0a50fda7534133414955  scripts/r70-ply-edges/old-joined.json
+
+        164cf02fb0a063d4c7a6cb7e056ff5396bfd59150c4a87ef6e5943da4e4acb2f  scripts/r70-ply-edges/verify-r70-ply-edges.py
+
+        65f5632969143806c08b8eaaedcf9f5e53e2965bbb64cbdecdff9d6a5b13cdde  scripts/r70-scene-authored-corrected/current-pins.json
+
+        c3fdcb01d0fc542bd906d253716494dfa17e8e7e8e5121d652724d448725dfd2  scripts/r70-scene-authored-corrected/make_current_pins.py
+
+        d6623c46da2446d152de003f03e154cfd8649e5cc9b4352cf35b01e20238b6f0  scripts/r70-scene-authored-corrected/old-original.zip
+
+        9aa6a8584b0eaf346f49a3bf35e6d90463b0f3486832ff7cc5b6981ff93e495b  scripts/r70-scene-authored-corrected/prior-scene-actual.json
+
+        1ca4029b057db7ff32bcd7624fdeb0b53700344b24ce9bd7b14f7e25bbbc7730  scripts/r70-scene-authored-corrected/run-r70-scene-authored.sh
+
+        1c16d6cb5fadd6bec0aab35485655c44c7b21a2fdc0e982e80c719d1147e5ac5  scripts/r70-scene-authored-corrected/run-r70-scene-corrected-joined.sh
+
+        2777a38869f3a767712cd9464b30861d25c351cfd0aa3e5128f6d4d16b09bf9d  scripts/r70-scene-authored-corrected/verify-r70-scene-authored.py
+
+        4fc055166712998cfb7ea572387a6620002ad00e165806e4877abd265cdc7b95  scripts/r70-scene-authored-corrected/verify-r70-scene-corrected-joined.py
+
+        0679766a071cea7f74573e6ec0648c19c19e9b5c1d51ff8bf91e0db44373eb0e  scripts/r70-sdk-rawray-corrected/r70-rawray-corrected-proof.py
+
+        ROOT_HELPER_PINS
+
+        '
+    - name: Exact normalized source lineage and helper inputs
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "$TRIA_R70_CORRECTED_PRODUCT_COMMIT"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "$TRIA_R70_CORRECTED_PRODUCT_TREE"
+
+        test "$(git rev-parse HEAD~2)" = 83f50fac3d87320e7d33f4b38a6668b9a54afab0
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = e040e9f7cfc4d60a2d04212b218f2bb2054ac347
+
+        test "$(git rev-parse HEAD~3)" = 042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f
+
+        test "$(git rev-parse ''HEAD~3^{tree}'')" = 086418123a95bc12842c2067e6c64dfe74f598d8
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''RENDERER_HELPER_PINS''
+
+        d1c942529f29f9191a44ffc6027eec9ad96374148d4d7dc19382785aed903dde  scripts/r70-perspective-transparency-corrected/fixture-pins.sha256
+
+        3b949524bee764625b2ca6962b29746bf1088018046bebb25af9b89b874fe2d5  scripts/r70-perspective-transparency-corrected/helper-pins.sha256
+
+        76bb8135e5e25b173b0e1b693e19f3963702bb8f2053d57d1a28f56990ac0aa8  scripts/r70-perspective-transparency-corrected/prior-old-map.json
+
+        5eb6e6852cb02635a58c29f0d4572bb7fa02a2197b9459b711e65b29db5af354  scripts/r70-perspective-transparency-corrected/run-r70-perspective-transparency-corrected.sh
+
+        5c1cafeb4c32c23a357f2dae82191347762e6aa632a67e704d47f8c76a937fc1  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency-joined.py
+
+        7b285a722dcc0831a2efcaa0ac8632c54ffd266f3b56420c6c907bc5d606cc08  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency.py
+
+        RENDERER_HELPER_PINS
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc +1.101.0 -Vv
+
+        cargo +1.101.0 -V
+
+        '
+    - name: Exact Mesa software Vulkan and locked native dependency cache
+      run: 'set -euo pipefail
+
+        sudo apt-get update
+
+        sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev
+        libx11-dev
+
+        cargo +1.101.0 fetch --locked --manifest-path crates/tria-wgpu/Cargo.toml
+
+        '
+    - name: Actual explicit and retained CPU and GPU perspective ordering, plus R40
+      run: 'set -euo pipefail
+
+        E="$RUNNER_TEMP/r70-perspective-transparency-corrected"
+
+        H=scripts/r70-perspective-transparency-corrected
+
+        mkdir "$E"
+
+        finish() { local rc=$?; trap - EXIT; if ! (cd "$E" && find . -type f ! -path ./SHA256SUMS -print0 | sort -z | xargs
+        -0 -r sha256sum > SHA256SUMS); then rc=1; fi; exit "$rc"; }
+
+        trap finish EXIT
+
+        mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name ''lvp_icd*.json'' -print)
+
+        test "${#icds[@]}" -eq 1
+
+        export VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}" WGPU_BACKEND=vulkan MESA_SHADER_CACHE_DISABLE=true
+
+        export XDG_RUNTIME_DIR="$RUNNER_TEMP/r70-transparency-xdg"
+
+        mkdir -m700 "$XDG_RUNTIME_DIR"
+
+        cp "${icds[0]}" "$E/icd.json"
+
+        dpkg-query -W mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > "$E/mesa.txt"
+
+        bash "$H/run-r70-perspective-transparency-corrected.sh" "$E/proof" "$H"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r70-perspective-transparency-corrected-proof
+        path: ${{ runner.temp }}/r70-perspective-transparency-corrected
+        if-no-files-found: error
+  gpu-baked-residency-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      TRIA_R70_PRODUCT_COMMIT: 8f4c72dc4bb6df065e8dacd155ddce66f3585219
+      TRIA_R70_PRODUCT_TREE: 8be41f0333ef0b4594484e02598b0359a784e327
+    steps:
+    - *id001
+    - name: Exact common normalized lineage and immutable helper bytes
+      run: 'set -euo pipefail
+
+        test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+        test "$(git rev-parse HEAD^)" = "8f4c72dc4bb6df065e8dacd155ddce66f3585219"
+
+        test "$(git rev-parse ''HEAD~1^{tree}'')" = "8be41f0333ef0b4594484e02598b0359a784e327"
+
+        test "$(git rev-parse HEAD~2)" = "83f50fac3d87320e7d33f4b38a6668b9a54afab0"
+
+        test "$(git rev-parse ''HEAD~2^{tree}'')" = "e040e9f7cfc4d60a2d04212b218f2bb2054ac347"
+
+        test "$(git rev-parse HEAD~3)" = "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f"
+
+        test "$(git rev-parse ''HEAD~3^{tree}'')" = "086418123a95bc12842c2067e6c64dfe74f598d8"
+
+        test -z "$(git status --porcelain)"
+
+        sha256sum -c <<''ROOT_HELPER_PINS''
+
+        4cd4e5b900e5ba17bc2a0f90e057bc0666fe92b4a37d44f09bee79c00e1f97c1  crates/tria-wgpu/tests/r70_baked_residency_same_frame.rs
+
+        44a129a17779f09cd2c52abb998b12106f5a081a174cecdb18dec66f0929d99f  scripts/r70-baked-residency-corrected/r69-accepted-raw-hashes.json
+
+        9262437cb871568cdc23e317a0235e3f3e6fef87866c0e9516ccf309fa802c15  scripts/r70-baked-residency-corrected/replay-old.py
+
+        27e367df9914d6abd107859c90aedcbe1ba18c1024944357e0572d95239ed923  scripts/r70-baked-residency-corrected/run-lane.sh
+
+        3b73fe3f6060fc82ba2981b70368f1c2752b885d810e17451a3e67a4b0f48353  scripts/r70-baked-residency-corrected/self-test-verifier.py
+
+        8399c6474aea0e5da2310bbf5cfd5c99558cb9b9083a9188c699ec35e96e8d31  scripts/r70-baked-residency-corrected/source-and-helper.paths
+
+        9841e23bd616234c21b3c7bf0ed80b05098e81befbb202d3424ebfbfaac323b5  scripts/r70-baked-residency-corrected/source-and-helper.sha256
+
+        c1c45347fe6fa4efc8c525026210091309ffc2e9acffbaee6efe8b8fbdb27c21  scripts/r70-baked-residency-corrected/verify-corrected-manifest.py
+
+        e74f325e5438c87e5ab9b5b1a0550b651748b6441002478bcb12fac1d2dab35a  scripts/r70-baked-residency-corrected/verify-r69-baked-supplement.py
+
+        0c27f39644db5c3164001335eff16902cf0c0d04bc0312267a66c7fc140acb23  scripts/r70-baked-residency-corrected/verify-r69-gpu-baked-lightmap.py
+
+        41975fbc2f5c9bbb1274af1f5dea7be760d1e69e29f5bf196a0a34d173a195a5  scripts/r70-baked-residency-corrected/verify-r70-baked-residency.py
+
+        8f5db45199dc87cb28142dac4ac2b745b6bce18812d9826b04bedcd908136fd4  scripts/r70-baked-residency-corrected/verify-r70-baked-shared.py
+
+        77318bcb6f94ed89c5b2c76ed9b3aedc42de694b5d3ca20448bf3f3a608836b1  scripts/r70-baked-residency-corrected/verify-retained-r69.py
+
+        045f892a51f8f1d9c6d42db85c775f4c1451d1da536f4901beb124d7dffb5e2e  scripts/r70-full-native/run-workspace.sh
+
+        fead8a7c3cf3dd41ddedd7570b42f5786a3cbd7acf7b58703fbbabf9516a56f4  scripts/r70-full-native/verify-workspace.py
+
+        d1c942529f29f9191a44ffc6027eec9ad96374148d4d7dc19382785aed903dde  scripts/r70-perspective-transparency-corrected/fixture-pins.sha256
+
+        3b949524bee764625b2ca6962b29746bf1088018046bebb25af9b89b874fe2d5  scripts/r70-perspective-transparency-corrected/helper-pins.sha256
+
+        76bb8135e5e25b173b0e1b693e19f3963702bb8f2053d57d1a28f56990ac0aa8  scripts/r70-perspective-transparency-corrected/prior-old-map.json
+
+        5eb6e6852cb02635a58c29f0d4572bb7fa02a2197b9459b711e65b29db5af354  scripts/r70-perspective-transparency-corrected/run-r70-perspective-transparency-corrected.sh
+
+        5c1cafeb4c32c23a357f2dae82191347762e6aa632a67e704d47f8c76a937fc1  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency-joined.py
+
+        7b285a722dcc0831a2efcaa0ac8632c54ffd266f3b56420c6c907bc5d606cc08  scripts/r70-perspective-transparency-corrected/verify-r70-perspective-transparency.py
+
+        7c0a7320928be169d018101a464f0e8bacec7e7fe352a7c2c78c69c0c3c200bc  scripts/r70-ply-edges/fixture-pins.sha256
+
+        28da29e5cd7304fad0c4e33914abe0d2e4187b7ff4ca0a50fda7534133414955  scripts/r70-ply-edges/old-joined.json
+
+        164cf02fb0a063d4c7a6cb7e056ff5396bfd59150c4a87ef6e5943da4e4acb2f  scripts/r70-ply-edges/verify-r70-ply-edges.py
+
+        65f5632969143806c08b8eaaedcf9f5e53e2965bbb64cbdecdff9d6a5b13cdde  scripts/r70-scene-authored-corrected/current-pins.json
+
+        c3fdcb01d0fc542bd906d253716494dfa17e8e7e8e5121d652724d448725dfd2  scripts/r70-scene-authored-corrected/make_current_pins.py
+
+        d6623c46da2446d152de003f03e154cfd8649e5cc9b4352cf35b01e20238b6f0  scripts/r70-scene-authored-corrected/old-original.zip
+
+        9aa6a8584b0eaf346f49a3bf35e6d90463b0f3486832ff7cc5b6981ff93e495b  scripts/r70-scene-authored-corrected/prior-scene-actual.json
+
+        1ca4029b057db7ff32bcd7624fdeb0b53700344b24ce9bd7b14f7e25bbbc7730  scripts/r70-scene-authored-corrected/run-r70-scene-authored.sh
+
+        1c16d6cb5fadd6bec0aab35485655c44c7b21a2fdc0e982e80c719d1147e5ac5  scripts/r70-scene-authored-corrected/run-r70-scene-corrected-joined.sh
+
+        2777a38869f3a767712cd9464b30861d25c351cfd0aa3e5128f6d4d16b09bf9d  scripts/r70-scene-authored-corrected/verify-r70-scene-authored.py
+
+        4fc055166712998cfb7ea572387a6620002ad00e165806e4877abd265cdc7b95  scripts/r70-scene-authored-corrected/verify-r70-scene-corrected-joined.py
+
+        0679766a071cea7f74573e6ec0648c19c19e9b5c1d51ff8bf91e0db44373eb0e  scripts/r70-sdk-rawray-corrected/r70-rawray-corrected-proof.py
+
+        ROOT_HELPER_PINS
+
+        '
+    - *id002
+    - uses: actions/download-artifact@v4
+      with:
+        name: r70-baked-residency-old-proof
+        run-id: '51962656136'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r70-baked-residency-old
+    - name: Pinned native compiler and exact Mesa software Vulkan cache
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        sudo apt-get update
+
+        sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev
+        libx11-dev
+
+        cargo +1.101.0 fetch --locked --manifest-path crates/tria-wgpu/Cargo.toml
+
+        '
+    - name: Actual baked-only corrected mip allocation, retained R69 and same-frame auxiliary
+      run: 'set -euo pipefail
+
+        bash scripts/r70-baked-residency-corrected/run-lane.sh "$RUNNER_TEMP/r70-baked-residency-corrected" "$RUNNER_TEMP/r70-baked-residency-old"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r70-baked-residency-corrected-proof
+        path: ${{ runner.temp }}/r70-baked-residency-corrected
+        if-no-files-found: error

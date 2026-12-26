@@ -1,0 +1,390 @@
+{
+  "accepted_main": "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f",
+  "accepted_main_tree": "086418123a95bc12842c2067e6c64dfe74f598d8",
+  "canonical": "04480a7ea0810bb67e423ec4668cd89761af45668c9e0383e19d238a7c653c5a",
+  "original_archive_sha256": "c1776c3c5a6f51bbfcca76be57acf9ff404080e784ee8eb5b739b224edcc8723",
+  "original_artifact": 17915709765,
+  "original_run": 51957526193,
+  "profiles": {
+    "debug": {
+      "groups": [
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "crates/tria-scene/src/scene.rs - scene::Scene::reparent_many_preserving_world (line 329)",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 1,
+          "source": "Doc-tests tria_scene",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "cross_scene_ids_and_cloned_nodes_cannot_import_links",
+              "ok"
+            ],
+            [
+              "iterative_evaluation_and_retirement_tolerate_deep_chains",
+              "ok"
+            ],
+            [
+              "moves_and_removes_in_order_and_preserves_visibility_inheritance",
+              "ok"
+            ],
+            [
+              "overflow_and_nonfinite_translation_fail_snapshot_and_single_queries",
+              "ok"
+            ],
+            [
+              "preserves_world_across_rotated_parents_and_refuses_shear_atomically",
+              "ok"
+            ],
+            [
+              "trs_decomposition_recovers_signed_scales_and_rejects_non_affine_inputs",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 6,
+          "source": "tests/hierarchy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "copied_subtrees_preserve_exact_local_values_and_append_in_preorder",
+              "ok"
+            ],
+            [
+              "descendant_destination_uses_a_bounded_iterative_original_snapshot",
+              "ok"
+            ],
+            [
+              "rejected_copies_leave_all_authored_state_and_revision_unchanged",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 3,
+          "source": "tests/r54_duplicate_subtree.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "batch_iterative_descendants_preserve_deep_world_pose",
+              "ok"
+            ],
+            [
+              "batch_moves_disjoint_reflected_and_anisotropic_subtrees_without_reordering_noops",
+              "ok"
+            ],
+            [
+              "duplicate_nested_cycle_foreign_retired_and_invalid_transforms_are_atomic",
+              "ok"
+            ],
+            [
+              "finite_but_materially_changed_root_or_descendant_pose_rejects_atomically",
+              "ok"
+            ],
+            [
+              "shear_after_valid_selection_rejects_whole_batch_in_both_orders",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 5,
+          "source": "tests/r56_batch_reparent.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "legacy_sequential_reparent_reports_shear_after_first_move",
+              "ok"
+            ],
+            [
+              "legacy_single_finite_reconstruction_precision_limits_are_observable",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 2,
+          "source": "tests/r56_batch_reparent_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "map::tests::behaves_as_a_map",
+              "ok"
+            ],
+            [
+              "map::tests::neighbors_stay_neighbors_and_tags_differ",
+              "ok"
+            ],
+            [
+              "query::tests::layer_tags_and_snapshot_diff_work",
+              "ok"
+            ],
+            [
+              "scene::tests::every_edit_changes_the_revision",
+              "ok"
+            ],
+            [
+              "scene::tests::id_ranges_reserve_atomically_with_single_insert_and_exhaustion_controls",
+              "ok"
+            ],
+            [
+              "scene::tests::inserts_root_and_child_with_stable_relationships",
+              "ok"
+            ],
+            [
+              "scene::tests::rejects_non_normalizable_rotation_during_world_evaluation",
+              "ok"
+            ],
+            [
+              "scene::tests::rejects_unknown_parent_without_mutating_scene",
+              "ok"
+            ],
+            [
+              "scene::tests::world_matrix_composes_parent_and_child",
+              "ok"
+            ],
+            [
+              "scene::tests::world_matrix_list_is_depth_first",
+              "ok"
+            ],
+            [
+              "transform::tests::identity_transform_preserves_position",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 11,
+          "source": "unittests src/lib.rs",
+          "subgroup": 0
+        }
+      ],
+      "whole_raw_sha256": "486916a2bdc853fe59ff1df7b94c8fc6b6639940896b1191350a6f52880e170d"
+    },
+    "release": {
+      "groups": [
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "crates/tria-scene/src/scene.rs - scene::Scene::reparent_many_preserving_world (line 329)",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 1,
+          "source": "Doc-tests tria_scene",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "cross_scene_ids_and_cloned_nodes_cannot_import_links",
+              "ok"
+            ],
+            [
+              "iterative_evaluation_and_retirement_tolerate_deep_chains",
+              "ok"
+            ],
+            [
+              "moves_and_removes_in_order_and_preserves_visibility_inheritance",
+              "ok"
+            ],
+            [
+              "overflow_and_nonfinite_translation_fail_snapshot_and_single_queries",
+              "ok"
+            ],
+            [
+              "preserves_world_across_rotated_parents_and_refuses_shear_atomically",
+              "ok"
+            ],
+            [
+              "trs_decomposition_recovers_signed_scales_and_rejects_non_affine_inputs",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 6,
+          "source": "tests/hierarchy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "copied_subtrees_preserve_exact_local_values_and_append_in_preorder",
+              "ok"
+            ],
+            [
+              "descendant_destination_uses_a_bounded_iterative_original_snapshot",
+              "ok"
+            ],
+            [
+              "rejected_copies_leave_all_authored_state_and_revision_unchanged",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 3,
+          "source": "tests/r54_duplicate_subtree.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "batch_iterative_descendants_preserve_deep_world_pose",
+              "ok"
+            ],
+            [
+              "batch_moves_disjoint_reflected_and_anisotropic_subtrees_without_reordering_noops",
+              "ok"
+            ],
+            [
+              "duplicate_nested_cycle_foreign_retired_and_invalid_transforms_are_atomic",
+              "ok"
+            ],
+            [
+              "finite_but_materially_changed_root_or_descendant_pose_rejects_atomically",
+              "ok"
+            ],
+            [
+              "shear_after_valid_selection_rejects_whole_batch_in_both_orders",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 5,
+          "source": "tests/r56_batch_reparent.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "legacy_sequential_reparent_reports_shear_after_first_move",
+              "ok"
+            ],
+            [
+              "legacy_single_finite_reconstruction_precision_limits_are_observable",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 2,
+          "source": "tests/r56_batch_reparent_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "map::tests::behaves_as_a_map",
+              "ok"
+            ],
+            [
+              "map::tests::neighbors_stay_neighbors_and_tags_differ",
+              "ok"
+            ],
+            [
+              "query::tests::layer_tags_and_snapshot_diff_work",
+              "ok"
+            ],
+            [
+              "scene::tests::every_edit_changes_the_revision",
+              "ok"
+            ],
+            [
+              "scene::tests::id_ranges_reserve_atomically_with_single_insert_and_exhaustion_controls",
+              "ok"
+            ],
+            [
+              "scene::tests::inserts_root_and_child_with_stable_relationships",
+              "ok"
+            ],
+            [
+              "scene::tests::rejects_non_normalizable_rotation_during_world_evaluation",
+              "ok"
+            ],
+            [
+              "scene::tests::rejects_unknown_parent_without_mutating_scene",
+              "ok"
+            ],
+            [
+              "scene::tests::world_matrix_composes_parent_and_child",
+              "ok"
+            ],
+            [
+              "scene::tests::world_matrix_list_is_depth_first",
+              "ok"
+            ],
+            [
+              "transform::tests::identity_transform_preserves_position",
+              "ok"
+            ]
+          ],
+          "package": "tria-scene",
+          "passed": 11,
+          "source": "unittests src/lib.rs",
+          "subgroup": 0
+        }
+      ],
+      "whole_raw_sha256": "ba9d0e6e044b0d10f159dead0014059cac8b5a029d5b432cd95350b2e354fc53"
+    }
+  },
+  "source": "41dfe0842c1d3c91715a3e259ae5cb032506e0b1",
+  "source_tree": "c42efac77537849a1b7aa4ad964341bad074a5f3"
+}

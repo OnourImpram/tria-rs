@@ -1,0 +1,320 @@
+{
+  "actualFail": 8,
+  "actualPass": 8,
+  "allMarkers": 66,
+  "classification": "confirmed_guarded_old_ply_edge_gap",
+  "profiles": {
+    "facade-debug": {
+      "actualFail": 1,
+      "actualPass": 1,
+      "classification": "guarded_old_connectivity_gap",
+      "markerCount": 4,
+      "markerDigest": "590b33dae2ba18012bca794e51b8ba68aab05064b93577f227c80e914c99a2ee",
+      "phase": "old",
+      "rc": 101,
+      "reference": {
+        "baked": "R70_PLY_EDGE_CPU_BAKED line_left=38 line_right=38 line_center=0 point_left=2 point_right=2 point_center=0 legacy_color_diff=72 legacy_depth_diff=72",
+        "controls": {
+          "line": {
+            "center": 0,
+            "glb_bytes": 1488,
+            "left": 38,
+            "right": 38
+          },
+          "point": {
+            "center": 0,
+            "glb_bytes": 1484,
+            "left": 2,
+            "right": 2
+          }
+        },
+        "legacyColorDepthDiff": [
+          72,
+          72
+        ],
+        "prior": [
+          "R70_PLY_EDGE_CPU_PRIOR case=line left=38 right=38 center=0 glb_bytes=1488 workers_exact=true rgba_depth_exact=true",
+          "R70_PLY_EDGE_CPU_PRIOR case=point left=2 right=2 center=0 glb_bytes=1484 workers_exact=true rgba_depth_exact=true"
+        ],
+        "target": "R70_PLY_EDGE_CPU_TARGET old=true selected=false baked_color_diff=72 baked_depth_diff=72 glb_bytes=1484 exact_reopened=true"
+      },
+      "scope": "facade",
+      "stderr": {
+        "bytes": 4255,
+        "sha256": "36657e265ee6ced42a42bbada204f1305559b84b343abee40adc452209ee9301"
+      },
+      "stdout": {
+        "bytes": 813,
+        "sha256": "fe3d666ab8c7a9b8cdaf3cef6e7e8412706d877a9424a35200067e50c0d89c85"
+      },
+      "testMarkers": {
+        "r70_desired_edge_cpu_and_ordinary_glb_match_manual": [
+          "R70_PLY_EDGE_CPU_BAKED line_left=38 line_right=38 line_center=0 point_left=2 point_right=2 point_center=0 legacy_color_diff=72 legacy_depth_diff=72",
+          "R70_PLY_EDGE_CPU_TARGET old=true selected=false baked_color_diff=72 baked_depth_diff=72 glb_bytes=1484 exact_reopened=true"
+        ],
+        "r70_prior_manual_line_and_point_cpu_glb": [
+          "R70_PLY_EDGE_CPU_PRIOR case=line left=38 right=38 center=0 glb_bytes=1488 workers_exact=true rgba_depth_exact=true",
+          "R70_PLY_EDGE_CPU_PRIOR case=point left=2 right=2 center=0 glb_bytes=1484 workers_exact=true rgba_depth_exact=true"
+        ]
+      }
+    },
+    "facade-release": {
+      "actualFail": 1,
+      "actualPass": 1,
+      "classification": "guarded_old_connectivity_gap",
+      "markerCount": 4,
+      "markerDigest": "590b33dae2ba18012bca794e51b8ba68aab05064b93577f227c80e914c99a2ee",
+      "phase": "old",
+      "rc": 101,
+      "reference": {
+        "baked": "R70_PLY_EDGE_CPU_BAKED line_left=38 line_right=38 line_center=0 point_left=2 point_right=2 point_center=0 legacy_color_diff=72 legacy_depth_diff=72",
+        "controls": {
+          "line": {
+            "center": 0,
+            "glb_bytes": 1488,
+            "left": 38,
+            "right": 38
+          },
+          "point": {
+            "center": 0,
+            "glb_bytes": 1484,
+            "left": 2,
+            "right": 2
+          }
+        },
+        "legacyColorDepthDiff": [
+          72,
+          72
+        ],
+        "prior": [
+          "R70_PLY_EDGE_CPU_PRIOR case=line left=38 right=38 center=0 glb_bytes=1488 workers_exact=true rgba_depth_exact=true",
+          "R70_PLY_EDGE_CPU_PRIOR case=point left=2 right=2 center=0 glb_bytes=1484 workers_exact=true rgba_depth_exact=true"
+        ],
+        "target": "R70_PLY_EDGE_CPU_TARGET old=true selected=false baked_color_diff=72 baked_depth_diff=72 glb_bytes=1484 exact_reopened=true"
+      },
+      "scope": "facade",
+      "stderr": {
+        "bytes": 2785,
+        "sha256": "664460213836202c8ae3d87ade03ad77f6eea432a0c56142462a8701eeb52387"
+      },
+      "stdout": {
+        "bytes": 813,
+        "sha256": "b687941c638ce27355ca1c8a0ad1c08167996b473f45fc3ebacc6fce6b47829f"
+      },
+      "testMarkers": {
+        "r70_desired_edge_cpu_and_ordinary_glb_match_manual": [
+          "R70_PLY_EDGE_CPU_BAKED line_left=38 line_right=38 line_center=0 point_left=2 point_right=2 point_center=0 legacy_color_diff=72 legacy_depth_diff=72",
+          "R70_PLY_EDGE_CPU_TARGET old=true selected=false baked_color_diff=72 baked_depth_diff=72 glb_bytes=1484 exact_reopened=true"
+        ],
+        "r70_prior_manual_line_and_point_cpu_glb": [
+          "R70_PLY_EDGE_CPU_PRIOR case=line left=38 right=38 center=0 glb_bytes=1488 workers_exact=true rgba_depth_exact=true",
+          "R70_PLY_EDGE_CPU_PRIOR case=point left=2 right=2 center=0 glb_bytes=1484 workers_exact=true rgba_depth_exact=true"
+        ]
+      }
+    },
+    "geometry-debug": {
+      "actualFail": 3,
+      "actualPass": 3,
+      "classification": "guarded_old_connectivity_gap",
+      "markerCount": 29,
+      "markerDigest": "c4d347c2b66a3e7c3493279da027738334845c857378c1008df9b60193bfea5a",
+      "phase": "old",
+      "rc": 101,
+      "reference": {
+        "desired": [
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_DOMAIN case=negative old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=fraction old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=nonfinite old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=int_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=uchar_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=outside old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=missing old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=duplicate old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=float old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=list old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_big_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_big_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=indices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=vertices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=aggregate_indices old=true selected=false before_read=true"
+        ],
+        "prior": {
+          "r70_prior_mixed_face_edge_strips_and_writers": [
+            "R70_PLY_EDGE_PRIOR case=mixed face_strip_exact=true writer_line_errors=2 obj_ordered_pairs=4 point_writer_all_vertices=5"
+          ],
+          "r70_prior_plain_points_unknown_edges_and_zero_count": [
+            "R70_PLY_EDGE_PRIOR case=points plain_unknown_zero_empty_schema_exact=true vertices=5 indices=5"
+          ],
+          "r70_prior_truncated_binary_remains_exact_error": [
+            "R70_PLY_EDGE_PRIOR case=truncated binary_errors=2 exact=true"
+          ]
+        }
+      },
+      "scope": "geometry",
+      "stderr": {
+        "bytes": 1609,
+        "sha256": "08cfc70931646ccd91161cf2a61d301bf72c6e9b26179f719842703626304512"
+      },
+      "stdout": {
+        "bytes": 3767,
+        "sha256": "3d9fb076ab0c18c7e384bee1c8a071191da117c73269cff174703f07cf3c49e6"
+      },
+      "testMarkers": {
+        "r70_desired_explicit_edge_aggregate_preflight": [
+          "R70_PLY_EDGE_DOMAIN case=indices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=vertices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=aggregate_indices old=true selected=false before_read=true"
+        ],
+        "r70_desired_explicit_edge_occurrences_all_encodings": [
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true"
+        ],
+        "r70_desired_explicit_edge_typed_domains_and_schema": [
+          "R70_PLY_EDGE_DOMAIN case=negative old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=fraction old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=nonfinite old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=int_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=uchar_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=outside old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=missing old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=duplicate old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=float old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=list old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_big_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_big_endian old=true selected=false exact_diagnostic=true"
+        ],
+        "r70_prior_mixed_face_edge_strips_and_writers": [
+          "R70_PLY_EDGE_PRIOR case=mixed face_strip_exact=true writer_line_errors=2 obj_ordered_pairs=4 point_writer_all_vertices=5"
+        ],
+        "r70_prior_plain_points_unknown_edges_and_zero_count": [
+          "R70_PLY_EDGE_PRIOR case=points plain_unknown_zero_empty_schema_exact=true vertices=5 indices=5"
+        ],
+        "r70_prior_truncated_binary_remains_exact_error": [
+          "R70_PLY_EDGE_PRIOR case=truncated binary_errors=2 exact=true"
+        ]
+      }
+    },
+    "geometry-release": {
+      "actualFail": 3,
+      "actualPass": 3,
+      "classification": "guarded_old_connectivity_gap",
+      "markerCount": 29,
+      "markerDigest": "c4d347c2b66a3e7c3493279da027738334845c857378c1008df9b60193bfea5a",
+      "phase": "old",
+      "rc": 101,
+      "reference": {
+        "desired": [
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_DOMAIN case=negative old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=fraction old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=nonfinite old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=int_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=uchar_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=outside old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=missing old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=duplicate old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=float old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=list old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_big_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_big_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=indices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=vertices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=aggregate_indices old=true selected=false before_read=true"
+        ],
+        "prior": {
+          "r70_prior_mixed_face_edge_strips_and_writers": [
+            "R70_PLY_EDGE_PRIOR case=mixed face_strip_exact=true writer_line_errors=2 obj_ordered_pairs=4 point_writer_all_vertices=5"
+          ],
+          "r70_prior_plain_points_unknown_edges_and_zero_count": [
+            "R70_PLY_EDGE_PRIOR case=points plain_unknown_zero_empty_schema_exact=true vertices=5 indices=5"
+          ],
+          "r70_prior_truncated_binary_remains_exact_error": [
+            "R70_PLY_EDGE_PRIOR case=truncated binary_errors=2 exact=true"
+          ]
+        }
+      },
+      "scope": "geometry",
+      "stderr": {
+        "bytes": 1583,
+        "sha256": "8761f20a433e402a53efd8319aa1474d53e0ec5d39b6d33ac336dd76bf529f48"
+      },
+      "stdout": {
+        "bytes": 3767,
+        "sha256": "3d9fb076ab0c18c7e384bee1c8a071191da117c73269cff174703f07cf3c49e6"
+      },
+      "testMarkers": {
+        "r70_desired_explicit_edge_aggregate_preflight": [
+          "R70_PLY_EDGE_DOMAIN case=indices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=vertices old=true selected=false before_read=true",
+          "R70_PLY_EDGE_DOMAIN case=aggregate_indices old=true selected=false before_read=true"
+        ],
+        "r70_desired_explicit_edge_occurrences_all_encodings": [
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=ascii attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_little_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=false edge_rgb=false old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=false reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true",
+          "R70_PLY_EDGE_SELECTED encoding=binary_big_endian attributes=true reverse=true edge_rgb=true old=true selected=false vertex_rows=5 unused_exact=true"
+        ],
+        "r70_desired_explicit_edge_typed_domains_and_schema": [
+          "R70_PLY_EDGE_DOMAIN case=negative old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=fraction old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=nonfinite old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=int_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=uchar_overflow old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=outside old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=missing old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=duplicate old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=float old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=list old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_little_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_negative encoding=binary_big_endian old=true selected=false exact_diagnostic=true",
+          "R70_PLY_EDGE_DOMAIN case=binary_outside encoding=binary_big_endian old=true selected=false exact_diagnostic=true"
+        ],
+        "r70_prior_mixed_face_edge_strips_and_writers": [
+          "R70_PLY_EDGE_PRIOR case=mixed face_strip_exact=true writer_line_errors=2 obj_ordered_pairs=4 point_writer_all_vertices=5"
+        ],
+        "r70_prior_plain_points_unknown_edges_and_zero_count": [
+          "R70_PLY_EDGE_PRIOR case=points plain_unknown_zero_empty_schema_exact=true vertices=5 indices=5"
+        ],
+        "r70_prior_truncated_binary_remains_exact_error": [
+          "R70_PLY_EDGE_PRIOR case=truncated binary_errors=2 exact=true"
+        ]
+      }
+    }
+  }
+}

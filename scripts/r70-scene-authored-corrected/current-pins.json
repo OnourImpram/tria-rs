@@ -1,0 +1,26 @@
+{
+  "accepted_main": "042bf7c56f2f27e3ab9621a4dc979e3dc6dccc7f",
+  "accepted_tree": "086418123a95bc12842c2067e6c64dfe74f598d8",
+  "files": {
+    "crates/tria-scene/src/query.rs": {
+      "blob": "6158622ab27470883f92b1b59d6e6b4b0e26c82e",
+      "sha256": "17bc4fe9c89adfa79394a0ef20903c01547b21fcdf7515e9f3fea27baa37051a"
+    },
+    "crates/tria-scene/src/scene.rs": {
+      "blob": "551b5fe563fe0d8460f150f007a499410fee54d0",
+      "sha256": "8b72d34f41840b595885a227b0eeb772402ef50186dff1753fe0ee7a64a42519"
+    },
+    "crates/tria-scene/tests/r70_scene_authored_metadata.rs": {
+      "blob": "958b5c969d64181ce44327bb10dc53c3ef0d4f3d",
+      "sha256": "65778393a956728873681e41df5febfd6fa05d388f6484a7dcb8bd4384f6884e"
+    },
+    "docs/SCENE_AND_ANIMATION.md": {
+      "blob": "b67c961d0ffd23850ef61cb985bfe733ccf5fb19",
+      "sha256": "71f8efbad5ef45ef2de9b613fb787fc22a2cadb9627b45f0b190547d0cc3aaf1"
+    }
+  },
+  "product": "8f4c72dc4bb6df065e8dacd155ddce66f3585219",
+  "product_tree": "8be41f0333ef0b4594484e02598b0359a784e327",
+  "test_only": "83f50fac3d87320e7d33f4b38a6668b9a54afab0",
+  "test_only_tree": "e040e9f7cfc4d60a2d04212b218f2bb2054ac347"
+}
