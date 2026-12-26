@@ -83,7 +83,12 @@ const CASES: [Case; 31] = [
 
 impl Case {
     fn depth(self) -> f32 {
-        if self.ortho { 0.5 } else { 0.75 }
+        // The perspective chart uses near=1.5, far=3 and view distance=2:
+        // clip Z=1 and W=2. The dyadic ratio 1/2 remains exact through
+        // homogeneous clipping, independently of triangle fan order.
+        let distance = 2.;
+        if self.ortho { (distance - 1.) / (3. - 1.) }
+        else { 3. / (3. - 1.5) * (1. - 1.5 / distance) }
     }
     fn view(self) -> CameraView {
         let c = if self.ortho {
@@ -91,7 +96,7 @@ impl Case {
                 .unwrap().snapshot().unwrap()
         } else {
             PerspectiveCamera::new(Vec3::ZERO, -Vec3::Z, Vec3::Y,
-                std::f32::consts::FRAC_PI_2, 1., 1., 3.)
+                std::f32::consts::FRAC_PI_2, 1., 1.5, 3.)
                 .unwrap().snapshot().unwrap()
         };
         let tile = c.sub_view(FULL, self.offset, self.size).unwrap();
