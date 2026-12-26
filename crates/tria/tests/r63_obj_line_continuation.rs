@@ -11,12 +11,17 @@ const LINE_CONT: &str = "l -4/-4 \\\n -3/-3 \\\n -2/-2\n";
 const POINT: &str = "p -3 -1 -3\n";
 const POINT_CONT: &str = "p -3 \\\n -1 -3\n";
 const POS: [[f32; 3]; 4] = [
-    [-0.75, -0.5, 0.25], [-0.25, -0.5, 0.25],
-    [-0.25, 0.5, 0.25], [-0.75, 0.5, 0.25],
+    [-0.75, -0.5, 0.25],
+    [-0.25, -0.5, 0.25],
+    [-0.25, 0.5, 0.25],
+    [-0.75, 0.5, 0.25],
 ];
 const UV: [[f32; 2]; 4] = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]];
 const RGB: [[f32; 4]; 4] = [
-    [1., 0., 0., 1.], [0., 1., 0., 1.], [0., 0., 1., 1.], [1.; 4],
+    [1., 0., 0., 1.],
+    [0., 1., 0., 1.],
+    [0., 0., 1., 1.],
+    [1.; 4],
 ];
 
 fn direct(topology: Topology) -> MeshData {
@@ -25,13 +30,26 @@ fn direct(topology: Topology) -> MeshData {
         Topology::LineList => (&[0, 1, 2], &[0, 1, 1, 2]),
         Topology::PointList => (&[1, 3], &[0, 1, 0]),
     };
-    let vertices = source.iter().map(|&s| Vertex {
-        position: Vec3::new(POS[s][0], POS[s][1], POS[s][2]),
-        normal: if topology == Topology::TriangleList { Vec3::Z } else { Vec3::ZERO },
-        uv: if topology == Topology::PointList { [0.; 2] } else { UV[s] },
-    }).collect();
-    let mut mesh = MeshData::from_vertices_with_topology(vertices, indices.to_vec(), topology).unwrap();
-    mesh.set_colors(Some(source.iter().map(|&s| RGB[s]).collect())).unwrap();
+    let vertices = source
+        .iter()
+        .map(|&s| Vertex {
+            position: Vec3::new(POS[s][0], POS[s][1], POS[s][2]),
+            normal: if topology == Topology::TriangleList {
+                Vec3::Z
+            } else {
+                Vec3::ZERO
+            },
+            uv: if topology == Topology::PointList {
+                [0.; 2]
+            } else {
+                UV[s]
+            },
+        })
+        .collect();
+    let mut mesh =
+        MeshData::from_vertices_with_topology(vertices, indices.to_vec(), topology).unwrap();
+    mesh.set_colors(Some(source.iter().map(|&s| RGB[s]).collect()))
+        .unwrap();
     mesh
 }
 
@@ -58,15 +76,29 @@ fn render(stage: &Stage, workers: usize) -> SoftwareFramebuffer {
     fb
 }
 fn coverage(fb: &SoftwareFramebuffer, topology: Topology) -> usize {
-    let covered: Vec<_> = fb.depth().iter().enumerate().filter(|(_, d)| **d < 1.).map(|(i, _)| i).collect();
+    let covered: Vec<_> = fb
+        .depth()
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| **d < 1.)
+        .map(|(i, _)| i)
+        .collect();
     assert!(!covered.is_empty());
     match topology {
         Topology::PointList => assert_eq!(covered.len(), 2),
         Topology::LineList => assert!(covered.len() > 20),
         Topology::TriangleList => assert!(covered.len() > 100),
     }
-    assert!(covered.iter().all(|&i| (fb.depth()[i] - 0.25).abs() < 1e-5 && fb.pixels()[i][3] == 255));
-    assert!(covered.iter().any(|&i| fb.pixels()[i][..3].iter().any(|&c| c > 20)));
+    assert!(
+        covered
+            .iter()
+            .all(|&i| (fb.depth()[i] - 0.25).abs() < 1e-5 && fb.pixels()[i][3] == 255)
+    );
+    assert!(
+        covered
+            .iter()
+            .any(|&i| fb.pixels()[i][..3].iter().any(|&c| c > 20))
+    );
     covered.len()
 }
 fn exact(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer, topology: Topology) -> usize {
@@ -144,33 +176,49 @@ fn probe(label: &str, result: &Result<Imported, ImportError>) {
 
 #[test]
 fn r63_prior_ordinary_native_cpu_and_glb_controls() {
-    for (label, topology, record) in [("face", Topology::TriangleList, FACE), ("line", Topology::LineList, LINE), ("point", Topology::PointList, POINT)] {
+    for (label, topology, record) in [
+        ("face", Topology::TriangleList, FACE),
+        ("line", Topology::LineList, LINE),
+        ("point", Topology::PointList, POINT),
+    ] {
         let (mesh, fb, bytes) = ordinary(topology, record);
-        println!("R63 prior CPU {label}: coverage={} GLB bytes={bytes} indices={} color_diff=0 depth_diff=0", coverage(&fb, topology), mesh.indices().len());
+        println!(
+            "R63 prior CPU {label}: coverage={} GLB bytes={bytes} indices={} color_diff=0 depth_diff=0",
+            coverage(&fb, topology),
+            mesh.indices().len()
+        );
     }
 }
 
 fn continued(label: &str, topology: Topology, plain: &str, joined: &str) {
     let (mesh, expected, _) = ordinary(topology, plain);
-    println!("R63 desired CPU {label}: prior coverage={}", coverage(&expected, topology));
+    println!(
+        "R63 desired CPU {label}: prior coverage={}",
+        coverage(&expected, topology)
+    );
     let source = format!("{H}{joined}");
     let a = Imported::obj(&source);
     let b = Imported::obj(&source.replace('\n', "\r\n"));
     probe(&format!("{label}-lf"), &a);
     probe(&format!("{label}-crlf"), &b);
     let mut observed = None;
-    for result in [a,b] {
+    for result in [a, b] {
         let got = result.expect("R63 continued OBJ facade must import");
         same_mesh(imported_mesh(&got), &mesh);
         let cov = exact(&render(&got.stage, 1), &expected, topology);
         exact(&render(&got.stage, 4), &expected, topology);
         let bytes = glb_roundtrip(&got.stage, &mesh, &expected);
         let witness = (cov, bytes);
-        if let Some(previous) = observed { assert_eq!(previous, witness); }
+        if let Some(previous) = observed {
+            assert_eq!(previous, witness);
+        }
         observed = Some(witness);
     }
     let (cov, bytes) = observed.unwrap();
-    println!("R63 exact CPU {label}: coverage={cov} GLB bytes={bytes} indices={} LF/CRLF workers1/4 color_diff=0 depth_diff=0", mesh.indices().len());
+    println!(
+        "R63 exact CPU {label}: coverage={cov} GLB bytes={bytes} indices={} LF/CRLF workers1/4 color_diff=0 depth_diff=0",
+        mesh.indices().len()
+    );
 }
 
 #[test]

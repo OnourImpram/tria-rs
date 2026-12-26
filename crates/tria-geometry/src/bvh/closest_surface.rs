@@ -43,7 +43,11 @@ fn exact_sub(a: f64, b: f64) -> Option<f64> {
 }
 
 fn exact_delta(a: Wide, b: Wide) -> Option<Wide> {
-    Some([exact_sub(a[0], b[0])?, exact_sub(a[1], b[1])?, exact_sub(a[2], b[2])?])
+    Some([
+        exact_sub(a[0], b[0])?,
+        exact_sub(a[1], b[1])?,
+        exact_sub(a[2], b[2])?,
+    ])
 }
 
 fn exact_product(a: f64, b: f64) -> Option<f64> {
@@ -52,9 +56,8 @@ fn exact_product(a: f64, b: f64) -> Option<f64> {
 }
 
 fn exact_cross(a: Wide, b: Wide) -> Option<Wide> {
-    let component = |i: usize, j: usize| {
-        exact_sub(exact_product(a[i], b[j])?, exact_product(a[j], b[i])?)
-    };
+    let component =
+        |i: usize, j: usize| exact_sub(exact_product(a[i], b[j])?, exact_product(a[j], b[i])?);
     Some([component(1, 2)?, component(2, 0)?, component(0, 1)?])
 }
 
@@ -68,10 +71,7 @@ fn certified_segment_zero(a: Wide, b: Wide, q: Wide) -> Option<bool> {
     let edge = exact_delta(b, a)?;
     let aq = exact_delta(q, a)?;
     let normal = exact_cross(aq, edge)?;
-    Some(
-        normal == [0.0; 3]
-            && (0..3).all(|i| (a[i].min(b[i])..=a[i].max(b[i])).contains(&q[i])),
-    )
+    Some(normal == [0.0; 3] && (0..3).all(|i| (a[i].min(b[i])..=a[i].max(b[i])).contains(&q[i])))
 }
 
 fn certified_face_zero([a, b, c]: [Wide; 3], q: Wide) -> Option<bool> {
@@ -173,11 +173,11 @@ impl Candidate {
             && distance.is_finite()
             && (distance > 0.0 || self.squared_distance == 0.0))
             .then_some(MeshClosestPoint {
-            triangle,
-            position,
-            distance,
-            barycentric,
-        })
+                triangle,
+                position,
+                distance,
+                barycentric,
+            })
     }
 }
 
@@ -254,9 +254,7 @@ fn closest_in_mesh(mesh: &MeshData, triangle: usize, query: Wide, limit: f64) ->
     let lower = box_entry(bounds, query);
     closest_on_triangle(vertices, query).filter(|hit| {
         hit.squared_distance <= limit
-            && lower
-                <= hit.squared_distance
-                    + 32.0 * f64::EPSILON * hit.squared_distance.max(1.0)
+            && lower <= hit.squared_distance + 32.0 * f64::EPSILON * hit.squared_distance.max(1.0)
     })
 }
 
@@ -268,8 +266,7 @@ fn box_entry(bounds: Aabb, query: Wide) -> f64 {
         // The point candidate is a rounded convex weighted sum, so a
         // coordinate can differ from a box endpoint by a few f64 ulps.
         // Widen the search bound outward, never the exact query cutoff.
-        let margin =
-            128.0 * f64::EPSILON * (lo[i].abs().max(hi[i].abs()) + query[i].abs());
+        let margin = 128.0 * f64::EPSILON * (lo[i].abs().max(hi[i].abs()) + query[i].abs());
         (outside - margin).max(0.0)
     });
     dot(delta, delta)
@@ -292,7 +289,11 @@ impl MeshData {
     /// widen represented f32 geometry to f64, not exact real arithmetic or
     /// a world transform. Use [`MeshBvh`] for repeated queries.
     #[must_use]
-    pub fn closest_surface_point(&self, point: Vec3, max_distance: f32) -> Option<MeshClosestPoint> {
+    pub fn closest_surface_point(
+        &self,
+        point: Vec3,
+        max_distance: f32,
+    ) -> Option<MeshClosestPoint> {
         let (query, limit) = domain(point, max_distance)?;
         let mut best: Option<(usize, Candidate)> = None;
         for i in 0..self.triangle_count() {
@@ -313,7 +314,11 @@ impl MeshBvh<'_> {
     /// Traverses conservative AABB distance bounds rather than box centers.
     /// Rebuild the immutable tree when mesh positions or indices change.
     #[must_use]
-    pub fn closest_surface_point(&self, point: Vec3, max_distance: f32) -> Option<MeshClosestPoint> {
+    pub fn closest_surface_point(
+        &self,
+        point: Vec3,
+        max_distance: f32,
+    ) -> Option<MeshClosestPoint> {
         let (query, limit) = domain(point, max_distance)?;
         let (triangle, candidate) = self.tree.nearest_by_entry(
             |bounds| {

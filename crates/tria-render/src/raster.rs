@@ -9,10 +9,10 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuBakedLightmap, CpuBakedLightmapError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting,
-    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
@@ -1733,7 +1733,13 @@ impl SoftwareFramebuffer {
         workers: usize,
     ) -> Result<(), FrameError> {
         frame.validate()?;
-        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(frame, workers, None, None, &[])
+        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
+            frame,
+            workers,
+            None,
+            None,
+            &[],
+        )
     }
 
     fn render_frame<
@@ -1828,21 +1834,29 @@ impl SoftwareFramebuffer {
         // no other visible draw follows the optical surface.
         let opaque_end = screen.as_ref().map_or(frame.draws.len(), |s| s.draw_index);
         let mut draws = frame.draws[..opaque_end]
-            .iter().enumerate().filter(|(_, draw)| visible(draw)).peekable();
+            .iter()
+            .enumerate()
+            .filter(|(_, draw)| visible(draw))
+            .peekable();
         while draws.peek().is_some() {
             let mut batch = Vec::new();
             let mut vertices = 0;
             while let Some((draw_index, draw)) = draws.next_if(|_| vertices < VERTEX_BATCH) {
                 vertices += draw.mesh.vertices().len();
-                let binding = baked.binary_search_by_key(&draw_index, |b| b.draw_index)
-                    .ok().map(|i| baked[i]);
+                let binding = baked
+                    .binary_search_by_key(&draw_index, |b| b.draw_index)
+                    .ok()
+                    .map(|i| baked[i]);
                 batch.push((draw, binding, Ok(ScreenMesh::default())));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
                 for (draw, binding, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
-                        frame, draw, cpu_vp, [width, height],
+                        frame,
+                        draw,
+                        cpu_vp,
+                        [width, height],
                         binding.is_some_and(PreparedLightmap::needs_complementary),
                     );
                 }
@@ -2052,12 +2066,7 @@ struct ScreenMesh {
 }
 
 impl ScreenMesh {
-    fn new(
-        frame: &Frame,
-        draw: &Draw,
-        vp: Mat4,
-        size: [usize; 2],
-    ) -> Result<Self, FrameError> {
+    fn new(frame: &Frame, draw: &Draw, vp: Mat4, size: [usize; 2]) -> Result<Self, FrameError> {
         Self::new_with_complementary(frame, draw, vp, size, false)
     }
 
@@ -3297,7 +3306,8 @@ impl Band<'_> {
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
         let surface_secondary = draw.material.uses_secondary_pbr_uv();
-        let secondary = surface_secondary || baked.is_some_and(PreparedLightmap::needs_complementary);
+        let secondary =
+            surface_secondary || baked.is_some_and(PreparedLightmap::needs_complementary);
         let allow_both = flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
         let Some(PixelTriangle {
             points: p,
@@ -3345,8 +3355,8 @@ impl Band<'_> {
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
-        let mip_plane =
-            (!PLAIN_UNLIT && mip_sampling).then(|| SurfaceMipPlane::new(tri, pairs, surface_secondary));
+        let mip_plane = (!PLAIN_UNLIT && mip_sampling)
+            .then(|| SurfaceMipPlane::new(tri, pairs, surface_secondary));
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
         let iw = tri.map(|v| 1.0 / v.clip[3]);

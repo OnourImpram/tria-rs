@@ -77,13 +77,32 @@ pub enum CpuBakedLightmapError {
 impl fmt::Display for CpuBakedLightmapError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidDraw { draw_index } => write!(f, "baked lightmap draw {draw_index} is outside the frame"),
-            Self::DuplicateDraw { draw_index } => write!(f, "duplicate baked lightmap for draw {draw_index}"),
-            Self::MissingSecondaryUv { draw_index } => write!(f, "baked lightmap draw {draw_index} has no complementary UV chart"),
-            Self::UnsupportedSource { draw_index } => write!(f, "baked lightmap draw {draw_index} requires a decoded linear RGB source"),
-            Self::UnsupportedSurface { draw_index } => write!(f, "baked lightmap draw {draw_index} is not a supported standard triangle surface"),
-            Self::InvalidIntensity { draw_index } => write!(f, "baked lightmap draw {draw_index} requires finite intensity from 0 to 64"),
-            Self::InvalidTransform { draw_index } => write!(f, "baked lightmap draw {draw_index} requires a bounded finite UV transform"),
+            Self::InvalidDraw { draw_index } => {
+                write!(f, "baked lightmap draw {draw_index} is outside the frame")
+            }
+            Self::DuplicateDraw { draw_index } => {
+                write!(f, "duplicate baked lightmap for draw {draw_index}")
+            }
+            Self::MissingSecondaryUv { draw_index } => write!(
+                f,
+                "baked lightmap draw {draw_index} has no complementary UV chart"
+            ),
+            Self::UnsupportedSource { draw_index } => write!(
+                f,
+                "baked lightmap draw {draw_index} requires a decoded linear RGB source"
+            ),
+            Self::UnsupportedSurface { draw_index } => write!(
+                f,
+                "baked lightmap draw {draw_index} is not a supported standard triangle surface"
+            ),
+            Self::InvalidIntensity { draw_index } => write!(
+                f,
+                "baked lightmap draw {draw_index} requires finite intensity from 0 to 64"
+            ),
+            Self::InvalidTransform { draw_index } => write!(
+                f,
+                "baked lightmap draw {draw_index} requires a bounded finite UV transform"
+            ),
             Self::Frame(source) => write!(f, "baked lightmap rendering: {source}"),
         }
     }
@@ -156,7 +175,11 @@ impl PreparedLightmap<'_> {
 // perspective interpolation as well as the two-term rotated sum.
 fn bounded_uv_domain(transform: TextureTransform, uvs: impl Iterator<Item = [f32; 2]>) -> bool {
     if !transform.rotation.is_finite()
-        || !transform.scale.iter().chain(&transform.offset).all(|v| v.is_finite())
+        || !transform
+            .scale
+            .iter()
+            .chain(&transform.offset)
+            .all(|v| v.is_finite())
     {
         return false;
     }
@@ -175,7 +198,9 @@ fn bounded_uv_domain(transform: TextureTransform, uvs: impl Iterator<Item = [f32
     }
     let scaled = max_uv[0] * f64::from(transform.scale[0]).abs()
         + max_uv[1] * f64::from(transform.scale[1]).abs();
-    let offset = f64::from(transform.offset[0]).abs().max(f64::from(transform.offset[1]).abs());
+    let offset = f64::from(transform.offset[0])
+        .abs()
+        .max(f64::from(transform.offset[1]).abs());
     scaled + offset <= limit
 }
 
@@ -185,10 +210,15 @@ pub(crate) fn prepare<'a>(
 ) -> Result<Vec<PreparedLightmap<'a>>, CpuBakedLightmapError> {
     use CpuBakedLightmapError as Error;
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     for request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         let material = &draw.material;
         if draw.mesh.topology() != Topology::TriangleList
             || material.effective_shading_model() != ShadingModel::Standard
@@ -201,20 +231,25 @@ pub(crate) fn prepare<'a>(
         {
             return Err(Error::UnsupportedSurface { draw_index });
         }
-        if request.source.color_space() != ColorSpace::Linear || request.source.compressed_data().is_some() {
+        if request.source.color_space() != ColorSpace::Linear
+            || request.source.compressed_data().is_some()
+        {
             return Err(Error::UnsupportedSource { draw_index });
         }
         if !(0.0..=64.0).contains(&request.intensity) {
             return Err(Error::InvalidIntensity { draw_index });
         }
         let valid_uv = match request.uv {
-            CpuBakedLightmapUv::Primary => bounded_uv_domain(
-                request.transform,
-                draw.mesh.vertices().iter().map(|v| v.uv),
-            ),
+            CpuBakedLightmapUv::Primary => {
+                bounded_uv_domain(request.transform, draw.mesh.vertices().iter().map(|v| v.uv))
+            }
             CpuBakedLightmapUv::Complementary => bounded_uv_domain(
                 request.transform,
-                draw.mesh.secondary_sampling_uv().ok_or(Error::MissingSecondaryUv { draw_index })?.iter().copied(),
+                draw.mesh
+                    .secondary_sampling_uv()
+                    .ok_or(Error::MissingSecondaryUv { draw_index })?
+                    .iter()
+                    .copied(),
             ),
         };
         if !valid_uv {
@@ -231,8 +266,13 @@ pub(crate) fn prepare<'a>(
     // Resolve explicit bindings by original ordinal once, without a per-pixel
     // map or copying texture payloads. Check duplicates even for zero intensity.
     prepared.sort_unstable_by_key(|binding| binding.draw_index);
-    if let Some(pair) = prepared.windows(2).find(|p| p[0].draw_index == p[1].draw_index) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0].draw_index });
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|p| p[0].draw_index == p[1].draw_index)
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].draw_index,
+        });
     }
     prepared.retain(|binding| binding.irradiance_scale != 0.0);
     Ok(prepared)
@@ -244,13 +284,38 @@ mod tests {
 
     #[test]
     fn r63_baked_lightmap_transform_domain() {
-        let ordinary = TextureTransform { rotation: 0.5, scale: [2., -3.], offset: [-1., 1.] };
-        assert!(bounded_uv_domain(ordinary, [[0., 0.], [1., 2.]].into_iter()));
-        let overflow = TextureTransform { scale: [f32::MAX, 1.], ..Default::default() };
+        let ordinary = TextureTransform {
+            rotation: 0.5,
+            scale: [2., -3.],
+            offset: [-1., 1.],
+        };
+        assert!(bounded_uv_domain(
+            ordinary,
+            [[0., 0.], [1., 2.]].into_iter()
+        ));
+        let overflow = TextureTransform {
+            scale: [f32::MAX, 1.],
+            ..Default::default()
+        };
         assert!(!bounded_uv_domain(overflow, [[2., 0.]].into_iter()));
         assert!(bounded_uv_domain(overflow, [[0., 0.]].into_iter()));
-        assert!(!bounded_uv_domain(TextureTransform::default(), [[f32::MAX, 0.]].into_iter()));
-        assert!(!bounded_uv_domain(TextureTransform { rotation: f32::NAN, ..ordinary }, [[0., 0.]].into_iter()));
-        assert!(!bounded_uv_domain(TextureTransform { offset: [f32::MAX, 0.], ..ordinary }, [[0., 0.]].into_iter()));
+        assert!(!bounded_uv_domain(
+            TextureTransform::default(),
+            [[f32::MAX, 0.]].into_iter()
+        ));
+        assert!(!bounded_uv_domain(
+            TextureTransform {
+                rotation: f32::NAN,
+                ..ordinary
+            },
+            [[0., 0.]].into_iter()
+        ));
+        assert!(!bounded_uv_domain(
+            TextureTransform {
+                offset: [f32::MAX, 0.],
+                ..ordinary
+            },
+            [[0., 0.]].into_iter()
+        ));
     }
 }

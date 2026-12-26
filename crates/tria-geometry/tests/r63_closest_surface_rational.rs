@@ -49,7 +49,9 @@ fn r63_surface_rational_zero_face_and_strict_adjacent_misses() {
     let h = 2.0_f32.powi(56);
     let large = mesh([[-h, -h, 0.0], [h, h, 0.0], [h, h, 1.0]], [0, 1, 2]);
     assert!(query(&large, Vec3::new(1.0, 0.0, 0.25), 0.0).is_none());
-    println!("R63_SURFACE_RATIONAL face_zero=exact reverse=exact positive_inclusive=true below_ulp_miss=true outside_miss=true ambiguous_outside_miss=true");
+    println!(
+        "R63_SURFACE_RATIONAL face_zero=exact reverse=exact positive_inclusive=true below_ulp_miss=true outside_miss=true ambiguous_outside_miss=true"
+    );
 }
 
 #[test]
@@ -70,5 +72,7 @@ fn r63_surface_rational_zero_segment_and_strict_adjacent_misses() {
     let h = 2.0_f32.powi(56);
     let large = mesh([[-h, -h, 0.0], [h, h, 0.0], [0.0, 0.0, 0.0]], [0, 1, 2]);
     assert!(query(&large, Vec3::new(1.0, 0.0, 0.0), 0.0).is_none());
-    println!("R63_SURFACE_RATIONAL segment_zero=exact reverse=exact positive_radius=true one_ulp_off_miss=true outside_miss=true ambiguous_outside_miss=true");
+    println!(
+        "R63_SURFACE_RATIONAL segment_zero=exact reverse=exact positive_radius=true one_ulp_off_miss=true outside_miss=true ambiguous_outside_miss=true"
+    );
 }

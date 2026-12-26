@@ -332,12 +332,7 @@ impl TriaEngine {
     /// The source and existing node bindings are unchanged.
     pub fn clone_material(&mut self, id: u32) -> Result<u32> {
         let handle = *self.materials.get(id)?;
-        let material = Arc::clone(
-            self.stage
-                .materials
-                .get(handle)
-                .ok_or("missing material")?,
-        );
+        let material = Arc::clone(self.stage.materials.get(handle).ok_or("missing material")?);
         let handle = self.stage.materials.share(material);
         Ok(self.materials.insert(handle))
     }
