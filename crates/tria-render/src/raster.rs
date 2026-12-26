@@ -9,11 +9,10 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuBakedLightmap, CpuBakedLightmapError, CpuDrawClipPlane, CpuWorldClipError, CsmSettings,
-    DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
-    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
+    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
@@ -3235,12 +3234,13 @@ impl Band<'_> {
             clip_plane: context.clip_plane,
             ..Default::default()
         };
-        let mut triangle = |tri| {
-            visit_clipped_triangle(tri, |t| {
-                // Separate ordinary and opted-in sample loops so unbound
-                // triangles (including the plain unlit path) do not pay
-                // a per-pixel plane test.
-                match (specialize, clipped) {
+        let mut triangle =
+            |tri| {
+                visit_clipped_triangle(tri, |t| {
+                    // Separate ordinary and opted-in sample loops so unbound
+                    // triangles (including the plain unlit path) do not pay
+                    // a per-pixel plane test.
+                    match (specialize, clipped) {
                     (true, false) => self
                         .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false>(
                             light, draw, t, false, plain_context,
@@ -3258,8 +3258,8 @@ impl Band<'_> {
                             light, draw, t, mip_sampling, context,
                         ),
                 }
-            })
-        };
+                })
+            };
         if let Some(index) = &mesh.band_triangles {
             index.visit(top, |id| triangle(mesh.triangle(draw, id)));
             return;

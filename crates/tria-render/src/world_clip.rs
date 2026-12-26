@@ -57,10 +57,16 @@ impl fmt::Display for CpuWorldClipError {
                 write!(f, "duplicate world clipping plane for draw {draw_index}")
             }
             Self::InvalidPlane { draw_index } => {
-                write!(f, "world clipping draw {draw_index} requires a finite nonzero plane")
+                write!(
+                    f,
+                    "world clipping draw {draw_index} requires a finite nonzero plane"
+                )
             }
             Self::UnsupportedTopology { draw_index } => {
-                write!(f, "world clipping draw {draw_index} requires triangle topology")
+                write!(
+                    f,
+                    "world clipping draw {draw_index} requires triangle topology"
+                )
             }
             Self::Frame(source) => write!(f, "world clipping rendering: {source}"),
         }
@@ -97,10 +103,7 @@ pub(crate) fn prepare(
             .draws
             .get(draw_index)
             .ok_or(Error::InvalidDraw { draw_index })?;
-        if !plane.normal.is_finite()
-            || plane.normal == Vec3::ZERO
-            || !plane.constant.is_finite()
-        {
+        if !plane.normal.is_finite() || plane.normal == Vec3::ZERO || !plane.constant.is_finite() {
             return Err(Error::InvalidPlane { draw_index });
         }
         if draw.mesh.topology() != Topology::TriangleList {
@@ -120,7 +123,10 @@ pub(crate) fn prepare(
     Ok(planes)
 }
 
-pub(crate) fn for_draw(planes: &[CpuDrawClipPlane], draw_index: usize) -> Option<&CpuDrawClipPlane> {
+pub(crate) fn for_draw(
+    planes: &[CpuDrawClipPlane],
+    draw_index: usize,
+) -> Option<&CpuDrawClipPlane> {
     planes
         .binary_search_by_key(&draw_index, |plane| plane.draw_index)
         .ok()

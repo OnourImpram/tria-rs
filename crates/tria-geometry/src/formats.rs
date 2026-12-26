@@ -60,10 +60,7 @@ fn corners(mesh: &MeshData) -> std::result::Result<&[[u32; 3]], MeshError> {
 }
 
 /// Triangles with flat normals. A zero or missing file normal is computed.
-fn facets(
-    triangles: Vec<([Vec3; 3], Vec3)>,
-    colors: Option<Vec<[f32; 4]>>,
-) -> Result<MeshData> {
+fn facets(triangles: Vec<([Vec3; 3], Vec3)>, colors: Option<Vec<[f32; 4]>>) -> Result<MeshData> {
     let vertices = triangles.into_iter().flat_map(|(p, given)| {
         let normal = (p[1] - p[0])
             .cross(p[2] - p[0])
@@ -90,10 +87,7 @@ fn facets(
 /// The explicit Magics-style convention uses a complete COLOR=RGBA marker
 /// inside the 80-byte binary header. Never guess colors from attribute words
 /// on an unmarked file, since other STL color conventions are incompatible.
-fn binary_stl_colors(
-    header: &[u8],
-    records: &[[u8; 50]],
-) -> Result<Option<Vec<[f32; 4]>>> {
+fn binary_stl_colors(header: &[u8], records: &[[u8; 50]]) -> Result<Option<Vec<[f32; 4]>>> {
     let Some(marker) = header.windows(10).rfind(|p| p.starts_with(b"COLOR=")) else {
         return Ok(None);
     };
@@ -117,8 +111,7 @@ fn binary_stl_colors(
         let [r, g, b] = if word & 0x8000 != 0 {
             default
         } else {
-            [word & 31, (word >> 5) & 31, (word >> 10) & 31]
-                .map(|v| f32::from(v) / 31.0)
+            [word & 31, (word >> 5) & 31, (word >> 10) & 31].map(|v| f32::from(v) / 31.0)
         };
         let c = Color::from_srgb(r, g, b, alpha);
         colors.extend([[c.r, c.g, c.b, c.a]; 3]);

@@ -26,8 +26,22 @@ pub struct Case {
     pub intensity: f32,
 }
 
-const fn row(name: &'static str, far: f32, slope: f32, blocker: bool, enabled: bool, intensity: f32) -> Case {
-    Case { name, far, slope, blocker, enabled, intensity }
+const fn row(
+    name: &'static str,
+    far: f32,
+    slope: f32,
+    blocker: bool,
+    enabled: bool,
+    intensity: f32,
+) -> Case {
+    Case {
+        name,
+        far,
+        slope,
+        blocker,
+        enabled,
+        intensity,
+    }
 }
 
 pub const CASES: [Case; 12] = [
@@ -91,7 +105,8 @@ fn contribution(delta: [f64; 3]) -> (f64, f64, f64) {
 pub fn analytic_oracle() {
     let (hx, hy) = (30.0_f64, 32.0_f64);
     let angle = (52.982918 * (0.06711056 * hx + 0.00583715 * hy).fract()).fract()
-        * std::f64::consts::TAU + 2.3999632;
+        * std::f64::consts::TAU
+        + 2.3999632;
     let radius_px = (1.5_f64 / 16.0).sqrt() * 96.0;
     let qx = (61.0 + (angle.cos() * radius_px).round()) as usize;
     let qy = (65.0 + (angle.sin() * radius_px).round()) as usize;
@@ -106,21 +121,30 @@ pub fn analytic_oracle() {
     let (nd, range, false_sum) = contribution(displacement(p, near_q));
     let (_, far_range, far_sum) = contribution(displacement(p, far_q));
     let (_, _, real_sum) = contribution(displacement(p, real_q));
-    assert!(nd > 0.55 && range < 1.7 && false_sum > 0.17 && far_range > 11.0 && far_sum == 0.0 && real_sum > false_sum);
-    println!("R64_SSAO_ANALYTIC at=61,65 tap=90,62 near_dot={nd:.8} near_range={range:.8} pseudo={false_sum:.8} far_range={far_range:.8} far_sum={far_sum:.8} real_sum={real_sum:.8} occupied=false real=true roi={ROI}");
+    assert!(
+        nd > 0.55
+            && range < 1.7
+            && false_sum > 0.17
+            && far_range > 11.0
+            && far_sum == 0.0
+            && real_sum > false_sum
+    );
+    println!(
+        "R64_SSAO_ANALYTIC at=61,65 tap=90,62 near_dot={nd:.8} near_range={range:.8} pseudo={false_sum:.8} far_range={far_range:.8} far_sum={far_sum:.8} real_sum={real_sum:.8} occupied=false real=true roi={ROI}"
+    );
 }
 
 fn mesh(left: f32, right: f32, base_z: f32, slope: f32) -> Arc<MeshData> {
     let n = Vec3::new(slope, 0.0, 1.0).try_normalize().unwrap();
     let vertices = [(left, -2.25), (right, -2.25), (right, 2.25), (left, 2.25)]
         .into_iter()
-        .map(|(x,y)| Vertex {
+        .map(|(x, y)| Vertex {
             position: Vec3::new(x, y, base_z - slope * x),
             normal: n,
             uv: [0.0; 2],
         })
         .collect();
-    Arc::new(MeshData::from_vertices(vertices, vec![0,1,2,0,2,3]).unwrap())
+    Arc::new(MeshData::from_vertices(vertices, vec![0, 1, 2, 0, 2, 3]).unwrap())
 }
 
 pub fn build_frame(c: Case) -> Frame {
@@ -143,11 +167,19 @@ pub fn build_frame(c: Case) -> Frame {
         ..Default::default()
     };
     let mut scene = Scene::new();
-    let material = Arc::new(Material { base_color: [1.0; 4], unlit: true, double_sided: true, ..Default::default() });
+    let material = Arc::new(Material {
+        base_color: [1.0; 4],
+        unlit: true,
+        double_sided: true,
+        ..Default::default()
+    });
     let mut add = |name: &str, m: Arc<MeshData>| {
         let id = scene.add_root(Node::new(name)).unwrap();
         let mut draw = Draw::new(id, m, material.clone(), Mat4::IDENTITY).unwrap();
-        draw.shadows = NodeShadows { cast: false, receive: false };
+        draw.shadows = NodeShadows {
+            cast: false,
+            receive: false,
+        };
         f.draws.push(draw);
     };
     add("tilted receiver", mesh(-1.5, 0.0, -9.0, c.slope));
@@ -168,13 +200,16 @@ pub fn put_raw(mode: &str, name: &str, ext: &str, data: &[u8]) {
 
 pub fn validate_image(data: &[u8], blocker: bool, off: bool) {
     assert_eq!(data.len(), SIZE * SIZE * 4);
-    for (i,p) in data.as_chunks::<4>().0.iter().enumerate() {
+    for (i, p) in data.as_chunks::<4>().0.iter().enumerate() {
         let wanted = expected_mask(i % SIZE, blocker);
         assert_eq!(p[3], 255);
         assert_eq!(p[0], p[1]);
         assert_eq!(p[0], p[2]);
         if off || wanted == BLACK {
-            assert_eq!(*p, wanted, "independent exact clear/disabled projected geometry mask");
+            assert_eq!(
+                *p, wanted,
+                "independent exact clear/disabled projected geometry mask"
+            );
         }
     }
 }
@@ -201,18 +236,46 @@ pub fn assess(mode: &str, images: &Images) -> usize {
     assert_eq!(images.len(), CASES.len());
     let get = |n| images.get(n).unwrap().as_slice();
     let cold = get("near-off");
-    for n in ["near-zero", "far-off", "far-empty", "parallel-off", "parallel-empty"] {
-        assert_eq!(get(n), cold, "exact whole isolated receiver negative control {n}");
+    for n in [
+        "near-zero",
+        "far-off",
+        "far-empty",
+        "parallel-off",
+        "parallel-empty",
+    ] {
+        assert_eq!(
+            get(n),
+            cold,
+            "exact whole isolated receiver negative control {n}"
+        );
     }
     assert_eq!(get("near-empty"), get("near-repeat"), "exact target repeat");
-    assert_eq!(get("blocker-off"), get("blocker-zero"), "exact actual blocker zero intensity");
-    assert_eq!(get("blocker-active"), get("blocker-repeat"), "exact actual positive blocker repeat");
+    assert_eq!(
+        get("blocker-off"),
+        get("blocker-zero"),
+        "exact actual blocker zero intensity"
+    );
+    assert_eq!(
+        get("blocker-active"),
+        get("blocker-repeat"),
+        "exact actual positive blocker repeat"
+    );
     let (positive, positive_max) = metric(get("blocker-active"), 8);
-    assert!(positive >= MIN_POSITIVE_DARK && positive_max >= 16 && get("blocker-active") != get("blocker-off"), "nonvacuous actual valid occluder; cannot bypass SSAO");
+    assert!(
+        positive >= MIN_POSITIVE_DARK
+            && positive_max >= 16
+            && get("blocker-active") != get("blocker-off"),
+        "nonvacuous actual valid occluder; cannot bypass SSAO"
+    );
     let (dark, max_dark) = metric(get("near-empty"), 3);
     let corrected = get("near-empty") == cold;
     let old = dark >= MIN_OLD_DARK && max_dark >= 8 && get("near-empty") != cold;
-    assert_ne!(old, corrected, "inconclusive actual isolated empty-depth target");
-    println!("R64_SSAO_SCOPE mode={mode} rows=12 old={old} complete_cold_exact={corrected} dark_roi={dark} max_dark={max_dark} positive_roi={positive} positive_max={positive_max} controls_exact=true");
+    assert_ne!(
+        old, corrected,
+        "inconclusive actual isolated empty-depth target"
+    );
+    println!(
+        "R64_SSAO_SCOPE mode={mode} rows=12 old={old} complete_cold_exact={corrected} dark_roi={dark} max_dark={max_dark} positive_roi={positive} positive_max={positive_max} controls_exact=true"
+    );
     usize::from(old)
 }

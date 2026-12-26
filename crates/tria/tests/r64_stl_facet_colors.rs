@@ -26,8 +26,12 @@ const OPAQUE: [u8; 284] = [
 ];
 
 const POS: [[f32; 3]; 6] = [
-    [-0.75, -0.5, 0.25], [0., -0.5, 0.25], [0., 0.5, 0.25],
-    [-0.75, 0.5, 0.25], [0.75, -0.5, 0.25], [0.75, 0.5, 0.25],
+    [-0.75, -0.5, 0.25],
+    [0., -0.5, 0.25],
+    [0., 0.5, 0.25],
+    [-0.75, 0.5, 0.25],
+    [0.75, -0.5, 0.25],
+    [0.75, 0.5, 0.25],
 ];
 const PLAIN_SOURCE: [usize; 6] = [0, 1, 2, 3, 4, 5];
 const PLAIN_INDEX: [u32; 12] = [0, 1, 2, 0, 2, 3, 1, 4, 2, 4, 5, 2];
@@ -49,13 +53,18 @@ fn direct(colored: bool) -> MeshData {
     } else {
         (&PLAIN_SOURCE, &PLAIN_INDEX)
     };
-    let vertices = source.iter().map(|&i| Vertex {
-        position: Vec3::new(POS[i][0], POS[i][1], POS[i][2]),
-        normal: Vec3::Z,
-        uv: [0.; 2],
-    }).collect();
+    let vertices = source
+        .iter()
+        .map(|&i| Vertex {
+            position: Vec3::new(POS[i][0], POS[i][1], POS[i][2]),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        })
+        .collect();
     let mut mesh = MeshData::from_vertices(vertices, indices.to_vec()).unwrap();
-    if colored { mesh.set_colors(Some(EXPECTED.to_vec())).unwrap(); }
+    if colored {
+        mesh.set_colors(Some(EXPECTED.to_vec())).unwrap();
+    }
     mesh
 }
 fn same_mesh(a: &MeshData, b: &MeshData) {
@@ -67,7 +76,10 @@ fn same_mesh(a: &MeshData, b: &MeshData) {
 fn stage(mesh: MeshData) -> Stage {
     let mut stage = Stage::default();
     let mesh = stage.meshes.insert(mesh);
-    let material = stage.materials.insert(Material { unlit: true, ..Material::default() });
+    let material = stage.materials.insert(Material {
+        unlit: true,
+        ..Material::default()
+    });
     let node = stage.scene.add_root(Node::new("shape")).unwrap();
     stage.attach(node, mesh, material).unwrap();
     stage
@@ -96,10 +108,15 @@ fn rgb_regions(fb: &SoftwareFramebuffer) -> [usize; 3] {
         if *depth < 1. {
             let [r, g, b, a] = *rgba;
             assert_eq!(a, 255);
-            let index = if r > 200 && g < 20 && b < 20 { 0 }
-                else if g > 200 && r < 20 && b < 20 { 1 }
-                else if b > 200 && r < 20 && g < 20 { 2 }
-                else { panic!("unexpected reference facet RGBA: {rgba:?}") };
+            let index = if r > 200 && g < 20 && b < 20 {
+                0
+            } else if g > 200 && r < 20 && b < 20 {
+                1
+            } else if b > 200 && r < 20 && g < 20 {
+                2
+            } else {
+                panic!("unexpected reference facet RGBA: {rgba:?}")
+            };
             counts[index] += 1;
         }
     }
@@ -109,7 +126,11 @@ fn rgb_regions(fb: &SoftwareFramebuffer) -> [usize; 3] {
 }
 fn diffs(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) -> usize {
     assert_eq!(a.depth(), b.depth());
-    a.pixels().iter().zip(b.pixels()).filter(|(p, q)| p != q).count()
+    a.pixels()
+        .iter()
+        .zip(b.pixels())
+        .filter(|(p, q)| p != q)
+        .count()
 }
 fn glb_roundtrip(s: &Stage, mesh: &MeshData, fb: &SoftwareFramebuffer) -> usize {
     let bytes = GlbExport::new(s).to_bytes().unwrap();
@@ -151,7 +172,9 @@ fn r64_prior_stl_plain_cpu_and_glb() {
     assert_eq!(diffs(&render(&s, 4), &fb), 0);
     let cov = coverage(&fb);
     let bytes = glb_roundtrip(&s, &mesh, &fb);
-    println!("R64 prior STL CPU coverage={cov} GLB bytes={bytes} vertices=6 indices=12 colors=false color_diff=0 depth_diff=0");
+    println!(
+        "R64 prior STL CPU coverage={cov} GLB bytes={bytes} vertices=6 indices=12 colors=false color_diff=0 depth_diff=0"
+    );
 }
 
 #[test]
@@ -167,12 +190,22 @@ fn r64_desired_stl_rgb_cpu_and_glb() {
     let s = stage(mesh.clone());
     let actual = render(&s, 4);
     let diff = diffs(&actual, &expected);
-    println!("R64 STL facade probe: vertices={} indices={} colors={} color_diff={diff}", mesh.vertices().len(), mesh.indices().len(), mesh.colors().is_some());
-    assert!(mesh.colors().is_some(), "R64 opaque STL facet colors must survive native import");
+    println!(
+        "R64 STL facade probe: vertices={} indices={} colors={} color_diff={diff}",
+        mesh.vertices().len(),
+        mesh.indices().len(),
+        mesh.colors().is_some()
+    );
+    assert!(
+        mesh.colors().is_some(),
+        "R64 opaque STL facet colors must survive native import"
+    );
     same_mesh(&mesh, &independent);
     assert_eq!(diff, 0);
     assert_eq!(diffs(&render(&s, 1), &expected), 0);
     assert_eq!(rgb_regions(&actual), [r, g, b]);
     let bytes = glb_roundtrip(&s, &mesh, &expected);
-    println!("R64 exact STL CPU RGB pixels={r}/{g}/{b} GLB bytes={bytes} vertices=10 indices=12 color_diff=0 depth_diff=0");
+    println!(
+        "R64 exact STL CPU RGB pixels={r}/{g}/{b} GLB bytes={bytes} vertices=10 indices=12 color_diff=0 depth_diff=0"
+    );
 }

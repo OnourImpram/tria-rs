@@ -26,8 +26,12 @@ const MAIN: [u8; 284] = [
 ];
 
 const POS: [[f32; 3]; 6] = [
-    [-0.75, -0.5, 0.25], [0., -0.5, 0.25], [0., 0.5, 0.25],
-    [-0.75, 0.5, 0.25], [0.75, -0.5, 0.25], [0.75, 0.5, 0.25],
+    [-0.75, -0.5, 0.25],
+    [0., -0.5, 0.25],
+    [0., 0.5, 0.25],
+    [-0.75, 0.5, 0.25],
+    [0.75, -0.5, 0.25],
+    [0.75, 0.5, 0.25],
 ];
 const OCCURRENCES: [usize; 12] = [0, 1, 2, 0, 2, 3, 1, 4, 2, 4, 5, 2];
 const OLD_INDEX: [u32; 12] = [0, 1, 2, 0, 2, 3, 1, 4, 2, 4, 5, 2];
@@ -63,12 +67,21 @@ fn check_plain(mesh: &MeshData) {
 
 // Independent double-precision IEC sRGB transfer, narrowed only at comparison.
 fn linear(v: f64) -> f64 {
-    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    if v <= 0.04045 {
+        v / 12.92
+    } else {
+        ((v + 0.055) / 1.055).powf(2.4)
+    }
 }
 fn ordered_colors() -> [[f64; 4]; 3] {
     [
         [linear(1.), linear(0.), linear(4. / 31.), 192. / 255.],
-        [linear(64. / 255.), linear(128. / 255.), linear(224. / 255.), 192. / 255.],
+        [
+            linear(64. / 255.),
+            linear(128. / 255.),
+            linear(224. / 255.),
+            192. / 255.,
+        ],
         [linear(3. / 31.), linear(25. / 31.), linear(1.), 192. / 255.],
     ]
 }
@@ -86,7 +99,12 @@ fn check_colors(mesh: &MeshData) {
 }
 
 fn probe(label: &str, mesh: &MeshData) {
-    println!("R64 STL probe {label}: vertices={} indices={} colors={}", mesh.vertices().len(), mesh.indices().len(), mesh.colors().is_some());
+    println!(
+        "R64 STL probe {label}: vertices={} indices={} colors={}",
+        mesh.vertices().len(),
+        mesh.indices().len(),
+        mesh.colors().is_some()
+    );
 }
 
 #[test]
@@ -112,7 +130,9 @@ fn r64_prior_unmarked_and_incomplete_binary_records() {
         assert_eq!(&record[48..50], &[0, 0]);
     }
     assert_eq!(parse_stl(&out).unwrap(), old);
-    println!("R64 prior STL no marker and incomplete header retain exact 6 welded vertices/12 indices, nonzero attributes ignored, trailing bytes and plain writer exact");
+    println!(
+        "R64 prior STL no marker and incomplete header retain exact 6 welded vertices/12 indices, nonzero attributes ignored, trailing bytes and plain writer exact"
+    );
 }
 
 #[test]
@@ -140,9 +160,14 @@ fn r64_desired_header_default_and_linear_facet_colors() {
         assert_eq!(mesh.vertices()[index as usize].position.to_array(), POS[s]);
     }
     probe("linear", &mesh);
-    assert!(mesh.colors().is_some(), "R64 explicit Magics linear RGBA must be retained");
+    assert!(
+        mesh.colors().is_some(),
+        "R64 explicit Magics linear RGBA must be retained"
+    );
     check_colors(&mesh);
-    println!("R64 exact default bit, asymmetric RGB5 order, sRGB conversion and constant header alpha all 12 occurrences");
+    println!(
+        "R64 exact default bit, asymmetric RGB5 order, sRGB conversion and constant header alpha all 12 occurrences"
+    );
 }
 
 #[test]
@@ -151,14 +176,20 @@ fn r64_desired_color_seam_and_same_color_weld() {
     let plain = parse_stl(&ordinary_bytes()).unwrap();
     check_plain(&plain);
     probe("seam", &mesh);
-    assert_eq!(mesh.vertices().len(), 10, "R64 facet color seam must preserve ten vertices");
+    assert_eq!(
+        mesh.vertices().len(),
+        10,
+        "R64 facet color seam must preserve ten vertices"
+    );
     check_colors(&mesh);
     assert_eq!(mesh.welded(0.).unwrap(), mesh);
     // Same-color B,C occurrences share ids 1,2, while default and other
     // different colors split coincident positions. The existing STL writer
     // still emits exactly the uncolored geometry bytes.
     assert_eq!(to_stl(&mesh).unwrap(), to_stl(&plain).unwrap());
-    println!("R64 exact color-aware 10 vertex seam and same-color weld; uncolored STL writer bytes unchanged");
+    println!(
+        "R64 exact color-aware 10 vertex seam and same-color weld; uncolored STL writer bytes unchanged"
+    );
 }
 
 #[test]
@@ -173,11 +204,16 @@ fn r64_desired_complete_boundary_last_marker_and_trailing() {
     probe("boundary", &main);
     probe("duplicate", &repeated);
     probe("trailing", &extra);
-    assert!(main.colors().is_some(), "R64 complete header at byte seventy must admit colors");
+    assert!(
+        main.colors().is_some(),
+        "R64 complete header at byte seventy must admit colors"
+    );
     check_colors(&main);
     assert_eq!(repeated, main);
     assert_eq!(extra, main);
-    println!("R64 exact complete marker at header boundary, last complete precedence and native trailing bytes");
+    println!(
+        "R64 exact complete marker at header boundary, last complete precedence and native trailing bytes"
+    );
 }
 
 // Independently authored transparent, coincident degenerate facets. The
@@ -219,15 +255,30 @@ fn r64_desired_degenerate_zero_alpha_color_and_selected_limits() {
     assert_eq!(plain.vertices()[0].normal, Vec3::Y);
     assert_eq!(plain.vertices()[0].uv, [0.; 2]);
     assert!(plain.colors().is_none());
-    println!("R64 prior selected oversized headers reject and unmarked degenerate normal/indices exact");
+    println!(
+        "R64 prior selected oversized headers reject and unmarked degenerate normal/indices exact"
+    );
 
     let colored = parse_stl(&DEGENERATE).unwrap();
-    println!("R64 STL degenerate probe: vertices={} indices={} colors={}", colored.vertices().len(), colored.indices().len(), colored.colors().is_some());
-    assert!(colored.colors().is_some(), "R64 degenerate alpha-zero facet colors must be retained");
+    println!(
+        "R64 STL degenerate probe: vertices={} indices={} colors={}",
+        colored.vertices().len(),
+        colored.indices().len(),
+        colored.colors().is_some()
+    );
+    assert!(
+        colored.colors().is_some(),
+        "R64 degenerate alpha-zero facet colors must be retained"
+    );
     assert_eq!(colored.vertices().len(), 2);
     assert_eq!(colored.indices(), &[0, 0, 0, 1, 1, 1]);
     assert!(colored.vertices().iter().all(|v| *v == plain.vertices()[0]));
-    assert_eq!(colored.colors().unwrap(), &[[1., 0., 0., 0.], [0., 0., 1., 0.]]);
+    assert_eq!(
+        colored.colors().unwrap(),
+        &[[1., 0., 0., 0.], [0., 0., 1., 0.]]
+    );
     assert_eq!(colored.welded(0.).unwrap(), colored);
-    println!("R64 exact degenerate fallback normal, zero alpha and color-separated vertex identities");
+    println!(
+        "R64 exact degenerate fallback normal, zero alpha and color-separated vertex identities"
+    );
 }
