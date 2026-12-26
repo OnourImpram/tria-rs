@@ -92,6 +92,20 @@ impl Renderer {
         })
     }
 
+    /// Native offscreen readback of the explicit bounded perspective
+    /// transparent depth order or its ordinary fallback. Waits for actual
+    /// GPU completion, without changing the input frame.
+    pub fn render_to_rgba_with_perspective_transparency_depth(
+        &mut self,
+        frame: &tria_render::Frame,
+        width: u32,
+        height: u32,
+    ) -> Result<(RenderedImage, tria_render::PerspectiveTransparencySortStatus), GpuError> {
+        self.render_to_rgba_inner(width, height, |renderer, target| {
+            renderer.render_with_perspective_transparency_depth(frame, target)
+        })
+    }
+
     fn render_to_rgba_inner<S>(
         &mut self,
         width: u32,

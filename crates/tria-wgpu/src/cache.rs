@@ -396,6 +396,9 @@ struct GpuTexture {
     _texture: wgpu::Texture,
     view: wgpu::TextureView,
     sampler: SamplerKey,
+    // A decoded source first used only by the explicit baked LOD0 profile.
+    // Ordinary users may promote it, but resident ordinary textures never demote.
+    baked_level_zero_only: bool,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -1076,32 +1079,74 @@ impl Cache {
         source: &Arc<Texture>,
         stats: &mut Stats,
     ) -> Result<(), GpuError> {
+        self.ensure_texture_with_usage(device, queue, source, stats, false)
+    }
+
+    fn ensure_texture_with_usage(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        source: &Arc<Texture>,
+        stats: &mut Stats,
+        baked_level_zero_only: bool,
+    ) -> Result<(), GpuError> {
         let key = Arc::as_ptr(source) as usize;
-        if let Entry::Vacant(slot) = self.textures.entry(key) {
-            let (w, h) = (source.width(), source.height());
-            crate::gpu::check_extent(device, w, h)?;
-            let sampler = (
-                source.address_modes(),
-                source.filter(),
-                source.linear_level_zero(),
-            );
-            self.samplers
-                .entry(sampler)
-                .or_insert_with(|| make_sampler(device, sampler, self.anisotropy_clamp));
-            let (texture, view) = upload_texture_with_mips(device, queue, source);
-            slot.insert(GpuTexture {
+        // The baked profile admits only decoded linear sources. Keep the
+        // ordinary compressed and unsupported-format fallback paths intact.
+        let baked_level_zero_only = baked_level_zero_only && source.compressed_data().is_none();
+        let promoting = if let Some(resident) = self.textures.get_mut(&key) {
+            if baked_level_zero_only || !resident.baked_level_zero_only {
+                return Ok(());
+            }
+            let ordinary_mips = if needs_ordinary_decoded_mips(source) {
+                source.max_mip_levels()
+            } else {
+                source.mip_levels()
+            };
+            if resident._texture.mip_level_count() == ordinary_mips {
+                // Ordinary level-zero sources need no replacement or upload.
+                resident.baked_level_zero_only = false;
+                return Ok(());
+            }
+            true
+        } else {
+            false
+        };
+        crate::gpu::check_extent(device, source.width(), source.height())?;
+        let sampler = (
+            source.address_modes(),
+            source.filter(),
+            source.linear_level_zero(),
+        );
+        self.samplers
+            .entry(sampler)
+            .or_insert_with(|| make_sampler(device, sampler, self.anisotropy_clamp));
+        let (texture, view) = upload_texture_with_mips(device, queue, source, baked_level_zero_only);
+        if promoting {
+            // Ordinary uploads precede group creation. Only groups referring
+            // to the replaced view must be rebuilt; previously submitted
+            // commands retain their own resources until completion.
+            self.material_groups.retain_resident(|resident| resident != key);
+            self.single_tex_groups.remove(&key);
+            self.custom_tex_groups.remove(&key);
+        }
+        self.textures.insert(
+            key,
+            GpuTexture {
                 source: Arc::downgrade(source),
                 _texture: texture,
                 view,
                 sampler,
-            });
-            stats.texture_uploads += 1;
-        }
+                baked_level_zero_only,
+            },
+        );
+        stats.texture_uploads += 1;
         Ok(())
     }
 
-    // The explicit profile reuses the ordinary source Arc and weak lifetime,
-    // but its separate sampler always uses the configured filter at LOD0.
+    // The explicit profile shares the ordinary source Arc and weak lifetime.
+    // A baked-only first use needs no mip pyramid; ordinary consumers have
+    // already uploaded or promoted their sources before these frame bindings.
     pub(crate) fn ensure_baked_texture(
         &mut self,
         device: &wgpu::Device,
@@ -1109,7 +1154,7 @@ impl Cache {
         source: &Arc<Texture>,
         stats: &mut Stats,
     ) -> Result<(), GpuError> {
-        self.ensure_texture(device, queue, source, stats)?;
+        self.ensure_texture_with_usage(device, queue, source, stats, true)?;
         let key = (
             source.address_modes(),
             source.filter(),
@@ -1586,10 +1631,18 @@ fn compressed_wgpu_format(
     }
 }
 
+fn needs_ordinary_decoded_mips(source: &Texture) -> bool {
+    source.filter() == TextureFilter::Linear
+        && !source.linear_level_zero()
+        && source.mip_levels() == 1
+        && (source.width() > 1 || source.height() > 1)
+}
+
 fn upload_texture_with_mips(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     source: &Texture,
+    baked_level_zero_only: bool,
 ) -> (wgpu::Texture, wgpu::TextureView) {
     if let Some((fmt, mips)) = source.compressed_data() {
         if let Some(wgpu_fmt) = compressed_wgpu_format(device, fmt) {
@@ -1636,13 +1689,10 @@ fn upload_texture_with_mips(
         );
     }
     let format = texture_wgpu_format(source.color_space());
-    // Ensure a full mip pyramid is uploaded when dimensions > 1
+    // Preserve the ordinary stored/generated chain. The explicit baked-only
+    // route samples LOD0 and uploads that level without cloning the source.
     let owned_with_mips;
-    let tex_ref = if source.filter() == TextureFilter::Linear
-        && !source.linear_level_zero()
-        && source.mip_levels() == 1
-        && (source.width() > 1 || source.height() > 1)
-    {
+    let tex_ref = if !baked_level_zero_only && needs_ordinary_decoded_mips(source) {
         let mut cloned = source.clone();
         cloned.generate_mipmaps();
         owned_with_mips = Some(cloned);
@@ -1650,7 +1700,11 @@ fn upload_texture_with_mips(
     } else {
         source
     };
-    let mip_count = tex_ref.mip_levels();
+    let mip_count = if baked_level_zero_only {
+        1
+    } else {
+        tex_ref.mip_levels()
+    };
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(match source.color_space() {
             ColorSpace::Srgb => "Tria sRGB texture",

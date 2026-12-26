@@ -377,6 +377,88 @@ struct Element {
     face_color: bool,
 }
 
+// The optional Stanford/Open3D edge convention uses two named scalar
+// vertex indices. Do not adopt edges in a mixed face/strip document: the
+// single-topology mesh reader retains its existing triangle result there.
+fn edge_endpoint(name: &str) -> Option<usize> {
+    match name {
+        "vertex1" => Some(0),
+        "vertex2" => Some(1),
+        _ => None,
+    }
+}
+
+fn selected_edge_element(element: &Element) -> bool {
+    element.name == "edge"
+        && element.count != 0
+        && element
+            .properties
+            .iter()
+            .any(|property| edge_endpoint(&property.name).is_some())
+}
+
+fn checked_edge_total(current: usize, additional: usize, limit: &'static str) -> Result<usize> {
+    current
+        .checked_add(additional)
+        .filter(|&n| n <= MAX_ITEMS)
+        .ok_or_else(|| MeshFileError::Format(limit.into()))
+}
+
+// The profile is selected only by a nonempty edge element with explicit
+// endpoint property names. Check declarations and aggregate item bounds
+// before any body read or allocation; never reserve the declared totals.
+fn edge_vertex_count(elements: &[Element]) -> Result<Option<usize>> {
+    if elements
+        .iter()
+        .any(|element| element.count != 0 && matches!(element.name.as_str(), "face" | "tristrips"))
+    {
+        return Ok(None);
+    }
+    let mut index_count = 0;
+    for element in elements.iter().filter(|e| selected_edge_element(e)) {
+        let mut seen = [false; 2];
+        for property in &element.properties {
+            if let Some(slot) = edge_endpoint(&property.name) {
+                if seen[slot]
+                    || property.count.is_some()
+                    || property.kind.integer_bounds().is_none()
+                {
+                    return bad("PLY edge needs one scalar integer vertex1 and vertex2");
+                }
+                seen[slot] = true;
+            }
+        }
+        if seen != [true; 2] {
+            return bad("PLY edge needs one scalar integer vertex1 and vertex2");
+        }
+        let additional = element
+            .count
+            .checked_mul(2)
+            .ok_or_else(|| MeshFileError::Format("PLY edge index item limit".into()))?;
+        index_count = checked_edge_total(index_count, additional, "PLY edge index item limit")?;
+    }
+    if index_count == 0 {
+        return Ok(None);
+    }
+    let mut vertex_count = 0;
+    for element in elements.iter().filter(|e| e.name == "vertex") {
+        vertex_count = checked_edge_total(vertex_count, element.count, "PLY edge vertex item limit")?;
+    }
+    Ok(Some(vertex_count))
+}
+
+fn reserve_edge_items<T>(out: &mut Vec<T>, additional: usize, limit: &'static str) -> Result<()> {
+    let needed = checked_edge_total(out.len(), additional, limit)?;
+    if needed > out.capacity() {
+        let target = needed
+            .max(out.capacity().saturating_mul(2).max(8))
+            .min(MAX_ITEMS);
+        out.try_reserve_exact(target - out.len())
+            .map_err(|_| MeshFileError::Format("PLY edge allocation failed".into()))?;
+    }
+    Ok(())
+}
+
 // The commonly exchanged face-corner UV convention uses a floating list
 // named texcoord and the ordinary face index list. Other unknown properties
 // (including a scalar named texcoord) retain the legacy handling.
@@ -755,7 +837,10 @@ impl Body<'_> {
 /// Reads a text or binary PLY file with polygons, normals, UVs and colors.
 ///
 /// Colors are taken as sRGB, as other tools do, and become linear. A file without faces
-/// gives a point cloud, and missing normals are computed. An ordinary face
+/// gives a point cloud unless it uses explicit edge-only scalar integer `vertex1` and
+/// `vertex2` properties, which preserve ordered line pairs and per-vertex attributes.
+/// Edges in mixed face/strip files and per-edge attributes remain ignored.
+/// Missing triangle normals are computed. An ordinary face
 /// can supply a floating texcoord list of two values per corner, overriding
 /// per-vertex UVs; distinct mappings split vertices after normal generation.
 /// Like vertex UVs, V is converted from bottom-up to top-down texture space.
@@ -809,6 +894,7 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             count = checked_face_color_total(count, element.count)?;
         }
     }
+    let edge_vertices = edge_vertex_count(&elements)?;
     let mut body = if encoding == Encoding::Text {
         let Ok(text) = std::str::from_utf8(body) else {
             return bad("the PLY data is not text although the header says `ascii`");
@@ -821,6 +907,7 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
     let mut vertices: Vec<Vertex> = Vec::new();
     let mut colors: Vec<[f32; 4]> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
+    let mut edge_indices: Vec<u32> = Vec::new();
     let mut polygon = Vec::new();
     let mut face_indices = Vec::new();
     let mut face_texcoords = Vec::new();
@@ -832,6 +919,7 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
         let is_vertex = element.name == "vertex";
         let is_face = matches!(element.name.as_str(), "face" | "tristrips");
         let is_strip = element.name == "tristrips";
+        let edge_vertex_limit = edge_vertices.filter(|_| selected_edge_element(element));
         if is_vertex {
             let has = |name: &str| element.properties.iter().any(|p| p.name == name);
             if !["x", "y", "z"].into_iter().all(has) {
@@ -852,6 +940,7 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             };
             let mut color = [1.0; 4];
             let mut face_color = [255; 4];
+            let mut endpoints = [0; 2];
             for property in &element.properties {
                 if let Some(count_kind) = property.count {
                     let count = body.next(count_kind)?;
@@ -923,6 +1012,17 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                     continue;
                 }
                 let value = body.next(property.kind)?;
+                if let Some(count) = edge_vertex_limit
+                    && let Some(slot) = edge_endpoint(&property.name)
+                {
+                    if !property.kind.contains_integer(value) || value < 0.0 {
+                        return bad("PLY edge endpoint must be a nonnegative integer of its declared type");
+                    }
+                    if value >= count as f64 {
+                        return bad("PLY edge endpoint outside vertex array");
+                    }
+                    endpoints[slot] = value as u32;
+                }
                 if element.face_color
                     && let Some(channel) = face_color_channel(&property.name)
                 {
@@ -954,6 +1054,10 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                     _ => {}
                 }
             }
+            if edge_vertex_limit.is_some() {
+                reserve_edge_items(&mut edge_indices, 2, "PLY edge index item limit")?;
+                edge_indices.extend(endpoints);
+            }
             if element.corner_uv {
                 if let Some(colors) = &mut face_colors {
                     reserve_face_color_corners(&mut indices, colors, face_indices.len())?;
@@ -971,6 +1075,10 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                 colors.resize(indices.len(), element.face_color.then_some(face_color));
             }
             if is_vertex {
+                if edge_vertices.is_some() {
+                    reserve_edge_items(&mut vertices, 1, "PLY edge vertex item limit")?;
+                    reserve_edge_items(&mut colors, 1, "PLY edge vertex item limit")?;
+                }
                 if has_corner_uv {
                     reserve_corner_items(&mut vertices, 1)?;
                     reserve_corner_items(&mut colors, 1)?;
@@ -997,7 +1105,12 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             v.normal = s.normal;
         }
     }
-    let mut mesh = if indices.is_empty() {
+    let mut mesh = if edge_vertices.is_some() {
+        if !indices.is_empty() || edge_indices.is_empty() {
+            return bad("PLY edge-only topology conflict");
+        }
+        MeshData::from_lines(vertices, edge_indices)?
+    } else if indices.is_empty() {
         let points = (0..vertices.len() as u32).collect();
         MeshData::from_points(vertices, points)?
     } else {

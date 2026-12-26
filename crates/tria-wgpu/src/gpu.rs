@@ -9,6 +9,8 @@ use tria_render::{
     CompiledGraph, Frame, FrameError, NativeRenderProfile, RenderGraphError,
     ScreenRefractionSettings,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use tria_render::PerspectiveTransparencySortStatus;
 use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
@@ -864,8 +866,23 @@ impl Renderer {
         target: &wgpu::Texture,
         requests: &[GpuBakedLightmap<'_>],
     ) -> Result<(Stats, GpuBakedLightmapStatus), GpuError> {
-        self.render_inner_options(frame, target, NativeRenderProfile::default(), requests)
+        self.render_inner_options(frame, target, NativeRenderProfile::default(), requests, None)
             .map(|(stats, _, status)| (stats, status))
+    }
+
+    /// Submit the explicitly requested bounded perspective transparency
+    /// draw-center depth order, without mutating the caller's frame. An
+    /// unsupported request keeps the ordinary renderer and reports why.
+    /// This native entry does not compose other explicit rendering profiles.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_perspective_transparency_depth(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+    ) -> Result<(Stats, PerspectiveTransparencySortStatus), GpuError> {
+        let (view_z, status) = frame.perspective_transparency_sort_admission();
+        self.render_inner_options(frame, target, NativeRenderProfile::default(), &[], view_z)
+            .map(|(stats, _, _)| (stats, status))
     }
 
     fn render_inner(
@@ -874,7 +891,7 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_inner_options(frame, target, profile, &[])
+        self.render_inner_options(frame, target, profile, &[], None)
             .map(|(stats, status, _)| (stats, status))
     }
 
@@ -884,6 +901,7 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
         baked_requests: &[GpuBakedLightmap<'_>],
+        perspective_view_z: Option<[f32; 4]>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
@@ -907,6 +925,7 @@ impl Renderer {
             true,
             profile,
             baked_requests,
+            perspective_view_z,
         )
     }
 
@@ -926,6 +945,7 @@ impl Renderer {
             reuse_previous_history,
             NativeRenderProfile::default(),
             &[],
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -940,6 +960,7 @@ impl Renderer {
         reuse_previous_history: bool,
         profile: NativeRenderProfile<'_>,
         baked_requests: &[GpuBakedLightmap<'_>],
+        perspective_view_z: Option<[f32; 4]>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         self.check_frame_errors()?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -975,6 +996,17 @@ impl Renderer {
                 full_tier,
                 hdr_is_ldr,
                 Some(map),
+            )?
+        } else if let Some(view_z) = perspective_view_z {
+            Prepared::new_with_perspective_transparency_depth(
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+                view_z,
             )?
         } else {
             Prepared::new(
@@ -2691,6 +2723,10 @@ impl Renderer {
             // optional resources must not certify the profile as Applied.
             return Err(GpuError::Backend(
                 "unreliable HDR background submission".to_owned(),
+            ));
+        } else if perspective_view_z.is_some() {
+            return Err(GpuError::Backend(
+                "unreliable perspective transparency submission".to_owned(),
             ));
         }
         if volumetric_fog_enabled && let Some(h) = &mut self.froxel_history {
