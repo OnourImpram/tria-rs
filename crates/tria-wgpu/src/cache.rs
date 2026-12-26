@@ -8,7 +8,9 @@ use std::{
 
 use bytemuck::{Pod, Zeroable};
 use tria_geometry::{MeshData, Topology};
-use tria_render::{AddressMode, ColorSpace, CustomShaderSource, Frame, Texture, TextureFilter};
+use tria_render::{
+    AddressMode, ColorSpace, CustomShaderSource, Frame, ShadingModel, Texture, TextureFilter,
+};
 use wgpu::util::DeviceExt;
 
 use crate::{
@@ -727,7 +729,9 @@ impl Cache {
         }
         self.retire_textures();
 
-        for draw in frame.draws.iter().chain(&frame.shadow_casters) {
+        let visible = frame.draws.iter().map(|draw| (draw, false));
+        let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
+        for (draw, caster_only) in visible.chain(casters) {
             // Mirror Prepared's fully-masked draw exclusion: no color,
             // shadow, selection or custom pass can reference these resources.
             // Still-live resources shared by visible draws remain resident.
@@ -752,7 +756,17 @@ impl Cache {
                 prepared.stats.mesh_uploads += 1;
             }
             let m = &draw.material;
-            for tex in [
+            // Off-camera ordinary opaque triangle casters are never submitted
+            // to color or selection. CSM reads only base alpha, not their
+            // decoded normal/MR/AO/emissive maps. Preserve other upload paths,
+            // including opaque custom/alternate material and compressed maps.
+            let caster_color_unused = caster_only
+                && draw.shadows.cast
+                && draw.spread().is_none()
+                && draw.mesh.topology() == Topology::TriangleList
+                && m.effective_shading_model() == ShadingModel::Standard
+                && !m.transparent();
+            for (slot, tex) in [
                 &m.texture,
                 &m.normal_texture,
                 &m.metallic_roughness_texture,
@@ -760,8 +774,18 @@ impl Cache {
                 crate::scene::emissive_slot(m),
             ]
             .into_iter()
-            .flatten()
+            .enumerate()
             {
+                let Some(tex) = tex else { continue };
+                if caster_color_unused && slot != 0 && tex.compressed_data().is_none() {
+                    // Match the cold-source extent admission that ensure_texture
+                    // would perform, without allocating/uploading a dead slot.
+                    // A later visible/base/particle use still uploads normally.
+                    if !self.textures.contains_key(&(Arc::as_ptr(tex) as usize)) {
+                        check_extent(device, tex.width(), tex.height())?;
+                    }
+                    continue;
+                }
                 self.ensure_texture(device, queue, tex, &mut prepared.stats)?;
             }
         }
@@ -785,18 +809,23 @@ impl Cache {
             }
         }
 
-        // Build material & single-texture bind groups for active batches
+        // Build groups for actual consumers. Shadow-only batches bind only a
+        // single base texture group in CSM; never create or refresh their
+        // unused five-slot color group. Visible/selected groups stay exact.
         self.material_groups.begin_frame();
-        for batch in prepared
+        for (batch, color_group) in prepared
             .batches
             .iter()
             .chain(prepared.line_batches.iter())
             .chain(prepared.point_batches.iter())
             .chain(prepared.flat_batches.iter())
-            .chain(prepared.caster_batches.iter())
-            .chain(prepared.selected_batches.iter())
+            .map(|batch| (batch, true))
+            .chain(prepared.caster_batches.iter().map(|batch| (batch, false)))
+            .chain(prepared.selected_batches.iter().map(|batch| (batch, true)))
         {
-            self.ensure_material_group(device, &pipe.material_layout, batch.key.textures);
+            if color_group {
+                self.ensure_material_group(device, &pipe.material_layout, batch.key.textures);
+            }
             let base_key = batch.key.textures[0];
             if base_key != 0 {
                 self.ensure_single_tex_group(device, &pipe.single_tex_layout, base_key);

@@ -12,24 +12,34 @@ fn word(args: &str) -> (&str, &str) {
         .map_or((args, ""), |(token, rest)| (token, rest.trim_start()))
 }
 
-fn map_texture(mut args: &str, line: usize, emissive: bool) -> Result<Option<(&str, UvTransform)>> {
+#[derive(Clone, Copy)]
+enum MapSlot {
+    Diffuse,
+    Emissive,
+    Normal,
+}
+
+fn map_texture(mut args: &str, line: usize, slot: MapSlot) -> Result<Option<(&str, UvTransform)>> {
     if args.is_empty() {
         return Ok(None);
     }
-    // Keep the original diffuse-map diagnostics and give the same bounded
-    // grammar a slot-specific error for authored emissive maps.
-    let (duplicate, missing, invalid_offset) = if emissive {
-        (
-            "duplicate map_Ke option",
-            "missing map_Ke image name",
-            "map_Ke UV offset out of range",
-        )
-    } else {
-        (
+    // Keep the same bounded grammar and its slot-specific diagnostics.
+    let (duplicate, missing, invalid_offset) = match slot {
+        MapSlot::Diffuse => (
             "duplicate map_Kd option",
             "missing map_Kd image name",
             "map_Kd UV offset out of range",
-        )
+        ),
+        MapSlot::Emissive => (
+            "duplicate map_Ke option",
+            "missing map_Ke image name",
+            "map_Ke UV offset out of range",
+        ),
+        MapSlot::Normal => (
+            "duplicate norm option",
+            "missing norm image name",
+            "norm UV offset out of range",
+        ),
     };
     let mut scale = None;
     let mut offset = None;
@@ -173,9 +183,13 @@ impl Library {
                 }
                 "Pm" => material.metallic = number(Some(args), line)?.clamp(0., 1.),
                 "Pr" => material.roughness = number(Some(args), line)?.clamp(0., 1.),
-                "map_Kd" | "map_Ke" => {
-                    let emissive = key == "map_Ke";
-                    let Some((name, transform)) = map_texture(args, line, emissive)? else {
+                "map_Kd" | "map_Ke" | "norm" => {
+                    let map = match key {
+                        "map_Ke" => MapSlot::Emissive,
+                        "norm" => MapSlot::Normal,
+                        _ => MapSlot::Diffuse,
+                    };
+                    let Some((name, transform)) = map_texture(args, line, map)? else {
                         continue;
                     };
                     charge(&mut limits.max_entries, 1, "texture count")?;
@@ -190,12 +204,19 @@ impl Library {
                         Image::External(name.to_owned())
                     };
                     let slot = Some(asset.textures.len());
-                    if emissive {
-                        material.emissive_texture = slot;
-                        material.uv.emissive = transform;
-                    } else {
-                        material.base_color_texture = slot;
-                        material.uv.base_color = transform;
+                    match map {
+                        MapSlot::Diffuse => {
+                            material.base_color_texture = slot;
+                            material.uv.base_color = transform;
+                        }
+                        MapSlot::Emissive => {
+                            material.emissive_texture = slot;
+                            material.uv.emissive = transform;
+                        }
+                        MapSlot::Normal => {
+                            material.normal_texture = slot;
+                            material.uv.normal = transform;
+                        }
                     }
                     asset.textures.push(Texture {
                         image: asset.images.len(),

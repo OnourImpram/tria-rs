@@ -35,7 +35,8 @@ def check_packed_types(stage, consumer):
               "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
               "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts",
               "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts",
-              "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts")
+              "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
+              "r68-texture-colorspace.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1058,6 +1059,66 @@ def check_packed_geometry_affine(stage, consumer):
             "orientationAndNormalPolicy":True,"invalidJsRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_texture_colorspace(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r68-texture-colorspace.test.mjs", 8, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R68_TEXTURE_COLORSPACE ")) for line in lines
+            if line.startswith("# R68_TEXTURE_COLORSPACE ")]
+    # Actual admitted old independently authored CPU reference frames. The
+    # fixture checks all RGBA bytes; these probes and digests pin the same gold
+    # before either public/native color-space editing method existed.
+    srgb = [[128,64,192,255],[32,160,96,255]]
+    linear = [[188,137,225,255],[99,208,165,255]]
+    black = [0,0,0,255]
+    gold = {
+        "before": {"sha256":"854e212503fdff9a9964aab5105c2733582cabeed61726bc386cd42d994059a2",
+                   "probes":srgb*3},
+        "selected": {"sha256":"cdb7b6f7ea4a7bd504dfe6d4750f8113fefa9c8a60f2adb415b1103c9d6d8194",
+                     "probes":linear*2+srgb},
+        "peer": {"sha256":"11a64312ea9efac5c0bed0c974c4e96fa257575819cfe74d41d69816cb71d797",
+                 "probes":srgb*2+linear},
+        "both": {"sha256":"26cd5e6de2c54433ca87cfcc4d42111dfbadb9f2a5eea4eac61e22a58d85fe6d",
+                 "probes":linear*3},
+        "retired": {"sha256":"e29950280f41d3de9924899f505feb066a98edef8591e38bb28cb0eb53cd8958",
+                    "probes":[black]*4+linear},
+    }
+    imported_gold = {
+        "before": {"sha256":"e0305e8776cdbff4449dd5df616ef2c9235557f0924ddce91a34c58634710589",
+                   "probes":list(reversed(srgb))},
+        "linear": {"sha256":"5ed4bfeadcb5af91a1543200d64afdbf74a672d6946a8d020b38df794d1c3ab6",
+                   "probes":list(reversed(linear))},
+        "wrong": {"sha256":"dbd7079b0c3b927103524c2bf2e45de6d36571756a8e908882a7796610c2a92c",
+                  "probes":linear},
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","legacyCloneUpdate":True,"authoredColorReferences":True,
+             "dataSlotAdmission":3,"explicitRebindHealthy":True,"ownedReadback":True},
+            {**common,"case":"independent","returnsThis":True,"sameIdsAndBindings":True,
+             "unchangedPixelsAndMetadata":True,"ownedReadback":True,"peerIsolated":True,
+             "noOpExact":True,"roundtripAndRelease":True},
+            {**common,"case":"denials","invalidJs":17,"invalidJsRawCalls":0,"colorCoercions":0,
+             "staleNativeCalls":2,"dataSlotDenials":3,"unboundLinearNoops":3,"postReleaseColorRetag":True,
+             "priorAdmissionRetained":True,"rawPacketExact":True,"noIdConsumption":True,
+             "disposedRawCalls":0,"unrelatedOwnerHealthy":True},
+        ])
+    common = {"entry":"GPU-capable CPU","gold":imported_gold}
+    expected.extend([
+        {**common,"case":"imported-control","complementarySelector":True,"explicitLevelZero":True,
+         "legacyCloneHealthy":True,"ordinaryRecreationLosesExplicitLevelZero":True,"bakedReferencesExact":True},
+        {**common,"case":"imported","hiddenComplementarySelector":True,"explicitLevelZeroPreserved":True,
+         "sourcePixelsExact":True,"noAutomaticRebind":True,"peerIsolated":True,
+         "modelRetiredOriginal":True,"retainedCloneLifetime":True,"fullReferenceExact":True},
+    ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"decodedLevelZeroReinterpretation":True,
+            "sameTextureId":True,"preservesImportedSamplingView":True,
+            "dataSlotAdmission":True,"noColorConversion":True,
+            "invalidJsRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1150,6 +1211,8 @@ def main():
         package_report["compatibleGeometryMergeWitness"]["types"]=packed_types["r66-geometry-merge.types.ts"]
         package_report["geometryAffineWitness"]=check_packed_geometry_affine(stage,consumer)
         package_report["geometryAffineWitness"]["types"]=packed_types["r67-geometry-affine.types.ts"]
+        package_report["textureColorSpaceWitness"]=check_packed_texture_colorspace(stage,consumer)
+        package_report["textureColorSpaceWitness"]["types"]=packed_types["r68-texture-colorspace.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

@@ -63,7 +63,24 @@ impl BatchKey {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum OpaqueFaceCull {
+    Ccw,
+    Cw,
+    Both,
+}
+
+enum OpaqueCullRuns {
+    Legacy,
+    Reflected,
+    Mixed(Vec<(Range<u32>, OpaqueFaceCull)>),
+}
+
 pub(crate) struct Batch {
+    // Preserve the original batch key/range for bindings and shadow draws.
+    // Uniform color culling takes no allocation. Only a mixed old group
+    // carries explicit contiguous color runs.
+    color_cull: OpaqueCullRuns,
     pub key: BatchKey,
     pub range: Range<u32>,
     pub transparent: bool,
@@ -94,6 +111,33 @@ fn untextured_opaque_unlit(draw: &Draw, key: BatchKey, mat: &PhysicalMaterialUni
 }
 
 impl Batch {
+    pub(crate) fn color_runs(&self) -> impl Iterator<Item = (Range<u32>, OpaqueFaceCull)> + '_ {
+        let uniform = match &self.color_cull {
+            OpaqueCullRuns::Legacy => Some(if self.key.double_sided {
+                OpaqueFaceCull::Both
+            } else {
+                OpaqueFaceCull::Ccw
+            }),
+            OpaqueCullRuns::Reflected => Some(OpaqueFaceCull::Cw),
+            OpaqueCullRuns::Mixed(_) => None,
+        };
+        let mixed = match &self.color_cull {
+            OpaqueCullRuns::Mixed(runs) => runs.as_slice(),
+            _ => &[],
+        };
+        uniform
+            .map(|cull| (self.range.clone(), cull))
+            .into_iter()
+            .chain(mixed.iter().cloned())
+    }
+
+    pub(crate) fn color_draw_count(&self) -> usize {
+        match &self.color_cull {
+            OpaqueCullRuns::Mixed(runs) => runs.len(),
+            _ => 1,
+        }
+    }
+
     pub fn uses_raw_mask_lines(&self, records: &[DrawRecordV5]) -> bool {
         debug_assert_eq!(self.key.topology, Topology::LineList);
         records[self.range.start as usize].morph_meta[3] != 0
@@ -939,6 +983,7 @@ impl Prepared {
                         last.range.end = range.end;
                     }
                     _ => flat_batches.push(Batch {
+                        color_cull: OpaqueCullRuns::Legacy,
                         key,
                         range,
                         transparent: false,
@@ -1038,6 +1083,9 @@ impl Prepared {
             let start = draw_records.len() as u32;
             let mut untextured_unlit_opaque = true;
             let mut static_pose = true;
+            let mut color_runs = Vec::new();
+            let mut run_start = start;
+            let mut previous_cull = None;
             for OpaqueItem {
                 meta,
                 morph_meta,
@@ -1045,6 +1093,23 @@ impl Prepared {
                 selected: selected_index,
             } in items
             {
+                let color_cull = if key.double_sided {
+                    if draw.uses_reflected_static_color_culling() {
+                        OpaqueFaceCull::Cw
+                    } else {
+                        OpaqueFaceCull::Both
+                    }
+                } else {
+                    OpaqueFaceCull::Ccw
+                };
+                if let Some(previous) = previous_cull
+                    && previous != color_cull
+                {
+                    let end = draw_records.len() as u32;
+                    color_runs.push((run_start..end, previous));
+                    run_start = end;
+                }
+                previous_cull = Some(color_cull);
                 let row = material_memo.row(draw, key.textures, &mut material_rows, || {
                     selected_index.map_or_else(|| pack_draw_material(draw), |i| selected[i].2)
                 });
@@ -1061,9 +1126,21 @@ impl Prepared {
                 record.meta[0] = row;
                 draw_records.push(record);
             }
+            let end = draw_records.len() as u32;
+            let color_cull = if color_runs.is_empty() {
+                if previous_cull == Some(OpaqueFaceCull::Cw) {
+                    OpaqueCullRuns::Reflected
+                } else {
+                    OpaqueCullRuns::Legacy
+                }
+            } else {
+                color_runs.push((run_start..end, previous_cull.unwrap()));
+                OpaqueCullRuns::Mixed(color_runs)
+            };
             batches.push(Batch {
+                color_cull,
                 key,
-                range: start..draw_records.len() as u32,
+                range: start..end,
                 transparent: false,
                 untextured_unlit_opaque,
                 static_unlit_opaque: untextured_unlit_opaque && static_pose,
@@ -1087,6 +1164,7 @@ impl Prepared {
                 start..start + 1
             });
             batches.push(Batch {
+                color_cull: OpaqueCullRuns::Legacy,
                 key: item.key,
                 range,
                 transparent: true,
@@ -1108,6 +1186,7 @@ impl Prepared {
                 if expanded != next_expanded {
                     let end = draw_records.len() as u32;
                     line_batches.push(Batch {
+                        color_cull: OpaqueCullRuns::Legacy,
                         key,
                         range: start..end,
                         transparent: false,
@@ -1123,6 +1202,7 @@ impl Prepared {
             let end = draw_records.len() as u32;
             if start != end {
                 line_batches.push(Batch {
+                    color_cull: OpaqueCullRuns::Legacy,
                     key,
                     range: start..end,
                     transparent: false,
@@ -1140,6 +1220,7 @@ impl Prepared {
                 material_rows.push_item(&mut draw_records, rec, mat, key.textures);
             }
             point_batches.push(Batch {
+                color_cull: OpaqueCullRuns::Legacy,
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
@@ -1156,6 +1237,7 @@ impl Prepared {
                 material_rows.push_item(&mut draw_records, rec, mat, key.textures);
             }
             caster_batches.push(Batch {
+                color_cull: OpaqueCullRuns::Legacy,
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
@@ -1171,6 +1253,7 @@ impl Prepared {
                 let start = draw_records.len() as u32;
                 material_rows.push_item(&mut draw_records, rec, mat, key.textures);
                 Batch {
+                    color_cull: OpaqueCullRuns::Legacy,
                     key,
                     range: start..start + 1,
                     transparent: false,
@@ -1197,7 +1280,7 @@ impl Prepared {
         } else {
             0
         };
-        stats.color_draws = (batches.len()
+        stats.color_draws = (batches.iter().map(Batch::color_draw_count).sum::<usize>()
             + line_batches.len()
             + point_batches.len()
             + flat_batches.len()

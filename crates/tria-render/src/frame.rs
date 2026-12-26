@@ -1909,6 +1909,50 @@ impl Draw {
         self.normal = normal;
         Ok(())
     }
+    /// Internal shared CPU/GPU admission for the authored single-sided
+    /// color winding of a static reflected triangle draw. Unknown parity,
+    /// posed, selected, transparent and custom surfaces retain the old
+    /// two-sided reflection path. Used only with a validated frame.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn uses_reflected_static_color_culling(&self) -> bool {
+        if self.mesh.topology() != Topology::TriangleList
+            || self.material.double_sided
+            || self.material.transparent()
+            || self.material.transmission != 0.0
+            || matches!(
+                self.material.effective_shading_model(),
+                ShadingModel::CustomShader(_)
+            )
+            || self.selected
+            || self.skin_index.is_some()
+            || !self.morph_weights.is_empty()
+            || !self.model.is_affine()
+        {
+            return false;
+        }
+        // Keep the legacy sign classification for ordinary inputs. Do not
+        // extend the new cull decision to overflow or an uncertain sign.
+        let legacy = crate::raster::upper3_det(self.model);
+        if !legacy.is_finite() || legacy >= 0.0 {
+            return false;
+        }
+        // All entries are finite represented f32. The first multiplication
+        // of each promoted triple is exact; the second and the final sum
+        // are guarded by a conservative relative roundoff bound.
+        let e = self.model.elements.map(f64::from);
+        let terms = [
+            e[0] * e[5] * e[10],
+            e[4] * e[9] * e[2],
+            e[8] * e[1] * e[6],
+            -e[8] * e[5] * e[2],
+            -e[4] * e[1] * e[10],
+            -e[0] * e[9] * e[6],
+        ];
+        let determinant: f64 = terms.iter().sum();
+        let magnitude: f64 = terms.iter().map(|term| term.abs()).sum();
+        determinant < -16.0 * f64::EPSILON * magnitude
+    }
     fn sort_key(
         &self,
         eye: Vec3,

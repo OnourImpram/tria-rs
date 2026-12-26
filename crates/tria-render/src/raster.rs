@@ -2321,7 +2321,7 @@ impl BandTriangleIndex {
             fallback: Vec::new(),
             reference_count: 0,
         };
-        let allow_both = mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+        let face_cull = triangle_face_cull(draw, mesh.flat);
         let mut visits: u64 = 0;
         for id in 0..count {
             // Derive the row span from the *actual* clipped and snapped
@@ -2334,7 +2334,7 @@ impl BandTriangleIndex {
             let mut low = end;
             let mut high = start;
             visit_clipped_triangle(mesh.triangle(draw, id), |clipped| {
-                if let Some(t) = PixelTriangle::new(clipped, [width, height], allow_both) {
+                if let Some(t) = PixelTriangle::new(clipped, [width, height], face_cull) {
                     let [columns, rows] = raster_bounds(t.points, [width, height]);
                     if !columns.is_empty() && !rows.is_empty() {
                         low = low.min(rows.start.max(start));
@@ -2492,8 +2492,33 @@ fn flat_world_position(vp: Mat4, clip: [f64; 4]) -> Option<Vec3> {
     None
 }
 
+#[derive(Clone, Copy)]
+enum TriangleFaceCull {
+    Ccw,
+    Cw,
+    Both,
+}
+
+fn triangle_face_cull(draw: &Draw, flat: bool) -> TriangleFaceCull {
+    if flat || draw.material.double_sided {
+        TriangleFaceCull::Both
+    } else if upper3_det(draw.model) < 0.0 {
+        if draw.uses_reflected_static_color_culling() {
+            TriangleFaceCull::Cw
+        } else {
+            TriangleFaceCull::Both
+        }
+    } else {
+        TriangleFaceCull::Ccw
+    }
+}
+
 impl PixelTriangle {
-    fn new(mut tri: [Corner; 3], [width, height]: [usize; 2], allow_both: bool) -> Option<Self> {
+    fn new(
+        mut tri: [Corner; 3],
+        [width, height]: [usize; 2],
+        cull: TriangleFaceCull,
+    ) -> Option<Self> {
         if tri
             .iter()
             .any(|p| p.clip[3] <= 0.0 || !p.clip.iter().all(|v| v.is_finite()))
@@ -2508,7 +2533,13 @@ impl PixelTriangle {
             ]
         });
         let raw_area = edge(p[0], p[1], p[2]);
-        if raw_area == 0 || (!allow_both && raw_area >= 0) {
+        // Screen Y points down, so authored CCW projects to negative
+        // signed area. Only the face test changes; interpolation still
+        // canonicalizes to the same positive snapped area below.
+        if raw_area == 0
+            || matches!(cull, TriangleFaceCull::Ccw) && raw_area > 0
+            || matches!(cull, TriangleFaceCull::Cw) && raw_area < 0
+        {
             return None;
         }
         if raw_area < 0 {
@@ -2634,12 +2665,12 @@ fn visit_pixel_triangles(
     size: [usize; 2],
     mut emit: impl FnMut(PickPrimitive, PickTriangle) -> Result<(), FrameError>,
 ) -> Result<(), FrameError> {
-    let allow_both = mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+    let face_cull = triangle_face_cull(draw, mesh.flat);
     let mut visit = |primitive, tri| {
         let mut result = Ok(());
         visit_clipped_triangle(tri, |clipped| {
             if result.is_ok()
-                && let Some(t) = PixelTriangle::new(clipped, size, allow_both)
+                && let Some(t) = PixelTriangle::new(clipped, size, face_cull)
             {
                 result = emit(primitive, t.for_pick());
             }
@@ -3385,12 +3416,12 @@ impl Band<'_> {
         let surface_secondary = draw.material.uses_secondary_pbr_uv();
         let secondary =
             surface_secondary || baked.is_some_and(PreparedLightmap::needs_complementary);
-        let allow_both = flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+        let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,
             corners: tri,
             area,
-        }) = PixelTriangle::new(tri, [width, height], allow_both)
+        }) = PixelTriangle::new(tri, [width, height], face_cull)
         else {
             return;
         };
