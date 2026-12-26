@@ -6,16 +6,17 @@ BYTES=W*W*4
 CASES=("cold","disabled","far-prior","far-warm","far-prior-repeat","far-warm-repeat",
        "near-prior","near-warm","near-prior-repeat","near-warm-repeat",
        "valid-prior","valid-warm","valid-prior-repeat","valid-warm-repeat",
-       "zero-prior","zero-warm","reset-prior","reset-warm","static-prior","static-warm")
-GRAY=("far-prior","far-prior-repeat","near-prior","near-prior-repeat","valid-prior-repeat","zero-prior","reset-prior")
-COLD=("disabled","zero-warm","reset-warm","static-prior","static-warm")
+       "zero-prior","zero-warm","reset-prior","reset-warm","static-prior","static-warm","static-prior-repeat","static-warm-repeat","constant-prior","constant-warm")
+GRAY=("far-prior","far-prior-repeat","near-prior","near-prior-repeat","valid-prior-repeat","zero-prior","reset-prior","constant-prior","constant-warm")
+COLD=("disabled","zero-warm","reset-warm","static-prior","static-prior-repeat")
 MODES=(("WebGpuFull",1),("WebGpuFull",4),("WebGl2Downlevel",1))
 ROW=re.compile(r"^R63_TAA_ROW mode=(\d+) width=(\d+) case=([\w-]+) enabled=(true|false) blend=([\d.]+) graph=(true|false) clear=(red|gray) prev_depth=([-\d.]+) now_depth=([-\d.]+) w=([\d.]+) bytes=(\d+) instances=1 triangles=(\d+) draws=1 shadows=0 fence=true$")
 ADAPTER=re.compile(r"^R63_TAA_ADAPTER mode=(\d+) tier=(\w+) samples=(\d+) hdr=Rgba16Float (AdapterInfo \{.*\})$")
 TARGET=re.compile(r"^R63_TAA_TARGET mode=(\d+) width=(\d+) kind=(far|near) old=(true|false) exact_cold=(true|false) exact_valid=(true|false) differing_cold=(\d+) differing_valid=(\d+) valid_differing_cold=(\d+)$")
-CONTROL=re.compile(r"^R63_TAA_CONTROL mode=(\d+) width=(\d+) rows=20 mask=true repeats=true gray=true valid_positive=(true|false) downlevel=(true|false)$")
+CONTROL=re.compile(r"^R63_TAA_CONTROL mode=(\d+) width=(\d+) rows=24 mask=true repeats=true gray=true valid_positive=(true|false) downlevel=(true|false)$")
 GEOM=re.compile(r"^R63_TAA_GEOMETRY widths=1,2 pixels=32768 current=([-\d.]+) far=([-\d.]+) near=([-\d.]+) same_xy=true$")
-DONE=re.compile(r"^R63_TAA_DONE rows=120 red=(\d+) full_actual=true$")
+STATIC=re.compile(r"^R63_TAA_STATIC mode=(\d+) width=(\d+) black=(\d+) white=(\d+) differing_cold=(\d+) repeat_exact=true constant_exact=true$")
+DONE=re.compile(r"^R63_TAA_DONE rows=144 red=(\d+) full_actual=true$")
 def H(b):return hashlib.sha256(b).hexdigest()
 def need(v,m):
     if not v:raise ValueError(m)
@@ -37,7 +38,7 @@ def read_raw(p):
     need(all(n.is_file() and not n.is_symlink() and n.suffix==".rgba" for n in paths),"exact regular raw path types")
     actual={n.name:n.read_bytes() for n in paths}
     needed={tag(m,w,n) for m in range(3) for w in (1,2) for n in CASES}
-    need(set(actual)==needed and len(actual)==120,"exact all120 complete named buffers")
+    need(set(actual)==needed and len(actual)==144,"exact all144 complete named buffers")
     need(all(len(b)==BYTES and all(x==255 for x in b[3::4]) for b in actual.values()),"all128x128 opaque RGBA")
     return actual
 def geometry(log,actual,scope):
@@ -70,12 +71,14 @@ def check_actual(log,raw,want,rc,pure,pure_rc):
     for mode,(tier,samples) in enumerate(MODES):
         a=adapters[mode];need(a[2]==tier and int(a[3])==samples and "llvmpipe" in a[4] and "device_type: Cpu" in a[4] and "backend: Vulkan" in a[4],"actual native genuine expected adapter/tier/samples")
     rows=unique_matches(log,ROW,"R63_TAA_ROW",lambda m:(int(m[1]),int(m[2]),m[3]))
-    need(set(rows)=={(m,w,n) for m in range(3) for w in (1,2) for n in CASES},"all120 exact actual row records")
+    need(set(rows)=={(m,w,n) for m in range(3) for w in (1,2) for n in CASES},"all144 exact actual row records")
     for (m,w,n),v in rows.items():
         enabled=n!="disabled";blend=0 if n=="zero-warm" else .85;active=m<2 and enabled
-        need((v[4]=='true')==enabled and float(v[5])==blend and (v[6]=='true')==active and (v[7]=='red')==(n in ('valid-prior','valid-prior-repeat')) and float(v[10])==4.0 and int(v[11])==BYTES and int(v[12])==2*W//w,"actual exact graph/option/stats/native fence/geometry row "+str((m,w,n)))
+        need((v[4]=='true')==enabled and float(v[5])==blend and (v[6]=='true')==active and (v[7]=='red')==(n in ('valid-prior','valid-prior-repeat','constant-prior','constant-warm')) and float(v[10])==4.0 and int(v[11])==BYTES and int(v[12])==2*W//w,"actual exact graph/option/stats/native fence/geometry row "+str((m,w,n)))
         need(abs(float(v[8])-DEPTH[phase(n)])<1e-6 and abs(float(v[9])-DEPTH[current_phase(n)])<1e-6,"actual prior/current depth clip projection "+n)
     controls=unique_matches(log,CONTROL,"R63_TAA_CONTROL",lambda m:(int(m[1]),int(m[2])))
+    static=unique_matches(log,STATIC,"R63_TAA_STATIC",lambda m:(int(m[1]),int(m[2])))
+    need(set(static)=={(m,w) for m in range(3) for w in (1,2)},"exact six actual static history control rows")
     targets=unique_matches(log,TARGET,"R63_TAA_TARGET",lambda m:(int(m[1]),int(m[2]),m[3]))
     need(set(controls)=={(m,w) for m in range(3) for w in (1,2)} and set(targets)=={(m,w,k) for m in (0,1) for w in (1,2) for k in ("far","near")},"exact six scope controls and8 target records")
     reports=[];red=0
@@ -90,8 +93,28 @@ def check_actual(log,raw,want,rc,pure,pure_rc):
             need(all(get(n)==gray for n in GRAY),"all prior clipped/valid/reset complete gray history identical")
             need(all(get(k+"-warm")==get(k+"-warm-repeat") for k in ("far","near","valid")),"all complete warm/cold repeated pairs")
             c=controls[(mode,width)]
+            static_warm=get("static-warm")
+            need(static_warm==get("static-warm-repeat"),"same-run full reseeded static stripe repeat")
+            if mode==2 or width==2:
+                black,white=0,255
+                need(static_warm==cold,"no-clipping static stripe exact cold")
+            else:
+                black,white=static_warm[8],static_warm[4]
+                # Independent f64 ideal gamma1.25 variance bound and blend,
+                # exact adjacent quantized secondary control classes only.
+                def clip_code(c,mean):
+                    sigma=math.sqrt(mean-mean*mean)
+                    h=max(mean-1.25*sigma,min(mean+1.25*sigma,c))
+                    v=.15*c+.85*h
+                    return 255*(12.92*v if v<=.0031308 else 1.055*v**(1/2.4)-.055)
+                b=clip_code(0.,2/3);w=clip_code(1.,1/3)
+                need(black in {math.floor(b),math.ceil(b)} and white in {math.floor(w),math.ceil(w)},"actual stationary stripe classes independently predicted adjacent code brackets")
+                line=b''.join(bytes([v,v,v,255]) for x in range(W) for v in [0 if x==0 else 255 if x==W-1 else black if x%2==0 else white])
+                need(static_warm==line*W,"exact stationary clipped interior uniform classes and border endpoints")
+            sn=static[(mode,width)]
+            need((int(sn[3]),int(sn[4]),int(sn[5]))==(black,white,diff(static_warm,cold)),"actual static class row independently rederived")
             valid=get("valid-warm")
-            out={"mode":mode,"width":width,"maskPixels":W*W,"priorGray":list(sample),"validDifferingCold":diff(valid,cold),"targets":[]}
+            out={"mode":mode,"width":width,"maskPixels":W*W,"priorGray":list(sample),"validDifferingCold":diff(valid,cold),"staticClasses":[black,white],"staticDifferingCold":diff(static_warm,cold),"targets":[]}
             if mode==2:
                 need((c[3],c[4])==("false","true") and all(get(n)==cold for n in ("far-warm","near-warm","valid-warm")),"actual genuine forced-tier1 TAA graph bypass full exact")
             else:
@@ -121,7 +144,7 @@ def check_actual(log,raw,want,rc,pure,pure_rc):
         need(rc==101 and red==8 and "R63 TAA previous homogeneous depth clip gap" in log and re.search(r"test result: FAILED\. 0 passed; 1 failed;.*1 filtered out",log),"exact actual guarded old red, no setup/partial failure")
     else:
         need(rc==0 and red==0 and re.search(r"test result: ok\. 1 passed; 0 failed;.*1 filtered out",log),"exact actual corrected green")
-    return {"verified":True,"classification":want,"actualExit":rc,"pureExit":pure_rc,"redTargets":red,"rawFiles":120,"actualAdapters":[adapters[m][4] for m in range(3)],"analytic":DEPTH,"scopes":reports,"raw":{n:{"bytes":len(b),"sha256":H(b)} for n,b in raw.items()},"scope":"Actual native software Vulkan static same-world previous camera depth clip; complete current/valid-history/repeat/disabled/zero/reset controls; no moving-object, general TAA, browser, physical GPU or timing claim."}
+    return {"verified":True,"classification":want,"actualExit":rc,"pureExit":pure_rc,"redTargets":red,"rawFiles":144,"actualAdapters":[adapters[m][4] for m in range(3)],"analytic":DEPTH,"scopes":reports,"raw":{n:{"bytes":len(b),"sha256":H(b)} for n,b in raw.items()},"scope":"Actual native software Vulkan static same-world previous camera depth clip; complete current/valid-history/repeat/disabled/zero/reset controls; no moving-object, general TAA, browser, physical GPU or timing claim."}
 def main():
     p=argparse.ArgumentParser()
     for arg in ("raw","log","exit-file","pure-log","pure-exit","out"):

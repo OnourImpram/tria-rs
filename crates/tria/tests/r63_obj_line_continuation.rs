@@ -97,8 +97,27 @@ fn glb_roundtrip(s: &Stage, mesh: &MeshData, fb: &SoftwareFramebuffer) -> usize 
     let p = &a.meshes[0].primitives[0];
     same_mesh(&p.mesh, mesh);
     assert_eq!(p.colors.as_deref(), mesh.colors());
+    // The ordinary writer also serializes Stage's default directional sun.
+    // Rendering above changes an extracted Frame, not that authored Stage.
+    // Validate the exact geometry/light source ordinals separately instead
+    // of asking the direct OBJ one-node helper to accept a GLB scene.
+    assert_eq!(a.nodes.len(), 2);
+    assert_eq!(a.nodes[0].name, "shape");
+    assert_eq!(a.nodes[0].mesh, Some(0));
+    assert_eq!(a.nodes[0].light, None);
+    assert_eq!(a.nodes[1].name, "sun");
+    assert_eq!(a.nodes[1].mesh, None);
+    assert_eq!(a.nodes[1].light, Some(0));
+    assert_eq!(a.lights.len(), 1);
     let reopen = Imported::glb(&glb).unwrap();
-    same_mesh(imported_mesh(&reopen), mesh);
+    assert_eq!(reopen.nodes.len(), 2);
+    let geometry = reopen.nodes[0].unwrap();
+    let sun = reopen.nodes[1].unwrap();
+    assert_ne!(geometry, sun);
+    let bindings = reopen.stage.node_bindings(geometry);
+    assert_eq!(bindings.len(), 1);
+    assert!(reopen.stage.node_bindings(sun).is_empty());
+    same_mesh(reopen.stage.meshes.get(bindings[0].mesh).unwrap(), mesh);
     exact(&render(&reopen.stage, 4), fb, mesh.topology());
     glb.len()
 }

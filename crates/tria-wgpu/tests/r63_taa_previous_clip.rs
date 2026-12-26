@@ -206,6 +206,45 @@ fn positive_valid(image: &[u8], width: usize) -> bool {
             if expected_gray(x,width)==0 { p[0]>=16 } else { p[0]<=239 }
     }))
 }
+
+// An unchanged high-frequency stripe history is *not* necessarily equal to
+// its cold input. Existing TAA clips even valid history against neighborhood
+// moments. The width-one case has two opposite neighbors, so its history is
+// attenuated on all interior columns. Width-two has at most one opposite
+// neighbor, and the original value remains inside the variance box. For
+// 1-pixel Full mode derive the ideal display-code brackets analytically;
+// actual uniform grayscale classes must occupy exactly one adjacent
+// quantized code each, and repeat byte-exactly. No target tolerance.
+fn static_stripe_classes(image: &[u8], cold: &[u8], mode: usize, width: usize) -> (u8, u8) {
+    if mode == 2 || width == 2 {
+        assert!(image == cold, "exact no-clipping static stripe control");
+        return (0,255);
+    }
+    let black=image[(2*4)..(2*4+4)][0];
+    let white=image[4];
+    // Independent f64 calculation of gamma1.25 variance box, blend0.85,
+    // and sRGB transfer. The native 16-bit HDR/display quantization may
+    // select either bounding integer; the complete observed class must
+    // remain exactly uniform and the repeat has to match every byte.
+    let code = |current: f64, mean: f64| {
+        let sigma=(mean-mean*mean).sqrt();
+        let hist=current.clamp(mean-1.25*sigma,mean+1.25*sigma);
+        let linear=(1.0-0.85)*current+0.85*hist;
+        let value=if linear<=0.003_130_8 {12.92*linear} else {1.055*linear.powf(1.0/2.4)-0.055};
+        255.0*value
+    };
+    let b=code(0.0,2.0/3.0);let w=code(1.0,1.0/3.0);
+    assert!(black==b.floor() as u8 || black==b.ceil() as u8);
+    assert!(white==w.floor() as u8 || white==w.ceil() as u8);
+    for (i,p) in image.as_chunks::<4>().0.iter().enumerate() {
+        let x=i%SIZE;
+        let c=if x==0 || x==SIZE-1 { expected_gray(x,width) }
+              else if expected_gray(x,width)==0 { black } else { white };
+        assert_eq!(*p,[c,c,c,255],"exact static clipped interior classes and border endpoints");
+    }
+    (black,white)
+}
+
 fn scenario(gpu: &mut Renderer, mode: usize, width: usize) -> (usize, usize) {
     let plate=Plate::new(width);
     let mut images=BTreeMap::new();
@@ -230,31 +269,44 @@ fn scenario(gpu: &mut Renderer, mode: usize, width: usize) -> (usize, usize) {
         let present=plate.frame(CURRENT,false,true,if kind=="zero" { 0.0 } else { BLEND },Some(prior.unjittered_view_projection()));
         record(gpu,&mut images,mode,width,&format!("{kind}-warm"),&present);
     }
+    for suffix in ["","-repeat"] {
+        gpu.invalidate_temporal_history();
+        let prior=plate.frame(CURRENT,false,true,BLEND,None);
+        record(gpu,&mut images,mode,width,&format!("static-prior{suffix}"),&prior);
+        let present=plate.frame(CURRENT,false,true,BLEND,Some(prior.unjittered_view_projection()));
+        record(gpu,&mut images,mode,width,&format!("static-warm{suffix}"),&present);
+    }
+    // A truly uniform visible static frame does not clip its valid history.
+    // Red clear makes the geometry coverage nonvacuous.
     gpu.invalidate_temporal_history();
-    let prior=plate.frame(CURRENT,false,true,BLEND,None);
-    record(gpu,&mut images,mode,width,"static-prior",&prior);
-    let present=plate.frame(CURRENT,false,true,BLEND,Some(prior.unjittered_view_projection()));
-    record(gpu,&mut images,mode,width,"static-warm",&present);
-    assert_eq!(images.len(),20);
+    let prior=plate.frame(CURRENT,true,true,BLEND,None);
+    record(gpu,&mut images,mode,width,"constant-prior",&prior);
+    let present=plate.frame(CURRENT,true,true,BLEND,Some(prior.unjittered_view_projection()));
+    record(gpu,&mut images,mode,width,"constant-warm",&present);
+    assert_eq!(images.len(),24);
     let b=|n: &str| images.get(n).unwrap().as_slice();
     let cold=b("cold");
     assert!(complete_stripes(cold,width),"complete actual independently projected black/white mask");
-    for n in ["disabled","zero-warm","reset-warm","static-prior","static-warm"] {
+    for n in ["disabled","zero-warm","reset-warm","static-prior","static-prior-repeat"] {
         assert_eq!(b(n),cold,"complete exact no/zero/reset/static history control {n}");
     }
     let gray=b("valid-prior");
     assert!(all_gray(gray),"actual valid previous gray panel fully covers its contrasting red clear");
-    for n in ["far-prior","far-prior-repeat","near-prior","near-prior-repeat","valid-prior-repeat","zero-prior","reset-prior"] {
+    for n in ["far-prior","far-prior-repeat","near-prior","near-prior-repeat","valid-prior-repeat","zero-prior","reset-prior","constant-prior","constant-warm"] {
         assert_eq!(b(n),gray,"complete actual same previous swatch {n}");
     }
     for n in ["far","near","valid"] {
         assert_eq!(b(&format!("{n}-warm")),b(&format!("{n}-warm-repeat")),"complete repeat {n}");
     }
+    let static_warm=b("static-warm");
+    assert!(static_warm==b("static-warm-repeat"),"complete reseeded valid static stripe warm repeat");
+    let (black,white)=static_stripe_classes(static_warm,cold,mode,width);
+    println!("R63_TAA_STATIC mode={mode} width={width} black={black} white={white} differing_cold={} repeat_exact=true constant_exact=true",differing(static_warm,cold));
     let valid=b("valid-warm");
     if mode==2 {
         for n in ["far-warm","near-warm","valid-warm"] { assert_eq!(b(n),cold,"actual forced-tier1 TAA bypass"); }
-        println!("R63_TAA_CONTROL mode={mode} width={width} rows=20 mask=true repeats=true gray=true valid_positive=false downlevel=true");
-        return (20,0);
+        println!("R63_TAA_CONTROL mode={mode} width={width} rows=24 mask=true repeats=true gray=true valid_positive=false downlevel=true");
+        return (24,0);
     }
     assert!(positive_valid(valid,width) && differing(valid,cold)>0,"genuine valid previous history retained; cannot simply bypass TAA");
     let mut red=0;
@@ -269,8 +321,8 @@ fn scenario(gpu: &mut Renderer, mode: usize, width: usize) -> (usize, usize) {
             warm==valid,differing(warm,cold),differing(warm,valid),differing(valid,cold)
         );
     }
-    println!("R63_TAA_CONTROL mode={mode} width={width} rows=20 mask=true repeats=true gray=true valid_positive=true downlevel=false");
-    (20,red)
+    println!("R63_TAA_CONTROL mode={mode} width={width} rows=24 mask=true repeats=true gray=true valid_positive=true downlevel=false");
+    (24,red)
 }
 
 #[test]
@@ -296,7 +348,7 @@ fn actual_taa_rejects_static_points_outside_previous_depth_clip() {
             rows+=n;red+=k;
         }
     }
-    assert_eq!(rows,120);
+    assert_eq!(rows,144);
     println!("R63_TAA_DONE rows={rows} red={red} full_actual=true");
     assert_eq!(red,0,"R63 TAA previous homogeneous depth clip gap");
 }
