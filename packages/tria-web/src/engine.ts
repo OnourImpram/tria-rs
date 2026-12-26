@@ -1,7 +1,7 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
-import { AssetTransfer } from "./asset-transport.ts";
+import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
 import { arrayBufferBytes, localTypedView, requiredTypedView } from "./views.ts";
 import {
@@ -26,6 +26,8 @@ import type {
   CameraOptions,
   CameraRay,
   CameraState,
+  OrthographicCameraOptions,
+  OrthographicCameraState,
   DirectionalLightOptions,
   EngineTelemetry,
   FileData,
@@ -127,6 +129,9 @@ function contentBoxSize(element: HTMLElement): [number, number] {
 }
 
 const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, up: true, fovY: true, near: true, far: true };
+const ORTHOGRAPHIC_CAMERA_KEYS: Keys<OrthographicCameraOptions> = {
+  eye: true, target: true, up: true, xMag: true, yMag: true, near: true, far: true,
+};
 
 /** The camera of an engine, `engine.camera`. */
 export class Camera {
@@ -138,28 +143,88 @@ export class Camera {
   }
 
   /**
-   * Places the camera at `eye` and turns it to `target`. Omitted up and
-   * projection settings stay as before. For a non-Y-up view, end orbit first.
-   * An invalid view leaves the previous camera and controls unchanged.
+   * Places a perspective camera at `eye` and turns it to `target`.
+   * This also returns from orthographic mode. Omitted up stays as before;
+   * omitted projection settings retain the last perspective setup.
+   * For a non-Y-up view, end orbit first. An invalid view leaves the previous
+   * active camera and controls unchanged.
    */
   lookAt(options: CameraOptions): this {
+    assertEngineLive(this.raw);
     checkOptions("camera", options, CAMERA_KEYS);
-    const now = this.get();
-    const { up = this.getUp(), fovY = now.fovY, near = now.near, far = now.far } = options;
+    assertEngineLive(this.raw);
+    // The raw perspective packet remains available while orthographic is
+    // active, so returning to perspective keeps its previous projection defaults.
+    const now = this.raw.camera_values();
+    const { up = this.getUp(), fovY = now[6], near = now[7], far = now[8] } = options;
     const vector = (name: string, value: Vec3Tuple) => Float32Array.from(checkTuple(name, value, 3));
-    this.raw.set_camera_with_up(vector("eye", options.eye), vector("target", options.target), vector("up", up),
-      checkNumber("fovY", fovY), checkNumber("near", near), checkNumber("far", far));
+    const e = vector("eye", options.eye), t = vector("target", options.target), u = vector("up", up);
+    const f = checkNumber("fovY", fovY), n = checkNumber("near", near), a = checkNumber("far", far);
+    assertEngineLive(this.raw);
+    this.raw.set_camera_with_up(e, t, u, f, n, a);
     return this;
   }
 
-  /** Where the camera is now, also while controls move it. Use getUp() for its up vector. */
+  /**
+   * Activates a symmetric orthographic camera with explicit authored half-extents,
+   * near/far clipping distances and pose. Resize preserves the half-extents.
+   * End orbit first; fit, orbit, scene JSON export and Gaussian splat projection
+   * are not supported in orthographic mode. Failed adoption is atomic.
+   */
+  setOrthographic(options: OrthographicCameraOptions): this {
+    assertEngineLive(this.raw);
+    checkOptions("orthographic camera", options, ORTHOGRAPHIC_CAMERA_KEYS);
+    // Materialize declared fields and each vector component exactly once. Do
+    // not let a later caller getter or iterator change validated native inputs.
+    const { eye, target, up, xMag, yMag, near, far } = options;
+    const scalar = (name: string, value: number): number => {
+      const n = checkNumber(name, value);
+      if (!Number.isFinite(n) || !Number.isFinite(Math.fround(n))) {
+        throw new TypeError(`\`${name}\` must be a finite Float32 number`);
+      }
+      return n;
+    };
+    const vector = (name: string, value: Vec3Tuple): Float32Array => {
+      if (typeof value !== "object" || value === null || value.length !== 3) {
+        throw new TypeError(`\`${name}\` must contain three finite numbers`);
+      }
+      const packed = new Float32Array(3);
+      for (let i = 0; i < 3; i += 1) packed[i] = scalar(`${name}[${i}]`, value[i]);
+      return packed;
+    };
+    const e = vector("eye", eye), t = vector("target", target), u = vector("up", up);
+    const x = scalar("xMag", xMag), y = scalar("yMag", yMag);
+    const n = scalar("near", near), f = scalar("far", far);
+    assertEngineLive(this.raw);
+    this.raw.set_orthographic_camera(e, t, u, x, y, n, f);
+    return this;
+  }
+
+  /** Owned active orthographic setup, or null while the camera is perspective. */
+  getOrthographic(): OrthographicCameraState | null {
+    assertEngineLive(this.raw);
+    const v = this.raw.orthographic_camera_values();
+    if (v.length === 0) return null;
+    if (v.length !== 13 || !v.every(Number.isFinite)) {
+      throw new Error("invalid orthographic camera snapshot");
+    }
+    return { eye: vec3(v), target: vec3(v, 3), up: vec3(v, 6),
+      xMag: v[9], yMag: v[10], near: v[11], far: v[12] };
+  }
+
+  /** Active perspective pose and projection; throws while orthographic is active. */
   get(): CameraState {
+    assertEngineLive(this.raw);
+    if (this.raw.orthographic_camera_values().length !== 0) {
+      throw new Error("the active camera is orthographic; use getOrthographic()");
+    }
     const v = this.raw.camera_values();
     return { eye: vec3(v), target: vec3(v, 3), fovY: v[6], near: v[7], far: v[8] };
   }
 
   /** Authored world-up direction of the active camera. */
   getUp(): Vec3Tuple {
+    assertEngineLive(this.raw);
     return vec3(this.raw.camera_up());
   }
 
@@ -210,6 +275,10 @@ export class Camera {
    * Rejected options or a failed start leave the previous controls active.
    */
   orbit(element: HTMLElement, options: OrbitOptions = {}): OrbitControls {
+    assertEngineLive(this.raw);
+    if (this.raw.orthographic_camera_values().length !== 0) {
+      throw new Error("orbit controls do not support an orthographic camera");
+    }
     this.orbiting = new OrbitControls(this.raw, element, options);
     return this.orbiting;
   }
@@ -252,6 +321,20 @@ export class Geometries {
   private readonly raw: RawEngine;
   constructor(raw: RawEngine) {
     this.raw = raw;
+  }
+
+  /**
+   * Parses binary or ASCII STL bytes into a new independent static geometry.
+   * The actual ArrayBuffer or Uint8Array view is capped at 8 MiB before the
+   * WASM copy. Existing parser normals, indexed positions and any admitted
+   * linear facet RGBA colors are retained. No node, material, URL or blend
+   * policy is inferred; explicitly attach the geometry to a node.
+   */
+  fromStl(data: FileData): GeometryId {
+    assertEngineLive(this.raw);
+    const bytes = sourceFileBytes(data, 8 * 1024 * 1024);
+    assertEngineLive(this.raw);
+    return this.raw.import_stl(bytes);
   }
 
   /** Adds a mesh. Any number of nodes can show it. */

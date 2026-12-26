@@ -564,9 +564,9 @@ impl TriaEngine {
     /// with skins and morph targets, or an empty list.
     pub fn pick_ndc(&mut self, ndc_x: f32, ndc_y: f32) -> Result<Vec<f64>> {
         self.pose_skins()?;
-        let ray = self.camera.ray_from_ndc(ndc_x, ndc_y)?;
-        let vp = self.camera.view_projection_matrix()?;
-        let mut frame: Frame = self.stage.extract(vp, self.camera.eye(), false)?;
+        let ray = self.active_camera_ray(ndc_x, ndc_y)?;
+        let vp = self.active_view_projection()?;
+        let mut frame: Frame = self.stage.extract(vp, self.active_camera_eye(), false)?;
         for draw in &mut frame.draws {
             if let Some(mesh) = posed(draw, &frame.skin_palettes) {
                 draw.mesh = Arc::new(mesh);
@@ -604,12 +604,10 @@ impl TriaEngine {
         self.pose_skins()?;
         // This is a query, not a rendered frame. Don't mutate temporal history
         // or telemetry, and retain screen-expanded geometry at viewport edges.
-        let frame = self.stage.extract_with_camera(
-            self.camera.view_matrix()?,
-            self.camera.projection_matrix()?,
-            self.camera.eye(),
-            false,
-        )?;
+        let (view, projection, eye) = self.active_camera_matrices()?;
+        let frame = self
+            .stage
+            .extract_with_camera(view, projection, eye, false)?;
         let Some(hit) = frame.pick_pixel([x, y], [self.width, self.height])? else {
             return Ok(Vec::new());
         };
@@ -637,7 +635,15 @@ impl TriaEngine {
     /// clip depth from 0 to 1. Empty for a point beside or behind the camera plane.
     pub fn project_point(&self, x: f32, y: f32, z: f32) -> Result<Vec<f32>> {
         finite("point", &[x, y, z])?;
-        let vp = self.camera.view_projection_matrix()?;
+        // Orthographic clip W is constant; explicitly reject on or behind the
+        // eye plane instead of treating every such point as in front.
+        if let Some(camera) = self.orthographic_camera {
+            let depth = camera.view_matrix()?.transform_vec4([x, y, z, 1.0])[2];
+            if depth >= 0.0 {
+                return Ok(Vec::new());
+            }
+        }
+        let vp = self.active_view_projection()?;
         let [cx, cy, cz, cw] = vp.transform_vec4([x, y, z, 1.0]);
         if cw <= 0.0 {
             return Ok(Vec::new());

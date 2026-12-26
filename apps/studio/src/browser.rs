@@ -341,12 +341,26 @@ impl Studio {
         self.exhibit.select_node_raw(id)
     }
 
+    /// Studio hierarchy selection accepts all exact non-negative safe integers,
+    /// including zero. Invalid numeric identifiers do not change selection.
+    pub fn select_hierarchy_node(&mut self, raw_id: f64) -> std::result::Result<String, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js("Hierarchy node ID must be a non-negative safe integer"));
+        }
+        Ok(self.exhibit.select_hierarchy_node_raw(raw_id as u64))
+    }
+
+    /// Explicitly clear Studio selection without using a node ID as a sentinel.
+    pub fn clear_selection(&mut self) {
+        self.exhibit.clear_hierarchy_selection();
+    }
+
     /// Currently selected node name.
     pub fn selected_name(&self) -> String {
         self.exhibit.selected_name()
     }
 
-    /// Currently selected raw NodeId as `f64` (`0` when none).
+    /// Legacy selected raw NodeId as `f64` (`0` when none or when ID zero is selected).
     pub fn selected_id(&self) -> f64 {
         self.exhibit.selected_raw_id() as f64
     }

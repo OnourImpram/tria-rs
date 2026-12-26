@@ -1,7 +1,8 @@
 //! Synchronous native staging-buffer readback. A browser must yield to its
 //! event loop while mapping, so the synchronous API is not built for wasm.
 use crate::{
-    GpuError, GpuNativeRenderProfileStatus, GpuScreenRefractionStatus, Renderer, Stats,
+    GpuBakedLightmap, GpuBakedLightmapStatus, GpuError, GpuNativeRenderProfileStatus,
+    GpuScreenRefractionStatus, Renderer, Stats,
     cache::check_buffer,
     gpu::{check_extent, extent},
 };
@@ -28,12 +29,9 @@ impl Renderer {
         width: u32,
         height: u32,
     ) -> Result<RenderedImage, GpuError> {
-        self.render_to_rgba_inner(
-            frame,
-            width,
-            height,
-            tria_render::NativeRenderProfile::default(),
-        )
+        self.render_to_rgba_inner(width, height, |renderer, target| {
+            renderer.render_with_profile(frame, target, tria_render::NativeRenderProfile::default())
+        })
         .map(|(image, _)| image)
     }
 
@@ -46,15 +44,16 @@ impl Renderer {
         height: u32,
         settings: tria_render::ScreenRefractionSettings,
     ) -> Result<(RenderedImage, GpuScreenRefractionStatus), GpuError> {
-        self.render_to_rgba_inner(
-            frame,
-            width,
-            height,
-            tria_render::NativeRenderProfile {
-                screen_refraction: Some(settings),
-                ..Default::default()
-            },
-        )
+        self.render_to_rgba_inner(width, height, |renderer, target| {
+            renderer.render_with_profile(
+                frame,
+                target,
+                tria_render::NativeRenderProfile {
+                    screen_refraction: Some(settings),
+                    ..Default::default()
+                },
+            )
+        })
         .map(|(image, status)| {
             (
                 image,
@@ -74,16 +73,31 @@ impl Renderer {
         height: u32,
         profile: tria_render::NativeRenderProfile<'_>,
     ) -> Result<(RenderedImage, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_to_rgba_inner(frame, width, height, profile)
+        self.render_to_rgba_inner(width, height, |renderer, target| {
+            renderer.render_with_profile(frame, target, profile)
+        })
     }
 
-    fn render_to_rgba_inner(
+    /// Native offscreen readback of the explicit bounded baked diffuse
+    /// irradiance profile or its typed ordinary fallback. Waits for completion.
+    pub fn render_to_rgba_with_baked_lightmaps(
         &mut self,
         frame: &tria_render::Frame,
         width: u32,
         height: u32,
-        profile: tria_render::NativeRenderProfile<'_>,
-    ) -> Result<(RenderedImage, GpuNativeRenderProfileStatus), GpuError> {
+        requests: &[GpuBakedLightmap<'_>],
+    ) -> Result<(RenderedImage, GpuBakedLightmapStatus), GpuError> {
+        self.render_to_rgba_inner(width, height, |renderer, target| {
+            renderer.render_with_baked_lightmaps(frame, target, requests)
+        })
+    }
+
+    fn render_to_rgba_inner<S>(
+        &mut self,
+        width: u32,
+        height: u32,
+        render: impl FnOnce(&mut Self, &wgpu::Texture) -> Result<(Stats, S), GpuError>,
+    ) -> Result<(RenderedImage, S), GpuError> {
         self.check_errors()?;
         check_extent(self.device(), width, height)?;
         let size = extent(width, height);
@@ -101,7 +115,7 @@ impl Renderer {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
-        let (stats, status) = self.render_with_profile(frame, &target, profile)?;
+        let (stats, status) = render(self, &target)?;
         let staging = self.device().create_buffer(&wgpu::BufferDescriptor {
             label: Some("Tria readback"),
             size: length,

@@ -600,10 +600,18 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1838(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_2240(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2240(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3151(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3151(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_1863(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_1838(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_1863(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -616,16 +624,8 @@ function __wasm_bindgen_func_elem_1838(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_3114(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3114(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_2203(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2203(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_8658(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8658(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8695(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8695(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -1574,6 +1574,30 @@ export class TriaEngine {
         }
     }
     /**
+     * Parses one caller-owned binary or ASCII STL file into an independent
+     * static geometry. Source bytes are limited to 8 MiB; the parser's own
+     * geometry admission remains in force. No node or material is created.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_stl(bytes) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_import_stl(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
      * has no vertices.
      * @param {number} id
@@ -1933,7 +1957,8 @@ export class TriaEngine {
         }
     }
     /**
-     * `[eye, target, fov y, near, far]` of the camera, 9 numbers.
+     * `[eye, target, fov y, near, far]` of the retained perspective camera, 9 numbers.
+     * Use `orthographic_camera_values` to query the active orthographic setup.
      * @returns {Float32Array}
      */
     camera_values() {
@@ -2025,6 +2050,56 @@ export class TriaEngine {
         return ret !== 0;
     }
     /**
+     * Activates an explicitly authored symmetric orthographic camera.
+     * Magnifications are positive half-extents; resize does not change them.
+     * End orbit first. Projected Gaussian splat batches require perspective.
+     * Every failed validation preserves the active projection and scene.
+     * @param {Float32Array} eye
+     * @param {Float32Array} target
+     * @param {Float32Array} up
+     * @param {number} x_mag
+     * @param {number} y_mag
+     * @param {number} near
+     * @param {number} far
+     */
+    set_orthographic_camera(eye, target, up, x_mag, y_mag, near, far) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(eye, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(target, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passArrayF32ToWasm0(up, wasm.__wbindgen_export);
+            const len2 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_orthographic_camera(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, x_mag, y_mag, near, far);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Owned `[eye3, target3, up3, xMag, yMag, near, far]` of the active
+     * symmetric orthographic camera, or an empty list for perspective.
+     * @returns {Float32Array}
+     */
+    orthographic_camera_values() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_orthographic_camera_values(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Advances animations and camera controls. Returns whether anything still moves.
      * @param {number} dt
      * @returns {boolean}
@@ -2045,7 +2120,7 @@ export class TriaEngine {
         }
     }
     /**
-     * The authored world-up vector of the current perspective camera.
+     * The authored world-up vector of the active camera.
      * @returns {Float32Array}
      */
     camera_up() {
@@ -3713,7 +3788,7 @@ export class TriaEngine {
     /**
      * Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
      * Unlike scene JSON, includes supported image textures, morph weights and live skin
-     * bindings. Current world-resolved punctual lights and an optional perspective camera
+     * bindings. Current world-resolved punctual lights and an optional active camera
      * are saved without drawing or modifying the stage. Running animation clips, physics,
      * particles, splats, shadows, environment and post effects are not exported.
      * @param {boolean} camera
@@ -3755,7 +3830,8 @@ export class TriaEngine {
         }
     }
     /**
-     * Exports the current scene state as deterministic canonical JSON via `tria::serialize`.
+     * Exports the current perspective scene state as deterministic canonical JSON.
+     * The scene document does not represent an active orthographic projection.
      * @returns {string}
      */
     export_scene_json() {
@@ -3829,7 +3905,7 @@ export class TriaEngine {
         }
     }
     /**
-     * Updates the perspective camera with an explicit world-up vector.
+     * Updates and activates the perspective camera with an explicit world-up vector.
      * Invalid poses or an incompatible active orbit leave the previous
      * camera and controls intact.
      * @param {Float32Array} eye
@@ -3913,6 +3989,7 @@ export class TriaEngine {
     }
     /**
      * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+     * A loaded cloud requires perspective; an absent cloud still returns zero.
      * @returns {number}
      */
     project_splats_batch() {
@@ -4105,7 +4182,8 @@ export class TriaEngine {
         return ret >>> 0;
     }
     /**
-     * Resizes the viewport and updates the camera aspect ratio.
+     * Resizes the viewport. Perspective aspect follows the viewport; authored
+     * orthographic magnifications remain fixed.
      * @param {number} width
      * @param {number} height
      */
@@ -5251,7 +5329,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8658(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8695(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -6257,9 +6335,14 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_700a023e7b3caede = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 128, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 237, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2115, __wasm_bindgen_func_elem_2203);
+    imports.wbg.__wbindgen_cast_53c2888b757e6c5e = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 130, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 239, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2152, __wasm_bindgen_func_elem_2240);
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_65ca74de4722695a = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 522, function: Function { arguments: [Externref], shim_idx: 523, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3142, __wasm_bindgen_func_elem_3151);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -6274,7 +6357,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_bb2332262c1eef53 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 55, function: Function { arguments: [Externref], shim_idx: 64, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1722, __wasm_bindgen_func_elem_1838);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1742, __wasm_bindgen_func_elem_1863);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
@@ -6295,11 +6378,6 @@ function __wbg_get_imports() {
     imports.wbg.__wbindgen_cast_d6cd19b81560fd6e = function(arg0) {
         // Cast intrinsic for `F64 -> Externref`.
         const ret = arg0;
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_e1afad18d5e9040b = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 520, function: Function { arguments: [Externref], shim_idx: 521, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3105, __wasm_bindgen_func_elem_3114);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_e47ceb6027f5c92c = function(arg0, arg1) {

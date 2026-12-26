@@ -58,6 +58,24 @@ export interface CameraOptions {
   far?: number;
 }
 
+/** Explicit symmetric orthographic camera setup. All fields are required. */
+export interface OrthographicCameraOptions {
+  /** Position of the camera. */
+  eye: Vec3Tuple;
+  /** Point that it looks at; must differ from the eye. */
+  target: Vec3Tuple;
+  /** Nonzero world-up direction, not parallel to the view. */
+  up: Vec3Tuple;
+  /** Positive horizontal half-extent in view-space units. */
+  xMag: number;
+  /** Positive vertical half-extent in view-space units. */
+  yMag: number;
+  /** Nonnegative near clipping distance. */
+  near: number;
+  /** Far clipping distance, strictly farther than near. */
+  far: number;
+}
+
 /** Column-major 4x4 matrix. */
 export type Mat4 = Float32Array;
 
@@ -755,10 +773,13 @@ export interface PlayOptions {
   fade?: number;
 }
 
-/** The camera as it is now; use `camera.getUp()` for its world-up vector. */
+/** The perspective camera as it is now; use `camera.getUp()` for its world-up vector. */
 export type CameraState = Readonly<Required<Omit<CameraOptions, "up">>>;
 
-/** World-space ray through a perspective camera, independent of scene geometry. */
+/** An owned snapshot of the active symmetric orthographic camera. */
+export type OrthographicCameraState = Readonly<OrthographicCameraOptions>;
+
+/** World-space ray through the active camera, independent of scene geometry. */
 export interface CameraRay {
   /** Origin on the camera's near clipping plane (not its eye). */
   origin: Vec3Tuple;

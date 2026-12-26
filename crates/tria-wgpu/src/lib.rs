@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod background;
+mod baked_lightmap;
 mod cache;
 mod draw_upload;
 mod effects;
@@ -24,6 +25,8 @@ mod web;
 pub use background::{
     GpuEnvironmentBackgroundFallback, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus,
 };
+#[cfg(not(target_arch = "wasm32"))]
+pub use baked_lightmap::{GpuBakedLightmap, GpuBakedLightmapFallback, GpuBakedLightmapStatus};
 pub use gpu::{GpuError, Options, Renderer, Stats};
 pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStatus};
 #[cfg(not(target_arch = "wasm32"))]

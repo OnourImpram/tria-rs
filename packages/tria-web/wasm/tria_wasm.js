@@ -338,16 +338,16 @@ function passArrayF32ToWasm0(arg, malloc) {
     return ptr;
 }
 
-function getArrayU8FromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
-}
-
 function passArray8ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 1, 1) >>> 0;
     getUint8ArrayMemory0().set(arg, ptr / 1);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
+}
+
+function getArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
 const TriaEngineFinalization = (typeof FinalizationRegistry === 'undefined')
@@ -867,6 +867,22 @@ export class TriaEngine {
         }
     }
     /**
+     * Parses one caller-owned binary or ASCII STL file into an independent
+     * static geometry. Source bytes are limited to 8 MiB; the parser's own
+     * geometry admission remains in force. No node or material is created.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_stl(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_import_stl(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
      * has no vertices.
      * @param {number} id
@@ -1115,7 +1131,8 @@ export class TriaEngine {
         }
     }
     /**
-     * `[eye, target, fov y, near, far]` of the camera, 9 numbers.
+     * `[eye, target, fov y, near, far]` of the retained perspective camera, 9 numbers.
+     * Use `orthographic_camera_values` to query the active orthographic setup.
      * @returns {Float32Array}
      */
     camera_values() {
@@ -1179,6 +1196,42 @@ export class TriaEngine {
         return ret !== 0;
     }
     /**
+     * Activates an explicitly authored symmetric orthographic camera.
+     * Magnifications are positive half-extents; resize does not change them.
+     * End orbit first. Projected Gaussian splat batches require perspective.
+     * Every failed validation preserves the active projection and scene.
+     * @param {Float32Array} eye
+     * @param {Float32Array} target
+     * @param {Float32Array} up
+     * @param {number} x_mag
+     * @param {number} y_mag
+     * @param {number} near
+     * @param {number} far
+     */
+    set_orthographic_camera(eye, target, up, x_mag, y_mag, near, far) {
+        const ptr0 = passArrayF32ToWasm0(eye, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(target, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF32ToWasm0(up, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_orthographic_camera(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, x_mag, y_mag, near, far);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Owned `[eye3, target3, up3, xMag, yMag, near, far]` of the active
+     * symmetric orthographic camera, or an empty list for perspective.
+     * @returns {Float32Array}
+     */
+    orthographic_camera_values() {
+        const ret = wasm.triaengine_orthographic_camera_values(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Advances animations and camera controls. Returns whether anything still moves.
      * @param {number} dt
      * @returns {boolean}
@@ -1191,7 +1244,7 @@ export class TriaEngine {
         return ret[0] !== 0;
     }
     /**
-     * The authored world-up vector of the current perspective camera.
+     * The authored world-up vector of the active camera.
      * @returns {Float32Array}
      */
     camera_up() {
@@ -1979,7 +2032,7 @@ export class TriaEngine {
     /**
      * Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
      * Unlike scene JSON, includes supported image textures, morph weights and live skin
-     * bindings. Current world-resolved punctual lights and an optional perspective camera
+     * bindings. Current world-resolved punctual lights and an optional active camera
      * are saved without drawing or modifying the stage. Running animation clips, physics,
      * particles, splats, shadows, environment and post effects are not exported.
      * @param {boolean} camera
@@ -2005,7 +2058,8 @@ export class TriaEngine {
         }
     }
     /**
-     * Exports the current scene state as deterministic canonical JSON via `tria::serialize`.
+     * Exports the current perspective scene state as deterministic canonical JSON.
+     * The scene document does not represent an active orthographic projection.
      * @returns {string}
      */
     export_scene_json() {
@@ -2057,7 +2111,7 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
-     * Updates the perspective camera with an explicit world-up vector.
+     * Updates and activates the perspective camera with an explicit world-up vector.
      * Invalid poses or an incompatible active orbit leave the previous
      * camera and controls intact.
      * @param {Float32Array} eye
@@ -2119,6 +2173,7 @@ export class TriaEngine {
     }
     /**
      * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+     * A loaded cloud requires perspective; an absent cloud still returns zero.
      * @returns {number}
      */
     project_splats_batch() {
@@ -2254,7 +2309,8 @@ export class TriaEngine {
         return ret >>> 0;
     }
     /**
-     * Resizes the viewport and updates the camera aspect ratio.
+     * Resizes the viewport. Perspective aspect follows the viewport; authored
+     * orthographic magnifications remain fixed.
      * @param {number} width
      * @param {number} height
      */

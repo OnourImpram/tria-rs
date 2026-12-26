@@ -245,6 +245,19 @@ fn static_mesh_payload(mesh: &MeshData) -> Option<usize> {
 
 #[wasm_bindgen]
 impl TriaEngine {
+    /// Parses one caller-owned binary or ASCII STL file into an independent
+    /// static geometry. Source bytes are limited to 8 MiB; the parser's own
+    /// geometry admission remains in force. No node or material is created.
+    pub fn import_stl(&mut self, bytes: &[u8]) -> Result<u32> {
+        const SOURCE_LIMIT: usize = 8 * 1024 * 1024;
+        if bytes.len() > SOURCE_LIMIT {
+            return Err(Failure("STL source byte limit exceeded".into()));
+        }
+        let mesh = tria::geometry::parse_stl(bytes)?;
+        let handle = self.stage.meshes.insert(mesh);
+        Ok(self.geometries.insert(Geometry::imported(handle)))
+    }
+
     /// Adds a mesh from flat lists and returns its id. Missing normals of triangles are
     /// computed, missing indices count up from 0.
     #[allow(clippy::too_many_arguments)]
@@ -668,6 +681,12 @@ mod r67_affine_controls;
 
 #[cfg(test)]
 mod r67_affine_tests;
+
+#[cfg(test)]
+mod r69_stl_controls;
+
+#[cfg(test)]
+mod r69_stl_import_tests;
 
 #[cfg(test)]
 mod tests {

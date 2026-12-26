@@ -173,7 +173,10 @@ impl PreparedLightmap<'_> {
 // finite authored UV, scale and offset can still overflow their f32 products
 // (and inf*0 during rotation). Leave generous headroom for clipping and
 // perspective interpolation as well as the two-term rotated sum.
-fn bounded_uv_domain(transform: TextureTransform, uvs: impl Iterator<Item = [f32; 2]>) -> bool {
+pub(crate) fn bounded_uv_domain(
+    transform: TextureTransform,
+    uvs: impl Iterator<Item = [f32; 2]>,
+) -> bool {
     if !transform.rotation.is_finite()
         || !transform
             .scale
@@ -276,6 +279,17 @@ pub(crate) fn prepare<'a>(
     }
     prepared.retain(|binding| binding.irradiance_scale != 0.0);
     Ok(prepared)
+}
+
+/// Shared authored request validation for a separate native GPU profile.
+/// Does not render, allocate textures or change the frame.
+#[doc(hidden)]
+pub fn validate_baked_lightmaps(
+    frame: &Frame,
+    requests: &[CpuBakedLightmap<'_>],
+) -> Result<(), CpuBakedLightmapError> {
+    frame.validate()?;
+    prepare(frame, requests).map(|_| ())
 }
 
 #[cfg(test)]
