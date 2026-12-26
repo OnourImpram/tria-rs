@@ -1,0 +1,3 @@
+95a448a5cd10ab420e2417b0cbb9992d11a35b59b20c663f0d51664a6a6aea59  scripts/r75-full-native/current-pins.json
+c25ba1437f1bf9e1342a86bd8ae182db3b53cd7ce4621de0c2bf2d41dd3a0641  scripts/r75-full-native/run-workspace.sh
+f8883536180ba73ecfa32b636200c6920f2a84d64e75f1901cc49f6cb8e15b18  scripts/r75-full-native/verify-workspace.py

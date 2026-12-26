@@ -1,0 +1,10 @@
+fb163084a5de898efc7c9e6574fcb81913d850cf614c712537bd07373cf853d6  scripts/r75-wide-ray-corrected/current-pins.json
+2eca7817d837277a39a8c5e39d788d57c2cb1a5bf967acc26466dc7a7548332f  scripts/r75-wide-ray-corrected/geometry-inventory.py
+d3300067be295f2ef2a9ad7b2121a7c80b2fda79f0b06c8aca96331e22df9b43  scripts/r75-wide-ray-corrected/old-original.zip
+41d8c49cc4faa9cb7aae6319a31242f3d8c5ae67972fd2fb950b954331f15f82  scripts/r75-wide-ray-corrected/prior-full-native-original.zip
+6141d464331e3d458be5c1b93b53358470c88b82341c2c4f9b10c7c56febefdd  scripts/r75-wide-ray-corrected/prior-geometry-actual.json
+c22e7953449a98a25b6b3ee9cdb1b779fda0e44d26434654c3c487d39fe31ed5  scripts/r75-wide-ray-corrected/run-corrected-proof.sh
+6fffaacfd7ce9aec6b326133a9821fdc3a56a28b12dd017dfad1ba4649f7ac33  scripts/r75-wide-ray-corrected/run-r75-wide-ray.sh
+7185701e61709369ab86bfe8cfe5a9e3647d20530b38ffd225f5b96c9035b44e  scripts/r75-wide-ray-corrected/verify-corrected.py
+c5d4220d454411051f9d8cebbcddde540dad79c8198f5d73a9b98b89ac8344f6  scripts/r75-wide-ray-corrected/verify-r75-wide-ray.py
+7f6ecf7a32923cac774c5072d79afb29335f0cb30cb33d8c52c4c428830a4a12  scripts/r75-wide-ray-corrected/wide-ray-oracle.py

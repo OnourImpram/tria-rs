@@ -1,0 +1,18 @@
+{
+  "accepted_prior": "a36f07a7518b4dc631627225895ff6f54f23f13c",
+  "accepted_prior_tree": "7b8f113a5c4f366cd998b1acbb37eab0e4617496",
+  "actual_formatter_original_sha256": "5096b439d34cc5592f7916a60a8f36974b0cded71e1db17426f7ad822c7fa8d2",
+  "actual_formatter_rows_sha256": "67063a88841b0639f1edbbf2f23c16139e799f48068e578d5c399fae70363fef",
+  "current_native_inventory_entries": 541,
+  "current_native_inventory_sha256": "407496b1c8d580205c1e32ae8e9c7993d20cc04a49617cc2ad767d711267bda1",
+  "preformat_product": "db618f5321ab32db3543f560f79ed882ce6cdedd",
+  "preformat_tree": "382e46d2f1027c18528b8040b87d5606d9c46235",
+  "prior_native_inventory_entries": 536,
+  "prior_native_inventory_sha256": "031aa166309f6b445f9a2f25dfdb81ec7ee4a190c8ec70d09b8ea4b1e45ce569",
+  "product": "fc25953a97a2f700d39788a3a2e126965c443ab2",
+  "product_tree": "485b9b51192dd42b12de63eee00551ab2f21b729",
+  "test_native_inventory_entries": 541,
+  "test_native_inventory_sha256": "aed4651980d0ff895026fe5f9a7bf4824fbf2df493b9175457f1e7cc4c848621",
+  "test_only": "ba75d9d6c4817d943e17d0e7dd5578691ad0b018",
+  "test_only_tree": "c55d977e3bf45125f162f242ece00cec75e5e951"
+}
