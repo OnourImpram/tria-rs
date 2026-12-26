@@ -147,16 +147,23 @@ export function indices(name: string, list: NumberList | undefined): Uint32Array
   const short = localTypedView(list, "Uint16Array");
   if (short) return Uint32Array.from(short);
   const source = localTypedView(list, "Float32Array") ?? list;
-  if (typeof source !== "object" || source === null || typeof source.length !== "number") {
+  const length = typeof source === "object" && source !== null ? source.length : undefined;
+  if (typeof length !== "number") {
     throw new TypeError(`\`${name}\` is ${String(list)}, expected a Uint32Array or a list of numbers`);
   }
-  for (let i = 0; i < source.length; i += 1) {
+  // Snapshot each checked value before any further caller property access.
+  const checked: number[] = [];
+  for (let i = 0; i < length; i += 1) {
     const value = source[i];
     if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
       throw new TypeError(`\`${name}[${i}]\` is ${String(value)}, expected the number of a vertex`);
     }
+    checked.push(value);
   }
-  return Uint32Array.from(source);
+  // Copy only the private, validated array, without consulting the caller's iterator.
+  const packed = new Uint32Array(checked.length);
+  packed.set(checked);
+  return packed;
 }
 
 /**

@@ -81,7 +81,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 
 | Input | What is preserved | Boundary |
 |---|---|---|
-| Wavefront OBJ | Polygon faces and explicit polylines, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. No point statements, continuation lines or free-form geometry. |
+| Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. No implicit vertex-only point clouds, continuation lines or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
@@ -107,13 +107,37 @@ separate topology/material primitive runs, and lines never contribute to the
 surrounding mesh's generated face normals.
 
 The existing aggregate index budget counts two output indices per segment;
-vertex and batch budgets apply across both topologies. Line assembly has no
+vertex and batch budgets apply across all topology runs. Line assembly has no
 polygon triangulation or 256-face-corner cap, and malformed line references
 fail at their own source line. The native renderer uses its existing unstyled
 line path. Ordinary GLB export retains the line-list geometry and supported
 attributes. This does not add OBJ line export, automatically extract face
-edges, support point/free-form statements, or change line-specific rendering,
+edges, support free-form statements, or change line-specific rendering,
 texture, width, join or picking behavior.
+
+### OBJ explicit point elements
+
+The native OBJ reader preserves statements such as `p 1 3 1` and `p -1 2`.
+A statement has at least one geometric position reference; relative
+indices use the source positions at that statement. Texture/normal slash
+references are not point syntax and fail at their source line. Repeated
+position references retain their index order and multiplicity while sharing
+the corresponding vertex within the same primitive. Optional vertex RGB(A)
+uses the existing color conversion and white fill for an uncolored vertex.
+Point normals and UVs are zero.
+
+Points retain separate `PointList` runs on topology or material changes
+within an object/group and do not contribute to generated face normals.
+Each point occurrence consumes one shared output index; unique vertices and
+primitive batches consume their existing aggregate limits, in addition to
+the source-table/file limits. Assembly does not use polygon triangulation or
+the 256-face-corner cap. No partial asset is returned after a malformed
+point or exhausted budget. The existing unstyled native point rendering and
+ordinary GLB mode 0 export preserve the supported geometry and attributes.
+
+This is explicit `p` import, not automatic rendering of vertex-only OBJ
+files, OBJ point export, a browser OBJ loader, or an expansion of point
+styling/picking or free-form geometry support.
 
 ### OBJ diffuse-map scale and offset
 

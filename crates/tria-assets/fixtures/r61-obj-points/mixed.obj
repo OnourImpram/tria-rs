@@ -1,0 +1,18 @@
+mtllib markers.mtl
+o Fold
+v 0 0 0.25
+v 0.5 0 0.25
+v 0 0.5 0.25
+v 0 0 0.75
+v -0.75 -0.5 0.25
+v -0.25 -0.5 0.25
+s 7
+usemtl A
+f 1 2 3
+p 5 6
+l 5 6
+f 2 1 4
+usemtl B
+p 6
+g Peer
+p -2 -1

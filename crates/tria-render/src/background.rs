@@ -42,7 +42,7 @@ pub enum EnvironmentBackgroundFallback {
     SourceBudget,
     /// Source or scaled radiance is outside the finite HDR16 range.
     RadianceRange,
-    /// Separate, rigid symmetric perspective camera is required.
+    /// Separate, rigid canonical perspective camera with supported shifts is required.
     UnsupportedCamera,
     /// Unsupported exposure/post profile, image effects, nonopaque clear or fog.
     UnsupportedPost,
@@ -103,6 +103,8 @@ pub struct BackgroundAdmission<'a> {
     info: BackgroundSourceInfo,
     right: Vec3,
     up: Vec3,
+    // Ordinary camera-back axis, or the ray constant shifted by its
+    // two admitted off-axis perspective terms.
     back: Vec3,
     inv_projection: [f32; 2],
     inline_reinhard: bool,
@@ -283,12 +285,29 @@ pub fn background_admission<'a>(
     if !request.intensity.is_finite() || request.intensity < 0. {
         return Err(Fallback::InvalidIntensity);
     }
-    if !crate::refraction::canonical_camera(frame)
-        || frame.orthographic_mesh_view_direction().is_some()
-    {
+    let p = frame.unjittered_projection_matrix().elements;
+    let off_axis = p[8] != 0. || p[9] != 0.;
+    let camera_valid = if off_axis {
+        // Only the two conventional perspective shift terms may differ
+        // from the original symmetric profile. Optical refraction keeps
+        // its separate original projection restriction.
+        crate::refraction::canonical_camera_pose(frame)
+            && p[0] > 0.
+            && p[5] > 0.
+            && p[10] < -1.
+            && p[14] < 0.
+            && p[11] == -1.
+            && p[15] == 0.
+            && [p[1], p[2], p[3], p[4], p[6], p[7], p[12], p[13]]
+                .into_iter()
+                .all(|v| v == 0.)
+    } else {
+        crate::refraction::canonical_camera(frame)
+            && frame.orthographic_mesh_view_direction().is_none()
+    };
+    if !camera_valid {
         return Err(Fallback::UnsupportedCamera);
     }
-    let p = frame.unjittered_projection_matrix().elements;
     let inv_projection = [p[0].recip(), p[5].recip()];
     // A conservative finite ray range on all pixel centers, including
     // intermediate squares in both the CPU and the GPU normalization.
@@ -298,18 +317,51 @@ pub fn background_admission<'a>(
     {
         return Err(Fallback::UnsupportedCamera);
     }
+    let e = frame.view.elements;
+    let right = Vec3::new(e[0], e[4], e[8]);
+    let up = Vec3::new(e[1], e[5], e[9]);
+    let back = Vec3::new(e[2], e[6], e[10]);
+    let back = if off_axis {
+        // clip.x = p0*x + p8*z, clip.w = -z, so the camera ray is
+        // ((ndc.x+p8)/p0, (ndc.y+p9)/p5, -1). Fold the constant
+        // terms into the existing private uniform's back vector. Match
+        // represented reciprocal multiplication used by the pixel ray.
+        // Bound this new cancellation-prone profile separately; retain
+        // the older symmetric admission and arithmetic without alteration.
+        const OFF_AXIS_LIMIT: f32 = 1024.;
+        let offset = [p[8], p[9]];
+        let shift = [offset[0] * inv_projection[0], offset[1] * inv_projection[1]];
+        if inv_projection.into_iter().any(|v| v > OFF_AXIS_LIMIT)
+            || shift
+                .into_iter()
+                .zip(offset)
+                .any(|(v, original)| {
+                    !v.is_finite()
+                        || v.abs() > OFF_AXIS_LIMIT
+                        || (original != 0. && !v.is_normal())
+                })
+        {
+            return Err(Fallback::UnsupportedCamera);
+        }
+        let shifted = back - right * shift[0] - up * shift[1];
+        if !shifted.is_finite() {
+            return Err(Fallback::UnsupportedCamera);
+        }
+        shifted
+    } else {
+        back
+    };
     let inline_reinhard = background_post(frame)?;
     let info = source_info(request.source, previous)?;
     if !radiance_in_range(info, request.intensity, frame.post_process.exposure) {
         return Err(Fallback::RadianceRange);
     }
-    let e = frame.view.elements;
     Ok(BackgroundAdmission {
         request,
         info,
-        right: Vec3::new(e[0], e[4], e[8]),
-        up: Vec3::new(e[1], e[5], e[9]),
-        back: Vec3::new(e[2], e[6], e[10]),
+        right,
+        up,
+        back,
         inv_projection,
         inline_reinhard,
     })
@@ -318,6 +370,70 @@ pub fn background_admission<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn r61_background_offaxis_signed_shift_and_scope_bounds() {
+        use tria_math::Mat4;
+
+        let map = EnvironmentMap::EquirectangularHdr {
+            width: 1,
+            height: 1,
+            data: vec![1., 0., 0.].into(),
+        };
+        let request = EnvironmentBackground {
+            source: &map,
+            intensity: 1.,
+        };
+        let projection = Mat4::perspective_rh_zo(
+            std::f32::consts::FRAC_PI_2,
+            1.,
+            1.,
+            3.,
+        )
+        .unwrap();
+        let frame = |projection| {
+            let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
+            frame.post_process.tone_map = ToneMapMode::Linear;
+            frame
+        };
+        let symmetric = background_admission(&frame(projection), request, None).unwrap();
+        assert_eq!(symmetric.uniform(4, 4)[2], [0., 0., 1., 1.]);
+
+        let mut shifted = projection;
+        shifted.elements[8] = -0.5;
+        shifted.elements[9] = 0.25;
+        let shifted_frame = frame(shifted);
+        let admitted = background_admission(&shifted_frame, request, None).unwrap();
+        assert_eq!(admitted.uniform(4, 4)[2], [0.5, -0.25, 1., 1.]);
+        assert!(!crate::refraction::canonical_camera(&shifted_frame));
+
+        let mut wide = projection;
+        wide.elements[0] = 1. / 2048.;
+        // Preserve the older symmetric scale limit exactly.
+        assert!(background_admission(&frame(wide), request, None).is_ok());
+        wide.elements[8] = 1. / 1024.;
+        assert_eq!(
+            background_admission(&frame(wide), request, None).err(),
+            Some(Fallback::UnsupportedCamera)
+        );
+
+        let mut large_shift = projection;
+        large_shift.elements[8] = -1024.;
+        assert!(background_admission(&frame(large_shift), request, None).is_ok());
+        large_shift.elements[8] = -1025.;
+        assert_eq!(
+            background_admission(&frame(large_shift), request, None).err(),
+            Some(Fallback::UnsupportedCamera)
+        );
+
+        let mut underflow = projection;
+        underflow.elements[0] = 2f32.powi(100);
+        underflow.elements[8] = f32::MIN_POSITIVE;
+        assert_eq!(
+            background_admission(&frame(underflow), request, None).err(),
+            Some(Fallback::UnsupportedCamera)
+        );
+    }
 
     #[test]
     fn r56_background_source_budget_range_and_cow_are_independent() {
