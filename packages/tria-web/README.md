@@ -184,6 +184,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   animation or a world-space pose; geometries with skin or morph streams
   are rejected. Unused cloned resources must be released explicitly.
 
+- `engine.geometries.mergeCompatible(ids, maxVertices, maxIndices)` combines already
+  compatible static geometries into a new, unattached geometry. The input pieces must
+  already share one local coordinate system, topology, optional attribute presence
+  and normal-update policy. The result keeps the original vertex order, repeated
+  inputs, remapped explicit indices, and every represented stream, including stored
+  normals and UVs. Skin or morph streams, incompatible schemas, stale IDs and
+  exceeded integer budgets are rejected without altering sources or their bindings.
+
+  Each budget is an unsigned 32-bit integer. The ID list and resulting stored mesh
+  payload must each fit 64 MiB; temporary transport memory is additional. No
+  transforms, welding, posed geometry, material grouping or automatic node
+  rebinding are performed; release unneeded source resources explicitly.
+
 - `engine.geometries.readMesh(id, maxBytes = 64 * 1024 * 1024)` reads the stored
   local xyz positions, explicit indices and topology together as independent, mutable
   typed arrays (float32 and uint32). The combined payload must fit the integer budget
@@ -409,6 +422,33 @@ const { positions } = engine.geometries.readMesh(editable);
 for (let i = 1; i < positions.length; i += 3) positions[i] *= 2;
 engine.geometries.update(editable, { positions }); // original remains a unit box
 ```
+
+### Combine compatible local geometry pieces
+
+This creates one independent static geometry from two authored triangles in the
+same local coordinate system. The inputs already have matching topology and
+attribute schemas. Choose a material and attach the new geometry explicitly.
+
+```ts
+const left = engine.geometries.create({
+  positions: [-1, 0, 0, 0, 0, 0, -1, 1, 0],
+});
+const right = engine.geometries.create({
+  positions: [0, 0, 0, 1, 0, 0, 1, 1, 0],
+});
+const combined = engine.geometries.mergeCompatible([left, right], 6, 6);
+const material = engine.materials.create({ unlit: true });
+engine.scene.addMesh("Combined pieces", combined, material);
+engine.geometries.remove(left);
+engine.geometries.remove(right);
+```
+
+Both SDK entries use the checked native merge without dropping stored attributes.
+Repeated IDs are permitted; the output stores another copy of the piece in that
+position in the list. A geometry used by another node remains in use until that
+node is removed or rebound. There is no automatic transform or node-tree merge.
+See [checked compatible mesh merge](../../docs/COMPATIBLE_MESH_MERGE.md) for the
+native scope and the stricter static Web resource bridge.
 
 ### Rebuild stored base normals
 

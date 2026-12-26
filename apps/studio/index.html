@@ -1540,6 +1540,8 @@ addEventListener('keydown', e => {
       return;
     }
   }
+  // Viewport shortcuts never consume keyboard actions on other controls or links.
+  if (e.target !== vp) return;
   if (e.key >= '1' && e.key <= '9') { e.preventDefault(); selectScene(Number(e.key) - 1); return; }
   if (e.key === '0') { e.preventDefault(); selectScene(9); return; }
   const setGizmo = (m, label) => {

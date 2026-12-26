@@ -196,6 +196,49 @@ impl Track {
         self
     }
 
+    // The clip has already validated the finite positive scale. Preserve raw
+    // key-value payloads, particularly normalized quaternion keys, rather than
+    // feeding a copied track back through the public constructors.
+    pub(crate) fn retimed(&self, scale: f64) -> Result<Self, AnimationError> {
+        let times = self
+            .times
+            .iter()
+            .map(|&time| {
+                let scaled = (f64::from(time) * scale) as f32;
+                if !scaled.is_finite() || (time > 0.0 && scaled == 0.0) {
+                    return Err(AnimationError::InvalidKeyTimes);
+                }
+                Ok(scaled)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        if times.windows(2).any(|pair| pair[0] >= pair[1]) {
+            return Err(AnimationError::InvalidKeyTimes);
+        }
+
+        let mut values = self.values.clone();
+        if self.interpolation == Interpolation::CubicSpline {
+            for (i, value) in values.iter_mut().enumerate() {
+                if i % 3 == 1 {
+                    continue; // key value, not a derivative
+                }
+                for component in value {
+                    let scaled = (f64::from(*component) / scale) as f32;
+                    if !scaled.is_finite() || (*component != 0.0 && scaled == 0.0) {
+                        return Err(AnimationError::InvalidKeyValues);
+                    }
+                    *component = scaled;
+                }
+            }
+        }
+        Ok(Self {
+            target: self.target,
+            property: self.property,
+            interpolation: self.interpolation,
+            times,
+            values,
+        })
+    }
+
     /// Target node in the scene that owns the clip.
     #[must_use]
     pub const fn target(&self) -> NodeId {

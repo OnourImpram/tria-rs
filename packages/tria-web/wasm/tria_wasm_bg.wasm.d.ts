@@ -61,6 +61,7 @@ export const triaengine_light_values: (a: number, b: number) => [number, number,
 export const triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_load_splats_ply: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const triaengine_merge_compatible_geometries: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
 export const triaengine_new: (a: number, b: number) => [number, number, number];
 export const triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
 export const triaengine_node_children: (a: number, b: number) => [number, number, number, number];

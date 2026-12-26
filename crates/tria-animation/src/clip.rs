@@ -176,6 +176,46 @@ impl Clip {
         })
     }
 
+    /// Returns an independent clip with its key times and explicit duration
+    /// multiplied by a finite positive `time_scale`. A scale of two makes
+    /// playback take twice as many seconds; one half makes it twice as fast.
+    ///
+    /// Track order, targets, interpolation and represented key values are
+    /// unchanged. Cubic incoming and outgoing tangents are derivatives per
+    /// second, not key values: divide every tangent component by the time scale.
+    /// Quaternion key values are not normalized a second time.
+    ///
+    /// Times and derivatives are evaluated in `f64` and stored as `f32`.
+    /// Reject a nonfinite result, a positive time or nonzero derivative that
+    /// rounds to zero, or collapsed key intervals. Represented rounding can
+    /// change the sampled curve, especially when keys are closely spaced. The
+    /// original clip is untouched on success or failure; a unit scale is a
+    /// bit-exact copy.
+    /// This does not retime external morph or skin animation state.
+    pub fn retimed(&self, time_scale: f32) -> Result<Self, AnimationError> {
+        if !time_scale.is_finite() || time_scale <= 0.0 {
+            return Err(AnimationError::InvalidTime);
+        }
+        if time_scale == 1.0 {
+            return Ok(self.clone());
+        }
+        let scale = f64::from(time_scale);
+        let duration = (f64::from(self.duration) * scale) as f32;
+        if !duration.is_finite() || (self.duration > 0.0 && duration == 0.0) {
+            return Err(AnimationError::InvalidTime);
+        }
+        let tracks = self
+            .tracks
+            .iter()
+            .map(|track| track.retimed(scale))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            name: self.name.clone(),
+            tracks,
+            duration,
+        })
+    }
+
     /// Human-readable clip name.
     #[must_use]
     pub fn name(&self) -> &str {

@@ -34,7 +34,8 @@ def check_packed_types(stage, consumer):
               "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
               "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
               "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts",
-              "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts")
+              "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts",
+              "r66-geometry-merge.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -965,6 +966,42 @@ def check_packed_texture_clone(stage, consumer):
             "invalidRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_geometry_merge(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r66-geometry-merge.test.mjs", 6, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R66_GEOMETRY_MERGE ")) for line in lines
+            if line.startswith("# R66_GEOMETRY_MERGE ")]
+    # Actual admitted old independent authored references. The fixture asserts
+    # every RGBA byte, analytic probes, pick IDs and decoded GLB streams.
+    gold = {
+        "original": {"sha256": "5b8755841f4f7be39ca246b7a69f4d826e16ca3fa9560d71316694c8097cd163",
+                     "probes": [[255,0,0,255],[0,0,255,255]]},
+        "edited": {"sha256": "91edf4e182a3061049ccd55417a8c2f47bd6a3d1849341bad4f139758b384919",
+                   "probes": [[0,255,0,255],[0,0,255,255]]},
+        "primitiveSha256": "3547dd813f0f0458149f6d04f4a243f2060e12ff5d8382d55da3ce115db29ec8",
+    }
+    lossy = {"sha256": "4a430942abb608a86f955590bb0938679f92c67aefaec0f2f3bb4fdb3d3ec3d7",
+             "probes": [[255,255,255,255],[0,0,255,255]]}
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","lossy":lossy,"exactAuthoredMerge":True,
+             "partialReadbackLosesColor":True,"legacyCloneHealthy":True},
+            {**common,"case":"independent","distinctId":True,"sourceUnchangedBeforeBinding":True,
+             "fullGlbStreams":True,"explicitRebindOnly":True,"independentEditRemove":True,
+             "boundRemovalDenied":True},
+            {**common,"case":"denials","invalidJs":11,"invalidRaw":8,"invalidJsRawCalls":0,
+             "oversizeReads":0,"readOnce":[1,1],"uncheckedIterator":False,"noIdConsumption":True,
+             "repeatOrder":True,"topologies":["lines","points","empty-lines"],"rawPacketExact":True,
+             "disposedRawCalls":0,"unrelatedOwnerHealthy":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"compatibleStaticMerge":True,"distinctGeometryId":True,
+            "allRepresentedStreamsExact":True,"explicitRebindOnly":True,"independentRelease":True,
+            "invalidJsRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1053,6 +1090,8 @@ def main():
         package_report["transformSnapshotWitness"]["types"]=packed_types["r64-transform-snapshot.types.ts"]
         package_report["textureCloneWitness"]=check_packed_texture_clone(stage,consumer)
         package_report["textureCloneWitness"]["types"]=packed_types["r65-texture-clone.types.ts"]
+        package_report["compatibleGeometryMergeWitness"]=check_packed_geometry_merge(stage,consumer)
+        package_report["compatibleGeometryMergeWitness"]["types"]=packed_types["r66-geometry-merge.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

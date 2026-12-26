@@ -32,6 +32,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Convex hull, rounded box, edges, wireframe | yes, some as addon | yes | `convex_hull`, `rounded_box`, `MeshData::{edges, wireframe}`, web `geometries.edges(id, angleRadians = 0.02)` |
 | Text as solid geometry | addon | yes | `extrude_text` reads TrueType and OpenType. No kerning tables or right-to-left layout |
 | Decals, teapot, parametric surfaces | addon | no | `surface_nets_sdf` and `terrain_from_heightmap` make surfaces from fields |
+| Compatible static mesh merge | addon | scoped | Native [`merge_meshes_compatible`](COMPATIBLE_MESH_MERGE.md) and Web `geometries.mergeCompatible` preserve input order and represented streams with explicit budgets. Both reject joint/weight streams; Web additionally rejects all morph targets and mixed normal-update policy, returning an independent local geometry ID; no transforms, welding or automatic rebinding. |
 | Simplification and level of detail | yes, simplifier as addon | yes | `simplify_mesh_qem`, `LodGroup`, `StageLodManager` |
 | Instancing | `InstancedMesh`, `BatchedMesh` | yes | Automatic for nodes that share mesh and textures. No instance attributes of your own |
 | Wide and dashed lines | addon | yes | `Material::line`. Without it a line is one pixel wide |
@@ -62,7 +63,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
-| Directional, point, spot, hemisphere, ambient | yes | yes | `LightingRig` |
+| Directional, point, spot, hemisphere, ambient | yes | yes | `LightingRig`; native GPU [finite authored point/spot ranges](GPU_PUNCTUAL_AUTHORED_RANGE.md), including below 0.001 |
 | Inspect regular light values | yes | yes | Web `engine.lights.get(id)` returns copied, typed, current world-resolved directional, point, spot and rectangle values. Not scene-object identity or all lighting-rig settings. |
 | Many lights in clusters | addon, WebGPU | yes | Built in, also on WebGL2 |
 | Rectangular area lights | yes | yes | `RectAreaLight`. Highlights are an approximation |
@@ -85,14 +86,15 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Motion blur | addon | partly | Camera only, moving objects stay sharp |
 | Temporal smoothing, screen-space reflections | addon, WebGPU | partly | Only on WebGPU and native GPUs, not on the CPU |
 | Light shafts | addon | partly | Volumetric fog, with the same limit |
-| Screen-space global illumination, SMAA, LUT, glitch, halftone and others | addon | no | |
+| Display color LUT grading | addon | native CPU only | Explicit borrowed cubic linear display RGB table, trilinear sampling, intensity, alpha/depth retained after ordinary rendering; see [CPU display color LUT](CPU_DISPLAY_COLOR_LUT.md). No GPU/Web/HDR or LUT file-loader claim. |
+| Screen-space global illumination, SMAA, glitch, halftone and others | addon | no | |
 | Effects of your own | yes | no | You can work on the pixels of a finished picture |
 
 ## Motion, physics, sound
 
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
-| Clips and blending | yes | yes | `Clip`, `Mixer`. Native rest-relative sparse additive TRS layers; no arbitrary reference-clip conversion |
+| Clips and blending | yes | yes | `Clip`, `Mixer`. Native rest-relative sparse additive TRS layers and [`Clip::retimed`](ANIMATION_CLIP_RETIME.md) for positive uniform timing changes with cubic derivatives; no arbitrary reference-clip conversion |
 | Skins and morph targets on the GPU | yes | yes | `Motion::sample_gpu`, four joints for each vertex |
 | Inverse kinematics | addon | yes | `solve_two_bone_ik`, `solve_fabrik`; scene application preserves signed local scales and reflected similarity parents in the supported hierarchical scope, not arbitrary nonuniform or sheared parent IK. |
 | Retargeting of skeletons, BVH files | addon | no | |
@@ -112,6 +114,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | OBJ explicit polylines / loose edges | addon, OBJLoader / OBJExporter | partly | Native OBJ `l` import preserves adjacent LineList segments, positive/relative position and optional UV references, vertex colors and mixed face/line material batches. Native `to_obj` writes each indexed pair separately with position/UV references and RGB; ordinary GLB export preserves supported geometry. No OBJ free-form import, scene/MTL export or line-style/picking expansion. |
 | OBJ explicit point elements | addon, OBJLoader / OBJExporter | partly | Native OBJ `p` import preserves positive/relative position references, duplicate occurrence order, optional RGBA and mixed topology/material batches. Native `to_obj` writes one position-only point per indexed occurrence with RGB; ordinary GLB export retains mode 0 geometry. No implicit vertex-only points, slash texture/normal references, scene/MTL export, browser OBJ loader or point-style/picking expansion. |
 | PLY face-corner UV texture charts | addon, PLYLoader | partly | Native mesh PLY retains complete per-face floating texcoord lists through triangulation and seam splits, preserving smooth/authored normals and colors. Native per-vertex PLY / ordinary GLB export retains the split representation. No automatic image/multi-texture binding, browser mesh PLY or general PLY property parity. |
+| PLY explicit face RGB(A) | addon, PLYLoader | partly | Native ordinary mesh PLY accepts complete scalar uchar/uint8 RGB and optional same-type alpha per face, with sRGB-to-linear RGB, linear alpha, color-aware corner splits and prior UV/normal retention. Native PLY and GLB flatten to vertex colors. Compared with r188 ordered geometry and RGB endpoints only; no alpha/renderer parity, strip convention, Gaussian or browser mesh PLY expansion. |
 | OBJ logical-line continuation | addon, OBJLoader | partly | Native OBJ readers splice backslash immediately before LF/CRLF outside comments, with exact token bytes, physical diagnostic line numbering and existing source/element limits. No MTL continuation, browser OBJ loader or full Wavefront coverage. |
 | OBJ/MTL diffuse map scale and offset | addon, MTLLoader | partly | Native `load_obj_with` supports complete three-component `map_Kd -s` / `-o` prefixes, correct flipped UV transform and literal caller-resolved image names; ordinary GLB export retains the supported transform. No full MTL option/OBJ material export coverage. |
 | OBJ/MTL explicit emissive images | addon, MTLLoader | partly | Native `load_obj_with` accepts `map_Ke` with unadorned literal names or complete three-component `-s` / `-o` prefixes in its independent emissive slot. Existing `Ke` factor, image budgets and ordinary GLB emissive texture/UV semantics are preserved. Omitted or zero factor stays zero; no browser OBJ loader, full MTL map or material-factor parity. |
