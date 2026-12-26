@@ -150,7 +150,7 @@ fn primitive(kind:Kind) -> MeshData {
         return MeshData::from_vertices_with_topology(vec![vertex(0.,0.)],vec![0],Topology::PointList).unwrap();
     }
     let ends=match kind {
-        Kind::V => [vertex(0.,1.),vertex(0.,-1.)],
+        Kind::V => [vertex(0.,-1.),vertex(0.,1.)],
         // Endpoints at pixel centers, not integer boundaries: independent
         // raw one-pixel line floor control, 32 pixels inclusive.
         Kind::Raw => [vertex(-31./32.,-1./32.),vertex(31./32.,-1./32.)],
