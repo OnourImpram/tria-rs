@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Round 72: sprite subviews, indexed TGA, robust outlines, MASK threshold, local/world point conversion and local GLB preview
+
+- Correct bounded native world-sized styled point sprites in coherent perspective off-axis subviews using the projection's focal scale. Preserve pixel-sized sprites, other camera/projection profiles and ordinary full-view output. [Scope](docs/WORLD_SPRITE_SUBVIEWS.md).
+- Import bounded 8-bit indexed TGA with 24-bit BGR palette entries, raw and RLE; keep existing true-color, grayscale and separate optional KTX2 behavior. [Scope](docs/ASSETS.md).
+- Recover a representable face normal for outline extraction when ordinary finite f32 normal calculation fails, preserving existing edge order and crease semantics for ordinary geometry. [Scope](docs/ROBUST_MESH_OUTLINE.md).
+- Correct the ordinary static native GPU MASK threshold case with a genuinely varying decoded alpha map under a narrow exact-allocation admission; retain the existing memo pathway for ineligible cases. [Scope](docs/GPU_MASK_ALPHA_THRESHOLD.md). No general timing or physical VRAM claim.
+- Expose checked `scene.localToWorld` and `scene.worldToLocal` in both Web entry points for current authored node hierarchy point coordinates. Forward singular collapse is allowed; numerically singular or unrepresentable inverse is rejected. Neither API returns direction, normal, screen-space or posed-vertex coordinates. [SDK](packages/tria-web/README.md).
+- Add a first local GLB preview guide and generic native Node CLI route using the installed package. Existing pinned Three.js bridge remains independent and unchanged; the preview does not add native file extensions, registry publication or browser-wide import. [Guide](docs/FIRST_LOCAL_GLB.md).
+
+- The independently checked scoped regressions retain 480 existing/current raw sprite attachment comparisons per arm, both geometry profiles, the 44 retained TGA marker rows, and all 118 retained complete GPU MASK images. Six precisely admitted GPU threshold endpoints now match the canonical CPU reference on actual software Vulkan. The original V1 lint gate failed only the equivalent TGA RLE range-pattern form; the failed strict result is preserved. V2 changes only that line and independently repeats the affected asset, GPU, native SDK and full Web build gates. [V1](https://github.com/OnourImpram/tria-rs/actions/runs/51989432929), [V2](https://github.com/OnourImpram/tria-rs/actions/runs/51990804756).
+- The current V2 dual-WASM source binding retains all 271 inputs and 11 output files. Actual 624 SDK tests, 256 installed tests, 34 TAP records, 27 strict declaration fixtures per resolution mode, 70 package members, 36 canonical witnesses and nine semantic learning scopes passed. The same actual package independently passed four complete local GLB PNG/RGBA pairs and eight rejected/no-clobber cases. [V2 fresh build and local preview](https://github.com/OnourImpram/tria-rs/actions/runs/51990869815). Final cross-platform, distribution, official r188 comparison and live Pages gates remain independent.
+
+- Actual V2 full native workspace independently passed 1,561 tests and 13 ignored in each debug/release profile (316 named result groups). Every runtime result remained exact to V1, including the 13 newly passing tests and prior 1,548 successes; all seven actual V2 exits including locked all-feature/all-target Clippy and formatting were zero. [Full native V2](https://github.com/OnourImpram/tria-rs/actions/runs/51990804756).
+
 ### Round 71: authored tangent orientation, KTX2 metadata, world closest surfaces and draw-layer/Studio controls
 
 - Correct bounded ordinary double-sided native CPU authored-tangent normal-map orientation. Both profiles passed; exactly ten intended subject RGBA buffers changed and 142 retained buffers per profile (including all depth) stayed byte-identical. [Scope](docs/CPU_AUTHORED_TANGENT_BACKFACE.md).

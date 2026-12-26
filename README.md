@@ -38,6 +38,8 @@ const renderer = await GpuRenderer.create(canvas);
 renderer.render(engine);
 ```
 
+**Your first local GLB.** [Install a verified local package, render a known fixture, then preview your own model](docs/FIRST_LOCAL_GLB.md). The CPU recipe needs no browser, GPU or public npm registry.
+
 **Same scene, two paths.** [Run the deterministic CPU/WebGPU example](docs/SAME_SCENE.md) to render shared cubes at the same physical resolution, with actual image controls and queue-fenced browser measurement. A pinned Three.js comparator is optional and explicitly unmeasured unless supplied and verified.
 
 **Compare and learn.** [Measured Three.js r188 comparison](docs/R44_SCOPED_COMPARISON.md) reports the accepted software-WebGPU workload, including where the reference is faster. [Two executable CPU Studio recipes](docs/STUDIO_SCENE_RECIPES.md) show how to reproduce material and physics examples.
@@ -147,7 +149,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Physics and sound | Rigid bodies, joints, static triangle meshes, sensors, rays, and a 3D sound mixer that gives you samples to play |
 | Tools | Orbit, trackball, arcball, fly and drag controls, a transform gizmo, undo, picking, `inspect` for a report of a scene in text |
 
-The web package has scenes, models, materials, lights, mesh ray picking, geometric viewport pixel picking, nearest/linear texture filters, orbit controls and image effects. Native [prepared viewport picking](docs/PREPARED_PIXEL_PICKING.md) indexes a snapshot for repeated queries. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls and the gizmo are in Rust only. Both CPU-capable Web SDK entries also accept bounded HDR lighting environments, expose explicit stage-wide draw-layer masks, and can export GLB snapshots through the [documented SDK APIs](packages/tria-web/README.md). This does not imply Web HDR background display or every native asset export feature.
+The web package has scenes, models, materials, lights, mesh ray picking, geometric viewport pixel picking, nearest/linear texture filters, orbit controls and image effects. Native [prepared viewport picking](docs/PREPARED_PIXEL_PICKING.md) indexes a snapshot for repeated queries. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls and the gizmo are in Rust only. Both CPU-capable Web SDK entries also accept bounded HDR lighting environments, expose explicit stage-wide draw-layer masks and checked local/world point conversion, and can export GLB snapshots through the [documented SDK APIs](packages/tria-web/README.md). This does not imply Web HDR background display or every native asset export feature.
 
 ## What three.js has and Tria.rs does not
 

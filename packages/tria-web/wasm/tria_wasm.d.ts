@@ -217,6 +217,18 @@ export class TriaEngine {
    */
   set_node_rotation(id: number, x: number, y: number, z: number, w: number): void;
   /**
+   * Converts a local point through the current authored world transform.
+   * Returns an owned finite position. A singular forward transform can
+   * collapse axes and remains valid when the resulting point is finite.
+   */
+  node_local_to_world(id: number, point: Float32Array): Float32Array;
+  /**
+   * Converts a world point through the inverse current authored transform.
+   * Numerically singular or unrepresentable inverses and nonfinite results
+   * are errors. This does not change or render the scene.
+   */
+  node_world_to_local(id: number, point: Float32Array): Float32Array;
+  /**
    * Whether shadows darken the mesh of a node.
    */
   node_receives_shadow(id: number): boolean;
@@ -843,6 +855,7 @@ export interface InitOutput {
   readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_draw_layer_masks: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_geometries: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_local_to_world: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_name: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_parent: (a: number, b: number) => [number, number, number];
@@ -850,6 +863,7 @@ export interface InitOutput {
   readonly triaengine_node_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_visible: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_world: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_orthographic_camera_values: (a: number) => [number, number];
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
