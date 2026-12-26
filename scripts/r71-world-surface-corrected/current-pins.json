@@ -1,0 +1,40 @@
+{
+  "accepted": "ae342d6f644eae3ef43e2767bb369f26e3e54556",
+  "accepted_tree": "4edae9efadc62cfbaf841abb26247d7116b969e6",
+  "closure_entries": 63,
+  "closure_sha256": "b7c37f6074592168cdb0f2d7e62ce8441d5e9af5a6bfcd8d9d887ee08b12baad",
+  "files": {
+    "crates/tria-geometry/src/bvh.rs": {
+      "blob": "e257155722f6606f2412e54413dde76bf8e223ed",
+      "sha256": "bc187e6538e3a8ded878e963095867ea007074c3dea20ed264a67c345db0eb36"
+    },
+    "crates/tria-geometry/src/bvh/closest_surface.rs": {
+      "blob": "86a56f6e59fd878cf3496d297ada25ceb1c0f370",
+      "sha256": "4622316feff8750179aa1a162a2a13f0f302ddb16935e0032046392c20e151c5"
+    },
+    "crates/tria-geometry/src/lib.rs": {
+      "blob": "ad823830838570b145945249aa4fa1dc34cfda3e",
+      "sha256": "8b46d8a56eb6863c78ccab7faed3a565337743e23fb628630537e5e820be28fa"
+    },
+    "crates/tria-geometry/tests/r71_world_surface_desired.rs": {
+      "blob": "aba878903bc71d90f2f38ac87ea9a515c08bd3b8",
+      "sha256": "3f891dd28b19c759f3b3cb04d64d8b940c3c79ba27b1c5c8fa5fb33afadce4c4"
+    },
+    "crates/tria-geometry/tests/r71_world_surface_legacy.rs": {
+      "blob": "1bb2b6d194a49b81ed6ce7eea99d35cd25fb5b51",
+      "sha256": "4a3f42f3112b545d7cced027cb3fab5ba4bcca3ed7b60e7266040bd11b3074ad"
+    },
+    "crates/tria-geometry/tests/r71_world_surface_support/mod.rs": {
+      "blob": "6fb135e3b6437ea357d2121c807aeb2c08a5dcee",
+      "sha256": "90f80661b462b5820749276de0b86f2efc44c3042405daddf38e586e1adeb5de"
+    },
+    "docs/LOCAL_CLOSEST_SURFACE_POINT.md": {
+      "blob": "8b2e5ca4a78e4e70ef120607d73b31eb47574773",
+      "sha256": "c1636815b18630289dd270e433356a4ae0beeea059e543828ca85568b3e23278"
+    }
+  },
+  "product": "1105ffa48558997abfd95c08361d503d0f90591f",
+  "product_tree": "e97584520b66627d8913ee5940cb3ced49f77afc",
+  "test_only": "5e06d1cb5979f8d8a77f642a133db3b4bd663ca4",
+  "test_only_tree": "cb95479883a3ec3360e9d04d59d655f642b135e6"
+}

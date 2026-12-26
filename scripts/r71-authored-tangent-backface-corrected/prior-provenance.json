@@ -1,0 +1,21 @@
+{
+  "independent_actual_sha256": "d34775dc38f46e3738fb7700d0aeafc00e3b2e9bc2b85373ac2efd53f9166150",
+  "joined_sha256": "58478b4ce04ccb03b9861368e445abcee31ae9d23a43c095227d685c5555fc20",
+  "owner_receipts": {
+    "debug": "1d1a3a221b5a22ce91a33e997c0d1f6d5770bf704beb307e6b794c874951d234",
+    "release": "14c0ca6a321c791c1534c1f34fe64cfc40a9ffcf663582e59f23721ff5b1c82d"
+  },
+  "provider": {
+    "artifact": 17923560471,
+    "bytes": 84258,
+    "file_id": "file_00000000e02892a7b9355ad90b3815ac",
+    "job": 160702567479,
+    "run": 51976364272,
+    "sha256": "7a18897fcdf4d1c15033a83189e8ca401835f6e1dcc4fb00bc8ed3af1966f55f"
+  },
+  "raw_canonical_sha256": "46479aac7a4326257b1af6b01c08ec67a68c28b1b0ecf2798699185ba6e34bc9",
+  "source": {
+    "commit": "60a10f2b744f7b5b259ef07b70d119d06e500a26",
+    "tree": "1256e6c5e671ada0ef17ad48a9004042ea4668a3"
+  }
+}

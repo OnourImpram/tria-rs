@@ -1,0 +1,9 @@
+c85f4dabc4a487d6f83c5caa963e05918b3421fbcec3c0283dc88be92e9dda51  scripts/r71-ktx2-orientation-corrected/run-r71-ktx2-orientation-corrected.sh
+bb901cff82f1b2d19d1d13ed350d07aef5ead7a524c881162a3c077bca3cf801  scripts/r71-ktx2-orientation-corrected/source-pins.sha256
+79bed1d60b075188cb2f1fa36568edba22c91c0c41ab6c8b452513fa98500301  scripts/r71-ktx2-orientation-corrected/old-orientation-receipt.json
+08ebf8d4a349f2687e1fa81c724e717dae8fe289dd99ccb1f3856a76e7a37d53  scripts/r71-ktx2-orientation-corrected/old-retained-receipt.json
+5da137896cc736ed55c2401799c1ef612a5c9e49603005986ee2ce6ad1805554  scripts/r71-ktx2-orientation-corrected/verify-r71-ktx2-orientation.py
+e30815f536e783a914e35d557965d95536080a0faf76e3cec3db566b22b335c7  scripts/r71-ktx2-orientation-corrected/verify-r71-ktx2-retained.py
+b5626083ea25864d7024e06c4576f124f50d28bad0553685d6fd812f4f873080  scripts/r71-ktx2-orientation-corrected/verify-r71-ktx2-transition.py
+b48c6b9fbdef90da280b40814608d6b2f1bfae07aa4db63f959a466810e256a6  scripts/r71-ktx2-orientation-corrected/wire-oracle.json
+dfe2493e1339c69382b2683a5b78550db449b765364939e80f49cd1f07672537  scripts/r71-ktx2-orientation-corrected/wire_oracle.py

@@ -1,0 +1,8 @@
+cb549bbd7ae91f496bf35bf38417b9b5b2c2a5c0bea43b828d42f54bfe3b5162  crates/tria-render/src/raster.rs
+3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994  crates/tria-render/src/surface.rs
+6d24e4fe3d4f9350505089e54955ceb436d746f4089ff27825c3dcbbe3d8e605  crates/tria-render/src/frame.rs
+aa3f5fe0ccbb358fcd856d14312c106e89bb801b5861680b05ff1f944583b4a4  crates/tria-render/src/lighting.rs
+ead19136cfe81462d9dc22aef4ec1112672befbcc4b5fd4689c6d3c5574cb019  crates/tria-render/src/lib.rs
+c438b6dbc3b22a57106aa6fcebdbf0f676bef622bd2710702f9a4f47fc67b040  crates/tria-geometry/src/mesh.rs
+e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296  crates/tria-math/src/mat4.rs
+593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422  Cargo.lock
