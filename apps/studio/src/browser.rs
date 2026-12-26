@@ -385,6 +385,16 @@ impl Studio {
         self.exhibit.export_scene_json_packet().map_err(js)
     }
 
+    /// Studio-only eligibility for a supported visible local static GLB.
+    pub fn can_export_static_glb(&self) -> bool {
+        self.exhibit.can_export_static_glb()
+    }
+
+    /// Studio-only static GLB binary download; refuses unsupported scenes.
+    pub fn export_static_glb(&self) -> std::result::Result<Vec<u8>, JsValue> {
+        self.exhibit.export_static_glb().map_err(js)
+    }
+
     /// Return structured JSON telemetry covering GPU/CPU counts and all subsystems.
     pub fn telemetry_json(&self) -> String {
         let t = self.exhibit.telemetry();

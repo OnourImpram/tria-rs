@@ -13,10 +13,14 @@ use tria_render::{
 };
 use wgpu::{Device, Queue, TextureFormat};
 
+#[cfg(not(target_arch = "wasm32"))]
+use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
+
 use crate::{
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
     baked_lightmap::{self, GpuBakedLightmap, GpuBakedLightmapStatus},
     cache::{Cache, CustomPipelineState, FrameDataStore},
+    display_capture::{self, GpuDisplayCaptureError},
     effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
@@ -135,6 +139,8 @@ pub enum GpuError {
     Frame(FrameError),
     /// Invalid authored explicit baked diffuse irradiance binding.
     BakedLightmap(tria_render::CpuBakedLightmapError),
+    /// Invalid or unsupported native display capture request.
+    DisplayCapture(GpuDisplayCaptureError),
     /// A frame cannot be mapped to GPU resources.
     InvalidFrame(&'static str),
     /// Render scheduling failed.
@@ -165,6 +171,7 @@ impl fmt::Display for GpuError {
             Self::InvalidTarget => f.write_str("incompatible color target"),
             Self::Frame(error) => error.fmt(f),
             Self::BakedLightmap(error) => error.fmt(f),
+            Self::DisplayCapture(error) => error.fmt(f),
             Self::InvalidFrame(reason) => write!(f, "invalid GPU frame: {reason}"),
             Self::Graph(error) => write!(f, "invalid GPU schedule: {error:?}"),
             Self::Backend(error) => write!(f, "graphics backend error: {error}"),
@@ -182,6 +189,7 @@ impl std::error::Error for GpuError {
             Self::Acquire(e) => Some(e),
             Self::Frame(e) => Some(e),
             Self::BakedLightmap(e) => Some(e),
+            Self::DisplayCapture(e) => Some(e),
             _ => None,
         }
     }
@@ -289,6 +297,9 @@ pub struct Renderer {
     screen_refraction_pipeline: Option<screen_refraction::Pipeline>,
     background_pipeline: Option<background::Pipeline>,
     baked_lightmap_pipeline: Option<baked_lightmap::Pipeline>,
+    // Unique per native renderer, not a device/cache address or reused ID.
+    #[cfg(not(target_arch = "wasm32"))]
+    display_capture_owner: Arc<()>,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r56_background_trace: (u32, u32),
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -555,6 +566,8 @@ impl Renderer {
             screen_refraction_pipeline: None,
             background_pipeline: None,
             baked_lightmap_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            display_capture_owner: Arc::new(()),
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r56_background_trace: (0, 0),
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -872,6 +885,7 @@ impl Renderer {
             NativeRenderProfile::default(),
             requests,
             None,
+            None,
         )
         .map(|(stats, _, status)| (stats, status))
     }
@@ -887,8 +901,78 @@ impl Renderer {
         target: &wgpu::Texture,
     ) -> Result<(Stats, PerspectiveTransparencySortStatus), GpuError> {
         let (view_z, status) = frame.perspective_transparency_sort_admission();
-        self.render_inner_options(frame, target, NativeRenderProfile::default(), &[], view_z)
+        self.render_inner_options(frame, target, NativeRenderProfile::default(), &[], view_z, None)
             .map(|(stats, _, _)| (stats, status))
+    }
+
+    /// Complete a bounded ordinary frame into a new immutable native
+    /// one-level sRGBA8 GPU attachment, without a host readback or portable
+    /// texture upload of the captured image.
+    /// Only the creating Full1 renderer can later sample the capture.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn capture_display(
+        &mut self,
+        frame: &Frame,
+        width: u32,
+        height: u32,
+    ) -> Result<GpuDisplayCapture, GpuError> {
+        check_extent(&self.device, width, height)?;
+        let plan = self.admit_display_maps(frame, &[])?;
+        if !self.check_frame_errors()? {
+            return Err(GpuError::Backend("unreliable display capture frame boundary".to_owned()));
+        }
+        let target = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Tria immutable native display capture"),
+            size: extent(width, height),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let capture = GpuDisplayCapture::new(target, self.display_capture_owner.clone());
+        self.draw_view_inner(
+            frame, capture.view(), width, height, true, NativeRenderProfile::default(),
+            &[], None, Some(plan),
+        )?;
+        Ok(capture)
+    }
+
+    /// Sample immutable captures as nearest/clamped base color on explicitly
+    /// bound original static unlit triangle draws on the native Full1 route.
+    /// Validate every request before target writes. Unbound draws use their
+    /// ordinary material, and no portable texture or material is mutated.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_display_maps(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        maps: &[GpuDisplayMap<'_>],
+    ) -> Result<Stats, GpuError> {
+        let plan = self.admit_display_maps(frame, maps)?;
+        self.render_inner_options(
+            frame, target, NativeRenderProfile::default(), &[], None, Some(plan),
+        ).map(|(stats, _, _)| stats)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn admit_display_maps<'a>(
+        &self,
+        frame: &Frame,
+        maps: &[GpuDisplayMap<'a>],
+    ) -> Result<display_capture::RecordMap<'a>, GpuError> {
+        if self.tier != RenderTier::WebGpuFull
+            || self.effective_samples != 1
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || self.hdr_format != HDR_FORMAT
+            || self.options.shadow_size != 0
+        {
+            return Err(GpuError::DisplayCapture(GpuDisplayCaptureError::UnsupportedProfile));
+        }
+        frame.validate().map_err(GpuError::Frame)?;
+        display_capture::RecordMap::admit(frame, maps, &self.display_capture_owner)
+            .map_err(GpuError::DisplayCapture)
     }
 
     fn render_inner(
@@ -897,7 +981,7 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_inner_options(frame, target, profile, &[], None)
+        self.render_inner_options(frame, target, profile, &[], None, None)
             .map(|(stats, status, _)| (stats, status))
     }
 
@@ -908,6 +992,7 @@ impl Renderer {
         profile: NativeRenderProfile<'_>,
         baked_requests: &[GpuBakedLightmap<'_>],
         perspective_view_z: Option<[f32; 4]>,
+        display_plan: Option<display_capture::RecordMap<'_>>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
@@ -932,6 +1017,7 @@ impl Renderer {
             profile,
             baked_requests,
             perspective_view_z,
+            display_plan,
         )
     }
 
@@ -952,6 +1038,7 @@ impl Renderer {
             NativeRenderProfile::default(),
             &[],
             None,
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -967,8 +1054,13 @@ impl Renderer {
         profile: NativeRenderProfile<'_>,
         baked_requests: &[GpuBakedLightmap<'_>],
         perspective_view_z: Option<[f32; 4]>,
+        mut display_plan: Option<display_capture::RecordMap<'_>>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
-        self.check_frame_errors()?;
+        let strict_display = display_plan.is_some();
+        let trustworthy = self.check_frame_errors()?;
+        if strict_display && !trustworthy {
+            return Err(GpuError::Backend("unreliable display capture frame boundary".to_owned()));
+        }
         #[cfg(all(test, not(target_arch = "wasm32")))]
         {
             self.r44_unlit_draws = 0;
@@ -992,7 +1084,12 @@ impl Renderer {
             self.effective_samples,
             self.hdr_format,
         )?;
-        let mut data = if let Some(map) = &mut baked_plan {
+        let mut data = if let Some(map) = &mut display_plan {
+            Prepared::new_with_display_maps(
+                frame, self.options.shadow_size, width, height, self.format.is_srgb(),
+                full_tier, hdr_is_ldr, map,
+            )?
+        } else if let Some(map) = &mut baked_plan {
             Prepared::new_with_baked(
                 frame,
                 self.options.shadow_size,
@@ -1025,6 +1122,9 @@ impl Renderer {
                 hdr_is_ldr,
             )?
         };
+        if let Some(map) = &display_plan {
+            map.verify().map_err(GpuError::DisplayCapture)?;
+        }
         if baked_plan.as_ref().is_some_and(|map| !map.complete()) {
             baked_plan = None;
             baked_status = GpuBakedLightmapStatus::LegacyFallback(
@@ -1138,6 +1238,15 @@ impl Renderer {
         } else {
             None
         };
+
+        let display_bindings = display_plan.as_ref().filter(|m| !m.is_empty()).map(|map| {
+            display_capture::FrameBindings::new(&self.device, &self.pipelines, &self.cache, map)
+        });
+        if let Some(bindings) = &display_bindings {
+            data.stats.color_draws = data.stats.color_draws
+                .checked_add(bindings.extra_color_draws(&data))
+                .ok_or(GpuError::InvalidFrame("display map color draw count overflow"))?;
+        }
 
         // Write per-frame uniform buffers
         self.queue.write_buffer(
@@ -1408,6 +1517,7 @@ impl Renderer {
         // exclusive ordinary render bundle (nor a direct-output route).
         let bundle_eligible = !background_active
             && baked_bindings.is_none()
+            && display_bindings.is_none()
             && static_opaque_bundle::eligible(
                 frame,
                 &data,
@@ -1771,72 +1881,85 @@ impl Renderer {
                             static_group_bound = false;
                             continue;
                         }
-                        #[cfg(all(test, not(target_arch = "wasm32")))]
-                        {
-                            self.r44_unlit_draws += u32::from(specialized);
-                            self.r46_static_unlit_draws += u32::from(static_unlit);
-                        }
-                        let state = (lane, cull);
-                        if cur_pbr_state != Some(state) {
-                            pass.set_pipeline(match state {
-                                (OpaqueLane::General, OpaqueFaceCull::Ccw) => &pipe.pbr_opaque_cull,
-                                (OpaqueLane::General, OpaqueFaceCull::Cw) => {
-                                    &pipe.pbr_opaque_reflected_cull
-                                }
-                                (OpaqueLane::General, OpaqueFaceCull::Both) => {
-                                    &pipe.pbr_opaque_double
-                                }
-                                (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
-                                    &pipe.untextured_unlit_opaque_cull
-                                }
-                                (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => {
-                                    &pipe.untextured_unlit_opaque_reflected_cull
-                                }
-                                (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => {
-                                    &pipe.untextured_unlit_opaque_double
-                                }
-                                (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => {
-                                    &pipe.static_unlit_opaque_cull
-                                }
-                                (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => {
-                                    &pipe.static_unlit_opaque_reflected_cull
-                                }
-                                (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => {
-                                    &pipe.static_unlit_opaque_double
-                                }
-                            });
-                            cur_pbr_state = Some(state);
-                        }
-                        if static_group_bound != static_unlit {
-                            pass.set_bind_group(
-                                1,
-                                if static_unlit {
-                                    static_unlit_draw_group
-                                } else {
-                                    pbr_draw_group
-                                },
-                                &[],
-                            );
-                            static_group_bound = static_unlit;
-                        }
-                        let mesh = self.cache.mesh(batch.key.mesh);
-                        if !static_unlit {
-                            let mat_bg = self.cache.material_group(batch.key.textures);
-                            pass.set_bind_group(2, mat_bg, &[]);
-                            pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        }
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-                        pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                        if self.supports_first_instance {
-                            pass.draw_indexed(0..mesh.count, 0, range.clone());
-                        } else {
-                            let off = u64::from(range.start) * 4;
-                            pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
-                            pass.draw_indexed(0..mesh.count, 0, 0..(range.end - range.start));
-                        }
-                        #[cfg(all(test, not(target_arch = "wasm32")))]
-                        {
-                            self.r54_trace.direct += 1;
+                        // An active capture changes only its original packed color span.
+                        // Ordinary spans, including neighbors in the same batch,
+                        // still use the exact authored material and specialized lane.
+                        let display_runs = display_bindings.as_ref()
+                            .and_then(|bindings| bindings.runs(range.clone()));
+                        let ordinary_range = display_runs.is_none().then_some((range, None));
+                        for (range, display_group) in display_runs.into_iter().flatten().chain(ordinary_range) {
+                            let static_unlit = static_unlit && display_group.is_none();
+                            let lane = if display_group.is_some() { OpaqueLane::General } else { lane };
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            {
+                                self.r44_unlit_draws += u32::from(specialized && display_group.is_none());
+                                self.r46_static_unlit_draws += u32::from(static_unlit);
+                            }
+                            let state = (lane, cull);
+                            if cur_pbr_state != Some(state) {
+                                pass.set_pipeline(match state {
+                                    (OpaqueLane::General, OpaqueFaceCull::Ccw) => &pipe.pbr_opaque_cull,
+                                    (OpaqueLane::General, OpaqueFaceCull::Cw) => {
+                                        &pipe.pbr_opaque_reflected_cull
+                                    }
+                                    (OpaqueLane::General, OpaqueFaceCull::Both) => {
+                                        &pipe.pbr_opaque_double
+                                    }
+                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
+                                        &pipe.untextured_unlit_opaque_cull
+                                    }
+                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => {
+                                        &pipe.untextured_unlit_opaque_reflected_cull
+                                    }
+                                    (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => {
+                                        &pipe.untextured_unlit_opaque_double
+                                    }
+                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => {
+                                        &pipe.static_unlit_opaque_cull
+                                    }
+                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => {
+                                        &pipe.static_unlit_opaque_reflected_cull
+                                    }
+                                    (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => {
+                                        &pipe.static_unlit_opaque_double
+                                    }
+                                });
+                                cur_pbr_state = Some(state);
+                            }
+                            if static_group_bound != static_unlit {
+                                pass.set_bind_group(
+                                    1,
+                                    if static_unlit {
+                                        static_unlit_draw_group
+                                    } else {
+                                        pbr_draw_group
+                                    },
+                                    &[],
+                                );
+                                static_group_bound = static_unlit;
+                            }
+                            let mesh = self.cache.mesh(batch.key.mesh);
+                            if !static_unlit {
+                                let mat_bg = display_group.map_or_else(
+                                    || self.cache.material_group(batch.key.textures),
+                                    |group| display_bindings.as_ref().unwrap().group(group),
+                                );
+                                pass.set_bind_group(2, mat_bg, &[]);
+                                pass.set_bind_group(3, &mesh.morph_group, &[]);
+                            }
+                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                            if self.supports_first_instance {
+                                pass.draw_indexed(0..mesh.count, 0, range.clone());
+                            } else {
+                                let off = u64::from(range.start) * 4;
+                                pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                                pass.draw_indexed(0..mesh.count, 0, 0..(range.end - range.start));
+                            }
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            {
+                                self.r54_trace.direct += 1;
+                            }
                         }
                     }
                 }
@@ -2706,6 +2829,12 @@ impl Renderer {
         }
 
         self.queue.submit([encoder.finish()]);
+        // Native display captures have a completion contract, not just an
+        // observed submission. Poll before the final sticky/one-shot check.
+        #[cfg(not(target_arch = "wasm32"))]
+        if strict_display {
+            let _ = self.device.poll(wgpu::Maintain::Wait);
+        }
         // A rejected command buffer did not produce reliable writes to the
         // history targets. Never advance their read indices or mark them
         // valid unless no backend error is observed. Later callbacks retain
@@ -2714,6 +2843,8 @@ impl Renderer {
             self.static_opaque_bundle = next_bundle;
             self.cache
                 .retain_submitted_custom_pipelines(&self.pipelines, &data);
+        } else if strict_display {
+            return Err(GpuError::Backend("unreliable display capture submission".to_owned()));
         } else if screen.is_some() {
             // An already-consumed asynchronous backend error still invalidates
             // the trustworthiness of this submission. Never report Applied.

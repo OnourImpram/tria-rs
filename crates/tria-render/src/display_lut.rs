@@ -68,6 +68,21 @@ impl<'a> DisplayColorLut<'a> {
         Ok(Self { size, texels })
     }
 
+    /// Internal native GPU consumer view of this already validated borrowed table.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[doc(hidden)]
+    pub fn native_gpu_parts(&self) -> (usize, &'a [[f32; 3]]) {
+        (self.size, self.texels)
+    }
+
+    /// Internal native GPU display codec: exact f32 decode values and the first
+    /// f32 value of each existing CPU encoder interval, in byte-code order.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[doc(hidden)]
+    pub fn native_gpu_transfer_tables() -> ([f32; 256], [f32; 256]) {
+        crate::raster::display_transfer_tables()
+    }
+
     fn sample(&self, rgb: [f64; 3]) -> [f64; 3] {
         let last = self.size - 1;
         let [(r0, r1, rt), (g0, g1, gt), (b0, b1, bt)] = rgb.map(|channel| {

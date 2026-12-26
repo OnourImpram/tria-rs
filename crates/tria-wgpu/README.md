@@ -45,6 +45,7 @@ async fn capture(frame: &Frame) -> Result<RenderedImage, GpuError> {
 - **Window or canvas:** pass an `Arc<winit::window::Window>` or `wgpu::SurfaceTarget::Canvas(canvas)` to `Presenter::new(target, width, height, options).await`. Call `resize` with physical pixels. `render(&frame)` returns `Ok(None)` when it skips a frame, for example at size zero. A lost surface is set up again once, a lost device needs a new presenter.
 - **Browser backends:** build with the feature `webgl` and call `Presenter::new_with_backends` to get WebGL2 where WebGPU is missing.
 - **Texture of your own:** use `Renderer::headless_with_format`, make a texture with `renderer.device()` and call `render(&frame, &texture)`. The format is 8-bit RGBA or BGRA, with or without sRGB.
+- **Native display capture:** on the Full1 sRGBA8 profile, `capture_display` returns a private completed GPU color attachment. `render_with_display_maps` samples it on explicitly bound static unlit draws, without copying its image to the CPU. See [scope and denials](../../docs/GPU_DISPLAY_CAPTURE.md).
 - `check_errors()` reports a lost device and errors that arrive later. On the web that can be a later call.
 
 ## Two tiers

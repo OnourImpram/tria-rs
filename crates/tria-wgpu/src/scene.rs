@@ -930,6 +930,7 @@ impl Prepared {
             hdr_is_ldr,
             baked,
             None,
+            None,
         )
     }
 
@@ -954,6 +955,24 @@ impl Prepared {
             hdr_is_ldr,
             None,
             Some(view_z),
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new_with_display_maps(
+        frame: &Frame,
+        default_shadow_size: u32,
+        width: u32,
+        height: u32,
+        output_is_srgb: bool,
+        full_tier: bool,
+        hdr_is_ldr: bool,
+        display: &mut crate::display_capture::RecordMap<'_>,
+    ) -> Result<Self, GpuError> {
+        Self::new_with_sort_and_baked(
+            frame, default_shadow_size, width, height, output_is_srgb, full_tier, hdr_is_ldr,
+            None, None, Some(display),
         )
     }
 
@@ -968,6 +987,7 @@ impl Prepared {
         hdr_is_ldr: bool,
         mut baked: Option<&mut crate::baked_lightmap::RecordMap<'_>>,
         perspective_view_z: Option<[f32; 4]>,
+        mut display: Option<&mut crate::display_capture::RecordMap<'_>>,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
         let sun = frame
@@ -1419,6 +1439,9 @@ impl Prepared {
                 record.meta[0] = row;
                 if let Some(map) = baked.as_deref_mut() {
                     map.observe(draw, draw_records.len() as u32, key.textures);
+                }
+                if let Some(map) = display.as_deref_mut() {
+                    map.observe(draw, draw_records.len() as u32);
                 }
                 draw_records.push(record);
             }

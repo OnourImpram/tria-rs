@@ -453,7 +453,7 @@ struct GroupKey {
     uniform: [u32; 8],
 }
 
-type DrawRuns = Vec<(Range<u32>, Option<usize>)>;
+pub(crate) type DrawRuns = Vec<(Range<u32>, Option<usize>)>;
 
 /// Frame-local bind groups and exactly ordered active packed record ids.
 /// No bind group retains a source texture across the next frame boundary.
@@ -462,7 +462,7 @@ pub(crate) struct FrameBindings {
     records: Vec<(u32, usize)>,
 }
 
-fn runs(records: &[(u32, usize)], range: Range<u32>) -> Option<DrawRuns> {
+pub(crate) fn runs(records: &[(u32, usize)], range: Range<u32>) -> Option<DrawRuns> {
     let first = records.partition_point(|r| r.0 < range.start);
     let last = records.partition_point(|r| r.0 < range.end);
     if first == last {

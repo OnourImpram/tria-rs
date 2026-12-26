@@ -1,4 +1,4 @@
-//! glTF models inside the scene of the engine: nodes, skins, morph targets and clips.
+//! glTF and static OBJ models inside the engine scene: nodes, skins, morph targets and clips.
 //!
 //! [`Imported`] converts materials and textures, but its stage stands alone. Its parts move
 //! into the one scene of the engine here, so that several models, their bones and own meshes
@@ -13,7 +13,7 @@ use tria::animation::{Clip, Interpolation, Layer, Mixer, Playback, Sample, Skin}
 use tria::assets::{
     Animation, Asset, AssetError, Limits, ParsedGltf, inspect_gltf_dependencies,
     inspect_gltf_dependencies_with_material_variant, inspect_gltf_material_variants,
-    load_gltf_with_material_variant, load_gltf_with_sampler_filters,
+    load_gltf_with_material_variant, load_gltf_with_sampler_filters, load_obj_with,
 };
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
@@ -29,6 +29,61 @@ extern "C" {
     pub type Files;
     #[wasm_bindgen(method)]
     fn get(this: &Files, uri: &str) -> Option<Vec<u8>>;
+}
+
+// Caller-owned Wavefront transport limits. These apply before parsing even
+// when a supplied sidecar is not referenced by the document.
+const OBJ_SOURCE_BYTES: usize = 16 << 20;
+const OBJ_SIDECAR_BYTES: usize = 32 << 20;
+const OBJ_KEY_BYTES: usize = 64 << 10;
+const OBJ_MAX_KEYS: usize = 256;
+const OBJ_MAX_KEY_BYTES: usize = 4096;
+const OBJ_TEXTURE_VIEW_BYTES: usize = 64 << 20;
+
+/// Validate packed literal keys and borrowed payloads without a JS resolver
+/// callback during a mutable engine borrow. Empty payloads remain present.
+fn obj_sidecars<'a>(
+    names: &'a [u8],
+    name_offsets: &[u32],
+    data: &'a [u8],
+    data_offsets: &[u32],
+) -> Result<HashMap<&'a str, &'a [u8]>> {
+    if names.len() > OBJ_KEY_BYTES
+        || data.len() > OBJ_SIDECAR_BYTES
+        || name_offsets.len() > OBJ_MAX_KEYS + 1
+    {
+        return Err(AssetError::Limit("OBJ sidecar transport").into());
+    }
+    if name_offsets.is_empty()
+        || name_offsets.len() != data_offsets.len()
+        || name_offsets.first() != Some(&0)
+        || data_offsets.first() != Some(&0)
+        || name_offsets.last().map(|&n| n as usize) != Some(names.len())
+        || data_offsets.last().map(|&n| n as usize) != Some(data.len())
+    {
+        return Err(AssetError::Invalid("OBJ sidecar offsets").into());
+    }
+    let mut files = HashMap::with_capacity(name_offsets.len() - 1);
+    for (name, bytes) in name_offsets.windows(2).zip(data_offsets.windows(2)) {
+        let key = names
+            .get(name[0] as usize..name[1] as usize)
+            .ok_or(AssetError::Invalid("OBJ sidecar name offsets"))?;
+        let payload = data
+            .get(bytes[0] as usize..bytes[1] as usize)
+            .ok_or(AssetError::Invalid("OBJ sidecar data offsets"))?;
+        if key.len() > OBJ_MAX_KEY_BYTES {
+            return Err(AssetError::Limit("OBJ sidecar name bytes").into());
+        }
+        if key.is_empty() || key.contains(&0) {
+            return Err(AssetError::Invalid("OBJ sidecar name").into());
+        }
+        let key = std::str::from_utf8(key)
+            .map_err(|_| AssetError::Invalid("OBJ sidecar name UTF-8"))?;
+        if files.insert(key, payload).is_some() {
+            return Err(AssetError::Invalid("duplicate OBJ sidecar name").into());
+        }
+    }
+    Ok(files)
 }
 
 /// One loaded file.
@@ -380,10 +435,19 @@ impl TriaEngine {
     /// Moves an asset into the scene below a new node and returns the id of the model.
     fn add_asset(&mut self, parsed: &ParsedGltf, name: &str, lights: bool) -> Result<u32> {
         let imported = Imported::from_parsed_gltf(parsed)?;
-        let asset = parsed.asset();
+        self.add_imported_asset(parsed.asset(), &imported, name, lights)
+    }
+
+    fn add_imported_asset(
+        &mut self,
+        asset: &Asset,
+        imported: &Imported,
+        name: &str,
+        lights: bool,
+    ) -> Result<u32> {
         let root = self.insert_node(Node::new(name), None, None)?;
         let mut added = Added::default();
-        match self.adopt(asset, &imported, root, lights, &mut added) {
+        match self.adopt(asset, imported, root, lights, &mut added) {
             Ok(model) => Ok(self.models.insert(model)),
             Err(error) => {
                 self.remove_node(root)?;
@@ -1026,6 +1090,36 @@ impl TriaEngine {
             return Err(AssetError::Invalid("GLB magic").into());
         }
         self.gltf_bytes_from(bytes, name, lights, |uri| files.get(uri))
+    }
+
+    /// Imports caller-owned UTF-8 OBJ and literal MTL/image bytes as a static
+    /// model. Each packed offset table starts at zero and ends at its buffer
+    /// length. No URL, filesystem, or JavaScript resolver is consulted.
+    pub fn load_obj(
+        &mut self,
+        source: &[u8],
+        names: &[u8],
+        name_offsets: &[u32],
+        data: &[u8],
+        data_offsets: &[u32],
+        name: &str,
+    ) -> Result<u32> {
+        if source.len() > OBJ_SOURCE_BYTES {
+            return Err(AssetError::Limit("OBJ source bytes").into());
+        }
+        let text = std::str::from_utf8(source)
+            .map_err(|_| AssetError::Invalid("OBJ source UTF-8"))?;
+        let files = obj_sidecars(names, name_offsets, data, data_offsets)?;
+        let limits = Limits {
+            max_file_bytes: OBJ_SOURCE_BYTES,
+            max_buffer_bytes: OBJ_SIDECAR_BYTES,
+            ..Limits::default()
+        };
+        let asset = load_obj_with(text, limits, |key| files.get(key).copied())?;
+        let imported = Imported::from_asset_with_texture_budget(&asset, OBJ_TEXTURE_VIEW_BYTES)?;
+        // All transport, parse and decoded-view admission precedes adoption.
+        // OBJ has no authored lights, cameras, skins or animations.
+        self.add_imported_asset(&asset, &imported, name, false)
     }
 
     /// Validates glTF metadata using the native import limits and returns unique
