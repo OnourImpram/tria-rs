@@ -1,0 +1,5 @@
+.github/workflows/r61-fresh.yml
+.github/workflows/r61-strict.yml
+scripts/r61-helper-paths.txt
+scripts/verify-r60-strict-host.py
+scripts/verify-r61-product-tree.sh
