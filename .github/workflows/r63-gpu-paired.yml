@@ -1,0 +1,58 @@
+name: R63 focused paired native GPU proof
+on:
+  push:
+    branches: [work/r63-gpu-paired]
+permissions:
+  contents: read
+jobs:
+  paired-gpu-actual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source helper and native software adapter prerequisites
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = c68ffdb348b72229adec4704c311289ce072938b
+          test "$(git rev-parse HEAD~1^{tree})" = cf3a36becbc0ce3f5839aa2890982e8e289ef6a6
+          test "$(git rev-parse 36eebf264ba67904b12113efe74f791cca8d6d77^{tree})" = 34d9507e38c164490ead9d058636d822997a3c43
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+          sha256sum -c - <<'CHECKSUMS'
+          9916acc2895dfec9c59c54eecf581614446588169635a060d529776c98154ac0  scripts/r63-gpu-paired-history.json
+          8ca77a108d0df22d1dae2325c14b406e48cfff4842ba077baa7f222240df7cdb  scripts/run-r63-gpu-paired.sh
+          0a2e6b5b90bec67dc799f4ba51007a3e603e3966901b20bd6349808ab6c7fff9  scripts/verify-r61-hdr-offaxis-subview.py
+          69e71b52187672e38c274c94c7f73c8601bda20f9ce470e1348b47b83cb95ccb  scripts/verify-r63-gpu-paired.py
+          89a73c219c29be32c59a4271a99442c0a4ea59f99053bb14eaa5d9512b2ab99e  scripts/verify-r62-orthographic-froxel.py
+          7cc48bad0e4941f8ebb33ba216283bc5b78e3a0cc49a900766e177c6bcf44499  scripts/verify-r63-taa-previous-clip.py
+          CHECKSUMS
+      - name: Old and new literal source same-runner actual primary and full raw pair
+        shell: bash
+        run: bash scripts/run-r63-gpu-paired.sh dist/r63-gpu-paired
+      - name: Preserve complete or partial original paired GPU manifest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r63-gpu-paired
+          cd dist/r63-gpu-paired
+          test ! -e SHA256SUMS
+          find . -type l -print -quit | grep -q . && exit 1 || true
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          echo "R63_PAIRED_MANIFEST_ROWS $(wc -l < SHA256SUMS)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r63-gpu-paired
+          path: dist/r63-gpu-paired/
+          if-no-files-found: error
