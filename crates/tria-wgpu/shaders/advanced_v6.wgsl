@@ -73,16 +73,31 @@ fn world_pos_from_depth(uv: vec2<f32>, depth: f32) -> vec3<f32> {
     return w.xyz / max(abs(w.w), 1e-6) * sign(w.w + 1e-12);
 }
 
+// Ordinary motion is clamped to [-1,1] in both components. The exact
+// Rg16Float value 2 therefore represents a previous clip that cannot
+// contribute history, without changing the velocity attachment or layout.
+fn previous_taa_depth_clip_valid(clip: vec4<f32>) -> bool {
+    let exponents = bitcast<vec2<u32>>(clip.zw) & vec2<u32>(0x7f800000u);
+    return all(exponents != vec2<u32>(0x7f800000u)) &&
+        clip.w > 0.0 && clip.z >= 0.0 && clip.z <= clip.w;
+}
+
 fn compute_velocity_uv(uv: vec2<f32>, depth: f32) -> vec2<f32> {
     if (depth >= 0.99999) {
         let world_far = world_pos_from_depth(uv, 0.9999);
         let prev_clip = u_adv.prev_view_proj * vec4<f32>(world_far, 1.0);
+        if (!previous_taa_depth_clip_valid(prev_clip)) {
+            return vec2<f32>(2.0);
+        }
         let prev_ndc = prev_clip.xy / max(abs(prev_clip.w), 1e-5);
         let prev_uv = vec2<f32>(prev_ndc.x * 0.5 + 0.5, 0.5 - prev_ndc.y * 0.5);
         return clamp(uv - prev_uv, vec2<f32>(-1.0), vec2<f32>(1.0));
     }
     let world_p = world_pos_from_depth(uv, depth);
     let prev_clip = u_adv.prev_view_proj * vec4<f32>(world_p, 1.0);
+    if (!previous_taa_depth_clip_valid(prev_clip)) {
+        return vec2<f32>(2.0);
+    }
     let prev_ndc = prev_clip.xy / max(abs(prev_clip.w), 1e-5);
     let prev_uv = vec2<f32>(prev_ndc.x * 0.5 + 0.5, 0.5 - prev_ndc.y * 0.5);
     return clamp(uv - prev_uv, vec2<f32>(-1.0), vec2<f32>(1.0));
@@ -402,6 +417,15 @@ fn ycocg_to_rgb(c: vec3<f32>) -> vec3<f32> {
 fn fs_taa_resolve(in: FsIn) -> @location(0) vec4<f32> {
     let curr = textureSampleLevel(t_color_curr, s_linear, in.uv, 0.0);
     if (u_adv.history_flags.x == 0u) {
+        return curr;
+    }
+
+    // Velocity and resolve use the same physical extent. Check the actual
+    // current texel before the unchanged filtered motion calculation so an
+    // invalid sentinel cannot become plausible history through interpolation.
+    let vel_dim = vec2<i32>(textureDimensions(t_velocity, 0));
+    let vel_coord = clamp(vec2<i32>(in.pos.xy), vec2<i32>(0), vel_dim - vec2<i32>(1));
+    if (textureLoad(t_velocity, vel_coord, 0).x > 1.0) {
         return curr;
     }
 

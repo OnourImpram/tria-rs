@@ -21,8 +21,8 @@ async function inspectMeshSnapshot({browser,base,origin,captureSignals}) {
    assert.equal(requests.length,0);
    const card=page.locator('#sdk-task-derive-mesh-edges');
    assert(await card.isVisible());
-   await card.locator('summary').focus();await page.keyboard.press('Space');
-   assert(await card.locator('details').evaluate(n=>n.open));
+   await card.locator(':scope > details.sdk-task-disclosure > summary').focus();await page.keyboard.press('Space');
+   assert(await card.locator(':scope > details.sdk-task-disclosure').evaluate(n=>n.open));
    const old=card.locator('.sdk-task-download');
    assert(await old.isVisible());assert.equal(await old.getAttribute('href'),'recipes/derive-mesh-edges.mjs');assert.equal(await old.getAttribute('download'),'derive-mesh-edges.mjs');
    assert.equal(await card.locator('.sdk-task-disclosure .sdk-task-command code').textContent(),'node derive-mesh-edges.mjs');

@@ -33,7 +33,8 @@ def check_packed_types(stage, consumer):
               "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
               "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
               "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
-              "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts")
+              "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts",
+              "r63-material-clone.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -816,6 +817,63 @@ def check_packed_recompute_normals(stage, consumer):
             "dependentAndStaleRejections":8,"normalPolicyRetained":True}
 
 
+def check_packed_material_clone(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r63-material-clone.test.mjs", 12, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R63_MATERIAL_CLONE ")) for line in lines
+            if line.startswith("# R63_MATERIAL_CLONE ")]
+    # Exact full-frame/analytic probe references from the accepted R62
+    # fixture's genuine independently authored material and baked MR/AO
+    # controls, before either public or raw clone existed.
+    before = {"sha256": "bd1d296ff2e00cb2467779a312820b003c65883821dc7a3dcc45c0ad01cf836c", "probes": [[0, 255, 255, 255], [0, 255, 255, 255]]}
+    shared_edit = {"sha256": "8aa7eedcf3d737dcc1aa9a7f508977451034623e68e305b2936a5b7e1419b038", "probes": [[0, 0, 255, 255], [0, 0, 255, 255]]}
+    clone_edit = {"sha256": "559658d2057bf00a158304f664868362aac6fe620f2f008c939ff6c63d2185ea", "probes": [[0, 255, 255, 255], [255, 0, 0, 255]]}
+    source_edit = {"sha256": "0b9fe6bc51a4959968a2f8a5685b2fa50c9425c43b428494d9ee4004b9e2bed1", "probes": [[0, 255, 0, 255], [255, 0, 0, 255]]}
+    pixel_edit = {"sha256": "d3868655b5d28de8ab2b9e52ade061f9a2e358334da3f0cc1b744fc224e52adf", "probes": [[255, 255, 0, 255], [255, 255, 0, 255]]}
+    sampler_edit = {"sha256": "8aa7eedcf3d737dcc1aa9a7f508977451034623e68e305b2936a5b7e1419b038", "probes": [[0, 0, 255, 255], [0, 0, 255, 255]]}
+    retired = {"sha256": "ac52fc0e52715de1066550151e9e95c049c677f40f81a681c2dea4ad9cd41c69", "probes": [[0, 0, 0, 255], [255, 0, 0, 255]]}
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        expected.extend([
+            {"entry":entry,"case":"control","before":before,"sharedEdit":shared_edit,
+             "independentEdit":clone_edit,"sourceEdit":source_edit,"pixelEdit":pixel_edit,
+             "samplerEdit":sampler_edit,"retiredSource":retired,"fullReferenceExact":True,
+             "analyticPicks":True,"sharedGlb":True},
+            {"entry":entry,"case":"independent","before":before,"afterCloneEdit":clone_edit,
+             "afterSourceEdit":source_edit,"retiredSource":retired,"independentIds":True,
+             "fullReferenceExact":True,"glbIndependentMaterialSameTexture":True,
+             "noAutomaticRebind":True,"lifetimeExact":True},
+            {"entry":entry,"case":"shared-texture","before":before,"pixelEdit":pixel_edit,
+             "samplerEdit":sampler_edit,"sameTextureId":True,"ownedOldPixels":True,
+             "detachIndependent":True,"releaseAfterLastMaterial":True,"fullReferenceExact":True},
+            {"entry":entry,"case":"denials","before":before,"invalidDenied":10,"invalidRawCalls":0,
+             "staleNativeCalls":1,"stalePointerCalls":0,"noIdConsumption":True,
+             "rawIndependentValues":True,"unrelatedOwnerHealthy":True,"fullReferenceExact":True},
+        ])
+    imported = [
+        ('JSON', True, 2,
+         {"sha256": "5698eb4995c675a8e4f895e563f584cabbf321aff52b4a72939ff3f3b7fe19bb", "probes": [[132, 48, 45, 255], [73, 121, 155, 255]]},
+         {"sha256": "e106948b3d66d707570becb1533b67024ea38420969389c6f8e56ba313c02cad", "probes": [[130, 45, 41, 255], [46, 122, 162, 255]]}),
+        ('GLB', False, 3,
+         {"sha256": "d62b380e1328979ae37198c49244df72adc851f328973e0632aeabef89b35cd7", "probes": [[124, 45, 42, 255], [74, 127, 162, 255]]},
+         {"sha256": "e106948b3d66d707570becb1533b67024ea38420969389c6f8e56ba313c02cad", "probes": [[130, 45, 41, 255], [46, 122, 162, 255]]}),
+    ]
+    for route, alias, count, prior, updated in imported:
+        expected.extend([
+            {"entry":"GPU-capable CPU","case":route+"-control","before":prior,"updated":updated,
+             "aliased":alias,"textureCount":count,"importedTextureLifetime":True,
+             "complementaryGlb":True,"bakedReferencesExact":True},
+            {"entry":"GPU-capable CPU","case":route+"-imported","before":prior,"updated":updated,
+             "aliased":alias,"textureCount":count,"originalMaterialAndGeometryRetired":True,
+             "unattachedCloneRetainedViews":True,"complementaryGlb":True,
+             "bakedReferencesExact":True,"allTexturesRelease":True},
+        ])
+    assert rows == expected
+    return {**witness,"cases":rows,"independentMaterialIds":True,
+            "sharedTextureViews":True,"unattachedCloneRetainedImportedViews":True,
+            "invalidRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -898,6 +956,8 @@ def main():
         package_report["indexSnapshotWitness"]=check_packed_index_snapshot(stage,consumer)
         package_report["recomputeNormalsWitness"]=check_packed_recompute_normals(stage,consumer)
         package_report["recomputeNormalsWitness"]["types"]=packed_types["r62-recompute-smooth-normals.types.ts"]
+        package_report["materialCloneWitness"]=check_packed_material_clone(stage,consumer)
+        package_report["materialCloneWitness"]["types"]=packed_types["r63-material-clone.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -996,6 +1056,9 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         # Separate structural scene JSON save/reopen lesson on the same exact installed package.
         subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-scene-json-lesson.py"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # Separate stored base normal repair lesson on the same exact installed package.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-normal-repair-lesson.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

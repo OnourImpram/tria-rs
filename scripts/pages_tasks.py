@@ -42,6 +42,11 @@ SCENE_JSON_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "save-reopen-static-scene.mjs"
 SCENE_JSON_BYTES = 9757
 SCENE_JSON_SHA256 = "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99"
 
+NORMAL_REPAIR_SOURCE = "scripts/pages-tasks/normals/repair-mesh-normals.mjs"
+NORMAL_REPAIR_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "repair-mesh-normals.mjs"
+NORMAL_REPAIR_BYTES = 8961
+NORMAL_REPAIR_SHA256 = "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc"
+
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
     "batch-node-transforms", "share-and-release", "sample-a-model-clip",
@@ -106,6 +111,15 @@ def render_section(root=ROOT):
           <p class="sdk-task-command" id="mesh-snapshot-command"><code>node inspect-and-edit-mesh.mjs</code></p>
           <a id="mesh-snapshot-download" class="sdk-task-export-download" href="{MESH_SNAPSHOT_DOWNLOAD}" download="inspect-and-edit-mesh.mjs">Download mesh inspector .mjs</a>
           <p>The lesson checks a 72-byte combined array budget, unchanged pixels before the update, an independent CPU reference after it, and a retained original snapshot. No assets or output files.</p>
+          <details id="normal-repair-lesson" class="normal-repair-disclosure">
+            <summary id="normal-repair-title">Next: repair lighting after editing a mesh</summary>
+            <p>When positions change, authored base normals can stay stale. <code>geometries.recomputeSmoothNormals</code> rebuilds area-weighted normals on the same stored indexed geometry, affecting its existing users without welding vertices.</p>
+            <p>Download the local Node CPU lesson. Two joined faces fold from a flat sheet; the stale and rebuilt lighting each match independently authored CPU references. Their common vertices receive unequal face-area weighting.</p>
+            <p class="sdk-task-command" id="normal-repair-command"><code>node repair-mesh-normals.mjs</code></p>
+            <a id="normal-repair-download" class="sdk-task-export-download" href="{NORMAL_REPAIR_DOWNLOAD}" download="repair-mesh-normals.mjs">Download normal repair .mjs</a>
+            <p>Positions, indices, UVs and colors stay intact; the owned snapshot and geometry identity survive. The lesson checks the GLB unit-normal representation and a rejected line mesh. This is not a posed or tangent-space normal calculation, and tangent/dependent normal streams require separate handling. No external assets, network or output files.</p>
+            <p><a href="https://github.com/OnourImpram/tria-rs/blob/3eba41b06b3085bb5ca7ee531adf694d3da95d39/docs/RECOMPUTED_SMOOTH_NORMALS.md">Pinned stored-base normal API contract</a></p>
+          </details>
         </section>'''
         if slug == "parent-and-place":
             follow_on = f'''

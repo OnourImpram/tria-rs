@@ -1,0 +1,42 @@
+# Local closest-point queries on triangle geometry
+
+Use `MeshData::closest_surface_point(point, max_distance)` for a one-off
+mesh-local nearest-surface query. For repeated editor snapping, brush placement,
+or proximity tests against one immutable mesh, construct a `MeshBvh` and call
+its matching `closest_surface_point` method.
+
+Both return an optional `MeshClosestPoint` with the original triangle ordinal,
+closest mesh-local position, Euclidean distance, and barycentric weights in
+the triangle's original index order. Equal widened distances prefer the lower
+original triangle ordinal. Winding and back-face orientation do not affect the
+closed geometric surface. Degenerate triangles can represent segments or
+points; in a non-unique barycentric case, the stable AB, BC, CA boundary order
+selects a representative.
+
+The maximum distance is finite, nonnegative, inclusive, and in the same local
+units as the mesh. Zero can select an exactly represented point on the surface.
+The implementation widens represented f32 input geometry to f64 for projection
+and analytic segment/plane squared-distance comparison before narrowing the
+result. A zero separation is admitted only with an exact arithmetic
+certificate; numerically unresolved zero or inconsistent candidates are
+rejected, not admitted by a tolerance. The BVH uses
+conservative point-to-AABB lower bounds to skip farther partitions and does not
+reorder triangle IDs. Empty or non-triangle meshes, invalid queries and
+unrepresentable results return no hit. Unused vertices are not queried.
+
+This is a static signed-winding-independent geometric query, not a signed
+distance field, renderer visibility/alpha test, world-space/nonuniform-model
+metric, skinned/morphed pose query, collision response or Web SDK API. Floating
+point projection and barycentric reconstruction remain approximate for extreme
+or ill-conditioned input. No universal exact arithmetic or performance claim
+is made. Existing ray, frustum, and picking contracts are unchanged.
+
+The R63 native fixtures compare the direct and accelerated methods across all
+six ordinary triangle windings, analytic face/edge/vertex cases, inclusive and
+one-ULP cutoff boundaries, branched ties, degenerate triangles, unsupported
+topologies, unused vertices, finite dyadic scale/translation controls, and
+separate rational exact-zero face/segment and positive adjacent-ULP controls.
+The independent common-case reference runs the genuine pinned official
+Three.js r188 `Triangle.closestPointToPoint` and `getBarycoord` on 13 ordinary
+nondegenerate triangles. It does not compare the BVH, degenerate policy or
+world-space mesh APIs.

@@ -2,6 +2,9 @@ use tria_math::{Mat4, Vec3};
 
 use crate::{Aabb, Frustum, MeshData, Ray, Vertex};
 
+mod closest_surface;
+pub use closest_surface::MeshClosestPoint;
+
 /// Nearest intersection, including attributes interpolated in triangle order.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct MeshHit {

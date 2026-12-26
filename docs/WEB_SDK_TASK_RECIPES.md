@@ -242,6 +242,38 @@ The related Three.js r188
 workflows use that library's own scene format; file compatibility or
 equivalent serialization coverage is not implied.
 
+## Follow-on: repair authored base normals after editing a mesh
+
+In the existing stored-mesh lesson, open **Next: repair lighting after editing
+a mesh**, download [repair-mesh-normals.mjs](../scripts/pages-tasks/normals/repair-mesh-normals.mjs)
+into the installed local consumer, and run `node repair-mesh-normals.mjs`.
+Two original indexed triangles begin as a flat sheet with authored +Z normals.
+Move one vertex to fold the sheet. The new cross products are +Z and 2×+Y;
+the two shared vertices therefore have the independently calculated unit
+normal (0, 2, 1)/√5, with +Z and +Y on the outer vertices. Positions-only
+updates leave authored normals unchanged until
+`geometries.recomputeSmoothNormals` explicitly rebuilds them.
+
+The verifier compares the stale and repaired full CPU RGBA buffers with
+independently authored geometry/normal references. It parses the exact GLB
+unit-normal representation and verifies unchanged positions, indices, UVs
+and colors, an unchanged caller-owned snapshot, and the same geometry, node
+and material IDs. In the historical actual accepted R62 CPU run, the folded
+face center pixel changed from [49,45,41,255] to [170,159,147,255]; the full
+repaired frame matched its independent reference exactly. The repeated
+rebuild and rejected line-mesh operation left the repaired frame unchanged.
+
+The operation repairs **stored base normals**, not posed skin/morph normals,
+tangent-space normals, or topology/welding. Other existing users of the
+same geometry see the change; clone static geometry first when independent
+users must remain unchanged. The
+[pinned Three.js r188 computeVertexNormals implementation](https://github.com/mrdoob/three.js/blob/r188/src/core/BufferGeometry.js#L1018-L1078)
+is a related conceptual reference for indexed face contributions. Its handling
+of unused vertices differs from Tria's
+[checked normal-reconstruction contract](RECOMPUTED_SMOOTH_NORMALS.md);
+this is not a claim of universal implementation parity. No external asset,
+GPU, browser or output file is needed.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -273,6 +305,9 @@ regular source under `scripts/pages-tasks/texture/` as
 The structural scene JSON follow-on admits exactly one digest-pinned tracked
 regular source under `scripts/pages-tasks/scene-json/` as
 `recipes/save-reopen-static-scene.mjs`.
+The stored normal repair follow-on admits exactly one digest-pinned tracked
+regular source under `scripts/pages-tasks/normals/` as
+`recipes/repair-mesh-normals.mjs`.
 Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
@@ -294,9 +329,10 @@ python3 scripts/pages-tasks/verify-atomic-grouping.py /path/to/consumer /path/to
 python3 scripts/pages-tasks/verify-unique-geometry.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-texture-inspection.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-scene-json-lesson.py /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-normal-repair-lesson.py /path/to/consumer /path/to/web-package-report.json
 ```
 
-These are six original checked learning recipes and seven separate follow-ons,
+These are six original checked learning recipes and eight separate follow-ons,
 **separate from** the SDK unit-test totals. The original six recipes were
 exercised against the exact local R44 fresh package tar
 (2,457,395 bytes, SHA-256
@@ -312,7 +348,7 @@ also passed on that exact offline-installed package, with all 70 member
 hashes identical before and after. The recipe runner deliberately pins the
 current 70-member inventory; update that count only with a verified change
 to the packed package inventory. The existing npm consumer gate runs the
-six original recipes and seven later follow-ons on the same isolated installed
+six original recipes and eight later follow-ons on the same isolated installed
 package and exact report before writing the final report, without repacking
 or reinstalling. The R44 and R45 receipts establish the original six only.
 Each follow-on has a separate installed-package receipt; the current

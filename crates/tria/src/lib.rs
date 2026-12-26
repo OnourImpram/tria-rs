@@ -102,8 +102,8 @@ pub mod prelude {
         geometry::{Aabb, MeshData, MorphTarget, Ray, Solid, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
-            AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
-            CustomShaderSource, DebugLineBatch, DebugLineVertex, DirectionalLight, Draw, Effect,
+            AddressMode, ColorSpace, CompressedFormat, CompressedMip, CpuBakedLightmap,
+            CpuBakedLightmapError, CpuBakedLightmapUv, CsmSettings, CustomShaderSource, DebugLineBatch, DebugLineVertex, DirectionalLight, Draw, Effect,
             EffectChain, EnvironmentBackground, EnvironmentBackgroundFallback,
             EnvironmentBackgroundStatus, EnvironmentMap, Fog, Frame, FrameError, FramePixelPicker,
             IblData, LightShadow, LightingRig, LineStyle, Material, NativeRenderProfile,
