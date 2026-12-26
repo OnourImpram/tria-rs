@@ -1,0 +1,41 @@
+name: R63 exact accepted-main test-first evidence
+on:
+  push:
+    branches: ['work/r63-test-first-evidence']
+permissions:
+  contents: read
+jobs:
+  baseline:
+    name: r63-baseline-${{ matrix.lane }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [render, assets, physics, gpu, sdk]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact locked toolchain and adapter dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup override set 1.101.0
+          rustc -Vv
+          cargo -V
+      - name: Run scoped genuine old baseline
+        run: bash .github/r63-evidence/run-baseline.sh '${{ matrix.lane }}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r63-baseline-${{ matrix.lane }}
+          path: ${{ runner.temp }}/r63-${{ matrix.lane }}
+          if-no-files-found: error
