@@ -1,0 +1,72 @@
+name: R62 focused same-runner Froxel pair
+on:
+  push:
+    branches: [work/r62-froxel-paired]
+permissions:
+  contents: read
+jobs:
+  gpu-froxel-paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Strict immutable product and helper-only tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "82f1f52c262b58d1f0eb31b8d57804b1e645d474"
+          test "$(git rev-parse HEAD~1^{tree})" = "48da18dac023c55d76b5418e869b3741b6320124"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          expected=$(printf '%s\n'             $'M\t.github/workflows/ci.yml'             $'A\t.github/workflows/r62-froxel-paired.yml'             $'A\tscripts/r62-froxel-paired-cross-original-map.json'             $'A\tscripts/run-r62-froxel-paired.sh'             $'A\tscripts/verify-r62-froxel-paired.py' | LC_ALL=C sort)
+          test "$(git diff-tree --no-commit-id --name-status -r HEAD^ HEAD | LC_ALL=C sort)" = "$expected"
+          sha256sum -c - <<'CHECKSUMS'
+          5d061ff6993a6bd68096fb85ce950d00bf45eda6e6a12b7c6c8a9b156b959f95  scripts/r62-froxel-paired-cross-original-map.json
+          caf548af2ca5eb787b1cc0a26f2dcd1f395dc558ae3e246a9798abf8489dbfeb  scripts/run-r62-froxel-paired.sh
+          0b0d47b3223ed1be3ee372fa687a6738b7b3bf7fd277467f5329f8b9246b9299  scripts/verify-r62-froxel-paired.py
+          89a73c219c29be32c59a4271a99442c0a4ea59f99053bb14eaa5d9512b2ab99e  scripts/verify-r62-orthographic-froxel.py
+          8c532ef4d6f2676d802786b71566ba7862e5befb711a39466c6dcbf587c12ae6  crates/tria-wgpu/tests/r62_orthographic_froxel.rs
+          CHECKSUMS
+      - name: Actual pinned Rust and native Vulkan software
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+      - name: Same-runner old guarded red, corrected green, paired exact raw and cross-original proof
+        shell: bash
+        run: bash scripts/run-r62-froxel-paired.sh dist/r62-froxel-paired
+      - name: Preserve exact complete or partial manifest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r62-froxel-paired
+          git status --porcelain --untracked-files=no > dist/r62-froxel-paired/helper-checkout-after.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('dist/r62-froxel-paired')
+          rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes()
+                  rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          (root/'manifest.json').write_text(json.dumps({'scope':'complete or partial exact same-runner R62 Froxel native proof','files':rows},sort_keys=True,indent=2)+'\n')
+          print('R62_FROXEL_PAIR_ARTIFACT_FILES',len(rows)+1)
+          PY
+          test ! -s dist/r62-froxel-paired/helper-checkout-after.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r62-froxel-native-paired
+          path: dist/r62-froxel-paired/
+          if-no-files-found: error
