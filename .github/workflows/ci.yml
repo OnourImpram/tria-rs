@@ -1,332 +1,194 @@
-name: Tria quality and distribution
+name: R71 guarded old Studio reversible edit actions
 on:
   push:
-  pull_request:
-  workflow_dispatch:
+    branches: [work/r71-guarded-old-studio]
 permissions:
   contents: read
+  actions: read
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: rustup target add wasm32-unknown-unknown
-      - run: python scripts/test_release_quality.py
-      - run: python scripts/test_package_inventory.py
-      - run: python scripts/test_web_sources.py
-      - run: python scripts/test_dependency_inventory.py
-      - run: python scripts/test_native_readback_evidence.py
-      - if: runner.os == 'Linux'
-        run: python scripts/test_offline_gate.py
-      - run: python scripts/verify_bundle.py --checkout
-      - run: python scripts/check.py --group core
-      - run: python scripts/check.py --group wasm
-      - run: python scripts/check.py --group game
-      - run: python scripts/consumer.py
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
-
-  msrv-linux-wasm:
+  studio-edit-actions:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
-          rustc +1.88.0 -Vv
-          cargo +1.88.0 -V
-      - run: cargo +1.88.0 check --locked -p tria --no-default-features
-      - run: cargo +1.88.0 check --locked --workspace --all-features --all-targets
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets
-
-  offline-vendor:
-    # Full vendoring fetches every cross-platform locked source. Keep this explicitly
-    # requested job distinct from the ordinary faster cached build lanes.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          mkdir -p .cargo
-          cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml
-          python3 scripts/verify_offline.py --report dist/offline.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-offline-report
-          path: dist/offline.json
-
-  graphics-linux:
-    runs-on: ubuntu-24.04
-    env:
-      WGPU_BACKEND: vulkan
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v4
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Preflight all tracked shared crate inputs before builds
-        run: python3 scripts/crate_bundle.py --preflight
-      - run: |
-          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
-          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
-          npx playwright install --with-deps chromium firefox
-      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
-      - run: python3 scripts/check.py --group studio --report dist/studio.json
-      - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
-      - run: python3 scripts/studio.py
-      - name: Studio fresh-frame synchronization and launch profile controls
+      - name: Pin exact test-only source and accepted main
         run: |
-          node --test scripts/test_browser_launch.cjs
-          node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, headful Xvfb software Vulkan)
-        env:
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
+          set -euo pipefail
+          E="$RUNNER_TEMP/r71-studio-edit-actions"; mkdir "$E"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 60a10f2b744f7b5b259ef07b70d119d06e500a26
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 1256e6c5e671ada0ef17ad48a9004042ea4668a3
+          test "$(git rev-parse HEAD~2)" = ae342d6f644eae3ef43e2767bb369f26e3e54556
+          test "$(git rev-parse 'HEAD~2^{tree}')" = 4edae9efadc62cfbaf841abb26247d7116b969e6
+          test -z "$(git status --porcelain)"
+          git log -3 --format='%H %T %P' > "$E/checkout.txt"
+          git diff --name-status HEAD^ HEAD > "$E/helper-delta.txt"
+          git diff --name-status HEAD~2 HEAD^ > "$E/test-only-delta.txt"
+          test "$(sha256sum "$E/test-only-delta.txt" | cut -d ' ' -f 1)" = 99972c02c7c1cab9ab56c5d327e3ad3919c1af0fd62efd81af33e2b4562ea44b
+          test "$(sha256sum "$E/helper-delta.txt" | cut -d ' ' -f 1)" = b1d6991592dc07abcb73c6cb71a2d097a233f6b9a6f0cc2764fff2b6c910af4a
+          python3 -B - "$E" <<'PY'
+          import pathlib,sys
+          e=pathlib.Path(sys.argv[1]); h=set((e/'helper-delta.txt').read_text().splitlines());t=set((e/'test-only-delta.txt').read_text().splitlines())
+          assert 'A\tscripts/r71-studio-edit-actions-host/origin.json' in h,h
+          assert {'A\tscripts/r71-studio-edit-actions/edit-actions-browser.cjs','A\tscripts/r71-studio-edit-actions/verify-edit-actions.py'}<=t,t
+          PY
+          sha256sum -c <<'PIN' | tee "$E/source-pins.txt"
+          92655e7872242814e0bb2e2720ac6f3ede0c5fd6080a307ea71ecc12b3293438  scripts/r71-studio-edit-actions/edit-actions-browser.cjs
+          0c7b0070d5560a918f3adee892336c7f04aafe2256dbdf463069c2de8593b4c7  scripts/r71-studio-edit-actions/verify-edit-actions.py
+          bc5aeabb0287787da226e7863c1dcc1ce8ac9572d57d60a47040385fdc0a2ece  scripts/r71-studio-edit-actions-host/origin.json
+          PIN
+          cp scripts/r71-studio-edit-actions-host/origin.json "$E/origin.json"
+          git worktree add --detach "$RUNNER_TEMP/r71-build-source" ae342d6f644eae3ef43e2767bb369f26e3e54556
+          git -C "$RUNNER_TEMP/r71-build-source" rev-parse HEAD HEAD^{tree} > "$E/build-source.txt"
+          test "$(sha256sum "$RUNNER_TEMP/r71-build-source/apps/studio/index.html" | cut -d ' ' -f 1)" = 31e20c1c9229a4e695ef2eca92ed40c32fd0981a6e00931e5d4c2cb880999165
+          test "$(sha256sum "$RUNNER_TEMP/r71-build-source/apps/studio/src/browser.rs" | cut -d ' ' -f 1)" = 2f5f553cdd207d154fd905f61f89127609bcaa90fd6f2a4b0d837005697f4548
+          test "$(sha256sum "$RUNNER_TEMP/r71-build-source/apps/studio/src/lib.rs" | cut -d ' ' -f 1)" = 4e77f979827b400ad1eb03234c1f7cae9e69ec37ff6b3742945d431f97661fef
+          node --check scripts/r71-studio-edit-actions/edit-actions-browser.cjs
+          python3 -B scripts/r71-studio-edit-actions/verify-edit-actions.py --self-test | tee "$E/pure.log"
+      - name: Reuse verified accepted main deployment
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: '51972616447'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r71-origin-deploy
+      - name: Reuse verified accepted main Studio compile binding
+        uses: actions/download-artifact@v4
+        with:
+          name: tria-pages-browser-evidence
+          run-id: '51972616447'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r71-origin-browser
+      - name: Verify exact prior actual compiled Studio and extract regular Pages
         run: |
-          # The hosted headless shell produced persistent black screenshots
-          # despite completed GPU fences. Use Playwright's full Chromium, X11
-          # under Xvfb and normal Vulkan surface presentation explicitly.
-          # All 10 composited scene and backend gates remain unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          # Run the independent raw canvas diagnostic and the real Studio gate
-          # under the same headed profile, even if the first one fails.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            raw=0; node scripts/verify-webgpu-compositor.cjs dist/raw-webgpu-compositor || raw=$?
-            smoke=0; node scripts/browser-smoke.cjs dist/test-linux-chromium || smoke=$?
-            printf "{\"raw_exit\":%d,\"studio_exit\":%d}\n" "$raw" "$smoke" > dist/headful-webgpu-status.json
-            echo "Raw WebGPU diagnostic exit=$raw; strict Studio gate exit=$smoke"
-            if ((raw != 0 || smoke != 0)); then exit 1; fi
-          '
-      - name: Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
-      - name: Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)
-        env:
-          TRIA_BROWSER: firefox
-          TRIA_EXPECT_BACKEND: WebGL2
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
-      - name: Web package is current, typechecks and passes its tests
+          set -euo pipefail
+          E="$RUNNER_TEMP/r71-studio-edit-actions"; B="$RUNNER_TEMP/r71-build-source"
+          python3 -B - "$RUNNER_TEMP" "$E" "$B" <<'PY'
+          import hashlib,json,pathlib,subprocess,sys,tarfile
+          rt,e,root=map(pathlib.Path,sys.argv[1:]);H=lambda b:hashlib.sha256(b).hexdigest()
+          a=rt/'r71-origin-deploy/artifact.tar';b=rt/'r71-origin-browser/studio-pages.build.json'
+          ab=a.read_bytes();bb=b.read_bytes()
+          assert len(ab)==4116480 and H(ab)=='547cd0540fe2690be0db5ec7aad3d3a23eac81ba831c47a835ec21893393f8a6'
+          assert len(bb)==26181 and H(bb)=='338338fd4a793a651199b001677f584b4196a6f085206536a667fde80fd205a1'
+          origin_bytes=(e/'origin.json').read_bytes();assert H(origin_bytes)=='bc5aeabb0287787da226e7863c1dcc1ce8ac9572d57d60a47040385fdc0a2ece'
+          origin=json.loads(origin_bytes)
+          assert origin['schema']=='tria-r71-studio-build-origin-v1' and origin['mode']=='reused_verified_main_pages'
+          assert origin['source']=={'commit':'ae342d6f644eae3ef43e2767bb369f26e3e54556','tree':'4edae9efadc62cfbaf841abb26247d7116b969e6'}
+          assert origin['compileOrigin']['runId']==51972616447
+          assert origin['compileOrigin']['deploymentTarSha256']==H(ab) and origin['compileOrigin']['deploymentRegularFiles']==37
+          assert origin['compileOrigin']['deploymentTarBytes']==len(ab)
+          assert origin['compileOrigin']['buildJobId']==160690740523
+          assert origin['compileOrigin']['deployJobId']==160693560556
+          assert origin['compileOrigin']['deploymentArtifact']=={'artifact':17922435245,'bytes':2761380,'sha256':'05dbc6d6e605df970cdbbd3f1168a388bf77dc87d64d1423145cfdfe0db6e235'}
+          assert origin['compileOrigin']['browserArtifact']=={'artifact':17921887657,'bytes':54387068,'sha256':'97e6b0d8d0a42388f8fd5ca6dd46c2e5bd149d2887c4e383cd6fb18f51c2f402'}
+          assert origin['proof']['liveAuditSha256']=='d9165e58dedd36ea18882432aea1230b315445ac430e1087d8144d080f246077' and origin['proof']['liveBytes']==4078858
+          assert origin['proof']['liveFiles']==36
+          dest=rt/'r71-old-pages';dest.mkdir()
+          seen=set();regular={};dirs=set()
+          with tarfile.open(a,'r:') as tf:
+              for m in tf:
+                  p=pathlib.PurePosixPath(m.name);n=p.as_posix()
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isfile() or m.isdir()) and n not in seen,n
+                  seen.add(n)
+                  if m.isdir():dirs.add(n);continue
+                  data=tf.extractfile(m).read();assert len(data)==m.size
+                  regular[n]={'bytes':len(data),'sha256':H(data)}
+              assert len(regular)==37 and dirs=={'.','assets','examples','migration','recipes','studio'}
+          with tarfile.open(a,'r:') as tf:tf.extractall(dest,filter='data')
+          s=dest/'studio/index.html';sb=s.read_bytes()
+          assert len(sb)==3322149 and H(sb)=='3773ead88cff2f5f6c296fba46ac2ed200cefe2943b18ea21e1ef397ebc9ecd1'
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding
+          from package import project,validate_studio,STUDIO
+          from build_pages import collect_pages_static,validate_landing,verify_output
+          names={n for n,_ in project(root)};f=collect_pages_static(root,names)
+          assert len(f)==35 and sum(map(len,f.values()))==756709 and len(validate_landing(f))==37
+          assert H(json.dumps({n:H(data) for n,data in sorted(f.items())},sort_keys=True,separators=(',',':')).encode())=='1f3f0d7a517ce053eb7038b0523bb24bc8eeea22da2e046cc1d3a2649226c72e'
+          verify_output(f,dest,validate_landing(f))
+          record=json.loads(bb);verify_binding(root,names,'studio',record,{STUDIO:s})
+          embedded=validate_studio(s)
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded=='bbcddfb46639559bf32428cc5e2579806a66074b009ecf5360075ea245fa9b7c'
+          assert len(record['inputs']['files'])==221 and record['inputs']['sha256']=='b52d281229b94a891535e4d082a16cfa3f942f3ac0453a0d93be92ee1c1af272'
+          for n,h in record['inputs']['files'].items():assert H(subprocess.check_output(['git','-C',str(root),'show','HEAD:'+n]))==h,n
+          built={'bytes':len(sb),'sha256':H(sb),'bindingSha256':H(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          assert origin['studio']==built
+          (e/'old-build-members.json').write_text(json.dumps({'files':regular,'tarSha256':H(ab),'bindingSha256':H(bb),'studio':built},sort_keys=True,indent=2)+'\n')
+          PY
+      - name: Install exact browser observation tooling, no Studio compiler
         run: |
-          python3 scripts/web_sources.py
-          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
-          python3 scripts/notices.py --web --check
-          npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
-          python3 scripts/npm_consumer.py
-          node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
-      - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Genuine native old reversible edit action discovery gap and healthy controls
         run: |
-          set -o pipefail
-          # Discover the actual Mesa software Vulkan driver installed on this runner.
-          # Scope driver overrides to this step; the ordinary browser jobs stay unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -n "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Software Vulkan ICD: $icd"
-          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
-          # The existing lifecycle/contract probes passed headless. The WebGPU
-          # feature probe tests exact composited pixels and must use the same
-          # full headed profile as the now-proven Studio presentation gate.
-          gpu=0
-          (
-            export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful
-            export TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"
-            export TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels
-            unset CHROME_BIN
-            xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-web-sdk-features.cjs
-          ) 2>&1 | tee dist/web-sdk-features-webgpu.log || gpu=$?
-          # Preserve the previously successful WebGL2 path (outer shell's
-          # existing Chromium binary/flags). Both feature invocations are required.
-          gl=0
-          TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features-webgl2.log || gl=$?
-          cat dist/web-sdk-features-webgpu.log dist/web-sdk-features-webgl2.log > dist/web-sdk-features.log
-          printf '{"webgpu_exit":%d,"webgl2_exit":%d}\n' "$gpu" "$gl" > dist/web-sdk-feature-status.json
-          if ((gpu != 0 || gl != 0)); then exit 1; fi
-      - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
-        env:
-          TRIA_WEB_BACKEND: webgpu
-          TRIA_PAGE: web
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
+          set -euo pipefail
+          TEST="$GITHUB_WORKSPACE"; BUILD="$RUNNER_TEMP/r71-build-source"; PAGES="$RUNNER_TEMP/r71-old-pages"
+          BINDING="$RUNNER_TEMP/r71-origin-browser/studio-pages.build.json"; E="$RUNNER_TEMP/r71-studio-edit-actions"; ORIGIN="$E/origin.json"
+          python3 -B - "$E/expected-host.json" "$TEST" "$BUILD" <<'PY'
+          import json,os,pathlib,subprocess,sys
+          out,test,build=sys.argv[1:]
+          g=lambda root,*args:subprocess.check_output(['git','-C',root,*args],text=True).strip()
+          host={'commit':g(test,'rev-parse','HEAD'),'tree':g(test,'rev-parse','HEAD^{tree}'),
+                'buildCommit':g(build,'rev-parse','HEAD'),'buildTree':g(build,'rev-parse','HEAD^{tree}'),
+                'runId':int(os.environ['GITHUB_RUN_ID']),'attempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'job':os.environ['GITHUB_JOB']}
+          assert host['runId']!=51972616447 and host['runId']>0 and host['attempt']>0 and host['job']=='studio-edit-actions'
+          pathlib.Path(out).write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          PY
+          set +e
+          node scripts/r71-studio-edit-actions/edit-actions-browser.cjs "$TEST" "$BUILD" "$PAGES" "$BINDING" "$ORIGIN" "$E/rgba" > "$E/actual.json" 2> "$E/actual.stderr"
+          rc=$?
+          printf '%s\n' "$rc" > "$E/actual.exit"
+          python3 -B scripts/r71-studio-edit-actions/verify-edit-actions.py --expect old --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$TEST" --build-source "$BUILD" --pages "$PAGES" --binding "$BINDING" --origin "$ORIGIN" --expected-origin-sha bc5aeabb0287787da226e7863c1dcc1ce8ac9572d57d60a47040385fdc0a2ece --expected-host "$E/expected-host.json" --evidence "$E/rgba" > "$E/receipt.json" 2> "$E/guard.stderr"
+          guard=$?
+          set -e
+          printf '%s\n' "$guard" > "$E/guard.exit"
+          [[ "$rc" = 1 && "$guard" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          python3 -B - "$E/receipt.json" <<'PY'
+          import json,pathlib,sys
+          r=json.loads(pathlib.Path(sys.argv[1]).read_bytes())
+          assert r['classification']=='confirmed_guarded_old_edit_actions_absence' and r['allExact']
+          assert (r['nativeLanes'],r['targetStates'],r['actualTargetButtons'],r['rawRgba'],r['noJsControls'])==(2,6,0,28,2)
+          PY
+          test "$(find "$E/rgba" -type f | wc -l)" -eq 28
+          test "$(find "$E/rgba" -type f -name '*.rgba' | wc -l)" -eq 28
+          test "$(find "$E" -type f | wc -l)" -eq 43
+      - name: Preserve every actual raw observation even on failure
+        if: always()
         run: |
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
-      - name: Web package draws on a canvas with WebGL2
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
-      - name: Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-          TRIA_FLAT_CONTROL: '1'
-        run: |
-          if node scripts/browser-smoke.cjs dist/flat-control > dist/flat-control.log 2>&1; then
-            echo 'Invisible canvas unexpectedly passed'; exit 1
+          set -euo pipefail
+          E="$RUNNER_TEMP/r71-studio-edit-actions"; mkdir -p "$E"
+          git status --porcelain --untracked-files=no > "$E/test-status-after.txt"
+          if [[ -d "$RUNNER_TEMP/r71-build-source" ]]; then git -C "$RUNNER_TEMP/r71-build-source" status --porcelain --untracked-files=no > "$E/build-status-after.txt"; fi
+          python3 -B - "$E" <<'PY'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);out=root/'manifest.json';assert not out.exists();rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes();rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':rows,'scope':'R71 actual old Studio reversible edit action discovery observation on verified reused R70 accepted main build'},indent=2,sort_keys=True)+'\n')
+          print('R71_STUDIO_EDIT_ACTIONS_OLD_FILES',len(rows)+1)
+          PY
+          test ! -s "$E/test-status-after.txt" && test ! -s "$E/build-status-after.txt"
+          if [[ -f "$E/actual.exit" && -f "$E/guard.exit" && "$(cat "$E/actual.exit")" = 1 && "$(cat "$E/guard.exit")" = 0 ]]; then
+            test "$(find "$E" -type f | wc -l)" -eq 46
           fi
-          grep -F 'Empty or localized canvas:' dist/flat-control.log
-      - run: python3 scripts/crate_bundle.py
-      - run: python3 scripts/package.py dist/tria-rs-source.zip
-      - id: verify_source_zip
-        run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
       - uses: actions/upload-artifact@v4
-        if: ${{ success() && steps.verify_source_zip.outcome == 'success' }}
+        if: always()
         with:
-          name: tria-distribution-linux
-          path: dist/tria-rs-source.zip
+          name: r71-old-studio-edit-actions
+          path: ${{ runner.temp }}/r71-studio-edit-actions/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-linux-diagnostics
-          path: |
-            dist/
-            !dist/tria-rs-source.zip
-
-  graphics-windows:
-    runs-on: windows-latest
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install chromium
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests
-      - shell: pwsh
-        env:
-          WGPU_BACKEND: dx12
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/native_readback_evidence.py --backend Dx12 --report dist/win-dx12-status.json dist/win-dx12-readback.log
-          exit $LASTEXITCODE
-      - run: python scripts/studio.py
-      - name: Windows Chromium auto-cascade smoke (10 scenes)
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium
-      - name: Windows Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium-webgl2
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-windows-graphics
-          path: dist/
-
-  graphics-macos-ios:
-    runs-on: macos-latest
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install webkit
-      - name: Cross-compile libraries for iOS device and simulator
-        run: |
-          cargo check --locked --workspace --lib --target aarch64-apple-ios
-          cargo check --manifest-path crates/tria-wgpu/Cargo.toml --locked --lib --target aarch64-apple-ios
-          cargo check --locked --workspace --lib --target aarch64-apple-ios-sim
-      - name: macOS Metal unit/spike and adapter probe
-        env:
-          WGPU_BACKEND: metal
-        run: |
-          mkdir -p dist
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
-          probe="$(cargo run --quiet --locked --manifest-path crates/tria-wgpu/Cargo.toml --example adapter_probe)"
-          case "$probe" in
-            TRIA_ADAPTER_UNAVAILABLE)
-              echo "METAL_ADAPTER=NOT_RUN (preflight: no compatible adapter)" | tee dist/macos-metal-status.txt ;;
-            TRIA_ADAPTER_AVAILABLE)
-              set -o pipefail
-              cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | tee dist/macos-metal-readback.log
-              if grep -Fq 'NOT RUN:' dist/macos-metal-readback.log; then exit 1; fi
-              echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt ;;
-            *) echo "Unexpected adapter probe output: $probe"; exit 1 ;;
-          esac
-      - run: python3 scripts/studio.py
-      - name: Desktop Apple WebKit smoke
-        env:
-          TRIA_BROWSER: webkit
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit
-      - name: Desktop Apple WebKit Tier1 WebGL2 smoke
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
-      - name: Desktop WebKit mobile-viewport CPU emulation (not physical iOS)
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_MOBILE: '1'
-          TRIA_EXPECT_BACKEND: CPU
-        run: node scripts/browser-smoke.cjs dist/test-ios-webkit
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-macos-ios-graphics
-          path: dist/
