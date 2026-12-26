@@ -47,6 +47,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r65-studio-skip/old-tab-trace.json",
                          "scripts/r65-studio-skip/skip-desired-browser.cjs",
                          "scripts/r65-studio-skip/verify-skip-desired.py",
+                         "scripts/r66-studio-shortcuts/shortcut-browser.cjs",
+                         "scripts/r66-studio-shortcuts/verify-shortcuts.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -150,6 +152,57 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             proof = subprocess.check_output([sys.executable, "-B",
                 str(ROOT / "scripts/r65-studio-skip" / name), "--self-test"], text=True)
             self.assertIn(expected, proof)
+
+
+    def test_permanent_studio_shortcut_focus_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio first-tab bypass and singleton focus checks\n'
+        start = '      - name: Actual Studio keyboard focus containment and native controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Keyboard gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        runner = ('node scripts/r66-studio-shortcuts/shortcut-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/rgba"')
+        guard = ('python3 -B scripts/r66-studio-shortcuts/verify-shortcuts.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-host "$E/expected-host.json" --evidence "$E/rgba"')
+        for command in (runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-shortcuts"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'mode':'fresh_for_observation'", step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('test "$(find "$E/rgba" -type f | wc -l)" -eq 24', step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 33', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertIn("- 'scripts/r66-studio-shortcuts/**'", workflow)
+        folder = ROOT / "scripts/r66-studio-shortcuts"
+        pins = {
+            "shortcut-browser.cjs": "2a1ca552d5858bbdd0f5119dff0418f2c8ed05de6d39bb7ceb85dbd07d4aa286",
+            "verify-shortcuts.py": "1e05fe6e35f14a7c6e7385e60320382c71aa192b83915ce52a8a155152757476",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "shortcut-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-shortcuts.py"), "--self-test"], text=True)
+        self.assertIn("exact old/desired branches; 19 malformed/mixed rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):
