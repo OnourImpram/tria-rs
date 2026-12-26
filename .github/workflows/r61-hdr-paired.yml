@@ -1,0 +1,47 @@
+name: R61 paired exact HDR same-runner Vulkan proof
+on:
+  push:
+    branches: ['work/r61-hdr-paired']
+permissions:
+  contents: read
+jobs:
+  hdr-paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # Bind exact final normalized/lint-only product SHA and tree before launch.
+      R61_PRODUCT_SHA: 'becc09a19af53ef478f28464a41f84166a6906c3'
+      R61_PRODUCT_TREE: '89224474e805ee03d2fd60b833fcff4bf0c20ca0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Same-runner verified Rust and native Vulkan software packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r61-hdr-paired
+          rustup toolchain install 1.101.0 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+      - name: Actual exact old-red and corrected-green with strict same-runner raw parity
+        shell: bash
+        run: bash scripts/run-r61-hdr-paired.sh dist/r61-hdr-paired
+      - name: Preserve complete or partial original members and provenance
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r61-hdr-paired
+          (cd dist/r61-hdr-paired && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r61-hdr-paired/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r61-hdr-paired
+          path: dist/r61-hdr-paired/
+          if-no-files-found: error
