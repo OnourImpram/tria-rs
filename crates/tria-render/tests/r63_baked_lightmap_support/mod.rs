@@ -535,7 +535,7 @@ pub fn exercise(
         if active {
             positive += 1;
             if case.selected {
-                assert!(old_diff >= 700 && old_diff <= 1024);
+                assert!((700..=1024).contains(&old_diff));
                 for y in 0..64 {
                     for x in 0..64 {
                         if !(16..48).contains(&x) || !(16..48).contains(&y) {
