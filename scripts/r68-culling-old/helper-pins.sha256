@@ -1,0 +1,5 @@
+3ef3923e8d6f57cc2007053e607ca2910f8505d11832cdb96671ec3813845090  ./fixture-pins.sha256
+af63cd2bd92e073951331d18c3a53c0031fc857365341410aa98a59b6b55a10d  ./run-r68-reflected-culling-old.sh
+80b9b0050d88536b043ae3bb3b57af6dc6497ecac1b851b9b83093b6d067d676  ./verify-r68-reflected-culling-old-joined.py
+80a02cc1914d7266d11ba38841357cd9a4b73325f7402c35124efbccf155aa70  ./verify-r68-reflected-same-mesh-batches.py
+5b4a6797169d0d2fa83b308c8e44ef01ee3b7ce68f292884efff07e5f3067769  ./verify-r68-reflected-static-culling.py
