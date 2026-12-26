@@ -1,0 +1,208 @@
+{
+  "provider": {
+    "artifact": 17904442961,
+    "bytes": 66191,
+    "job": 160553176445,
+    "run": 51928907469,
+    "sha256": "5919000188ba49a0004a602f80427662077dacf723ea03d80285ea8f11671ada"
+  },
+  "receipts": {
+    "native-assets-debug-compile": {
+      "bytes": 594,
+      "receipt": {
+        "classification": "confirmed_guarded_red",
+        "diagnostic": {
+          "code": "E0599",
+          "file": "src/geometry/r67_affine_tests.rs",
+          "line": 7,
+          "message": "no method named `transformed_geometry` found for mutable reference `&mut TriaEngine` in the current scope"
+        },
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "rc": 101,
+        "stderrBytes": 155,
+        "stderrSha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071",
+        "stdoutBytes": 109619,
+        "stdoutSha256": "23cecc19db55b6fd0a55a4af5536accfb0ce12e6b38077b99e6e10e4b4868137"
+      },
+      "sha256": "33086fe563d06b185e0778d8fb056d42055e2e3d536c7485670819a7ff7c0153"
+    },
+    "native-assets-debug-healthy": {
+      "bytes": 632,
+      "receipt": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R67_RAW_GEOMETRY_AFFINE_CONTROL native_literal=true reflection=true rotation=true normals_tangents=true all_streams=true hidden_uv0=true legacy_clone_merge=true source_exact=true"
+        ],
+        "namedTests": [
+          "r67_affine_legacy_control"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 274,
+        "stderrSha256": "7bed7326a39d01522c3ce1333287f7e6cb36a938e32c9b3a8b1f7bcf37068861",
+        "stdoutBytes": 523,
+        "stdoutSha256": "98421d49af85223fcc491e01834ac8353f7ed29b94efd453695c485ceccdd22a"
+      },
+      "sha256": "375f8bcb4016e96d39185efdfbc53d6ea13fc0ce26005894991ef125d0cd3175"
+    },
+    "native-assets-release-compile": {
+      "bytes": 594,
+      "receipt": {
+        "classification": "confirmed_guarded_red",
+        "diagnostic": {
+          "code": "E0599",
+          "file": "src/geometry/r67_affine_tests.rs",
+          "line": 7,
+          "message": "no method named `transformed_geometry` found for mutable reference `&mut TriaEngine` in the current scope"
+        },
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "rc": 101,
+        "stderrBytes": 155,
+        "stderrSha256": "74086d0b1a1cc1e912a3221d61efa9c7fb90982bd894cb64a82d54fb110e5071",
+        "stdoutBytes": 113815,
+        "stdoutSha256": "49c2ca15c5db2c5c69b16f8085a996888d874516edd622947d91ccc1b467e39f"
+      },
+      "sha256": "6388be564b179c5781f9961a38321d31cb78e059937c76e87a97985046a78841"
+    },
+    "native-assets-release-healthy": {
+      "bytes": 632,
+      "receipt": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R67_RAW_GEOMETRY_AFFINE_CONTROL native_literal=true reflection=true rotation=true normals_tangents=true all_streams=true hidden_uv0=true legacy_clone_merge=true source_exact=true"
+        ],
+        "namedTests": [
+          "r67_affine_legacy_control"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 278,
+        "stderrSha256": "2a19d4efa7a0a6e3ce51948e09de4d0559e416180a904c129e570c3dbe5044e5",
+        "stdoutBytes": 523,
+        "stdoutSha256": "98421d49af85223fcc491e01834ac8353f7ed29b94efd453695c485ceccdd22a"
+      },
+      "sha256": "548683f7b83111c8de0b05cbac3c5f58dfc2e11944bea271449ee7d26cf47ab8"
+    },
+    "native-base-debug-compile": {
+      "bytes": 595,
+      "receipt": {
+        "classification": "confirmed_guarded_red",
+        "diagnostic": {
+          "code": "E0599",
+          "file": "src/geometry/r67_affine_tests.rs",
+          "line": 7,
+          "message": "no method named `transformed_geometry` found for mutable reference `&mut TriaEngine` in the current scope"
+        },
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "rc": 101,
+        "stderrBytes": 6920,
+        "stderrSha256": "c451e74c80219acadef6b906f09152128561a4a2161d9374474ddb24940a5c93",
+        "stdoutBytes": 109735,
+        "stdoutSha256": "30cccab0c3ad81a89519cf6aa110ca93c9c83fb11d556cad17c30edd8dc204ca"
+      },
+      "sha256": "7881a61f54fd9fa0faa9a5caf44027f852fadca3ae8e46da38d67393d1bf86dd"
+    },
+    "native-base-debug-healthy": {
+      "bytes": 632,
+      "receipt": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R67_RAW_GEOMETRY_AFFINE_CONTROL native_literal=true reflection=true rotation=true normals_tangents=true all_streams=true hidden_uv0=true legacy_clone_merge=true source_exact=true"
+        ],
+        "namedTests": [
+          "r67_affine_legacy_control"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 274,
+        "stderrSha256": "23367abdc6fd02489e0630a3ba907d9d4dc110458e9be9d24dfe78e4ed6886ed",
+        "stdoutBytes": 522,
+        "stdoutSha256": "ded510e62a0f51cf5106226632debed21c1b2f330c304689df2877f0f2bc5ecf"
+      },
+      "sha256": "edcc5cf8a700892ef647e870d9a2362f02350c5e98d2160d7d4fdc221476817d"
+    },
+    "native-base-release-compile": {
+      "bytes": 595,
+      "receipt": {
+        "classification": "confirmed_guarded_red",
+        "diagnostic": {
+          "code": "E0599",
+          "file": "src/geometry/r67_affine_tests.rs",
+          "line": 7,
+          "message": "no method named `transformed_geometry` found for mutable reference `&mut TriaEngine` in the current scope"
+        },
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "rc": 101,
+        "stderrBytes": 4230,
+        "stderrSha256": "1140649c61cd69c2b7680f1090f4631a85d501999e95282f4eebc206414554e6",
+        "stdoutBytes": 113934,
+        "stdoutSha256": "9cb877ad3aa8cda62a642eec8b870ebf80f57076e09f6fc3329195be64076587"
+      },
+      "sha256": "4a5fbf072093a39cb7cc29f52b267a43cb6070168d639db3374f7f805f6e9034"
+    },
+    "native-base-release-healthy": {
+      "bytes": 632,
+      "receipt": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R67_RAW_GEOMETRY_AFFINE_CONTROL native_literal=true reflection=true rotation=true normals_tangents=true all_streams=true hidden_uv0=true legacy_clone_merge=true source_exact=true"
+        ],
+        "namedTests": [
+          "r67_affine_legacy_control"
+        ],
+        "passed": 1,
+        "rc": 0,
+        "stderrBytes": 278,
+        "stderrSha256": "729a16675050d10da3d42099c0e6080ab47e3e63381a77ed98eec352851c2a33",
+        "stdoutBytes": 522,
+        "stdoutSha256": "ded510e62a0f51cf5106226632debed21c1b2f330c304689df2877f0f2bc5ecf"
+      },
+      "sha256": "b8af3e3699e6aa664b7bce49154de854395e53aa8f63e3ef7373b860f2e63590"
+    }
+  },
+  "scope": "Actual previously independently admitted R67 native old baseline, exact raw hashes and guard receipts; no corrected inference",
+  "source": {
+    "base": "5e713c957d4522d9c31aaddf40a9e15d84249f25",
+    "baseTree": "dd087959e5598c731d0baf573fd388d7e6937c0c",
+    "files": [
+      {
+        "bytes": 30224,
+        "path": "crates/tria-wasm/src/geometry.rs",
+        "sha256": "fde99849b6e1f5a636869481c46e40f928f17330cb4ffab29872bcc21c158873"
+      },
+      {
+        "bytes": 5425,
+        "path": "crates/tria-wasm/src/geometry/r67_affine_controls.rs",
+        "sha256": "50de3323f61076bd2d8c83df068d69dd511cf8a0b9249cd690f091d9f3acfe75"
+      },
+      {
+        "bytes": 7205,
+        "path": "crates/tria-wasm/src/geometry/r67_affine_tests.rs",
+        "sha256": "4100d62685ed04122df9501722064993dbb3f859f073e22ca39d74c9268a605a"
+      },
+      {
+        "bytes": 19188,
+        "path": "packages/tria-web/test/r67-geometry-affine.test.mjs",
+        "sha256": "541376e10edd20a7548a372b7c55e61fe925abb64198f581ed9efa815834eb38"
+      },
+      {
+        "bytes": 1005,
+        "path": "packages/tria-web/test/r67-geometry-affine.types.ts",
+        "sha256": "0900055a1e28340ba5805575ddd312c90ed8713191f452b2a18e1a0abf0fab3f"
+      },
+      {
+        "bytes": 18471,
+        "path": "scripts/verify-r67-geometry-affine.py",
+        "sha256": "74a1f4f1d45bbae5749f864088a7f60612f7893f377a3e2e6627c6c54e1de59c"
+      }
+    ],
+    "head": "0ee8abadf1f18e93047dfa9b28106f545c653a8e",
+    "test": "b11485af3254bd2693e78420653e648a4bc44c1b",
+    "testTree": "ea04475370f078c5c9422d86e8d47b3e62924389",
+    "tree": "36e0625c1d6cadd2a308f174d3505cdc0a815af9"
+  }
+}
