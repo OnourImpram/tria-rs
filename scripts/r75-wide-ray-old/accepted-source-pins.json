@@ -1,0 +1,23 @@
+{
+  "accepted_main": "a36f07a7518b4dc631627225895ff6f54f23f13c",
+  "accepted_parent": "5e122ade9efb7abe5ef9bd2a938e724250654223",
+  "accepted_tree": "7b8f113a5c4f366cd998b1acbb37eab0e4617496",
+  "fixture_blob": "490cb79890cf7a66e5a32ccf2fafd17dedde4453",
+  "fixture_path": "crates/tria-geometry/tests/r75_wide_ray_nearest.rs",
+  "fixture_sha256": "0bffd2d6a48666f5ee724481eaf703153dcdefdc890375434cb1b68759b82e11",
+  "isolated_test_only_staged_tree": "2efbfc2bddf40c43793aa315fecf2e627af8fa3a",
+  "unchanged_source_pins": {
+    "crates/tria-geometry/src/bvh.rs": {
+      "blob": "e257155722f6606f2412e54413dde76bf8e223ed",
+      "sha256": "bc187e6538e3a8ded878e963095867ea007074c3dea20ed264a67c345db0eb36"
+    },
+    "crates/tria-geometry/src/ray.rs": {
+      "blob": "4a354000376e1115c4b6c353f972ac821f3b3163",
+      "sha256": "ff9c5994524449bfa5a1a9e949af134b7c648a0ea3a344c08e4af643662065f0"
+    },
+    "crates/tria-geometry/tests/spatial.rs": {
+      "blob": "cf1be2d61a6aa8fc9adfa57bf792d526abc74c1a",
+      "sha256": "c11998dc487f8b085ab746b4f61737c2e26d9e445e3a4e55c3c5ef36b6249f92"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+954e9b5bfc332ae570084770c517add5c69533f2a5f550c4af70f446aa3b96dd  scripts/r75-wide-ray-old/accepted-source-pins.json
+9839c632523b0a18fa24a761a3c41d89d051fcccb95e417532c27aa1697855cf  scripts/r75-wide-ray-old/run-old-proof.sh
+6fffaacfd7ce9aec6b326133a9821fdc3a56a28b12dd017dfad1ba4649f7ac33  scripts/r75-wide-ray-old/run-r75-wide-ray.sh
+5afce3a8bed8c3e64d8759a979b4818dc4d41eeb91ed4f20c380e3be7feb2cdb  scripts/r75-wide-ray-old/test-only-source-pins.json
+da5e9e522287a935912a712682b42544712de43486f17c8b578d9e6beee9e363  scripts/r75-wide-ray-old/verify-old-source.py
+c5d4220d454411051f9d8cebbcddde540dad79c8198f5d73a9b98b89ac8344f6  scripts/r75-wide-ray-old/verify-r75-wide-ray.py
+7f6ecf7a32923cac774c5072d79afb29335f0cb30cb33d8c52c4c428830a4a12  scripts/r75-wide-ray-old/wide-ray-oracle.py
