@@ -494,6 +494,12 @@ mod r59_clone_tests;
 mod r62_normals_tests;
 
 #[cfg(test)]
+mod r66_merge_controls;
+
+#[cfg(test)]
+mod r66_merge_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
