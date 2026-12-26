@@ -1,0 +1,118 @@
+{
+  "schema": "tria-r68-swept-sphere-old-immutable-pins-v1",
+  "run": 51937541650,
+  "job": 160580439028,
+  "artifact": 17907288670,
+  "archive": {
+    "bytes": 8297,
+    "crc_members": 13,
+    "sha256": "811367a0dbb5a8b3bfcbb2ed587b7bb5bffaf17806ee98ae7e79729839be4f0f"
+  },
+  "helper": "aa6ab868b1c416982986da29fef7ef0f846e6265",
+  "helper_tree": "d788ddc32e9098b2c7ccef34942b42963c6aeb62",
+  "test_only": "388ba9a22aeec200aa1685ce564ce48028dfb9fc",
+  "test_tree": "17a09126d4a7767258866200c02777c3e5dec0f0",
+  "accepted_main": "ad845e7d3c6435d3fa74d65a88683f8d4a88ab49",
+  "accepted_tree": "be664522efa33ff16afde0b61bfc7d49a16d279e",
+  "guard_sha256": "4f6dfee86e6d7782b1e22ff86c82fd30eff1c32a8a2b581c634a432d0bb0abf2",
+  "raw_members": {
+    "desired-check-debug.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "desired-check-debug.jsonl": {
+      "bytes": 6986,
+      "sha256": "6a72d83e4d0a548c93eefca7c47d9d95989c8e0af69fb8b8127e4a42f2bad4e2"
+    },
+    "desired-check-debug.stderr": {
+      "bytes": 778,
+      "sha256": "71816d15d7aa2b671eb61b1f000e078e2a22065aa0a3c6fedc8cb006f1f2d286"
+    },
+    "desired-check-release.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "desired-check-release.jsonl": {
+      "bytes": 7002,
+      "sha256": "d656a53a1eb73c6c32e868714f33287c37380a16afbe574ed46e4fb397b56f1c"
+    },
+    "desired-check-release.stderr": {
+      "bytes": 778,
+      "sha256": "ed5373e340cf5c10922b475ae3ecde0bb132a82de17e645ec178cb7128d8f1d0"
+    },
+    "guard.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "guard.json": {
+      "bytes": 2240,
+      "sha256": "4f6dfee86e6d7782b1e22ff86c82fd30eff1c32a8a2b581c634a432d0bb0abf2"
+    },
+    "guard.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "legacy-debug.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "legacy-debug.log": {
+      "bytes": 4171,
+      "sha256": "9b23f8d928399ef8edded11a5244be4c404b6b8641fe88d8be82aa0491f6f014"
+    },
+    "legacy-release.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "legacy-release.log": {
+      "bytes": 4145,
+      "sha256": "270852f5903fdceb37c835eb32d125999a3afe694f19cc1e2e76fdced837efd1"
+    }
+  },
+  "old_profiles": {
+    "debug": {
+      "legacy": {
+        "actual_log_sha256": "9b23f8d928399ef8edded11a5244be4c404b6b8641fe88d8be82aa0491f6f014",
+        "marker_sha256_sorted_no_terminal_lf": "dd8ae8f468824d20d744a4625ef8d045726e8a96769506fa2161d3ce1ad20708",
+        "markers": 29,
+        "named_rows": {
+          "r68_legacy_snapshot_and_static_ray_controls": 1,
+          "r68_legacy_sweep_reference_and_endpoint_limits": 28
+        },
+        "tests": 2
+      },
+      "missing": {
+        "diagnostic": "E0599",
+        "exit": 101,
+        "fixture_sha256": "f62653f8104047b221bad6021b4423fa64c0944ae4a281eba84a84c4f22e8e72",
+        "line": 10,
+        "method": "overlap_swept_sphere_primitives_filtered",
+        "receiver": "PhysicsWorld",
+        "stderr_sha256": "71816d15d7aa2b671eb61b1f000e078e2a22065aa0a3c6fedc8cb006f1f2d286",
+        "stdout_sha256": "6a72d83e4d0a548c93eefca7c47d9d95989c8e0af69fb8b8127e4a42f2bad4e2"
+      }
+    },
+    "release": {
+      "legacy": {
+        "actual_log_sha256": "270852f5903fdceb37c835eb32d125999a3afe694f19cc1e2e76fdced837efd1",
+        "marker_sha256_sorted_no_terminal_lf": "dd8ae8f468824d20d744a4625ef8d045726e8a96769506fa2161d3ce1ad20708",
+        "markers": 29,
+        "named_rows": {
+          "r68_legacy_snapshot_and_static_ray_controls": 1,
+          "r68_legacy_sweep_reference_and_endpoint_limits": 28
+        },
+        "tests": 2
+      },
+      "missing": {
+        "diagnostic": "E0599",
+        "exit": 101,
+        "fixture_sha256": "f62653f8104047b221bad6021b4423fa64c0944ae4a281eba84a84c4f22e8e72",
+        "line": 10,
+        "method": "overlap_swept_sphere_primitives_filtered",
+        "receiver": "PhysicsWorld",
+        "stderr_sha256": "ed5373e340cf5c10922b475ae3ecde0bb132a82de17e645ec178cb7128d8f1d0",
+        "stdout_sha256": "d656a53a1eb73c6c32e868714f33287c37380a16afbe574ed46e4fb397b56f1c"
+      }
+    }
+  }
+}

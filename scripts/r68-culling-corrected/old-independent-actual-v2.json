@@ -1,0 +1,416 @@
+{
+  "actual_job_conclusion": "failure",
+  "actual_runtime_exits": [
+    101,
+    101,
+    101,
+    101
+  ],
+  "actual_runtime_red_rows": 49,
+  "actual_toolchain_host": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\n",
+  "all_original_crc496": true,
+  "all_original_raw472_independent_exact": true,
+  "all_other_helpers_unchanged": true,
+  "artifact_id": 17907179102,
+  "classification": "actual_R68_old_reflection_runtime_gaps_independently_admitted_after_chronology_only_offline_guard_repair",
+  "gpu_both_hosted_receipts_byte_identical_replay": true,
+  "healthy_control_rows": 111,
+  "job_id": 160580439078,
+  "offline_cpu_failure_replay": {
+    "cpu-debug": {
+      "local_same_assertion_reproduced": true,
+      "original_exit": 1,
+      "original_guard_sha256": "729661e49297e1ca572e8b676c444b7e0aa17f0bf53ed48bf4d54dc21dbd8c9e"
+    },
+    "cpu-release": {
+      "local_same_assertion_reproduced": true,
+      "original_exit": 1,
+      "original_guard_sha256": "729661e49297e1ca572e8b676c444b7e0aa17f0bf53ed48bf4d54dc21dbd8c9e"
+    }
+  },
+  "offline_join_sha256": "7efe42701acdaddb48f3981dccbe2280bc20bb6bc3ec161448cfbefedc8c277b",
+  "offline_repaired_classifier_exits": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "offline_repaired_join_exit": 0,
+  "original_all500_style_file_hash_manifest_sha256": "8e06937bbe2f79669e55f7aa14384f88fb5c0fc2ec879fd88bc7297d575027af",
+  "original_classifier_exits": [
+    1,
+    1,
+    0,
+    0
+  ],
+  "original_failure_sha256_map": {
+    "cpu-debug/guard.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "cpu-debug/guard.log": {
+      "bytes": 867,
+      "sha256": "729661e49297e1ca572e8b676c444b7e0aa17f0bf53ed48bf4d54dc21dbd8c9e"
+    },
+    "cpu-release/guard.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "cpu-release/guard.log": {
+      "bytes": 867,
+      "sha256": "729661e49297e1ca572e8b676c444b7e0aa17f0bf53ed48bf4d54dc21dbd8c9e"
+    },
+    "joined.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "joined.log": {
+      "bytes": 790,
+      "sha256": "eece0d54728780829fa53a851cdc5e5c83216c170f69d88a764ecc930acdd7b7"
+    }
+  },
+  "original_joined_exit": 1,
+  "original_outer_bytes": 130682,
+  "original_outer_sha256": "2818c613bb0869d62b9b7b7f39dc2d5afbe5559c39f6a3e49b6d6d0ace231c98",
+  "original_wrapper_failed": true,
+  "raw_bytes": 7733248,
+  "run_id": 51937541650,
+  "scope": "No native rerun or new hosted success claim. Actual CPU native debug/release and native software Vulkan three tier/sample modes; exact historical raw on unchanged R67 accepted product. The only classifier repair restores frozen CPU fixture chronology.",
+  "scopes": {
+    "cpu-debug": {
+      "actual_runtime_exit": 101,
+      "adapters": [],
+      "gaps": 8,
+      "marker_sha256": "6e0ca6988db5e75d7cda2788291ca797e5be77c1ea370f47925b53e8ffef9eed",
+      "offline_v2_guard_exit": 0,
+      "original_guard_exit": 1,
+      "raw_bytes": 2490368,
+      "raw_count": 152,
+      "receipt_sha256": "7e1ab3f848728600f61759036921ab8154034014f30c83fcf6dfee8a511fa188",
+      "rows": 38,
+      "target_buffers_vs_reference": [
+        {
+          "name": "cpu1--flip-x-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--flip-x-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--flip-y-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--flip-y-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--scaled-x-back--actual.rgba",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu1--scaled-x-back--actual.depth",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu1--mask-x-back--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "cpu1--mask-x-back--actual.depth",
+          "pixels": 512
+        },
+        {
+          "name": "cpu4--flip-x-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--flip-x-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--flip-y-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--flip-y-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--scaled-x-back--actual.rgba",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu4--scaled-x-back--actual.depth",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu4--mask-x-back--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "cpu4--mask-x-back--actual.depth",
+          "pixels": 512
+        }
+      ]
+    },
+    "cpu-release": {
+      "actual_runtime_exit": 101,
+      "adapters": [],
+      "gaps": 8,
+      "marker_sha256": "6e0ca6988db5e75d7cda2788291ca797e5be77c1ea370f47925b53e8ffef9eed",
+      "offline_v2_guard_exit": 0,
+      "original_guard_exit": 1,
+      "raw_bytes": 2490368,
+      "raw_count": 152,
+      "receipt_sha256": "7e1ab3f848728600f61759036921ab8154034014f30c83fcf6dfee8a511fa188",
+      "rows": 38,
+      "target_buffers_vs_reference": [
+        {
+          "name": "cpu1--flip-x-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--flip-x-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--flip-y-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--flip-y-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu1--scaled-x-back--actual.rgba",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu1--scaled-x-back--actual.depth",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu1--mask-x-back--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "cpu1--mask-x-back--actual.depth",
+          "pixels": 512
+        },
+        {
+          "name": "cpu4--flip-x-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--flip-x-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--flip-y-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--flip-y-back--actual.depth",
+          "pixels": 1024
+        },
+        {
+          "name": "cpu4--scaled-x-back--actual.rgba",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu4--scaled-x-back--actual.depth",
+          "pixels": 1152
+        },
+        {
+          "name": "cpu4--mask-x-back--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "cpu4--mask-x-back--actual.depth",
+          "pixels": 512
+        }
+      ]
+    },
+    "gpu-pair": {
+      "actual_runtime_exit": 101,
+      "adapters": [
+        "R68_PAIR_ADAPTER mode=full1 tier=WebGpuFull samples=1 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R68_PAIR_ADAPTER mode=full4 tier=WebGpuFull samples=4 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R68_PAIR_ADAPTER mode=down1 tier=WebGl2Downlevel samples=1 AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ],
+      "gaps": 6,
+      "marker_sha256": "74f4d60777dd8683cf062e77aff292750a52e6b0d816218ed12dff8d61ac1b25",
+      "offline_v2_guard_exit": 0,
+      "original_guard_exit": 0,
+      "raw_bytes": 393216,
+      "raw_count": 24,
+      "receipt_sha256": "1eb743c9bcb11972f4609c1453e859a7b7d02c842366ef1e19173acddd389091",
+      "rows": 12,
+      "target_buffers_vs_reference": [
+        {
+          "name": "full1--back-0--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "full1--back-1--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "full4--back-0--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "full4--back-1--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "down1--back-0--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "down1--back-1--actual.rgba",
+          "pixels": 512
+        }
+      ]
+    },
+    "gpu-primary": {
+      "actual_runtime_exit": 101,
+      "adapters": [
+        "R68_CULL_ADAPTER mode=full1 tier=WebGpuFull samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R68_CULL_ADAPTER mode=full4 tier=WebGpuFull samples=4 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R68_CULL_ADAPTER mode=down1 tier=WebGl2Downlevel samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ],
+      "gaps": 27,
+      "marker_sha256": "82780c863f45818fe6edc2901feb01ace2d6221cdd520b041ffc34921f81dc0b",
+      "offline_v2_guard_exit": 0,
+      "original_guard_exit": 0,
+      "raw_bytes": 2359296,
+      "raw_count": 144,
+      "receipt_sha256": "fffbdabd0589490f70c2f84bc84da6740cca587d9624ff3d6ac9d077a88cf949",
+      "rows": 72,
+      "target_buffers_vs_reference": [
+        {
+          "name": "full1--flip-x-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full1--flip-y-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full1--scaled-x-back--actual.rgba",
+          "pixels": 1152
+        },
+        {
+          "name": "full1--mask-x-back--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "full1--grid-0--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full1--grid-1--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full1--grid-2--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full1--grid-3--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full1--grid-4--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full4--flip-x-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full4--flip-y-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full4--scaled-x-back--actual.rgba",
+          "pixels": 1152
+        },
+        {
+          "name": "full4--mask-x-back--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "full4--grid-0--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full4--grid-1--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full4--grid-2--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full4--grid-3--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "full4--grid-4--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "down1--flip-x-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "down1--flip-y-back--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "down1--scaled-x-back--actual.rgba",
+          "pixels": 1152
+        },
+        {
+          "name": "down1--mask-x-back--actual.rgba",
+          "pixels": 512
+        },
+        {
+          "name": "down1--grid-0--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "down1--grid-1--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "down1--grid-2--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "down1--grid-3--actual.rgba",
+          "pixels": 1024
+        },
+        {
+          "name": "down1--grid-4--actual.rgba",
+          "pixels": 1024
+        }
+      ]
+    }
+  },
+  "source_commit": "aa6ab868b1c416982986da29fef7ef0f846e6265",
+  "source_parent": "388ba9a22aeec200aa1685ce564ce48028dfb9fc",
+  "source_tree": "d788ddc32e9098b2c7ccef34942b42963c6aeb62",
+  "v1_primary_guard_sha256": "5b4a6797169d0d2fa83b308c8e44ef01ee3b7ce68f292884efff07e5f3067769",
+  "v1_v2_pin_manifest_sha256": {
+    "v1/fixture-pins.sha256": "3ef3923e8d6f57cc2007053e607ca2910f8505d11832cdb96671ec3813845090",
+    "v1/helper-pins.sha256": "6897d0ec3424b81ce441dd8b61aa2e35e8ddbf3332dd8a08d3fef1a8478c02c4",
+    "v2/fixture-pins.sha256": "3ef3923e8d6f57cc2007053e607ca2910f8505d11832cdb96671ec3813845090",
+    "v2/helper-pins.sha256": "9ec52fafd6e1f8dd01db7d070cdd963a03847a7ab9f072a058098808e35ba532"
+  },
+  "v2_primary_guard_sha256": "87c5b7b4ea0c71211fcbd8cfdc62f7186636f1fddeb46b78021f286842dc65be"
+}

@@ -1,0 +1,54 @@
+{
+  "all_four_actual_expected_red_exits": true,
+  "all_four_guards_green": true,
+  "classification": "confirmed_R68_old_reflected_single_sided_runtime_gaps_and_all_controls",
+  "cpu_debug_release_exact": true,
+  "helper_checkout": {
+    "commit": "aa6ab868b1c416982986da29fef7ef0f846e6265",
+    "tree": "d788ddc32e9098b2c7ccef34942b42963c6aeb62"
+  },
+  "scope": "Actual native CPU and llvmpipe Vulkan fixture scenes only: static authored face parity, CPU depth/geometric picker, GPU warm unique and same-Arc commands. No physical GPU or broad Three.js parity claim.",
+  "scopes": {
+    "cpu-debug": {
+      "guarded_old_gaps": 8,
+      "healthy_controls": 30,
+      "marker_sha256": "6e0ca6988db5e75d7cda2788291ca797e5be77c1ea370f47925b53e8ffef9eed",
+      "raw_bytes": 2490368,
+      "raw_files": 152,
+      "receipt_sha256": "7e1ab3f848728600f61759036921ab8154034014f30c83fcf6dfee8a511fa188",
+      "rows": 38
+    },
+    "cpu-release": {
+      "guarded_old_gaps": 8,
+      "healthy_controls": 30,
+      "marker_sha256": "6e0ca6988db5e75d7cda2788291ca797e5be77c1ea370f47925b53e8ffef9eed",
+      "raw_bytes": 2490368,
+      "raw_files": 152,
+      "receipt_sha256": "7e1ab3f848728600f61759036921ab8154034014f30c83fcf6dfee8a511fa188",
+      "rows": 38
+    },
+    "gpu-pair": {
+      "guarded_old_gaps": 6,
+      "healthy_controls": 6,
+      "marker_sha256": "74f4d60777dd8683cf062e77aff292750a52e6b0d816218ed12dff8d61ac1b25",
+      "raw_bytes": 393216,
+      "raw_files": 24,
+      "receipt_sha256": "1eb743c9bcb11972f4609c1453e859a7b7d02c842366ef1e19173acddd389091",
+      "rows": 12
+    },
+    "gpu-primary": {
+      "guarded_old_gaps": 27,
+      "healthy_controls": 45,
+      "marker_sha256": "82780c863f45818fe6edc2901feb01ace2d6221cdd520b041ffc34921f81dc0b",
+      "raw_bytes": 2359296,
+      "raw_files": 144,
+      "receipt_sha256": "fffbdabd0589490f70c2f84bc84da6740cca587d9624ff3d6ac9d077a88cf949",
+      "rows": 72
+    }
+  },
+  "total_complete_raw_bytes": 7733248,
+  "total_complete_raw_files": 472,
+  "total_guarded_old_runtime_gap_rows": 49,
+  "total_healthy_control_rows": 111,
+  "total_rows": 160
+}

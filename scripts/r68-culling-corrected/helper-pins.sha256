@@ -1,0 +1,11 @@
+540f3ffabfd292066205f2376fbecc9c797689bd55028df0e4a40b72112f8048  ./fixture-pins.sha256
+7e1ab3f848728600f61759036921ab8154034014f30c83fcf6dfee8a511fa188  ./old-actual-cpu.json
+1eb743c9bcb11972f4609c1453e859a7b7d02c842366ef1e19173acddd389091  ./old-actual-gpu-pair.json
+fffbdabd0589490f70c2f84bc84da6740cca587d9624ff3d6ac9d077a88cf949  ./old-actual-gpu-primary.json
+c942fadc91c81d6210398eaad8415f95ef00658d949264c7240e6e8433e18c7c  ./old-independent-actual-v2.json
+7efe42701acdaddb48f3981dccbe2280bc20bb6bc3ec161448cfbefedc8c277b  ./old-joined-offline-v2.json
+b25700fe3b44d2845542cd1967ba334138875265eff7d6cbeb694407968b1fb3  ./run-r68-reflected-culling-corrected.sh
+ca8e0d4b27d37bb5b89330ea0f00d6f29f3bee0fe437a489641cb6fd8d82f1cd  ./verify-r68-reflected-culling-corrected-joined.py
+092c3617f2ae7187bc1581ba82bf2f874c0eee95484c99e862ec6ba7472ef312  ./verify-r68-reflected-intra-group-order.py
+80a02cc1914d7266d11ba38841357cd9a4b73325f7402c35124efbccf155aa70  ./verify-r68-reflected-same-mesh-batches.py
+87c5b7b4ea0c71211fcbd8cfdc62f7186636f1fddeb46b78021f286842dc65be  ./verify-r68-reflected-static-culling.py
