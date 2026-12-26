@@ -149,6 +149,13 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #wgsl-code:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
 #shader-copy-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #mat-override-scope{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#scene-json-export-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#scene-json-export-details{color:var(--text);font-size:12px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+#scene-json-export-details-toggle{cursor:pointer;min-height:44px;padding:10px 6px;scroll-margin-block:12px;border-radius:5px;font-weight:650}
+#scene-json-export-details-toggle:focus-visible{outline-offset:-2px}
+#scene-json-export-omissions{margin:4px 0 0;padding-left:20px}
+#scene-json-export-omissions li+li{margin-top:6px}
+#scene-json-export-empty{margin:4px 0 0}
 #node-editor-mount{min-width:0;max-width:100%}
 #node-editor-mount>div{min-width:0;max-width:100%}
 details.lic{margin:2px 14px 16px;color:var(--muted);font-size:12px;line-height:1.5}
@@ -246,7 +253,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     <button id="open" class="hdr-btn btn-amber" title="Open .glb, .gltf, .obj, .ply (3DGS), .hdr, or .exr (IBL)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>Open Asset
     </button>
-    <button id="export-json" class="hdr-btn btn-ghost" title="Export Scene JSON via tria::serialize">
+    <button id="export-json" class="hdr-btn btn-ghost" title="Download static SceneDocument JSON" aria-label="Download static SceneDocument JSON" aria-describedby="scene-json-export-scope">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>JSON
     </button>
     <button id="shot" class="hdr-btn btn-ghost" title="Export rendered PNG">
@@ -439,6 +446,15 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
           <div class="stat"><span>Resident Textures</span><strong id="res-tex">—</strong></div>
         </div>
       </div>
+
+      <section class="card" aria-label="Static scene JSON export">
+        <p id="scene-json-export-scope">Static SceneDocument JSON, not a full Studio project. Reopen supported content with the CLI or Web SDK; Open Asset does not load this document.</p>
+        <details id="scene-json-export-details" hidden>
+          <summary id="scene-json-export-details-toggle">Native omissions in the last JSON export</summary>
+          <p id="scene-json-export-empty" hidden>No native omissions reported. This is not a full project save.</p>
+          <ul id="scene-json-export-omissions"></ul>
+        </details>
+      </section>
     </div>
 
     <div class="pane" id="pane-inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden>
@@ -1000,6 +1016,7 @@ function resetCamera() {
 }
 
 function syncSceneHeader(i) {
+  clearSceneJsonReport();
   mode = i;
   treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
   resetCamera();
@@ -1468,20 +1485,57 @@ $('part-reset').onclick = applyParticles;
 $('lod-mode').onchange = () => { if (studio && mode === 9) { studio.set_lod_mode(Number($('lod-mode').value)); dirty = true; } };
 $('lod-helpers').onchange = () => { if (studio && mode === 9) { studio.set_debug_helpers($('lod-helpers').checked); dirty = true; } };
 
-// Export Scene JSON via tria::serialize
+// Export only the supported static SceneDocument, with the native omissions
+// from that same snapshot. The report belongs to the last successful export.
+function clearSceneJsonReport() {
+  const details = $('scene-json-export-details');
+  details.open = false;
+  details.hidden = true;
+  $('scene-json-export-omissions').replaceChildren();
+  $('scene-json-export-empty').hidden = true;
+  $('scene-json-export-details-toggle').textContent = 'Native omissions in the last JSON export';
+}
+
+function showSceneJsonReport(omissions) {
+  const list = document.createDocumentFragment();
+  for (const item of omissions) {
+    const { code, path, message } = item;
+    if (![code, path, message].every(value => typeof value === 'string' && value.length)) {
+      throw new Error('Invalid native scene export omission');
+    }
+    const row = document.createElement('li');
+    row.dataset.code = code;
+    row.dataset.path = path;
+    row.dataset.message = message;
+    row.textContent = `${path}: ${message}`;
+    list.append(row);
+  }
+  $('scene-json-export-omissions').replaceChildren(list);
+  $('scene-json-export-empty').hidden = omissions.length !== 0;
+  $('scene-json-export-details-toggle').textContent = `Native omissions in the last JSON export (${omissions.length})`;
+  const details = $('scene-json-export-details');
+  details.open = false;
+  details.hidden = false;
+}
+
 $('export-json').onclick = () => {
   if (!studio) return;
+  clearSceneJsonReport();
   try {
-    const json = studio.export_scene_json();
+    const { document: json, omissions } = JSON.parse(studio.export_scene_json_packet());
+    if (typeof json !== 'string' || !Array.isArray(omissions)) throw new Error('Invalid native scene export packet');
     const slug = SCENES[mode][5] || 'scene';
     const blob = new Blob([json], { type: 'application/json' });
+    showSceneJsonReport(omissions);
     const a = document.createElement('a');
     a.download = `Tria-Studio-${slug}.json`;
     a.href = URL.createObjectURL(blob);
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    signal(`Exported SceneDocument JSON (${json.length.toLocaleString('en-US')} B).`);
+    const count = omissions.length;
+    signal(`Exported static SceneDocument JSON (${blob.size.toLocaleString('en-US')} B). ${count} native omission${count === 1 ? '' : 's'}; not a full project. Details in Scenes.`, true);
   } catch (e) {
+    clearSceneJsonReport();
     signal('JSON export failed: ' + fmtErr(e));
   }
 };
@@ -1637,6 +1691,7 @@ async function loadAssetFile(file) {
     const data = await predecodeAvifInGltf(file.name, raw);
     const result = studio.load(file.name, data);
     if (result.startsWith('HDR:')) {
+      clearSceneJsonReport();
       signal(`Loaded HDR/EXR IBL environment map (${result.slice(4)}) onto active scene.`);
       dirty = true;
     } else {

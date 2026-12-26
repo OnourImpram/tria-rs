@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1289,6 +1289,42 @@ def check_packed_local_world(stage, consumer):
             "ownedTuple":True,"noRenderQuery":True,"singularForward":True,
             "invalidJsRawCalls":0,"disposedRawCalls":0}
 
+def check_packed_manual_morph(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r73-manual-morph.test.mjs", 5, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R73_MANUAL_MORPH ")) for line in lines
+            if line.startswith("# R73_MANUAL_MORPH ")]
+    # Actual independent admitted old source and installed authored rest/clip
+    # controls. New edited pose is checked against the fixture's complete
+    # independently baked frame, rather than a guessed or cross-version hash.
+    gold = {
+        "restA":[0.25,0.75],"restB":[0.75,0.25],"half":[0.5,0.5],
+        "restBounds":[[-1.25,0.125,0,-0.5,0.75,0],[1,-0.125,0,1.75,0.5,0]],
+        "halfBounds":[[-1.125,0,0,-0.375,0.625,0],[1,-0.125,0,1.75,0.5,0]],
+        "bytes":27648,
+        "restRgba":"4954d06c495d425044586e56b6f8d6b78b1e7d4647dd2bf3d943b0dfa8c8bb2d",
+        "halfRgba":"37e67f4cc473b7f8133845bd2a87c96d4db42284f733c46cac110aaf1c459491",
+    }
+    assert len(rows)==5
+    edited=rows[2]["editedRgba"]
+    assert re.fullmatch(r"[0-9a-f]{64}",edited) and edited not in (gold["restRgba"],gold["halfRgba"])
+    expected = [
+        {"case":"base","rgba":gold["restRgba"],"bytes":27648,"assetOnly":True},
+        {"case":"control","gold":gold,"shared":True,"clips":True,"baked":True},
+        {"case":"edit","gold":gold,"editedRgba":edited,"owned":True,"peer":True,
+         "noRender":True,"glb":True,"handoff":True},
+        {"case":"denials","gold":gold,"invalidWeights":7,"invalidOwner":3,
+         "activeAndFading":True,"replaced":True,"noPartialCommit":True},
+        {"case":"boundary","gold":gold,"invalidJs":6,"invalidRawCalls":0,
+         "readOnce":True,"iteratorRead":0,"reentrantDisposeRawCalls":0},
+    ]
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"ownedSnapshot":True,"assetOnly":True,
+            "manualCurrentPose":True,"authoredRestAndClipsRetained":True,
+            "invalidJsRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1393,6 +1429,8 @@ def main():
         package_report["drawLayerMasksWitness"]["types"]=packed_types["r71-draw-layers.types.ts"]
         package_report["localWorldPointsWitness"]=check_packed_local_world(stage,consumer)
         package_report["localWorldPointsWitness"]["types"]=packed_types["r72-local-world.types.ts"]
+        package_report["manualMorphWeightsWitness"]=check_packed_manual_morph(stage,consumer)
+        package_report["manualMorphWeightsWitness"]["types"]=packed_types["r73-manual-morph.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

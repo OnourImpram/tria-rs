@@ -625,12 +625,65 @@ impl RigidBody {
     }
 
     /// Applies an instantaneous impulse at `world_point`, affecting linear and angular velocity.
+    ///
+    /// Ordinary finite operations retain their f32 order. A nonfinite intermediate
+    /// or a vanished torque component with a nonzero widened represented residual
+    /// can be recovered in f64 before narrowing the final velocities. Commit both
+    /// finite velocities together and wake only on success; otherwise leave the
+    /// body unchanged. This is not a general exact-arithmetic guarantee.
     pub fn apply_impulse_at_point(&mut self, impulse: Vec3, world_point: Vec3) {
-        if self.inv_mass > 0.0 && impulse.is_finite() && world_point.is_finite() {
-            let r = world_point - self.position;
-            self.velocity += impulse * self.inv_mass;
-            let inv_i = self.world_inv_inertia();
-            self.angular_velocity += inv_i.mul_vec3(r.cross(impulse));
+        if !(self.inv_mass > 0.0
+            && self.inv_mass.is_finite()
+            && impulse.is_finite()
+            && world_point.is_finite()
+            && self.position.is_finite()
+            && self.velocity.is_finite()
+            && self.angular_velocity.is_finite())
+        {
+            return;
+        }
+        let inv_i = self.world_inv_inertia();
+        if !inv_i.is_finite() {
+            return;
+        }
+
+        // Stage the original f32 operations; do not commit a partial linear
+        // kick if the angular response is unrepresentable (or conversely).
+        let r = world_point - self.position;
+        let torque = r.cross(impulse);
+        let mut velocity = self.velocity + impulse * self.inv_mass;
+        let mut angular = self.angular_velocity + inv_i.mul_vec3(torque);
+        if !velocity.is_finite() {
+            velocity = (Wide::from(self.velocity)
+                + Wide::from(impulse) * f64::from(self.inv_mass))
+            .narrow();
+        }
+
+        let needs_wide = !r.is_finite() || !torque.is_finite() || !angular.is_finite();
+        if needs_wide || torque.to_array().contains(&0.0) {
+            // Promote the original coordinates before subtracting: even a
+            // finite endpoint pair can have an unrepresentable f32 lever.
+            let wide_torque =
+                (Wide::from(world_point) - Wide::from(self.position)).cross(Wide::from(impulse));
+            let vanished = torque
+                .to_array()
+                .into_iter()
+                .zip(wide_torque.0)
+                .any(|(t, wide)| t == 0.0 && wide != 0.0);
+            if needs_wide || vanished {
+                // Carry the represented inverse inertia response and final
+                // sum in f64. A locked (zero) tensor can safely multiply a
+                // torque too large for f32 without creating a NaN.
+                let response = Wide::from(inv_i.col(0)) * wide_torque.0[0]
+                    + Wide::from(inv_i.col(1)) * wide_torque.0[1]
+                    + Wide::from(inv_i.col(2)) * wide_torque.0[2];
+                angular = (Wide::from(self.angular_velocity) + response).narrow();
+            }
+        }
+
+        if velocity.is_finite() && angular.is_finite() {
+            self.velocity = velocity;
+            self.angular_velocity = angular;
             self.wake();
         }
     }

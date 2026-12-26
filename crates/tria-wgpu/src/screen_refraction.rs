@@ -183,8 +183,8 @@ fn compose() -> String {
     let mut src = compose_pbr_wgsl(RenderTier::WebGpuFull).into_owned();
     src = replace_once(
         src,
-        "fn fs_main(p: VertexOut)",
-        "fn fs_screen_refraction(p: VertexOut)",
+        "fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool)",
+        "fn fs_screen_refraction(p: VertexOut, @builtin(front_facing) front_facing: bool)",
     );
     src = replace_once(
         src,
