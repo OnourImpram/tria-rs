@@ -1,0 +1,4 @@
+.github/workflows/r63-strict-v2.yml
+scripts/r63-helper-paths.txt
+scripts/verify-r63-product-tree.sh
+scripts/verify-r63-strict-host.py
