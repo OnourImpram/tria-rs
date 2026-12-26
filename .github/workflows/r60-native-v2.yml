@@ -1,0 +1,135 @@
+name: R60 exact corrected V2 native and strict evidence
+on:
+  push:
+    branches: ['work/r60-corrected-build']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r60-native
+          bash scripts/verify-r60-product-tree.sh | tee dist/r60-native/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r60-native/checkout.txt
+      - name: Actual native workspace and all independent corrected guards
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > dist/r60-native/rustc.txt
+          cargo -V > dist/r60-native/cargo.txt
+          bash scripts/run-r60-combined-native.sh "$PWD/dist/r60-native"
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r60-native
+          (cd dist/r60-native && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-native/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-native-corrected-v2
+          path: dist/r60-native/
+          if-no-files-found: error
+  strict-wasm-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r60-strict
+          bash scripts/verify-r60-product-tree.sh | tee dist/r60-strict/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r60-strict/checkout.txt
+      - name: Exact strict toolchain and required system packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv | tee dist/r60-strict/rustc.txt
+          cargo -V | tee dist/r60-strict/cargo.txt
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Combined strict host and WASM profiles
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          result=0
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r60-strict/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r60-strict/exit.tsv
+            if ((rc != 0)); then result=1; tail -60 "dist/r60-strict/$name.log"; fi
+          }
+          record studio-host cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features
+          record core-wasm cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-wasm cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-webgl cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-all cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record studio-wasm cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-base cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-assets cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets --lib --target wasm32-unknown-unknown -- -D warnings
+          record core-native cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings
+          record core-fmt cargo fmt --all --check
+          record wasm-host-assets cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets -- --nocapture
+          record wasm-host-base cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features -- --nocapture
+          record wasm-native-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --all-features --all-targets -- -D warnings
+          record wasm-native-base-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --all-targets -- -D warnings
+          record wasm-fmt cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all --check
+          test "$(wc -l < dist/r60-strict/exit.tsv)" -eq 15 || result=1
+          exit "$result"
+      - name: Strict15 actual host count and texture readback markers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-r60-strict-host.py dist/r60-strict > dist/r60-strict/guard.json
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r60-strict
+          (cd dist/r60-strict && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-strict/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-strict-corrected-v2
+          path: dist/r60-strict/
+          if-no-files-found: error
