@@ -275,8 +275,14 @@ fn buffer_only_dependencies_reject_external_images_even_when_the_uri_aliases_a_b
         ]
     });
     let bytes = serde_json::to_vec(&valid).unwrap();
-    assert_eq!(inspect_gltf_buffer_dependencies(&bytes, limits(8)).unwrap(), ["Geometry.bin"]);
-    assert_eq!(inspect_gltf_dependencies(&bytes, limits(8)).unwrap(), ["Geometry.bin"]);
+    assert_eq!(
+        inspect_gltf_buffer_dependencies(&bytes, limits(8)).unwrap(),
+        ["Geometry.bin"]
+    );
+    assert_eq!(
+        inspect_gltf_dependencies(&bytes, limits(8)).unwrap(),
+        ["Geometry.bin"]
+    );
     assert_eq!(
         inspect_gltf_buffer_dependencies(&bytes, limits(7)).unwrap_err(),
         AssetError::Limit("external buffer bytes")
@@ -300,10 +306,15 @@ fn buffer_only_dependencies_reject_external_images_even_when_the_uri_aliases_a_b
         (distinct, vec!["Geometry.bin", "texture.png"]),
     ] {
         let bytes = serde_json::to_vec(&document).unwrap();
-        assert_eq!(inspect_gltf_dependencies(&bytes, limits(8)).unwrap(), legacy);
+        assert_eq!(
+            inspect_gltf_dependencies(&bytes, limits(8)).unwrap(),
+            legacy
+        );
         assert_eq!(
             inspect_gltf_buffer_dependencies(&bytes, limits(8)).unwrap_err(),
-            AssetError::Unsupported("external image dependencies in buffer-only glTF inspection".into())
+            AssetError::Unsupported(
+                "external image dependencies in buffer-only glTF inspection".into()
+            )
         );
     }
 }

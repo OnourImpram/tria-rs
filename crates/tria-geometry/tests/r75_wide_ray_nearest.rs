@@ -83,17 +83,8 @@ fn vertices(z: f32, x: f32, tag: Tag, reversed: bool) -> [Vertex; 3] {
     v
 }
 
-fn layers(
-    sign: f32,
-    near_z: f32,
-    near_first: bool,
-    split: bool,
-    reversed: bool,
-) -> MeshData {
-    let mut planes = [
-        (sign, 0.0, Tag::Far),
-        (sign * near_z, 0.0, Tag::Near),
-    ];
+fn layers(sign: f32, near_z: f32, near_first: bool, split: bool, reversed: bool) -> MeshData {
+    let mut planes = [(sign, 0.0, Tag::Far), (sign * near_z, 0.0, Tag::Near)];
     if near_first {
         planes.swap(0, 1);
     }
@@ -296,8 +287,8 @@ fn r75_healthy_misses_and_generic_bounds_callback() {
         Ray::new(Vec3::new(f32::INFINITY, 0.0, 0.0), Vec3::Z).is_none(),
     ];
     let empty = MeshData::from_vertices(Vec::new(), Vec::new()).unwrap();
-    let line = MeshData::from_lines(vertices(1.0, 0.0, Tag::Far, false).to_vec(), vec![0, 1])
-        .unwrap();
+    let line =
+        MeshData::from_lines(vertices(1.0, 0.0, Tag::Far, false).to_vec(), vec![0, 1]).unwrap();
     let no_triangles = [
         empty.intersect(ray).is_none(),
         MeshBvh::new(&empty).intersect(ray).is_none(),
@@ -308,7 +299,9 @@ fn r75_healthy_misses_and_generic_bounds_callback() {
     // equal callback distances are still resolved by the original ID.
     let bounds = Aabb::new(Vec3::new(-1.0, -1.0, 0.0), Vec3::ONE).unwrap();
     let tree = BoundsBvh::new([(5, bounds), (2, bounds)]);
-    let (id, distance) = tree.nearest(ray, |_| Some((FAR_DISTANCE, FAR_DISTANCE))).unwrap();
+    let (id, distance) = tree
+        .nearest(ray, |_| Some((FAR_DISTANCE, FAR_DISTANCE)))
+        .unwrap();
     let misses = miss.into_iter().filter(|v| *v).count();
     let absent = no_triangles.into_iter().filter(|v| *v).count();
     println!(

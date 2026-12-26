@@ -120,7 +120,9 @@ fn r75_desired_render_viewport_and_atomic_rejections() {
                 .zip(target.depth())
                 .all(|(a, b)| a.to_bits() == b.to_bits())
         );
-        println!("R75_VIEWPORT_FULL workers={worker} ordinary_rgba=exact ordinary_depth_bits=exact");
+        println!(
+            "R75_VIEWPORT_FULL workers={worker} ordinary_rgba=exact ordinary_depth_bits=exact"
+        );
     }
 
     // The new explicit API must bound its worker scheduling before ordinary

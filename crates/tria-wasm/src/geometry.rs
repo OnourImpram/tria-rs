@@ -262,7 +262,10 @@ impl TriaEngine {
     /// static geometry with the fixed bounded import profile. This does not
     /// load Gaussian splats or create a node, material or external resource.
     pub fn import_ply(&mut self, bytes: &[u8]) -> Result<u32> {
-        let mesh = tria::geometry::parse_ply_with_limits(bytes, tria::geometry::PlyImportLimits::default())?;
+        let mesh = tria::geometry::parse_ply_with_limits(
+            bytes,
+            tria::geometry::PlyImportLimits::default(),
+        )?;
         let handle = self.stage.meshes.insert(mesh);
         Ok(self.geometries.insert(Geometry::imported(handle)))
     }

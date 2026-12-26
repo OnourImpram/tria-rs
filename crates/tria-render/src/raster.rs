@@ -1706,8 +1706,12 @@ impl SoftwareFramebuffer {
         let [width, height] = size;
         if width == 0
             || height == 0
-            || left.checked_add(width).is_none_or(|right| right > self.width())
-            || top.checked_add(height).is_none_or(|bottom| bottom > self.height())
+            || left
+                .checked_add(width)
+                .is_none_or(|right| right > self.width())
+            || top
+                .checked_add(height)
+                .is_none_or(|bottom| bottom > self.height())
         {
             return Err(FrameError::Size);
         }

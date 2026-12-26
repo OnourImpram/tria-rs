@@ -990,7 +990,9 @@ fn reserve_ply_bounded<T>(
 ) -> Result<()> {
     let needed = ply_limited_total(out.len(), additional, limit, kind)?;
     if needed > out.capacity() {
-        let target = needed.max(out.capacity().saturating_mul(2).max(8)).min(limit);
+        let target = needed
+            .max(out.capacity().saturating_mul(2).max(8))
+            .min(limit);
         out.try_reserve_exact(target - out.len())
             .map_err(|_| MeshFileError::Format(format!("PLY {kind} allocation failed")))?;
     }
@@ -1005,16 +1007,20 @@ fn preflight_ply_records(elements: &[Element], limits: PlyImportLimits) -> Resul
         records = ply_limited_total(records, element.count, limits.max_records, "record")?;
         if element.name == "vertex" {
             vertices = ply_limited_total(
-                vertices, element.count, limits.max_source_vertices, "source vertex",
+                vertices,
+                element.count,
+                limits.max_source_vertices,
+                "source vertex",
             )?;
         }
         // Each property consumes at least one scalar per record (a list count
         // if it is a list). The actual item reads are charged separately.
-        let items = element.count.checked_mul(element.properties.len())
+        let items = element
+            .count
+            .checked_mul(element.properties.len())
             .ok_or_else(|| MeshFileError::Format("PLY scalar item limit exceeded".into()))?;
-        minimum_items = ply_limited_total(
-            minimum_items, items, limits.max_scalar_items, "scalar item",
-        )?;
+        minimum_items =
+            ply_limited_total(minimum_items, items, limits.max_scalar_items, "scalar item")?;
     }
     ply_limited_total(0, vertices, limits.max_output_vertices, "output vertex")?;
     Ok(())
@@ -1023,7 +1029,9 @@ fn preflight_ply_records(elements: &[Element], limits: PlyImportLimits) -> Resul
 fn preflight_ply_edges(elements: &[Element], limits: PlyImportLimits) -> Result<()> {
     let mut indices = 0;
     for element in elements.iter().filter(|e| selected_edge_element(e)) {
-        let items = element.count.checked_mul(2)
+        let items = element
+            .count
+            .checked_mul(2)
             .ok_or_else(|| MeshFileError::Format("PLY index item limit exceeded".into()))?;
         indices = ply_limited_total(indices, items, limits.max_indices, "index item")?;
     }
@@ -1096,7 +1104,12 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
         _ => return bad("`end_header` must end its line"),
     };
     if let Some(limits) = limits {
-        ply_limited_total(0, bytes.len() - body.len(), limits.max_header_bytes, "header byte")?;
+        ply_limited_total(
+            0,
+            bytes.len() - body.len(),
+            limits.max_header_bytes,
+            "header byte",
+        )?;
     }
     let Ok(header) = std::str::from_utf8(&bytes[..at]) else {
         return bad("the PLY header is not text");
@@ -1181,9 +1194,8 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
             let mut endpoints = [0; 2];
             for property in &element.properties {
                 if let Some(limits) = limits {
-                    scalar_items = ply_limited_total(
-                        scalar_items, 1, limits.max_scalar_items, "scalar item",
-                    )?;
+                    scalar_items =
+                        ply_limited_total(scalar_items, 1, limits.max_scalar_items, "scalar item")?;
                 }
                 if let Some(count_kind) = property.count {
                     let count = body.next(count_kind)?;
@@ -1196,24 +1208,59 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                         // Charge actual list entries before reading or reserving them,
                         // including lists whose fields the mesh representation ignores.
                         scalar_items = ply_limited_total(
-                            scalar_items, items, limits.max_scalar_items, "scalar item",
+                            scalar_items,
+                            items,
+                            limits.max_scalar_items,
+                            "scalar item",
                         )?;
                         if face_index {
-                            ply_limited_total(0, items, limits.max_polygon_corners, "polygon corner")?;
-                            let upper = items.saturating_sub(2).checked_mul(3)
-                                .ok_or_else(|| MeshFileError::Format("PLY index item limit exceeded".into()))?;
-                            reserve_ply_bounded(&mut indices, upper, limits.max_indices, "index item")?;
+                            ply_limited_total(
+                                0,
+                                items,
+                                limits.max_polygon_corners,
+                                "polygon corner",
+                            )?;
+                            let upper =
+                                items.saturating_sub(2).checked_mul(3).ok_or_else(|| {
+                                    MeshFileError::Format("PLY index item limit exceeded".into())
+                                })?;
+                            reserve_ply_bounded(
+                                &mut indices,
+                                upper,
+                                limits.max_indices,
+                                "index item",
+                            )?;
                             // Existing parallel corner streams can lag the current
                             // record's emitted indices. Reserve their same upper bound.
                             if let Some(uvs) = &mut corner_uvs {
                                 let pending = indices.len() - uvs.len();
-                                let additional = ply_limited_total(pending, upper, limits.max_indices, "index item")?;
-                                reserve_ply_bounded(uvs, additional, limits.max_indices, "index item")?;
+                                let additional = ply_limited_total(
+                                    pending,
+                                    upper,
+                                    limits.max_indices,
+                                    "index item",
+                                )?;
+                                reserve_ply_bounded(
+                                    uvs,
+                                    additional,
+                                    limits.max_indices,
+                                    "index item",
+                                )?;
                             }
                             if let Some(colors) = &mut face_colors {
                                 let pending = indices.len() - colors.len();
-                                let additional = ply_limited_total(pending, upper, limits.max_indices, "index item")?;
-                                reserve_ply_bounded(colors, additional, limits.max_indices, "index item")?;
+                                let additional = ply_limited_total(
+                                    pending,
+                                    upper,
+                                    limits.max_indices,
+                                    "index item",
+                                )?;
+                                reserve_ply_bounded(
+                                    colors,
+                                    additional,
+                                    limits.max_indices,
+                                    "index item",
+                                )?;
                             }
                         }
                     }
@@ -1232,7 +1279,12 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                             &mut face_texcoords
                         };
                         if let Some(limits) = limits {
-                            reserve_ply_bounded(list, items, limits.max_scalar_items, "scalar item")?;
+                            reserve_ply_bounded(
+                                list,
+                                items,
+                                limits.max_scalar_items,
+                                "scalar item",
+                            )?;
                         }
                         reserve_corner_items(list, items)?;
                         for _ in 0..items {
@@ -1253,7 +1305,12 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
                     }
                     polygon.clear();
                     if let Some(limits) = limits {
-                        reserve_ply_bounded(&mut polygon, items, limits.max_scalar_items, "scalar item")?;
+                        reserve_ply_bounded(
+                            &mut polygon,
+                            items,
+                            limits.max_scalar_items,
+                            "scalar item",
+                        )?;
                     }
                     for _ in 0..items {
                         let value = body.next(property.kind)?;
@@ -1419,7 +1476,12 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
     } else if indices.is_empty() {
         let points = if let Some(limits) = limits {
             let mut points = Vec::new();
-            reserve_ply_bounded(&mut points, vertices.len(), limits.max_indices, "index item")?;
+            reserve_ply_bounded(
+                &mut points,
+                vertices.len(),
+                limits.max_indices,
+                "index item",
+            )?;
             points.extend(0..vertices.len() as u32);
             points
         } else {
@@ -1445,7 +1507,10 @@ fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<Mesh
         }
         if let Some(face_colors) = face_colors {
             split_face_colors(
-                &mut vertices, &mut colors, &mut indices, face_colors,
+                &mut vertices,
+                &mut colors,
+                &mut indices,
+                face_colors,
                 limits.map(|l| l.max_output_vertices),
             )?;
             has_colors = true;
@@ -1489,7 +1554,8 @@ fn ply_header(header: &str, limits: Option<PlyImportLimits>) -> Result<(Encoding
             }
             ["property", "list", count, kind, name] => {
                 if let Some(limits) = limits {
-                    properties = ply_limited_total(properties, 1, limits.max_properties, "property")?;
+                    properties =
+                        ply_limited_total(properties, 1, limits.max_properties, "property")?;
                 }
                 let property = Property {
                     name: name.into(),
@@ -1501,7 +1567,8 @@ fn ply_header(header: &str, limits: Option<PlyImportLimits>) -> Result<(Encoding
             }
             ["property", kind, name] => {
                 if let Some(limits) = limits {
-                    properties = ply_limited_total(properties, 1, limits.max_properties, "property")?;
+                    properties =
+                        ply_limited_total(properties, 1, limits.max_properties, "property")?;
                 }
                 let property = Property {
                     name: name.into(),

@@ -193,10 +193,15 @@ impl Exhibit {
         let dependencies = tria_assets::inspect_gltf_buffer_dependencies(data, limits)?;
         match dependencies.as_slice() {
             [expected] if !Self::plain_local_bin_name(expected) => {
-                return Err("The glTF companion must be a plain local .bin filename, not a path or URL.".into());
+                return Err(
+                    "The glTF companion must be a plain local .bin filename, not a path or URL."
+                        .into(),
+                );
             }
             [expected] if expected.as_str() != name => {
-                return Err(format!("Choose the named .bin companion {expected:?}, not {name:?}.").into());
+                return Err(
+                    format!("Choose the named .bin companion {expected:?}, not {name:?}.").into(),
+                );
             }
             [_] => {}
             _ => return Err("Choose a .gltf with exactly one named local .bin dependency.".into()),
@@ -209,8 +214,14 @@ impl Exhibit {
         name.len() > 4
             && name.len() <= 255
             && name.to_ascii_lowercase().ends_with(".bin")
-            && name.as_bytes().first().copied().is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
-            && name.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
+            && name
+                .as_bytes()
+                .first()
+                .copied()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
     }
 
     fn load_local(data: &[u8], companion: Option<(&str, &[u8])>) -> Result<Self> {

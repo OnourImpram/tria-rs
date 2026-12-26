@@ -342,7 +342,12 @@ pub fn inspect_gltf_dependencies_with_material_variant(
     limits: Limits,
     ordinal: usize,
 ) -> Result<Vec<String>> {
-    inspect_gltf_dependencies_impl(bytes, limits, Some(ordinal), DependencyScope::BuffersAndImages)
+    inspect_gltf_dependencies_impl(
+        bytes,
+        limits,
+        Some(ordinal),
+        DependencyScope::BuffersAndImages,
+    )
 }
 
 #[derive(Clone, Copy)]

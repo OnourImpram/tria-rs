@@ -1,11 +1,11 @@
 //! R75 test-only actual native LUT pipeline constructor reuse and independent bytes.
-use super::{GpuDisplayColorLutError, FORMAT};
+use super::{FORMAT, GpuDisplayColorLutError};
+use crate::{Options, RenderTier, Renderer};
 use std::{cell::Cell, path::PathBuf, sync::Arc};
 use tria_geometry::{MeshData, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_render::{DisplayColorLut, Draw, Frame, Material, ToneMapMode};
 use tria_scene::{Node, Scene};
-use crate::{Options, RenderTier, Renderer};
 
 std::thread_local! {
     static CREATED: Cell<u32> = const { Cell::new(0) };
@@ -23,9 +23,16 @@ fn created() -> u32 {
 const COPY: wgpu::TextureUsages =
     wgpu::TextureUsages::COPY_SRC.union(wgpu::TextureUsages::COPY_DST);
 const PALETTE: [[u8; 3]; 10] = [
-    [0, 255, 0], [255, 0, 0], [0, 0, 255], [255, 255, 0],
-    [0, 255, 255], [255, 0, 255], [128, 64, 192], [32, 137, 225],
-    [17, 21, 23], [96, 160, 224],
+    [0, 255, 0],
+    [255, 0, 0],
+    [0, 0, 255],
+    [255, 255, 0],
+    [0, 255, 255],
+    [255, 0, 255],
+    [128, 64, 192],
+    [32, 137, 225],
+    [17, 21, 23],
+    [96, 160, 224],
 ];
 
 #[derive(Clone, Copy)]
@@ -50,10 +57,30 @@ struct Shape {
     edge: usize,
     mode: Mode,
 }
-const PERM2: Shape = Shape { width: 17, height: 16, edge: 2, mode: Mode::Permute };
-const RED3: Shape = Shape { width: 9, height: 13, edge: 3, mode: Mode::ConstantRed };
-const PERM5: Shape = Shape { width: 13, height: 11, edge: 5, mode: Mode::Permute };
-const ID65: Shape = Shape { width: 7, height: 7, edge: 65, mode: Mode::Identity };
+const PERM2: Shape = Shape {
+    width: 17,
+    height: 16,
+    edge: 2,
+    mode: Mode::Permute,
+};
+const RED3: Shape = Shape {
+    width: 9,
+    height: 13,
+    edge: 3,
+    mode: Mode::ConstantRed,
+};
+const PERM5: Shape = Shape {
+    width: 13,
+    height: 11,
+    edge: 5,
+    mode: Mode::Permute,
+};
+const ID65: Shape = Shape {
+    width: 7,
+    height: 7,
+    edge: 65,
+    mode: Mode::Identity,
+};
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -80,16 +107,30 @@ struct Case {
     intensity: f32,
     expected_creations: u32,
 }
-fn case(name: &'static str, shape: Shape, action: Action, intensity: f32, expected_creations: u32) -> Case {
-    Case { name, shape, action, intensity, expected_creations }
+fn case(
+    name: &'static str,
+    shape: Shape,
+    action: Action,
+    intensity: f32,
+    expected_creations: u32,
+) -> Case {
+    Case {
+        name,
+        shape,
+        action,
+        intensity,
+        expected_creations,
+    }
 }
 
 fn literal_source(shape: Shape) -> Vec<u8> {
     let n = (shape.width * shape.height) as usize;
-    (0..n).flat_map(|i| {
-        let [r, g, b] = PALETTE[i % PALETTE.len()];
-        [r, g, b, (i % 256) as u8]
-    }).collect()
+    (0..n)
+        .flat_map(|i| {
+            let [r, g, b] = PALETTE[i % PALETTE.len()];
+            [r, g, b, (i % 256) as u8]
+        })
+        .collect()
 }
 fn table(shape: Shape) -> Vec<[f32; 3]> {
     let mut nodes = Vec::with_capacity(shape.edge.pow(3));
@@ -97,7 +138,12 @@ fn table(shape: Shape) -> Vec<[f32; 3]> {
     for b in 0..shape.edge {
         for g in 0..shape.edge {
             for r in 0..shape.edge {
-                nodes.push(shape.mode.rgb([r as f64 / den, g as f64 / den, b as f64 / den]).map(|v| v as f32));
+                nodes.push(
+                    shape
+                        .mode
+                        .rgb([r as f64 / den, g as f64 / den, b as f64 / den])
+                        .map(|v| v as f32),
+                );
             }
         }
     }
@@ -105,29 +151,47 @@ fn table(shape: Shape) -> Vec<[f32; 3]> {
 }
 fn decode(x: u8) -> f64 {
     let v = f64::from(x) / 255.;
-    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    if v <= 0.04045 {
+        v / 12.92
+    } else {
+        ((v + 0.055) / 1.055).powf(2.4)
+    }
 }
 fn encode(x: f64) -> u8 {
     let x = x.clamp(0., 1.);
-    let c = 255. * if x <= 0.0031308 { 12.92 * x } else { 1.055 * x.powf(1. / 2.4) - 0.055 };
+    let c = 255.
+        * if x <= 0.0031308 {
+            12.92 * x
+        } else {
+            1.055 * x.powf(1. / 2.4) - 0.055
+        };
     assert!((c.fract() - 0.5).abs() > 0.01);
     c.round() as u8
 }
 fn reference(source: &[u8], shape: Shape, intensity: f32) -> Vec<u8> {
     let t = f64::from(intensity);
-    source.as_chunks::<4>().0.iter().flat_map(|&[r, g, b, a]| {
-        let linear = [decode(r), decode(g), decode(b)];
-        let mapped = shape.mode.rgb(linear);
-        [
-            encode(linear[0] * (1. - t) + mapped[0] * t),
-            encode(linear[1] * (1. - t) + mapped[1] * t),
-            encode(linear[2] * (1. - t) + mapped[2] * t),
-            a,
-        ]
-    }).collect()
+    source
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .flat_map(|&[r, g, b, a]| {
+            let linear = [decode(r), decode(g), decode(b)];
+            let mapped = shape.mode.rgb(linear);
+            [
+                encode(linear[0] * (1. - t) + mapped[0] * t),
+                encode(linear[1] * (1. - t) + mapped[1] * t),
+                encode(linear[2] * (1. - t) + mapped[2] * t),
+                a,
+            ]
+        })
+        .collect()
 }
 fn extent(width: u32, height: u32) -> wgpu::Extent3d {
-    wgpu::Extent3d { width, height, depth_or_array_layers: 1 }
+    wgpu::Extent3d {
+        width,
+        height,
+        depth_or_array_layers: 1,
+    }
 }
 fn texture(renderer: &Renderer, shape: Shape) -> wgpu::Texture {
     renderer.device().create_texture(&wgpu::TextureDescriptor {
@@ -144,9 +208,16 @@ fn texture(renderer: &Renderer, shape: Shape) -> wgpu::Texture {
 fn upload(renderer: &Renderer, texture: &wgpu::Texture, raw: &[u8]) {
     let (w, h) = (texture.width(), texture.height());
     assert_eq!(raw.len(), (w * h * 4) as usize);
-    renderer.queue().write_texture(texture.as_image_copy(), raw,
-        wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
-        extent(w, h));
+    renderer.queue().write_texture(
+        texture.as_image_copy(),
+        raw,
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(w * 4),
+            rows_per_image: Some(h),
+        },
+        extent(w, h),
+    );
 }
 fn read(renderer: &Renderer, texture: &wgpu::Texture) -> Vec<u8> {
     let (w, h) = (texture.width(), texture.height());
@@ -158,14 +229,23 @@ fn read(renderer: &Renderer, texture: &wgpu::Texture) -> Vec<u8> {
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
-    let mut encoder = renderer.device().create_command_encoder(&wgpu::CommandEncoderDescriptor {
-        label: Some("R75 independent fixture readback"),
-    });
-    encoder.copy_texture_to_buffer(texture.as_image_copy(),
+    let mut encoder = renderer
+        .device()
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("R75 independent fixture readback"),
+        });
+    encoder.copy_texture_to_buffer(
+        texture.as_image_copy(),
         wgpu::TexelCopyBufferInfo {
             buffer: &buffer,
-            layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(stride), rows_per_image: Some(h) },
-        }, extent(w, h));
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(stride),
+                rows_per_image: Some(h),
+            },
+        },
+        extent(w, h),
+    );
     renderer.queue().submit([encoder.finish()]);
     let slice = buffer.slice(..);
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
@@ -200,14 +280,22 @@ fn actual_renderer(mode: &str, forced: bool, samples: u32) -> Renderer {
         force_tier1: forced,
         sample_count: samples,
         shadow_size: 0,
-    })).unwrap();
-    let tier = if forced { RenderTier::WebGl2Downlevel } else { RenderTier::WebGpuFull };
+    }))
+    .unwrap();
+    let tier = if forced {
+        RenderTier::WebGl2Downlevel
+    } else {
+        RenderTier::WebGpuFull
+    };
     assert_eq!(r.tier(), tier);
     assert_eq!(r.sample_count(), samples);
     assert_eq!(r.format(), FORMAT);
     assert_eq!(r.hdr_format(), wgpu::TextureFormat::Rgba16Float);
     let a = r.adapter_info();
-    assert_eq!((a.backend, a.device_type), (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu));
+    assert_eq!(
+        (a.backend, a.device_type),
+        (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu)
+    );
     assert!(a.name.to_lowercase().contains("llvmpipe"));
     println!("R75_LUT_PIPELINE_ADAPTER mode={mode} tier={tier:?} samples={samples} {a:?}");
     r
@@ -239,25 +327,52 @@ fn ordinary(renderer: &mut Renderer, mode: &str, stage: &str) {
     frame.post_process.vignette = 0.;
     frame.post_process.chromatic_aberration = 0.;
     let vertices = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(|[x, y]| Vertex {
-        position: Vec3::new(x, y, 0.), normal: Vec3::Z, uv: [0.; 2],
+        position: Vec3::new(x, y, 0.),
+        normal: Vec3::Z,
+        uv: [0.; 2],
     });
     let mesh = MeshData::from_vertices(vertices.to_vec(), vec![0, 1, 2, 0, 2, 3]).unwrap();
     let material = Material {
-        base_color: [1., 0., 0., 1.], unlit: true, double_sided: true, ..Default::default()
+        base_color: [1., 0., 0., 1.],
+        unlit: true,
+        double_sided: true,
+        ..Default::default()
     };
     let mut scene = Scene::new();
-    let node = scene.add_root(Node::new("R75 ordinary unlit sentinel")).unwrap();
-    frame.draws.push(Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap());
+    let node = scene
+        .add_root(Node::new("R75 ordinary unlit sentinel"))
+        .unwrap();
+    frame
+        .draws
+        .push(Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap());
     let image = renderer.render_to_rgba(&frame, 16, 16).unwrap();
-    assert_eq!((image.stats.instances, image.stats.triangles, image.stats.color_draws, image.stats.shadow_draws), (1, 2, 1, 0));
-    let expected: Vec<u8> = (0..16).flat_map(|y| (0..16).flat_map(move |x| {
-        if (4..12).contains(&x) && (4..12).contains(&y) { [255, 0, 0, 255] } else { [0, 255, 0, 255] }
-    })).collect();
+    assert_eq!(
+        (
+            image.stats.instances,
+            image.stats.triangles,
+            image.stats.color_draws,
+            image.stats.shadow_draws
+        ),
+        (1, 2, 1, 0)
+    );
+    let expected: Vec<u8> = (0..16)
+        .flat_map(|y| {
+            (0..16).flat_map(move |x| {
+                if (4..12).contains(&x) && (4..12).contains(&y) {
+                    [255, 0, 0, 255]
+                } else {
+                    [0, 255, 0, 255]
+                }
+            })
+        })
+        .collect();
     assert_eq!(image.rgba, expected);
     renderer.check_errors().unwrap();
     assert_eq!(created(), before);
     save(&format!("{mode}-ordinary-{stage}"), &image.rgba);
-    println!("R75_LUT_PIPELINE_ORDINARY mode={mode} stage={stage} actual=0 rgba_exact=true red=64 green=192");
+    println!(
+        "R75_LUT_PIPELINE_ORDINARY mode={mode} stage={stage} actual=0 rgba_exact=true red=64 green=192"
+    );
 }
 
 fn observe(renderer: &mut Renderer, mode: &str, c: Case) -> u32 {
@@ -276,14 +391,27 @@ fn observe(renderer: &mut Renderer, mode: &str, c: Case) -> u32 {
     let nodes = table(shape);
     let lut = DisplayColorLut::new(shape.edge, &nodes).unwrap();
     let before_count = created();
-    let actual = renderer.apply_display_color_lut(&source,
-        if matches!(c.action, Action::Alias) { &source } else { &destination },
-        &lut, c.intensity);
+    let actual = renderer.apply_display_color_lut(
+        &source,
+        if matches!(c.action, Action::Alias) {
+            &source
+        } else {
+            &destination
+        },
+        &lut,
+        c.intensity,
+    );
     match c.action {
         Action::Apply => actual.unwrap(),
-        Action::InvalidIntensity => assert!(matches!(actual, Err(GpuDisplayColorLutError::InvalidIntensity))),
+        Action::InvalidIntensity => assert!(matches!(
+            actual,
+            Err(GpuDisplayColorLutError::InvalidIntensity)
+        )),
         Action::Alias => assert!(matches!(actual, Err(GpuDisplayColorLutError::Aliased))),
-        Action::UnsupportedTier => assert!(matches!(actual, Err(GpuDisplayColorLutError::UnsupportedTier))),
+        Action::UnsupportedTier => assert!(matches!(
+            actual,
+            Err(GpuDisplayColorLutError::UnsupportedTier)
+        )),
     }
     let result = read(renderer, &destination);
     let source_after = read(renderer, &source);
@@ -301,17 +429,37 @@ fn observe(renderer: &mut Renderer, mode: &str, c: Case) -> u32 {
         assert_eq!(delta, 0);
     }
     if matches!(c.action, Action::Apply) {
-        assert!(result.as_chunks::<4>().0.iter().zip(raw.as_chunks::<4>().0).all(|(a,b)| a[3] == b[3]));
+        assert!(
+            result
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(raw.as_chunks::<4>().0)
+                .all(|(a, b)| a[3] == b[3])
+        );
     }
     for (role, bytes) in [
-        ("source", &source_before), ("prefill", &before), ("reference", &expected),
-        ("output", &result), ("source-after", &source_after),
+        ("source", &source_before),
+        ("prefill", &before),
+        ("reference", &expected),
+        ("output", &result),
+        ("source-after", &source_after),
     ] {
         save(&format!("{mode}-{}-{role}", c.name), bytes);
     }
     let unresolved = u32::from(delta != c.expected_creations);
-    println!("R75_LUT_PIPELINE_ROW mode={mode} case={} width={} height={} edge={} intensity={} result={} expected={} actual={} unresolved={} rgba_exact=true source_exact=true",
-        c.name, shape.width, shape.height, shape.edge, c.intensity, c.action.label(), c.expected_creations, delta, unresolved);
+    println!(
+        "R75_LUT_PIPELINE_ROW mode={mode} case={} width={} height={} edge={} intensity={} result={} expected={} actual={} unresolved={} rgba_exact=true source_exact=true",
+        c.name,
+        shape.width,
+        shape.height,
+        shape.edge,
+        c.intensity,
+        c.action.label(),
+        c.expected_creations,
+        delta,
+        unresolved
+    );
     unresolved
 }
 
@@ -334,36 +482,115 @@ fn r75_gpu_display_lut_pipeline_reuse() {
             rows += 1;
         }};
     }
-    run!(&mut a, "full1", case("cold-zero", PERM2, Action::Apply, 0., 0));
-    run!(&mut a, "full1", case("cold-nan", PERM2, Action::InvalidIntensity, f32::NAN, 0));
-    run!(&mut a, "full1", case("cold-alias", PERM2, Action::Alias, 1., 0));
-    run!(&mut b, "full4", case("cold-zero", PERM2, Action::Apply, 0., 0));
-    run!(&mut b, "full4", case("cold-nan", RED3, Action::InvalidIntensity, f32::NAN, 0));
-    run!(&mut a, "full1", case("first-perm", PERM2, Action::Apply, 1., 1));
-    run!(&mut a, "full1", case("warm-red", RED3, Action::Apply, 0.5, 0));
-    run!(&mut b, "full4", case("first-perm", PERM5, Action::Apply, 0.5, 1));
-    run!(&mut a, "full1", case("warm-id65", ID65, Action::Apply, 0.5, 0));
-    run!(&mut b, "full4", case("warm-red", RED3, Action::Apply, 0.5, 0));
-    run!(&mut a, "full1", case("warm-perm", PERM5, Action::Apply, 0.5, 0));
-    run!(&mut b, "full4", case("warm-zero", PERM2, Action::Apply, 0., 0));
-    run!(&mut b, "full4", case("warm-alias", PERM2, Action::Alias, 1., 0));
+    run!(
+        &mut a,
+        "full1",
+        case("cold-zero", PERM2, Action::Apply, 0., 0)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("cold-nan", PERM2, Action::InvalidIntensity, f32::NAN, 0)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("cold-alias", PERM2, Action::Alias, 1., 0)
+    );
+    run!(
+        &mut b,
+        "full4",
+        case("cold-zero", PERM2, Action::Apply, 0., 0)
+    );
+    run!(
+        &mut b,
+        "full4",
+        case("cold-nan", RED3, Action::InvalidIntensity, f32::NAN, 0)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("first-perm", PERM2, Action::Apply, 1., 1)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("warm-red", RED3, Action::Apply, 0.5, 0)
+    );
+    run!(
+        &mut b,
+        "full4",
+        case("first-perm", PERM5, Action::Apply, 0.5, 1)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("warm-id65", ID65, Action::Apply, 0.5, 0)
+    );
+    run!(
+        &mut b,
+        "full4",
+        case("warm-red", RED3, Action::Apply, 0.5, 0)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("warm-perm", PERM5, Action::Apply, 0.5, 0)
+    );
+    run!(
+        &mut b,
+        "full4",
+        case("warm-zero", PERM2, Action::Apply, 0., 0)
+    );
+    run!(
+        &mut b,
+        "full4",
+        case("warm-alias", PERM2, Action::Alias, 1., 0)
+    );
     let before = created();
     a.clear_cache();
     assert_eq!(created(), before);
     println!("R75_LUT_PIPELINE_CLEAR mode=full1 actual=0");
-    run!(&mut a, "full1", case("clear-zero", PERM2, Action::Apply, 0., 0));
-    run!(&mut a, "full1", case("clear-perm", PERM2, Action::Apply, 1., 1));
-    run!(&mut a, "full1", case("clear-warm-red", RED3, Action::Apply, 0.5, 0));
-    run!(&mut b, "full4", case("other-clear-warm-perm", PERM2, Action::Apply, 1., 0));
+    run!(
+        &mut a,
+        "full1",
+        case("clear-zero", PERM2, Action::Apply, 0., 0)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("clear-perm", PERM2, Action::Apply, 1., 1)
+    );
+    run!(
+        &mut a,
+        "full1",
+        case("clear-warm-red", RED3, Action::Apply, 0.5, 0)
+    );
+    run!(
+        &mut b,
+        "full4",
+        case("other-clear-warm-perm", PERM2, Action::Apply, 1., 0)
+    );
     ordinary(&mut a, "full1", "after");
     ordinary(&mut b, "full4", "after");
     drop(a);
     drop(b);
     let mut d = actual_renderer("tier1", true, 1);
-    run!(&mut d, "tier1", case("reject-full", PERM2, Action::UnsupportedTier, 1., 0));
-    run!(&mut d, "tier1", case("reject-zero", PERM2, Action::UnsupportedTier, 0., 0));
+    run!(
+        &mut d,
+        "tier1",
+        case("reject-full", PERM2, Action::UnsupportedTier, 1., 0)
+    );
+    run!(
+        &mut d,
+        "tier1",
+        case("reject-zero", PERM2, Action::UnsupportedTier, 0., 0)
+    );
     assert_eq!(rows, 19);
-    println!("R75_LUT_PIPELINE_DONE rows={rows} expected=3 actual={} unresolved={unresolved} raw=99", created());
+    println!(
+        "R75_LUT_PIPELINE_DONE rows={rows} expected=3 actual={} unresolved={unresolved} raw=99",
+        created()
+    );
     assert_eq!(unresolved, 0, "R75 repeated native LUT pipeline creation");
     assert_eq!(created(), 3);
 }

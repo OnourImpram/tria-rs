@@ -550,7 +550,9 @@ impl TriaEngine {
             return Err("replacement geometry must be a static triangle list".into());
         }
         if self.stage.node_morph_weights(node).is_some() {
-            return Err("geometry attachment replacement does not support node morph weights".into());
+            return Err(
+                "geometry attachment replacement does not support node morph weights".into(),
+            );
         }
         // Deformation belongs to the node's current mesh bindings. Reject
         // even hidden siblings; a per-part replacement must not detach any
@@ -559,7 +561,8 @@ impl TriaEngine {
             let current = self.stage.meshes.get(binding.mesh).ok_or("missing mesh")?;
             if binding.skin_index.is_some() || !is_static(current) {
                 return Err(
-                    "geometry attachment replacement does not support skin or morph bindings".into(),
+                    "geometry attachment replacement does not support skin or morph bindings"
+                        .into(),
                 );
             }
             if self.stage.materials.get(binding.material).is_none() {

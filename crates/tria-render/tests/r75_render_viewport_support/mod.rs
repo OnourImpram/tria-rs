@@ -97,7 +97,9 @@ fn add_quad(
         double_sided: true,
         ..Default::default()
     });
-    let id = scene.add_root(Node::new("R75 independently authored panel")).unwrap();
+    let id = scene
+        .add_root(Node::new("R75 independently authored panel"))
+        .unwrap();
     frame.draws.push(
         Draw::new(id, mesh, material, Mat4::IDENTITY)
             .unwrap()
@@ -199,10 +201,7 @@ pub fn sentinel(size: [u32; 2]) -> SoftwareFramebuffer {
     fb
 }
 
-pub fn check(
-    fb: &SoftwareFramebuffer,
-    mut expected: impl FnMut(u32, u32) -> ([u8; 4], u32),
-) {
+pub fn check(fb: &SoftwareFramebuffer, mut expected: impl FnMut(u32, u32) -> ([u8; 4], u32)) {
     for y in 0..fb.height() {
         for x in 0..fb.width() {
             let i = (y * fb.width() + x) as usize;

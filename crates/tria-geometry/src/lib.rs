@@ -28,7 +28,10 @@ pub use advanced::{
 pub use bvh::{BoundsBvh, MeshBvh, MeshClosestPoint, MeshHit, MeshWorldClosestPoint};
 pub use compatible_merge::merge_meshes_compatible;
 pub use extrude::{Bevel, ExtrudeOptions, extrude_along_curve, extrude_with};
-pub use formats::{MeshFileError, PlyImportLimits, parse_ply, parse_ply_with_limits, parse_stl, to_obj, to_ply, to_stl};
+pub use formats::{
+    MeshFileError, PlyImportLimits, parse_ply, parse_ply_with_limits, parse_stl, to_obj, to_ply,
+    to_stl,
+};
 pub use frustum::Frustum;
 pub use mesh::{MeshData, MeshError, MorphTarget, Topology, Vertex};
 pub use polygon::{extrude_polygon, extrude_shape, shape, triangulate};
