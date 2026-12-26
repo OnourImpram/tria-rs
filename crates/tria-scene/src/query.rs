@@ -120,12 +120,9 @@ impl SceneQueryIndex {
     }
 
     /// Drops metadata entries for nodes that no longer exist in `scene`.
+    /// Retains all live IDs, independently of world-transform validity.
     pub fn prune(&mut self, scene: &Scene) {
-        let mut live = BTreeSet::new();
-        let _ = scene.visit_world(|wn, _| {
-            live.insert(wn.id.get());
-        });
-        self.meta.retain(|id, _| live.contains(id));
+        self.meta.retain(|id, _| scene.node(NodeId(*id)).is_some());
     }
 
     /// Queries all nodes in `scene` that are visible, match `layer_mask`, and contain `required_tag` (if any).
@@ -176,13 +173,14 @@ pub struct SceneDiff {
 }
 
 impl SceneSnapshot {
-    /// Captures all current node local transforms from `scene`.
+    /// Captures all current node local transforms from `scene`, independently
+    /// of world-transform validity.
     #[must_use]
     pub fn capture(scene: &Scene) -> Self {
-        let mut transforms = BTreeMap::new();
-        let _ = scene.visit_world(|wn, node| {
-            transforms.insert(wn.id.get(), *node.transform());
-        });
+        let transforms = scene
+            .authored_local_transforms()
+            .map(|(id, transform)| (id.get(), transform))
+            .collect();
         Self { transforms }
     }
 

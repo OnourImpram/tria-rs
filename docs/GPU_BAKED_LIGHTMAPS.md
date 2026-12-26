@@ -75,7 +75,14 @@ twice. This is not a lightmapper, specular-lightmap path or GI solver.
   resources and adds one texture, one level-zero sampler and one small
   immutable per-binding uniform. Exact source Arc identities share the
   normal weak-lifetime texture cache; no owned source is retained by one
-  frame's binding descriptors. Contiguous active draw records use the
+  frame's binding descriptors. A decoded source first used only for a baked
+  lightmap is uploaded at level zero, even if stored mips exist. Ordinary
+  use of the same Arc preserves an already resident ordinary chain, or
+  promotes the baked-only texture once to the existing ordinary mip policy
+  before binding it. A source needing only one ordinary level reuses its
+  texture, and ordinary textures are never demoted. This is a logical mip
+  allocation and upload policy, not a measure of driver or physical VRAM.
+  Contiguous active draw records use the
   existing opaque order and culling runs; the ordinary static bundle is
   bypassed when active. Logical mesh/texture submission and color-draw
   statistics include the actual optional work.
@@ -94,4 +101,5 @@ cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib r69_baked_
 cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r69_gpu_baked_lightmap_desired r69_baked_lightmap_cpu_reference_desired
 cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r69_gpu_baked_lightmap_desired r69_gpu_baked_lightmap_desired -- --ignored --exact --nocapture --test-threads=1
 cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r69_gpu_baked_lightmap_supplement r69_gpu_baked_lightmap_order_and_admission -- --ignored --exact --nocapture --test-threads=1
+cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib gpu::r70_baked_level_zero_residency_tests::r70_baked_level_zero_residency_and_promotion -- --ignored --exact --nocapture --test-threads=1
 ```

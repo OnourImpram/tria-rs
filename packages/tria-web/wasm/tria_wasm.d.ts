@@ -138,6 +138,17 @@ export class TriaEngine {
    */
   node_visible(id: number): boolean;
   /**
+   * Bounded world-radius geometric query of retained unstyled indexed line
+   * segments and point occurrences. Does not draw or advance frame history.
+   *
+   * Returns an empty array or exactly 14 numbers: node id, retained draw
+   * ordinal, primitive tag, source ordinal, first vertex, second vertex,
+   * source fraction, ray distance, separation, world x/y/z, source u/v.
+   * Tag 0 is a point (second vertex and fraction are reserved zero);
+   * tag 1 is a line in original ordered endpoint order.
+   */
+  pick_raw_ray(origin: Float32Array, direction: Float32Array, radius: number, near: number, far: number): Float64Array;
+  /**
    * `[min x, y, z, max x, y, z]` in the world of a node with everything below it, or of the
    * scene. Hidden nodes count. Empty if there is no mesh.
    */
@@ -821,6 +832,7 @@ export interface InitOutput {
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_pick_pixel: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_pick_raw_ray: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
   readonly triaengine_post_process_values: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_primitive_geometry: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_project_point: (a: number, b: number, c: number, d: number) => [number, number, number, number];

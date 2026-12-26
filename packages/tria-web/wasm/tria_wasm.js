@@ -324,16 +324,16 @@ function getArrayU32FromWasm0(ptr, len) {
     return getUint32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
 }
 
-function passArray32ToWasm0(arg, malloc) {
+function passArrayF32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getUint32ArrayMemory0().set(arg, ptr / 4);
+    getFloat32ArrayMemory0().set(arg, ptr / 4);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }
 
-function passArrayF32ToWasm0(arg, malloc) {
+function passArray32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getFloat32ArrayMemory0().set(arg, ptr / 4);
+    getUint32ArrayMemory0().set(arg, ptr / 4);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }
@@ -519,6 +519,35 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] !== 0;
+    }
+    /**
+     * Bounded world-radius geometric query of retained unstyled indexed line
+     * segments and point occurrences. Does not draw or advance frame history.
+     *
+     * Returns an empty array or exactly 14 numbers: node id, retained draw
+     * ordinal, primitive tag, source ordinal, first vertex, second vertex,
+     * source fraction, ray distance, separation, world x/y/z, source u/v.
+     * Tag 0 is a point (second vertex and fraction are reserved zero);
+     * tag 1 is a line in original ordered endpoint order.
+     * @param {Float32Array} origin
+     * @param {Float32Array} direction
+     * @param {number} radius
+     * @param {number} near
+     * @param {number} far
+     * @returns {Float64Array}
+     */
+    pick_raw_ray(origin, direction, radius, near, far) {
+        const ptr0 = passArrayF32ToWasm0(origin, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(direction, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_pick_raw_ray(this.__wbg_ptr, ptr0, len0, ptr1, len1, radius, near, far);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v3 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v3;
     }
     /**
      * `[min x, y, z, max x, y, z]` in the world of a node with everything below it, or of the
