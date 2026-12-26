@@ -331,6 +331,55 @@ fn r73_world_line_perspective_subviews_preserve_projected_width() {
         let is_old=same(&one,&legacy);
         let diff=one.pixels().iter().zip(wanted.pixels()).filter(|(a,b)|a!=b).count();
         let depth_diff=one.depth().iter().zip(wanted.depth()).filter(|(a,b)|a.to_bits()!=b.to_bits()).count();
+        // R73 temporary diagnostic only: retain the original assertion below.
+        // The first incomplete row is v-nw; keep all actual attachment and
+        // geometric query evidence before its frozen comparison can panic.
+        if case.name == "v-nw" {
+            for (arm, buffer) in [
+                ("subject1", &one), ("subject4", &four),
+                ("wanted-ref1", &wanted), ("wanted-ref4", &wanted4),
+                ("legacy-ref1", &legacy), ("legacy-ref4", &legacy4),
+            ] {
+                dump(case, arm, buffer);
+            }
+            let actual_old_rgba = one.pixels().iter().zip(legacy.pixels())
+                .filter(|(a,b)| a != b).count();
+            let actual_old_depth = one.depth().iter().zip(legacy.depth())
+                .filter(|(a,b)| a.to_bits() != b.to_bits()).count();
+            let covered = one.depth().iter().filter(|d| **d < 1.).count();
+            println!("R73_DIAG_VNW old={is_old} wanted={is_wanted} covered={covered} old_rgba_diff={actual_old_rgba} old_depth_diff={actual_old_depth} wanted_rgba_diff={diff} wanted_depth_diff={depth_diff}");
+            if let Some(flat) = f.flat_triangles(&f.draws[0], f.unjittered_view_projection(), case.size) {
+                for (i, v) in flat.iter().enumerate() {
+                    println!("R73_DIAG_VNW_CLIP i={i} bits={:08x?}", v.clip.map(f32::to_bits));
+                }
+            }
+            if let Ok(picker) = f.pixel_picker(case.size) {
+                let mut prepared = Vec::new();
+                let mut direct = Vec::new();
+                let mut errors = 0;
+                for y in 0..case.size[1] {
+                    for x in 0..case.size[0] {
+                        for (result, output) in [
+                            (picker.pick_pixel([x, y]), &mut prepared),
+                            (f.pick_pixel([x, y], case.size), &mut direct),
+                        ] {
+                            let depth = match result {
+                                Ok(Some(hit)) => hit.depth,
+                                Ok(None) => 1.,
+                                Err(_) => { errors += 1; f32::NAN }
+                            };
+                            output.extend_from_slice(&depth.to_le_bytes());
+                        }
+                    }
+                }
+                println!("R73_DIAG_VNW_PICK errors={errors} prepared_bytes={} direct_bytes={}", prepared.len(), direct.len());
+                if let Some(dir) = std::env::var_os("TRIA_R73_LINE_RAW_DIR") {
+                    let dir = std::path::Path::new(&dir);
+                    std::fs::write(dir.join("diagnostic-v-nw-prepared.depth"), prepared).unwrap();
+                    std::fs::write(dir.join("diagnostic-v-nw-direct.depth"), direct).unwrap();
+                }
+            }
+        }
         if case.target {
             let expected=if case.kind==Kind::Dash {(128,144)}else{(256,288)};
             assert_eq!((want_count,old_count),expected);
