@@ -1576,3 +1576,6 @@ mod tests {
         assert!(!ex.gizmo_pointer_down(cam, -0.99, -0.99).unwrap());
     }
 }
+
+#[cfg(test)]
+mod r73_scene_json_export_tests;
