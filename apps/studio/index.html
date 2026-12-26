@@ -133,6 +133,11 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .stat strong{display:block;margin-top:4px;font:600 13px/1.35 var(--mono);color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #picked{color:var(--amber-hi)}
 .tree-keyboard-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+#scene-edit-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.scene-edit-buttons{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+.scene-edit-buttons button{min-height:44px;min-width:0;padding:8px 6px;white-space:normal;overflow-wrap:anywhere;font-size:12px;font-weight:650;scroll-margin-block:12px}
+.scene-edit-buttons button[aria-disabled=true]{color:var(--muted);background:var(--surface);cursor:not-allowed}
+.scene-edit-buttons button:focus-visible{outline-offset:-3px}
 #tree{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto;background:#131517;border:1px solid var(--line);border-radius:7px;padding:6px;min-width:0}
 .tree-item{display:flex;align-items:center;gap:7px;width:100%;text-align:left;border:1px solid transparent;border-radius:5px;background:transparent;padding:7px 8px;min-height:44px;font:500 12px/1.45 var(--mono);color:var(--text);overflow-wrap:anywhere;min-width:0}
 .tree-item:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
@@ -505,6 +510,15 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     </div>
 
     <div class="pane" id="pane-tree" role="tabpanel" aria-labelledby="tab-tree" hidden>
+      <div class="card" id="scene-edit-actions" role="group" aria-label="Scene edit actions">
+        <div class="card-title"><span>Scene edits</span></div>
+        <p id="scene-edit-help">Hides the selected node in the current scene. Undo restores it.</p>
+        <div class="scene-edit-buttons">
+          <button id="hide-selected" type="button" aria-disabled="true" aria-describedby="scene-edit-help">Hide selected (undoable)</button>
+          <button id="undo-edit" type="button" aria-disabled="true" aria-describedby="scene-edit-help">Undo</button>
+          <button id="redo-edit" type="button" aria-disabled="true" aria-describedby="scene-edit-help">Redo</button>
+        </div>
+      </div>
       <div class="card">
         <div class="card-title"><span>Scene Hierarchy</span><button id="clear-pick" class="btn-sm">Clear Selection</button></div>
         <p id="tree-keyboard-help" class="tree-keyboard-help">Up / Down: move focus. Home / End: first / last node. Enter or Space: select the focused node.</p>
@@ -836,6 +850,39 @@ $('tree').addEventListener('keydown', e => {
   setTreeTabStop(items[next[e.key]], true);
 });
 
+// Keep native buttons focusable when unavailable; the same authoritative
+// scene history drives both button and existing viewport keyboard actions.
+function syncSceneEditActions(hasSelection) {
+  const setAvailable = (id, available) => {
+    const button = $(id), disabled = String(!available);
+    if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  };
+  if (hasSelection !== undefined) setAvailable('hide-selected', hasSelection);
+  setAvailable('undo-edit', !!studio?.can_undo());
+  setAvailable('redo-edit', !!studio?.can_redo());
+}
+
+function runSceneEdit(kind) {
+  if (!studio) return;
+  try {
+    let message;
+    if (kind === 'hide') {
+      if (!studio.delete_selected()) return;
+      $('picked').textContent = '—';
+      message = 'Node hidden (Ctrl+Z to restore).';
+    } else if (kind === 'undo') {
+      if (!studio.undo()) return;
+      message = 'Undo applied.';
+    } else if (kind === 'redo') {
+      if (!studio.redo()) return;
+      message = 'Redo applied.';
+    } else return;
+    dirty = true;
+    refreshTree();
+    signal(message);
+  } catch (err) { signal(fmtErr(err)); }
+}
+
 function refreshTree() {
   if (!studio) return;
   const container = $('tree');
@@ -844,6 +891,7 @@ function refreshTree() {
   // The scope follows the native selected flag, including a valid zero NodeId.
   // This describes the existing direct-draw policy; it changes no material or focus.
   const selectedNode = nodes.find(n => n.selected === true);
+  syncSceneEditActions(!!selectedNode);
   const scope = $('mat-override-scope');
   const explanation = selectedNode
     ? `Selected node: ${selectedNode.name}. Only its direct eligible shaded draws; not descendants. Unlit and custom shaders are excluded. A node may have no eligible draws.`
@@ -1271,6 +1319,7 @@ vp.onpointercancel = vp.onlostpointercapture = e => {
   if (gizmoDragging && studio) {
     gizmoDragging = false;
     studio.gizmo_pointer_up();
+    syncSceneEditActions();
     dirty = true;
   }
 };
@@ -1279,6 +1328,7 @@ vp.onpointerup = e => {
     pointers.delete(e.pointerId);
     gizmoDragging = false;
     studio.gizmo_pointer_up();
+    syncSceneEditActions();
     dirty = true;
     return;
   }
@@ -1328,6 +1378,12 @@ $('mat-reset').onclick = () => {
   $('mat-coat').value = '0'; $('mat-sheen').value = '0'; $('mat-irid').value = '0';
   syncMaterial();
 };
+for (const [id, kind] of [['hide-selected', 'hide'], ['undo-edit', 'undo'], ['redo-edit', 'redo']]) {
+  $(id).onclick = () => {
+    if ($(id).getAttribute('aria-disabled') === 'true') return;
+    runSceneEdit(kind);
+  };
+}
 $('clear-pick').onclick = () => {
   if (!studio) return;
   studio.clear_selection();
@@ -1611,12 +1667,12 @@ addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === 'z' && !e.shiftKey) {
       e.preventDefault();
-      try { if (studio.undo()) { dirty = true; refreshTree(); signal('Undo applied.'); } } catch (err) { signal(fmtErr(err)); }
+      runSceneEdit('undo');
       return;
     }
     if (k === 'y' || (k === 'z' && e.shiftKey)) {
       e.preventDefault();
-      try { if (studio.redo()) { dirty = true; refreshTree(); signal('Redo applied.'); } } catch (err) { signal(fmtErr(err)); }
+      runSceneEdit('redo');
       return;
     }
   }
@@ -1639,7 +1695,7 @@ addEventListener('keydown', e => {
     s: () => setGizmo(2, 'Scale'), S: () => setGizmo(2, 'Scale'),
     x: () => { if (!studio) return; gizmoSpace = gizmoSpace ? 0 : 1; studio.set_gizmo_space(gizmoSpace); dirty = true; signal(`Gizmo space: ${gizmoSpace ? 'Local' : 'World'}`); },
     X: () => { if (!studio) return; gizmoSpace = gizmoSpace ? 0 : 1; studio.set_gizmo_space(gizmoSpace); dirty = true; signal(`Gizmo space: ${gizmoSpace ? 'Local' : 'World'}`); },
-    Delete: () => { if (!studio) return; try { if (studio.delete_selected()) { $('picked').textContent = '—'; dirty = true; refreshTree(); signal('Node hidden (Ctrl+Z to restore).'); } } catch (err) { signal(fmtErr(err)); } },
+    Delete: () => runSceneEdit('hide'),
     '+': () => scaleZoom(0.85), '=': () => scaleZoom(0.85),
     '-': () => scaleZoom(1.18),
     ArrowLeft: () => orbitBy(-14, 0),
