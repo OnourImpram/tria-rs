@@ -1,0 +1,82 @@
+{
+  "classification": "pure_test_fixture_wire_calculation_only",
+  "ktx2_2d_rgba8": {
+    "duplicate": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "120000004b54586f7269656e746174696f6e007264000000120000004b54586f7269656e746174696f6e007275000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 268,
+      "wire_sha256": "a78b5b9b85954b76e60e7e2523579d0ba2efbd462a10c6f9c252fbe05b979fa9"
+    },
+    "invalid_symbol": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "120000004b54586f7269656e746174696f6e007278000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "f0e171820ded56e08fd3491ec2804500acacfe341d507afd5ba032d1db6efb92"
+    },
+    "ld": {
+      "decoded_physical_hex": "0d334d7f0080ff40ff0000ff50662cc8c90764ff00ff0000",
+      "kvd_hex": "120000004b54586f7269656e746174696f6e006c64000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "cd6b31c8593d9d2013f46c5c93c39bd84b4cc89a525720af70258ceab27f1f0d"
+    },
+    "lu": {
+      "decoded_physical_hex": "50662cc8c90764ff00ff00000d334d7f0080ff40ff0000ff",
+      "kvd_hex": "120000004b54586f7269656e746174696f6e006c75000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "fe75b0e94814cf3a282801de8b586a6dc6fdc3fb0d640b72a4ec1b2528d024a6"
+    },
+    "omitted": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 220,
+      "wire_sha256": "0567dd0481cbd950e61559df86f1e1eb0af99493a903346d3f530caaa7084625"
+    },
+    "rd": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "120000004b54586f7269656e746174696f6e007264000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "f8e58c2d7d94b41344fc2ae92cdd120700b5bc51e8ff454251699a8944168682"
+    },
+    "rd_with_unknown": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "120000004b54586f7269656e746174696f6e0072640000001700000070726f6265006d657461646174612069676e6f7265640000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 272,
+      "wire_sha256": "14e81016169716634e8130a8d3a7d631e096f49207cffa3dc2969680d32cc842"
+    },
+    "ru": {
+      "decoded_physical_hex": "00ff0000c90764ff50662cc8ff0000ff0080ff400d334d7f",
+      "kvd_hex": "120000004b54586f7269656e746174696f6e007275000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "b061044bd21565ce648ef25adb5b9dd6476bbf3c3dc5db6acb703d824a9e642b"
+    },
+    "too_long_2d": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "130000004b54586f7269656e746174696f6e007264690000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "c0c75b33a5d187a1c079bd623a8731c071d78ae8cc69adb95d33efc19b24cae4"
+    },
+    "too_short_2d": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "110000004b54586f7269656e746174696f6e007200000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "cf1826763047fb0a725cdc106ca726592cb0e5b40bc9a7c911489dbbbbf9105f"
+    },
+    "unterminated": {
+      "decoded_physical_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "kvd_hex": "110000004b54586f7269656e746174696f6e007264000000",
+      "logical_top_left_hex": "ff0000ff0080ff400d334d7f00ff0000c90764ff50662cc8",
+      "wire_bytes": 244,
+      "wire_sha256": "760da66e78c67de42e5912e3303b157e54df6fc21a23346935bae4a53a1c59fb"
+    }
+  }
+}

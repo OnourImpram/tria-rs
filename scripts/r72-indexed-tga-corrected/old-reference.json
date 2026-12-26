@@ -1,0 +1,243 @@
+{
+  "classification": "actual_official_three_r188_tga_valid_decode_reference",
+  "revision": "188",
+  "packageVersion": "0.188.0",
+  "files": {
+    "examples/jsm/loaders/TGALoader.js": {
+      "bytes": 11915,
+      "sha256": "034c95f0a27380ec2ce14aa0a5eb2a937444fd90ccc95f6be58c4cf3c283a2b4"
+    },
+    "build/three.module.js": {
+      "bytes": 675006,
+      "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+    },
+    "build/three.core.js": {
+      "bytes": 1500994,
+      "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+    },
+    "package.json": {
+      "bytes": 3818,
+      "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+    },
+    "LICENSE": {
+      "bytes": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    }
+  },
+  "oracleSha256": "057f30932f5bd2c7ebf0121a54cba94377fa9b6f7bc43e93aefb19ebf26653c4",
+  "nativeReceiptSha256": "7d7b674c51e6685e726d929e4f77a174d41cf8561aa2c43f7f47f50a5ba5a069",
+  "validCases": 19,
+  "selectedIndexedCases": 8,
+  "results": [
+    {
+      "case": "rgb_raw_bl",
+      "wireBytes": 49,
+      "wireSha256": "0a2b3e0185ab1822cfc7b63f49bb75575e1275039ef17fed6ce83ff5c2aa00ec",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "rgb_rle_bl",
+      "wireBytes": 48,
+      "wireSha256": "1aaf325061b8f122fa20c8de210dea9e9c963e0b826b3c6afd7e22f6a4d9c740",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "rgb_raw_br",
+      "wireBytes": 49,
+      "wireSha256": "c466dd37dedda5992c65398091c5887a22ed6cb6efb6f8eeb5b653ce2eca32b3",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "rgb_rle_br",
+      "wireBytes": 48,
+      "wireSha256": "476dc5c0eb17a6c8ff3af1812bdc7190a4c132e8f8bbb0b0d0c6019620d838d3",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "rgb_raw_ul",
+      "wireBytes": 49,
+      "wireSha256": "9a06dc74d9b001d2dd0e945805e80c45bca7353318e1123b6ad7fb9727c3782e",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "rgb_rle_ul",
+      "wireBytes": 48,
+      "wireSha256": "bc6b74d7827f7ace984a73a07c02dd4398b3651a38208c8d4620bd5c74cafed0",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "rgb_raw_ur",
+      "wireBytes": 49,
+      "wireSha256": "35b1a3023c87cce851b8920517e7b78717734ef4064882ad083d2191861f5591",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "rgb_rle_ur",
+      "wireBytes": 48,
+      "wireSha256": "a1514f6a88d5ffa34c3431a253b1e0e03f272d29c62ff676958d88f3744f5632",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "gray_raw_ul",
+      "wireBytes": 33,
+      "wireSha256": "258b77e012984ac8213d6e677258108cef1d6b7a0bb6407c27336da8769c86d3",
+      "rgba": "151515ffaaaaaaffaaaaaaff3f3f3ffff8f8f8fff8f8f8ff151515ff3f3f3fff",
+      "rgbaSha256": "ed5ec23e4adf9c9b90bf198315100e254bca2548fa5c5976a691323a449c65e2",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "gray_rle_br",
+      "wireBytes": 36,
+      "wireSha256": "5bbaa376b73da85d2820ac014c3f9140959a86ca7648f49f2da7bdd1276f96f4",
+      "rgba": "151515ffaaaaaaffaaaaaaff3f3f3ffff8f8f8fff8f8f8ff151515ff3f3f3fff",
+      "rgbaSha256": "ed5ec23e4adf9c9b90bf198315100e254bca2548fa5c5976a691323a449c65e2",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "bgra_rle_bl",
+      "wireBytes": 54,
+      "wireSha256": "771eb6475fd6a7937356c904e046ff539dab68b97d10ff9ac9d4bc3768720fa0",
+      "rgba": "1127c9ffcc3f0f40cc3f0f4005d357006d0783816d0783811127c9ff05d35700",
+      "rgbaSha256": "fd9e7cea686c94e719f223501c0c160dddf77bcaad625feffac842021b1f3f14",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_raw_bl",
+      "wireBytes": 45,
+      "wireSha256": "67fbe153f42214977607ec46d2fc0acde10fe3ee89f835f4d5312e86727642ff",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_rle_bl",
+      "wireBytes": 48,
+      "wireSha256": "233b7c56392edda39453995c44cdaf33a10954dbe1bb2a6fcbdbe29d2bf2e8c0",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_raw_br",
+      "wireBytes": 71,
+      "wireSha256": "9f5d3ea84783e5eda363418320eb4196d89db3898905c32ce9eea976a799044b",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_rle_br",
+      "wireBytes": 48,
+      "wireSha256": "77e945755c5d1a6a968ae950ca09397dcf0189719e5cd7b48822d49c2699e89d",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_raw_ul",
+      "wireBytes": 45,
+      "wireSha256": "234ba277bf15f6fd7c3ad7e69ad508f327eb4b9307e715936b7b5aed1fc00265",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_rle_ul",
+      "wireBytes": 48,
+      "wireSha256": "905439175a33f886c818fd8895ed02367e11ec727abb56f8400b7bee0294b9d2",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_raw_ur",
+      "wireBytes": 45,
+      "wireSha256": "7c8617fd925e7eb3df6b83dcbbaec0013a1a61c19a9d61e39da8b5dbabf796aa",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    },
+    {
+      "case": "indexed_rle_ur",
+      "wireBytes": 48,
+      "wireSha256": "1856df4f424d23bb321a8f1e0dbac57eca9c6d55461b4018ff697b3b7209caae",
+      "rgba": "1127c9ffcc3f0fffcc3f0fff05d357ff6d0783ff6d0783ff1127c9ff05d357ff",
+      "rgbaSha256": "e5ac26e83991adbcf5f747f3e684a4b9b5ab3505a1e56a6ab6f65d8f82dabdde",
+      "width": 4,
+      "height": 2,
+      "flipY": true,
+      "generateMipmaps": true
+    }
+  ],
+  "scope": "only valid raw returned RGBA8; no malformed Three.js or rendering claim"
+}

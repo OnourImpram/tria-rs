@@ -1,0 +1,71 @@
+{
+  "exactScopeFiles": {
+    "crates/tria-assets/src/image_decoders.rs": {
+      "bytes": 42658,
+      "sha256": "57b03a226f82757221e71ed5a380eb5fce897d0ee8ebe8ca0f802b75a852008c"
+    },
+    "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl": {
+      "bytes": 51682,
+      "sha256": "08d5f9b0e316851c1dd1d7d9bc60c1b01af5ac37c9880a64d0d8f5c3cd1b6570"
+    },
+    "crates/tria-wgpu/shaders/csm_shadow_v5.wgsl": {
+      "bytes": 6167,
+      "sha256": "22c269cbdc112d47e1655c18ca16a9c9ffee1977a08524c72413e3e4a64e40cd"
+    },
+    "crates/tria-wgpu/src/cache.rs": {
+      "bytes": 103389,
+      "sha256": "01ec94e1df8532865b096438607a8c4cfe357102cde89153523ef9c6c33094c4"
+    },
+    "crates/tria-wgpu/src/gpu_types_v5.rs": {
+      "bytes": 10594,
+      "sha256": "d090a31fa4e6d625f74d9046e7d954325e430291d8eedf158d1c9cbf4794621d"
+    },
+    "crates/tria-wgpu/src/r47_material_memo_tests.rs": {
+      "bytes": 39094,
+      "sha256": "bd763bb9e44e4e23424a338a758f916a9219a3b56221964e91558ba9df831d70"
+    },
+    "crates/tria-wgpu/src/scene.rs": {
+      "bytes": 133659,
+      "sha256": "849e4d4cfb13bbdbcbb04ddc02817497c10664dad4a41601197aae8d5a125842"
+    },
+    "crates/tria-wgpu/src/shader_compose.rs": {
+      "bytes": 14633,
+      "sha256": "c549702ebd039810440d3b9361359199b6067fe048fcbd0b3ef61c7fe95a7479"
+    },
+    "crates/tria-wgpu/src/static_opaque_bundle.rs": {
+      "bytes": 9438,
+      "sha256": "03daff3ba04eb961ee77bb22927dc5b0b3067cdf68a95fdc25f463ee1888ec65"
+    },
+    "crates/tria-wgpu/tests/r19_exact_alpha_gpu.rs": {
+      "bytes": 24729,
+      "sha256": "abeeb3d7c09dfcc6b0fab7b2e43c41240e1a141cd6065e63085f11265ae4e302"
+    },
+    "crates/tria-wgpu/tests/r72_varying_mask_alpha_order.rs": {
+      "bytes": 13961,
+      "sha256": "baf6fba5f2ce0d4ef181e8ec1613574964a284a309e019832c22a1a35ac8710f"
+    },
+    "crates/tria-wgpu/tests/wave0_webgl2_spike.rs": {
+      "bytes": 37139,
+      "sha256": "f61b8766f02b63053518a338359355011cdb0d62ea20d032baa496a8fde17d32"
+    },
+    "docs/GPU_MASK_ALPHA_THRESHOLD.md": {
+      "bytes": 13667,
+      "sha256": "a8ab153967c2c2c65f9fded48f60fbc7dfbc32b13c0f1efbdee1a42efc8f80aa"
+    }
+  },
+  "formatterReceiptSha256": "4398c8a215138a9caf37a008a695f886d0f919f4c8117dda884721f4bd289bb1",
+  "oldTest": "0a507219d79b7b5b16eea2b588d21fd1165615c2",
+  "product": "a83d7370d6dda4a7782f1ff7c1e482c795d9323a",
+  "productTree": "4497a74658ee95ea1258a9fc244c5ac086e45a79",
+  "qualification": "Exact V2 normalized product with sole equivalent asset dev-closure lint after V1 formatter. V2 actual runtime separate.",
+  "v1SourceAlias": {
+    "changed": "crates/tria-assets/src/image_decoders.rs",
+    "currentSha256": "57b03a226f82757221e71ed5a380eb5fce897d0ee8ebe8ca0f802b75a852008c",
+    "paths": 213,
+    "priorProduct": "6a3780d0ab6e2833c5ecc208707b63fa663c771c",
+    "priorSha256": "dd22002a59a35256b127eed18361067d2472f983904d506bdb4a5c252570e7fd",
+    "priorTree": "5ff561ed33390800b1a9ad3131e17ce6afd556ae",
+    "u8EquivalentCases": 256,
+    "unchanged": 212
+  }
+}

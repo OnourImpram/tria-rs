@@ -1,0 +1,95 @@
+{
+  "classification": "actual_retained_ktx2_bounds_and_default_feature_off",
+  "featureOffTests": 0,
+  "profiles": {
+    "bounds-debug": {
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 597,
+          "sha256": "09b95f768b44ac5cb5efd866bf57d2a4ae1fee23e82f7cf455c40e7353d9b0ae"
+        },
+        "stdout": {
+          "bytes": 607,
+          "sha256": "aa69d2f2541b65e6d382d49d3ddf992fde4f74375c841e4723c283154049ff61"
+        }
+      },
+      "result": 7,
+      "test_names": [
+        "forged_inflated_lengths_are_rejected_before_rgba_or_gpu_load",
+        "legacy_supercompressed_zero_dfd_planes_are_still_supported",
+        "malformed_header_table_and_metadata_fail_closed",
+        "raw_zstd_and_zlib_keep_exact_rgba_and_mip_tail",
+        "real_basis_and_uastc_mip_chains_transcode_to_all_supported_targets",
+        "valid_large_source_still_rejects_tight_dimensions_and_pixels",
+        "zero_level_count_for_uncompressed_source_keeps_single_stored_level"
+      ]
+    },
+    "bounds-release": {
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 600,
+          "sha256": "7d0d081e321ee6b090ea53bdcb7cdd13a1665a57b0b5d4741c0b24b7bb013670"
+        },
+        "stdout": {
+          "bytes": 607,
+          "sha256": "8ecb79ce85f63ac1bb2f4ebf18955e68f27ef197fa7df5339859380f5b9be8cf"
+        }
+      },
+      "result": 7,
+      "test_names": [
+        "forged_inflated_lengths_are_rejected_before_rgba_or_gpu_load",
+        "legacy_supercompressed_zero_dfd_planes_are_still_supported",
+        "malformed_header_table_and_metadata_fail_closed",
+        "raw_zstd_and_zlib_keep_exact_rgba_and_mip_tail",
+        "real_basis_and_uastc_mip_chains_transcode_to_all_supported_targets",
+        "valid_large_source_still_rejects_tight_dimensions_and_pixels",
+        "zero_level_count_for_uncompressed_source_keeps_single_stored_level"
+      ]
+    },
+    "feature_off-debug": {
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 615,
+          "sha256": "f02fff441d1ae9085717c14e8db142de5ac411e0a50bee68ae129dbaae603a09"
+        },
+        "stdout": {
+          "bytes": 113,
+          "sha256": "df166913f47ff1f04202cae9b31df67ed272d692d99a0023a8117dc3029100dd"
+        }
+      },
+      "result": 0,
+      "test_names": []
+    },
+    "feature_off-release": {
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 618,
+          "sha256": "6e619f7d80bbce3b6f2158da391e68564b55b42091b8804ea5b46c049de51839"
+        },
+        "stdout": {
+          "bytes": 113,
+          "sha256": "df166913f47ff1f04202cae9b31df67ed272d692d99a0023a8117dc3029100dd"
+        }
+      },
+      "result": 0,
+      "test_names": []
+    }
+  },
+  "retainedPass": 14
+}
