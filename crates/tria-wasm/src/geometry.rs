@@ -396,7 +396,11 @@ impl TriaEngine {
         // allocating references, output payload, or an output resource ID.
         for &id in ids {
             let geometry = self.geometries.get(id)?;
-            let mesh = self.stage.meshes.get(geometry.handle).ok_or("missing mesh")?;
+            let mesh = self
+                .stage
+                .meshes
+                .get(geometry.handle)
+                .ok_or("missing mesh")?;
             if geometry.smooth != smooth {
                 return Err(Failure("cannot merge mixed normal update policies".into()));
             }
@@ -404,7 +408,9 @@ impl TriaEngine {
                 || mesh.weights().is_some()
                 || !mesh.morph_targets().is_empty()
             {
-                return Err(Failure("cannot merge geometry with skin or morph streams".into()));
+                return Err(Failure(
+                    "cannot merge geometry with skin or morph streams".into(),
+                ));
             }
             vertices = vertices
                 .checked_add(mesh.vertices().len())
@@ -423,7 +429,11 @@ impl TriaEngine {
         meshes.try_reserve_exact(ids.len())?;
         for &id in ids {
             let geometry = self.geometries.get(id)?;
-            let mesh = self.stage.meshes.get(geometry.handle).ok_or("missing mesh")?;
+            let mesh = self
+                .stage
+                .meshes
+                .get(geometry.handle)
+                .ok_or("missing mesh")?;
             meshes.push(mesh.as_ref());
         }
         // Native compatible merge validates all represented schemas and topology

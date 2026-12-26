@@ -125,9 +125,9 @@ pub fn render_chart(workers: usize, exposure: bool) -> SoftwareFramebuffer {
             ..Default::default()
         };
         let node = scene.add_root(Node::new("R66 authored swatch")).unwrap();
-        frame.draws.push(
-            Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap(),
-        );
+        frame
+            .draws
+            .push(Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap());
     }
     let mut fb = SoftwareFramebuffer::new(SIDE, SIDE).unwrap();
     fb.render_with_workers(&frame, workers).unwrap();
@@ -146,16 +146,19 @@ pub fn reference_chart(exposure: bool) -> (Vec<[u8; 4]>, Vec<u32>) {
     for y in 0..SIDE as usize {
         for x in 0..SIDE as usize {
             let i = (y / 16) * 4 + x / 16;
-            let covered = i < PALETTE.len()
-                && (4..12).contains(&(x % 16))
-                && (4..12).contains(&(y % 16));
+            let covered =
+                i < PALETTE.len() && (4..12).contains(&(x % 16)) && (4..12).contains(&(y % 16));
             if covered {
                 let mut rgb = PALETTE[i];
                 if exposure {
                     rgb = rgb.map(|byte| encode(decode(byte) * 0.5));
                 }
                 color.push([rgb[0], rgb[1], rgb[2], 255]);
-                depth.push(if i % 2 == 0 { 0.25_f32.to_bits() } else { 0.5_f32.to_bits() });
+                depth.push(if i % 2 == 0 {
+                    0.25_f32.to_bits()
+                } else {
+                    0.5_f32.to_bits()
+                });
             } else {
                 color.push([0, 0, 0, 96]);
                 depth.push(1_f32.to_bits());
@@ -182,14 +185,16 @@ fn analytic(case: Case, rgba: [u8; 4]) -> [u8; 4] {
         Mode::Products => [r * g, g * b, r * g * b],
         Mode::Curves => [
             if r <= 0.5 { 1.5 * r } else { 0.5 * r + 0.5 },
-            if g <= 0.5 { 1. - 1.5 * g } else { 0.5 * (1. - g) },
+            if g <= 0.5 {
+                1. - 1.5 * g
+            } else {
+                0.5 * (1. - g)
+            },
             if b <= 0.5 { 0.5 * b } else { 1.5 * b - 0.5 },
         ],
     };
     let t = f64::from(case.intensity);
-    let rgb = std::array::from_fn::<_, 3, _>(|k| {
-        encode([r, g, b][k] * (1. - t) + mapped[k] * t)
-    });
+    let rgb = std::array::from_fn::<_, 3, _>(|k| encode([r, g, b][k] * (1. - t) + mapped[k] * t));
     [rgb[0], rgb[1], rgb[2], rgba[3]]
 }
 
@@ -214,11 +219,7 @@ pub fn record(name: &str, fb: &SoftwareFramebuffer) {
     record_raw(name, fb.pixels(), &depth);
 }
 
-pub fn exercise(
-    phase: &str,
-    apply: impl Fn(&mut SoftwareFramebuffer, Case, usize),
-    desired: bool,
-) {
+pub fn exercise(phase: &str, apply: impl Fn(&mut SoftwareFramebuffer, Case, usize), desired: bool) {
     let mut target_rows = 0;
     let mut controls = 0;
     for workers in [1, 4] {
@@ -229,7 +230,9 @@ pub fn exercise(
             assert_attachments(&source, &rgba, &depth);
             assert_eq!(source.depth().iter().filter(|&&d| d < 1.).count(), 896);
             record(&format!("source-{name}-w{workers}"), &source);
-            println!("R66_LUT_SOURCE phase={phase} case={name} worker={workers} covered=896 clear=3200 rgba=exact depth=exact");
+            println!(
+                "R66_LUT_SOURCE phase={phase} case={name} worker={workers} covered=896 clear=3200 rgba=exact depth=exact"
+            );
         }
         for case in CASES {
             assert!(matches!(case.size, 2 | 3 | 65));

@@ -886,13 +886,20 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                     }
                     let face_index = is_face && property.name.starts_with("vertex_ind");
                     if element.face_color && face_index && !count_kind.contains_integer(count) {
-                        return bad("PLY face-color list count must be an integer of its declared type");
+                        return bad(
+                            "PLY face-color list count must be an integer of its declared type",
+                        );
                     }
                     polygon.clear();
                     for _ in 0..count as usize {
                         let value = body.next(property.kind)?;
-                        if element.face_color && face_index && !property.kind.contains_integer(value) {
-                            return bad("PLY face-color vertex index must be an integer of its declared type");
+                        if element.face_color
+                            && face_index
+                            && !property.kind.contains_integer(value)
+                        {
+                            return bad(
+                                "PLY face-color vertex index must be an integer of its declared type",
+                            );
                         }
                         polygon.push(value);
                     }
@@ -920,7 +927,9 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                     && let Some(channel) = face_color_channel(&property.name)
                 {
                     if !property.kind.contains_integer(value) {
-                        return bad("PLY face color must be an integer of its declared unsigned-byte type");
+                        return bad(
+                            "PLY face color must be an integer of its declared unsigned-byte type",
+                        );
                     }
                     face_color[channel] = value as u8;
                 }

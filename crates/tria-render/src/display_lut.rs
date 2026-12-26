@@ -133,9 +133,8 @@ impl SoftwareFramebuffer {
             for pixel in row {
                 let source = [pixel[0], pixel[1], pixel[2]].map(|b| f64::from(decode(b)));
                 let graded = lut.sample(source);
-                let rgb = std::array::from_fn::<_, 3, _>(|k| {
-                    encode(mix(source[k], graded[k], t) as f32)
-                });
+                let rgb =
+                    std::array::from_fn::<_, 3, _>(|k| encode(mix(source[k], graded[k], t) as f32));
                 pixel[..3].copy_from_slice(&rgb);
             }
         });

@@ -23,11 +23,9 @@ fn grid(mode: support::Mode, size: usize) -> Vec<[f32; 3]> {
                     support::Mode::Identity => [r, g, b].map(|i| i as f32 / (size - 1) as f32),
                     support::Mode::Permutation => [b as f32, r as f32, g as f32],
                     support::Mode::Products => [(r & g) as f32, (g & b) as f32, (r & g & b) as f32],
-                    support::Mode::Curves => [
-                        [0., 0.75, 1.][r],
-                        [1., 0.25, 0.][g],
-                        [0., 0.25, 1.][b],
-                    ],
+                    support::Mode::Curves => {
+                        [[0., 0.75, 1.][r], [1., 0.25, 0.][g], [0., 0.25, 1.][b]]
+                    }
                 };
                 texels.push(v);
             }
@@ -110,7 +108,10 @@ fn rejection(name: &str, size: usize, texels: &[[f32; 3]], expected: &str) {
     };
     assert_eq!(tag(err), expected);
     assert_eq!(
-        texels.iter().map(|rgb| rgb.map(f32::to_bits)).collect::<Vec<_>>(),
+        texels
+            .iter()
+            .map(|rgb| rgb.map(f32::to_bits))
+            .collect::<Vec<_>>(),
         source
     );
     println!("R66_LUT_INVALID case={name} reason={expected} borrowed_exact=true");
@@ -119,7 +120,12 @@ fn rejection(name: &str, size: usize, texels: &[[f32; 3]], expected: &str) {
 #[test]
 fn r66_desired_display_lut_invalid_atomic() {
     let texels = grid(support::Mode::Identity, 2);
-    for (name, n) in [("size-zero", 0), ("size-one", 1), ("size-high", 66), ("size-overflow", usize::MAX)] {
+    for (name, n) in [
+        ("size-zero", 0),
+        ("size-one", 1),
+        ("size-high", 66),
+        ("size-overflow", usize::MAX),
+    ] {
         rejection(name, n, &[], "InvalidSize");
     }
     rejection("length-short", 2, &texels[..7], "InvalidLength");

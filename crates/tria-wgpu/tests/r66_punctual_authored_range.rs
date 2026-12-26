@@ -35,21 +35,75 @@ struct Case {
     lit: bool,
 }
 const CASES: [Case; 8] = [
-    Case { name: "zero", range: 0.0, offset: OUTSIDE, jitter: false, lit: false },
-    Case { name: "negative", range: -TINY, offset: OUTSIDE, jitter: false, lit: false },
-    Case { name: "tiny_outside", range: TINY, offset: OUTSIDE, jitter: false, lit: false },
-    Case { name: "tiny_inside", range: TINY, offset: INSIDE, jitter: false, lit: true },
-    Case { name: "floor", range: FLOOR, offset: OUTSIDE, jitter: false, lit: true },
-    Case { name: "normal", range: REFERENCE, offset: OUTSIDE, jitter: false, lit: true },
-    Case { name: "jitter_outside", range: TINY, offset: OUTSIDE, jitter: true, lit: false },
-    Case { name: "jitter_inside", range: TINY, offset: INSIDE, jitter: true, lit: true },
+    Case {
+        name: "zero",
+        range: 0.0,
+        offset: OUTSIDE,
+        jitter: false,
+        lit: false,
+    },
+    Case {
+        name: "negative",
+        range: -TINY,
+        offset: OUTSIDE,
+        jitter: false,
+        lit: false,
+    },
+    Case {
+        name: "tiny_outside",
+        range: TINY,
+        offset: OUTSIDE,
+        jitter: false,
+        lit: false,
+    },
+    Case {
+        name: "tiny_inside",
+        range: TINY,
+        offset: INSIDE,
+        jitter: false,
+        lit: true,
+    },
+    Case {
+        name: "floor",
+        range: FLOOR,
+        offset: OUTSIDE,
+        jitter: false,
+        lit: true,
+    },
+    Case {
+        name: "normal",
+        range: REFERENCE,
+        offset: OUTSIDE,
+        jitter: false,
+        lit: true,
+    },
+    Case {
+        name: "jitter_outside",
+        range: TINY,
+        offset: OUTSIDE,
+        jitter: true,
+        lit: false,
+    },
+    Case {
+        name: "jitter_inside",
+        range: TINY,
+        offset: INSIDE,
+        jitter: true,
+        lit: true,
+    },
 ];
 
 #[derive(Clone, Copy)]
-enum Kind { Point, Spot }
+enum Kind {
+    Point,
+    Spot,
+}
 impl Kind {
     fn name(self) -> &'static str {
-        match self { Self::Point => "point", Self::Spot => "spot" }
+        match self {
+            Self::Point => "point",
+            Self::Spot => "spot",
+        }
     }
 }
 
@@ -70,7 +124,8 @@ fn camera(c: Case) -> Frame {
     let p = projection();
     let mut f = Frame::new_with_camera(Mat4::IDENTITY, p, Vec3::ZERO);
     let s = shift(c);
-    f.apply_subpixel_jitter([(2.0 * s[0] / W) as f32, (-2.0 * s[1] / W) as f32]).unwrap();
+    f.apply_subpixel_jitter([(2.0 * s[0] / W) as f32, (-2.0 * s[1] / W) as f32])
+        .unwrap();
     assert_eq!(f.unjittered_projection_matrix(), p);
     assert_eq!(f.view, Mat4::IDENTITY);
     f
@@ -134,7 +189,9 @@ fn geometry(c: Case, k: Kind) {
     };
     assert!(a.is_finite());
     assert_eq!(a > 0.0, c.lit);
-    if !c.lit { assert_eq!(a, 0.0); }
+    if !c.lit {
+        assert_eq!(a, 0.0);
+    }
     // The old GPU floor predicts positive attenuation for all eight cases.
     // The ordinary-radius reference is positive at exactly the same sample.
     let ref_a = match k {
@@ -145,7 +202,10 @@ fn geometry(c: Case, k: Kind) {
 
     let f = camera(c);
     let ndc = f.view_projection.transform_point(p).unwrap();
-    let phys = [(f64::from(ndc.x) * 0.5 + 0.5) * W, (0.5 - f64::from(ndc.y) * 0.5) * W];
+    let phys = [
+        (f64::from(ndc.x) * 0.5 + 0.5) * W,
+        (0.5 - f64::from(ndc.y) * 0.5) * W,
+    ];
     let pix = pixel(c);
     for i in 0..2 {
         assert!((phys[i] - pix[i] as f64 - 0.5).abs() < 0.0002);
@@ -154,7 +214,8 @@ fn geometry(c: Case, k: Kind) {
     // At the receiver's known plane z=-2, the whole reference sphere-plane
     // intersection lies strictly inside one projected physical pixel.
     let proj = projection().elements;
-    let radius_pixels = f64::from(REFERENCE) * f64::from(proj[0].max(proj[5])) * W / (2.0 * f64::from(DEPTH));
+    let radius_pixels =
+        f64::from(REFERENCE) * f64::from(proj[0].max(proj[5])) * W / (2.0 * f64::from(DEPTH));
     assert!(radius_pixels + 0.0002 < 0.5);
 
     let s = shift(c);
@@ -164,7 +225,10 @@ fn geometry(c: Case, k: Kind) {
     let r_y = ((pix[1] as f64 + 0.5) * 9.0 / W).floor() as u32;
     assert_eq!((s_x, s_y), (r_x, r_y));
     let (_, _, near, far) = extract_perspective_params(projection()).unwrap();
-    let exact_z = ((f64::from(DEPTH) / f64::from(near)).ln() / (f64::from(far) / f64::from(near)).ln() * 16.0).floor() as u32;
+    let exact_z = ((f64::from(DEPTH) / f64::from(near)).ln()
+        / (f64::from(far) / f64::from(near)).ln()
+        * 16.0)
+        .floor() as u32;
     assert_eq!(exact_z, 9);
     let (points, spots) = lights(c, k, c.range);
     let mut grid = ClusterGrid::new(16, 9, 16, near, far);
@@ -183,15 +247,27 @@ fn geometry(c: Case, k: Kind) {
     }
     println!(
         "R66_RANGE_GEOMETRY kind={} case={} range_bits={:08x} offset_bits={:08x} lit={} x={} y={} tx={} ty={} tz={} jitter={} member={} one_pixel=true cpu_exact=true",
-        k.name(), c.name, c.range.to_bits(), c.offset.to_bits(), u8::from(c.lit), pix[0], pix[1], s_x, s_y, exact_z,
-        u8::from(c.jitter), u8::from(member)
+        k.name(),
+        c.name,
+        c.range.to_bits(),
+        c.offset.to_bits(),
+        u8::from(c.lit),
+        pix[0],
+        pix[1],
+        s_x,
+        s_y,
+        exact_z,
+        u8::from(c.jitter),
+        u8::from(member)
     );
 }
 
 #[test]
 fn r66_finite_punctual_range_analytic() {
     for k in [Kind::Point, Kind::Spot] {
-        for c in CASES { geometry(c, k); }
+        for c in CASES {
+            geometry(c, k);
+        }
     }
     println!("R66_RANGE_ANALYTIC_DONE rows=16 outside=8 inside=8");
 }
@@ -199,13 +275,16 @@ fn r66_finite_punctual_range_analytic() {
 fn draw() -> Draw {
     let positions = [[-2.2, -2.2], [2.2, -2.2], [2.2, 2.2], [-2.2, 2.2]];
     let mesh = MeshData::from_vertices(
-        positions.map(|[x, y]| Vertex {
-            position: Vec3::new(x, y, -DEPTH),
-            normal: Vec3::Z,
-            uv: [0.0; 2],
-        }).to_vec(),
+        positions
+            .map(|[x, y]| Vertex {
+                position: Vec3::new(x, y, -DEPTH),
+                normal: Vec3::Z,
+                uv: [0.0; 2],
+            })
+            .to_vec(),
         vec![0, 1, 2, 0, 2, 3],
-    ).unwrap();
+    )
+    .unwrap();
     let material = Material {
         base_color: [1.0; 4],
         roughness: 0.75,
@@ -214,8 +293,15 @@ fn draw() -> Draw {
         emissive: [0.035, 0.0, 0.0],
         ..Default::default()
     };
-    let node = Scene::new().add_root(Node::new("R66 range receiver panel")).unwrap();
-    Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap().with_shadows(NodeShadows { cast: false, receive: false })
+    let node = Scene::new()
+        .add_root(Node::new("R66 range receiver panel"))
+        .unwrap();
+    Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY)
+        .unwrap()
+        .with_shadows(NodeShadows {
+            cast: false,
+            receive: false,
+        })
 }
 
 fn fill(f: &mut Frame, c: Case, k: Kind, d: &Draw, range: f32) {
@@ -267,12 +353,15 @@ fn cpu_frames(c: Case, k: Kind, d: &Draw) -> [Frame; 4] {
         assert_eq!(baked.jitter_offset, [0.0; 2]);
         f[3] = baked;
     }
-    let bits = |frame: &Frame| frame.unjittered_view_projection().elements.map(f32::to_bits);
+    let bits = |frame: &Frame| {
+        frame
+            .unjittered_view_projection()
+            .elements
+            .map(f32::to_bits)
+    };
     let expected = bits(&f[2]);
     assert!(f.iter().all(|frame| bits(frame) == expected));
-    let encode = |frame: &Frame| {
-        bits(frame).map(|word| format!("{word:08x}")).join(",")
-    };
+    let encode = |frame: &Frame| bits(frame).map(|word| format!("{word:08x}")).join(",");
     println!(
         "R66_RANGE_CPU_EFFECTIVE_VP kind={} case={} jitter_baked={} dark={} reference={} all={} clustered={}",
         k.name(),
@@ -286,13 +375,21 @@ fn cpu_frames(c: Case, k: Kind, d: &Draw) -> [Frame; 4] {
     f
 }
 
-const ROLES: [&str; 6] = ["dark", "reference", "all", "all-repeat", "clustered", "clustered-repeat"];
+const ROLES: [&str; 6] = [
+    "dark",
+    "reference",
+    "all",
+    "all-repeat",
+    "clustered",
+    "clustered-repeat",
+];
 fn corresponding_frames(f: &[Frame; 4]) -> [&Frame; 6] {
     [&f[0], &f[1], &f[2], &f[2], &f[3], &f[3]]
 }
 fn capture(mode: &str, k: Kind, c: Case, role: &str, rgba: &[u8]) {
     if let Some(folder) = std::env::var_os("TRIA_R66_RANGE_RAW") {
-        let path = PathBuf::from(folder).join(format!("{mode}-{}-{}-{role}.rgba", k.name(), c.name));
+        let path =
+            PathBuf::from(folder).join(format!("{mode}-{}-{}-{role}.rgba", k.name(), c.name));
         assert!(!path.exists(), "fresh capture");
         std::fs::write(path, rgba).unwrap();
     }
@@ -316,7 +413,14 @@ fn classify(mode: &str, k: Kind, c: Case, im: &[Vec<u8>], gpu: bool) -> bool {
     assert!(base[0] > 0 && base[1..] == [0, 0, 255]);
     assert!(pixels(dark).iter().all(|&p| p == base));
     assert_eq!(lit, [base[0], 255, 0, 255]);
-    assert_eq!(pixels(dark).iter().zip(pixels(reference)).filter(|(a, b)| a != b).count(), 1);
+    assert_eq!(
+        pixels(dark)
+            .iter()
+            .zip(pixels(reference))
+            .filter(|(a, b)| a != b)
+            .count(),
+        1
+    );
     assert_eq!(im[2], im[3]);
     assert_eq!(im[4], im[5]);
     let want = if c.lit { reference } else { dark };
@@ -331,7 +435,17 @@ fn classify(mode: &str, k: Kind, c: Case, im: &[Vec<u8>], gpu: bool) -> bool {
     }
     println!(
         "R66_RANGE_ROW mode={mode} kind={} case={} lit={} x={} y={} bytes={} dark_g={} reference_g={} all_g={} clustered_g={} old={} repeat_exact=true all_full_exact=true clustered_full_exact=true",
-        k.name(), c.name, u8::from(c.lit), pix[0], pix[1], dark.len(), base[1], lit[1], pixels(&im[2])[i][1], pixels(&im[4])[i][1], u8::from(old),
+        k.name(),
+        c.name,
+        u8::from(c.lit),
+        pix[0],
+        pix[1],
+        dark.len(),
+        base[1],
+        lit[1],
+        pixels(&im[2])[i][1],
+        pixels(&im[4])[i][1],
+        u8::from(old),
     );
     old
 }
@@ -374,7 +488,8 @@ fn r66_gpu_finite_punctual_range() {
             force_tier1: forced,
             sample_count: samples,
             ..Options::default()
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(gpu.tier(), tier);
         assert_eq!(gpu.sample_count(), samples);
         assert_eq!(gpu.hdr_format(), wgpu::TextureFormat::Rgba16Float);
@@ -382,7 +497,10 @@ fn r66_gpu_finite_punctual_range() {
         assert_eq!(a.backend, wgpu::Backend::Vulkan);
         assert_eq!(a.device_type, wgpu::DeviceType::Cpu);
         assert!(a.name.to_lowercase().contains("llvmpipe"));
-        println!("R66_RANGE_ADAPTER mode={mode} tier={tier:?} samples={samples} hdr={:?} {a:?}", gpu.hdr_format());
+        println!(
+            "R66_RANGE_ADAPTER mode={mode} tier={tier:?} samples={samples} hdr={:?} {a:?}",
+            gpu.hdr_format()
+        );
         let d = draw();
         for k in [Kind::Point, Kind::Spot] {
             for c in CASES {
@@ -394,24 +512,52 @@ fn r66_gpu_finite_punctual_range() {
                     let r = gpu.render_to_rgba(frame, SIZE as u32, SIZE as u32).unwrap();
                     gpu.check_errors().unwrap();
                     assert_eq!((r.width, r.height), (SIZE as u32, SIZE as u32));
-                    assert_eq!((r.stats.instances, r.stats.triangles, r.stats.color_draws, r.stats.shadow_draws), (1, 2, 1, 0));
-                    let names: Vec<String> = gpu.plan().ordered_names().map(str::to_owned).collect();
-                    assert!(!names.iter().any(|n| ["ssao", "taa", "ssr", "froxel", "bloom"].iter().any(|&x| n.contains(x))));
-                    if let Some(ref expected) = graph { assert_eq!(&names, expected); } else { graph = Some(names); }
+                    assert_eq!(
+                        (
+                            r.stats.instances,
+                            r.stats.triangles,
+                            r.stats.color_draws,
+                            r.stats.shadow_draws
+                        ),
+                        (1, 2, 1, 0)
+                    );
+                    let names: Vec<String> =
+                        gpu.plan().ordered_names().map(str::to_owned).collect();
+                    assert!(!names.iter().any(|n| {
+                        ["ssao", "taa", "ssr", "froxel", "bloom"]
+                            .iter()
+                            .any(|&x| n.contains(x))
+                    }));
+                    if let Some(ref expected) = graph {
+                        assert_eq!(&names, expected);
+                    } else {
+                        graph = Some(names);
+                    }
                     if role != "dark" {
                         assert_eq!(r.stats.mesh_uploads + r.stats.texture_uploads, 0);
-                        if let Some(ref expected) = stats { assert_eq!(&r.stats, expected); } else { stats = Some(r.stats); }
+                        if let Some(ref expected) = stats {
+                            assert_eq!(&r.stats, expected);
+                        } else {
+                            stats = Some(r.stats);
+                        }
                     }
                     capture(mode, k, c, role, &r.rgba);
                     im.push(r.rgba);
                 }
                 red += usize::from(classify(mode, k, c, &im, true));
-                println!("R66_RANGE_CONTROL mode={mode} kind={} case={} stats_exact=true graph_exact=true native_readback=true", k.name(), c.name);
+                println!(
+                    "R66_RANGE_CONTROL mode={mode} kind={} case={} stats_exact=true graph_exact=true native_readback=true",
+                    k.name(),
+                    c.name
+                );
                 rows += 1;
             }
         }
     }
     assert_eq!(rows, 48);
     println!("R66_RANGE_DONE scope=gpu rows={rows} targets=24 controls=24 red={red}");
-    assert_eq!(red, 0, "R66 GPU punctual light exceeds the finite authored range");
+    assert_eq!(
+        red, 0,
+        "R66 GPU punctual light exceeds the finite authored range"
+    );
 }
