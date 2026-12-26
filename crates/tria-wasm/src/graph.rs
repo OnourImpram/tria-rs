@@ -779,3 +779,8 @@ mod r70_raw_ray_tests;
 mod r71_draw_layer_controls;
 #[cfg(test)]
 mod r71_draw_layer_tests;
+
+#[cfg(test)]
+mod r72_local_world_controls;
+#[cfg(test)]
+mod r72_local_world_tests;
