@@ -195,3 +195,8 @@ impl TriaEngine {
         Ok(moving)
     }
 }
+
+#[cfg(test)]
+mod r69_orthographic_controls;
+#[cfg(test)]
+mod r69_orthographic_tests;

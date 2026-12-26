@@ -670,6 +670,12 @@ mod r67_affine_controls;
 mod r67_affine_tests;
 
 #[cfg(test)]
+mod r69_stl_controls;
+
+#[cfg(test)]
+mod r69_stl_import_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
