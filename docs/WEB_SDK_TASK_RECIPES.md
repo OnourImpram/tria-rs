@@ -188,6 +188,31 @@ and [official clone documentation](https://threejs.org/docs/pages/BufferGeometry
 provide related conceptual guidance, not a claim of identical APIs
 or all-attribute/backend behavior.
 
+## Follow-on: inspect and explicitly edit a stored texture
+
+From the existing **Render a first frame and pick an object** task, open the
+optional follow-on and download `inspect-and-edit-texture.mjs` into an
+installed Node CPU consumer. Run `node inspect-and-edit-texture.mjs`.
+The authored 2×2 RGBA8 image is top-row-first. Two shared materials use one
+stored texture on four tiles; the unrelated fifth tile uses another texture.
+
+`textures.readPixels` returns an owned copy of the stored decoded pixels and
+current sampler/color settings. Inspect and edit that copy; neither the original
+input array nor mutations of the snapshot change the stored texture. The
+explicit `textures.update` call deliberately changes both shared materials.
+A 16-byte read cap accepts the 2×2 image, and a 15-byte cap rejects it. The
+lesson checks analytic UV picks and compares complete CPU RGBA frames with
+independently authored untextured constant-color references. The unrelated
+tile remains unchanged. Release is denied while a material still uses the
+texture, and retained snapshots remain usable after release and disposal.
+
+The example is not a live WASM/GPU view, compressed-image decoder, filtered
+or mipmapped GPU readback, or color-conversion API. It uses no external assets
+or output files. This ownership and explicit-update distinction is related to
+Three.js r188's [DataTexture](https://github.com/mrdoob/three.js/blob/r188/src/textures/DataTexture.js)
+and [Texture.needsUpdate](https://github.com/mrdoob/three.js/blob/r188/src/textures/Texture.js)
+workflow, but the two libraries' texture storage interfaces are not identical.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -213,6 +238,9 @@ tracked regular source under `scripts/pages-tasks/hierarchy/` as
 The unique-geometry follow-on admits exactly one digest-pinned tracked
 regular source under `scripts/pages-tasks/ownership/` as
 `recipes/make-geometry-unique.mjs`.
+The texture inspection follow-on admits exactly one digest-pinned tracked
+regular source under `scripts/pages-tasks/texture/` as
+`recipes/inspect-and-edit-texture.mjs`.
 Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
@@ -232,9 +260,10 @@ python3 scripts/pages-tasks/verify-mesh-snapshot.py /path/to/consumer /path/to/w
 python3 scripts/pages-tasks/verify-material-variant-lesson.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-atomic-grouping.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-unique-geometry.py /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-texture-inspection.py /path/to/consumer /path/to/web-package-report.json
 ```
 
-These are six original checked learning recipes and five separate follow-ons,
+These are six original checked learning recipes and six separate follow-ons,
 **separate from** the SDK unit-test totals. The original six recipes were
 exercised against the exact local R44 fresh package tar
 (2,457,395 bytes, SHA-256
@@ -250,7 +279,7 @@ also passed on that exact offline-installed package, with all 70 member
 hashes identical before and after. The recipe runner deliberately pins the
 current 70-member inventory; update that count only with a verified change
 to the packed package inventory. The existing npm consumer gate runs the
-six original recipes and five later follow-ons on the same isolated installed
+six original recipes and six later follow-ons on the same isolated installed
 package and exact report before writing the final report, without repacking
 or reinstalling. The R44 and R45 receipts establish the original six only.
 Each follow-on has a separate installed-package receipt; the current

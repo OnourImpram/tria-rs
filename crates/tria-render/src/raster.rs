@@ -627,8 +627,9 @@ fn skin_inverse_transpose(matrix: Mat4, normal: Vec3) -> Option<Vec3> {
     let cofactor_c = a.cross(b);
     let determinant = a.dot(cofactor_a);
     let volume = (aa * bb * cc).sqrt();
-    // Reflected and nearly singular blends retain legacy behavior.
-    if volume == 0.0 || determinant <= relative * volume {
+    // Admit either orientation at the existing relative-volume threshold.
+    // Retain the signed determinant in the inverse transpose below.
+    if volume == 0.0 || determinant.abs() <= relative * volume {
         return None;
     }
     let candidate = ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z)
@@ -643,7 +644,7 @@ fn skin_inverse_transpose(matrix: Mat4, normal: Vec3) -> Option<Vec3> {
 // Orientation of the represented blended affine linear block. Scaling
 // avoids spurious determinant overflow; the relative-volume guard leaves
 // nearly dependent, zero or unsafe blocks on the old handedness path.
-// This does not change the separate positive-determinant normal correction.
+// This does not change the separate inverse-transpose normal calculation.
 fn skin_reverses_orientation(matrix: Mat4) -> bool {
     let e = matrix.elements;
     let [a, b, c] = [0, 4, 8].map(|i| Vec3::new(e[i], e[i + 1], e[i + 2]));
@@ -3858,6 +3859,12 @@ mod tests {
             skin_inverse_transpose(diagonal, normal),
             Some(Vec3::new(0.5, 2.0, 6.0))
         );
+        // Reflected nonuniform affine block: A^T n' = n, including its sign.
+        let reflected = Mat4::from_scale(Vec3::new(-2.0, 1.0, 0.5));
+        assert_eq!(
+            skin_inverse_transpose(reflected, normal),
+            Some(Vec3::new(-0.5, 2.0, 6.0))
+        );
         // Independent triangular linear block: A^T n' = n.
         let mut shear = diagonal;
         shear.elements[4] = 1.0;
@@ -3877,7 +3884,7 @@ mod tests {
             Mat4::from_scale(Vec3::new(1.0 + f32::EPSILON, 1.0, 1.0)),
             Mat4::from_translation(Vec3::new(2.0, 3.0, 4.0)),
             rotation,
-            Mat4::from_scale(Vec3::new(-2.0, 1.0, 0.5)),
+            Mat4::from_scale(Vec3::new(-2.0, 2.0, 2.0)),
             Mat4::from_scale(Vec3::new(2.0, 1.0, 0.0)),
             near_singular,
             Mat4::from_scale(Vec3::new(f32::INFINITY, 1.0, 0.5)),

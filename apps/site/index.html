@@ -609,7 +609,7 @@ window.addEventListener("pagehide", dispose, { once: true });</code></pre>
       <div class="sdk-task-tools-foot"><p id="sdk-task-status" role="status">6 of 6 tasks</p><button type="button" id="sdk-task-reset" aria-controls="sdk-task-grid">Reset filters</button></div>
     </div><p class="sdk-task-empty" id="sdk-task-empty" hidden>No matching task. Try another method or clear the filters.</p>
     <div class="sdk-task-grid" id="sdk-task-grid">
-      <article class="sdk-task" data-sdk-task="render-and-pick" data-sdk-topic="render" data-sdk-terms="first frame image pixels raycast selection cpu sphere camera rendering" id="sdk-task-render-and-pick">
+      <article class="sdk-task" data-sdk-task="render-and-pick" data-sdk-topic="render" data-sdk-terms="first frame image pixels raycast selection cpu sphere camera rendering textures.readPixels stored decoded texture snapshot texture inspection explicit texture update sampler metadata" id="sdk-task-render-and-pick">
         <p class="eyebrow">Render &amp; geometry · Node CPU</p>
         <h3>Render a first frame and pick an object</h3><p>Draw a generated red sphere on the CPU, then select its center pixel. No assets, canvas or GPU.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>TriaEngine</code></li><li><code>camera.lookAt</code></li><li><code>scene.addPrimitive</code></li><li><code>renderCpu</code></li><li><code>pickPixel</code></li></ul>
@@ -650,6 +650,14 @@ try {
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Ball selected; center pixel [255, 0, 0, 255], 96 × 72.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/first.mjs#L9-L39">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+        <details id="texture-inspection-lesson" class="texture-inspection-disclosure">
+          <summary id="texture-inspection-title">Next: inspect and edit a stored texture</summary>
+          <p><code>textures.readPixels</code> copies stored decoded top-row-first RGBA8 bytes and current sampler/color settings. An owned snapshot is not a live view or a filtered, mip or GPU readback.</p>
+          <p>Download the asset-free Node CPU lesson. Four textured tiles use two materials sharing one texture; a fifth tile has an unrelated texture. Inspect the stored 2×2 image, edit a caller-owned copy, then explicitly call <code>textures.update</code> to change the shared texture.</p>
+          <p class="sdk-task-command" id="texture-inspection-command"><code>node inspect-and-edit-texture.mjs</code></p>
+          <a id="texture-inspection-download" class="sdk-task-export-download" href="recipes/inspect-and-edit-texture.mjs" download="inspect-and-edit-texture.mjs">Download texture inspector .mjs</a>
+          <p>The lesson checks a 16-byte read budget and 15-byte denial, unchanged pixels before update, both shared materials after update, the unchanged unrelated tile, UV picks and independent untextured full-frame CPU references. Retained snapshots survive resource release and engine disposal. No compressed decoding, color conversion, external assets, network or output files.</p>
+        </details>
       </article>
       <article class="sdk-task" data-sdk-task="derive-mesh-edges" data-sdk-topic="render" data-sdk-terms="wireframe outline line segments crease normals cube shape geometry debug readMesh geometry snapshot stored mesh explicit update" id="sdk-task-derive-mesh-edges">
         <p class="eyebrow">Render &amp; geometry · Node CPU</p>
