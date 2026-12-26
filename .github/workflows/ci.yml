@@ -1,7 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
-    branches-ignore: ['work/r65-test-only-hosted']
+    branches-ignore: ['work/r65-test-only-hosted', 'work/r65-old-skip-replay']
   pull_request:
   workflow_dispatch:
 permissions:

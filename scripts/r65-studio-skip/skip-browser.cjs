@@ -183,7 +183,7 @@ async function main(){
  assert.equal(process.argv.length,6,'Usage: node skip-browser.cjs TEST_SOURCE BUILD_SOURCE PAGES STUDIO_FRESH_BINDING.json');
  const testSource=fs.realpathSync(process.argv[2]),buildSource=fs.realpathSync(process.argv[3]);
  const pages=fs.realpathSync(process.argv[4]),reportPath=fs.realpathSync(process.argv[5]);
- const git=(root,...a)=>execFileSync('git',['-C',root,...a]);
+ const git=(root,...a)=>execFileSync('git',['-C',root,...a],{maxBuffer:16*1024*1024});
  const commit=git(testSource,'rev-parse','HEAD').toString().trim(),tree=git(testSource,'rev-parse','HEAD^{tree}').toString().trim();
  const buildCommit=git(buildSource,'rev-parse','HEAD').toString().trim(),buildTree=git(buildSource,'rev-parse','HEAD^{tree}').toString().trim();
  const G=/^[0-9a-f]{40}$/,H=/^[0-9a-f]{64}$/;assert([commit,tree,buildCommit,buildTree].every(x=>G.test(x)));
