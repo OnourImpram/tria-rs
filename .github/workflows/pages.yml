@@ -32,6 +32,8 @@ on:
       - 'scripts/pages_tasks.py'
       - 'scripts/pages-tasks/**'
       - 'scripts/r64-studio-hierarchy/**'
+      - 'scripts/r65-studio-notice/**'
+      - 'scripts/r65-studio-skip/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -80,6 +82,72 @@ jobs:
         run: node scripts/test_pages_browser.cjs pages "$RUNNER_TEMP/pages-browser-evidence"
       - name: Independently verify actual Studio hierarchy keyboard observations
         run: python3 -B scripts/r64-studio-hierarchy/verify-pages-hierarchy.py pages "$RUNNER_TEMP/pages-browser-evidence" "$RUNNER_TEMP/studio-pages.build.json"
+      - name: Actual built Studio notice and terminal fallback
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-notice"
+          BINDING="$RUNNER_TEMP/studio-pages.build.json"
+          mkdir -p "$E"
+          SOURCE=$(git rev-parse HEAD)
+          TREE=$(git rev-parse HEAD^{tree})
+          read -r INPUT_SHA INPUT_COUNT < <(python3 -B - "$BINDING" <<'PY'
+          import json,sys
+          from pathlib import Path
+          binding=json.loads(Path(sys.argv[1]).read_bytes())
+          assert binding['mode']=='fresh_build' and binding['kind']=='studio'
+          print(binding['inputs']['sha256'],len(binding['inputs']['files']))
+          PY
+          )
+          # The same existing fresh Pages build is reused. Both strict guards
+          # and the complete same-run raw evidence are retained on failure.
+          set +e
+          bash scripts/r65-studio-notice/pages/run-r65-studio-notice-corrected.sh "$PWD" "$PWD" "$PWD/pages/studio/index.html" "$BINDING" "$E" "$SOURCE" "$TREE" "$INPUT_SHA" "$INPUT_COUNT"
+          status=$?
+          set -e
+          (cd "$E"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+          exit "$status"
+      - name: Actual Studio first-tab bypass and singleton focus checks
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-skip"
+          F="$E/formal"; D="$E/desired"; P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          mkdir -p "$F" "$D"
+          # Preserve the exact partial evidence even if a runner, guard or setup fails.
+          finish() {
+            local rc=$?
+            trap - EXIT
+            if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          python3 -B - "$ROOT" "$E/expected-host.json" <<'PY'
+          import json,os,subprocess,sys
+          from pathlib import Path
+          root,out=sys.argv[1:]
+          g=lambda *a:subprocess.check_output(['git','-C',root,*a],text=True).strip()
+          c,t=g('rev-parse','HEAD'),g('rev-parse','HEAD^{tree}')
+          assert c==os.environ['GITHUB_SHA']
+          v={'commit':c,'tree':t,'buildCommit':c,'buildTree':t,'buildRunId':int(os.environ['GITHUB_RUN_ID']),'buildAttempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'buildJob':os.environ['GITHUB_JOB']}
+          assert v['buildRunId']>0 and v['buildAttempt']>0 and v['buildJob']=='build'
+          Path(out).write_text(json.dumps(v,sort_keys=True)+'\n')
+          PY
+          node --check scripts/r65-studio-skip/skip-browser.cjs
+          node --check scripts/r65-studio-skip/skip-desired-browser.cjs
+          python3 -B scripts/r65-studio-skip/verify-skip.py --self-test | tee "$F/pure.log"
+          python3 -B scripts/r65-studio-skip/verify-skip-desired.py --self-test | tee "$D/pure.log"
+          capture() {
+            local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+            "$@" > "$stdout" 2> "$stderr" || rc=$?
+            printf '%s\n' "$rc" > "$exitfile"
+          }
+          capture "$F/actual.json" "$F/actual.stderr" "$F/actual.exit" node scripts/r65-studio-skip/skip-browser.cjs "$ROOT" "$ROOT" "$P" "$B"
+          capture "$F/receipt.json" "$F/guard.stderr" "$F/guard.exit" python3 -B scripts/r65-studio-skip/verify-skip.py --raw "$F/actual.json" --runner-exit "$F/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --expected-host "$E/expected-host.json" --expect desired
+          [[ "$(cat "$F/actual.exit")" = 0 && "$(cat "$F/guard.exit")" = 0 && ! -s "$F/actual.stderr" && ! -s "$F/guard.stderr" ]]
+          capture "$D/actual.json" "$D/actual.stderr" "$D/actual.exit" node scripts/r65-studio-skip/skip-desired-browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$F/actual.json"
+          capture "$D/receipt.json" "$D/guard.stderr" "$D/guard.exit" python3 -B scripts/r65-studio-skip/verify-skip-desired.py --raw "$D/actual.json" --runner-exit "$D/actual.exit" --base-raw "$F/actual.json" --base-runner-exit "$F/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --expected-host "$E/expected-host.json"
+          [[ "$(cat "$D/actual.exit")" = 0 && "$(cat "$D/guard.exit")" = 0 && ! -s "$D/actual.stderr" && ! -s "$D/guard.stderr" ]]
+          test "$(find "$E" -type f | wc -l)" -eq 15
       - uses: actions/upload-artifact@v4
         if: always()
         with:

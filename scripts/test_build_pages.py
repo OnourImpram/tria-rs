@@ -37,6 +37,16 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r64-studio-hierarchy/hierarchy-keyboard-browser.cjs",
                          "scripts/r64-studio-hierarchy/verify-hierarchy-keyboard.py",
                          "scripts/r64-studio-hierarchy/verify-pages-hierarchy.py",
+                         "scripts/r65-studio-notice/notice-browser.cjs",
+                         "scripts/r65-studio-notice/verify-notice.py",
+                         "scripts/r65-studio-notice/pages/run-r65-studio-notice-corrected.sh",
+                         "scripts/r65-studio-notice/pages/verify-r65-notice-transition.py",
+                         "scripts/r65-studio-notice/pages/old-notice-map.json",
+                         "scripts/r65-studio-skip/skip-browser.cjs",
+                         "scripts/r65-studio-skip/verify-skip.py",
+                         "scripts/r65-studio-skip/old-tab-trace.json",
+                         "scripts/r65-studio-skip/skip-desired-browser.cjs",
+                         "scripts/r65-studio-skip/verify-skip-desired.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -63,6 +73,83 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             str(ROOT / "scripts/r64-studio-hierarchy/verify-pages-hierarchy.py"), "--self-test"], text=True)
         self.assertIn("3 valid classifications (including hosted mode); 23 malformed/mixed receipts rejected", proof)
         self.assertIn("1 valid desired, 15 malformed/old/mixed rejected", proof)
+
+
+    def test_permanent_studio_notice_gate(self):
+        import hashlib
+        import subprocess
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        hierarchy = 'python3 -B scripts/r64-studio-hierarchy/verify-pages-hierarchy.py pages'
+        command = ('bash scripts/r65-studio-notice/pages/run-r65-studio-notice-corrected.sh '
+                   '"$PWD" "$PWD" "$PWD/pages/studio/index.html" "$BINDING" "$E" '
+                   '"$SOURCE" "$TREE" "$INPUT_SHA" "$INPUT_COUNT"')
+        self.assertEqual(workflow.count(build), 1, "Notice gate must reuse the one fresh Studio")
+        self.assertEqual(workflow.count(command), 1)
+        self.assertLess(workflow.index(build), workflow.index(hierarchy))
+        self.assertLess(workflow.index(hierarchy), workflow.index(command))
+        self.assertLess(workflow.index(command), workflow.index("actions/upload-artifact@v4"))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-notice"', workflow)
+        self.assertIn('BINDING="$RUNNER_TEMP/studio-pages.build.json"', workflow)
+        self.assertIn("- 'scripts/r65-studio-notice/**'", workflow)
+        folder = ROOT / "scripts/r65-studio-notice"
+        pins = {
+            "notice-browser.cjs": "b3c8dbc6d8c21be6a96a27da66f77fafcb5a0fe0fdcd2e052392a7aa5aa3d184",
+            "verify-notice.py": "3d7b36e1cacddad376c0b927ea95209cb3ef5e5b35ce13f30ba496748f2b85b2",
+            "pages/run-r65-studio-notice-corrected.sh": "ca5185af9a218259bb9d805475fcd6fca3c70dbe7cb8c908a16eec2688aba3f7",
+            "pages/verify-r65-notice-transition.py": "7c5f676f07887ae2cfe86b139ba2da54030fc2548abd6b0551cb7046f36a0554",
+            "pages/old-notice-map.json": "e8c2c366a9d357a629a7dd1ca2b146fed47b5578f5bccb1bb855616afc217f7c",
+        }
+        # Freeze both already observed browser and independent strict guard
+        # paths, including the extra layout/pointer and same-run raw checks.
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["bash", "-n", str(folder / "pages/run-r65-studio-notice-corrected.sh")], check=True)
+
+
+    def test_permanent_studio_skip_gate(self):
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        # The native formal and same-node supplemental observations must both
+        # run against the one ordinary Pages build and independently pass.
+        prior = 'python3 -B scripts/r64-studio-hierarchy/verify-pages-hierarchy.py pages '
+        start = '      - name: Actual Studio first-tab bypass and singleton focus checks\n'
+        end = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(end))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        formal = 'node scripts/r65-studio-skip/skip-browser.cjs "$ROOT" "$ROOT" "$P" "$B"'
+        guard = 'python3 -B scripts/r65-studio-skip/verify-skip.py --raw "$F/actual.json"'
+        desired = 'node scripts/r65-studio-skip/skip-desired-browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$F/actual.json"'
+        desired_guard = 'python3 -B scripts/r65-studio-skip/verify-skip-desired.py --raw "$D/actual.json"'
+        for command in (formal, guard, desired, desired_guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertEqual([step.index(s) for s in (formal, guard, desired, desired_guard)],
+                         sorted(step.index(s) for s in (formal, guard, desired, desired_guard)))
+        self.assertIn('--expect desired', step)
+        self.assertIn('--base-raw "$F/actual.json" --base-runner-exit "$F/actual.exit"', step)
+        self.assertEqual(step.count('--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --expected-host "$E/expected-host.json"'), 2)
+        self.assertIn('assert c==os.environ[\'GITHUB_SHA\']', step)
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-skip"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 15', step)
+        self.assertNotIn('continue-on-error:', step)
+        for directory in ("$F", "$D"):
+            self.assertIn(f'[[ "$(cat "{directory}/actual.exit")" = 0 && "$(cat "{directory}/guard.exit")" = 0 && ! -s "{directory}/actual.stderr" && ! -s "{directory}/guard.stderr" ]]', step)
+        for name, expected in (
+            ("verify-skip.py", "2 exact old/desired classifications; 33 malformed/mixed rejected"),
+            ("verify-skip-desired.py", "six exact routes; sixteen malformed observations rejected"),
+        ):
+            proof = subprocess.check_output([sys.executable, "-B",
+                str(ROOT / "scripts/r65-studio-skip" / name), "--self-test"], text=True)
+            self.assertIn(expected, proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):
