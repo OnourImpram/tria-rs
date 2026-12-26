@@ -32,7 +32,8 @@ def check_packed_types(stage, consumer):
               "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
               "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
               "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
-              "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts")
+              "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
+              "r60-texture-readpixels.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -701,6 +702,46 @@ def check_packed_geometry_clone(stage, consumer):
             "invalidRawCalls":0,"deformationRejected":True}
 
 
+def check_packed_texture_snapshot(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r60-texture-readpixels.test.mjs", 10,
+                                               PACKED_RAW_IMPORTS, compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R60_TEXTURE_SNAPSHOT ")) for line in lines
+            if line.startswith("# R60_TEXTURE_SNAPSHOT ")]
+    # Independent old actual R59 authored reference and literal RGBA bytes;
+    # no hash here is inferred from the new readPixels implementation.
+    original = "df6999ab586393a6881894c0fb2411fc5dc9eb0847804623a302efc8e5e2456d"
+    repeat = "f1c93389d544aa2ba06d1fa974973cdb51582f031fc666d036b4d0c399c9d444"
+    edited = "e70ec269f13d39e50f7e8ca7367ae635af465c235663bf3cc48053cda9a4d1c2"
+    rgba = "0598ae48756ae51b19dc71a423fff4b76c6521bd12fe70267a4dfc642b6d5026"
+    alpha = "1b5adfe8b61fcfa6ba83a5a44b4644cd3eac975a26ddff33ff88971681c6db2d"
+    new_rgba = "093d1ed6cbe6f40559a3056dc19320795c2eebff6b73f3c65fd594caeafa18e5"
+    imported = "affaaad7917ad1b4ce047face78dd0fa3497cab3a0efd0f339705657169bf6cc"
+    png = "fa1726fb5372d7d859cd7a79b57f1a9b38a7e0df976b043d498927b3ade1f2de"
+    gltf = "bee68ce208fc2a588ab33e7ca0e3efc3e6463399cc9fec6797457f02e364ad38"
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        expected.extend([
+            {"entry":entry,"case":"prior","original":original,"repeat":repeat,
+             "inputOwnership":True,"sharedBindings":True,"exactReference":True},
+            {"entry":entry,"case":"stored","prior":original,"rgba":rgba,"alpha":alpha,
+             "nonAliasing":True,"unchanged":True},
+            {"entry":entry,"case":"edit","prior":original,"changed":edited,
+             "oldSnapshot":rgba,"newSnapshot":new_rgba,"sharedBindings":True,"exactReference":True},
+            {"entry":entry,"case":"denials","prior":original,"boundaries":[0,15,16],
+             "unsafeCalls":0,"retainedBytes":alpha,"unrelatedOwnerHealthy":True},
+        ])
+    expected.extend([
+        {"entry":"GPU-capable CPU","case":"imported-prior","prior":imported,
+         "png":png,"gltf":gltf,"exactReference":True},
+        {"entry":"GPU-capable CPU","case":"imported","prior":imported,"rgba":rgba,
+         "png":png,"gltf":gltf,"explicitLevelZeroPreserved":True,"explicitLinearClears":True,
+         "retainedAfterModelRemoval":True},
+    ])
+    assert rows == expected
+    return {**witness,"cases":rows,"storedLevelZeroRGBA8":True,"ownedSnapshot":True,
+            "sameMaterialBindings":True,"boundedReadRejections":True,"invalidRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -778,6 +819,8 @@ def main():
         package_report["atomicReparentWitness"]["types"]=packed_types["r58-batch-reparent.types.ts"]
         package_report["geometryCloneWitness"]=check_packed_geometry_clone(stage,consumer)
         package_report["geometryCloneWitness"]["types"]=packed_types["r59-geometry-clone.types.ts"]
+        package_report["textureSnapshotWitness"]=check_packed_texture_snapshot(stage,consumer)
+        package_report["textureSnapshotWitness"]["types"]=packed_types["r60-texture-readpixels.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -867,6 +910,9 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         # Separate atomic-grouping lesson on the same exact installed package.
         subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-atomic-grouping.py"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # Separate static geometry uniqueness lesson on the same exact installed package.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-unique-geometry.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

@@ -113,17 +113,12 @@ impl<'a> Reader<'a> {
             {
                 return Err(AssetError::Invalid("bufferView length or stride"));
             }
-            let bytes = if let Some(ext) = &raw.extensions.meshopt {
+            let bytes = if let Some((_, ext)) = raw.extensions.compression() {
                 let src_buf = document
                     .buffers
                     .get(ext.buffer)
                     .ok_or(AssetError::Invalid("meshopt source buffer index"))?;
-                if src_buf
-                    .extensions
-                    .meshopt
-                    .as_ref()
-                    .is_some_and(|m| m.fallback)
-                {
+                if src_buf.extensions.fallback().is_some() {
                     return Err(AssetError::Invalid("meshopt source is fallback buffer"));
                 }
                 let expected = ext
@@ -153,15 +148,19 @@ impl<'a> Reader<'a> {
                     filter,
                 )?)
             } else {
-                let dst_is_fallback = document
+                let fallback = document
                     .buffers
                     .get(raw.buffer)
-                    .and_then(|b| b.extensions.meshopt.as_ref())
-                    .is_some_and(|m| m.fallback);
-                if dst_is_fallback {
-                    return Err(AssetError::Invalid(
-                        "fallback bufferView missing EXT_meshopt_compression",
-                    ));
+                    .and_then(|b| b.extensions.fallback());
+                if let Some(flavor) = fallback {
+                    return Err(AssetError::Invalid(match flavor {
+                        raw::MeshoptFlavor::Ext => {
+                            "fallback bufferView missing EXT_meshopt_compression"
+                        }
+                        raw::MeshoptFlavor::Khr => {
+                            "fallback bufferView missing KHR_meshopt_compression"
+                        }
+                    }));
                 }
                 let slice = buffers
                     .get(raw.buffer)

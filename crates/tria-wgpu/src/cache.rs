@@ -437,6 +437,9 @@ pub(crate) struct Cache {
     // Exact WGSL text is the outer key: public source.hash may be stale or
     // collide. Retain one owned text per source across pipeline variants.
     custom_pipelines: HashMap<String, HashMap<CustomPipelineState, CustomPipelineEntry>>,
+    // A compile can precede backend rejection. Only a trustworthy submission
+    // commits recency; avoid an extra scan after a trustworthy submission.
+    custom_pipeline_pending: bool,
     samplers: HashMap<SamplerKey, wgpu::Sampler>,
     // Fallback 1x1 textures
     white_view: wgpu::TextureView,
@@ -607,6 +610,7 @@ impl Cache {
             single_tex_groups: HashMap::new(),
             custom_tex_groups: HashMap::new(),
             custom_pipelines: HashMap::new(),
+            custom_pipeline_pending: false,
             samplers: HashMap::from([(DEFAULT_SAMPLER, sampler)]),
             white_view,
             flat_normal_view,
@@ -668,6 +672,7 @@ impl Cache {
         self.single_tex_groups.clear();
         self.custom_tex_groups.clear();
         self.custom_pipelines.clear();
+        self.custom_pipeline_pending = false;
         self.draw_id_prefix.invalidate();
         self.draw_record_mirror.invalidate();
     }
@@ -708,6 +713,17 @@ impl Cache {
         frame: &Frame,
         prepared: &mut Prepared,
     ) -> Result<bool, GpuError> {
+        // The caller has validated the frame and extent. Drop only pipelines
+        // compiled without a trustworthy submission in the previous admitted
+        // attempt, before a new attempt can insert more. Rejected portable
+        // preflight leaves the cache unchanged; committed ranks never change here.
+        if self.custom_pipeline_pending {
+            self.custom_pipelines.retain(|_, variants| {
+                variants.retain(|_, entry| entry.last_use != 0);
+                !variants.is_empty()
+            });
+            self.custom_pipeline_pending = false;
+        }
         self.retire_textures();
 
         for draw in frame.draws.iter().chain(&frame.shadow_casters) {
@@ -1201,6 +1217,7 @@ impl Cache {
                     transparent,
                     double_sided,
                 )?));
+                self.custom_pipeline_pending = true;
             }
         } else {
             let pipeline =
@@ -1209,6 +1226,7 @@ impl Cache {
                 source.wgsl.clone(),
                 HashMap::from([(state, CustomPipelineEntry::new(pipeline))]),
             );
+            self.custom_pipeline_pending = true;
         }
         Ok(())
     }
@@ -1217,6 +1235,7 @@ impl Cache {
     /// The exact prepared shader text/state pairs are the only active keys.
     pub fn retain_submitted_custom_pipelines(&mut self, pipe: &Pipelines, prepared: &Prepared) {
         if self.custom_pipelines.is_empty() {
+            self.custom_pipeline_pending = false;
             return;
         }
 
@@ -1263,6 +1282,7 @@ impl Cache {
             });
             !variants.is_empty()
         });
+        self.custom_pipeline_pending = false;
     }
 
     pub fn mesh(&self, key: usize) -> &GpuMesh {

@@ -53,15 +53,18 @@ For applications that acquire dependencies asynchronously, first call
 `tria_assets::inspect_gltf_dependencies(bytes, limits)` on JSON glTF or GLB bytes.
 It shares the importer's source/metadata budgets and required-extension check, and returns
 unique external URI strings in first-occurrence order (buffers, then images), with no
-URI normalization or network access. Every declared external buffer contributes to the
-logical byte lower bound even if its URI is repeated. A GLB's embedded BIN buffer also
-contributes its declared length; its index, length and zero padding are checked. Embedded
-resources are not listed or decoded. Parent buffer indices, declared spans and stride
-agreement for `EXT_meshopt_compression` are checked before resolving resources. URI-less
-meshopt fallback placeholders are skipped as in the importer, including untagged
-placeholders when the extension is required and the buffer is used only as a compressed
-view parent, not as a compressed source or actual GLB BIN. This metadata preflight is not
-full validation; actual resource lengths, accessors and other import limits are still
+URI normalization or network access. Every external buffer needed by the importer
+contributes to the logical byte lower bound even if its URI is repeated. A GLB's embedded
+BIN buffer also contributes its declared length; its index, length and zero padding are
+checked. Embedded resources are not listed or decoded. Parent buffer indices, declared
+spans and stride agreement for meshopt are checked before resolving resources. The
+`KHR_meshopt_compression` Release Candidate also validates declared compressed layouts
+and fallback ownership. URI-less meshopt fallback placeholders are skipped, including
+untagged placeholders used exclusively as compressed view parents when every applicable
+extension namespace is required. A proven KHR-tagged external fallback is omitted from
+the dependency list, while actual GLB BIN data remains subject to length, padding and
+byte limits. The legacy EXT tagged-URI policy is unchanged. This metadata preflight is
+not full validation; actual resource lengths, accessors and other import limits are still
 checked on load, and image decoding has separate limits. The asset-enabled Web SDK's asynchronous `models.load(url)` uses this preflight for
 both JSON glTF and GLB, including files with a mixture of embedded and external resources.
 Direct synchronous `models.loadGlb(bytes)` remains a standalone import without a resolver.
@@ -210,7 +213,8 @@ The importer reads these extensions within the limits above:
 
 - Materials: `KHR_materials_unlit`, `_clearcoat`, `_sheen`, `_ior`, `_iridescence`, `_transmission`,
   `_emissive_strength`, `_specular`, `_anisotropy` and `_variants` (load-time selection only)
-- Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`, and
+- Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`,
+  the `KHR_meshopt_compression` **Release Candidate (not ratified)**, and
   `KHR_draco_mesh_compression` with the feature `draco`, which is on by default
 - Textures and lights: `KHR_texture_transform`, `EXT_texture_webp`, `KHR_lights_punctual`, and
   `KHR_texture_basisu` with the feature `ktx2`, which is off by default.
@@ -218,6 +222,26 @@ The importer reads these extensions within the limits above:
 
 Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
 add a warning. A recognized extension can still be limited by the decoder or renderer.
+
+The pinned [KHR meshopt Release Candidate](https://github.com/KhronosGroup/glTF/blob/748284ce8a88a147e7369ac404963d561a80b44f/extensions/2.0/Khronos/KHR_meshopt_compression/README.md)
+uses the existing pure Rust meshopt decoder (ATTRIBUTES v0/v1, TRIANGLES and INDICES, and
+the supported NONE, OCTAHEDRAL, QUATERNION, EXPONENTIAL and COLOR filters). Required
+and optional KHR compressed views are decoded; the KHR namespace is distinct from EXT.
+Disjoint EXT and KHR views may coexist, but both declarations on the same buffer or
+bufferView are rejected. A KHR-tagged fallback cannot also be a compressed source or
+parent to a plain or different-namespace view. A missing physical fallback requires
+the applicable extension namespace to be required. The decoded logical byte charge
+remains in the full importer; a non-tagged physical optional fallback may still be
+resolved and charged. This bounded import path shares the literal-dependency preflight
+used by the asset-enabled Web SDK; it does not add a compressed GLB writer, network
+fetching to the native loader, or a guarantee of RC conformance for every model.
+
+The independent tiny wire fixtures and the pinned, attributed CC0 Khronos
+`MeshoptCubeTest` in `crates/tria-assets/fixtures/r60-khr-meshopt-rc/` cover valid
+mixed v0/v1/filter data and malformed descriptor/resource ownership controls, with
+the upstream ordinary fallback as the semantic reference. The reference compares
+supported native geometry, normalized attributes and animation tracks, not physical
+GPU performance or cross-engine pixel parity.
 Arbitrary custom attributes and arbitrary extras are not carried into the
 stage; conventional `mesh.extras.targetNames` is a specific exception, not general extras support.
 Mesh extras may also be non-object JSON metadata (including arrays and scalars). The importer

@@ -15,6 +15,8 @@ async function rawRows(page){
 }
 async function inventory(page){
  const rows=await rawRows(page);
+ assert.equal(await page.locator(".sdk-task > details.sdk-task-disclosure").count(),6);
+ for(const id of expected){const card=page.locator('[data-sdk-task="'+id+'"]');assert.equal(await card.locator(":scope > details.sdk-task-disclosure > summary").count(),1);assert.equal(await card.locator(":scope > details").count(),id==="share-and-release"?2:1);}
  assert.deepEqual(rows.map(r=>r.id),expected);
  for(let i=0;i<rows.length;i++){
   const r=rows[i],c=catalog[i],bytes=fs.readFileSync(path.join(root,'snippets',r.id+'.mjs'));
@@ -136,8 +138,8 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
    // Actual clipboard roundtrip for every exact displayed complete snippet.
    const copied=[],downloaded=[];
    for(const id of expected){
-    const card=page.locator('[data-sdk-task="'+id+'"]');await card.locator('summary').focus();
-    await page.keyboard.press("Space");assert(await card.locator("details").evaluate(x=>x.open));
+    const card=page.locator('[data-sdk-task="'+id+'"]');await card.locator('.sdk-task-disclosure > summary').focus();
+    await page.keyboard.press("Space");assert(await card.locator(".sdk-task-disclosure").evaluate(x=>x.open));
     await page.keyboard.press("Tab");assert(await card.locator("pre").evaluate(x=>document.activeElement===x));
     await page.keyboard.press("Tab");assert(await card.locator(".sdk-task-copy").evaluate(x=>document.activeElement===x));
     await page.keyboard.press("Enter");
@@ -152,7 +154,7 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
     }
     await validateWidth(page,width);
     if(id==="render-and-pick") await screenshot(page,label+"-sdk-tasks-opened");
-    await card.locator("summary").click();
+    await card.locator(".sdk-task-disclosure > summary").click();
    }
    const requestsBeforeInvalidQuery=requests.length;
    await page.goto(base+"?other=keep&task-topic=__proto__&task-search="+encodeURIComponent("<img src=x onerror=alert(1)>")+"#sdk-task-finder");
@@ -175,12 +177,12 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
   await page.goto(base);
   assert.equal(noJsRequests.length,0,'no-JavaScript recipe files must not fetch automatically');
   const rows=await inventory(page);assert(rows.every(r=>r.visible));assert(!await page.locator("#sdk-task-tools").isVisible());
-  const card=page.locator('[data-sdk-task="render-and-pick"]');await card.locator("summary").focus();await page.keyboard.press("Space");
-  assert(await card.locator("details").evaluate(n=>n.open));assert(await card.locator("pre").isVisible());assert(!await card.locator(".sdk-task-copy").isVisible());
+  const card=page.locator('[data-sdk-task="render-and-pick"]');await card.locator(".sdk-task-disclosure > summary").focus();await page.keyboard.press("Space");
+  assert(await card.locator(".sdk-task-disclosure").evaluate(n=>n.open));assert(await card.locator("pre").isVisible());assert(!await card.locator(".sdk-task-copy").isVisible());
   const noJsFiles=[];
   for(const id of expected){
    const node=page.locator('[data-sdk-task="'+id+'"]');
-   const summary=node.locator('summary'),details=node.locator('details');
+   const summary=node.locator('.sdk-task-disclosure > summary'),details=node.locator('.sdk-task-disclosure');
    if(!await details.evaluate(n=>n.open)){
     await summary.focus();assert(await summary.evaluate(n=>document.activeElement===n));
     await page.keyboard.press('Space');
@@ -197,7 +199,7 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
   taskReport.noJavaScript={visible:6,nativeDisclosure:true,copyHidden:true}; await nojs.close();
   const fallback=await browser.newContext({acceptDownloads:true});await fallback.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async()=>{throw Error("synthetic denial")}}}));
   const blocker=await fallback.newPage();captureSignals(blocker,origin,"copy-denial-sdk-tasks");await blocker.goto(base);
-  const one=blocker.locator('[data-sdk-task="render-and-pick"]');await one.locator("summary").click();await one.locator(".sdk-task-copy").click();
+  const one=blocker.locator('[data-sdk-task="render-and-pick"]');await one.locator(".sdk-task-disclosure > summary").click();await one.locator(".sdk-task-copy").click();
   assert.match(await one.locator(".sdk-task-copy-status").textContent(),/Clipboard unavailable; complete snippet selected/);
   const manual=await one.locator("textarea.sdk-task-manual-copy").evaluate(n=>({value:n.value,start:n.selectionStart,end:n.selectionEnd,focused:document.activeElement===n,readOnly:n.readOnly,hidden:n.hidden}));
   assert.equal(manual.value,fs.readFileSync(path.join(root,"snippets/render-and-pick.mjs"),"utf8"));

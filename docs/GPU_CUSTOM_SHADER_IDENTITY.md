@@ -49,7 +49,7 @@ Archived reproduction source and raw logs are in [`docs/evidence`](evidence/):
 
 After a submission passes the renderer's existing backend-error trust check, the native GPU cache marks all exact custom shader text/state variants in the prepared draw stream as current. It retains those variants without a per-frame cap and at most 32 previously submitted inactive variants in deterministic last-use order. Repeated draws of the same variant use their last draw order. An inactive source's exact text is released when its final cached variant is removed. The map still shares one source text across blend, cull, sample-count and HDR-format variants; labels, parameter values and public hash hints do not affect identity.
 
-A rejected frame does not commit new recency or retire previously cached variants. A failed attempt may have compiled new, unsubmitted entries; the next trustworthy submission discards any such entry that is not current. The limit is on cache entries after trustworthy submissions, not pending commands, driver/GPU memory, or the total number of shaders a scene can use. An old immutable frame can recreate a retired pipeline using its exact source, and `clear_cache()` remains a complete explicit reset. The public count remains the number of current cache entries.
+A rejected frame does not commit new recency or retire previously submitted variants. A failed attempt may have compiled new, unsubmitted entries. Starting with R60, the next validated cache update discards only those entries before it can compile more. A portable preflight rejection still leaves the cache untouched, and trustworthy submissions retain the existing R59 policy. This prevents unsubmitted entries from accumulating across successive admitted attempts; one current failed frame may still have compiled several variants. These are cache entry policies, not limits on pending commands, driver/GPU memory, or the total number of shaders a scene can use. An old immutable frame can recreate a retired pipeline using its exact source, and `clear_cache()` remains a complete explicit reset. The public count remains the number of current cache entries.
 
 The independent native fixture exercises 80 source replacements, over-limit simultaneous active variants, current-handle reuse, old immutable-frame replay, four blend/cull states, rejected inputs and cache clear in both native full and forced downlevel Vulkan capability modes. It compares every RGBA byte against an independent parameter-only shader reference and checks analytic nonzero colors. To run the fixture on a selected native Vulkan adapter:
 
@@ -60,3 +60,15 @@ cargo test --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --lib 
 ```
 
 Set `TRIA_R59_CUSTOM_RAW` to a fresh directory to retain the complete pair readbacks. This fixture is a cache-residency and rendering-correctness check, not a physical device-memory or latency benchmark.
+
+### Rejected submission control (R60)
+
+The separate native fixture first establishes 33 submitted custom variants, then attempts 40 distinct, well-formed WGSL fragment programs missing the required entry point without a successful render between them. It requires each actual current backend rejection, exact prior pipeline handles, unchanged portable invalid-frame controls and complete independent reference/recovery images. The fixture checks the unsubmitted-entry history policy, not a driver-memory or latency estimate.
+
+```sh
+cargo test --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --lib \
+  gpu::r59_custom_pipeline_retention_tests::r60_actual_failed_custom_programs_do_not_accumulate \
+  -- --ignored --exact --nocapture --test-threads=1
+```
+
+Set `TRIA_R60_CUSTOM_RAW` to a fresh directory to retain the complete successful image pairs and actual rejection diagnostics.

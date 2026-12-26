@@ -63,10 +63,57 @@ pub(super) struct Buffer {
     pub extensions: BufferExtensions,
 }
 
+// Keep the two namespaces separate: the RC forbids both declarations on
+// the same buffer or view. A present KHR object must not deserialize null
+// as if it were missing. For legacy EXT only, the outer Option records field
+// presence while the inner Option preserves the old nullable wire semantics.
+fn present_extension<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(deserializer).map(Some)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum MeshoptFlavor {
+    Ext,
+    Khr,
+}
+
 #[derive(Default, Deserialize)]
 pub(super) struct BufferExtensions {
-    #[serde(rename = "EXT_meshopt_compression")]
-    pub meshopt: Option<BufferMeshopt>,
+    #[serde(
+        default,
+        rename = "EXT_meshopt_compression",
+        deserialize_with = "present_extension"
+    )]
+    pub meshopt: Option<Option<BufferMeshopt>>,
+    #[serde(
+        default,
+        rename = "KHR_meshopt_compression",
+        deserialize_with = "present_extension"
+    )]
+    pub meshopt_khr: Option<BufferMeshopt>,
+}
+
+impl BufferExtensions {
+    // Conflicting namespace declarations have already been rejected by the
+    // shared import/manifest admission pass before this helper is used.
+    pub(super) fn fallback(&self) -> Option<MeshoptFlavor> {
+        if self
+            .meshopt
+            .as_ref()
+            .and_then(Option::as_ref)
+            .is_some_and(|ext| ext.fallback)
+        {
+            Some(MeshoptFlavor::Ext)
+        } else if self.meshopt_khr.as_ref().is_some_and(|ext| ext.fallback) {
+            Some(MeshoptFlavor::Khr)
+        } else {
+            None
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -90,8 +137,30 @@ pub(super) struct View {
 
 #[derive(Default, Deserialize)]
 pub(super) struct ViewExtensions {
-    #[serde(rename = "EXT_meshopt_compression")]
-    pub meshopt: Option<ViewMeshopt>,
+    #[serde(
+        default,
+        rename = "EXT_meshopt_compression",
+        deserialize_with = "present_extension"
+    )]
+    pub meshopt: Option<Option<ViewMeshopt>>,
+    #[serde(
+        default,
+        rename = "KHR_meshopt_compression",
+        deserialize_with = "present_extension"
+    )]
+    pub meshopt_khr: Option<ViewMeshopt>,
+}
+
+impl ViewExtensions {
+    pub(super) fn compression(&self) -> Option<(MeshoptFlavor, &ViewMeshopt)> {
+        if let Some(ext) = self.meshopt.as_ref().and_then(Option::as_ref) {
+            Some((MeshoptFlavor::Ext, ext))
+        } else {
+            self.meshopt_khr
+                .as_ref()
+                .map(|ext| (MeshoptFlavor::Khr, ext))
+        }
+    }
 }
 
 #[derive(Deserialize)]

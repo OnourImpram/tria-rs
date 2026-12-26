@@ -572,3 +572,266 @@ fn r59_actual_custom_pipeline_inactive_history_is_bounded() {
         "R59 custom shader inactive pipeline history must remain bounded"
     );
 }
+
+const R60_GOOD: usize = INACTIVE + 1;
+const R60_BAD: usize = 40;
+
+fn r60_missing_entry(i: usize) -> String {
+    // Same 94-byte valid fragment program, but an independently unique
+    // fragment entry name of the same length as the required fs_main.
+    literal(0).replace("fs_main", &format!("bad_{i:03}"))
+}
+
+fn r60_raw(name: &str, bytes: &[u8]) {
+    if let Some(path) = std::env::var_os("TRIA_R60_CUSTOM_RAW") {
+        let path = PathBuf::from(path);
+        std::fs::create_dir_all(&path).unwrap();
+        std::fs::write(path.join(name), bytes).unwrap();
+    }
+}
+
+fn r60_render_pair(
+    r: &mut Renderer,
+    reference: &mut Renderer,
+    frames: (&Frame, &Frame),
+    case: (usize, &str, usize),
+) -> Vec<u8> {
+    let (mode, phase, i) = case;
+    let a = r.render_to_rgba(frames.0, SMALL[0], SMALL[1]).unwrap();
+    let b = reference
+        .render_to_rgba(frames.1, SMALL[0], SMALL[1])
+        .unwrap();
+    for img in [&a, &b] {
+        assert_eq!([img.width, img.height], SMALL);
+        assert_eq!(img.rgba.len(), (SMALL[0] * SMALL[1] * 4) as usize);
+        assert!(img.rgba.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
+        assert_eq!(
+            (
+                img.stats.instances,
+                img.stats.triangles,
+                img.stats.color_draws,
+                img.stats.shadow_draws
+            ),
+            (1, 2, 1, 0)
+        );
+    }
+    assert_eq!(a.rgba, b.rgba);
+    assert_eq!(pixel(&a.rgba, SMALL, 1, 1), [0, 0, 0, 255]);
+    check_probe(pixel(&a.rgba, SMALL, 32, 32), i);
+    r.check_errors().unwrap();
+    reference.check_errors().unwrap();
+    r.check_device_loss().unwrap();
+    reference.check_device_loss().unwrap();
+    assert_eq!(reference.custom_pipeline_count(), 1);
+    r60_raw(&format!("mode{mode}-{phase}-{i:02}-subject.rgba"), &a.rgba);
+    r60_raw(
+        &format!("mode{mode}-{phase}-{i:02}-reference.rgba"),
+        &b.rgba,
+    );
+    let (sources, variants, source_bytes) = inventory(r);
+    println!(
+        "R60_CUSTOM_VALID mode={mode} phase={phase} index={i} sources={sources} variants={variants} source_bytes={source_bytes} rgba_exact=true positive=true fence=true"
+    );
+    a.rgba
+}
+
+fn r60_prior_handles(r: &Renderer, handles: &[wgpu::RenderPipeline]) {
+    assert_eq!(handles.len(), R60_GOOD);
+    let state = variant(r, false, true);
+    for (i, expected) in handles.iter().enumerate() {
+        assert!(contains(r, i, false, true));
+        assert_eq!(r.cache.custom_pipeline(&literal(i), state), expected);
+    }
+}
+
+fn r60_portable_rejections(r: &mut Renderer, frame: &Frame, handles: &[wgpu::RenderPipeline]) {
+    use super::GpuError;
+    let before = inventory(r);
+    assert!(matches!(
+        r.render_to_rgba(frame, 0, SMALL[1]),
+        Err(GpuError::Size { .. })
+    ));
+    assert_eq!(inventory(r), before);
+    r60_prior_handles(r, handles);
+    let mut invalid = frame.clone();
+    let key = *invalid.custom_shaders.keys().next().unwrap();
+    let mut source = invalid.custom_shaders[&key].as_ref().clone();
+    source.uniform_params[0] = f32::NAN;
+    invalid
+        .custom_shaders
+        .insert(key, std::sync::Arc::new(source));
+    assert!(invalid.validate().is_err());
+    assert!(matches!(
+        r.render_to_rgba(&invalid, SMALL[0], SMALL[1]),
+        Err(GpuError::Frame(_))
+    ));
+    assert_eq!(inventory(r), before);
+    r60_prior_handles(r, handles);
+    r.check_errors().unwrap();
+    r.check_device_loss().unwrap();
+}
+
+// The actual failed render API must not become a cumulative pipeline-cache
+// history sink. No fabricated fault callback or private cache mutation is used.
+#[test]
+#[ignore = "requires genuine native software Vulkan rejected pipeline validation"]
+fn r60_actual_failed_custom_programs_do_not_accumulate() {
+    use super::GpuError;
+    let mut bad_texts = std::collections::HashSet::new();
+    for i in 0..R60_BAD {
+        let text = r60_missing_entry(i);
+        assert_eq!(text.len(), literal(0).len());
+        assert!(bad_texts.insert(text.clone()));
+        let module = naga::front::wgsl::parse_str(&text).unwrap();
+        naga::valid::Validator::new(
+            naga::valid::ValidationFlags::all(),
+            naga::valid::Capabilities::empty(),
+        )
+        .validate(&module)
+        .unwrap();
+        assert_eq!(module.entry_points.len(), 1);
+        assert_eq!(module.entry_points[0].name, format!("bad_{i:03}"));
+        assert_eq!(module.entry_points[0].stage, naga::ShaderStage::Fragment);
+    }
+
+    let mut red_modes = 0;
+    for (mode, force) in [false, true].into_iter().enumerate() {
+        let mut r = renderer(force);
+        let mut reference = renderer(force);
+        assert_eq!(r.adapter_info().name, reference.adapter_info().name);
+        assert_eq!(
+            r.adapter_info().driver_info,
+            reference.adapter_info().driver_info
+        );
+        assert_eq!(r.adapter_info().vendor, reference.adapter_info().vendor);
+        assert_eq!(r.adapter_info().device, reference.adapter_info().device);
+        println!(
+            "R60_CUSTOM_ADAPTER mode={mode} tier={:?} samples=1 {:?}",
+            r.tier(),
+            r.adapter_info()
+        );
+        let (mut live, sh) = stage(&single(0), [0.85, 0.85], false);
+        let (mut ref_stage, ref_sh) = stage(&single(0), [0.85, 0.85], true);
+        let mut frames = Vec::new();
+        let mut refs = Vec::new();
+        let mut seed_images = Vec::new();
+        for i in 0..R60_GOOD {
+            live.custom_shaders
+                .replace(sh[0], subject_source(i))
+                .unwrap();
+            ref_stage
+                .custom_shaders
+                .replace(ref_sh[0], parameter_source(i))
+                .unwrap();
+            frames.push(snapshot(&live));
+            refs.push(snapshot(&ref_stage));
+            seed_images.push(r60_render_pair(
+                &mut r,
+                &mut reference,
+                (&frames[i], &refs[i]),
+                (mode, "seed", i),
+            ));
+            assert_eq!(inventory(&r), (i + 1, i + 1, (i + 1) * literal(0).len()));
+        }
+        let state = variant(&r, false, true);
+        let handles: Vec<_> = (0..R60_GOOD)
+            .map(|i| r.cache.custom_pipeline(&literal(i), state).clone())
+            .collect();
+        r60_portable_rejections(&mut r, &frames[0], &handles);
+        println!(
+            "R60_CUSTOM_PREFLIGHT mode={mode} phase=before prior={R60_GOOD} extent=true invalid_params=true cache_exact=true handles_exact=true"
+        );
+
+        let mut old = true;
+        let mut bounded = true;
+        // The subject performs NO successful render in this entire sequence.
+        // Every missing program must reach real pipeline creation and fail
+        // from its own label/fragment-entry validation, not a stale fault.
+        for i in 0..R60_BAD {
+            r.check_errors().unwrap();
+            r.check_device_loss().unwrap();
+            let text = r60_missing_entry(i);
+            let label = format!("R60 absent-fragment-{i:02}");
+            let source = CustomShaderSource::new(label.as_str(), text.clone());
+            source.validate().unwrap();
+            live.custom_shaders.replace(sh[0], source).unwrap();
+            let bad_frame = snapshot(&live);
+            bad_frame.validate().unwrap();
+            assert_eq!(bad_frame.custom_shaders[&sh[0]].wgsl, text);
+            let message = match r.render_to_rgba(&bad_frame, SMALL[0], SMALL[1]) {
+                Err(GpuError::Backend(message)) => message,
+                Err(other) => panic!("inconclusive unexpected error: {other:?}"),
+                Ok(_) => panic!("missing fragment entry unexpectedly rendered"),
+            };
+            let expected = format!(
+                "Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = '{label}'\n    Error matching ShaderStages(FRAGMENT) shader requirements against the pipeline\n      Unable to find entry point 'fs_main'"
+            );
+            assert_eq!(
+                message.trim_end(),
+                expected,
+                "exact current backend rejection"
+            );
+            let _ = r.device().poll(wgpu::Maintain::Wait);
+            r.check_errors().unwrap();
+            r.check_device_loss().unwrap();
+            r60_prior_handles(&r, &handles);
+            let resident: Vec<_> = (0..=i)
+                .filter(|j| r.cache.r59_test_has_pipeline(&r60_missing_entry(*j), state))
+                .collect();
+            let (sources, variants, source_bytes) = inventory(&r);
+            assert_eq!(sources, R60_GOOD + resident.len());
+            assert_eq!(variants, sources);
+            old &= resident.len() == i + 1;
+            bounded &= resident.iter().all(|j| *j == i);
+            r60_raw(&format!("mode{mode}-reject-{i:02}.txt"), message.as_bytes());
+            println!(
+                "R60_CUSTOM_REJECT mode={mode} index={i} sources={sources} variants={variants} source_bytes={source_bytes} prior={R60_GOOD} pending={} current_present={} backend_exact=true portable_valid=true healthy=true handles_exact=true",
+                resident.len(),
+                resident.last() == Some(&i)
+            );
+        }
+
+        r60_portable_rejections(&mut r, &frames[0], &handles);
+        println!(
+            "R60_CUSTOM_PREFLIGHT mode={mode} phase=after prior={R60_GOOD} extent=true invalid_params=true cache_exact=true handles_exact=true"
+        );
+        assert_ne!(old, bounded, "inconclusive mixed failure retention policy");
+        red_modes += usize::from(old);
+
+        // Reopen every original trustworthy program, with exact real handles
+        // and complete same-backend outputs. Failed cache rows must disappear
+        // on the first new trustworthy submission, not poison the old program.
+        for i in 0..R60_GOOD {
+            let image = r60_render_pair(
+                &mut r,
+                &mut reference,
+                (&frames[i], &refs[i]),
+                (mode, "recover", i),
+            );
+            assert_eq!(image, seed_images[i]);
+            assert_eq!(
+                inventory(&r),
+                (R60_GOOD, R60_GOOD, R60_GOOD * literal(0).len())
+            );
+            r60_prior_handles(&r, &handles);
+            assert!(
+                (0..R60_BAD).all(|j| !r.cache.r59_test_has_pipeline(&r60_missing_entry(j), state))
+            );
+        }
+        println!(
+            "R60_CUSTOM_CASE mode={mode} classification={} rejected={R60_BAD} prior={R60_GOOD} recovery_full_exact=true all_old_handles_exact=true",
+            if old {
+                "confirmed_guarded_red"
+            } else {
+                "no_gap_observed"
+            }
+        );
+    }
+    println!(
+        "R60_CUSTOM_DONE valid_pairs=132 rgba=264 diagnostics=80 red_modes={red_modes} complete=true"
+    );
+    assert_eq!(
+        red_modes, 0,
+        "R60 custom shader rejected pipeline history must not accumulate"
+    );
+}
