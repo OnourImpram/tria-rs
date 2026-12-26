@@ -1495,6 +1495,20 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Adds an independent editable material ID with the same current values.
+     * Referenced texture views and the custom shader handle remain shared.
+     * The source and existing node bindings are unchanged.
+     * @param {number} id
+     * @returns {number}
+     */
+    clone_material(id) {
+        const ret = wasm.triaengine_clone_material(this.__wbg_ptr, id);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Numbers of the named fields of a material, in the form that `set_material` takes.
      * @param {number} id
      * @param {string} names

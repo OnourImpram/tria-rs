@@ -473,6 +473,12 @@ export class TriaEngine {
    */
   set_material(id: number | null | undefined, names: string, values: Float64Array): number;
   /**
+   * Adds an independent editable material ID with the same current values.
+   * Referenced texture views and the custom shader handle remain shared.
+   * The source and existing node bindings are unchanged.
+   */
+  clone_material(id: number): number;
+  /**
    * Numbers of the named fields of a material, in the form that `set_material` takes.
    */
   material_values(id: number, names: string): Float64Array;
@@ -852,6 +858,7 @@ export interface InitOutput {
   readonly triaengine_clear_sun: (a: number) => void;
   readonly triaengine_clip_state: (a: number, b: number, c: number) => void;
   readonly triaengine_clone_geometry: (a: number, b: number, c: number) => void;
+  readonly triaengine_clone_material: (a: number, b: number, c: number) => void;
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => void;
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
@@ -981,13 +988,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3085: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3076: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2174: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2086: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1813: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1699: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8629: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2176: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2088: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1815: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1701: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3087: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3078: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8631: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
