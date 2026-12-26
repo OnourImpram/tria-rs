@@ -100,7 +100,14 @@ def main():
                 # Capture the strict parity comparison separately, not twice.
                 run('tier0-vulkan-parity',[sys.executable,'scripts/parity_evidence.py','--out',str(opts.report.parent/'parity-vulkan')])
                 harness+=['--skip','cpu_and_gpu_draw_the_same_picture']
+                # Move the R74 selected tests into a strict capture lane that
+                # retains complete pixels, typed denials and both profiles.
+                harness+=['--skip','r74_display_capture_legacy_host_copy',
+                          '--skip','r74_display_capture_direct_monitor_and_atomic_rejections']
             run('adapter-tests',['cargo','test',*common,'--tests','--',*harness])
+            if opts.require_vulkan_parity:
+                run('r74-display-capture-proof',['bash','scripts/r74-display-capture/run-quality.sh',
+                    str(opts.report.parent/'r74-display-capture')])
         if label=='gpu' and opts.window:
             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
     print('Passed',len(results['checks']),'gates')

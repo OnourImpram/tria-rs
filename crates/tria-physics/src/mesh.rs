@@ -169,6 +169,23 @@ impl TriangleMesh {
         hit
     }
 
+    /// A read-only swept volume query, with no contact adjacency or impact
+    /// state. The prepared tree prunes only definite lower-bound misses.
+    pub(crate) fn overlaps_swept_sphere_surface(
+        &self,
+        query: &crate::primitive_overlap::MeshSweptSphereQuery,
+    ) -> bool {
+        let mut hit = false;
+        self.tree.search(
+            |bounds| query.touches_bounds(bounds),
+            |i| {
+                hit = query.touches_triangle(self.triangles[i].corners);
+                !hit
+            },
+        );
+        hit
+    }
+
     /// Whether the surface around `region` falls away from `direction` on all sides, so that
     /// nothing next to it is closer.
     fn closest(&self, triangle: &Triangle, region: Region, direction: Vec3) -> bool {

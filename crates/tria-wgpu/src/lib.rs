@@ -3,6 +3,9 @@
 mod background;
 mod baked_lightmap;
 mod cache;
+mod display_capture;
+#[cfg(not(target_arch = "wasm32"))]
+mod display_lut;
 mod draw_upload;
 mod effects;
 mod gpu;
@@ -27,10 +30,15 @@ pub use background::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use baked_lightmap::{GpuBakedLightmap, GpuBakedLightmapFallback, GpuBakedLightmapStatus};
+pub use display_capture::GpuDisplayCaptureError;
+#[cfg(not(target_arch = "wasm32"))]
+pub use display_capture::{GpuDisplayCapture, GpuDisplayMap};
 pub use gpu::{GpuError, Options, Renderer, Stats};
 pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStatus};
 #[cfg(not(target_arch = "wasm32"))]
 mod readback;
+#[cfg(not(target_arch = "wasm32"))]
+pub use display_lut::GpuDisplayColorLutError;
 pub use presenter::Presenter;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::RenderedImage;

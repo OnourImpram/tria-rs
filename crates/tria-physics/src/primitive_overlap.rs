@@ -576,3 +576,137 @@ impl MeshSphereQuery {
         self.certify(vertices, d, u, v)
     }
 }
+
+/// Two admitted local endpoint queries and a conservative certificate for
+/// closed-segment/triangle pairs. This is independent of contact winding,
+/// feature adjacency and simulated mesh-crossing impact rules.
+pub(crate) struct MeshSweptSphereQuery {
+    start: MeshSphereQuery,
+    end: MeshSphereQuery,
+}
+
+impl MeshSweptSphereQuery {
+    pub(crate) fn new(body: &RigidBody, start: Wide, end: Wide, radius: f64) -> Option<Self> {
+        Some(Self {
+            start: MeshSphereQuery::new(body, start, radius)?,
+            end: MeshSphereQuery::new(body, end, radius)?,
+        })
+    }
+
+    // The segment lies in the box enclosing both represented endpoints.
+    // Distance from this box to a BVH node is only a lower bound.
+    // An uncertain comparison retains the branch, never admits a hit.
+    pub(crate) fn touches_bounds(&self, bounds: tria_geometry::Aabb) -> bool {
+        let low = Wide::from(bounds.min());
+        let high = Wide::from(bounds.max());
+        let mut distance2 = Enclosed::point(0.0);
+        for i in 0..3 {
+            let s = self.start.center_bound[i];
+            let e = self.end.center_bound[i];
+            let below = Enclosed::sum(low.0[i], -s.high.max(e.high)).low;
+            let above = Enclosed::sum(s.low.min(e.low), -high.0[i]).low;
+            let outside = Enclosed::point(below.max(above).max(0.0));
+            distance2 = distance2.plus(outside.square_nonnegative());
+        }
+        !distance2.finite() || distance2.low <= self.start.radius * self.start.radius
+    }
+
+    // Certificate of a feasible point pair, not a rounded minimum.
+    // The interior path parameter is t/d and the closed triangle
+    // barycentric weights are (d-u-v,u,v)/d. Endpoint admission is
+    // delegated to the existing static query. A nominal minimizer can
+    // be wrong without causing a false hit: compare the outward-enclosed
+    // actual scaled residual only after checking both feasible points.
+    fn certify(&self, vertices: [Wide; 3], d: f64, t: f64, u: f64, v: f64) -> bool {
+        // The local represented endpoint and all stored vertices have
+        // magnitude below 2^134. The same cap as the static certificate
+        // keeps every scaled component and its squared norm finite in f64.
+        const MAX_DENOMINATOR: f64 = f64::from_bits(1343_u64 << 52); // 2^320
+        if !(d <= MAX_DENOMINATOR
+            && t > 0.0
+            && t < d
+            && (0.0..=d).contains(&u)
+            && (0.0..=d).contains(&v))
+        {
+            return false;
+        }
+        let left = Enclosed::sum(d, -t);
+        let w = Enclosed::sum(d, -u).minus(Enclosed::point(v));
+        if !left.finite() || left.low < 0.0 || !w.finite() || w.low < 0.0 {
+            return false;
+        }
+        let [a, b, c] = vertices;
+        let mut distance2 = Enclosed::point(0.0);
+        for i in 0..3 {
+            let residual = self.start.center_bound[i]
+                .times(left)
+                .plus(self.end.center_bound[i].scaled(t))
+                .minus(w.scaled(a.0[i]))
+                .minus(Enclosed::product(u, b.0[i]))
+                .minus(Enclosed::product(v, c.0[i]));
+            if !residual.finite() {
+                return false;
+            }
+            distance2 = distance2.plus(residual.abs().square_nonnegative());
+        }
+        let limit2 = Enclosed::product(self.start.radius, d)
+            .positive_part()
+            .square_nonnegative();
+        distance2.finite() && limit2.finite() && distance2.high <= limit2.low
+    }
+
+    pub(crate) fn touches_triangle(&self, corners: [tria_math::Vec3; 3]) -> bool {
+        // Preserve the closed static sphere predicates for both endpoints.
+        if self.start.touches_triangle(corners) || self.end.touches_triangle(corners) {
+            return true;
+        }
+        let vertices = corners.map(Wide::from);
+        if !vertices.iter().all(|v| v.finite()) {
+            return false;
+        }
+        let origin = self.start.center;
+        let step = self.end.center - origin;
+        let length2 = step.dot(step);
+
+        // Closed triangle boundary: vertex versus interior segment, and
+        // segment versus each edge. Use the shared cross-product squared
+        // denominator instead of subtracting a nearly equal pair of dot
+        // products. Parallel pairs have an endpoint-of-either witness.
+        for [i, j, k] in [[0, 1, 2], [1, 2, 0], [2, 0, 1]] {
+            let ordered = [vertices[i], vertices[j], vertices[k]];
+            let edge = ordered[1] - ordered[0];
+            let offset = origin - ordered[0];
+            let t = -offset.dot(step);
+            if self.certify(ordered, length2, t, 0.0, 0.0) {
+                return true;
+            }
+            let cross = step.cross(edge);
+            let d = cross.dot(cross);
+            let t = -offset.cross(edge).dot(cross);
+            let u = offset.cross(step).dot(edge.cross(step));
+            if self.certify(ordered, d, t, u, 0.0) {
+                return true;
+            }
+        }
+
+        // Nonparallel segment/supporting-plane intersection, with common
+        // determinant and closed barycentric numerators. A parallel
+        // projected path either has an endpoint over the face or reaches
+        // the boundary; those candidates have already been considered.
+        let [a, b, c] = vertices;
+        let ab = b - a;
+        let ac = c - a;
+        let cross = step.cross(ac);
+        let determinant = ab.dot(cross);
+        let offset = origin - a;
+        let q = offset.cross(ab);
+        let sign = determinant.signum();
+        self.certify(
+            vertices,
+            determinant.abs(),
+            sign * ac.dot(q),
+            sign * offset.dot(cross),
+            sign * step.dot(q),
+        )
+    }
+}

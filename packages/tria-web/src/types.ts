@@ -708,6 +708,12 @@ export interface ModelOptions extends NodeOptions {
   lights?: boolean;
 }
 
+/** Placement of a caller-owned static OBJ model. No glTF lights or variants. */
+export interface ObjModelOptions extends NodeOptions {
+  /** Name of the root node. Default `"model"`. */
+  name?: string;
+}
+
 /** Bytes of a file. */
 export type FileData = ArrayBuffer | Uint8Array;
 
@@ -853,6 +859,22 @@ export interface PickResult {
   triangle: number;
 }
 
+/** One nearest geometric triangle on a retained draw of `TriaEngine.pickDrawHits()`. */
+export interface DrawPickResult {
+  /** Live scene node. Multiple retained attachments can have this same ID. */
+  nodeId: NodeId;
+  /** Snapshot-local retained draw ordinal, not a persistent resource ID. */
+  draw: number;
+  /** Nonnegative distance in world units from the supplied ray origin. */
+  distance: number;
+  /** Owned world position on the current posed source geometry. */
+  position: Vec3Tuple;
+  /** Owned interpolated source UV before material transforms. */
+  uv: readonly [number, number];
+  /** Original local triangle ordinal in this draw's mesh. */
+  triangle: number;
+}
+
 /** A triangle of the source mesh. */
 export interface TrianglePixelPrimitive {
   /** Source mesh triangle. */
@@ -886,7 +908,7 @@ export interface PixelPickResult {
   uv: readonly [number, number];
 }
 
-/** Arbitrary finite world-space ray for `TriaEngine.pickRawRay()`. */
+/** Arbitrary finite world-space ray for `pickRawRay()` and `pickDrawHits()`. */
 export interface WorldRay {
   /** World origin; a camera ray starts on its near plane instead of the eye. */
   origin: Vec3Tuple;

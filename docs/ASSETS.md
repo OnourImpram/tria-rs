@@ -138,7 +138,7 @@ point or exhausted budget. The existing unstyled native point rendering and
 ordinary GLB mode 0 export preserve the supported geometry and attributes.
 
 This is explicit `p` import, not automatic rendering of vertex-only OBJ
-files, a browser OBJ loader, or an expansion of point styling/picking or
+files, an implicit OBJ URL loader, or an expansion of point styling/picking or
 free-form geometry support.
 
 ### Native raw OBJ geometry export
@@ -204,7 +204,7 @@ unadorned map resets the transform to its default.
 Resolve and parse with `load_obj_with`, then use `Imported::from_asset` for the
 native stage. The existing ordinary GLB writer can retain the supported
 transformed diffuse map using `KHR_texture_transform`, and reimport it as
-ordinary glTF. This does not introduce an MTL writer, browser OBJ loader,
+ordinary glTF. This does not introduce an MTL writer, implicit OBJ URL loading,
 general Wavefront option support or Three.js rendering parity.
 
 ### Native OBJ/MTL emissive maps
@@ -235,7 +235,7 @@ stays zero, rather than automatically enabling emission. Native Stage
 adoption uses its existing sRGB emissive texture and lighting path;
 ordinary GLB export/reimport can preserve the emissive image, factor and
 supported UV transform. This is a bounded de-facto MTL convention, not a
-change to the historical MTL factor interpretation, a browser OBJ loader,
+change to the historical MTL factor interpretation, implicit OBJ URL loading,
 an MTL writer or general support for other MTL maps/options.
 
 ### Native OBJ/MTL tangent-space normal maps
@@ -265,7 +265,36 @@ Native `Imported::from_asset` and ordinary GLB export/reimport use the
 existing normal texture and supported UV-transform paths. This convention
 does not add scalar height or bump maps (`bump`, `map_bump`, `map_Bump`),
 `-bm` or other unsupported options, object-space normal data, an MTL writer,
-a browser OBJ loader or general Three.js rendering parity.
+implicit OBJ URL loading or general Three.js rendering parity.
+
+### Web static OBJ/MTL models from caller-owned bytes
+
+The asset-capable `@tria-rs/web/gpu` entry exposes synchronous
+`engine.models.loadObj(source, sidecars?, options?)`, using the existing
+native UTF-8 OBJ/MTL parser and static model adoption path. Both source and
+sidecar values are an ArrayBuffer or exact Uint8Array view; `sidecars` is a
+genuine Map of literal names, with cross-realm Map support. For example, an
+OBJ naming `mtllib materials/chair.mtl`, whose MTL names `map_Kd ./chair color.tga`,
+can be imported using precisely those keys. No URL, path normalization,
+filesystem, or JS resolver callbacks occur; empty bytes differ from missing
+keys and an unsupported MTL map option remains omitted. Missing libraries
+warn, and unresolved referenced images fail on native decode.
+
+The SDK bounds source (16 MiB), all supplied sidecar payloads (32 MiB,
+including unused entries), key count (256), total UTF-8 key bytes (64 KiB)
+and per-key UTF-8 bytes (4 KiB) before copying into WASM. Empty or NUL-containing
+keys and nonrepresentable Unicode keys fail. The asset-capable raw bridge
+independently validates the same limits, exact offset tables, nonempty unique
+UTF-8 keys, and UTF-8 source before parsing. Native cumulative referenced
+resources, geometry, metadata, per-image and 64 MiB logical decoded RGBA8
+texture-view budgets remain independent; the latter is not a heap or VRAM cap.
+Transport, parse and decode rejection occur before scene adoption. The
+returned static Model retains existing geometry/material/texture ownership,
+warnings and ordinary supported GLB export, including native faces, explicit
+lines/points and supported diffuse, emissive and RGB tangent-space normal
+images. No automatic URL loading, glTF light/variant options, animation,
+base-entry model API, MTL exporter or general cross-renderer pixel parity.
+Input bytes can be reused after the synchronous call returns.
 
 ### Native OBJ logical-line continuation
 
@@ -334,7 +363,7 @@ Each successful call creates an independent geometry ID. No scene node,
 material, blending mode, texture, animation or external resource fetch is
 created automatically. Invalid or oversized bytes do not insert a geometry
 or consume a geometry ID. This is explicit static geometry adoption, not a
-browser OBJ/MTL or mesh PLY loader, a STL writer or a promise of visual
+browser OBJ/MTL geometry-only or mesh PLY loader, a STL writer or a promise of visual
 parity with other renderers.
 
 ### Native mesh PLY alternate vertex attribute names

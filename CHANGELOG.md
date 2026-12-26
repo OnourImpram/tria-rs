@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Round 74: bounded display LUT and capture, mesh surface occupancy, OBJ companions, ordered draw hits and Studio GLB export
+
+- Add bounded native GPU display-space color LUT processing with explicit supported modes, ordered application and typed validation; retain ordinary output and unsupported-path behavior. [Scope](docs/GPU_DISPLAY_COLOR_LUT.md).
+- Add bounded native display-only capture to caller-owned GPU pixels, with explicit target mode, size, source and atomic-denial rules. [Scope](docs/GPU_DISPLAY_CAPTURE.md).
+- Add swept mesh surface occupancy for supported finite geometry, preserving the distinction from contact time, CCD solvers and world/pose queries. [Scope](docs/SWEPT_MESH_SURFACE_OCCUPANCY.md).
+- Support caller-provided OBJ companion bytes through the asset-capable Web entry, using literal resolution and bounded atomic validation. Retain existing OBJ/glTF behavior and separately owned resource lifetimes. [Scope](docs/ASSETS.md).
+- Add ordered draw-hit records through the Web SDK, with distinct draw ordinal, geometry and material identity and unchanged existing pick semantics. [SDK](packages/tria-web/README.md).
+- Export supported visible static local Studio geometry as actual GLB downloads. Unsupported gallery, shader and animated scenes fail closed; existing JSON and PNG workflows remain independent.
+
+- [Corrected native workspace and scoped original evidence](https://github.com/OnourImpram/tria-rs/actions/runs/52014047244): 1,585 native tests passed in each debug and release profile, with 13 intentional opt-in ignores; both profiles retain all 1,579 prior named passing tests. Native capture retains 48 complete RGBA buffers and typed rejection controls; mesh occupancy, native SDK and OBJ scopes independently passed. The initial GPU historical cross-run join failed and is preserved. [Same-host paired GPU resolution](https://github.com/OnourImpram/tria-rs/actions/runs/52015997615) independently reconciles 1,178 complete buffers: LUT 36 intended output/repeat changes, 280 retained, and 273 prior R69 buffers byte-identical in both old and corrected runs. No tolerance was introduced; this is software Vulkan evidence, not a physical device or generalized performance result.
+- [Fresh Web and same-build Studio original evidence](https://github.com/OnourImpram/tria-rs/actions/runs/52014249778): first hosted strict join failed solely on an obsolete evidence-directory path after the actual builds and scoped tests passed. Independent deterministic replay of the unique path correction over the original outputs passed without recompilation: 640 SDK tests, 272 installed-package tests, 37 TAP groups, 30 strict fixture pairs, 39 witnesses, nine learning scopes and all 70 package members; 280 Web source inputs and 11 generated outputs bound. Studio independently verifies 12 actual GLB downloads, six atomic denials, 53 retained historical complete outputs, and two actual reopened scenes. The corrected replay does not recategorize the original hosted failure as success.
+- Register the focused native capture and same-build Studio export evidence as permanent required release checks. Final distribution and deployment remain subject to the ordinary cross-platform quality and Pages gates.
+
 ### Round 73: world-width lines, PLY aliases, off-center impulses, rear-face normal maps, manual morph weights and Studio export disclosure
 
 - Preserve the projected width of bounded native CPU world-sized styled lines in coherent perspective off-axis subviews, using the same focal-scale admission as point sprites. Pixel widths, other projection profiles, stroke, dash and clipping behavior retain their prior policy. [Scope](docs/WORLD_SPRITE_SUBVIEWS.md).

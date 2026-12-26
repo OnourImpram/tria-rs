@@ -149,6 +149,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #wgsl-code:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
 #shader-copy-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #mat-override-scope{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#export-glb{min-width:44px}
+#export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
+#scene-glb-export-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#scene-glb-export-availability{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-json-export-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-json-export-details{color:var(--text);font-size:12px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
 #scene-json-export-details-toggle{cursor:pointer;min-height:44px;padding:10px 6px;scroll-margin-block:12px;border-radius:5px;font-weight:650}
@@ -259,6 +263,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     <button id="shot" class="hdr-btn btn-ghost" title="Export rendered PNG">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>PNG
     </button>
+    <button id="export-glb" class="hdr-btn btn-ghost" title="Download visible static GLB" aria-label="Download visible static GLB" aria-describedby="scene-glb-export-scope" aria-disabled="true">GLB</button>
     <input id="file" type="file" accept=".glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf" hidden>
   </div>
 </header>
@@ -454,6 +459,11 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
           <p id="scene-json-export-empty" hidden>No native omissions reported. This is not a full project save.</p>
           <ul id="scene-json-export-omissions"></ul>
         </details>
+      </section>
+
+      <section class="card" aria-label="Visible static GLB export">
+        <p id="scene-glb-export-scope">Visible supported static local meshes only. Hidden nodes are omitted. This is not a full project or a lossless source export; animation, skinning, camera, environment and runtime effects are not preserved.</p>
+        <p id="scene-glb-export-availability">Open a supported local static triangle-mesh GLB with visible meshes.</p>
       </section>
     </div>
 
@@ -901,6 +911,7 @@ function runSceneEdit(kind) {
 
 function refreshTree() {
   if (!studio) return;
+  syncStaticGlbExport();
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
@@ -1485,6 +1496,34 @@ $('part-reset').onclick = applyParticles;
 $('lod-mode').onchange = () => { if (studio && mode === 9) { studio.set_lod_mode(Number($('lod-mode').value)); dirty = true; } };
 $('lod-helpers').onchange = () => { if (studio && mode === 9) { studio.set_debug_helpers($('lod-helpers').checked); dirty = true; } };
 
+// Static binary GLB is a distinct, intentionally bounded Studio export.
+function syncStaticGlbExport() {
+  const available = !busy && !!studio?.can_export_static_glb();
+  const button = $('export-glb'), disabled = String(!available);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  const hint = $('scene-glb-export-availability');
+  const explanation = available
+    ? 'Ready: download the visible supported static triangle meshes. The native writer may also include supported punctual lights.'
+    : 'Open a supported local static triangle-mesh GLB with visible meshes.';
+  if (hint.textContent !== explanation) hint.textContent = explanation;
+}
+
+$('export-glb').onclick = () => {
+  if (!studio || busy || !studio.can_export_static_glb()) return;
+  try {
+    const bytes = studio.export_static_glb();
+    const blob = new Blob([bytes], { type: 'model/gltf-binary' });
+    const a = document.createElement('a');
+    a.download = 'Tria-Studio-local-asset.glb';
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    signal(`Exported visible static GLB (${blob.size.toLocaleString('en-US')} B); not a full project.`, true);
+  } catch (e) {
+    signal('GLB export failed: ' + fmtErr(e));
+  }
+};
+
 // Export only the supported static SceneDocument, with the native omissions
 // from that same snapshot. The report belongs to the last successful export.
 function clearSceneJsonReport() {
@@ -1686,6 +1725,7 @@ async function loadAssetFile(file) {
   if (!file || busy || !studio) return;
   if (file.size > 64 * 1024 * 1024) { signal('File exceeds 64 MiB limit.'); return; }
   busy = true;
+  syncStaticGlbExport();
   try {
     const raw = new Uint8Array(await file.arrayBuffer());
     const data = await predecodeAvifInGltf(file.name, raw);
@@ -1703,6 +1743,7 @@ async function loadAssetFile(file) {
     signal('Could not load asset: ' + fmtErr(e));
   } finally {
     busy = false;
+    syncStaticGlbExport();
   }
 }
 
