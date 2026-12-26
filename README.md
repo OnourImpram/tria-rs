@@ -139,7 +139,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Area | |
 |---|---|
 | Materials | Metallic-roughness with five maps, clearcoat, sheen, iridescence, specular, anisotropy, toon, matcap, unlit, shader graphs that compile to WGSL |
-| Light | Sun with up to four shadow cascades, any number of point, spot and directional lights, shadows for 4 spots and 2 points, rectangular area lights, HDR environments, fog |
+| Light | Sun with up to four shadow cascades, any number of point, spot and directional lights, shadows for 4 spots and 2 points, rectangular area lights, HDR environments, fog, explicit bounded [CPU](docs/CPU_BAKED_LIGHTMAPS.md) and [full-tier native GPU](docs/GPU_BAKED_LIGHTMAPS.md) baked diffuse lightmaps |
 | Image effects | Ambient occlusion, bloom, depth of field, camera motion blur, outlines, film grain, six tone maps with exposure, FXAA. On WebGPU and native GPUs also temporal smoothing, screen-space reflections, light shafts in fog and 4x MSAA |
 | Geometry | Built-in shapes, shapes with holes, bevels, extrusion along curves, convex hulls, text from fonts, terrain, simplification, wide and dashed lines, sprites, particles, Gaussian splats |
 | Files | Bounded glTF/GLB and OBJ import; STL, PLY, HDR, EXR, PNG, JPEG, WebP and TGA; optional native KTX2. GLB, OBJ, STL, PLY, PNG and native JSON export. [Supported extensions, limits and round-trip boundaries](docs/ASSETS.md) |
@@ -147,7 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Physics and sound | Rigid bodies, joints, static triangle meshes, sensors, rays, and a 3D sound mixer that gives you samples to play |
 | Tools | Orbit, trackball, arcball, fly and drag controls, a transform gizmo, undo, picking, `inspect` for a report of a scene in text |
 
-The web package has scenes, models, materials, lights, mesh ray picking, geometric viewport pixel picking, nearest/linear texture filters, orbit controls and image effects. Native [prepared viewport picking](docs/PREPARED_PIXEL_PICKING.md) indexes a snapshot for repeated queries. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls, the gizmo, HDR environments and file export other than PNG and JSON are in Rust only.
+The web package has scenes, models, materials, lights, mesh ray picking, geometric viewport pixel picking, nearest/linear texture filters, orbit controls and image effects. Native [prepared viewport picking](docs/PREPARED_PIXEL_PICKING.md) indexes a snapshot for repeated queries. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls and the gizmo are in Rust only. Both CPU-capable Web SDK entries also accept bounded HDR lighting environments and can export GLB snapshots through the [documented SDK APIs](packages/tria-web/README.md). This does not imply Web HDR background display or every native asset export feature.
 
 ## What three.js has and Tria.rs does not
 
@@ -155,13 +155,13 @@ three.js is older, larger and better tested on real devices, and it has far more
 
 - WebXR and headset support. Native Rust provides cube and off-axis stereo camera views, not automatic environment capture.
 - Loaders for FBX, USD, COLLADA, 3MF, SVG and many more, and AVIF images.
-- Refraction. `transmission` in Tria.rs only makes a surface see-through, and shows a bent image of the environment.
-- Global illumination: `SSGINode`, light probe grids, light maps.
+- General refraction and authored optical volumes. Default `transmission` uses the environment approximation; explicit native [CPU](docs/CPU_SCREEN_REFRACTION.md) and [full single-sample HDR GPU](docs/WEBGPU_SCREEN_REFRACTION.md) smooth screen-space profiles support a bounded subset, not Web scene refraction, rough transmission or dispersion.
+- Global illumination: `SSGINode`, light probe grids, scene/material-integrated light maps and baking tools. Explicit bounded native [CPU](docs/CPU_BAKED_LIGHTMAPS.md) and [full-tier GPU](docs/GPU_BAKED_LIGHTMAPS.md) baked diffuse bindings are available; they do not bake maps or add Web or GLB material fields.
 - A shading language that covers materials, effects and compute shaders (TSL). Tria.rs has a smaller shader graph for materials, and no compute shaders of your own.
-- Full picking coverage for splats, particles and native one-pixel points/lines. Tria.rs picks posed triangles and supports styled line and sprite geometry via native viewport pixel picking; shader displacement and transparency are not reflected.
+- Full picking coverage for splats, particles and every line/point style. Native posed triangles, styled line and sprite geometry, [raw-point pixel picks](docs/RAW_POINT_PICKING.md) and [bounded raw line/point ray queries](docs/RAW_WORLD_RADIUS_PICKING.md) are available. Both Web SDK entries also expose the bounded raw world-radius query through `engine.pickRawRay`, not native raw-point pixel picking. Shader displacement and alpha coverage are not reflected.
 - Indirect draws and occlusion queries of the GPU. Tria.rs culls on the CPU.
-- Mirrors, automatic cube render targets, a drawn sky, textures drawn by the engine itself, decals and lens flares.
-- Blend modes, stencil, clipping planes, custom depth settings and arbitrary texture filter combinations. Native textures now support linear and nearest level-zero sampling.
+- Mirrors, automatic cube render targets, general sky/background materials, render-target textures bound as materials, decals and lens flares. Native [explicit HDR environment backgrounds](docs/ENVIRONMENT_BACKGROUND.md) support a bounded panorama profile, not arbitrary Web sky materials.
+- General blend modes, stencil, clipping planes, custom depth settings and arbitrary texture filter combinations. Native [CPU triangle world cutaways](docs/CPU_WORLD_CLIPPING.md) support one explicit plane per draw; texture sampling has bounded [native CPU minification options](docs/CPU_TEXTURE_MIP_SAMPLING.md). Native explicit [perspective transparent draw-center ordering](docs/PERSPECTIVE_TRANSPARENCY_DEPTH_ORDER.md) is not general order-independent transparency.
 
 For asset interchange rather than API replacement, see the [Three.js GLB to Tria CPU bridge recipe](docs/THREEJS_GLB_BRIDGE.md), with an exact-pinned exporter and actual installed-package acceptance gate.
 

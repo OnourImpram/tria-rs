@@ -543,6 +543,13 @@ impl Scene {
         self.nodes.get(&id)
     }
 
+    /// Iterates live authored local transforms without evaluating the hierarchy.
+    pub(crate) fn authored_local_transforms(
+        &self,
+    ) -> impl Iterator<Item = (NodeId, Transform)> + '_ {
+        self.nodes.iter().map(|(&id, node)| (id, *node.transform()))
+    }
+
     /// Mutably accesses authored properties without exposing structural mutation.
     pub fn node_mut(&mut self, id: NodeId) -> Option<NodeMut<'_>> {
         self.revision.edits += 1;

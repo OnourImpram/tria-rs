@@ -145,7 +145,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickRawRay`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - Built-in shapes accept the same `NodeOptions` as `addMesh`, in addition to the
@@ -809,6 +809,35 @@ coverage, including dash gaps, occlusion by closer triangles and the current
 skin/morph pose. It does not test alpha masks, transparency compositing or
 custom shader displacement. Unstyled single-pixel lines/points, particles,
 splats and debug lines are not selected.
+
+### Bounded world-radius picking of unstyled lines and points
+
+Use `engine.pickRawRay(ray, { radius, near, far })` for indexed unstyled
+`lines` and `points` in either Web entry. All bounds are explicit finite
+world-unit values: radius and near are nonnegative, far is at least near,
+and both ends are inclusive (zero radius and near equal to far are valid).
+The direction is finite, nonzero, and normalized by the native query.
+
+```ts
+const ray = engine.camera.ray(0, 0); // or an arbitrary { origin, direction }
+const hit = engine.pickRawRay(ray, { radius: 0.1, near: 0, far: 25 });
+if (hit?.primitive.kind === "line") {
+  console.log(hit.nodeId, hit.primitive.vertices, hit.primitive.fraction);
+} else if (hit?.primitive.kind === "point") {
+  console.log(hit.nodeId, hit.primitive.occurrence, hit.primitive.vertex);
+}
+```
+
+Closest-pair selection returns the nearest eligible ray distance, the original
+retained draw ordinal, segment or point occurrence (repeated indices remain
+distinct), the source world position and UV before material transforms,
+and the world-space separation. Each hit is an owned snapshot. It is not
+a swept-radius entry test or framebuffer visibility test. Retained visible
+draws at active layers participate even off-camera; the active camera can
+be perspective or orthographic. The query does not render or advance frame
+history. It does not select triangles, styled lines/sprites/points, particle
+or splat draws and does not test alpha, occlusion or custom displacement.
+Existing `pick`, `pickAt` and `pickPixel` semantics are unchanged.
 
 For nearest-neighbor artwork without changing every other texture:
 

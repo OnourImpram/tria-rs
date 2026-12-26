@@ -420,6 +420,43 @@ pinned [Three.js r188 PLYLoader](https://github.com/mrdoob/three.js/blob/ef8cc64
 comparison is restricted to RGB endpoints and ordered expanded geometry,
 not alpha or renderer parity.
 
+### Native mesh PLY explicit edge-only connectivity
+
+Ordinary native `tria::geometry::parse_ply` recognizes the optional
+Stanford PLY edge convention and the corresponding uncolored connectivity
+written by [Open3D v0.19.0's LineSet PLY writer](https://github.com/isl-org/Open3D/blob/v0.19.0/cpp/open3d/io/file_format/FilePLY.cpp#L719-L766).
+A nonempty `edge` element uses exactly one scalar integer `vertex1` and
+`vertex2` property per record, with zero-based vertex indices. The
+properties can occur in either order. ASCII, binary little-endian and
+binary big-endian share the same checked numeric admission.
+
+For an edge-only file, the reader retains source vertices, per-vertex
+normals, UVs, RGBA and the exact ordered pairs in a native `LineList`,
+including repeated/reversed pairs and unreferenced source vertices. It
+neither generates line normals nor merges vertices. In a mixed file with
+nonempty faces or triangle strips, the existing triangle interpretation
+remains and edges are ignored. Vertex-only files and unrecognized edge
+schemas keep their previous interpretation. Zero-count edge elements do
+not activate connectivity. When a nonempty edge element explicitly names
+an endpoint on the selected route, incomplete, duplicate, list, or
+noninteger endpoint declarations and nonfinite, negative, fractional,
+out-of-declared-type or out-of-range values are errors. Aggregate source
+vertex rows and emitted line indices are checked before reads/allocation
+against the existing 2^25 logical item limit; allocation failures are
+reported rather than reserving arbitrary declared totals. This is not a
+total process-memory guarantee.
+
+Per-edge colors (including Open3D edge RGB) and other edge properties are
+not adopted. Only existing per-vertex attributes survive. Native ordinary
+GLB and OBJ can write the resulting supported line topology; `to_ply`
+and `to_stl` remain unsupported for lines. No mixed-topology mesh,
+browser PLY, Gaussian PLY, material/style conversion or complete Open3D
+interoperability claim. The self-authored R70 tests independently encode
+Open3D-shaped endpoint records and compare the native CPU image and
+ordinary GLB with manually constructed line and point geometry. The
+pinned Three.js r188 PLYLoader handles vertex and face elements, not
+this edge-only topology; this does not imply broader engine parity.
+
 ### glTF extensions
 
 The importer reads these extensions within the limits above:

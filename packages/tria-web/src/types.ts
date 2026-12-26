@@ -886,6 +886,64 @@ export interface PixelPickResult {
   uv: readonly [number, number];
 }
 
+/** Arbitrary finite world-space ray for `TriaEngine.pickRawRay()`. */
+export interface WorldRay {
+  /** World origin; a camera ray starts on its near plane instead of the eye. */
+  origin: Vec3Tuple;
+  /** Finite nonzero direction; the native query normalizes it. */
+  direction: Vec3Tuple;
+}
+
+/** Explicit finite world-unit closest-pair query bounds. */
+export interface RawRayPickOptions {
+  /** Inclusive maximum nonnegative separation from a source primitive. */
+  radius: number;
+  /** Inclusive nonnegative forward distance from the supplied ray origin. */
+  near: number;
+  /** Inclusive finite forward distance, at least near. */
+  far: number;
+}
+
+/** One original indexed point occurrence, including repeated vertex indices. */
+export interface RawRayPointPrimitive {
+  /** Point occurrence tag. */
+  kind: "point";
+  /** Zero-based occurrence in the original index stream. */
+  occurrence: number;
+  /** Original vertex index. */
+  vertex: number;
+}
+
+/** One original indexed line segment in its authored endpoint order. */
+export interface RawRayLinePrimitive {
+  /** Line segment tag. */
+  kind: "line";
+  /** Zero-based pair ordinal in the original index stream. */
+  segment: number;
+  /** The two original vertex indices in authored order. */
+  vertices: readonly [number, number];
+  /** Closed fraction along the segment from the first endpoint to the second. */
+  fraction: number;
+}
+
+/** Owned closest-pair hit on a retained unstyled indexed line or point. */
+export interface RawRayPickResult {
+  /** Live source scene node. */
+  nodeId: NodeId;
+  /** Original retained draw ordinal in this query's extracted snapshot. */
+  draw: number;
+  /** Original source primitive and index identity. */
+  primitive: RawRayPointPrimitive | RawRayLinePrimitive;
+  /** Posed world position on the source primitive, not the ray. */
+  position: Vec3Tuple;
+  /** Original source UV before material transforms. */
+  uv: readonly [number, number];
+  /** Distance from the supplied ray origin to the closest bounded ray point. */
+  rayDistance: number;
+  /** World-space separation between the closest source and ray points. */
+  separation: number;
+}
+
 /** Structured telemetry snapshot returned by `TriaEngine.telemetry()`. */
 export interface EngineTelemetry {
   /** Version of the engine. */

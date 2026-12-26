@@ -729,7 +729,56 @@ impl Prepared {
         output_is_srgb: bool,
         full_tier: bool,
         hdr_is_ldr: bool,
+        baked: Option<&mut crate::baked_lightmap::RecordMap<'_>>,
+    ) -> Result<Self, GpuError> {
+        Self::new_with_sort_and_baked(
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            baked,
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new_with_perspective_transparency_depth(
+        frame: &Frame,
+        default_shadow_size: u32,
+        width: u32,
+        height: u32,
+        output_is_srgb: bool,
+        full_tier: bool,
+        hdr_is_ldr: bool,
+        view_z: [f32; 4],
+    ) -> Result<Self, GpuError> {
+        Self::new_with_sort_and_baked(
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            None,
+            Some(view_z),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn new_with_sort_and_baked(
+        frame: &Frame,
+        default_shadow_size: u32,
+        width: u32,
+        height: u32,
+        output_is_srgb: bool,
+        full_tier: bool,
+        hdr_is_ldr: bool,
         mut baked: Option<&mut crate::baked_lightmap::RecordMap<'_>>,
+        perspective_view_z: Option<[f32; 4]>,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
         let sun = frame
@@ -798,7 +847,8 @@ impl Prepared {
         let mut custom_draws = Vec::<CustomDrawItem>::new();
 
         let mut stats = Stats::default();
-        let parallel_view_z = frame.orthographic_transparency_sort_view_z();
+        let parallel_view_z =
+            perspective_view_z.or_else(|| frame.orthographic_transparency_sort_view_z());
 
         let visible = frame.draws.iter().map(|draw| (draw, false));
         let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
@@ -953,8 +1003,8 @@ impl Prepared {
             }
 
             let sort_depth = if draw.material.transparent() {
-                // Match the canonical Stage/Frame parallel-depth key with
-                // the same conservative posed or transformed rest center.
+                // Match the shared canonical Stage/Frame camera-depth key
+                // with the same conservative posed or transformed rest center.
                 // Legacy cameras and custom-mixed groups preserve their
                 // original world-AABB center and eye-distance convention.
                 let posed_center = frame.posed_transparency_center(draw);

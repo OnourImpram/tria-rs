@@ -1,10 +1,11 @@
 //! The node tree: groups, names, transforms, bounds and picking.
 use std::sync::Arc;
 
-use tria::geometry::{Aabb, MeshData, Vertex};
+use tria::geometry::{Aabb, MeshData, Ray, Vertex};
 use tria::math::{Euler, EulerOrder, Mat4, Quat, Vec3};
 use tria::render::{
-    Draw, Frame, Handle, Material, NodeBinding, NodeShadows, PickPrimitive, SkinPalette,
+    Draw, Frame, Handle, Material, NodeBinding, NodeShadows, PickPrimitive, RawRayPickSettings,
+    RawRayPrimitive, SkinPalette,
 };
 use tria::scene::{Node, NodeId, Transform};
 use wasm_bindgen::prelude::*;
@@ -587,6 +588,76 @@ impl TriaEngine {
             u,
             v,
             hit.triangle as f64,
+        ])
+    }
+
+    /// Bounded world-radius geometric query of retained unstyled indexed line
+    /// segments and point occurrences. Does not draw or advance frame history.
+    ///
+    /// Returns an empty array or exactly 14 numbers: node id, retained draw
+    /// ordinal, primitive tag, source ordinal, first vertex, second vertex,
+    /// source fraction, ray distance, separation, world x/y/z, source u/v.
+    /// Tag 0 is a point (second vertex and fraction are reserved zero);
+    /// tag 1 is a line in original ordered endpoint order.
+    pub fn pick_raw_ray(
+        &mut self,
+        origin: &[f32],
+        direction: &[f32],
+        radius: f32,
+        near: f32,
+        far: f32,
+    ) -> Result<Vec<f64>> {
+        let origin = <[f32; 3]>::try_from(origin)
+            .map_err(|_| "raw ray origin must contain three numbers")?;
+        let direction = <[f32; 3]>::try_from(direction)
+            .map_err(|_| "raw ray direction must contain three numbers")?;
+        finite("raw ray origin", &origin)?;
+        finite("raw ray direction", &direction)?;
+        let ray = Ray::new(Vec3::from_array(origin), Vec3::from_array(direction))
+            .ok_or("raw ray requires a finite nonzero direction")?;
+        let settings = RawRayPickSettings::new(radius, near, far)
+            .ok_or("raw ray requires a finite nonnegative radius and closed forward interval")?;
+
+        self.pose_skins()?;
+        // The caller supplies a world ray, not a screen sample. Keep retained
+        // off-camera draws and let the existing frame query enforce its
+        // topology, pose, layer and styled-primitive rules.
+        let (view, projection, eye) = self.active_camera_matrices()?;
+        let frame = self
+            .stage
+            .extract_with_camera(view, projection, eye, false)?;
+        let Some(hit) = frame.pick_raw_ray(ray, settings)? else {
+            return Ok(Vec::new());
+        };
+        let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
+        let (tag, ordinal, first, second, fraction) = match hit.primitive {
+            RawRayPrimitive::Point { occurrence, vertex } => (0.0, occurrence, vertex, 0, 0.0),
+            RawRayPrimitive::Line { segment, vertices } => (
+                1.0,
+                segment,
+                vertices[0],
+                vertices[1],
+                hit.segment_fraction
+                    .ok_or("raw ray line fraction missing")?,
+            ),
+        };
+        let [x, y, z] = hit.position.to_array().map(f64::from);
+        let [u, v] = hit.uv.map(f64::from);
+        Ok(vec![
+            f64::from(*node),
+            hit.draw as f64,
+            tag,
+            ordinal as f64,
+            f64::from(first),
+            f64::from(second),
+            fraction,
+            hit.ray_distance,
+            hit.separation,
+            x,
+            y,
+            z,
+            u,
+            v,
         ])
     }
 
