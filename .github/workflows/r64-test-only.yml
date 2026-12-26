@@ -1,0 +1,166 @@
+name: R64 exact test-only six-scope baseline
+on:
+  push:
+    branches: ['work/r64-test-only-hosted']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [world-clip, primitive-overlap, stl, ssao-cpu, ssao-gpu]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      WGPU_BACKEND: vulkan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p dist/r64-evidence
+          bash scripts/r64-baseline-helper/verify-source-pin.sh | tee dist/r64-evidence/source-pin.txt
+      - name: Locked native tools and software adapters
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          rustc -Vv
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)
+          test -f "$icd"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Actual scoped old baseline (strict expected reds only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r64-evidence"; H="$PWD/scripts/r64-baseline-helper"
+          case '${{ matrix.scope }}' in
+            world-clip) bash "$H/run-r64-world-clip-baseline.sh" "$E" "$H" ;;
+            primitive-overlap) bash "$H/run-r64-primitive-overlap.sh" baseline "$E" "$H/verify-r64-primitive-overlap.py" ;;
+            stl)
+              set +e; bash "$H/run-r64-stl-baseline.sh" "$E" "$H"; rc=$?; set -e
+              printf '%s\n' "$rc" > "$E/native.exit"
+              mkdir -p "$RUNNER_TEMP/r188-stl"
+              curl -fSsL --retry 2 https://registry.npmjs.org/three/-/three-0.188.0.tgz -o "$RUNNER_TEMP/r188-stl/three.tgz"
+              printf '%s  %s\n' 6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9 "$RUNNER_TEMP/r188-stl/three.tgz" | sha256sum -c -
+              tar -xzf "$RUNNER_TEMP/r188-stl/three.tgz" -C "$RUNNER_TEMP/r188-stl"
+              node "$H/r64-official-r188-stl-facet-colors.mjs" "$RUNNER_TEMP/r188-stl/package" "$RUNNER_TEMP/r188-stl/three.tgz" > "$E/official-r188.json"
+              [[ "$rc" = 0 ]] ;;
+            ssao-cpu) bash "$H/run-r64-ssao-baseline.sh" cpu "$E" ;;
+            ssao-gpu) bash "$H/run-r64-ssao-baseline.sh" gpu "$E" ;;
+            *) exit 2;;
+          esac
+      - name: Evidence inventory
+        if: always()
+        run: |
+          cd dist/r64-evidence
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-old-${{ matrix.scope }}
+          path: dist/r64-evidence/
+          if-no-files-found: error
+  old-sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Exact test-only source pin
+        run: bash scripts/r64-baseline-helper/verify-source-pin.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: r63-combined-fresh-web
+          run-id: 51894718832
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r63-sdk-original
+      - name: Actual source and installed package and strict types
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
+          mapfile -t reports < <(find "$RUNNER_TEMP/r63-sdk-original" -type f -name 'web-package-report.json')
+          mapfile -t archives < <(find "$RUNNER_TEMP/r63-sdk-original" -type f -name 'tria-rs-web-1.0.0.tgz')
+          [[ ${#reports[@]} = 1 && ${#archives[@]} = 1 ]]
+          bash scripts/r64-baseline-helper/run-r64-old-sdk-baseline.sh "$PWD" "$(git rev-parse HEAD^{tree})" "${archives[0]}" "${reports[0]}" "$PWD/packages/tria-web/node_modules/typescript/bin/tsc" "$RUNNER_TEMP/r64-sdk-evidence"
+      - name: Evidence inventory
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/r64-sdk-evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-old-sdk
+          path: ${{ runner.temp }}/r64-sdk-evidence/
+          if-no-files-found: error
+  old-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p "$RUNNER_TEMP/r64-studio-evidence"
+          bash scripts/r64-baseline-helper/verify-source-pin.sh | tee "$RUNNER_TEMP/r64-studio-evidence/source-pin.txt"
+      - name: Fresh pinned genuine Studio build
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          python3 -B scripts/build_pages.py --output "$RUNNER_TEMP/r64-pages" --report "$RUNNER_TEMP/r64-studio-evidence/studio-pages.build.json"
+          cp "$RUNNER_TEMP/r64-pages/studio/index.html" "$RUNNER_TEMP/r64-studio-evidence/studio.html"
+      - name: Actual keyboard browser old baseline
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          E="$RUNNER_TEMP/r64-studio-evidence"
+          python3 -B scripts/r64-studio-hierarchy/pin-hierarchy-hosted-build.py --source . --preview "$RUNNER_TEMP/r64-pages" --binding "$E/studio-pages.build.json" --head "$(git rev-parse HEAD)" --tree "$(git rev-parse HEAD^{tree})" > "$E/pin.json"
+          set +e; node scripts/r64-studio-hierarchy/hierarchy-keyboard-browser.cjs . "$RUNNER_TEMP/r64-pages" "$E/pin.json" "$E/studio-pages.build.json" > "$E/old.actual.json" 2> "$E/old.stderr"; rc=$?; set -e
+          printf '%s\n' "$rc" > "$E/old.exit"
+          python3 -B scripts/r64-studio-hierarchy/verify-hierarchy-keyboard.py --raw "$E/old.actual.json" --config "$E/pin.json" --runner-exit "$E/old.exit" --expect old > "$E/old.receipt.json"
+      - name: Evidence inventory
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/r64-studio-evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-old-studio
+          path: ${{ runner.temp }}/r64-studio-evidence/
+          if-no-files-found: error
