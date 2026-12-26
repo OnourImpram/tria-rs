@@ -1,0 +1,6 @@
+f17557fb6efd0e614f9e22f3381545512d5a5ce81d4ce6ea08b7a4258112abb2  scripts/r71-ktx2-orientation-old/run-r71-ktx2-orientation-old.sh
+b880d52f5b01401d430891fc39a9968307a25fa6c1b776cfb53a50811c20bcc6  scripts/r71-ktx2-orientation-old/source-pins.sha256
+5da137896cc736ed55c2401799c1ef612a5c9e49603005986ee2ce6ad1805554  scripts/r71-ktx2-orientation-old/verify-r71-ktx2-orientation.py
+e30815f536e783a914e35d557965d95536080a0faf76e3cec3db566b22b335c7  scripts/r71-ktx2-orientation-old/verify-r71-ktx2-retained.py
+b48c6b9fbdef90da280b40814608d6b2f1bfae07aa4db63f959a466810e256a6  scripts/r71-ktx2-orientation-old/wire-oracle.json
+dfe2493e1339c69382b2683a5b78550db449b765364939e80f49cd1f07672537  scripts/r71-ktx2-orientation-old/wire_oracle.py

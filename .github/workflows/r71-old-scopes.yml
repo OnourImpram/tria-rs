@@ -1,0 +1,343 @@
+name: R71 exact test-only old native and SDK baseline
+on:
+  push:
+    branches: [work/r71-old-scopes]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-lineage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 3, persist-credentials: false}
+      - name: Exact combined old helper and test-only lineage
+        run: bash scripts/verify-r71-exact-old-root.sh
+  authored-tangent-backface-old:
+    needs: source-lineage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: '1.101.0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      TRIA_R71_EVIDENCE_PARENT_COMMIT: '60a10f2b744f7b5b259ef07b70d119d06e500a26'
+      TRIA_R71_EVIDENCE_PARENT_TREE: '1256e6c5e671ada0ef17ad48a9004042ea4668a3'
+      TRIA_R71_ACCEPTED_MAIN: 'ae342d6f644eae3ef43e2767bb369f26e3e54556'
+      TRIA_R71_ACCEPTED_TREE: '4edae9efadc62cfbaf841abb26247d7116b969e6'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 3, persist-credentials: false}
+      - name: Exact test-only parent, accepted R70 base, and frozen helper
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$TRIA_R71_EVIDENCE_PARENT_COMMIT"
+          test "$(git rev-parse 'HEAD~1^{tree}')" = "$TRIA_R71_EVIDENCE_PARENT_TREE"
+          test "$(git rev-parse HEAD~2)" = "$TRIA_R71_ACCEPTED_MAIN"
+          test "$(git rev-parse 'HEAD~2^{tree}')" = "$TRIA_R71_ACCEPTED_TREE"
+          test -z "$(git status --porcelain)"
+          sha256sum -c <<'AUTHORED_TANGENT_HELPER_PINS'
+          60d547af5be322cce6485f24a819b39989048e281a956c068ec62616fb359c51  scripts/r71-authored-tangent-backface-old/fixture-pins.sha256
+          2131892a03aae27620661ec326720bfed68025cddaab7f3f8fca5c7c97ee3400  scripts/r71-authored-tangent-backface-old/helper-pins.sha256
+          5e79046e28c23e2df6f2c70385e63f4cf708e96515dd21a45f246964568e396b  scripts/r71-authored-tangent-backface-old/run-r71-authored-tangent-backface.sh
+          b67f75d7c5f2a667080ffef0a18adba2857a951c083e1d9dfd0d96cfb1796ac2  scripts/r71-authored-tangent-backface-old/source-pins-old.sha256
+          1b658784b7f484a056b5a1c0cd957f47b92cc457044b3020a2fa70c33898b330  scripts/r71-authored-tangent-backface-old/verify-r71-authored-tangent-backface.py
+          AUTHORED_TANGENT_HELPER_PINS
+          rustup toolchain install 1.101.0 --profile minimal
+          rustc +1.101.0 -Vv
+          cargo +1.101.0 -V
+          cargo +1.101.0 fetch --locked
+      - name: Actual bounded old CPU tangent discrepancy and complete controls
+        run: |
+          set -euo pipefail
+          H=scripts/r71-authored-tangent-backface-old
+          bash "$H/run-r71-authored-tangent-backface.sh" old "$RUNNER_TEMP/r71-authored-tangent-backface-old" "$H"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r71-authored-tangent-backface-old-proof
+          path: ${{ runner.temp }}/r71-authored-tangent-backface-old
+          if-no-files-found: error
+  # Template only: before admission root must replace both literal placeholders
+  # with verified direct Git commit IDs; runner independently checks their trees.
+  ktx2-orientation:
+    needs: source-lineage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env:
+      RUSTUP_TOOLCHAIN: '1.101.0'
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned helper and exact native toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' 5391b7bba3ef28c694f5d1cba503ba9c2c896dcf37bc4a0647bd6d492be01cf2 scripts/r71-ktx2-orientation-old/helper-pins.sha256 | sha256sum -c -
+          sha256sum -c scripts/r71-ktx2-orientation-old/helper-pins.sha256
+          rustup toolchain install 1.101.0 --profile minimal
+          rustc +1.101.0 -Vv
+          cargo +1.101.0 -V
+      - name: Actual KTX2 ordinary image orientation old baseline plus retained controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          H=scripts/r71-ktx2-orientation-old
+          E="$RUNNER_TEMP/r71-ktx2-old"
+          bash "$H/run-r71-ktx2-orientation-old.sh" "$E" "$H" 'ae342d6f644eae3ef43e2767bb369f26e3e54556' '60a10f2b744f7b5b259ef07b70d119d06e500a26' "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r71-ktx2-old-proof
+          path: ${{ runner.temp }}/r71-ktx2-old
+          if-no-files-found: error
+  world-surface-old:
+    needs: source-lineage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact accepted prior, frozen test-only source and world metric helper bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "60a10f2b744f7b5b259ef07b70d119d06e500a26"
+          test "$(git rev-parse 'HEAD~1^{tree}')" = "1256e6c5e671ada0ef17ad48a9004042ea4668a3"
+          test "$(git rev-parse HEAD~2)" = "ae342d6f644eae3ef43e2767bb369f26e3e54556"
+          test "$(git rev-parse 'HEAD~2^{tree}')" = "4edae9efadc62cfbaf841abb26247d7116b969e6"
+          test -z "$(git status --porcelain)"
+          sha256sum -c <<'R71_WORLD_PINS'
+          b2db48c3f8c7c7edc01589fac03df4b5b44db40ab05326c295cf3d7cbc72e557  crates/tria-geometry/tests/r71_world_surface_desired.rs
+          a649aa8e2328f473312a6ebe620d15fe7385195e15bef436c0341f07780b95b4  crates/tria-geometry/tests/r71_world_surface_legacy.rs
+          90f80661b462b5820749276de0b86f2efc44c3042405daddf38e586e1adeb5de  crates/tria-geometry/tests/r71_world_surface_support/mod.rs
+          3dd1a5930e1049581b077ddfe11ad382922e1476dd7207161017c6c741000915  scripts/r71-world-surface-old/analytic-fraction.py
+          2b32d52a9c76812f239e9bd6bef2d14f0975bc83089dc1d357e3cdf6b8344916  scripts/r71-world-surface-old/run-r71-world-surface.sh
+          3f9599cca5b641384c7cbb5ca2c0af59e03437c65523b03b452e91faf3db7c5e  scripts/r71-world-surface-old/verify-r71-world-surface.py
+          R71_WORLD_PINS
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Actual pinned Rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          test "$(rustc -V)" = "rustc 1.101.0 (4fe83d837 2026-12-22)"
+          test "$(cargo -V)" = "cargo 1.101.0 (6b5fa4792 2026-12-16)"
+      - name: Old local metric healthy and sole absent world-query API in both profiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/r71-world-surface-old/run-r71-world-surface.sh baseline "$RUNNER_TEMP/r71-world-surface-old" scripts/r71-world-surface-old
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r71-world-surface-old-proof
+          path: ${{ runner.temp }}/r71-world-surface-old
+          if-no-files-found: error
+  sdk-drawlayers-native:
+    needs: source-lineage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      R71_ACCEPTED: 'ae342d6f644eae3ef43e2767bb369f26e3e54556'
+      R71_TEST: '60a10f2b744f7b5b259ef07b70d119d06e500a26'
+      R71_TEST_TREE: '1256e6c5e671ada0ef17ad48a9004042ea4668a3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Locked native compiler
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -vV
+          cargo --version
+      - name: R71 separate drawlayers native old missing-method and healthy controls
+        run: |
+          set -euo pipefail
+          python3 scripts/r71-sdk-drawlayers-old/r71-sdk-old-baseline.py --repo "$PWD" --lane native --out "$RUNNER_TEMP/r71-sdk-drawlayers-old-native" --accepted "$R71_ACCEPTED" --test "$R71_TEST" --test-tree "$R71_TEST_TREE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r71-sdk-drawlayers-old-native
+          path: ${{ runner.temp }}/r71-sdk-drawlayers-old-native/
+          if-no-files-found: error
+          include-hidden-files: true
+  sdk-shared-node:
+    needs: source-lineage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      R71_ACCEPTED: 'ae342d6f644eae3ef43e2767bb369f26e3e54556'
+      R71_TEST: '60a10f2b744f7b5b259ef07b70d119d06e500a26'
+      R71_TEST_TREE: '1256e6c5e671ada0ef17ad48a9004042ea4668a3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      # The combined Node job downloads the one already admitted prior package.
+      # The draw-layer scope independently verifies/uses the same extracted
+      # tar/report/emission, never re-fetch, repack, or rebuild the old module.
+      - uses: actions/download-artifact@v4
+        with:
+          name: 'r70-combined-fresh-web-v2'
+          run-id: '51968222779'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/r71-prior-web-original
+      - name: Shared exact accepted TypeScript compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          C="$RUNNER_TEMP/r71-old-ts"
+          E="$RUNNER_TEMP/r71-old-node-shared-setup"
+          mkdir "$C" "$E"
+          for f in package.json package-lock.json; do
+            git show "$R71_ACCEPTED:packages/tria-web/$f" > "$C/$f"
+            cmp "$C/$f" "packages/tria-web/$f"
+            cp "$C/$f" "$E/$f"
+          done
+          set +e
+          npm ci --prefix "$C" --ignore-scripts --no-audit --no-fund 2>&1 | tee "$E/compiler-npm-ci.log"
+          exits=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${exits[0]}" > "$E/compiler-npm-ci.exit"
+          printf '%s\n' "${exits[1]}" > "$E/compiler-npm-ci-tee.exit"
+          test "${exits[0]}" = 0 && test "${exits[1]}" = 0
+          node --version | tee "$E/node-version.txt"
+          npm --version | tee "$E/npm-version.txt"
+          node "$C/node_modules/typescript/bin/tsc" --version | tee "$E/typescript-version.txt"
+          test "$(cat "$E/node-version.txt")" = v24.22.3
+          test "$(cat "$E/npm-version.txt")" = 11.19.1
+          test "$(cat "$E/typescript-version.txt")" = 'Version 6.0.2'
+      - name: R71 drawlayers independently witnessed source, actual installed and dual strict old types
+        id: drawlayers-old
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 scripts/r71-sdk-drawlayers-old/r71-sdk-old-baseline.py --repo "$PWD" --lane node --out "$RUNNER_TEMP/r71-sdk-drawlayers-old-node" --accepted "$R71_ACCEPTED" --test "$R71_TEST" --test-tree "$R71_TEST_TREE" --prior-dir "$RUNNER_TEMP/r71-prior-web-original" --compiler-dir "$RUNNER_TEMP/r71-old-ts"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        id: drawlayers-upload
+        with:
+          name: r71-sdk-drawlayers-old-node
+          path: ${{ runner.temp }}/r71-sdk-drawlayers-old-node/
+          if-no-files-found: error
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r71-sdk-old-node-shared-setup
+          path: ${{ runner.temp }}/r71-old-node-shared-setup/
+          if-no-files-found: error
+          include-hidden-files: true
+      # Root may insert independent Node/TS scopes here if needed.
+      # Raw-ray scope is never made optional.
+      - name: Mandatory actual drawlayers old result
+        if: always()
+        shell: bash
+        env:
+          DRAW_LAYERS: ${{ steps.drawlayers-old.outcome }}
+          UPLOAD: ${{ steps.drawlayers-upload.outcome }}
+        run: |
+          set -euo pipefail
+          test "$DRAW_LAYERS" = success && test "$UPLOAD" = success
+  gpu-shared-texture-views:
+    needs: source-lineage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      TRIA_R71_TEST_SOURCE_COMMIT: 60a10f2b744f7b5b259ef07b70d119d06e500a26
+      TRIA_R71_TEST_SOURCE_TREE: 1256e6c5e671ada0ef17ad48a9004042ea4668a3
+      TRIA_R71_BASE_COMMIT: ae342d6f644eae3ef43e2767bb369f26e3e54556
+      TRIA_R71_BASE_TREE: 4edae9efadc62cfbaf841abb26247d7116b969e6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact R71 test-only lineage, immutable helper and native locked cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$TRIA_R71_TEST_SOURCE_COMMIT"
+          test "$(git rev-parse 'HEAD~1^{tree}')" = "$TRIA_R71_TEST_SOURCE_TREE"
+          test "$(git rev-parse HEAD^^)" = "$TRIA_R71_BASE_COMMIT"
+          test "$(git rev-parse 'HEAD~2^{tree}')" = "$TRIA_R71_BASE_TREE"
+          test -z "$(git status --porcelain)"
+          sha256sum -c <<'R71_SHARED_VIEW_HELPER_PINS'
+          74524e28390b1ec01004953d85f74aa9955c13c3b0a18c3b3978d322edb257de  scripts/r71-shared-view-old/run-lane.sh
+          db2889e774d4bef69e68e18d08a277ddeb148fe4fa7d6a8b19a6da50be1714d6  scripts/r71-shared-view-old/self-test-verifier.py
+          19b9f9b7fe00e220e851f5c2f442bea8b2c059faaea672f0f90252cee0843c5d  scripts/r71-shared-view-old/source-and-helper.paths
+          fddff778c605d6807fae78bae37f226ecd34431d0721084421efccd175caaf4b  scripts/r71-shared-view-old/source-and-helper.sha256
+          76e0c7237ec1ee85eadffe9241c18f2695df99f62ff5950d3f5a4a3d5f845335  scripts/r71-shared-view-old/verify-old-manifest.py
+          9f118370a4f8b80bba4a2a3da91a9b7b8ec7bfe83d4fba8fcf96528f133e6183  scripts/r71-shared-view-old/verify-r71-shared-views.py
+          R71_SHARED_VIEW_HELPER_PINS
+          rustup toolchain install 1.101.0 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          cargo +1.101.0 fetch --locked --manifest-path crates/tria-wgpu/Cargo.toml
+      - name: Actual old shared decoded texture view allocation, sampling and retirement
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/r71-shared-view-old/run-lane.sh "$RUNNER_TEMP/r71-shared-view-old"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r71-shared-texture-view-old-proof
+          path: ${{ runner.temp }}/r71-shared-view-old
+          if-no-files-found: error

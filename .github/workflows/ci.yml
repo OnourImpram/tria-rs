@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: [work/r71-old-scopes, work/r71-old-studio]
   pull_request:
   workflow_dispatch:
 permissions:
