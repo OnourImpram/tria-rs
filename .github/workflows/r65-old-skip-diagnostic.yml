@@ -1,0 +1,105 @@
+name: R65 old Studio skip diagnostic (no target classification)
+on:
+  push:
+    branches: ['work/r65-old-skip-diagnostic']
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  old-skip-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b
+          path: accepted-base
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact V4 test-only diagnostic additions
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r65-skip-diagnostic-evidence"; mkdir -p "$E"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 5f0ec3b752a36dd0d61e7e3b189a257ead029079
+          test "$(git rev-parse HEAD^^)" = 69d17ad5f6c5f9590d386936be0a19c78ebbfc0c
+          test "$(git rev-parse HEAD^^^)" = b46e34af1b4206fe902ed731c4e2dd95e547bcfe
+          test "$(git rev-parse HEAD^^^^)" = 22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD^^ HEAD^^^ HEAD^^^^ > "$E/source-pin.txt"
+          python3 - <<'PY'
+          import subprocess,hashlib
+          G=lambda *a:subprocess.check_output(['git',*a])
+          changes=G('diff','--name-status','HEAD^','HEAD').decode().splitlines()
+          assert set(changes)=={'M\t.github/workflows/ci.yml','A\t.github/workflows/r65-old-skip-diagnostic.yml','A\tscripts/r65-studio-skip/diagnose-tab-path.cjs','A\tscripts/r65-studio-skip/verify-tab-diagnostic.py'},changes
+          for p,want in {
+           'scripts/r65-studio-skip/skip-browser.cjs':'ef00c170cc7368557774d5a4d8f838d47eb1bcec037b24474db346921b44c55e',
+           'scripts/r65-studio-skip/verify-skip.py':'4b667b72af525c641990d660379881a69062c4e928027bde63ef17bf2cf58fdb',
+           'scripts/r65-studio-skip/diagnose-tab-path.cjs':'7b9c79fd95ec7919d2820b64379d0172a22f238a9b4d45d78e806116718a80b8',
+           'scripts/r65-studio-skip/verify-tab-diagnostic.py':'1707524823401c0b3d0a5262672bccdfad1d36fadb0adc8dddc5da99ddc35fcc',
+          }.items():
+           assert hashlib.sha256(G('show','HEAD:'+p)).hexdigest()==want,p
+          PY
+          node --check scripts/r65-studio-skip/diagnose-tab-path.cjs
+          python3 -B scripts/r65-studio-skip/verify-tab-diagnostic.py --self-test | tee "$E/pure.log"
+      - uses: actions/download-artifact@v4
+        with:
+          name: r65-old-studio
+          run-id: 51910477125
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r65-old-studio-original
+      - name: Original genuine build plus exact pristine static Pages
+        run: |
+          python3 -B scripts/r65-baseline-helper/reuse-r65-old-studio.py "$PWD/accepted-base" "$RUNNER_TEMP/r65-old-studio-original" "$RUNNER_TEMP/r65-skip-pages" "$RUNNER_TEMP/r65-skip-diagnostic-evidence"
+      - name: Pinned real browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Actual finite keyboard diagnostic and independent trace guard
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r65-skip-diagnostic-evidence"; BASE="$PWD/accepted-base"; PAGES="$RUNNER_TEMP/r65-skip-pages"; B="$E/studio-pages.build.json"
+          python3 - "$BASE" "$E/expected-host.json" <<'PY'
+          import json,os,subprocess,sys
+          from pathlib import Path
+          base,out=sys.argv[1:];g=lambda p,*a:subprocess.check_output(['git','-C',p,*a],text=True).strip()
+          v={'commit':g('.','rev-parse','HEAD'),'tree':g('.','rev-parse','HEAD^{tree}'),'buildCommit':g(base,'rev-parse','HEAD'),'buildTree':g(base,'rev-parse','HEAD^{tree}'),'buildRunId':int(os.environ['GITHUB_RUN_ID']),'buildAttempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'buildJob':os.environ['GITHUB_JOB']}
+          assert v['commit']==os.environ['GITHUB_SHA']
+          Path(out).write_text(json.dumps(v,sort_keys=True)+'\n')
+          PY
+          set +e
+          node scripts/r65-studio-skip/diagnose-tab-path.cjs "$PWD" "$BASE" "$PAGES" "$B" > "$E/actual.json" 2> "$E/actual.stderr"
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$E/actual.exit"
+          set +e
+          python3 -B scripts/r65-studio-skip/verify-tab-diagnostic.py --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$PWD" --build-source "$BASE" --pages "$PAGES" --binding "$B" --expected-host "$E/expected-host.json" > "$E/receipt.json" 2> "$E/guard.stderr"
+          guard=$?
+          set -e
+          printf '%s\n' "$guard" > "$E/guard.exit"
+          printf 'diagnostic runner=%s guard=%s\n' "$rc" "$guard"
+          [[ "$guard" = 0 && "$rc" = 0 ]]
+      - name: Evidence inventory
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/r65-skip-diagnostic-evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-old-studio-skip-diagnostic
+          path: ${{ runner.temp }}/r65-skip-diagnostic-evidence/
+          if-no-files-found: error
