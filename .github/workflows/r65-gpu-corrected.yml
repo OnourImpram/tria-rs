@@ -1,0 +1,76 @@
+name: R65 exact cumulative native GPU corrected evidence
+on:
+  push:
+    branches: ['work/r65-gpu-corrected']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  gpu-actual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact normalized source and real software Vulkan setup
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r65-native-gpu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = a413028575a6746786b2f58a7a7b0e30997cc143
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 150c20bfe1cd77ff850ffa0acf218b825c47d3b3
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git rev-parse HEAD HEAD^{tree} HEAD^ 'HEAD~1^{tree}' > dist/r65-native-gpu/source-pin.txt
+          python3 - <<'PY'
+          import subprocess
+          a=subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD']).decode().splitlines()
+          assert len(a)==44 and sum(x.startswith('A\tscripts/') for x in a)==42
+          assert all(x in {'A\t.github/workflows/r65-gpu-corrected.yml','M\t.github/workflows/ci.yml'} or x.startswith('A\tscripts/') for x in a),a
+          PY
+          sha256sum -c scripts/r65-gpu-helper/source-and-helper.sha256 | tee dist/r65-native-gpu/source-and-helper-check.txt
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.101.0
+          { rustc -Vv; cargo -V; rustfmt -V; } > dist/r65-native-gpu/toolchain.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+          dpkg-query -W mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > dist/r65-native-gpu/mesa-packages.txt
+          git status --porcelain --untracked-files=no > dist/r65-native-gpu/checkout-status-before.txt
+          test ! -s dist/r65-native-gpu/checkout-status-before.txt
+      - name: Actual retained native GPU and corrected R65 independent guards
+        run: bash scripts/run-r65-combined-gpu.sh dist/r65-native-gpu
+      - name: Preserve complete or partial actual native GPU manifest
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r65-native-gpu
+          git status --porcelain --untracked-files=no > dist/r65-native-gpu/checkout-status-after.txt
+          python3 - <<'PYMANIFEST'
+          import hashlib,json,pathlib
+          root=pathlib.Path('dist/r65-native-gpu');out=root/'manifest.json'
+          assert not out.exists()
+          rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes()
+                  rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':rows,'scope':'complete or partial exact current native GPU evidence'},indent=2,sort_keys=True)+'\n')
+          print('R65_GPU_ARTIFACT_FILES',len(rows)+1)
+          PYMANIFEST
+          test ! -s dist/r65-native-gpu/checkout-status-after.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-native-gpu-combined
+          path: dist/r65-native-gpu/
+          if-no-files-found: error
