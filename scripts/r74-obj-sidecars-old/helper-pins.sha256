@@ -1,0 +1,7 @@
+c4b3e8b29ab6bed46a89e701d57e65baa8101b8e16d2a5f9b1deae14bac60271  scripts/r74-obj-sidecars-old/extract-r74-r188.py
+763ba39d798e5ca2aca6e15555d88afe559094127e8f551cf42f56e9a50771d5  scripts/r74-obj-sidecars-old/run-r74-obj-sidecars-old.py
+ddba83c4c18f89f8b52432e2b53dfe4582e3bd23fa5afa8b4a737f978af7e013  scripts/r74-obj-sidecars-old/source-pins.sha256
+ad661b05b32726b2467b68578443c8de891ed4c69ff8b58a05c296141bd9d5c8  scripts/r74-obj-sidecars-old/verify-r74-obj-sidecars.py
+3369d435dd28785b361373eae2dab29e80d0fc66802530de95fcbe78c95b2ec7  scripts/r74-obj-sidecars-old/verify-r74-r188-obj-mtl.mjs
+de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171  scripts/r74-obj-sidecars-old/wire-oracle.json
+70754256d46acebbb14f54320a9fc0f8c5aefd0a9d024d1a06c106386e28979d  scripts/r74-obj-sidecars-old/wire-oracle.py
