@@ -584,6 +584,12 @@ mod r66_merge_controls;
 mod r66_merge_tests;
 
 #[cfg(test)]
+mod r67_affine_controls;
+
+#[cfg(test)]
+mod r67_affine_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
