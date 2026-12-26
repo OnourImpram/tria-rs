@@ -1,0 +1,148 @@
+{
+  "product_anchors": {
+    "crates/tria-camera/src/controls_extra.rs": {
+      "bytes": 7307,
+      "git_blob": "ead0fc95c4a078d8e6194abacffc3384bb179ae5",
+      "sha256": "01bee3d2bd6796862b1e84141020963d9b153fb30718a4b201d16c1be6f1517b"
+    },
+    "crates/tria-camera/src/lib.rs": {
+      "bytes": 10341,
+      "git_blob": "b78cb64cfe51d0d9c2cb45fe30b25be3bfcbd9fa",
+      "sha256": "1746904dd136f748e80162219ed1ccf55938e89ca865d379449619f20245c065"
+    },
+    "crates/tria-geometry/src/aabb.rs": {
+      "bytes": 4206,
+      "git_blob": "4e50ead5375fa9d2ddfd14fbff1af18811e10657",
+      "sha256": "9d2f4a615f0237c1b33664c342ad305f71606f53711fbcbc409a2e6561cc93f2"
+    },
+    "crates/tria-math/src/mat4.rs": {
+      "bytes": 17034,
+      "git_blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+      "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296"
+    },
+    "crates/tria-render/src/post.rs": {
+      "bytes": 35875,
+      "git_blob": "b6547c6f5169bb287a3c15c1de61fba3b3ac348f",
+      "sha256": "16e10fbb630f9496118ed4e0732628f77829245b8c9ffdb8771348d716f29c0e"
+    },
+    "crates/tria/src/export.rs": {
+      "bytes": 81751,
+      "git_blob": "10ee27d0477d2d87c8e36db59a97652fde76f147",
+      "sha256": "d0d090b412ebe88e9b75497de80aa1694268e67ebe05c8bc124df4b2fdfce1c6"
+    }
+  },
+  "provisional_base": "0cc9acf74845e4e805ab990b07b67793be21d42c",
+  "provisional_base_tree": "dd087959e5598c731d0baf573fd388d7e6937c0c",
+  "provisional_test_tree": "ea04475370f078c5c9422d86e8d47b3e62924389",
+  "schema": "tria-r67-native-old-test-source-map-v1",
+  "test_changes": {
+    "crates/tria-camera/tests/r67_checked_framing_desired.rs": {
+      "bytes": 736,
+      "git_blob": "113d3e8adcccc6094df5a8b22dd8df9c92cfd64a",
+      "sha256": "71bcdc8e1193c275ffa2232ee1d2e8fa318944b7ea7d522c389f5b667d2cfb4d",
+      "status": "A"
+    },
+    "crates/tria-camera/tests/r67_checked_framing_legacy.rs": {
+      "bytes": 218,
+      "git_blob": "3a107ed532c2b9d77ed1cb488b0d14e35a5527d0",
+      "sha256": "10a39bde8d9b18ee844898c3eecbe1489113c45d7bfa09fd0c6ff285d4a9d153",
+      "status": "A"
+    },
+    "crates/tria-camera/tests/r67_checked_framing_support/mod.rs": {
+      "bytes": 15070,
+      "git_blob": "dc1f56c29650fbf11ffad03a97ba4a721e4f8941",
+      "sha256": "e58c2fe92b29564995ef49a12168ce57b0ebdac927a593c449471bed96a0c920",
+      "status": "A"
+    },
+    "crates/tria-render/tests/r67_cpu_dof_odd_desired.rs": {
+      "bytes": 191,
+      "git_blob": "7209c489b88c07fcf4c722fb12c2b5b5c8cceb7e",
+      "sha256": "e3698b6cce6d42863073b201b39921a7486001183e49f605de1f40f49f3ee75f",
+      "status": "A"
+    },
+    "crates/tria-render/tests/r67_cpu_dof_odd_legacy.rs": {
+      "bytes": 191,
+      "git_blob": "7748475b0584f025d46a0b6239e3a127376d9d6c",
+      "sha256": "bb0b632fea6ecaf9d561af4e60c7d5656b18bb4d760d95ab6a924f46bd990557",
+      "status": "A"
+    },
+    "crates/tria-render/tests/r67_dof_odd_support/mod.rs": {
+      "bytes": 11304,
+      "git_blob": "ff17e11db1ae37eaece986ce895b64e98407a007",
+      "sha256": "ff0f22785a891fb577792d58a0788fdb7da00b741a4acab0e8b76aae4669e9a8",
+      "status": "A"
+    },
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 30224,
+      "git_blob": "f8f88051acd15549b7c5d0460eb9eaa318c5f968",
+      "sha256": "fde99849b6e1f5a636869481c46e40f928f17330cb4ffab29872bcc21c158873",
+      "status": "M"
+    },
+    "crates/tria-wasm/src/geometry/r67_affine_controls.rs": {
+      "bytes": 5425,
+      "git_blob": "2c362932c7052355342d61c8f19b3257d8e89f57",
+      "sha256": "50de3323f61076bd2d8c83df068d69dd511cf8a0b9249cd690f091d9f3acfe75",
+      "status": "A"
+    },
+    "crates/tria-wasm/src/geometry/r67_affine_tests.rs": {
+      "bytes": 7205,
+      "git_blob": "a8bc58c695cdad6617b04b51207e5764bf76772f",
+      "sha256": "4100d62685ed04122df9501722064993dbb3f859f073e22ca39d74c9268a605a",
+      "status": "A"
+    },
+    "crates/tria-wgpu/tests/r67_punctual_radiance_factorization.rs": {
+      "bytes": 16095,
+      "git_blob": "489a7df107591b6e90e5055943a5bd045ed72372",
+      "sha256": "fe6bb9f0620170181604338ac6154e5500572d19139c01d81996bbb36a6d1d5b",
+      "status": "A"
+    },
+    "crates/tria/tests/r67_authored_camera_support/mod.rs": {
+      "bytes": 7288,
+      "git_blob": "09c01088fea4c5bd35e8ad3a17d2ff204508da22",
+      "sha256": "4e2ba8034cbbc7252b2d9d55569ace77e7592e49c35618f93110fbf51d4dd076",
+      "status": "A"
+    },
+    "crates/tria/tests/r67_gltf_authored_camera_export_desired.rs": {
+      "bytes": 8477,
+      "git_blob": "929c449acfa1c70fea1ce62c27e7294446b00390",
+      "sha256": "122b584105f7713d01f8c1739c3eac007924497411421a59fb45a64af6e33ba7",
+      "status": "A"
+    },
+    "crates/tria/tests/r67_gltf_authored_camera_export_legacy.rs": {
+      "bytes": 2945,
+      "git_blob": "18eb41830164f2397d831dcc3aef82468c86be68",
+      "sha256": "f0295ec1f42a8be0d79712a84665b5f35e5d73ab9ef0ac87b8277c458c48c442",
+      "status": "A"
+    },
+    "packages/tria-web/test/r67-geometry-affine.test.mjs": {
+      "bytes": 19188,
+      "git_blob": "b6280d4aaaa20747124cb587838bf941cc4ea442",
+      "sha256": "541376e10edd20a7548a372b7c55e61fe925abb64198f581ed9efa815834eb38",
+      "status": "A"
+    },
+    "packages/tria-web/test/r67-geometry-affine.types.ts": {
+      "bytes": 1005,
+      "git_blob": "0031c937018f7037929648f05600bc4a3e194e08",
+      "sha256": "0900055a1e28340ba5805575ddd312c90ed8713191f452b2a18e1a0abf0fab3f",
+      "status": "A"
+    },
+    "scripts/r67-studio-keyboard-guide/guide-browser.cjs": {
+      "bytes": 15048,
+      "git_blob": "d33b7739ac1ef3fb0ec6f34459b179f58525a03e",
+      "sha256": "b23c17af77aec4b8f762ca9229a4a003f5186981526295c0e8eae49b90f1ec19",
+      "status": "A"
+    },
+    "scripts/r67-studio-keyboard-guide/verify-guide.py": {
+      "bytes": 25339,
+      "git_blob": "57298d2d84ff5907fdb879a4422ded111e6b4503",
+      "sha256": "2f5797b21857777deec7559ff91dd4c50ee84442a8cf874d995438d88f132cf6",
+      "status": "A"
+    },
+    "scripts/verify-r67-geometry-affine.py": {
+      "bytes": 18471,
+      "git_blob": "28e0e5b428731a0d59009088ec4a7d3e096515cc",
+      "sha256": "74a1f4f1d45bbae5749f864088a7f60612f7893f377a3e2e6627c6c54e1de59c",
+      "status": "A"
+    }
+  }
+}

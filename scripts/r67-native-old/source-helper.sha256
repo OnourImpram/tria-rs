@@ -1,0 +1,12 @@
+397ec740cdda5dae17502766ec8b0f67dc4412446b9a7bc0eb6d1d16a480a90d  ./assets/fixture-pins.sha256
+273fd0fdd3f1658b4507c53698b9c6dda93090e3f647a2c7e3cbcd3c832f26e4  ./assets/r67-official-r188-camera-scene.mjs
+f4979474fec8c3569b47c46b1cfca15a4fab3b89f2fcf8dea910fcbf5404111d  ./assets/run-r67-authored-camera-exchange.sh
+468a7a6c3aaa52254943fefe532c1054839bb9eb5e3563999223d7707a8533da  ./assets/verify-r67-authored-camera-exchange.py
+796851dcfe75708b1f838cf00128b6c11f99944355ac5e60f95bdeb921fb61ed  ./physics/run-r67-checked-framing.sh
+a69e6c2c8de2ae8728c5eb3fc0af88ec57717b7896ac5985f3e7c8d8a3f2a3a0  ./physics/verify-r67-checked-framing.py
+d9c940f3b4d9849452d342a959fb06a49f7af2a00277d750f01a8a97331e4f67  ./render/run-r67-cpu-dof-odd.sh
+8b1df6a68d86fa113e038140a58c4e6e7cef5eb2ca7c7f3489dc480bc511d152  ./render/verify-r67-cpu-dof-odd.py
+e5337b078a3614f015d439a1e474d6b1bc6a4ae7e88c06511acc02878f568f4a  ./run-r67-native-old.sh
+50e1b8842ac42c520c309ab8b809b26e00a5e41d51fb88aa65b05755dc7fb49f  ./test-only-source-map.json
+9d1498ffa0d96d76c80a2d5372bfe38c3ffb0477117fdd74490a6d95c24d364b  ./verify-r67-native-old-joined.py
+dfb7acd7e57a1dbdeba5350655936f4723a8c7415fda3fbb939c46ab449002d5  ./verify-r67-native-old-source.py
