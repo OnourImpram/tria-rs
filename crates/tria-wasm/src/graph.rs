@@ -734,3 +734,8 @@ mod r55_subtree_copy_tests;
 mod r70_raw_ray_controls;
 #[cfg(test)]
 mod r70_raw_ray_tests;
+
+#[cfg(test)]
+mod r71_draw_layer_controls;
+#[cfg(test)]
+mod r71_draw_layer_tests;
