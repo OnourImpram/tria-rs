@@ -1004,6 +1004,25 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Bakes a finite, invertible column-major affine matrix into a new static
+     * local geometry. Preserves represented streams and the source's normal
+     * update policy. The stored payload (including hidden UV0) must fit the
+     * caller's byte budget, at most 64 MiB; transport memory is additional.
+     * @param {number} id
+     * @param {Float32Array} matrix
+     * @param {number} max_bytes
+     * @returns {number}
+     */
+    transformed_geometry(id, matrix, max_bytes) {
+        const ptr0 = passArrayF32ToWasm0(matrix, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_transformed_geometry(this.__wbg_ptr, id, ptr0, len0, max_bytes);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Copies a stored mesh's local position and index streams in one native read.
      * The little-endian packet starts with topology, vertex count and index count (u32),
      * followed by xyz f32 values and u32 indices. `max_bytes` bounds their combined payload
