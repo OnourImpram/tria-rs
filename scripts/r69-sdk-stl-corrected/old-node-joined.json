@@ -1,0 +1,360 @@
+{
+  "actualGuardedRed": 4,
+  "actualHealthy": 4,
+  "classification": "confirmed_guarded_old_web_stl_gap",
+  "exactTypeDiagnostics": 8,
+  "installedImmutable": true,
+  "rawSourceInstalledExact": true,
+  "receipts": {
+    "installed": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "controls": [
+        {
+          "case": "prior",
+          "entry": "CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        },
+        {
+          "case": "prior",
+          "entry": "GPU-capable CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        }
+      ],
+      "guardedRed": 2,
+      "positive": 2,
+      "rc": 1,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3340,
+        "sha256": "05c1cad0389dec47e96992a9f276c5e014247e827d5017be0c3ba1850b03f8b0"
+      },
+      "tests": 4,
+      "witnesses": [
+        {
+          "case": "prior",
+          "entry": "CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        },
+        {
+          "case": "absent",
+          "entry": "CPU",
+          "publicType": "undefined",
+          "rawType": "undefined",
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52",
+          "unchanged": true
+        },
+        {
+          "case": "prior",
+          "entry": "GPU-capable CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        },
+        {
+          "case": "absent",
+          "entry": "GPU-capable CPU",
+          "publicType": "undefined",
+          "rawType": "undefined",
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52",
+          "unchanged": true
+        }
+      ]
+    },
+    "installed-type-Bundler": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 5
+        },
+        {
+          "code": "TS2339",
+          "column": 40,
+          "line": 6
+        }
+      ],
+      "rc": 2,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 206,
+        "sha256": "96ce9a6f8d7f0a31f60a7a513767831ef24563d75b8961e06d6fd19e8ba4b421"
+      }
+    },
+    "installed-type-NodeNext": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 5
+        },
+        {
+          "code": "TS2339",
+          "column": 40,
+          "line": 6
+        }
+      ],
+      "rc": 2,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 206,
+        "sha256": "96ce9a6f8d7f0a31f60a7a513767831ef24563d75b8961e06d6fd19e8ba4b421"
+      }
+    },
+    "source": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "controls": [
+        {
+          "case": "prior",
+          "entry": "CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        },
+        {
+          "case": "prior",
+          "entry": "GPU-capable CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        }
+      ],
+      "guardedRed": 2,
+      "positive": 2,
+      "rc": 1,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 3467,
+        "sha256": "b41a3ff442617f84c327688d48ffa9465a5d8b9c1a734917e7ac9976ad96427a"
+      },
+      "tests": 4,
+      "witnesses": [
+        {
+          "case": "prior",
+          "entry": "CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        },
+        {
+          "case": "absent",
+          "entry": "CPU",
+          "publicType": "undefined",
+          "rawType": "undefined",
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52",
+          "unchanged": true
+        },
+        {
+          "case": "prior",
+          "entry": "GPU-capable CPU",
+          "geometry": true,
+          "glbAlpha": 0.49803921580314636,
+          "inUse": true,
+          "legacyClone": true,
+          "probes": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ],
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52"
+        },
+        {
+          "case": "absent",
+          "entry": "GPU-capable CPU",
+          "publicType": "undefined",
+          "rawType": "undefined",
+          "reference": "9269f675dc9d3b3a09da86db11edf2d7062c69b44bb7d7c51f4cf77bb26f3e52",
+          "unchanged": true
+        }
+      ]
+    },
+    "source-type-Bundler": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 5
+        },
+        {
+          "code": "TS2339",
+          "column": 40,
+          "line": 6
+        }
+      ],
+      "rc": 2,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 336,
+        "sha256": "01c0b9d73698732e4c2c7f9a627c966678e8b8b104b77fcb895337172c518ec4"
+      }
+    },
+    "source-type-NodeNext": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 38,
+          "line": 5
+        },
+        {
+          "code": "TS2339",
+          "column": 40,
+          "line": 6
+        }
+      ],
+      "rc": 2,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 336,
+        "sha256": "01c0b9d73698732e4c2c7f9a627c966678e8b8b104b77fcb895337172c518ec4"
+      }
+    }
+  }
+}
