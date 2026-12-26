@@ -1,0 +1,28 @@
+{
+  "failed_setup_v1": {
+    "helper": "b3bc52aa3e4266481682b18562d4eff801a98c98",
+    "scope": "Orphan workflow dependency; zero actual jobs. V2 removed only that line.",
+    "tree": "8ead4d1020ea7aa5748b4626c01b80db8b2dee06"
+  },
+  "independent_actual_sha256": "e021faca4e3235460c5e36897bd7048ed2f0b79773336812d74d6d30c6133ca1",
+  "joined_sha256": "a4f35ac4839b2e2c143538ce29778b73ab392a70d5c073d7475786da11a556eb",
+  "owner_receipts": {
+    "debug": "c8c990834439c3767bf842e0c17f16f62a70b9283e12c8f772631c9c1970e7cd",
+    "release": "c8c990834439c3767bf842e0c17f16f62a70b9283e12c8f772631c9c1970e7cd"
+  },
+  "provider": {
+    "artifact": 17927337051,
+    "bytes": 119942,
+    "job": 160735964543,
+    "run": 51986908931,
+    "sha256": "a8a54b6c83a00d4a33fd32f4554e941933081bbc16088e37efee46f43eb5a962"
+  },
+  "raw_canonical_sha256": "27678fe44da855b52b1042b579a00174870c4c37debaf20a45808cb07bb6fd06",
+  "source": {
+    "accepted": "041c4a354b95fb56969fc8fb5ebc4992c8689754",
+    "helper": "61c411572022db0506334e2f864f85563cc3e240",
+    "helper_tree": "786dbc9ce5063201dc66e2044ae0798e3e602f36",
+    "test": "0a507219d79b7b5b16eea2b588d21fd1165615c2",
+    "test_tree": "c75ba58e6e47a09d49b376b093afcbae6341f95e"
+  }
+}

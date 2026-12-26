@@ -1,0 +1,30 @@
+{
+  "archive": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "classification": "exact_official_three_r188_loader_members",
+  "files": {
+    "LICENSE": {
+      "bytes": 1081,
+      "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+    },
+    "build/three.core.js": {
+      "bytes": 1500994,
+      "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+    },
+    "build/three.module.js": {
+      "bytes": 675006,
+      "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+    },
+    "examples/jsm/loaders/TGALoader.js": {
+      "bytes": 11915,
+      "sha256": "034c95f0a27380ec2ce14aa0a5eb2a937444fd90ccc95f6be58c4cf3c283a2b4"
+    },
+    "package.json": {
+      "bytes": 3818,
+      "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+    }
+  },
+  "mode": "extracted-five-members"
+}

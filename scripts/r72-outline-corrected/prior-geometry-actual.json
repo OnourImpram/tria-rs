@@ -1,0 +1,1976 @@
+{
+  "actual_product": "1105ffa48558997abfd95c08361d503d0f90591f",
+  "actual_tree": "e97584520b66627d8913ee5940cb3ced49f77afc",
+  "artifact": 17924236871,
+  "canonical_full_native_sha256": "309275a3127ccff539740bf554b513260cd54277fa82153ad680e9d52065a7fa",
+  "geometry_prior_closure_sha256": "b7c37f6074592168cdb0f2d7e62ce8441d5e9af5a6bfcd8d9d887ee08b12baad",
+  "original_bytes": 96004,
+  "original_sha256": "effae898b355fadf9e093b44557edeead472e12275ad30fe00843d3104ade528",
+  "profiles": {
+    "debug": {
+      "canonical_named_sha256": "0fda84e0f69bfc366cb4a292f518d3bb5a5afbe91e4e7a80d3934cdecd9ba562",
+      "groups": [
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "crates/tria-geometry/src/bvh.rs - bvh::BoundsBvh::search (line 360)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/extrude.rs - extrude::extrude_along_curve (line 340)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/extrude.rs - extrude::extrude_with (line 244)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/formats.rs - formats::parse_ply (line 853)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/formats.rs - formats::parse_stl (line 131)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/polygon.rs - polygon::extrude_shape (line 357)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/polygon.rs - polygon::triangulate (line 36)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/primitives.rs - primitives::cylinder (line 147)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/primitives.rs - primitives::sphere (line 250)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/shapes.rs - shapes::polyhedron (line 92)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/shapes.rs - shapes::rounded_box (line 220)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::MeshData::edges (line 234)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::MeshData::transformed (line 126)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::MeshData::welded (line 48)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::convex_hull (line 298)",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 15,
+          "source": "Doc-tests tria_geometry",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "constant_vertex_alpha_cache_tracks_validated_color_stream_atomically",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 1,
+          "source": "tests/constant_vertex_alpha.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "every_primitive_faces_outward",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 1,
+          "source": "tests/facing.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "conservative_multi_plane_uncertainty_keeps_only_nonseparated_regions",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 1,
+          "source": "tests/r45_frustum_multiplane_uncertainty.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "bvh_candidate_margin_must_cover_conservative_narrow_uncertainty",
+              "ok"
+            ],
+            [
+              "empty_and_non_triangle_topology_regions_are_empty",
+              "ok"
+            ],
+            [
+              "exact_closed_region_rejects_aabb_corner_false_positive_and_keeps_crossings",
+              "ok"
+            ],
+            [
+              "seeded_dyadic_selection_matches_independent_rational_feasibility_and_original_ids",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r45_frustum_triangle_selection.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r57_desired_polygon_corner_mapping_and_shared_no_seam",
+              "ok"
+            ],
+            [
+              "r57_desired_seam_split_preserves_source_normals_and_rgba",
+              "ok"
+            ],
+            [
+              "r57_desired_selected_corner_uv_malformed_records_reject",
+              "ok"
+            ],
+            [
+              "r57_desired_split_uv_survives_existing_vertex_ply_export",
+              "ok"
+            ],
+            [
+              "r57_desired_triangle_corner_uvs_all_encodings_and_property_orders",
+              "ok"
+            ],
+            [
+              "r57_prior_baked_vertex_uv_and_point_cloud",
+              "ok"
+            ],
+            [
+              "r57_prior_strip_concave_and_invalid_boundaries",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 7,
+          "source": "tests/r57_ply_face_uv.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "expanded_budget_and_unreferenced_rest_weight_metadata_are_explicit",
+              "ok"
+            ],
+            [
+              "expanded_corner_streams_and_rest_queries_preserve_every_source_value",
+              "ok"
+            ],
+            [
+              "expanded_lines_points_and_empty_retain_assembly_and_optional_presence",
+              "ok"
+            ],
+            [
+              "independent_skin_stream_presence_and_repeated_reverse_indices_are_preserved",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r59_expanded_indices.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "legacy_manual_nontriangle_and_empty_copy_controls",
+              "ok"
+            ],
+            [
+              "legacy_manual_rich_copy_retains_every_authored_corner",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r59_expanded_indices_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "binary64_checked_normal_rebuild_is_scale_invariant_for_dyadic_fixture",
+              "ok"
+            ],
+            [
+              "cancellation_degenerate_unused_and_empty_retain_authored_normals",
+              "ok"
+            ],
+            [
+              "checked_normal_rebuild_preserves_rich_authored_streams_and_queries",
+              "ok"
+            ],
+            [
+              "checked_normal_rebuild_respects_independent_expanded_face_corners",
+              "ok"
+            ],
+            [
+              "dependent_streams_and_nontriangles_reject_without_source_changes",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 5,
+          "source": "tests/r60_base_normals.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "existing_binary64_position_constructor_matches_analytic_used_normals",
+              "ok"
+            ],
+            [
+              "legacy_base_only_rebuild_and_explicit_rich_manual_copy_are_valid",
+              "ok"
+            ],
+            [
+              "legacy_corner_expansion_and_manual_face_normals_are_valid",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 3,
+          "source": "tests/r60_base_normals_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r61_bakes_position_morphs_without_translation_into_deltas",
+              "ok"
+            ],
+            [
+              "r61_invalid_or_unrepresentable_transform_rejects_atomically",
+              "ok"
+            ],
+            [
+              "r61_morph_free_empty_and_raw_topologies_preserve_existing_semantics",
+              "ok"
+            ],
+            [
+              "r61_rejects_all_present_skin_and_dependent_morph_streams",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r61_position_morph_bake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r61_legacy_manual_bake_preserves_pose_and_old_base_transform",
+              "ok"
+            ],
+            [
+              "r61_legacy_rejects_present_morphs_even_when_empty",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r61_position_morph_bake_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r62_checked_budgets_reject_before_output",
+              "ok"
+            ],
+            [
+              "r62_compatible_merge_preserves_all_occurrences_and_morph_streams",
+              "ok"
+            ],
+            [
+              "r62_incompatible_morph_names_order_streams_and_counts_reject",
+              "ok"
+            ],
+            [
+              "r62_incompatible_topology_optional_streams_and_skin_reject",
+              "ok"
+            ],
+            [
+              "r62_raw_topology_and_empty_matching_schema_preserve_indices_and_presence",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 5,
+          "source": "tests/r62_compatible_merge.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r62_legacy_mixed_attribute_defaults_and_drop_are_unchanged",
+              "ok"
+            ],
+            [
+              "r62_legacy_rejects_morphs_and_manual_join_is_exact",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r62_compatible_merge_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r62_desired_line_obj_complete_pairs_and_uv_bytes",
+              "ok"
+            ],
+            [
+              "r62_desired_point_obj_complete_ordered_bytes",
+              "ok"
+            ],
+            [
+              "r62_desired_raw_point_and_line_rgb_only_writer",
+              "ok"
+            ],
+            [
+              "r62_prior_empty_invalid_and_non_obj_formats_unchanged",
+              "ok"
+            ],
+            [
+              "r62_prior_triangle_obj_complete_bytes_empty_and_rgb_policy",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 5,
+          "source": "tests/r62_obj_raw_export.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r63_surface_branched_ties_precise_nearer_and_unused",
+              "ok"
+            ],
+            [
+              "r63_surface_degenerate_segments_and_points",
+              "ok"
+            ],
+            [
+              "r63_surface_domain_translation_scale_and_wide",
+              "ok"
+            ],
+            [
+              "r63_surface_face_edge_vertex_winding_and_cutoff",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r63_closest_surface.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r63_legacy_analytic_reference_and_existing_ray",
+              "ok"
+            ],
+            [
+              "r63_legacy_branched_ray_and_unused_vertex",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r63_closest_surface_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r63_surface_rational_zero_face_and_strict_adjacent_misses",
+              "ok"
+            ],
+            [
+              "r63_surface_rational_zero_segment_and_strict_adjacent_misses",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r63_closest_surface_rational.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_desired_color_seam_and_same_color_weld",
+              "ok"
+            ],
+            [
+              "r64_desired_complete_boundary_last_marker_and_trailing",
+              "ok"
+            ],
+            [
+              "r64_desired_degenerate_zero_alpha_color_and_selected_limits",
+              "ok"
+            ],
+            [
+              "r64_desired_header_default_and_linear_facet_colors",
+              "ok"
+            ],
+            [
+              "r64_prior_ascii_and_malformed_counts",
+              "ok"
+            ],
+            [
+              "r64_prior_unmarked_and_incomplete_binary_records",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 6,
+          "source": "tests/r64_stl_facet_colors.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r66_desired_color_alias_and_unused_vertex",
+              "ok"
+            ],
+            [
+              "r66_desired_combined_uv_and_normal_color_seams",
+              "ok"
+            ],
+            [
+              "r66_desired_face_color_all_encodings_and_order",
+              "ok"
+            ],
+            [
+              "r66_desired_quad_color_and_native_ply_flattening",
+              "ok"
+            ],
+            [
+              "r66_desired_selected_domain_and_limits",
+              "ok"
+            ],
+            [
+              "r66_desired_vertex_override_and_mixed_face_fallback",
+              "ok"
+            ],
+            [
+              "r66_prior_partial_and_unsupported_color_schema",
+              "ok"
+            ],
+            [
+              "r66_prior_uv_chart_smooth_normals",
+              "ok"
+            ],
+            [
+              "r66_prior_vertex_color_plain_points_and_strips",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 9,
+          "source": "tests/r66_ply_face_colors.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r70_desired_explicit_edge_aggregate_preflight",
+              "ok"
+            ],
+            [
+              "r70_desired_explicit_edge_occurrences_all_encodings",
+              "ok"
+            ],
+            [
+              "r70_desired_explicit_edge_typed_domains_and_schema",
+              "ok"
+            ],
+            [
+              "r70_prior_mixed_face_edge_strips_and_writers",
+              "ok"
+            ],
+            [
+              "r70_prior_plain_points_unknown_edges_and_zero_count",
+              "ok"
+            ],
+            [
+              "r70_prior_truncated_binary_remains_exact_error",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 6,
+          "source": "tests/r70_ply_edges.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r71_world_affine_rotation_reflection_translation_shear",
+              "ok"
+            ],
+            [
+              "r71_world_collapsed_and_rational_closed_surface",
+              "ok"
+            ],
+            [
+              "r71_world_invalid_domains_and_complete_referenced_preflight",
+              "ok"
+            ],
+            [
+              "r71_world_metric_nonuniform_winner_tie_and_closed_cutoff",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r71_world_surface_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r71_legacy_manual_world_affine_geometry_controls",
+              "ok"
+            ],
+            [
+              "r71_legacy_nonuniform_inverse_query_uses_local_metric",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r71_world_surface_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "cached_active_joints_track_both_streams_and_renderer_rest_threshold",
+              "ok"
+            ],
+            [
+              "invalid_skin_weight_updates_are_rejected_atomically",
+              "ok"
+            ],
+            [
+              "valid_positive_unnormalized_zero_and_tiny_streams_keep_existing_semantics",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 3,
+          "source": "tests/skin_weight_validation.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "all_shapes_have_outward_winding_visible_seams_and_nondegenerate_faces",
+              "ok"
+            ],
+            [
+              "bounds_hierarchy_prunes_far_groups_and_ignores_invalid_callback_distances",
+              "ok"
+            ],
+            [
+              "bvh_group_pairs_match_filtered_unrestricted_traversal",
+              "ok"
+            ],
+            [
+              "bvh_matches_brute_force_for_seeded_oblique_rays_hit_and_miss",
+              "ok"
+            ],
+            [
+              "dimensions_and_tessellation_are_checked_before_allocation",
+              "ok"
+            ],
+            [
+              "precise_bvh_entry_orders_true_parameters_and_prunes_far_branches",
+              "ok"
+            ],
+            [
+              "ties_empty_mesh_and_transformed_hit_coordinates_are_stable",
+              "ok"
+            ],
+            [
+              "tiny_triangles_and_near_parallel_slabs_are_not_discarded",
+              "ok"
+            ],
+            [
+              "transformed_bounds_cover_all_corners_and_reject_projection",
+              "ok"
+            ],
+            [
+              "vertex_attributes_are_preserved_and_all_finite_even_outside_the_index_buffer",
+              "ok"
+            ],
+            [
+              "webgpu_frustum_uses_zero_near_depth_and_conservative_boxes",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 11,
+          "source": "tests/spatial.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "aabb::tests::intersection_and_union",
+              "ok"
+            ],
+            [
+              "aabb::tests::rejects_inverted_bounds",
+              "ok"
+            ],
+            [
+              "advanced::tests::generates_all_advanced_primitives",
+              "ok"
+            ],
+            [
+              "advanced::tests::huge_segment_counts_are_errors_and_not_crashes",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_origin_checks_final_finite_coordinate",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_origin_preserves_extreme_cancellation_residuals",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_origin_preserves_row_cancellation_residuals",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_world_inverse_retains_inverse_only_contract_and_transformed_hit",
+              "ok"
+            ],
+            [
+              "extrude::tests::bevels_are_closed_with_the_exact_volume_and_size",
+              "ok"
+            ],
+            [
+              "extrude::tests::bevels_that_close_gaps_and_wrong_settings_are_errors",
+              "ok"
+            ],
+            [
+              "extrude::tests::shapes_follow_curves_without_turning_around_them",
+              "ok"
+            ],
+            [
+              "extrude::tests::sharp_corners_are_cut_short",
+              "ok"
+            ],
+            [
+              "extrude::tests::steps_add_rows_and_side_uvs_measure_lengths",
+              "ok"
+            ],
+            [
+              "formats::tests::a_binary_stl_that_starts_with_solid_is_still_binary",
+              "ok"
+            ],
+            [
+              "formats::tests::big_endian_ply_and_point_clouds_are_read",
+              "ok"
+            ],
+            [
+              "formats::tests::hostile_files_fail_without_a_panic",
+              "ok"
+            ],
+            [
+              "formats::tests::obj_text_holds_every_corner",
+              "ok"
+            ],
+            [
+              "formats::tests::polygons_of_a_file_share_one_budget",
+              "ok"
+            ],
+            [
+              "formats::tests::r57_corner_uv_mixed_faces_reuse_duplicates_and_keep_unused_vertices",
+              "ok"
+            ],
+            [
+              "formats::tests::r57_selected_corner_uv_item_cap_and_declared_type_checks",
+              "ok"
+            ],
+            [
+              "formats::tests::stl_files_of_careless_writers_are_read",
+              "ok"
+            ],
+            [
+              "formats::tests::text_ply_cuts_concave_polygons_and_reads_bytes_as_colors",
+              "ok"
+            ],
+            [
+              "formats::tests::text_stl_is_read_and_errors_give_the_line",
+              "ok"
+            ],
+            [
+              "formats::tests::triangle_strips_in_ply_keep_their_area_and_side",
+              "ok"
+            ],
+            [
+              "mesh::tests::line_and_point_topologies_validate_correctly",
+              "ok"
+            ],
+            [
+              "mesh::tests::optional_vertex_streams_and_morph_targets_validate",
+              "ok"
+            ],
+            [
+              "mesh::tests::rejects_invalid_indices",
+              "ok"
+            ],
+            [
+              "mesh::tests::revalidation_checks_skinning_weight_domain",
+              "ok"
+            ],
+            [
+              "mesh::tests::triangle_generates_normal_and_bounds",
+              "ok"
+            ],
+            [
+              "polygon::tests::concave_contours_extrude_to_their_true_volume_in_both_directions",
+              "ok"
+            ],
+            [
+              "polygon::tests::invalid_contours_are_rejected",
+              "ok"
+            ],
+            [
+              "polygon::tests::long_outlines_take_little_more_than_linear_work",
+              "ok"
+            ],
+            [
+              "polygon::tests::many_holes_keep_the_exact_area",
+              "ok"
+            ],
+            [
+              "polygon::tests::random_star_contours_with_a_hole_triangulate",
+              "ok"
+            ],
+            [
+              "primitives::tests::parts_of_spheres_cover_their_area_and_look_outward",
+              "ok"
+            ],
+            [
+              "primitives::tests::slices_of_cones_are_closed_with_the_exact_volume",
+              "ok"
+            ],
+            [
+              "primitives::tests::wrong_angles_and_sizes_are_errors",
+              "ok"
+            ],
+            [
+              "procedural_v5::tests::terrain_extrusion_and_sdf_isosurface_generate_valid_meshes",
+              "ok"
+            ],
+            [
+              "ray::tests::handles_parallel_slabs_and_misses_behind_the_ray",
+              "ok"
+            ],
+            [
+              "ray::tests::ray_hits_bounds",
+              "ok"
+            ],
+            [
+              "ray::tests::ray_intersects_triangle_and_returns_barycentric_coordinates",
+              "ok"
+            ],
+            [
+              "ray::tests::rejects_triangle_behind_ray_and_degenerate_triangle",
+              "ok"
+            ],
+            [
+              "shapes::tests::rings_cover_their_area_and_face_forward",
+              "ok"
+            ],
+            [
+              "shapes::tests::rounded_boxes_are_closed_with_exact_size_and_outward_normals",
+              "ok"
+            ],
+            [
+              "shapes::tests::solids_are_closed_and_have_the_textbook_volume",
+              "ok"
+            ],
+            [
+              "tangent::tests::tangents_are_unit_and_orthogonal_to_normals",
+              "ok"
+            ],
+            [
+              "tools::tests::a_tiny_weld_tolerance_merges_nothing_distinct",
+              "ok"
+            ],
+            [
+              "tools::tests::edge_lines_follow_the_faces",
+              "ok"
+            ],
+            [
+              "tools::tests::expanded_index_count_preflights_budget_and_u32_capacity",
+              "ok"
+            ],
+            [
+              "tools::tests::hulls_are_closed_and_hold_every_point",
+              "ok"
+            ],
+            [
+              "tools::tests::hulls_far_from_the_origin_face_outward",
+              "ok"
+            ],
+            [
+              "tools::tests::hulls_hold_every_point_and_are_closed",
+              "ok"
+            ],
+            [
+              "tools::tests::large_hulls_take_little_more_than_linear_work",
+              "ok"
+            ],
+            [
+              "tools::tests::transforms_keep_surfaces_facing_outward",
+              "ok"
+            ],
+            [
+              "tools::tests::welding_keeps_streams_seams_and_shape",
+              "ok"
+            ],
+            [
+              "tools::tests::welding_rounds_to_multiples_of_the_tolerance",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 56,
+          "source": "unittests src/lib.rs",
+          "subgroup": 0
+        }
+      ],
+      "original_full_workspace_log_sha256": "c2c9b5402ff220819f95cb532337ed0492557e0965a61f1ebedf91a28d47b971"
+    },
+    "release": {
+      "canonical_named_sha256": "0fda84e0f69bfc366cb4a292f518d3bb5a5afbe91e4e7a80d3934cdecd9ba562",
+      "groups": [
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "crates/tria-geometry/src/bvh.rs - bvh::BoundsBvh::search (line 360)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/extrude.rs - extrude::extrude_along_curve (line 340)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/extrude.rs - extrude::extrude_with (line 244)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/formats.rs - formats::parse_ply (line 853)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/formats.rs - formats::parse_stl (line 131)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/polygon.rs - polygon::extrude_shape (line 357)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/polygon.rs - polygon::triangulate (line 36)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/primitives.rs - primitives::cylinder (line 147)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/primitives.rs - primitives::sphere (line 250)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/shapes.rs - shapes::polyhedron (line 92)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/shapes.rs - shapes::rounded_box (line 220)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::MeshData::edges (line 234)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::MeshData::transformed (line 126)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::MeshData::welded (line 48)",
+              "ok"
+            ],
+            [
+              "crates/tria-geometry/src/tools.rs - tools::convex_hull (line 298)",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 15,
+          "source": "Doc-tests tria_geometry",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "constant_vertex_alpha_cache_tracks_validated_color_stream_atomically",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 1,
+          "source": "tests/constant_vertex_alpha.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "every_primitive_faces_outward",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 1,
+          "source": "tests/facing.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "conservative_multi_plane_uncertainty_keeps_only_nonseparated_regions",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 1,
+          "source": "tests/r45_frustum_multiplane_uncertainty.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "bvh_candidate_margin_must_cover_conservative_narrow_uncertainty",
+              "ok"
+            ],
+            [
+              "empty_and_non_triangle_topology_regions_are_empty",
+              "ok"
+            ],
+            [
+              "exact_closed_region_rejects_aabb_corner_false_positive_and_keeps_crossings",
+              "ok"
+            ],
+            [
+              "seeded_dyadic_selection_matches_independent_rational_feasibility_and_original_ids",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r45_frustum_triangle_selection.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r57_desired_polygon_corner_mapping_and_shared_no_seam",
+              "ok"
+            ],
+            [
+              "r57_desired_seam_split_preserves_source_normals_and_rgba",
+              "ok"
+            ],
+            [
+              "r57_desired_selected_corner_uv_malformed_records_reject",
+              "ok"
+            ],
+            [
+              "r57_desired_split_uv_survives_existing_vertex_ply_export",
+              "ok"
+            ],
+            [
+              "r57_desired_triangle_corner_uvs_all_encodings_and_property_orders",
+              "ok"
+            ],
+            [
+              "r57_prior_baked_vertex_uv_and_point_cloud",
+              "ok"
+            ],
+            [
+              "r57_prior_strip_concave_and_invalid_boundaries",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 7,
+          "source": "tests/r57_ply_face_uv.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "expanded_budget_and_unreferenced_rest_weight_metadata_are_explicit",
+              "ok"
+            ],
+            [
+              "expanded_corner_streams_and_rest_queries_preserve_every_source_value",
+              "ok"
+            ],
+            [
+              "expanded_lines_points_and_empty_retain_assembly_and_optional_presence",
+              "ok"
+            ],
+            [
+              "independent_skin_stream_presence_and_repeated_reverse_indices_are_preserved",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r59_expanded_indices.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "legacy_manual_nontriangle_and_empty_copy_controls",
+              "ok"
+            ],
+            [
+              "legacy_manual_rich_copy_retains_every_authored_corner",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r59_expanded_indices_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "binary64_checked_normal_rebuild_is_scale_invariant_for_dyadic_fixture",
+              "ok"
+            ],
+            [
+              "cancellation_degenerate_unused_and_empty_retain_authored_normals",
+              "ok"
+            ],
+            [
+              "checked_normal_rebuild_preserves_rich_authored_streams_and_queries",
+              "ok"
+            ],
+            [
+              "checked_normal_rebuild_respects_independent_expanded_face_corners",
+              "ok"
+            ],
+            [
+              "dependent_streams_and_nontriangles_reject_without_source_changes",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 5,
+          "source": "tests/r60_base_normals.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "existing_binary64_position_constructor_matches_analytic_used_normals",
+              "ok"
+            ],
+            [
+              "legacy_base_only_rebuild_and_explicit_rich_manual_copy_are_valid",
+              "ok"
+            ],
+            [
+              "legacy_corner_expansion_and_manual_face_normals_are_valid",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 3,
+          "source": "tests/r60_base_normals_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r61_bakes_position_morphs_without_translation_into_deltas",
+              "ok"
+            ],
+            [
+              "r61_invalid_or_unrepresentable_transform_rejects_atomically",
+              "ok"
+            ],
+            [
+              "r61_morph_free_empty_and_raw_topologies_preserve_existing_semantics",
+              "ok"
+            ],
+            [
+              "r61_rejects_all_present_skin_and_dependent_morph_streams",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r61_position_morph_bake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r61_legacy_manual_bake_preserves_pose_and_old_base_transform",
+              "ok"
+            ],
+            [
+              "r61_legacy_rejects_present_morphs_even_when_empty",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r61_position_morph_bake_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r62_checked_budgets_reject_before_output",
+              "ok"
+            ],
+            [
+              "r62_compatible_merge_preserves_all_occurrences_and_morph_streams",
+              "ok"
+            ],
+            [
+              "r62_incompatible_morph_names_order_streams_and_counts_reject",
+              "ok"
+            ],
+            [
+              "r62_incompatible_topology_optional_streams_and_skin_reject",
+              "ok"
+            ],
+            [
+              "r62_raw_topology_and_empty_matching_schema_preserve_indices_and_presence",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 5,
+          "source": "tests/r62_compatible_merge.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r62_legacy_mixed_attribute_defaults_and_drop_are_unchanged",
+              "ok"
+            ],
+            [
+              "r62_legacy_rejects_morphs_and_manual_join_is_exact",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r62_compatible_merge_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r62_desired_line_obj_complete_pairs_and_uv_bytes",
+              "ok"
+            ],
+            [
+              "r62_desired_point_obj_complete_ordered_bytes",
+              "ok"
+            ],
+            [
+              "r62_desired_raw_point_and_line_rgb_only_writer",
+              "ok"
+            ],
+            [
+              "r62_prior_empty_invalid_and_non_obj_formats_unchanged",
+              "ok"
+            ],
+            [
+              "r62_prior_triangle_obj_complete_bytes_empty_and_rgb_policy",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 5,
+          "source": "tests/r62_obj_raw_export.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r63_surface_branched_ties_precise_nearer_and_unused",
+              "ok"
+            ],
+            [
+              "r63_surface_degenerate_segments_and_points",
+              "ok"
+            ],
+            [
+              "r63_surface_domain_translation_scale_and_wide",
+              "ok"
+            ],
+            [
+              "r63_surface_face_edge_vertex_winding_and_cutoff",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r63_closest_surface.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r63_legacy_analytic_reference_and_existing_ray",
+              "ok"
+            ],
+            [
+              "r63_legacy_branched_ray_and_unused_vertex",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r63_closest_surface_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r63_surface_rational_zero_face_and_strict_adjacent_misses",
+              "ok"
+            ],
+            [
+              "r63_surface_rational_zero_segment_and_strict_adjacent_misses",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r63_closest_surface_rational.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_desired_color_seam_and_same_color_weld",
+              "ok"
+            ],
+            [
+              "r64_desired_complete_boundary_last_marker_and_trailing",
+              "ok"
+            ],
+            [
+              "r64_desired_degenerate_zero_alpha_color_and_selected_limits",
+              "ok"
+            ],
+            [
+              "r64_desired_header_default_and_linear_facet_colors",
+              "ok"
+            ],
+            [
+              "r64_prior_ascii_and_malformed_counts",
+              "ok"
+            ],
+            [
+              "r64_prior_unmarked_and_incomplete_binary_records",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 6,
+          "source": "tests/r64_stl_facet_colors.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r66_desired_color_alias_and_unused_vertex",
+              "ok"
+            ],
+            [
+              "r66_desired_combined_uv_and_normal_color_seams",
+              "ok"
+            ],
+            [
+              "r66_desired_face_color_all_encodings_and_order",
+              "ok"
+            ],
+            [
+              "r66_desired_quad_color_and_native_ply_flattening",
+              "ok"
+            ],
+            [
+              "r66_desired_selected_domain_and_limits",
+              "ok"
+            ],
+            [
+              "r66_desired_vertex_override_and_mixed_face_fallback",
+              "ok"
+            ],
+            [
+              "r66_prior_partial_and_unsupported_color_schema",
+              "ok"
+            ],
+            [
+              "r66_prior_uv_chart_smooth_normals",
+              "ok"
+            ],
+            [
+              "r66_prior_vertex_color_plain_points_and_strips",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 9,
+          "source": "tests/r66_ply_face_colors.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r70_desired_explicit_edge_aggregate_preflight",
+              "ok"
+            ],
+            [
+              "r70_desired_explicit_edge_occurrences_all_encodings",
+              "ok"
+            ],
+            [
+              "r70_desired_explicit_edge_typed_domains_and_schema",
+              "ok"
+            ],
+            [
+              "r70_prior_mixed_face_edge_strips_and_writers",
+              "ok"
+            ],
+            [
+              "r70_prior_plain_points_unknown_edges_and_zero_count",
+              "ok"
+            ],
+            [
+              "r70_prior_truncated_binary_remains_exact_error",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 6,
+          "source": "tests/r70_ply_edges.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r71_world_affine_rotation_reflection_translation_shear",
+              "ok"
+            ],
+            [
+              "r71_world_collapsed_and_rational_closed_surface",
+              "ok"
+            ],
+            [
+              "r71_world_invalid_domains_and_complete_referenced_preflight",
+              "ok"
+            ],
+            [
+              "r71_world_metric_nonuniform_winner_tie_and_closed_cutoff",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 4,
+          "source": "tests/r71_world_surface_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r71_legacy_manual_world_affine_geometry_controls",
+              "ok"
+            ],
+            [
+              "r71_legacy_nonuniform_inverse_query_uses_local_metric",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 2,
+          "source": "tests/r71_world_surface_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "cached_active_joints_track_both_streams_and_renderer_rest_threshold",
+              "ok"
+            ],
+            [
+              "invalid_skin_weight_updates_are_rejected_atomically",
+              "ok"
+            ],
+            [
+              "valid_positive_unnormalized_zero_and_tiny_streams_keep_existing_semantics",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 3,
+          "source": "tests/skin_weight_validation.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "all_shapes_have_outward_winding_visible_seams_and_nondegenerate_faces",
+              "ok"
+            ],
+            [
+              "bounds_hierarchy_prunes_far_groups_and_ignores_invalid_callback_distances",
+              "ok"
+            ],
+            [
+              "bvh_group_pairs_match_filtered_unrestricted_traversal",
+              "ok"
+            ],
+            [
+              "bvh_matches_brute_force_for_seeded_oblique_rays_hit_and_miss",
+              "ok"
+            ],
+            [
+              "dimensions_and_tessellation_are_checked_before_allocation",
+              "ok"
+            ],
+            [
+              "precise_bvh_entry_orders_true_parameters_and_prunes_far_branches",
+              "ok"
+            ],
+            [
+              "ties_empty_mesh_and_transformed_hit_coordinates_are_stable",
+              "ok"
+            ],
+            [
+              "tiny_triangles_and_near_parallel_slabs_are_not_discarded",
+              "ok"
+            ],
+            [
+              "transformed_bounds_cover_all_corners_and_reject_projection",
+              "ok"
+            ],
+            [
+              "vertex_attributes_are_preserved_and_all_finite_even_outside_the_index_buffer",
+              "ok"
+            ],
+            [
+              "webgpu_frustum_uses_zero_near_depth_and_conservative_boxes",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 11,
+          "source": "tests/spatial.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "aabb::tests::intersection_and_union",
+              "ok"
+            ],
+            [
+              "aabb::tests::rejects_inverted_bounds",
+              "ok"
+            ],
+            [
+              "advanced::tests::generates_all_advanced_primitives",
+              "ok"
+            ],
+            [
+              "advanced::tests::huge_segment_counts_are_errors_and_not_crashes",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_origin_checks_final_finite_coordinate",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_origin_preserves_extreme_cancellation_residuals",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_origin_preserves_row_cancellation_residuals",
+              "ok"
+            ],
+            [
+              "bvh::tests::relative_world_inverse_retains_inverse_only_contract_and_transformed_hit",
+              "ok"
+            ],
+            [
+              "extrude::tests::bevels_are_closed_with_the_exact_volume_and_size",
+              "ok"
+            ],
+            [
+              "extrude::tests::bevels_that_close_gaps_and_wrong_settings_are_errors",
+              "ok"
+            ],
+            [
+              "extrude::tests::shapes_follow_curves_without_turning_around_them",
+              "ok"
+            ],
+            [
+              "extrude::tests::sharp_corners_are_cut_short",
+              "ok"
+            ],
+            [
+              "extrude::tests::steps_add_rows_and_side_uvs_measure_lengths",
+              "ok"
+            ],
+            [
+              "formats::tests::a_binary_stl_that_starts_with_solid_is_still_binary",
+              "ok"
+            ],
+            [
+              "formats::tests::big_endian_ply_and_point_clouds_are_read",
+              "ok"
+            ],
+            [
+              "formats::tests::hostile_files_fail_without_a_panic",
+              "ok"
+            ],
+            [
+              "formats::tests::obj_text_holds_every_corner",
+              "ok"
+            ],
+            [
+              "formats::tests::polygons_of_a_file_share_one_budget",
+              "ok"
+            ],
+            [
+              "formats::tests::r57_corner_uv_mixed_faces_reuse_duplicates_and_keep_unused_vertices",
+              "ok"
+            ],
+            [
+              "formats::tests::r57_selected_corner_uv_item_cap_and_declared_type_checks",
+              "ok"
+            ],
+            [
+              "formats::tests::stl_files_of_careless_writers_are_read",
+              "ok"
+            ],
+            [
+              "formats::tests::text_ply_cuts_concave_polygons_and_reads_bytes_as_colors",
+              "ok"
+            ],
+            [
+              "formats::tests::text_stl_is_read_and_errors_give_the_line",
+              "ok"
+            ],
+            [
+              "formats::tests::triangle_strips_in_ply_keep_their_area_and_side",
+              "ok"
+            ],
+            [
+              "mesh::tests::line_and_point_topologies_validate_correctly",
+              "ok"
+            ],
+            [
+              "mesh::tests::optional_vertex_streams_and_morph_targets_validate",
+              "ok"
+            ],
+            [
+              "mesh::tests::rejects_invalid_indices",
+              "ok"
+            ],
+            [
+              "mesh::tests::revalidation_checks_skinning_weight_domain",
+              "ok"
+            ],
+            [
+              "mesh::tests::triangle_generates_normal_and_bounds",
+              "ok"
+            ],
+            [
+              "polygon::tests::concave_contours_extrude_to_their_true_volume_in_both_directions",
+              "ok"
+            ],
+            [
+              "polygon::tests::invalid_contours_are_rejected",
+              "ok"
+            ],
+            [
+              "polygon::tests::long_outlines_take_little_more_than_linear_work",
+              "ok"
+            ],
+            [
+              "polygon::tests::many_holes_keep_the_exact_area",
+              "ok"
+            ],
+            [
+              "polygon::tests::random_star_contours_with_a_hole_triangulate",
+              "ok"
+            ],
+            [
+              "primitives::tests::parts_of_spheres_cover_their_area_and_look_outward",
+              "ok"
+            ],
+            [
+              "primitives::tests::slices_of_cones_are_closed_with_the_exact_volume",
+              "ok"
+            ],
+            [
+              "primitives::tests::wrong_angles_and_sizes_are_errors",
+              "ok"
+            ],
+            [
+              "procedural_v5::tests::terrain_extrusion_and_sdf_isosurface_generate_valid_meshes",
+              "ok"
+            ],
+            [
+              "ray::tests::handles_parallel_slabs_and_misses_behind_the_ray",
+              "ok"
+            ],
+            [
+              "ray::tests::ray_hits_bounds",
+              "ok"
+            ],
+            [
+              "ray::tests::ray_intersects_triangle_and_returns_barycentric_coordinates",
+              "ok"
+            ],
+            [
+              "ray::tests::rejects_triangle_behind_ray_and_degenerate_triangle",
+              "ok"
+            ],
+            [
+              "shapes::tests::rings_cover_their_area_and_face_forward",
+              "ok"
+            ],
+            [
+              "shapes::tests::rounded_boxes_are_closed_with_exact_size_and_outward_normals",
+              "ok"
+            ],
+            [
+              "shapes::tests::solids_are_closed_and_have_the_textbook_volume",
+              "ok"
+            ],
+            [
+              "tangent::tests::tangents_are_unit_and_orthogonal_to_normals",
+              "ok"
+            ],
+            [
+              "tools::tests::a_tiny_weld_tolerance_merges_nothing_distinct",
+              "ok"
+            ],
+            [
+              "tools::tests::edge_lines_follow_the_faces",
+              "ok"
+            ],
+            [
+              "tools::tests::expanded_index_count_preflights_budget_and_u32_capacity",
+              "ok"
+            ],
+            [
+              "tools::tests::hulls_are_closed_and_hold_every_point",
+              "ok"
+            ],
+            [
+              "tools::tests::hulls_far_from_the_origin_face_outward",
+              "ok"
+            ],
+            [
+              "tools::tests::hulls_hold_every_point_and_are_closed",
+              "ok"
+            ],
+            [
+              "tools::tests::large_hulls_take_little_more_than_linear_work",
+              "ok"
+            ],
+            [
+              "tools::tests::transforms_keep_surfaces_facing_outward",
+              "ok"
+            ],
+            [
+              "tools::tests::welding_keeps_streams_seams_and_shape",
+              "ok"
+            ],
+            [
+              "tools::tests::welding_rounds_to_multiples_of_the_tolerance",
+              "ok"
+            ]
+          ],
+          "package": "tria-geometry",
+          "passed": 56,
+          "source": "unittests src/lib.rs",
+          "subgroup": 0
+        }
+      ],
+      "original_full_workspace_log_sha256": "a3b7ad354e6b11372e60222f8699235d2bc561373b7dbd5c3f94c709bb8d4cd7"
+    }
+  },
+  "run": 51978783356
+}

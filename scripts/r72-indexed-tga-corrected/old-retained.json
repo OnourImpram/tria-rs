@@ -1,0 +1,42 @@
+{
+  "actualPass": 2,
+  "classification": "actual_retained_v1_tga",
+  "profiles": {
+    "debug": {
+      "pass": 1,
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 601,
+          "sha256": "302487e66d336c81e81279eccc8e75f03abdd16606f6dc002c317653b64030c7"
+        },
+        "stdout": {
+          "bytes": 188,
+          "sha256": "bdba85c6a1a7b757e0b3e54c1d7c03407991c3f93c1de73eaf50bfbcb8b4f82d"
+        }
+      },
+      "test": "tga_decoder_handles_uncompressed_rle_and_reports_short_payload"
+    },
+    "release": {
+      "pass": 1,
+      "raw": {
+        "exit": {
+          "bytes": 2,
+          "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+        },
+        "stderr": {
+          "bytes": 604,
+          "sha256": "3d0d3f56c6ff21991b51500a9a3337706a9e62a43ecb19062adc7a626aee516f"
+        },
+        "stdout": {
+          "bytes": 188,
+          "sha256": "bdba85c6a1a7b757e0b3e54c1d7c03407991c3f93c1de73eaf50bfbcb8b4f82d"
+        }
+      },
+      "test": "tga_decoder_handles_uncompressed_rle_and_reports_short_payload"
+    }
+  }
+}
