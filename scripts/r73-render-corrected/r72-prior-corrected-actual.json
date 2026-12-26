@@ -1,0 +1,165 @@
+{
+  "actual_exits": {
+    "join.exit": "0",
+    "proof/debug/guard.exit": "0",
+    "proof/debug/run.exit": "0",
+    "proof/release/guard.exit": "0",
+    "proof/release/run.exit": "0",
+    "runner.exit": "0"
+  },
+  "artifact": 17927642478,
+  "bound_map_sha256": "8c93b1a5d9cc1dcf8ca44e8b432e0db11437f5f19f894fa5bcf315ada4cf2cc4",
+  "classification": "R72_independent_actual_corrected_world_sprite_subviews_admitted",
+  "complete_current_raw": 480,
+  "complete_old_raw": 480,
+  "crc_members": 502,
+  "cross_profile_all240_byte_exact": true,
+  "each_total_raw_bytes": 3047424,
+  "file_id": "file_00000000cea892a785114321afb70050",
+  "inner_join": {
+    "bytes": 829,
+    "sha256": "99c2cd112969be18a395dcab3c2ff5103ba67f82f3a9f53031c9c8ee2dbb5459"
+  },
+  "inner_manifest": 495,
+  "job": 160743982706,
+  "lineage": [
+    "378e715e5a7e8665887aee5cd1b652dddf2df933",
+    "45d95600d1efd2f8e8165abad7da909e677e12c0",
+    "6a3780d0ab6e2833c5ecc208707b63fa663c771c",
+    "5ff561ed33390800b1a9ad3131e17ce6afd556ae",
+    "0a507219d79b7b5b16eea2b588d21fd1165615c2",
+    "c75ba58e6e47a09d49b376b093afcbae6341f95e",
+    "041c4a354b95fb56969fc8fb5ebc4992c8689754",
+    "29e5caf04d22921650b47f0b8840fa7924159c11"
+  ],
+  "old_artifact": 17927337051,
+  "old_crc_members": 497,
+  "old_independent_receipt_sha256": "e021faca4e3235460c5e36897bd7048ed2f0b79773336812d74d6d30c6133ca1",
+  "old_lineage": [
+    "61c411572022db0506334e2f864f85563cc3e240",
+    "786dbc9ce5063201dc66e2044ae0798e3e602f36",
+    "0a507219d79b7b5b16eea2b588d21fd1165615c2",
+    "c75ba58e6e47a09d49b376b093afcbae6341f95e",
+    "041c4a354b95fb56969fc8fb5ebc4992c8689754",
+    "29e5caf04d22921650b47f0b8840fa7924159c11"
+  ],
+  "old_manifest": 496,
+  "old_original": {
+    "bytes": 119942,
+    "sha256": "a8a54b6c83a00d4a33fd32f4554e941933081bbc16088e37efee46f43eb5a962"
+  },
+  "outer": {
+    "bytes": 130494,
+    "sha256": "ef276ecc5bc806731123cab62e813d41f3d66ead5249faf473444c9994baa0b0"
+  },
+  "outer_join": {
+    "bytes": 1520,
+    "sha256": "697a3e470b7e7a6a7ddef2c1920df060ef984339b57b7b3dd142c7f1a1835ec6"
+  },
+  "outer_manifest": 501,
+  "owner_guard_replays": 3,
+  "profiles": {
+    "debug": {
+      "changed_raw": 16,
+      "controls_16": {
+        "combined-only-nw": 324,
+        "orthographic-full": 1024,
+        "orthographic-ne": 256,
+        "orthographic-nw": 256,
+        "orthographic-se": 256,
+        "orthographic-sw": 256,
+        "perspective-center": 1024,
+        "perspective-east": 512,
+        "perspective-full": 1024,
+        "perspective-west": 512,
+        "pixels-full": 1024,
+        "pixels-ne": 256,
+        "pixels-nw": 256,
+        "pixels-se": 256,
+        "pixels-sw": 256,
+        "raw-point-se": 1
+      },
+      "delta_pixels_each_attachment": {
+        "perspective-ne--subject1.depth": 68,
+        "perspective-ne--subject1.rgba": 68,
+        "perspective-ne--subject4.depth": 68,
+        "perspective-ne--subject4.rgba": 68,
+        "perspective-nw--subject1.depth": 68,
+        "perspective-nw--subject1.rgba": 68,
+        "perspective-nw--subject4.depth": 68,
+        "perspective-nw--subject4.rgba": 68,
+        "perspective-se--subject1.depth": 68,
+        "perspective-se--subject1.rgba": 68,
+        "perspective-se--subject4.depth": 68,
+        "perspective-se--subject4.rgba": 68,
+        "perspective-sw--subject1.depth": 68,
+        "perspective-sw--subject1.rgba": 68,
+        "perspective-sw--subject4.depth": 68,
+        "perspective-sw--subject4.rgba": 68
+      },
+      "guard_exit": 0,
+      "marker_sha256": "e5416c7810e140fff40c947bfce1e5513e402955d69f4276467f84a0a4fe20df",
+      "native_exit": 0,
+      "raw_bytes": 1523712,
+      "raw_canonical_sha256": "6b7f420cf73e2e24f1983462e2b8c579f14f58b8e59c0f4acc9eaac7559f347d",
+      "raw_count": 240,
+      "receipt": {
+        "bytes": 44167,
+        "sha256": "b7ec230d3bb988779fbbb099de07c081ba7cad44af0b4c8f8bd5b15aed9bdd13"
+      },
+      "retained_raw": 224
+    },
+    "release": {
+      "changed_raw": 16,
+      "controls_16": {
+        "combined-only-nw": 324,
+        "orthographic-full": 1024,
+        "orthographic-ne": 256,
+        "orthographic-nw": 256,
+        "orthographic-se": 256,
+        "orthographic-sw": 256,
+        "perspective-center": 1024,
+        "perspective-east": 512,
+        "perspective-full": 1024,
+        "perspective-west": 512,
+        "pixels-full": 1024,
+        "pixels-ne": 256,
+        "pixels-nw": 256,
+        "pixels-se": 256,
+        "pixels-sw": 256,
+        "raw-point-se": 1
+      },
+      "delta_pixels_each_attachment": {
+        "perspective-ne--subject1.depth": 68,
+        "perspective-ne--subject1.rgba": 68,
+        "perspective-ne--subject4.depth": 68,
+        "perspective-ne--subject4.rgba": 68,
+        "perspective-nw--subject1.depth": 68,
+        "perspective-nw--subject1.rgba": 68,
+        "perspective-nw--subject4.depth": 68,
+        "perspective-nw--subject4.rgba": 68,
+        "perspective-se--subject1.depth": 68,
+        "perspective-se--subject1.rgba": 68,
+        "perspective-se--subject4.depth": 68,
+        "perspective-se--subject4.rgba": 68,
+        "perspective-sw--subject1.depth": 68,
+        "perspective-sw--subject1.rgba": 68,
+        "perspective-sw--subject4.depth": 68,
+        "perspective-sw--subject4.rgba": 68
+      },
+      "guard_exit": 0,
+      "marker_sha256": "e5416c7810e140fff40c947bfce1e5513e402955d69f4276467f84a0a4fe20df",
+      "native_exit": 0,
+      "raw_bytes": 1523712,
+      "raw_canonical_sha256": "6b7f420cf73e2e24f1983462e2b8c579f14f58b8e59c0f4acc9eaac7559f347d",
+      "raw_count": 240,
+      "receipt": {
+        "bytes": 44167,
+        "sha256": "b7ec230d3bb988779fbbb099de07c081ba7cad44af0b4c8f8bd5b15aed9bdd13"
+      },
+      "retained_raw": 224
+    }
+  },
+  "run": 51989432929,
+  "scope": "Actual native CPU bounded world-size sprite perspective subview extent and geometric pixel picking correction. Whole old/current raw compared directly. No GPU/Web or general Three parity or performance claim."
+}

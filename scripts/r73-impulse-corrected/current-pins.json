@@ -1,0 +1,44 @@
+{
+  "accepted_prior": "35883656d2d52ea254f0543942811adbe2f772d0",
+  "accepted_prior_tree": "d7e97a46b1fe3a4027ec49dd830ad59256a9b29a",
+  "current_dependency_closure_entries": 157,
+  "current_dependency_closure_sha256": "cc9cc10fc578fb3f335f7bd01c7279f712c1e45b2918c9f58136893fff25c6ea",
+  "files": {
+    "crates/tria-physics/src/lib.rs": {
+      "blob": "83d58bd0bef0eb818d4f5111f97b655770ce3448",
+      "bytes": 181221,
+      "sha256": "64d3891da76de81721414651249266c22ffe9ccedff9ac039c1f898b3f753a9e"
+    },
+    "crates/tria-physics/tests/r73_impulse_linear_supplement.rs": {
+      "blob": "62da2efb581efc7f3ab23efc60e37a4baf4b373f",
+      "bytes": 3385,
+      "sha256": "6e6ae754884225c5bfed00983435ab7dc20a0a06a53c4cc0db11f31f74199e3d"
+    },
+    "crates/tria-physics/tests/r73_impulse_support/mod.rs": {
+      "blob": "ba744c89ef0d21a596fa3cb4bf6a07b6d34b2340",
+      "bytes": 2009,
+      "sha256": "a83c4fe29d51e5355bb2f07c632229c85fd387566d9e2c581702611ba74c56cd"
+    },
+    "crates/tria-physics/tests/r73_offcenter_impulse_desired.rs": {
+      "blob": "49320cdbfbd46ea4404145f9554283c0056a5a81",
+      "bytes": 4822,
+      "sha256": "bfea4d9779c8287abe247428a8d9ca892f39d06d1a271912733092182b6fd6f5"
+    },
+    "crates/tria-physics/tests/r73_offcenter_impulse_legacy.rs": {
+      "blob": "e9320959906d85f767b5c22c37d27f5d8fa40600",
+      "bytes": 4752,
+      "sha256": "b22f25885b58f4b956932fd69f173e91207369c99c0afc6d0812db7bbff694fa"
+    },
+    "docs/OFF_CENTER_IMPULSE_RELIABILITY.md": {
+      "blob": "8e782b55f5e6a3188074dc411ac94358491d8c2b",
+      "bytes": 2341,
+      "sha256": "16d72fc22e7da93becfd6a6e7f09021a0bf59c0a87878d3c93317daeaa3f35f1"
+    }
+  },
+  "prior_dependency_closure_entries": 152,
+  "prior_dependency_closure_sha256": "8dbbc6eb0bf460c463cde4075350176d3cb120b91430c96eedab58749a65dbf1",
+  "product": "b1047254ed17639074ad47a3ed8b97ddc547c6cb",
+  "product_tree": "7d4739e9fc502775976f703417cb003490c5f341",
+  "test_only": "3ef5bfad0204da1737c35c3f22e3f63b4bfff521",
+  "test_only_tree": "b240311260e01a152a8267314d7c262d41898b05"
+}

@@ -1,0 +1,14 @@
+50c2a8fe119397bda6e903ff195e36725432429e614e3b2df339c06f678a972c  ./corrected-source-pins.sha256
+f46f72ff9ed1b40777ced75a96d16dba3926a9052a22dea276a476de40c4b37c  ./fixture-pins.sha256
+0101b5ec9de1125a9ad6e74315b9b6c6d504a60005a22cbeab8422ea98d7d8db  ./helper-pins.sha256
+6077da2696a354306031bba252d989492c9a5fbba8a0201387432e2f72525c6d  ./old-line/debug/receipt.json
+ab31995b0805708e9a0ebc376f56d35cedd5c59fe1dd00337012d70063aa4c59  ./old-line/joined.json
+6077da2696a354306031bba252d989492c9a5fbba8a0201387432e2f72525c6d  ./old-line/release/receipt.json
+4d777c88e1cd0ec5e63589ab9162583b007f939ddec0f7903481d11adf07cd78  ./r72-prior-corrected-actual.json
+467f329a090fea6e56e39176382afbaeb0d09584f94eee59b04cf4483711658b  ./retained-source-pins.sha256
+71ca2a3e47cd43440744b21163bf6902da7613f11975f4462a0e3b3e4b4eb4a4  ./run-r73-render-corrected-joined.sh
+e9948d99848eafdf3395dcb4ba665fb485ace42450d5511c6863bf3fd00b1fbd  ./run-r73-world-line-subview.sh
+345a21565bf676943902cbefb75a73310a3ae1d0a8c69c406fc7ade536c675e7  ./source-pins-old.sha256
+88dea20e7d81904c175b72e99c0f9e432311dc2b92c2701663b2fc6a3d91bbf6  ./verify-r72-world-sprite-subview.py
+f33abc2cb458b84663535fa8c1d946ef0d82e7c83b8097df1d76535fe9f25e8f  ./verify-r73-render-retained-and-joined.py
+728b0841f311eb4a8671f8d835bcb028363d701c69aa7bab3a9859a4287e563c  ./verify-r73-world-line-subview.py
