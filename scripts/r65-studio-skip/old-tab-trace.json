@@ -1,0 +1,770 @@
+{
+  "schema": "tria-r65-old-natural-tab-trace-v1",
+  "scope": "Exact normalized identities from V4 actual pristine R64 browser diagnostic; text retained only for anonymous focus targets, dynamic telemetry text on named controls excluded",
+  "provider": {
+    "run": 51912159410,
+    "job": 160499710248,
+    "artifact": 17898425304,
+    "zipBytes": 2258507,
+    "zipSha256": "0925fe3013e836512459f56364e9c889bdc6c3c20a21b7d08e55e85f1e4e80a0",
+    "rawBytes": 794006,
+    "rawSha256": "1cbed830ecfeeefd6f8beb139536c6cce51afb5a86aa15c410ae6eeca0c17451",
+    "receiptBytes": 12206,
+    "receiptSha256": "0dba6d47a805b8b2176e025546c9020d7450f289159e56e3ed4cbce3ef4cad31"
+  },
+  "oldBuild": {
+    "commit": "22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b",
+    "tree": "932a4155d861d4b64e1c8369b5b5869dfced3be6",
+    "studioSha256": "428fc37041096b53c11691f5efecb0287e79b7bf9a01ab7b878211fdbb98183f"
+  },
+  "routes": {
+    "direct-cpu": [
+      {
+        "id": "play",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "scrub",
+        "tag": "INPUT",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > input:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "out",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "in",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "reset",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "preset-source-link",
+        "tag": "A",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > a:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "preset-share-startup",
+        "tag": "SELECT",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(1) > label:nth-of-type(1) > select:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "preset-share-copy",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(1) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "tab-scenes",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "01\nglTF PBR Gallery"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "02\nPhysical PBR Matrix"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "03\n4-Cascade CSM"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "04\nClustered 64 Lights"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "05\nGPU Skin, Morph & IK"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(6)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "06\n6-DOF Physics"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(7)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "07\n3D Gaussian Splats"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(8)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "08\nLive Shader Graph"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(9)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "09\nParticles"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(10)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "10\nTerrain + QEM LOD"
+      },
+      {
+        "id": "drop-sphere",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "drop-box",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "drop-capsule",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "reset-physics",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2) > div:nth-of-type(2) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "",
+        "tag": "SUMMARY",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > details:nth-of-type(1) > summary:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "Tria.rs v1.0.0 · Open Source Licenses (100% Offline Build)"
+      },
+      {
+        "id": "",
+        "tag": "BODY",
+        "path": "html > body:nth-of-type(1)",
+        "documentHasFocus": false,
+        "focusVisible": false,
+        "inHeader": false,
+        "inMain": false,
+        "anonymousText": ""
+      },
+      {
+        "id": "home-link",
+        "tag": "A",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > a:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "engine",
+        "tag": "SELECT",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > select:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "audio-btn",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "open",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "export-json",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "shot",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "viewport",
+        "tag": "DIV",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      }
+    ],
+    "legacy-cpu": [
+      {
+        "id": "play",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "scrub",
+        "tag": "INPUT",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > input:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "out",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "in",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "reset",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1) > footer:nth-of-type(1) > div:nth-of-type(1) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "preset-source-link",
+        "tag": "A",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > a:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "preset-share-startup",
+        "tag": "SELECT",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(1) > label:nth-of-type(1) > select:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "preset-share-copy",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(1) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "tab-scenes",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "01\nglTF PBR Gallery"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "02\nPhysical PBR Matrix"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "03\n4-Cascade CSM"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "04\nClustered 64 Lights"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(5)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "05\nGPU Skin, Morph & IK"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(6)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "06\n6-DOF Physics"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(7)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "07\n3D Gaussian Splats"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(8)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "08\nLive Shader Graph"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(9)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "09\nParticles"
+      },
+      {
+        "id": "",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(1) > button:nth-of-type(10)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "10\nTerrain + QEM LOD"
+      },
+      {
+        "id": "",
+        "tag": "SUMMARY",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > aside:nth-of-type(1) > details:nth-of-type(1) > summary:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": "Tria.rs v1.0.0 · Open Source Licenses (100% Offline Build)"
+      },
+      {
+        "id": "",
+        "tag": "BODY",
+        "path": "html > body:nth-of-type(1)",
+        "documentHasFocus": false,
+        "focusVisible": false,
+        "inHeader": false,
+        "inMain": false,
+        "anonymousText": ""
+      },
+      {
+        "id": "home-link",
+        "tag": "A",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > a:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "engine",
+        "tag": "SELECT",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > select:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "audio-btn",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "open",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "export-json",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "shot",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "viewport",
+        "tag": "DIV",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      }
+    ],
+    "legacy-webgl2": [
+      {
+        "id": "home-link",
+        "tag": "A",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > a:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "engine",
+        "tag": "SELECT",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > select:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "audio-btn",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "open",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "export-json",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "shot",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "viewport",
+        "tag": "DIV",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      }
+    ],
+    "direct-auto": [
+      {
+        "id": "home-link",
+        "tag": "A",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > a:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "engine",
+        "tag": "SELECT",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > select:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "audio-btn",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "open",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(2)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "export-json",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(3)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "shot",
+        "tag": "BUTTON",
+        "path": "html > body:nth-of-type(1) > header:nth-of-type(1) > div:nth-of-type(2) > button:nth-of-type(4)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": true,
+        "inMain": false,
+        "anonymousText": null
+      },
+      {
+        "id": "viewport",
+        "tag": "DIV",
+        "path": "html > body:nth-of-type(1) > main:nth-of-type(1) > div:nth-of-type(1)",
+        "documentHasFocus": true,
+        "focusVisible": true,
+        "inHeader": false,
+        "inMain": true,
+        "anonymousText": null
+      }
+    ]
+  }
+}

@@ -24,6 +24,9 @@ button:hover,select:hover{background:var(--panel-hi);border-color:var(--line-hi)
 button:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--amber-hi);outline-offset:3px}
 [hidden]{display:none!important}
+/* A single native keyboard bypass; clipped until focused, never a layout row. */
+#studio-skip-viewport{position:fixed;top:12px;left:12px;z-index:1000;min-width:44px;min-height:44px;max-width:calc(100vw - 24px);padding:10px 14px;border-color:var(--amber-hi);background:var(--panel);color:var(--text);font-weight:650;clip-path:inset(50%);opacity:0;pointer-events:none;transition:none}
+#studio-skip-viewport:focus{clip-path:none;opacity:1;pointer-events:auto}
 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{
   display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
@@ -55,8 +58,9 @@ canvas:active{cursor:grabbing}
 .dot.cpu{background:var(--amber);box-shadow:0 0 9px #dca17b55}
 .hud-metrics{text-align:right;font:500 11px/1.45 var(--mono);background:#111315e8;border:1px solid #6b68614d;border-radius:7px;padding:8px 10px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
 .hud-metrics strong{color:var(--text)}
-#notice{position:absolute;left:50%;transform:translateX(-50%);bottom:88px;width:max-content;max-width:calc(100% - 28px);border:1px solid #dca17b75;background:#18191cf5;color:#f3c6a5;padding:10px 14px;border-radius:8px;font:500 12px/1.5 var(--mono);pointer-events:none;overflow-wrap:anywhere}
-#viewport footer{position:absolute;left:14px;right:14px;bottom:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none;flex-wrap:wrap}
+#viewport .viewport-bottom{position:absolute;left:14px;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;min-width:0;pointer-events:none}
+#notice{align-self:center;width:max-content;max-width:100%;min-width:0;border:1px solid #dca17b75;background:#18191cf5;color:#f3c6a5;padding:10px 14px;border-radius:8px;font:500 12px/1.5 var(--mono);pointer-events:none;overflow-wrap:anywhere}
+#viewport footer{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none;flex-wrap:wrap}
 .hint{font:500 10.5px/1.45 var(--mono);color:#d0cdc7;background:#111315df;padding:7px 10px;border-radius:6px;border:1px solid #6b68614d;max-width:100%;white-space:normal}
 .transport{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:5px;background:#111315f0;border:1px solid #6b686171;border-radius:10px;padding:5px;flex-wrap:wrap;max-width:100%}
 .transport button{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px;border:1px solid transparent;background:transparent;padding:8px;color:var(--text)}
@@ -172,16 +176,19 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
   #viewport{min-height:340px}
   #hud-top{top:9px;left:9px;right:9px;gap:5px}
   .hud-pill,.hud-metrics{font-size:10px;padding:6px 7px}
-  #viewport footer{left:8px;right:8px;bottom:8px}
+  #viewport .viewport-bottom{left:8px;right:8px;bottom:8px}
   .transport{gap:4px;padding:4px}
   .scrub-wrap{gap:5px;padding:0 4px}
   #scrub{width:72px}
   #timeval{font-size:10px}
-  #notice{bottom:82px;max-width:calc(100% - 18px)}
   .scene-head h1{font-size:21px}
   .card{padding:12px 10px}
 }
 @media (max-width:350px){
+  /* The narrow transport wraps to two rows. Reserve room for it, the HUD,
+     and a multiline status without changing the other viewport sizes. */
+  #viewport{min-height:390px}
+  #notice{font-size:11px;padding:8px 10px}
   #choices{grid-template-columns:1fr}
   .checks{grid-template-columns:1fr}
   .transport{width:100%}
@@ -201,6 +208,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
 </style>
 </head>
 <body>
+<button id="studio-skip-viewport" type="button" hidden>Skip to viewport</button>
 <header>
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 1 31 28H1zM16 9 7.5 24.5h17Z"/><path d="M5 26 21 16.5M27 26 11 16.5" stroke-width="2"/></svg>
@@ -241,22 +249,24 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div id="res">— × —</div>
       </div>
     </div>
-    <div id="notice" role="status">Initializing Tria.rs v1.0.0 WebAssembly engine…</div>
-    <footer>
-      <span class="hint">Drag orbit · Wheel zoom · Click pick · G/E/S gizmo · Drop .glb/.obj/.ply/.hdr/.exr</span>
-      <div class="transport" role="group" aria-label="Playback and camera controls">
-        <button id="play" aria-label="Pause" title="Play / Pause (Space)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" stroke-width="2.6" d="M8 5V19M16 5V19"/></svg>
-        </button>
-        <div class="scrub-wrap">
-          <input id="scrub" type="range" min="0" max="10" step="0.02" value="0" aria-label="Animation timeline">
-          <span id="timeval">0.00s</span>
+    <div class="viewport-bottom">
+      <div id="notice" role="status">Initializing Tria.rs v1.0.0 WebAssembly engine…</div>
+      <footer>
+        <span class="hint">Drag orbit · Wheel zoom · Click pick · G/E/S gizmo · Drop .glb/.obj/.ply/.hdr/.exr</span>
+        <div class="transport" role="group" aria-label="Playback and camera controls">
+          <button id="play" aria-label="Pause" title="Play / Pause (Space)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" stroke-width="2.6" d="M8 5V19M16 5V19"/></svg>
+          </button>
+          <div class="scrub-wrap">
+            <input id="scrub" type="range" min="0" max="10" step="0.02" value="0" aria-label="Animation timeline">
+            <span id="timeval">0.00s</span>
+          </div>
+          <button id="out" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19"/></svg></button>
+          <button id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M12 5V19"/></svg></button>
+          <button id="reset" aria-label="Reset camera" title="Reset camera (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4.2 10A8 8 0 1 1 6 18"/></svg></button>
         </div>
-        <button id="out" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19"/></svg></button>
-        <button id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12H19M12 5V19"/></svg></button>
-        <button id="reset" aria-label="Reset camera" title="Reset camera (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4.2 10A8 8 0 1 1 6 18"/></svg></button>
-      </div>
-    </footer>
+      </footer>
+    </div>
   </div>
 
   <aside aria-label="Scene workspace">
@@ -526,6 +536,25 @@ let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastNow = 0, fpsStart = 0, fpsFrames = 0, noticeTimer = null;
 const forcedCpu = location.hash === '#cpu';
 const forcedWebGl2 = location.hash === '#webgl2';
+// #cpu is both a legacy startup flag and an existing canvas fragment target.
+// Native sequential focus may begin AFTER that canvas, even with BODY active.
+// Put the same bypass button there for this startup route only. On its own
+// first focus, restore it before the header so subsequent Tab / Shift+Tab
+// use the ordinary document order. Do not change the URL or focus on load.
+const viewportSkip = $('studio-skip-viewport');
+if (forcedCpu) {
+  const header = viewportSkip.nextElementSibling;
+  $('cpu').after(viewportSkip);
+  viewportSkip.addEventListener('focus', () => {
+    if (document.activeElement !== viewportSkip) return;
+    const parent = header.parentNode;
+    if (typeof parent.moveBefore === 'function') parent.moveBefore(viewportSkip, header);
+    else parent.insertBefore(viewportSkip, header);
+    if (document.activeElement !== viewportSkip) viewportSkip.focus({ preventScroll: true });
+  }, { once: true });
+}
+viewportSkip.addEventListener('click', () => vp.focus());
+viewportSkip.hidden = false;
 // This independent selector is a link preference, not the active adapter.
 const shareStartup = $('preset-share-startup');
 const shareCopy = $('preset-share-copy');
@@ -994,7 +1023,7 @@ async function acquireGpu(preferWebGl2Only = forcedWebGl2) {
   if (gen === gpuGen) {
     gpuState = 'Failed';
     useCpuOnly(true);
-    if (lastErr) signal('GPU unavailable; running real Rust/WASM CPU renderer. ' + lastErr);
+    signal('GPU unavailable; running real Rust/WASM CPU renderer.' + (lastErr ? ' ' + lastErr : ''));
   }
   return false;
 }

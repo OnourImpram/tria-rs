@@ -1354,6 +1354,21 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Adds an independent decoded texture view, sharing immutable level-zero
+     * RGBA texels but retaining a distinct resource identity. Existing material
+     * bindings are unchanged. Compressed and stored-pyramid textures are not
+     * admitted by this level-zero clone API.
+     * @param {number} id
+     * @returns {number}
+     */
+    clone_texture(id) {
+        const ret = wasm.triaengine_clone_texture(this.__wbg_ptr, id);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Adds an image of RGBA bytes, top row first, and returns its id.
      * @param {number} width
      * @param {number} height

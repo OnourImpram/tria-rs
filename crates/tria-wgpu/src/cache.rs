@@ -1,6 +1,7 @@
 //! GPU resource cache (meshes with morph storage buffers, mipmapped anisotropic PBR textures,
 //! dynamic storage/vertex buffers, and custom WGSL material pipeline cache).
 use std::{
+    borrow::Cow,
     collections::{HashMap, hash_map::Entry},
     sync::{Arc, Weak},
 };
@@ -871,13 +872,17 @@ impl Cache {
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
                     bytemuck::cast_slice(&prepared.lights),
                 )?;
+                let cc = cluster_storage_cells(
+                    &prepared.cluster_cells,
+                    prepared.cluster_query_rows.as_ref(),
+                );
                 reallocated |= upload_buffer(
                     device,
                     queue,
                     &mut s.cluster_cells,
                     "Tria cluster_cells",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(&prepared.cluster_cells),
+                    bytemuck::cast_slice(cc.as_ref()),
                 )?;
                 reallocated |= upload_buffer(
                     device,
@@ -907,7 +912,10 @@ impl Cache {
                         .upload(device, queue, "Tria morph_weights tex", &mw)?;
                 let lt = pack_lights_texels(&prepared.lights);
                 reallocated |= t.lights.upload(device, queue, "Tria lights tex", &lt)?;
-                let cc = pack_cluster_cells_texels(&prepared.cluster_cells);
+                let cc = cluster_texture_cells(
+                    &prepared.cluster_cells,
+                    prepared.cluster_query_rows.as_ref(),
+                );
                 reallocated |=
                     t.cluster_cells
                         .upload(device, queue, "Tria cluster_cells tex", &cc)?;
@@ -1694,6 +1702,35 @@ fn pack_lights_texels(lights: &[GpuLightV4]) -> Vec<[f32; 4]> {
     out
 }
 
+// Mode 2 uses the same cell binding. Full storage retains the original
+// integer cell prefix, then six vec2<u32> words carrying exact f32 bits.
+// The old path borrows the original bytes without allocation or copying.
+fn cluster_storage_cells<'a>(
+    cells: &'a [[u32; 2]],
+    query: Option<&[[f32; 4]; 3]>,
+) -> Cow<'a, [[u32; 2]]> {
+    let Some(rows) = query else {
+        return Cow::Borrowed(cells);
+    };
+    let mut packet = Vec::with_capacity(cells.len() + 6);
+    packet.extend_from_slice(cells);
+    for row in rows {
+        packet.push([row[0].to_bits(), row[1].to_bits()]);
+        packet.push([row[2].to_bits(), row[3].to_bits()]);
+    }
+    Cow::Owned(packet)
+}
+
+// Tier 1 packs two integer cells per texel. Stable clip rows are appended
+// as three raw Rgba32Float texels (not converted from integer bit patterns).
+fn cluster_texture_cells(cells: &[[u32; 2]], query: Option<&[[f32; 4]; 3]>) -> Vec<[f32; 4]> {
+    let mut packet = pack_cluster_cells_texels(cells);
+    if let Some(rows) = query {
+        packet.extend_from_slice(rows);
+    }
+    packet
+}
+
 fn pack_cluster_cells_texels(cells: &[[u32; 2]]) -> Vec<[f32; 4]> {
     let (chunks, rem) = cells.as_chunks::<2>();
     let mut out = Vec::with_capacity(chunks.len() + usize::from(!rem.is_empty()));
@@ -1774,6 +1811,38 @@ fn make_sampler(
 #[cfg(test)]
 mod buffer_growth_tests {
     use super::*;
+
+    #[test]
+    fn r65_cluster_query_rows_append_exactly_in_both_data_tiers() {
+        let cells = [[1u32, 2], [3, 4], [5, 6]];
+        let rows = [
+            [1.25f32, -0.0, -3.5, 17.0],
+            [0.0, -1.0, 0.0000001, -0.25],
+            [-1.0, 2.0, -4.0, 0.75],
+        ];
+        let old_storage = cluster_storage_cells(&cells, None);
+        assert!(matches!(&old_storage, Cow::Borrowed(_)));
+        assert_eq!(old_storage.as_ref(), &cells);
+        let storage = cluster_storage_cells(&cells, Some(&rows));
+        assert_eq!(storage.len(), cells.len() + 6);
+        assert_eq!(&storage[..cells.len()], &cells);
+        for (i, row) in rows.iter().enumerate() {
+            let words = &storage[cells.len() + 2 * i..cells.len() + 2 * i + 2];
+            assert_eq!(
+                [words[0][0], words[0][1], words[1][0], words[1][1]],
+                row.map(f32::to_bits)
+            );
+        }
+        let old_texture = cluster_texture_cells(&cells, None);
+        assert_eq!(old_texture, pack_cluster_cells_texels(&cells));
+        let texture = cluster_texture_cells(&cells, Some(&rows));
+        assert_eq!(texture.len(), cells.len().div_ceil(2) + 3);
+        assert_eq!(&texture[..old_texture.len()], &old_texture);
+        for (received, expected) in texture[old_texture.len()..].iter().zip(rows) {
+            assert_eq!(received.map(f32::to_bits), expected.map(f32::to_bits));
+        }
+        assert_eq!(size_of::<[[f32; 4]; 3]>(), 48);
+    }
 
     #[test]
     fn constant_mask_flag_preserves_draw_record_storage_and_data_texture_layout() {

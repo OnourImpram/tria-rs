@@ -12,10 +12,25 @@ fn word(args: &str) -> (&str, &str) {
         .map_or((args, ""), |(token, rest)| (token, rest.trim_start()))
 }
 
-fn map_kd(mut args: &str, line: usize) -> Result<Option<(&str, UvTransform)>> {
+fn map_texture(mut args: &str, line: usize, emissive: bool) -> Result<Option<(&str, UvTransform)>> {
     if args.is_empty() {
         return Ok(None);
     }
+    // Keep the original diffuse-map diagnostics and give the same bounded
+    // grammar a slot-specific error for authored emissive maps.
+    let (duplicate, missing, invalid_offset) = if emissive {
+        (
+            "duplicate map_Ke option",
+            "missing map_Ke image name",
+            "map_Ke UV offset out of range",
+        )
+    } else {
+        (
+            "duplicate map_Kd option",
+            "missing map_Kd image name",
+            "map_Kd UV offset out of range",
+        )
+    };
     let mut scale = None;
     let mut offset = None;
     while args.starts_with('-') {
@@ -28,7 +43,7 @@ fn map_kd(mut args: &str, line: usize) -> Result<Option<(&str, UvTransform)>> {
             _ => return Ok(None),
         };
         if target.is_some() {
-            return Err(malformed(line, "duplicate map_Kd option"));
+            return Err(malformed(line, duplicate));
         }
         args = rest;
         let mut values = [0.; 3];
@@ -38,7 +53,7 @@ fn map_kd(mut args: &str, line: usize) -> Result<Option<(&str, UvTransform)>> {
                 *value = number(Some(token), line)?;
             } else {
                 if token.is_empty() {
-                    return Err(malformed(line, "missing map_Kd image name"));
+                    return Err(malformed(line, missing));
                 }
                 match token.parse::<f32>() {
                     Ok(n) if n.is_finite() => *value = n,
@@ -51,11 +66,11 @@ fn map_kd(mut args: &str, line: usize) -> Result<Option<(&str, UvTransform)>> {
             args = rest;
         }
         // The finite third component belongs to volume textures; this is a
-        // two-dimensional diffuse-map option.
+        // two-dimensional image-map option.
         *target = Some([values[0], values[1]]);
     }
     if args.is_empty() {
-        return Err(malformed(line, "missing map_Kd image name"));
+        return Err(malformed(line, missing));
     }
     let scale = scale.unwrap_or([1.; 2]);
     let offset = offset.unwrap_or([0.; 2]);
@@ -65,7 +80,7 @@ fn map_kd(mut args: &str, line: usize) -> Result<Option<(&str, UvTransform)>> {
     // opposite signed values cancel.
     let y = (1.0_f64 - (f64::from(scale[1]) + f64::from(offset[1]))) as f32;
     if !y.is_finite() {
-        return Err(malformed(line, "map_Kd UV offset out of range"));
+        return Err(malformed(line, invalid_offset));
     }
     Ok(Some((
         args,
@@ -158,8 +173,9 @@ impl Library {
                 }
                 "Pm" => material.metallic = number(Some(args), line)?.clamp(0., 1.),
                 "Pr" => material.roughness = number(Some(args), line)?.clamp(0., 1.),
-                "map_Kd" => {
-                    let Some((name, transform)) = map_kd(args, line)? else {
+                "map_Kd" | "map_Ke" => {
+                    let emissive = key == "map_Ke";
+                    let Some((name, transform)) = map_texture(args, line, emissive)? else {
                         continue;
                     };
                     charge(&mut limits.max_entries, 1, "texture count")?;
@@ -173,8 +189,14 @@ impl Library {
                     } else {
                         Image::External(name.to_owned())
                     };
-                    material.base_color_texture = Some(asset.textures.len());
-                    material.uv.base_color = transform;
+                    let slot = Some(asset.textures.len());
+                    if emissive {
+                        material.emissive_texture = slot;
+                        material.uv.emissive = transform;
+                    } else {
+                        material.base_color_texture = slot;
+                        material.uv.base_color = transform;
+                    }
                     asset.textures.push(Texture {
                         image: asset.images.len(),
                         wrap_s: WrapMode::Repeat,

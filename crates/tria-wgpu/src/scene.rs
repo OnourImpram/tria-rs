@@ -249,6 +249,9 @@ pub(crate) struct Prepared {
     // Clustered Forward+ light buffers
     pub lights: Vec<GpuLightV4>,
     pub cluster_cells: Vec<[u32; 2]>,
+    // Mode 2 appends the stable clip X/Y/W rows to the physical cell stream.
+    // The logical unjittered grid and its indices never change under jitter.
+    pub cluster_query_rows: Option<[[f32; 4]; 3]>,
     pub cluster_indices: Vec<u32>,
     // Custom shader draws
     pub custom_instances: Vec<CustomInstance>,
@@ -261,6 +264,44 @@ pub(crate) struct Prepared {
     pub debug_line_vertices: Vec<DebugLineVertexGpu>,
     pub debug_line_batches: Vec<DebugLineDraw>,
     pub stats: Stats,
+}
+
+/// Stable screen-query rows for an API-consistent jittered canonical
+/// perspective. The represented VP is exactly the one used by ClusterGrid's
+/// sphere assignment. Uncertain camera states must use the all-light route
+/// rather than query a tile inconsistent with the rendered world position.
+fn stable_cluster_query_rows(frame: &Frame, projection: Mat4) -> Option<[[f32; 4]; 3]> {
+    let p = projection.elements;
+    if frame.jitter_offset == [0.0; 2]
+        || !projection.is_finite()
+        || !frame.view.is_affine()
+        || p[0] <= 0.0
+        || p[5] <= 0.0
+        || p[10] >= -1.0
+        || p[14] >= 0.0
+        || p[11] != -1.0
+        || [1, 2, 3, 4, 6, 7, 12, 13, 15]
+            .into_iter()
+            .any(|i| p[i] != 0.0)
+    {
+        return None;
+    }
+    // The public matrices may have been edited directly after jitter was
+    // applied. Only admit the exact separate-camera API relationship.
+    let shift = Mat4::from_translation(Vec3::new(
+        frame.jitter_offset[0],
+        frame.jitter_offset[1],
+        0.0,
+    ));
+    let jittered = shift.mul_mat4(projection);
+    if jittered != frame.projection || jittered.mul_mat4(frame.view) != frame.view_projection {
+        return None;
+    }
+    let stable = projection.mul_mat4(frame.view);
+    if !stable.is_finite() {
+        return None;
+    }
+    Some([0, 1, 3].map(|row| std::array::from_fn(|col| stable.elements[row + 4 * col])))
 }
 
 fn mat4_cols(m: Mat4) -> [[f32; 4]; 4] {
@@ -1194,9 +1235,16 @@ impl Prepared {
 
         let unjittered_proj = frame.unjittered_projection_matrix();
         let persp = extract_perspective_params(unjittered_proj);
+        let active_jitter = frame.jitter_offset != [0.0; 2];
+        let cluster_query_rows = if active_jitter && persp.is_some() && total_dynamic_lights > 0 {
+            stable_cluster_query_rows(frame, unjittered_proj)
+        } else {
+            None
+        };
         let (cluster_cells, cluster_indices, cluster_params, cluster_depth) =
             if let Some((_, _, near, far)) = persp
                 && total_dynamic_lights > 0
+                && (!active_jitter || cluster_query_rows.is_some())
             {
                 let mut grid = ClusterGrid::new(
                     CLUSTER_TILES_X,
@@ -1215,7 +1263,12 @@ impl Prepared {
                 (
                     cells,
                     indices,
-                    [CLUSTER_TILES_X, CLUSTER_TILES_Y, CLUSTER_SLICES_Z, 1],
+                    [
+                        CLUSTER_TILES_X,
+                        CLUSTER_TILES_Y,
+                        CLUSTER_SLICES_Z,
+                        if cluster_query_rows.is_some() { 2 } else { 1 },
+                    ],
                     [near, far, width as f32, height as f32],
                 )
             } else {
@@ -1533,6 +1586,7 @@ impl Prepared {
             morph_weights,
             lights,
             cluster_cells,
+            cluster_query_rows,
             cluster_indices,
             custom_instances,
             custom_params,
@@ -2383,7 +2437,19 @@ mod tests {
                 bytemuck::bytes_of(&first.csm),
                 bytemuck::bytes_of(&before.csm)
             );
-            assert_eq!(first.globals.cluster_params, before.globals.cluster_params);
+            assert_eq!(
+                first.globals.cluster_params[..3],
+                before.globals.cluster_params[..3]
+            );
+            assert_eq!(
+                first.globals.cluster_params[3],
+                if separate { 2 } else { 0 }
+            );
+            assert!(before.cluster_query_rows.is_none());
+            let expected_rows = separate.then(|| {
+                [0, 1, 3].map(|r| std::array::from_fn(|c| projection.elements[r + 4 * c]))
+            });
+            assert_eq!(first.cluster_query_rows, expected_rows);
             assert_eq!(first.cluster_cells, before.cluster_cells);
             assert_eq!(first.cluster_indices, before.cluster_indices);
             assert_eq!(
@@ -2414,6 +2480,9 @@ mod tests {
             assert_eq!(prep(&f).globals.view_proj, first.globals.view_proj);
             f.apply_subpixel_jitter([0., 0.]).unwrap();
             let restored = prep(&f);
+            assert!(restored.cluster_query_rows.is_none());
+            assert_eq!(restored.cluster_cells, before.cluster_cells);
+            assert_eq!(restored.cluster_indices, before.cluster_indices);
             assert_eq!(
                 bytemuck::bytes_of(&restored.globals),
                 bytemuck::bytes_of(&before.globals)
@@ -2427,6 +2496,61 @@ mod tests {
                 bytemuck::bytes_of(&before.advanced_uniform)
             );
         }
+    }
+
+    #[test]
+    fn r65_stable_cluster_query_admission_and_reset() {
+        let mut projection = Mat4::perspective_rh_zo(1.0, 1.25, 0.1, 20.0).unwrap();
+        // The canonical off-axis projection terms are retained in the stable rows.
+        projection.elements[8] = 0.125;
+        projection.elements[9] = -0.25;
+        let view = Mat4::from_translation(Vec3::new(-0.5, 0.25, -1.0));
+        let mut frame = Frame::new_with_camera(view, projection, Vec3::ZERO);
+        frame.lights.points.push(tria_render::PointLight {
+            position: Vec3::new(0.0, 0.0, -2.0),
+            range: 0.75,
+            intensity: 1.0,
+            color: [1.0; 3],
+        });
+        let prep = |f: &Frame| Prepared::new(f, 64, 257, 257, true, true, false).unwrap();
+        let before = prep(&frame);
+        assert_eq!(before.globals.cluster_params[3], 1);
+        assert!(before.cluster_query_rows.is_none());
+        frame.apply_subpixel_jitter([0.003, -0.002]).unwrap();
+        let jittered = prep(&frame);
+        assert_eq!(jittered.globals.cluster_params[3], 2);
+        let vp = projection.mul_mat4(view);
+        assert_eq!(
+            jittered.cluster_query_rows.unwrap(),
+            [0, 1, 3].map(|r| std::array::from_fn(|c| vp.elements[r + 4 * c]))
+        );
+        assert_eq!(jittered.cluster_cells, before.cluster_cells);
+        assert_eq!(jittered.cluster_indices, before.cluster_indices);
+
+        // An edited public VP/projection cannot certify mode 2, even if the
+        // finite frame is valid as an ordinary render. All lights are safer.
+        let mut mismatched = frame.clone();
+        mismatched.view_projection = Mat4::IDENTITY;
+        let fallback = prep(&mismatched);
+        assert_eq!(fallback.globals.cluster_params[3], 0);
+        assert!(fallback.cluster_query_rows.is_none());
+
+        let mut unusual = projection;
+        unusual.elements[1] = 0.125;
+        let mut custom = Frame::new_with_camera(view, unusual, Vec3::ZERO);
+        custom.lights.points = frame.lights.points.clone();
+        assert!(extract_perspective_params(unusual).is_some());
+        custom.apply_subpixel_jitter([0.003, -0.002]).unwrap();
+        let fallback = prep(&custom);
+        assert_eq!(fallback.globals.cluster_params[3], 0);
+        assert!(fallback.cluster_query_rows.is_none());
+
+        frame.apply_subpixel_jitter([0.0; 2]).unwrap();
+        let after = prep(&frame);
+        assert_eq!(after.globals.cluster_params, before.globals.cluster_params);
+        assert!(after.cluster_query_rows.is_none());
+        assert_eq!(after.cluster_cells, before.cluster_cells);
+        assert_eq!(after.cluster_indices, before.cluster_indices);
     }
 
     #[test]

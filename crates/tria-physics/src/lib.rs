@@ -2175,6 +2175,63 @@ impl PhysicsWorld {
         best.map(|(_, hit)| hit)
     }
 
+    /// Casts a ray against included non-sensor colliders, returning each
+    /// body's nearest entry along the ray.
+    ///
+    /// Returns at most one hit per original body ID (including only the
+    /// nearest triangle of each mesh collider), ordered by ascending internal
+    /// hit distance, then ascending [`BodyId`] on exact numeric ties.
+    /// Sorting and the inclusive cutoff use the existing widened ray distance,
+    /// not the rounded public `f32` distance. Signed zeros compare equal,
+    /// while each returned hit retains its ordinary distance and point bits.
+    ///
+    /// Direction normalization, inside-solid hits, two-sided surface normals,
+    /// sensor exclusion before the predicate, and inclusion semantics match
+    /// [`Self::raycast_filtered`]. Invalid inputs return an empty vector
+    /// without calling the predicate. The query reads current body poses,
+    /// without changing contacts, triggers, body state or accumulated time.
+    /// It is not an all-surface, exit-hit or swept-volume query.
+    #[must_use]
+    pub fn raycast_all_filtered(
+        &self,
+        origin: Vec3,
+        dir: Vec3,
+        max_dist: f32,
+        mut include: impl FnMut(BodyId, &RigidBody) -> bool,
+    ) -> Vec<RaycastHit> {
+        if !origin.is_finite() || !max_dist.is_finite() || max_dist < 0.0 {
+            return Vec::new();
+        }
+        let origin = Wide::from(origin);
+        let raw_dir = Wide::from(dir);
+        let Some(unit_dir) = raw_dir.unit() else {
+            return Vec::new();
+        };
+        let limit = f64::from(max_dist);
+        let mut hits = Vec::new();
+        for (i, body) in self.bodies.iter().enumerate() {
+            let id = BodyId(i);
+            if body.is_sensor || !include(id, body) {
+                continue;
+            }
+            if let Some(hit) =
+                collision::raycast_body(id, body, &self.meshes, origin, unit_dir, raw_dir, limit)
+            {
+                hits.push(hit);
+            }
+        }
+        // raycast_body admits only finite distances. Numeric equality must
+        // precede total_cmp so +0 and -0 tie as in the scalar nearest query.
+        hits.sort_unstable_by(|a, b| {
+            if a.0 == b.0 {
+                a.1.body.cmp(&b.1.body)
+            } else {
+                a.0.total_cmp(&b.0)
+            }
+        });
+        hits.into_iter().map(|(_, hit)| hit).collect()
+    }
+
     /// Finds original body IDs whose closed sphere, box or capsule volume
     /// intersects a world-space query sphere. The query reads current poses,
     /// including sleeping, static, kinematic and sensor bodies.

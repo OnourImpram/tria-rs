@@ -127,7 +127,12 @@ pub struct GlobalsV5 {
     pub fog_color: [f32; 4],
     /// `[fog_near, fog_far, fog_density, max_env_mip]`.
     pub fog_params: [f32; 4],
-    /// `[tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=clustered)]`.
+    /// `[tiles_x, tiles_y, slices_z, cluster_mode]`.
+    /// Mode 0 = all lights, 1 = clustered (legacy unjittered screen query),
+    /// 2 = clustered stable world query with three clip rows appended to the
+    /// cell data (X, Y, W, as six bitcast vec2 words for storage or three raw
+    /// float texels after the packed cell texels for Tier 1).
+    /// Modes 0/1 retain the existing fixed uniform and cell layout.
     pub cluster_params: [u32; 4],
     /// `[cluster_near, cluster_far, viewport_w, viewport_h]`.
     pub cluster_depth: [f32; 4],
