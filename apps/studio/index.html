@@ -140,7 +140,9 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .tree-item[aria-selected=true]{background:#dca17b22;border-color:#dca17b75;color:var(--amber-hi)}
 .tree-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);flex:none}
 .tree-item[aria-selected=true] .tree-dot{background:var(--amber-hi)}
-#wgsl-code{margin:0;padding:11px;max-height:240px;overflow:auto;background:#111315;border:1px solid var(--line);border-radius:7px;font:11.5px/1.55 var(--mono);color:#e6e1da;white-space:pre;min-width:0}
+#wgsl-code{margin:0;padding:11px;max-height:240px;max-height:min(240px,calc(100dvh - 24px));scroll-margin-block:8px;overflow:auto;background:#111315;border:1px solid var(--line);border-radius:7px;font:11.5px/1.55 var(--mono);color:#e6e1da;white-space:pre;min-width:0}
+#wgsl-code:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
+#shader-copy-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #node-editor-mount{min-width:0;max-width:100%}
 #node-editor-mount>div{min-width:0;max-width:100%}
 details.lic{margin:2px 14px 16px;color:var(--muted);font-size:12px;line-height:1.5}
@@ -375,9 +377,11 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div class="row">
           <span class="mono" id="shader-meta" style="font-size:11px;color:var(--muted)">—</span>
           <button id="copy-wgsl" class="btn-sm">Copy WGSL</button>
+          <button id="download-wgsl" type="button" class="btn-sm">Download WGSL</button>
         </div>
+        <p id="shader-copy-status" role="status" aria-live="polite"></p>
         <div id="node-editor-mount"></div>
-        <pre id="wgsl-code"></pre>
+        <pre id="wgsl-code" tabindex="0" aria-label="Generated WGSL source"></pre>
       </div>
 
       <div class="card" id="ctx-particles" hidden>
@@ -739,6 +743,12 @@ function refreshClips() {
   $('scrub').max = maxDur.toFixed(2);
 }
 
+let shaderRetrievalGeneration = 0;
+function resetShaderRetrievalStatus() {
+  shaderRetrievalGeneration++;
+  $('shader-copy-status').textContent = '';
+}
+
 let nodeEditor = null;
 function ensureNodeEditor() {
   if (!nodeEditor && window.TriaNodeEditor && $('node-editor-mount')) {
@@ -754,6 +764,7 @@ function ensureNodeEditor() {
             $('shader-meta').textContent = `${info.liveNodes} live / ${info.eliminatedNodes} pruned · #${info.hash.slice(0, 8)}`;
           }
           $('wgsl-code').textContent = studio.shader_wgsl();
+          resetShaderRetrievalStatus();
           dirty = true;
           return null;
         } catch (err) {
@@ -774,6 +785,7 @@ function refreshShaderPanel() {
       $('shader-meta').textContent = `${info.liveNodes} live / ${info.eliminatedNodes} pruned · #${info.hash.slice(0, 8)}`;
     }
     $('wgsl-code').textContent = studio.shader_wgsl();
+    resetShaderRetrievalStatus();
     const ed = ensureNodeEditor();
     if (ed) ed.loadJson(studio.shader_graph_json());
   } catch {}
@@ -965,6 +977,7 @@ function selectScene(i) {
     $('part-preset').value = '0';
     $('lod-mode').value = '0';
     $('lod-helpers').checked = true;
+    resetShaderRetrievalStatus();
     signal('');
     syncSceneHeader(i);
   } catch (e) {
@@ -1331,10 +1344,43 @@ const applyShader = () => {
 };
 $('shader-preset').onchange = applyShader;
 $('shader-param').oninput = applyShader;
-$('copy-wgsl').onclick = () => {
+$('copy-wgsl').onclick = async () => {
   const txt = $('wgsl-code').textContent;
-  if (navigator.clipboard && txt) {
-    navigator.clipboard.writeText(txt).then(() => signal('Copied generated WGSL to clipboard.')).catch(() => {});
+  if (!studio || mode !== 7 || !txt) return;
+  const generation = ++shaderRetrievalGeneration;
+  const report = msg => {
+    if (generation === shaderRetrievalGeneration && mode === 7 && $('wgsl-code').textContent === txt) {
+      $('shader-copy-status').textContent = msg;
+    }
+  };
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+      report('Clipboard unavailable. Use Download WGSL.');
+      return;
+    }
+    await navigator.clipboard.writeText(txt);
+    report('Copied generated WGSL to clipboard.');
+  } catch {
+    report('Clipboard unavailable. Use Download WGSL.');
+  }
+};
+$('download-wgsl').onclick = () => {
+  const txt = $('wgsl-code').textContent;
+  if (!studio || mode !== 7 || !txt) return;
+  let url, link;
+  try {
+    url = URL.createObjectURL(new Blob([txt], {type: 'text/plain;charset=utf-8'}));
+    link = document.createElement('a');
+    link.href = url;
+    link.download = 'tria-generated.wgsl';
+    link.hidden = true;
+    document.body.appendChild(link);
+    link.click();
+  } catch {
+    $('shader-copy-status').textContent = 'Could not start the WGSL download.';
+  } finally {
+    if (link) link.remove();
+    if (url) setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 };
 

@@ -9,7 +9,7 @@ use crate::{
     cache::Cache,
     effects::EffectKey,
     pipeline::{DEPTH_FORMAT, Pipelines},
-    scene::{Batch, Prepared},
+    scene::{Batch, OpaqueFaceCull, Prepared},
     shader_compose::RenderTier,
     transient::GraphKey,
 };
@@ -70,7 +70,7 @@ struct Command {
     indices: Buffer,
     count: u32,
     instances: Range<u32>,
-    double_sided: bool,
+    face_cull: OpaqueFaceCull,
 }
 
 pub(super) struct Signature {
@@ -80,13 +80,18 @@ pub(super) struct Signature {
     // A vertex allocation may change without recreating frame bind groups.
     draw_ids: Buffer,
     cull: RenderPipeline,
+    reflected_cull: RenderPipeline,
     double: RenderPipeline,
     commands: Vec<Command>,
 }
 
 impl Signature {
     fn capture(input: &Input<'_>) -> Option<Self> {
-        let count = input.batches.len();
+        let count = input
+            .batches
+            .iter()
+            .map(Batch::color_draw_count)
+            .sum::<usize>();
         if !(MIN_BATCHES..=MAX_BATCHES).contains(&count) {
             return None;
         }
@@ -98,13 +103,15 @@ impl Signature {
         }
         for batch in input.batches {
             let mesh = input.cache.mesh(batch.key.mesh);
-            commands.push(Command {
-                vertices: mesh.vertices.clone(),
-                indices: mesh.indices.clone(),
-                count: mesh.count,
-                instances: batch.range.clone(),
-                double_sided: batch.key.double_sided,
-            });
+            for (instances, face_cull) in batch.color_runs() {
+                commands.push(Command {
+                    vertices: mesh.vertices.clone(),
+                    indices: mesh.indices.clone(),
+                    count: mesh.count,
+                    instances,
+                    face_cull,
+                });
+            }
         }
         Some(Self {
             graph: input.graph,
@@ -112,6 +119,7 @@ impl Signature {
             draws: input.draws.clone(),
             draw_ids: input.cache.draw_ids.clone(),
             cull: input.pipelines.static_unlit_opaque_cull.clone(),
+            reflected_cull: input.pipelines.static_unlit_opaque_reflected_cull.clone(),
             double: input.pipelines.static_unlit_opaque_double.clone(),
             commands,
         })
@@ -125,16 +133,30 @@ impl Signature {
             && &self.draws == input.draws
             && self.draw_ids == input.cache.draw_ids
             && self.cull == input.pipelines.static_unlit_opaque_cull
+            && self.reflected_cull == input.pipelines.static_unlit_opaque_reflected_cull
             && self.double == input.pipelines.static_unlit_opaque_double
-            && self.commands.len() == input.batches.len()
-            && self.commands.iter().zip(input.batches).all(|(cmd, batch)| {
-                let mesh = input.cache.mesh(batch.key.mesh);
-                cmd.vertices == mesh.vertices
-                    && cmd.indices == mesh.indices
-                    && cmd.count == mesh.count
-                    && cmd.instances == batch.range
-                    && cmd.double_sided == batch.key.double_sided
-            })
+            && self.commands.len()
+                == input
+                    .batches
+                    .iter()
+                    .map(Batch::color_draw_count)
+                    .sum::<usize>()
+            && self
+                .commands
+                .iter()
+                .zip(input.batches.iter().flat_map(|batch| {
+                    batch
+                        .color_runs()
+                        .map(move |(range, cull)| (batch, range, cull))
+                }))
+                .all(|(cmd, (batch, range, face_cull))| {
+                    let mesh = input.cache.mesh(batch.key.mesh);
+                    cmd.vertices == mesh.vertices
+                        && cmd.indices == mesh.indices
+                        && cmd.count == mesh.count
+                        && cmd.instances == range
+                        && cmd.face_cull == face_cull
+                })
     }
 
     fn record(
@@ -157,15 +179,15 @@ impl Signature {
         encoder.set_bind_group(0, &self.globals, &[]);
         encoder.set_bind_group(1, &self.draws, &[]);
         encoder.set_vertex_buffer(1, self.draw_ids.slice(..));
-        let mut double_sided = None;
+        let mut face_cull = None;
         for cmd in &self.commands {
-            if double_sided != Some(cmd.double_sided) {
-                encoder.set_pipeline(if cmd.double_sided {
-                    &self.double
-                } else {
-                    &self.cull
+            if face_cull != Some(cmd.face_cull) {
+                encoder.set_pipeline(match cmd.face_cull {
+                    OpaqueFaceCull::Ccw => &self.cull,
+                    OpaqueFaceCull::Cw => &self.reflected_cull,
+                    OpaqueFaceCull::Both => &self.double,
                 });
-                double_sided = Some(cmd.double_sided);
+                face_cull = Some(cmd.face_cull);
             }
             encoder.set_vertex_buffer(0, cmd.vertices.slice(..));
             encoder.set_index_buffer(cmd.indices.slice(..), wgpu::IndexFormat::Uint32);

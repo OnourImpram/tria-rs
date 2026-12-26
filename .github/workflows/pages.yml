@@ -36,6 +36,7 @@ on:
       - 'scripts/r65-studio-skip/**'
       - 'scripts/r66-studio-shortcuts/**'
       - 'scripts/r67-studio-keyboard-guide/**'
+      - 'scripts/r68-studio-wgsl/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -260,6 +261,63 @@ jobs:
           [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
           test "$(find "$E/rgba" -type f | wc -l)" -eq 28
           test "$(find "$E" -type f | wc -l)" -eq 37
+      - name: Actual Studio WGSL native retrieval and focus controls
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-wgsl-retrieval"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          mkdir -p "$E"
+          # Reuse the one actual Pages build. Keep raw failure evidence.
+          finish() {
+            local rc=$?
+            trap - EXIT
+            if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,binding_path,evidence=map(Path,sys.argv[1:])
+          root=root.resolve();pages=pages.resolve();binding_path=binding_path.resolve();evidence=evidence.resolve()
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          git=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+          commit,tree=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding
+          from package import project,validate_studio,STUDIO
+          studio=pages/'studio/index.html';bb=binding_path.read_bytes();record=json.loads(bb)
+          names={n for n,_ in project(root)}
+          verify_binding(root,names,'studio',record,{STUDIO:studio})
+          embedded=validate_studio(studio);sb=studio.read_bytes()
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded
+          for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name
+          run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
+          assert run>0 and attempt>0 and job=='build'
+          host={'commit':commit,'tree':tree,'buildCommit':commit,'buildTree':tree,'runId':run,'attempt':attempt,'job':job}
+          built={'bytes':len(sb),'sha256':h(sb),'bindingSha256':h(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          origin={'schema':'tria-r68-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},
+                  'compileOrigin':{'runId':run,'attempt':attempt,'job':job},'studio':built}
+          (evidence/'expected-host.json').write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          (evidence/'origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+          PY
+          node --check scripts/r68-studio-wgsl/wgsl-browser.cjs
+          python3 -B scripts/r68-studio-wgsl/verify-wgsl.py --self-test | tee "$E/pure.log"
+          capture() {
+            local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+            "$@" > "$stdout" 2> "$stderr" || rc=$?
+            printf '%s\n' "$rc" > "$exitfile"
+          }
+          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r68-studio-wgsl/wgsl-browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/rgba"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r68-studio-wgsl/verify-wgsl.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --evidence "$E/rgba"
+          [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          test "$(find "$E/rgba" -type f | wc -l)" -eq 40
+          test "$(find "$E/rgba" -type f -name '*.rgba' | wc -l)" -eq 24
+          test "$(find "$E/rgba" -type f -name '*.wgsl' | wc -l)" -eq 16
+          test "$(find "$E" -type f | wc -l)" -eq 49
       - uses: actions/upload-artifact@v4
         if: always()
         with:

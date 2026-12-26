@@ -14,7 +14,8 @@ use crate::{
     },
     gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
     scene::{
-        CustomInstance, DebugLineVertexGpu, FlatVertexGpu, ParticleInstanceGpu, SplatInstanceGpu,
+        CustomInstance, DebugLineVertexGpu, FlatVertexGpu, OpaqueFaceCull, ParticleInstanceGpu,
+        SplatInstanceGpu,
     },
     shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl},
 };
@@ -141,10 +142,13 @@ pub(crate) struct Pipelines {
     // Render pipelines
     pub csm_depth: wgpu::RenderPipeline,
     pub pbr_opaque_cull: wgpu::RenderPipeline,
+    pub pbr_opaque_reflected_cull: wgpu::RenderPipeline,
     pub pbr_opaque_double: wgpu::RenderPipeline,
     pub untextured_unlit_opaque_cull: wgpu::RenderPipeline,
+    pub untextured_unlit_opaque_reflected_cull: wgpu::RenderPipeline,
     pub untextured_unlit_opaque_double: wgpu::RenderPipeline,
     pub static_unlit_opaque_cull: wgpu::RenderPipeline,
+    pub static_unlit_opaque_reflected_cull: wgpu::RenderPipeline,
     pub static_unlit_opaque_double: wgpu::RenderPipeline,
     pub pbr_transparent_cull: wgpu::RenderPipeline,
     pub pbr_transparent_double: wgpu::RenderPipeline,
@@ -729,7 +733,7 @@ impl Pipelines {
         let make_pbr_entries = |label: &str,
                                 topology: wgpu::PrimitiveTopology,
                                 transparent: bool,
-                                double_sided: bool,
+                                face_cull: OpaqueFaceCull,
                                 layout: &wgpu::PipelineLayout,
                                 vs_entry: &str,
                                 fs_entry: &str| {
@@ -744,8 +748,13 @@ impl Pipelines {
                 },
                 primitive: wgpu::PrimitiveState {
                     topology,
-                    front_face: wgpu::FrontFace::Ccw,
-                    cull_mode: if double_sided || topology != wgpu::PrimitiveTopology::TriangleList
+                    front_face: if face_cull == OpaqueFaceCull::Cw {
+                        wgpu::FrontFace::Cw
+                    } else {
+                        wgpu::FrontFace::Ccw
+                    },
+                    cull_mode: if face_cull == OpaqueFaceCull::Both
+                        || topology != wgpu::PrimitiveTopology::TriangleList
                     {
                         None
                     } else {
@@ -786,7 +795,11 @@ impl Pipelines {
                 label,
                 topology,
                 transparent,
-                double_sided,
+                if double_sided {
+                    OpaqueFaceCull::Both
+                } else {
+                    OpaqueFaceCull::Ccw
+                },
                 &pbr_layout,
                 "vs_main",
                 fs_entry,
@@ -797,6 +810,15 @@ impl Pipelines {
             wgpu::PrimitiveTopology::TriangleList,
             false,
             false,
+            "fs_main",
+        );
+        let pbr_opaque_reflected_cull = make_pbr_entries(
+            "Tria PBR reflected opaque cull",
+            wgpu::PrimitiveTopology::TriangleList,
+            false,
+            OpaqueFaceCull::Cw,
+            &pbr_layout,
+            "vs_main",
             "fs_main",
         );
         let pbr_opaque_double = make_pbr(
@@ -813,6 +835,15 @@ impl Pipelines {
             false,
             "fs_unlit_opaque_untextured",
         );
+        let untextured_unlit_opaque_reflected_cull = make_pbr_entries(
+            "Tria reflected untextured opaque unlit cull",
+            wgpu::PrimitiveTopology::TriangleList,
+            false,
+            OpaqueFaceCull::Cw,
+            &pbr_layout,
+            "vs_main",
+            "fs_unlit_opaque_untextured",
+        );
         let untextured_unlit_opaque_double = make_pbr(
             "Tria untextured opaque unlit double",
             wgpu::PrimitiveTopology::TriangleList,
@@ -824,7 +855,16 @@ impl Pipelines {
             "Tria static untextured opaque unlit cull",
             wgpu::PrimitiveTopology::TriangleList,
             false,
+            OpaqueFaceCull::Ccw,
+            &static_unlit_layout,
+            "vs_unlit_opaque_untextured_static",
+            "fs_unlit_opaque_untextured_static",
+        );
+        let static_unlit_opaque_reflected_cull = make_pbr_entries(
+            "Tria reflected static untextured opaque unlit cull",
+            wgpu::PrimitiveTopology::TriangleList,
             false,
+            OpaqueFaceCull::Cw,
             &static_unlit_layout,
             "vs_unlit_opaque_untextured_static",
             "fs_unlit_opaque_untextured_static",
@@ -833,7 +873,7 @@ impl Pipelines {
             "Tria static untextured opaque unlit double",
             wgpu::PrimitiveTopology::TriangleList,
             false,
-            true,
+            OpaqueFaceCull::Both,
             &static_unlit_layout,
             "vs_unlit_opaque_untextured_static",
             "fs_unlit_opaque_untextured_static",
@@ -1489,10 +1529,13 @@ impl Pipelines {
             primitives_module,
             csm_depth,
             pbr_opaque_cull,
+            pbr_opaque_reflected_cull,
             pbr_opaque_double,
             untextured_unlit_opaque_cull,
+            untextured_unlit_opaque_reflected_cull,
             untextured_unlit_opaque_double,
             static_unlit_opaque_cull,
+            static_unlit_opaque_reflected_cull,
             static_unlit_opaque_double,
             pbr_transparent_cull,
             pbr_transparent_double,

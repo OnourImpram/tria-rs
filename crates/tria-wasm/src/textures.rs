@@ -182,6 +182,50 @@ impl TriaEngine {
         self.replace_texture(id, &old, Arc::new(new))
     }
 
+    /// Reinterprets the stored RGB texels as sRGB or linear, without converting
+    /// or copying them, and keeps the same texture ID. All referencing materials
+    /// use the new view; independently cloned texture IDs are unaffected.
+    /// Compressed textures and stored mip pyramids are not admitted. A texture
+    /// used by any live normal, metallic-roughness or occlusion slot must stay
+    /// linear, even if that material is not bound to a node.
+    pub fn set_texture_color_space(&mut self, id: u32, space: &str) -> Result<()> {
+        let old = self.textures.get(id)?.clone();
+        let space = color_space(space)?;
+        if old.compressed_data().is_some() {
+            return Err("cannot change the color space of a compressed texture".into());
+        }
+        if old.mip_levels() != 1 {
+            return Err("cannot change the color space of a texture with stored mip levels".into());
+        }
+        if space == ColorSpace::Srgb
+            && self
+                .materials
+                .iter()
+                .filter_map(|(_, &handle)| self.stage.materials.get(handle))
+                .any(|material| {
+                    [
+                        &material.normal_texture,
+                        &material.metallic_roughness_texture,
+                        &material.occlusion_texture,
+                    ]
+                    .into_iter()
+                    .flatten()
+                    .any(|image| Arc::ptr_eq(image, &old))
+                })
+        {
+            return Err(Failure(format!(
+                "texture {id} must stay linear while a material uses it as a normal, metallic-roughness or occlusion map"
+            )));
+        }
+        // Validate even a no-op before retaining the exact old view/cache
+        // identity. A changed view shares level-zero RGBA and all other metadata.
+        if space == old.color_space() {
+            return Ok(());
+        }
+        let new = old.as_ref().clone().with_color_space(space);
+        self.replace_texture(id, &old, Arc::new(new))
+    }
+
     /// Copies the stored decoded level-zero RGBA8 pixels and sampling metadata.
     /// The little-endian packet contains seven u32 header values, then the
     /// original top-first RGBA bytes. The payload budget is at most 64 MiB.
@@ -417,3 +461,8 @@ mod r60_readback_tests;
 mod r65_clone_controls;
 #[cfg(test)]
 mod r65_clone_tests;
+
+#[cfg(test)]
+mod r68_colorspace_controls;
+#[cfg(test)]
+mod r68_colorspace_tests;

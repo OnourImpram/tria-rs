@@ -517,6 +517,15 @@ impl<'a> Painter<'a> {
             point: material.point,
             ..Material::default()
         });
+        // The painted proxy is deliberately opaque and unlit. Do not let
+        // removing authored blending, transmission or custom shading newly
+        // enable reflected single-sided culling for an excluded source draw.
+        // The renderer's shared admission predicate includes the original
+        // pose, selection and finite model parity restrictions.
+        if out.uses_reflected_static_color_culling() && !draw.uses_reflected_static_color_culling()
+        {
+            Arc::make_mut(&mut out.material).double_sided = true;
+        }
         Ok(out)
     }
 
@@ -723,7 +732,8 @@ pub(crate) fn drawing_work(frame: &Frame, size: [u32; 2]) -> f64 {
         let axis = |k: usize| Vec3::new(whole[k], whole[k + 1], whole[k + 2]);
         let mirrored = axis(0).cross(axis(4)).dot(axis(8)) < 0.0;
         let flat = frame.flat_triangles(draw, vp, size);
-        let both = flat.is_some() || mirrored || draw.material.double_sided;
+        let reversed = draw.uses_reflected_static_color_culling();
+        let both = flat.is_some() || draw.material.double_sided || (mirrored && !reversed);
         let (corners, indices): (Vec<[f32; 4]>, _) = match &flat {
             Some(corners) => (corners.iter().map(|v| v.clip).collect(), None),
             // Lines and points of one pixel.
@@ -747,7 +757,10 @@ pub(crate) fn drawing_work(frame: &Frame, size: [u32; 2]) -> f64 {
                 .zip(next)
                 .map(|(a, b)| a[0] * b[1] - a[1] * b[0])
                 .sum();
-            if turn <= 0.0 && !both {
+            // This polygon is in NDC (Y up): reversing the authored front
+            // winding reverses the signed-area test, not the retained area.
+            let back = if reversed { turn >= 0.0 } else { turn <= 0.0 };
+            if back && !both {
                 continue;
             }
             // The view is 2 by 2, and the sum is twice the area.
@@ -1428,15 +1441,48 @@ mod tests {
         let message = &behind.findings[0].message;
         assert!(message.contains("180 degrees"), "{message}");
         assert!(message.contains("`double_sided`"), "{message}");
-        // Each advice works, and a mirrored node shows both sides as in the renderers.
+        // Rotation and authored double-sided material still fix the view.
+        for fix in [r#","rotation":[0,1,0,0]"#, r#","material":1"#] {
+            let fixed = report(&sign(fix));
+            assert_eq!(outcome(&fixed), (vec![], vec!["visible"; 2]), "{fix}");
+        }
+        // R68 static reflection preserves the authored front, rather than
+        // making a single-sided sign two-sided. The same advice still works.
+        let reflected = report(&sign(r#","scale":[-1,1,1]"#));
+        assert_eq!(
+            outcome(&reflected),
+            (
+                vec![("facing_away", Some(1))],
+                vec!["visible", "facing_away"]
+            )
+        );
         for fix in [
-            r#","rotation":[0,1,0,0]"#,
-            r#","material":1"#,
-            r#","scale":[-1,1,1]"#,
+            r#","scale":[-1,1,1],"rotation":[0,1,0,0]"#,
+            r#","scale":[-1,1,1],"material":1"#,
         ] {
             let fixed = report(&sign(fix));
             assert_eq!(outcome(&fixed), (vec![], vec!["visible"; 2]), "{fix}");
         }
+        // Transparent reflection remains on the excluded legacy two-sided
+        // path even though the inspector paints it with an opaque proxy.
+        let glass = r#"{"camera":{"eye":[0,0,-5]},"clear":[0,0,0,1],
+            "materials":[{"unlit":true,"base_color":[1,0,0,0.5]}],
+            "nodes":[{"primitive":"plane","scale":[-1,1,1],"material":0}]}"#;
+        let (stage, camera) = SceneDocument::from_json(glass)
+            .unwrap()
+            .into_stage()
+            .unwrap();
+        let frame = stage
+            .frame(camera.view_projection_matrix().unwrap(), camera.eye())
+            .unwrap();
+        assert_eq!(frame.draws.len(), 1);
+        assert!(frame.draws[0].material.transparent());
+        assert!(!frame.draws[0].uses_reflected_static_color_culling());
+        let mut image = SoftwareFramebuffer::new(160, 90).unwrap();
+        image.render(&frame).unwrap();
+        assert!(image.pixels().iter().any(|p| p[0] > 0));
+        let reflected_glass = inspect(&stage, camera, 160, 90).unwrap();
+        assert_eq!(outcome(&reflected_glass).1, ["visible"]);
         // Behind the ball it is hidden either way, so turning it is no advice.
         let hidden = report(&sign(r#","translation":[2.6,0,1.5],"scale":[0.1,0.1,0.1]"#));
         let found = vec![("node_covered", Some(1))];

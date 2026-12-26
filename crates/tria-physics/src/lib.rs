@@ -2272,6 +2272,59 @@ impl PhysicsWorld {
             .collect()
     }
 
+    /// Finds the original body IDs whose closed sphere, box or capsule
+    /// volume intersects a sphere swept along the closed straight segment
+    /// from `start` to `end`, using current body poses only.
+    ///
+    /// The finite nonnegative radius is inclusive; zero sweeps a point.
+    /// A zero-length segment uses [`Self::overlap_sphere_primitives_filtered`]
+    /// exactly. Results are unique in ascending ID order. The predicate is
+    /// invoked only on overlapping usable supported primitives, including
+    /// sensors, sleeping, static and kinematic bodies. Invalid query values
+    /// return an empty vector without invoking the predicate. Unusable
+    /// geometry, planes and triangle meshes are skipped.
+    ///
+    /// Endpoint tests retain the static query's semantics. Interior
+    /// comparisons use widened local geometry and conservative rational
+    /// candidate certificates, with no expanded radius. Ill-conditioned
+    /// or unrepresentable boundary comparisons can be rejected. This is
+    /// an occupancy query, not a time-of-impact or contact query, a solver
+    /// step, or an event stream. No state or snapshots are changed.
+    #[must_use]
+    pub fn overlap_swept_sphere_primitives_filtered(
+        &self,
+        start: Vec3,
+        end: Vec3,
+        radius: f32,
+        mut include: impl FnMut(BodyId, &RigidBody) -> bool,
+    ) -> Vec<BodyId> {
+        if !start.is_finite() || !end.is_finite() || !radius.is_finite() || radius < 0.0 {
+            return Vec::new();
+        }
+        if start == end {
+            return self.overlap_sphere_primitives_filtered(start, radius, include);
+        }
+        // Finite lexicographic ordering makes reversed paths use the same
+        // represented arithmetic (including equal signed-zero coordinates).
+        let (start, end) = if start.to_array() > end.to_array() {
+            (end, start)
+        } else {
+            (start, end)
+        };
+        let start = Wide::from(start);
+        let end = Wide::from(end);
+        let radius = f64::from(radius);
+        self.bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(index, body)| {
+                let id = BodyId(index);
+                (primitive_overlap::swept_overlaps(body, start, end, radius) && include(id, body))
+                    .then_some(id)
+            })
+            .collect()
+    }
+
     /// Recover crossings that an end-pose AABB would miss. Only gather static mesh
     /// transforms if a dynamic body actually traveled far enough to need the test.
     fn stop_mesh_crossings(&mut self, moving: &[(usize, Vec3)]) -> Vec<ContactManifold> {

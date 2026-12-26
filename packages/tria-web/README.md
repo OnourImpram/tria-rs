@@ -793,6 +793,27 @@ their own samplers, even when an imported asset shares the underlying image.
 This API describes Tria's existing wrapping and single filter choices, not
 independent minification/magnification settings or a GPU allocation guarantee.
 
+To correct a decoded texture's color interpretation without decoding or
+uploading the image again, set its explicit color-space tag:
+
+```ts
+const encodedImage = engine.textures.create(
+  { width: 1, height: 1, data: new Uint8Array([128, 64, 192, 255]) },
+  { colorSpace: "srgb" }
+);
+engine.textures.setColorSpace(encodedImage, "linear");
+```
+
+This reinterprets the original RGB bytes rather than converting them. The
+same texture ID, RGBA bytes (including alpha), sampling options and imported
+sampling-view metadata stay. All materials showing that texture use its new
+interpretation; independently cloned textures are unchanged. A texture used
+by any live normal, metallic-roughness or occlusion map must stay linear,
+even if the material is not attached to a node. Invalid edits are atomic;
+compressed textures and stored mip pyramids are rejected. This is an
+in-memory decoded level-zero edit, not a color-management conversion,
+compressed/GPU readback or a general mip-pyramid or GLB color-space override.
+
 To inspect the actual decoded texture and edit its stored pixels without
 retaining the original input, use `textures.readPixels(id)`:
 
@@ -834,7 +855,7 @@ The clone has a new independently editable texture ID with initially shared,
 immutable RGBA texels and unchanged color and sampling settings, including
 imported complementary UV selection and explicit level-zero linear filtering.
 It does not change existing material bindings. After explicit rebinding,
-pixel or sampler updates affect only their texture ID and its users. Each
+pixel, sampler or color-space edits affect only their texture ID and its users. Each
 texture is released separately when its own material references are gone.
 The clone API is for decoded level-zero textures, not compressed textures or
 stored mip pyramids. It does not guarantee shared GPU allocations or clone a

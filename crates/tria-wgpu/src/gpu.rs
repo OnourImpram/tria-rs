@@ -20,7 +20,7 @@ use crate::{
     ibl::IblGpu,
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
     post_groups::PostBindGroups,
-    scene::{CustomInstance, ParticleInstanceGpu, Prepared},
+    scene::{CustomInstance, OpaqueFaceCull, ParticleInstanceGpu, Prepared},
     screen_refraction::{self, GpuScreenRefractionStatus},
     shader_compose::RenderTier,
     transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
@@ -1565,7 +1565,7 @@ impl Renderer {
                     UntexturedUnlit,
                     StaticUnlit,
                 }
-                let mut cur_pbr_state: Option<(OpaqueLane, bool)> = None;
+                let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
                     if batch.transparent {
@@ -1577,11 +1577,6 @@ impl Renderer {
                     let static_unlit = specialized && batch.static_unlit_opaque;
                     #[cfg(all(test, not(target_arch = "wasm32")))]
                     let static_unlit = static_unlit && !self.r46_force_r44_vertex;
-                    #[cfg(all(test, not(target_arch = "wasm32")))]
-                    {
-                        self.r44_unlit_draws += u32::from(specialized);
-                        self.r46_static_unlit_draws += u32::from(static_unlit);
-                    }
                     let lane = if static_unlit {
                         OpaqueLane::StaticUnlit
                     } else if specialized {
@@ -1589,56 +1584,76 @@ impl Renderer {
                     } else {
                         OpaqueLane::General
                     };
-                    let state = (lane, batch.key.double_sided);
-                    if cur_pbr_state != Some(state) {
-                        pass.set_pipeline(match state {
-                            (OpaqueLane::General, false) => &pipe.pbr_opaque_cull,
-                            (OpaqueLane::General, true) => &pipe.pbr_opaque_double,
-                            (OpaqueLane::UntexturedUnlit, false) => {
-                                &pipe.untextured_unlit_opaque_cull
-                            }
-                            (OpaqueLane::UntexturedUnlit, true) => {
-                                &pipe.untextured_unlit_opaque_double
-                            }
-                            (OpaqueLane::StaticUnlit, false) => &pipe.static_unlit_opaque_cull,
-                            (OpaqueLane::StaticUnlit, true) => &pipe.static_unlit_opaque_double,
-                        });
-                        cur_pbr_state = Some(state);
-                    }
-                    if static_group_bound != static_unlit {
-                        pass.set_bind_group(
-                            1,
-                            if static_unlit {
-                                static_unlit_draw_group
-                            } else {
-                                pbr_draw_group
-                            },
-                            &[],
-                        );
-                        static_group_bound = static_unlit;
-                    }
-                    let mesh = self.cache.mesh(batch.key.mesh);
-                    if !static_unlit {
-                        let mat_bg = self.cache.material_group(batch.key.textures);
-                        pass.set_bind_group(2, mat_bg, &[]);
-                        pass.set_bind_group(3, &mesh.morph_group, &[]);
-                    }
-                    pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-                    pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                    if self.supports_first_instance {
-                        pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
-                    } else {
-                        let off = u64::from(batch.range.start) * 4;
-                        pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
-                        pass.draw_indexed(
-                            0..mesh.count,
-                            0,
-                            0..(batch.range.end - batch.range.start),
-                        );
-                    }
-                    #[cfg(all(test, not(target_arch = "wasm32")))]
-                    {
-                        self.r54_trace.direct += 1;
+                    // Preserve the old group and packed record order, but
+                    // draw each contiguous color-cull run with its own winding.
+                    for (range, cull) in batch.color_runs() {
+                        #[cfg(all(test, not(target_arch = "wasm32")))]
+                        {
+                            self.r44_unlit_draws += u32::from(specialized);
+                            self.r46_static_unlit_draws += u32::from(static_unlit);
+                        }
+                        let state = (lane, cull);
+                        if cur_pbr_state != Some(state) {
+                            pass.set_pipeline(match state {
+                                (OpaqueLane::General, OpaqueFaceCull::Ccw) => &pipe.pbr_opaque_cull,
+                                (OpaqueLane::General, OpaqueFaceCull::Cw) => {
+                                    &pipe.pbr_opaque_reflected_cull
+                                }
+                                (OpaqueLane::General, OpaqueFaceCull::Both) => {
+                                    &pipe.pbr_opaque_double
+                                }
+                                (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
+                                    &pipe.untextured_unlit_opaque_cull
+                                }
+                                (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => {
+                                    &pipe.untextured_unlit_opaque_reflected_cull
+                                }
+                                (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => {
+                                    &pipe.untextured_unlit_opaque_double
+                                }
+                                (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => {
+                                    &pipe.static_unlit_opaque_cull
+                                }
+                                (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => {
+                                    &pipe.static_unlit_opaque_reflected_cull
+                                }
+                                (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => {
+                                    &pipe.static_unlit_opaque_double
+                                }
+                            });
+                            cur_pbr_state = Some(state);
+                        }
+                        if static_group_bound != static_unlit {
+                            pass.set_bind_group(
+                                1,
+                                if static_unlit {
+                                    static_unlit_draw_group
+                                } else {
+                                    pbr_draw_group
+                                },
+                                &[],
+                            );
+                            static_group_bound = static_unlit;
+                        }
+                        let mesh = self.cache.mesh(batch.key.mesh);
+                        if !static_unlit {
+                            let mat_bg = self.cache.material_group(batch.key.textures);
+                            pass.set_bind_group(2, mat_bg, &[]);
+                            pass.set_bind_group(3, &mesh.morph_group, &[]);
+                        }
+                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                        if self.supports_first_instance {
+                            pass.draw_indexed(0..mesh.count, 0, range.clone());
+                        } else {
+                            let off = u64::from(range.start) * 4;
+                            pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                            pass.draw_indexed(0..mesh.count, 0, 0..(range.end - range.start));
+                        }
+                        #[cfg(all(test, not(target_arch = "wasm32")))]
+                        {
+                            self.r54_trace.direct += 1;
+                        }
                     }
                 }
 
@@ -4856,3 +4871,7 @@ mod r54_static_bundle_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r59_custom_pipeline_retention_tests.rs"]
 mod r59_custom_pipeline_retention_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r68_shadow_only_map_tests.rs"]
+mod r68_shadow_only_map_tests;

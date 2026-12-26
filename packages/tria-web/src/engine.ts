@@ -598,6 +598,26 @@ export class Textures {
   }
 
   /**
+   * Reinterprets the stored decoded level-zero RGB texels as sRGB or linear
+   * without converting or copying pixels. The texture ID, sampling metadata,
+   * and material bindings stay; other texture IDs are unaffected.
+   * Compressed textures, stored mip pyramids and removed IDs are rejected.
+   * A texture used by any live normal, metallic-roughness or occlusion map
+   * must stay linear, including when its material is not bound to a node.
+   * Invalid edits change nothing.
+   */
+  setColorSpace(id: TextureId, colorSpace: "srgb" | "linear"): this {
+    assertEngineLive(this.raw);
+    const texture = checkId("textureId", id);
+    // Reject nonliteral values without invoking user coercion hooks.
+    if (colorSpace !== "srgb" && colorSpace !== "linear") {
+      throw new TypeError("`colorSpace` must be srgb or linear");
+    }
+    this.raw.set_texture_color_space(texture, colorSpace);
+    return this;
+  }
+
+  /**
    * Copies the stored decoded level-zero RGBA8 pixels, top row first, and current
    * sampling/color settings. No color conversion, filtering, mip or GPU readback.
    * `maxBytes` is an integer RGBA payload budget in [0, 64 MiB], default 64 MiB,
