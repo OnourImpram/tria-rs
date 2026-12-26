@@ -24,9 +24,19 @@ ROUTES = [
     ("direct-auto","mobile",390,844,"studio/","physical-pbr-matrix","",1,"Physical PBR Matrix","Space"),
 ]
 LANDINGS = [("landing-desktop",1440,900,False),("landing-mobile",390,844,False),("landing-no-js",390,844,True)]
-HEADER = ["home-link","engine","audio-btn","open","export-json","shot","viewport"]
+OLD_TRACE_FILE=Path(__file__).with_name("old-tab-trace.json")
+OLD_TRACE_SHA256="0af0bb40d7c0b9212a1daa6601946bbe8e4919544faf81427a20f51398b365a2"
+# Actual V4 diagnostic origination is pinned, not a guessed tab sequence.
+assert hashlib.sha256(OLD_TRACE_FILE.read_bytes()).hexdigest()==OLD_TRACE_SHA256
+OLD_PROOF=json.loads(OLD_TRACE_FILE.read_bytes())
+assert OLD_PROOF["schema"]=="tria-r65-old-natural-tab-trace-v1"
+assert OLD_PROOF["provider"]["rawSha256"]=="1cbed830ecfeeefd6f8beb139536c6cce51afb5a86aa15c410ae6eeca0c17451"
+OLD_TRACE=OLD_PROOF["routes"]
+assert [(n,len(rows),rows[0]["id"]) for n,rows in OLD_TRACE.items()]==[
+ ("direct-cpu",32,"play"),("legacy-cpu",28,"play"),("legacy-webgl2",7,"home-link"),("direct-auto",7,"home-link")]
+
 FILES = ["apps/site/index.html","apps/site/landing.css","apps/site/landing.js","apps/studio/index.html",
-         "scripts/r65-studio-skip/skip-browser.cjs","scripts/r65-studio-skip/verify-skip.py"]
+         "scripts/r65-studio-skip/skip-browser.cjs","scripts/r65-studio-skip/verify-skip.py","scripts/r65-studio-skip/old-tab-trace.json"]
 SHA = lambda s: isinstance(s,str) and bool(re.fullmatch(r"[0-9a-f]{64}",s))
 GIT = lambda s: isinstance(s,str) and bool(re.fullmatch(r"[0-9a-f]{40}",s))
 integer = lambda n: type(n) is int
@@ -46,11 +56,19 @@ def addr(a, path, query, fragment):
 
 
 def active(a):
-    keys(a,("id","tag","cls","text","href","inHeader","inMain","focusVisible"))
-    assert all(isinstance(a[k],str) for k in ("id","tag","cls","text"))
+    keys(a,("id","tag","cls","text","href","inHeader","inMain","focusVisible","path","documentHasFocus"))
+    assert all(isinstance(a[k],str) for k in ("id","tag","cls","text","path")) and a["path"].startswith("html")
     assert a["href"] is None or isinstance(a["href"],str)
-    assert all(type(a[k]) is bool for k in ("inHeader","inMain","focusVisible"))
+    assert all(type(a[k]) is bool for k in ("inHeader","inMain","focusVisible","documentHasFocus"))
     assert not (a["inHeader"] and a["inMain"])
+
+
+def trace_identity(a):
+    # Dynamic renderer status or control telemetry text is not an identity
+    # on a named element. For anonymous buttons/SUMMARY/BODY retain actual
+    # text as well as exact path, tag, focus-visible and document focus.
+    return {**{k:a[k] for k in ("id","tag","path","documentHasFocus","focusVisible","inHeader","inMain")},
+            "anonymousText":a["text"] if not a["id"] else None}
 
 
 def access(a,w,h):
@@ -107,7 +125,11 @@ def landing(v,spec):
     assert v["next"]["inMain"] and not v["next"]["inHeader"] and v["next"]["href"]=="studio/"
     access(v["focused"],w,h);assert v["focused"]["fullyVisible"] and v["focused"]["focusVisible"]
     before,after=v["before"],v["after"]
-    q="?keep=opaque%20value"
+    # The existing JS landing URLSearchParams serialization is observed to
+    # produce + for this exact space; without JS the original %20 remains.
+    # Require the literal per-lane value at all three points, not generic
+    # normalization. The Studio route/no-JS guards retain their exact %20.
+    q="?keep=opaque%20value" if njs else "?keep=opaque+value"
     addr(before,PREFIX,q,"");addr(after,PREFIX,q,"#main");addr(v["anchor"],PREFIX,q,"#quickstart")
     assert before["timeOrigin"]==after["timeOrigin"]
     assert v["staticScenes"]==10 and v["iframeBeforeUserStart"] is False
@@ -125,7 +147,7 @@ def route(v,spec):
     assert v["route"]==v["afterNavigation"]==v["finalAddress"],"Route, query, hash, history, or document identity changed"
     for k in ("initial","afterState","orbitBefore","orbitAfter"):state(v[k],id,name,frag)
     for k in ("firstBefore","first","destination"):active(v[k])
-    assert v["firstBefore"]["tag"]=="BODY"
+    assert v["firstBefore"]["tag"]=="BODY" and v["firstBefore"]["documentHasFocus"]
     assert v["destination"]["id"]=="viewport" and v["destination"]["focusVisible"]
     access(v["destinationAccess"],w,h);assert v["destinationAccess"]["focusVisible"] and v["destinationAccess"]["outlineWidth"]>=2
     assert v["initial"]==v["afterState"],"Skip/tab navigation altered scene, backend preference, camera, animation or picks"
@@ -145,10 +167,12 @@ def route(v,spec):
     assert integer(v["count"]) and v["count"] in (0,1)
     if v["count"]==0:
         assert v["bypass"] is None
-        assert len(v["tabPath"])==len(HEADER)
+        expected=OLD_TRACE[label]
+        assert len(v["tabPath"])==len(expected)
         for x in v["tabPath"]:active(x)
-        assert [x["id"] for x in v["tabPath"]]==HEADER and v["tabPath"][0]==v["first"] and v["tabPath"][-1]==v["destination"]
-        assert all(x["inHeader"] for x in v["tabPath"][:-1]) and v["tabPath"][-1]["inMain"]
+        assert [trace_identity(x) for x in v["tabPath"]]==expected,"Natural old Tab path differs from exact V4 observed route"
+        assert v["tabPath"][0]==v["first"] and v["tabPath"][-1]==v["destination"] and v["destination"]["inMain"]
+        assert len({(x["path"],x["documentHasFocus"]) for x in v["tabPath"]})==len(expected)
         classification="old"
     else:
         s=v["bypass"]
@@ -164,7 +188,8 @@ def route(v,spec):
         classification="desired"
     return {"route":label,"classification":classification,"startupPreference":v["initial"]["preference"],
         "actualCPU":True,"exactSkipState":True,"addressExact":True,"nativeOrbit":True,
-        "cpuPixelsBeforeAfterExact":frag=="#cpu","nativeTabViewport":True}
+        "cpuPixelsBeforeAfterExact":frag=="#cpu","nativeTabViewport":True,"naturalTabSteps":len(v["tabPath"]) if not v["count"] else None,
+        "firstActualFocus":trace_identity(v["first"])}
 
 
 def inspect(raw,rc):
@@ -234,14 +259,19 @@ def self_test():
                 "navigationEntries":1,"timeOrigin":12.5}
     def focus(id="",tag="BUTTON",cls="",href=None,header=False,main=False):
         return {"id":id,"tag":tag,"cls":cls,"text":"synthetic","href":href,
-                "inHeader":header,"inMain":main,"focusVisible":True}
+                "inHeader":header,"inMain":main,"focusVisible":True,
+                "path":"html > body:nth-of-type(1) > "+tag.lower()+":nth-of-type(1)","documentHasFocus":True}
+    def old_focus(a):
+        return {**{k:a[k] for k in ("id","tag","path","documentHasFocus","focusVisible","inHeader","inMain")},
+                "cls":"","href":"../" if a["id"]=="home-link" else None,
+                "text":a["anonymousText"] if a["anonymousText"] is not None else "synthetic named"}
     def accessible(w,h):
         return {"rect":{"x":4,"y":4,"width":50,"height":44},"viewport":[w,h],
                 "scrollWidth":w,"visibility":"visible","display":"block","focusVisible":True,
                 "outlineStyle":"solid","outlineWidth":2,"outlineContrast":5,
                 "outlineParentContrast":4,"textContrast":8,"transitionMs":0,"fullyVisible":True}
     def landing_fixture(spec):
-        label,w,h,no=spec;q="?keep=opaque%20value"
+        label,w,h,no=spec;q="?keep=opaque%20value" if no else "?keep=opaque+value"
         return {"label":label,"w":w,"h":h,"noJS":no,"before":address(PREFIX,q,""),
                 "first":focus(tag="A",cls="skip-link",href="#main"),"focused":accessible(w,h),
                 "activated":focus(tag="BODY"),"after":address(PREFIX,q,"#main"),
@@ -261,11 +291,10 @@ def self_test():
         moved=deepcopy(cpu);moved["camera"]["yaw"]=1.1
         f={"scene":id,"name":name,"backend":"CPU · Rust/WASM","serial":1,"w":100,"h":80,"uniqueColors":50,"rgbaSha256":"a"*64}
         orbit={**f,"serial":2,"rgbaSha256":"b"*64}
-        first=focus(SKIP) if desired else focus("home-link",tag="A",href="../",header=True)
-        end=focus("viewport",tag="DIV",main=True)
-        path=[focus(x,tag="A" if x=="home-link" else "SELECT" if x=="engine" else "BUTTON",
-                    href="../" if x=="home-link" else None,header=True) for x in HEADER[:-1]]+[end]
-        bypass={"key":key,"focused":accessible(w,h),"header":path[0],"returned":first,
+        path=[old_focus(x) for x in OLD_TRACE[l]]
+        first=focus(SKIP) if desired else path[0]
+        end=focus("viewport",tag="DIV",main=True) if desired else path[-1]
+        bypass={"key":key,"focused":accessible(w,h),"header":focus("home-link",tag="A",href="../",header=True),"returned":first,
                 "beforeActivation":a,"afterActivation":a,"beforeState":n,"afterState":n} if desired else None
         return dict(zip(("label","view","w","h","entry","slug","hash","id","name","key"),spec),
               route=a,initial=n,firstBefore=focus(tag="BODY"),first=first,count=int(desired),
@@ -306,13 +335,29 @@ def self_test():
     reject(lambda r:r["routes"][0]["orbit"].update(rgbaSha256="a"*64))
     reject(lambda r:r["routes"][0]["orbitBefore"]["camera"].update(playing=True))
     reject(lambda r:r["landings"][1]["next"].update(inHeader=True))
+    reject(lambda r:r["landings"][0]["before"].update(search="?keep=opaque%20value"))
+    reject(lambda r:r["landings"][1]["after"].update(search="?keep=opaque%20value"))
+    reject(lambda r:r["landings"][2]["anchor"].update(search="?keep=opaque+value"))
+    reject(lambda r:r["routes"][0]["route"].update(search="?scene=physics-sandbox&keep=opaque+value"))
+
     reject(lambda r:r["noJS"].update(visible=True))
     reject(lambda r:r["signals"]["external"].append("unexpected"))
     reject(lambda r:r["signals"]["http"].append("unexpected"))
     reject(lambda r:r["signals"]["errors"].append("unexpected"))
     reject(lambda r:r.update(targetPassed=False))
     reject(lambda r:None,rc=1)
-    print("Parser-only synthetic checks: 2 exact old/desired classifications; 23 malformed/mixed rejected. No actual browser claim.")
+    def reject_old(f):
+        r=json.loads(enc(old));f(r)
+        try:inspect(enc(r),1)
+        except (AssertionError,KeyError,ValueError,TypeError):return
+        raise AssertionError("Unobserved or forged old natural path accepted")
+    reject_old(lambda r:r["routes"][0]["tabPath"].pop(9))
+    reject_old(lambda r:r["routes"][0]["tabPath"][9].update(path="html > bad"))
+    reject_old(lambda r:r["routes"][0]["tabPath"][9].update(text="wrong anonymous control"))
+    reject_old(lambda r:r["routes"][0]["tabPath"][24].update(documentHasFocus=True))
+    reject_old(lambda r:r["routes"][1]["tabPath"][0].update(id="home-link"))
+    reject_old(lambda r:r["routes"][2]["tabPath"].insert(1,r["routes"][2]["tabPath"][0]))
+    print("Parser-only synthetic checks: 2 exact old/desired classifications; 33 malformed/mixed rejected. No actual browser claim.")
 
 
 def main():

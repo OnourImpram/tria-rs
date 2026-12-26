@@ -24,6 +24,9 @@ button:hover,select:hover{background:var(--panel-hi);border-color:var(--line-hi)
 button:disabled,select:disabled{opacity:.55;cursor:not-allowed}
 :focus-visible{outline:2px solid var(--amber-hi);outline-offset:3px}
 [hidden]{display:none!important}
+/* A single native keyboard bypass; clipped until focused, never a layout row. */
+#studio-skip-viewport{position:fixed;top:12px;left:12px;z-index:1000;min-width:44px;min-height:44px;max-width:calc(100vw - 24px);padding:10px 14px;border-color:var(--amber-hi);background:var(--panel);color:var(--text);font-weight:650;clip-path:inset(50%);opacity:0;pointer-events:none;transition:none}
+#studio-skip-viewport:focus{clip-path:none;opacity:1;pointer-events:auto}
 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{
   display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
@@ -205,6 +208,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
 </style>
 </head>
 <body>
+<button id="studio-skip-viewport" type="button" hidden>Skip to viewport</button>
 <header>
   <div class="brand">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 1 31 28H1zM16 9 7.5 24.5h17Z"/><path d="M5 26 21 16.5M27 26 11 16.5" stroke-width="2"/></svg>
@@ -532,6 +536,25 @@ let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastNow = 0, fpsStart = 0, fpsFrames = 0, noticeTimer = null;
 const forcedCpu = location.hash === '#cpu';
 const forcedWebGl2 = location.hash === '#webgl2';
+// #cpu is both a legacy startup flag and an existing canvas fragment target.
+// Native sequential focus may begin AFTER that canvas, even with BODY active.
+// Put the same bypass button there for this startup route only. On its own
+// first focus, restore it before the header so subsequent Tab / Shift+Tab
+// use the ordinary document order. Do not change the URL or focus on load.
+const viewportSkip = $('studio-skip-viewport');
+if (forcedCpu) {
+  const header = viewportSkip.nextElementSibling;
+  $('cpu').after(viewportSkip);
+  viewportSkip.addEventListener('focus', () => {
+    if (document.activeElement !== viewportSkip) return;
+    const parent = header.parentNode;
+    if (typeof parent.moveBefore === 'function') parent.moveBefore(viewportSkip, header);
+    else parent.insertBefore(viewportSkip, header);
+    if (document.activeElement !== viewportSkip) viewportSkip.focus({ preventScroll: true });
+  }, { once: true });
+}
+viewportSkip.addEventListener('click', () => vp.focus());
+viewportSkip.hidden = false;
 // This independent selector is a link preference, not the active adapter.
 const shareStartup = $('preset-share-startup');
 const shareCopy = $('preset-share-copy');
