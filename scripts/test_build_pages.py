@@ -49,6 +49,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r65-studio-skip/verify-skip-desired.py",
                          "scripts/r66-studio-shortcuts/shortcut-browser.cjs",
                          "scripts/r66-studio-shortcuts/verify-shortcuts.py",
+                         "scripts/r67-studio-keyboard-guide/guide-browser.cjs",
+                         "scripts/r67-studio-keyboard-guide/verify-guide.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -203,6 +205,58 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "shortcut-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-shortcuts.py"), "--self-test"], text=True)
         self.assertIn("exact old/desired branches; 19 malformed/mixed rejected", proof)
+
+
+    def test_permanent_studio_keyboard_guide_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio keyboard focus containment and native controls\n'
+        start = '      - name: Actual Studio keyboard guide discovery and native controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Keyboard gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        runner = ('node scripts/r67-studio-keyboard-guide/guide-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/rgba"')
+        guard = ('python3 -B scripts/r67-studio-keyboard-guide/verify-guide.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --evidence "$E/rgba"')
+        for command in (runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-keyboard-guide"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'mode':'fresh_for_observation'", step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('test "$(find "$E/rgba" -type f | wc -l)" -eq 28', step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 37', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertIn("- 'scripts/r67-studio-keyboard-guide/**'", workflow)
+        folder = ROOT / "scripts/r67-studio-keyboard-guide"
+        pins = {
+            "guide-browser.cjs": "b23c17af77aec4b8f762ca9229a4a003f5186981526295c0e8eae49b90f1ec19",
+            "verify-guide.py": "8fb5c95187383dc1ef007576ff8b5ab4d2882a3bfc59930be1ad8bd1c8345235",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "guide-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-guide.py"), "--self-test"], text=True)
+        self.assertIn("exact old/desired branches; 29 malformed/mixed rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):
