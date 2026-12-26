@@ -4,9 +4,9 @@ mod background;
 mod baked_lightmap;
 mod cache;
 mod display_capture;
-mod draw_upload;
 #[cfg(not(target_arch = "wasm32"))]
 mod display_lut;
+mod draw_upload;
 mod effects;
 mod gpu;
 mod ibl;
@@ -37,13 +37,13 @@ pub use gpu::{GpuError, Options, Renderer, Stats};
 pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStatus};
 #[cfg(not(target_arch = "wasm32"))]
 mod readback;
+#[cfg(not(target_arch = "wasm32"))]
+pub use display_lut::GpuDisplayColorLutError;
 pub use presenter::Presenter;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::RenderedImage;
 pub use shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl};
 pub use wgpu;
-#[cfg(not(target_arch = "wasm32"))]
-pub use display_lut::GpuDisplayColorLutError;
 
 pub mod gpu_types_v4;
 pub mod gpu_types_v5;

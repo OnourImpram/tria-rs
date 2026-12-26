@@ -152,7 +152,10 @@ fn encode_table() -> &'static EncodeTable {
 // display LUT. The ordinary CPU encode/decode arithmetic is unchanged.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn display_transfer_tables() -> ([f32; 256], [f32; 256]) {
-    (std::array::from_fn(|code| decode(code as u8)), encode_table().first)
+    (
+        std::array::from_fn(|code| decode(code as u8)),
+        encode_table().first,
+    )
 }
 
 struct EncodeTable {

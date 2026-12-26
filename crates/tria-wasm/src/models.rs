@@ -77,8 +77,8 @@ fn obj_sidecars<'a>(
         if key.is_empty() || key.contains(&0) {
             return Err(AssetError::Invalid("OBJ sidecar name").into());
         }
-        let key = std::str::from_utf8(key)
-            .map_err(|_| AssetError::Invalid("OBJ sidecar name UTF-8"))?;
+        let key =
+            std::str::from_utf8(key).map_err(|_| AssetError::Invalid("OBJ sidecar name UTF-8"))?;
         if files.insert(key, payload).is_some() {
             return Err(AssetError::Invalid("duplicate OBJ sidecar name").into());
         }
@@ -1107,8 +1107,8 @@ impl TriaEngine {
         if source.len() > OBJ_SOURCE_BYTES {
             return Err(AssetError::Limit("OBJ source bytes").into());
         }
-        let text = std::str::from_utf8(source)
-            .map_err(|_| AssetError::Invalid("OBJ source UTF-8"))?;
+        let text =
+            std::str::from_utf8(source).map_err(|_| AssetError::Invalid("OBJ source UTF-8"))?;
         let files = obj_sidecars(names, name_offsets, data, data_offsets)?;
         let limits = Limits {
             max_file_bytes: OBJ_SOURCE_BYTES,

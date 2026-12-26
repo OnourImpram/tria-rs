@@ -2422,7 +2422,6 @@ impl PhysicsWorld {
             .collect()
     }
 
-
     /// Finds original body IDs whose admitted closed triangle surfaces
     /// intersect a sphere swept along the closed straight segment from
     /// `start` to `end`, using current body poses only.

@@ -715,16 +715,22 @@ impl TriaEngine {
         for hit in hits {
             let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
             let draw = u32::try_from(hit.draw).map_err(|_| "draw hit ordinal overflow")?;
-            let triangle =
-                u32::try_from(hit.triangle).map_err(|_| "draw hit triangle overflow")?;
+            let triangle = u32::try_from(hit.triangle).map_err(|_| "draw hit triangle overflow")?;
             if !hit.position.is_finite() || hit.uv.iter().any(|x| !x.is_finite()) {
                 return Err("nonrepresentable draw hit".into());
             }
             let [x, y, z] = hit.position.to_array().map(f64::from);
             let [u, v] = hit.uv.map(f64::from);
             packet.extend_from_slice(&[
-                f64::from(*node), f64::from(draw), f64::from(hit.distance),
-                x, y, z, u, v, f64::from(triangle),
+                f64::from(*node),
+                f64::from(draw),
+                f64::from(hit.distance),
+                x,
+                y,
+                z,
+                u,
+                v,
+                f64::from(triangle),
             ]);
         }
         Ok(packet)

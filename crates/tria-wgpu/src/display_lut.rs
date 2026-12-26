@@ -38,13 +38,23 @@ pub enum GpuDisplayColorLutError {
 impl fmt::Display for GpuDisplayColorLutError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::UnsupportedTier => f.write_str("display color LUT requires a supported native full tier"),
-            Self::InvalidIntensity => f.write_str("display color LUT intensity must be finite and in [0, 1]"),
+            Self::UnsupportedTier => {
+                f.write_str("display color LUT requires a supported native full tier")
+            }
+            Self::InvalidIntensity => {
+                f.write_str("display color LUT intensity must be finite and in [0, 1]")
+            }
             Self::InvalidSource => f.write_str("invalid display color LUT source texture"),
-            Self::InvalidDestination => f.write_str("invalid display color LUT destination texture"),
+            Self::InvalidDestination => {
+                f.write_str("invalid display color LUT destination texture")
+            }
             Self::ExtentMismatch => f.write_str("display color LUT texture dimensions differ"),
-            Self::Aliased => f.write_str("display color LUT source and destination must be distinct"),
-            Self::LimitExceeded => f.write_str("display color LUT exceeds the scratch budget or device limits"),
+            Self::Aliased => {
+                f.write_str("display color LUT source and destination must be distinct")
+            }
+            Self::LimitExceeded => {
+                f.write_str("display color LUT exceeds the scratch budget or device limits")
+            }
             Self::Backend(e) => e.fmt(f),
         }
     }
@@ -90,7 +100,9 @@ impl Layout {
         let stride = row.checked_add(alignment - 1)? / alignment * alignment;
         let scratch_bytes = u64::from(stride).checked_mul(u64::from(height))?;
         let nodes = u64::from(edge).checked_pow(3)?;
-        let table_bytes = TABLE_PREFIX.checked_add(nodes.checked_mul(3)?)?.checked_mul(4)?;
+        let table_bytes = TABLE_PREFIX
+            .checked_add(nodes.checked_mul(3)?)?
+            .checked_mul(4)?;
         let groups = [width.div_ceil(WORKGROUP), height.div_ceil(WORKGROUP)];
         let storage_limit = u64::from(limits.max_storage_buffer_binding_size);
         let buffer_limit = limits.max_buffer_size;
@@ -101,11 +113,18 @@ impl Layout {
             || table_bytes > buffer_limit
             || PARAM_BYTES > u64::from(limits.max_uniform_buffer_binding_size)
             || PARAM_BYTES > buffer_limit
-            || groups.into_iter().any(|n| n > limits.max_compute_workgroups_per_dimension)
+            || groups
+                .into_iter()
+                .any(|n| n > limits.max_compute_workgroups_per_dimension)
         {
             return None;
         }
-        Some(Self { stride, scratch_bytes, table_bytes, groups })
+        Some(Self {
+            stride,
+            scratch_bytes,
+            table_bytes,
+            groups,
+        })
     }
 
     fn copy(&self, height: u32) -> wgpu::TexelCopyBufferLayout {
@@ -204,16 +223,25 @@ impl Renderer {
         }
         let (size, texels) = lut.native_gpu_parts();
         let edge = u32::try_from(size).map_err(|_| E::LimitExceeded)?;
-        let layout = Layout::checked(width, height, edge, &self.device().limits()).ok_or(E::LimitExceeded)?;
+        let layout = Layout::checked(width, height, edge, &self.device().limits())
+            .ok_or(E::LimitExceeded)?;
         self.check_errors().map_err(E::Backend)?;
 
         let device = self.device();
-        let extent = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
+        let extent = wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        };
         if intensity == 0.0 {
             let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Tria display color LUT exact copy"),
             });
-            encoder.copy_texture_to_texture(source.as_image_copy(), destination.as_image_copy(), extent);
+            encoder.copy_texture_to_texture(
+                source.as_image_copy(),
+                destination.as_image_copy(),
+                extent,
+            );
             self.queue().submit([encoder.finish()]);
             return self.check_errors().map_err(E::Backend);
         }
@@ -221,7 +249,9 @@ impl Renderer {
         let (decode, first) = DisplayColorLut::native_gpu_transfer_tables();
         let table_len = usize::try_from(layout.table_bytes / 4).map_err(|_| E::LimitExceeded)?;
         let mut table = Vec::new();
-        table.try_reserve_exact(table_len).map_err(|_| E::LimitExceeded)?;
+        table
+            .try_reserve_exact(table_len)
+            .map_err(|_| E::LimitExceeded)?;
         table.extend_from_slice(&decode);
         table.extend_from_slice(&first);
         table.extend_from_slice(texels.as_flattened());
@@ -230,7 +260,9 @@ impl Renderer {
         let pixel_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Tria display LUT padded RGBA words"),
             size: layout.scratch_bytes,
-            usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::STORAGE,
+            usage: wgpu::BufferUsages::COPY_SRC
+                | wgpu::BufferUsages::COPY_DST
+                | wgpu::BufferUsages::STORAGE,
             mapped_at_creation: false,
         });
         let table_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -260,9 +292,18 @@ impl Renderer {
             label: Some("Tria display LUT compute group"),
             layout: &bindings,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: pixel_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: table_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: params_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: pixel_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: table_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: params_buffer.as_entire_binding(),
+                },
             ],
         });
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -289,7 +330,10 @@ impl Renderer {
         });
         encoder.copy_texture_to_buffer(
             source.as_image_copy(),
-            wgpu::TexelCopyBufferInfo { buffer: &pixel_buffer, layout: layout.copy(height) },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &pixel_buffer,
+                layout: layout.copy(height),
+            },
             extent,
         );
         {
@@ -302,7 +346,10 @@ impl Renderer {
             pass.dispatch_workgroups(layout.groups[0], layout.groups[1], 1);
         }
         encoder.copy_buffer_to_texture(
-            wgpu::TexelCopyBufferInfo { buffer: &pixel_buffer, layout: layout.copy(height) },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &pixel_buffer,
+                layout: layout.copy(height),
+            },
             destination.as_image_copy(),
             extent,
         );
@@ -320,27 +367,73 @@ mod tests {
         let limits = wgpu::Limits::default();
         assert_eq!(std::mem::size_of::<Params>(), PARAM_BYTES as usize);
         let odd = Layout::checked(17, 16, 2, &limits).unwrap();
-        assert_eq!(odd, Layout { stride: 256, scratch_bytes: 4096, table_bytes: 2144, groups: [3, 2] });
+        assert_eq!(
+            odd,
+            Layout {
+                stride: 256,
+                scratch_bytes: 4096,
+                table_bytes: 2144,
+                groups: [3, 2]
+            }
+        );
         let uhd = Layout::checked(3840, 2160, 65, &limits).unwrap();
         assert_eq!(uhd.scratch_bytes, 33_177_600);
         assert_eq!(uhd.table_bytes, 3_297_548);
-        assert_eq!(uhd.scratch_bytes + uhd.table_bytes + PARAM_BYTES, 36_475_180);
-        assert_eq!(Layout::checked(8192, 1024, 65, &limits).unwrap().scratch_bytes, MAX_SCRATCH_BYTES);
+        assert_eq!(
+            uhd.scratch_bytes + uhd.table_bytes + PARAM_BYTES,
+            36_475_180
+        );
+        assert_eq!(
+            Layout::checked(8192, 1024, 65, &limits)
+                .unwrap()
+                .scratch_bytes,
+            MAX_SCRATCH_BYTES
+        );
         assert!(Layout::checked(8192, 1025, 65, &limits).is_none());
         assert!(Layout::checked(u32::MAX, 1, 65, &limits).is_none());
         assert!(Layout::checked(0, 1, 2, &limits).is_none());
         assert!(Layout::checked(17, 16, 66, &limits).is_none());
         for (i, smaller) in [
-            wgpu::Limits { max_storage_buffer_binding_size: 4095, ..limits.clone() },
-            wgpu::Limits { max_storage_buffer_binding_size: 3_297_547, ..limits.clone() },
-            wgpu::Limits { max_buffer_size: 4095, ..limits.clone() },
-            wgpu::Limits { max_compute_workgroups_per_dimension: 2, ..limits.clone() },
-            wgpu::Limits { max_compute_workgroup_size_x: 7, ..limits.clone() },
-            wgpu::Limits { max_compute_invocations_per_workgroup: 63, ..limits.clone() },
-            wgpu::Limits { max_storage_buffers_per_shader_stage: 1, ..limits.clone() },
-            wgpu::Limits { max_uniform_buffer_binding_size: 31, ..limits.clone() },
-            wgpu::Limits { max_bindings_per_bind_group: 2, ..limits.clone() },
-        ].into_iter().enumerate() {
+            wgpu::Limits {
+                max_storage_buffer_binding_size: 4095,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_storage_buffer_binding_size: 3_297_547,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_buffer_size: 4095,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_compute_workgroups_per_dimension: 2,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_compute_workgroup_size_x: 7,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_compute_invocations_per_workgroup: 63,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_storage_buffers_per_shader_stage: 1,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_uniform_buffer_binding_size: 31,
+                ..limits.clone()
+            },
+            wgpu::Limits {
+                max_bindings_per_bind_group: 2,
+                ..limits.clone()
+            },
+        ]
+        .into_iter()
+        .enumerate()
+        {
             let edge = if i == 1 { 65 } else { 2 };
             assert!(Layout::checked(17, 16, edge, &smaller).is_none());
         }

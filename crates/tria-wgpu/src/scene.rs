@@ -971,8 +971,16 @@ impl Prepared {
         display: &mut crate::display_capture::RecordMap<'_>,
     ) -> Result<Self, GpuError> {
         Self::new_with_sort_and_baked(
-            frame, default_shadow_size, width, height, output_is_srgb, full_tier, hdr_is_ldr,
-            None, None, Some(display),
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            None,
+            None,
+            Some(display),
         )
     }
 

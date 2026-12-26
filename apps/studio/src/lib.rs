@@ -208,7 +208,10 @@ impl Exhibit {
         let static_local_glb = data.starts_with(b"glTF")
             && asset.animations.is_empty()
             && asset.skins.is_empty()
-            && asset.nodes.iter().all(|node| node.skin.is_none() && node.weights.is_none())
+            && asset
+                .nodes
+                .iter()
+                .all(|node| node.skin.is_none() && node.weights.is_none())
             && !asset.meshes.is_empty()
             && asset.meshes.iter().all(|mesh| {
                 mesh.weights.is_empty()
@@ -1335,7 +1338,9 @@ impl Exhibit {
     /// No scene, history, selection or render state is modified.
     pub fn export_static_glb(&self) -> Result<Vec<u8>> {
         if !self.can_export_static_glb() {
-            return Err("Open a supported local static triangle-mesh GLB with visible meshes.".into());
+            return Err(
+                "Open a supported local static triangle-mesh GLB with visible meshes.".into(),
+            );
         }
         let bytes = tria::export::GlbExport::new(&self.stage).to_bytes()?;
         // Result-size cap after serialization, not a bound on the writer's allocations.

@@ -577,7 +577,6 @@ impl MeshSphereQuery {
     }
 }
 
-
 /// Two admitted local endpoint queries and a conservative certificate for
 /// closed-segment/triangle pairs. This is independent of contact winding,
 /// feature adjacency and simulated mesh-crossing impact rules.

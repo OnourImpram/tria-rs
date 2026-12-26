@@ -169,7 +169,6 @@ impl TriangleMesh {
         hit
     }
 
-
     /// A read-only swept volume query, with no contact adjacency or impact
     /// state. The prepared tree prunes only definite lower-bound misses.
     pub(crate) fn overlaps_swept_sphere_surface(

@@ -5,9 +5,9 @@ use std::{collections::HashMap, ops::Range};
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use tria_geometry::Topology;
+use tria_render::Draw;
 #[cfg(not(target_arch = "wasm32"))]
 use tria_render::{Fog, Frame, ShadingModel, TextureTransform, ToneMapMode};
-use tria_render::Draw;
 
 use crate::{baked_lightmap, cache::Cache, pipeline::Pipelines, scene::Prepared};
 
@@ -160,9 +160,11 @@ fn admitted_draw(draw: &Draw) -> bool {
             .mesh
             .colors()
             .is_none_or(|colors| colors.iter().all(|c| *c == [1.0; 4]))
-        && draw.mesh.vertices().iter().all(|v| {
-            v.uv.iter().all(|x| x.is_finite() && x.abs() <= 65536.0)
-        })
+        && draw
+            .mesh
+            .vertices()
+            .iter()
+            .all(|v| v.uv.iter().all(|x| x.is_finite() && x.abs() <= 65536.0))
 }
 
 /// Optional per-render record identity, not a material/batch key or a
@@ -205,7 +207,11 @@ impl<'a> RecordMap<'a> {
         }
         // Bound requests get their own typed denial above; exclude unrelated
         // nonordinary visible draws before capture or consumption as well.
-        if frame.draws.iter().any(|d| visible(d, frame) && !ordinary(d)) {
+        if frame
+            .draws
+            .iter()
+            .any(|d| visible(d, frame) && !ordinary(d))
+        {
             return Err(E::UnsupportedFrame);
         }
         Ok(Self {
@@ -214,7 +220,6 @@ impl<'a> RecordMap<'a> {
             records: Vec::with_capacity(requests.len()),
         })
     }
-
 }
 
 impl RecordMap<'_> {
@@ -277,29 +282,33 @@ impl FrameBindings {
             lod_max_clamp: 0.0,
             ..Default::default()
         });
-        let groups = map.requests.iter().map(|r| {
-            let mut entries = Vec::with_capacity(10);
-            for slot in 0..5 {
-                let (v, s) = if slot == 0 {
-                    (&r.capture.view, &sampler)
-                } else {
-                    cache.tex_view_and_sampler(0, slot == 1)
-                };
-                entries.push(wgpu::BindGroupEntry {
-                    binding: slot * 2,
-                    resource: wgpu::BindingResource::TextureView(v),
-                });
-                entries.push(wgpu::BindGroupEntry {
-                    binding: slot * 2 + 1,
-                    resource: wgpu::BindingResource::Sampler(s),
-                });
-            }
-            device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("Tria frame-local display map"),
-                layout: &pipe.material_layout,
-                entries: &entries,
+        let groups = map
+            .requests
+            .iter()
+            .map(|r| {
+                let mut entries = Vec::with_capacity(10);
+                for slot in 0..5 {
+                    let (v, s) = if slot == 0 {
+                        (&r.capture.view, &sampler)
+                    } else {
+                        cache.tex_view_and_sampler(0, slot == 1)
+                    };
+                    entries.push(wgpu::BindGroupEntry {
+                        binding: slot * 2,
+                        resource: wgpu::BindingResource::TextureView(v),
+                    });
+                    entries.push(wgpu::BindGroupEntry {
+                        binding: slot * 2 + 1,
+                        resource: wgpu::BindingResource::Sampler(s),
+                    });
+                }
+                device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("Tria frame-local display map"),
+                    layout: &pipe.material_layout,
+                    entries: &entries,
+                })
             })
-        }).collect();
+            .collect();
         Self {
             groups,
             records: map.records.clone(),

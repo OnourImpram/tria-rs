@@ -32,7 +32,11 @@ fn fixture() -> Vec<u8> {
     json.resize(json.len().next_multiple_of(4), b' ');
     let mut glb = b"glTF".to_vec();
     glb.extend_from_slice(&2_u32.to_le_bytes());
-    glb.extend_from_slice(&u32::try_from(28 + json.len() + data.len()).unwrap().to_le_bytes());
+    glb.extend_from_slice(
+        &u32::try_from(28 + json.len() + data.len())
+            .unwrap()
+            .to_le_bytes(),
+    );
     glb.extend_from_slice(&u32::try_from(json.len()).unwrap().to_le_bytes());
     glb.extend_from_slice(&0x4e4f534a_u32.to_le_bytes());
     glb.extend_from_slice(&json);
@@ -46,7 +50,10 @@ fn assert_meshes(glb: &[u8], expected: &[&str]) {
     let a = tria_assets::load_glb(glb).unwrap();
     assert!(a.animations.is_empty() && a.skins.is_empty() && a.images.is_empty());
     let nodes: Vec<_> = a.nodes.iter().filter(|n| n.mesh.is_some()).collect();
-    assert_eq!(nodes.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(), expected);
+    assert_eq!(
+        nodes.iter().map(|n| n.name.as_str()).collect::<Vec<_>>(),
+        expected
+    );
     for n in nodes {
         let (x, rgba) = if n.name == LEFT {
             (-0.625, [1.0, 0.0, 0.0, 1.0])
@@ -61,7 +68,14 @@ fn assert_meshes(glb: &[u8], expected: &[&str]) {
         assert!(p.morph_targets.is_empty() && p.influences.is_none());
         assert_eq!(p.mesh.topology(), Topology::TriangleList);
         assert_eq!(p.mesh.indices(), &[0, 1, 2]);
-        assert_eq!(p.mesh.vertices().iter().map(|v| v.position).collect::<Vec<_>>(), POSITIONS);
+        assert_eq!(
+            p.mesh
+                .vertices()
+                .iter()
+                .map(|v| v.position)
+                .collect::<Vec<_>>(),
+            POSITIONS
+        );
         assert!(p.mesh.vertices().iter().all(|v| v.normal == Vec3::Z));
         let mat = &a.materials[p.material.unwrap()];
         assert!(mat.unlit && mat.base_color_texture.is_none());
@@ -116,9 +130,15 @@ fn r74_native_visible_static_glb_writer_round_trip() {
         ("restored", &[LEFT, RIGHT][..]),
     ] {
         if kind == "hidden" {
-            let id = e.stage.scene.world_nodes().unwrap().iter().find(|n| {
-                e.stage.scene.node(n.id).unwrap().name() == RIGHT
-            }).unwrap().id;
+            let id = e
+                .stage
+                .scene
+                .world_nodes()
+                .unwrap()
+                .iter()
+                .find(|n| e.stage.scene.node(n.id).unwrap().name() == RIGHT)
+                .unwrap()
+                .id;
             assert_eq!(e.select_hierarchy_node_raw(id.get()), RIGHT);
             assert!(e.delete_selected().unwrap() && e.can_undo());
         } else if kind == "restored" {
@@ -127,10 +147,26 @@ fn r74_native_visible_static_glb_writer_round_trip() {
         let (pixels, picks) = snapshot(&mut e);
         assert_eq!(picks[0], LEFT);
         assert_eq!(picks[1], if kind == "hidden" { "" } else { RIGHT });
-        let before = (e.scene_tree_json(), e.can_undo(), e.can_redo(), e.selected_name());
+        let before = (
+            e.scene_tree_json(),
+            e.can_undo(),
+            e.can_redo(),
+            e.selected_name(),
+        );
         let glb = tria::export::GlbExport::new(&e.stage).to_bytes().unwrap();
-        assert_eq!(glb, tria::export::GlbExport::new(&e.stage).to_bytes().unwrap());
-        assert_eq!(before, (e.scene_tree_json(), e.can_undo(), e.can_redo(), e.selected_name()));
+        assert_eq!(
+            glb,
+            tria::export::GlbExport::new(&e.stage).to_bytes().unwrap()
+        );
+        assert_eq!(
+            before,
+            (
+                e.scene_tree_json(),
+                e.can_undo(),
+                e.can_redo(),
+                e.selected_name()
+            )
+        );
         assert_meshes(&glb, names);
         let mut reopened = Exhibit::load(&glb).unwrap();
         // Hold the original comparison camera constant even when the hidden
@@ -154,8 +190,17 @@ fn r74_native_visible_static_glb_writer_round_trip() {
         save(&out, &format!("native-{kind}.glb"), &glb);
         save(&out, &format!("native-{kind}.rgba"), &pixels);
         save(&out, &format!("native-{kind}-reopened.rgba"), &re_pixels);
-        let quoted = names.iter().map(|n| format!("\"{n}\"")).collect::<Vec<_>>().join(",");
-        let row = format!(r#"{{"name":"{kind}","meshNames":[{quoted}],"glbBytes":{},"rgbaBytes":{},"leftHit":true,"rightHit":{},"fullReopenRgbaEqual":true}}"#, glb.len(), pixels.len(), kind != "hidden");
+        let quoted = names
+            .iter()
+            .map(|n| format!("\"{n}\""))
+            .collect::<Vec<_>>()
+            .join(",");
+        let row = format!(
+            r#"{{"name":"{kind}","meshNames":[{quoted}],"glbBytes":{},"rgbaBytes":{},"leftHit":true,"rightHit":{},"fullReopenRgbaEqual":true}}"#,
+            glb.len(),
+            pixels.len(),
+            kind != "hidden"
+        );
         println!("R74_GLB_NATIVE {row}");
         rows.push(row);
     }
@@ -165,6 +210,10 @@ fn r74_native_visible_static_glb_writer_round_trip() {
     assert!(animated.motion.clips().next().is_some());
     let shader = Exhibit::new(7).unwrap();
     assert!(shader.shader_graph.is_some());
-    let oracle = format!("{{\"schema\":\"tria-r74-native-static-glb-oracle-v1\",\"viewport\":[96,72],\"fixtureBytes\":{},\"animatedControl\":true,\"shaderControl\":true,\"rows\":[{}]}}\n", source.len(), rows.join(","));
+    let oracle = format!(
+        "{{\"schema\":\"tria-r74-native-static-glb-oracle-v1\",\"viewport\":[96,72],\"fixtureBytes\":{},\"animatedControl\":true,\"shaderControl\":true,\"rows\":[{}]}}\n",
+        source.len(),
+        rows.join(",")
+    );
     save(&out, "oracle.json", oracle.as_bytes());
 }
