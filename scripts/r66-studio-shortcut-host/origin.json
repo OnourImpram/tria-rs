@@ -1,0 +1,42 @@
+{
+  "compileOrigin": {
+    "browserArtifact": {
+      "artifact": 17901221164,
+      "bytes": 25089464,
+      "sha256": "0865c2c137427709ecfcdc87b49b1c26dc8ad668ec141edb3e33bf6250d81d6f"
+    },
+    "buildJobId": 160521363858,
+    "deployJobId": 160523466451,
+    "deploymentArtifact": {
+      "artifact": 17900493960,
+      "bytes": 2750308,
+      "sha256": "3fbc3416a10a0a2da873d2c7a6e83fa28a1bb0d7c05a70e5f043c781d815e436"
+    },
+    "deploymentRegularFiles": 37,
+    "deploymentTarSha256": "0bcf07f05dd285cc00a05bf1dfeb2d1d1685690477e3ebd482691682e1bad531",
+    "runId": 51918948073
+  },
+  "mode": "reused_verified_main_pages",
+  "proof": {
+    "deploymentArtifactAuditSha256": "200cc24cb07d3fb847da191c63281620496c6172a6bda6da4cd46e6634e9a2dc",
+    "deploymentLiveAuditSha256": "e18e7127bf40b8e8e406142236d84af2b525727cad1b8043d5a8f45dda08a2ab",
+    "liveAuditSha256": "0c805c256fb4cfb6edff12807c8e4995386a58c8a19454f57379bff905382bb6",
+    "liveBytes": 4058827,
+    "liveFiles": 36,
+    "mainOriginalAuditSha256": "e9de43eed751df7ddaaa5b27048797e5a7a0049e888ab2e5ccc82d94e24dea7f"
+  },
+  "schema": "tria-r66-studio-build-origin-v1",
+  "source": {
+    "commit": "7d3a5a56d7a3a470e930f78ccfe04a30d96c20cd",
+    "tree": "9584d87ed75e6c1ee58935bb0ba0630d9d95c39c"
+  },
+  "studio": {
+    "bindingBytes": 25447,
+    "bindingSha256": "d414898ad0b76b44a2bbce8ed03106aba2443d9ce93c6326ef0d66981a357b56",
+    "bytes": 3302118,
+    "embeddedWasmSha256": "b3f029d5fe83edabd641d4355f7e85977b175db512b152c42f880c1d538cf5eb",
+    "inputCount": 215,
+    "inputSha256": "d3a42add898fbd7dc481caf3e6a37ad543ebaf1b81f83414e10cb0dd5db18f2e",
+    "sha256": "9813fa1c54b6f3f80ff2c7f913c8feb1d78a89e84e3c453ed0f86cff9d4816d3"
+  }
+}
