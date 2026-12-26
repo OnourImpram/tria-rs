@@ -71,10 +71,7 @@ fn r72_legacy_seams_creases_and_nonmanifold() {
 
 #[test]
 fn r72_legacy_degenerate_empty_and_topology() {
-    let degenerate = decorated(
-        &[Vec3::ZERO, Vec3::X, Vec3::X * 2.],
-        &[0, 1, 2, 0, 0, 1],
-    );
+    let degenerate = decorated(&[Vec3::ZERO, Vec3::X, Vec3::X * 2.], &[0, 1, 2, 0, 0, 1]);
     assert!(observe("degenerate", &degenerate, &[], &[], 0.02));
     let mixed = decorated(&square(1.), &[0, 1, 2, 0, 2, 3, 0, 2, 0]);
     assert!(observe("mixed", &mixed, &QUAD_WIRE, &QUAD_BORDER, 0.02));

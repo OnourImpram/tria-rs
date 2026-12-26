@@ -256,13 +256,25 @@ fn record(scope: &str, case: &str, role: &str, cutoff: Option<f32>, cap: &Captur
     if let Some(s) = &cap.stats {
         assert_eq!(s.shadow_draws, 0);
         let nonblank = u32::from(case != "blank");
-        assert_eq!((s.instances, s.triangles, s.color_draws), (nonblank, u64::from(nonblank) * 2, nonblank));
+        assert_eq!(
+            (s.instances, s.triangles, s.color_draws),
+            (nonblank, u64::from(nonblank) * 2, nonblank)
+        );
         println!(
             "R72_MASK_ROW scope={scope} case={case} role={role} cutoff={cutoff} covered={count} instances={} triangles={} draws={} shadow={} mesh={} uploads={} resident_meshes={} resident_textures={}",
-            s.instances, s.triangles, s.color_draws, s.shadow_draws, s.mesh_uploads, s.texture_uploads, s.resident_meshes, s.resident_textures,
+            s.instances,
+            s.triangles,
+            s.color_draws,
+            s.shadow_draws,
+            s.mesh_uploads,
+            s.texture_uploads,
+            s.resident_meshes,
+            s.resident_textures,
         );
     } else {
-        println!("R72_MASK_ROW scope={scope} case={case} role={role} cutoff={cutoff} covered={count} instances=- triangles=- draws=- shadow=- mesh=- uploads=- resident_meshes=- resident_textures=-");
+        println!(
+            "R72_MASK_ROW scope={scope} case={case} role={role} cutoff={cutoff} covered={count} instances=- triangles=- draws=- shadow=- mesh=- uploads=- resident_meshes=- resident_textures=-"
+        );
     }
     write(scope, case, role, &cap.rgba);
 }
@@ -280,7 +292,11 @@ fn run_scope(scope: &str, mut render: impl FnMut(&Frame) -> Capture) -> usize {
         let mesh = mesh(case);
         let mut rendered = Vec::new();
         for (i, role) in ROLES.into_iter().enumerate() {
-            let tex = if i < 3 { textures.uniform(case) } else { &textures.varying };
+            let tex = if i < 3 {
+                textures.uniform(case)
+            } else {
+                &textures.varying
+            };
             let cutoff = thresholds[i % 3];
             let cap = render(&frame(case, &mesh, tex, cutoff));
             record(scope, case.name, role, Some(cutoff), &cap);
@@ -296,27 +312,46 @@ fn run_scope(scope: &str, mut render: impl FnMut(&Frame) -> Capture) -> usize {
             "equal-missing" => {
                 assert_eq!(rendered[5], blank.rgba, "downward next-up control");
                 if rendered[4] != rendered[1] {
-                    assert_eq!(rendered[4], blank.rgba, "only whole blank old failure allowed");
+                    assert_eq!(
+                        rendered[4], blank.rgba,
+                        "only whole blank old failure allowed"
+                    );
                     red = 1;
                 }
             }
             "above-leak" => {
                 assert_eq!(rendered[4], rendered[1], "upward equality control");
                 if rendered[5] != rendered[2] {
-                    assert_eq!(rendered[5], visible, "only whole visible old failure allowed");
+                    assert_eq!(
+                        rendered[5], visible,
+                        "only whole visible old failure allowed"
+                    );
                     red = 1;
                 }
             }
             "control" => {
-                assert_eq!(rendered[4], rendered[1], "unchanged normalization/equality control");
-                assert_eq!(rendered[5], rendered[2], "unchanged normalization/next-up control");
+                assert_eq!(
+                    rendered[4], rendered[1],
+                    "unchanged normalization/equality control"
+                );
+                assert_eq!(
+                    rendered[5], rendered[2],
+                    "unchanged normalization/next-up control"
+                );
             }
             _ => unreachable!(),
         }
         old_red += red;
         println!(
             "R72_MASK_CASE scope={scope} case={} texel={} factor={:08x} vertex={:08x} sampled={:08x} canonical={:08x} legacy={:08x} target={} red={red} uniform_proof=true analytic_visible=true varying_source=true",
-            case.name, case.texel, case.factor.to_bits(), case.vertex.to_bits(), (f32::from(case.texel) / 255.0).to_bits(), case.canonical, case.legacy, case.target,
+            case.name,
+            case.texel,
+            case.factor.to_bits(),
+            case.vertex.to_bits(),
+            (f32::from(case.texel) / 255.0).to_bits(),
+            case.canonical,
+            case.legacy,
+            case.target,
         );
     }
     old_red
@@ -356,16 +391,25 @@ fn r72_gpu_varying_mask_alpha_order() {
         assert_eq!(renderer.sample_count(), samples);
         assert_eq!(renderer.hdr_format(), wgpu::TextureFormat::Rgba16Float);
         let adapter = renderer.adapter_info();
-        assert_eq!((adapter.backend, adapter.device_type), (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu));
+        assert_eq!(
+            (adapter.backend, adapter.device_type),
+            (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu)
+        );
         assert!(adapter.name.to_lowercase().contains("llvmpipe"));
         println!("R72_MASK_ADAPTER scope={scope} tier={tier:?} samples={samples} {adapter:?}");
         red += run_scope(scope, |frame| {
             let image = renderer.render_to_rgba(frame, SIZE, SIZE).unwrap();
             assert_eq!((image.width, image.height), (SIZE, SIZE));
             renderer.check_errors().unwrap();
-            Capture { rgba: image.rgba, stats: Some(image.stats) }
+            Capture {
+                rgba: image.rgba,
+                stats: Some(image.stats),
+            }
         });
     }
     println!("R72_MASK_DONE scope=gpu profiles=3 cases=15 raw=93 red={red}");
-    assert_eq!(red, 0, "R72 varying decoded alpha MASK re-associated the proven uniform vertex multiplication");
+    assert_eq!(
+        red, 0,
+        "R72 varying decoded alpha MASK re-associated the proven uniform vertex multiplication"
+    );
 }

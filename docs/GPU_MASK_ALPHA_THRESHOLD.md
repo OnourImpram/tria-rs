@@ -55,3 +55,39 @@ Core `tria-render` library tests: 86 passed, including all 256 alpha bytes throu
 - [GPU Clippy](evidence/native_gpu_constant_alpha_r24_clippy_gpu.log), [core library Clippy](evidence/native_gpu_constant_alpha_r24_clippy_core_lib.log), and [unrelated pre-existing core-test lint](evidence/native_gpu_constant_alpha_r24_clippy_core_tests_prior_lint.log).
 
 **The original same-driver hosted gate is still pending after this correction.** Local software Vulkan success does not establish a pass on the hosted Mesa 25.2.8 driver or an actual browser implementation.
+
+## R72 follow-up: multiplication order with genuinely varying decoded alpha
+
+A different boundary is exposed when the texture alpha varies across its
+immutable decoded source but the authored vertex alpha is proved constant.
+The old ordinary color shader used texture × factor × vertex, whereas the
+CPU MASK comparison uses (factor × vertex) × texture. At decoded alpha byte
+17, factor/vertex 0.1/0.1 give canonical bits `0x3a2ec340` versus
+`0x3a2ec33f`; 0.1/0.3 give `0x3b03126f` versus `0x3b031270`.
+An actual old native test on software Vulkan (llvmpipe, Mesa 25.2.8) showed
+one whole 48×48 panel missing at exact equality and one whole panel leaking
+at the immediately higher cutoff in each of Full1, Full4 and forced Tier1.
+All other 118 of the 124 complete CPU/GPU RGBA images matched their exact
+independent threshold and geometry references.
+
+The correction is restricted to built-in Standard/Unlit ordinary indexed
+triangles, explicit MASK, a nonselected noncaster draw with no authored pose,
+no transmission or active baked-lightmap override, a proved constant
+authored color alpha and a genuinely varying decoded single-level nearest
+texture. A private material flag marks only this ordinary color record; its
+value fits both the existing full integer storage and Tier1 numeric f32
+transport. The varying sample itself, UV, RGB, cutoff and strict comparison
+are unchanged. The proved record takes the existing exact full material-row
+interner rather than the frame-local material identity memo, since the new
+proof is per draw. This can add packing and interning work for that eligible
+scope; no speed gain is asserted. Every ineligible record retains the old
+memo path, and the old expression remains for compressed, mipmapped,
+linear-filtered, selected, posed, other unproved or nonordinary records.
+The uniform-alpha proof and selection, shadow, custom, raw primitive and
+optical shader paths are unchanged. No layout, binding or public API is
+expanded.
+
+The independently guarded corrected test requires exactly the six intended
+whole GPU endpoint changes and all other images byte-for-byte unchanged;
+this is a bounded same-backend MASK comparison, not a general hardware
+UNORM precision, depth, shadow/selection, physical GPU or performance claim.

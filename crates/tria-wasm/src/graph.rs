@@ -86,6 +86,31 @@ fn posed(draw: &Draw, palettes: &[SkinPalette]) -> Option<MeshData> {
     MeshData::from_vertices_with_topology(vertices, indices, mesh.topology()).ok()
 }
 
+// Resolve the authored hierarchy at call time. This is a point operation, not
+// a direction/normal transform or a query of the rendered/skinned geometry.
+fn transform_node_point(
+    engine: &TriaEngine,
+    id: u32,
+    point: &[f32],
+    to_local: bool,
+) -> Result<Vec<f32>> {
+    let node = *engine.nodes.get(id)?;
+    let [x, y, z] = <[f32; 3]>::try_from(point).map_err(|_| "a point has three numbers")?;
+    finite("point", point)?;
+    let world = engine.stage.scene.world_matrix(node)?;
+    let matrix = if to_local {
+        world
+            .inverse()
+            .ok_or("node world transform has no representable inverse")?
+    } else {
+        world
+    };
+    let converted = matrix
+        .transform_point(Vec3::new(x, y, z))
+        .ok_or("transformed point is outside the finite range")?;
+    Ok(converted.to_array().to_vec())
+}
+
 #[wasm_bindgen]
 impl TriaEngine {
     /// Adds a node below `parent`, or at the top, and returns its id.
@@ -277,6 +302,20 @@ impl TriaEngine {
     pub fn node_world(&self, id: u32) -> Result<Vec<f32>> {
         let node = *self.nodes.get(id)?;
         Ok(self.stage.scene.world_matrix(node)?.elements.to_vec())
+    }
+
+    /// Converts a local point through the current authored world transform.
+    /// Returns an owned finite position. A singular forward transform can
+    /// collapse axes and remains valid when the resulting point is finite.
+    pub fn node_local_to_world(&self, id: u32, point: &[f32]) -> Result<Vec<f32>> {
+        transform_node_point(self, id, point, false)
+    }
+
+    /// Converts a world point through the inverse current authored transform.
+    /// Numerically singular or unrepresentable inverses and nonfinite results
+    /// are errors. This does not change or render the scene.
+    pub fn node_world_to_local(&self, id: u32, point: &[f32]) -> Result<Vec<f32>> {
+        transform_node_point(self, id, point, true)
     }
 
     /// Name of a node.

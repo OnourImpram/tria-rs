@@ -28,7 +28,10 @@ fn r72_desired_noncollinear_cancellation_retains_borders() {
         Vec3::new(8193., 8192., 0.),
         Vec3::new(1., 1., 0.),
     ];
-    assert!(planar("sliver", &points), "R72_OUTLINE_CONTRACT group=sliver");
+    assert!(
+        planar("sliver", &points),
+        "R72_OUTLINE_CONTRACT group=sliver"
+    );
 }
 
 #[test]

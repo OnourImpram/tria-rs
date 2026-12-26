@@ -48,29 +48,73 @@ pub(super) fn fixture() -> Fixture {
     let geometry = engine
         .create_geometry(
             vec![-0.65, -0.65, 0., 0.65, -0.65, 0., 0., 0.65, 0.],
-            Some(vec![0, 1, 2]), None, None, None, None, None, None,
+            Some(vec![0, 1, 2]),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
         )
         .unwrap();
     let mesh = engine
         .add_node(
-            "visible reference", None, Some(geometry), Some(red),
-            &trs([0.; 3], [0., 0., 0., 1.], [1.; 3]), true,
+            "visible reference",
+            None,
+            Some(geometry),
+            Some(red),
+            &trs([0.; 3], [0., 0., 0., 1.], [1.; 3]),
+            true,
         )
         .unwrap();
-    let parent = add_group(&mut engine, "reflected parent", None,
-        [3., -2., 1.], [0., 0., 1., 0.], [-2., 4., 8.]);
-    let child = add_group(&mut engine, "cyclic child", Some(parent),
-        [1., 2., 3.], [0.5; 4], [1., 2., 0.5]);
-    let shear_parent = add_group(&mut engine, "nonuniform parent", None,
-        [3., -2., 1.], [0., 0., 0., 1.], [2., 4., 8.]);
-    let shear_child = add_group(&mut engine, "rotated child", Some(shear_parent),
-        [1., 2., 3.], [0., 0., 0.6, 0.8], [1., 2., 0.5]);
-    Fixture { engine, parent, child, shear_parent, shear_child, mesh }
+    let parent = add_group(
+        &mut engine,
+        "reflected parent",
+        None,
+        [3., -2., 1.],
+        [0., 0., 1., 0.],
+        [-2., 4., 8.],
+    );
+    let child = add_group(
+        &mut engine,
+        "cyclic child",
+        Some(parent),
+        [1., 2., 3.],
+        [0.5; 4],
+        [1., 2., 0.5],
+    );
+    let shear_parent = add_group(
+        &mut engine,
+        "nonuniform parent",
+        None,
+        [3., -2., 1.],
+        [0., 0., 0., 1.],
+        [2., 4., 8.],
+    );
+    let shear_child = add_group(
+        &mut engine,
+        "rotated child",
+        Some(shear_parent),
+        [1., 2., 3.],
+        [0., 0., 0.6, 0.8],
+        [1., 2., 0.5],
+    );
+    Fixture {
+        engine,
+        parent,
+        child,
+        shear_parent,
+        shear_child,
+        mesh,
+    }
 }
 pub(super) fn near(actual: &[f32], expected: &[f32]) {
     assert_eq!(actual.len(), expected.len());
     for (&a, &b) in actual.iter().zip(expected) {
-        assert!(a.is_finite() && (a - b).abs() <= 2e-5 * b.abs().max(1.), "{a} != {b}");
+        assert!(
+            a.is_finite() && (a - b).abs() <= 2e-5 * b.abs().max(1.),
+            "{a} != {b}"
+        );
     }
 }
 // Independent scalar application of public column-major result; no native
@@ -108,11 +152,20 @@ fn r72_local_world_native_existing_controls() {
     matrix_controls(&f);
     assert_eq!(f.engine.export_scene_json().unwrap(), json);
     assert_eq!(f.engine.telemetry_json(), telemetry);
-    f.engine.set_node_position(f.shear_parent, 7., -3., 2.).unwrap();
-    near(&apply(&f.engine.node_world(f.shear_child).unwrap(), P), &EDITED_POINT);
-    f.engine.set_node_position(f.shear_parent, 3., -2., 1.).unwrap();
+    f.engine
+        .set_node_position(f.shear_parent, 7., -3., 2.)
+        .unwrap();
+    near(
+        &apply(&f.engine.node_world(f.shear_child).unwrap(), P),
+        &EDITED_POINT,
+    );
+    f.engine
+        .set_node_position(f.shear_parent, 3., -2., 1.)
+        .unwrap();
     assert_eq!(f.engine.export_scene_json().unwrap(), json);
     assert_eq!(frame_control(&mut f), frame);
     assert_eq!(f.engine.find_nodes(None, None).unwrap(), ids);
-    println!("R72_LOCAL_WORLD native_existing=true authored_reflection=true authored_shear=true current_edit=true render_pick_json_ids_retained=true");
+    println!(
+        "R72_LOCAL_WORLD native_existing=true authored_reflection=true authored_shear=true current_edit=true render_pick_json_ids_retained=true"
+    );
 }
