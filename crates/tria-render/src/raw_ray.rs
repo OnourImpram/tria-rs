@@ -465,7 +465,7 @@ impl Frame {
                     }
                 }
                 Topology::LineList => {
-                    for (segment, ids) in indices.chunks_exact(2).enumerate() {
+                    for (segment, ids) in indices.as_chunks::<2>().0.iter().enumerate() {
                         let [a, b] = [ids[0], ids[1]].map(|i| i as usize);
                         let a_world = wide(world[a].ok_or(FrameError::InvalidBatch)?);
                         let b_world = wide(world[b].ok_or(FrameError::InvalidBatch)?);

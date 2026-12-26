@@ -197,7 +197,9 @@ export interface PixelSource {
  * pixels and sampler/color settings. Not filtered or read back from the GPU.
  */
 export interface TexturePixelSnapshot extends Readonly<Required<TextureOptions>> {
+  /** Stored pixel width. */
   readonly width: number;
+  /** Stored pixel height. */
   readonly height: number;
   /** Mutable caller-owned RGBA8 bytes, top row first. */
   readonly data: Uint8Array;

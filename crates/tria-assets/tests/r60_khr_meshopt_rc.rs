@@ -573,17 +573,108 @@ fn close<const N: usize>(a: [f32; N], b: [f32; N], tol: f32, label: &str) {
     }
 }
 
-fn official_equivalent(a: &Asset, b: &Asset) {
+// Actual independent Three r188 bundled meshoptimizer 1.3 decoder:
+// module SHA256 09052bd8176290a56cc8fadae456c8a42b62d4d686f3d470aa78b368cf986e47.
+// All 60 compressed views decoded in Node; the 12 TRIANGLES views alone
+// differ from the authored fallback by cyclic rotations of six faces each.
+// Preserve exact decoder-ordered indices for these views; do not sort
+// triangle vertices or triangle order. See meshoptimizer v1.3 Index compression.
+const OFFICIAL_TRIANGLE_VIEWS: [(usize, usize); 12] = [
+    (20, 43),
+    (21, 47),
+    (22, 51),
+    (23, 55),
+    (25, 62),
+    (26, 66),
+    (27, 70),
+    (28, 74),
+    (30, 81),
+    (31, 85),
+    (32, 89),
+    (33, 93),
+];
+const OFFICIAL_DECODED_TRIANGLES: [u32; 36] = [
+    0, 2, 1, 2, 0, 3, 4, 6, 5, 6, 4, 7, 8, 10, 9, 10, 8, 11, 12, 14, 13, 14, 12, 15, 16, 18,
+    17, 18, 16, 19, 20, 22, 21, 22, 20, 23,
+];
+const OFFICIAL_FALLBACK_TRIANGLES: [u32; 36] = [
+    0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6, 8, 10, 9, 8, 11, 10, 12, 14, 13, 12, 15, 14, 16, 18,
+    17, 16, 19, 18, 20, 22, 21, 20, 23, 22,
+];
+
+fn official_triangle_codec_views(bytes: &[u8]) -> Vec<(usize, usize)> {
+    let d: Value = serde_json::from_slice(bytes).unwrap();
+    d["meshes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+        .filter_map(|(mesh, m)| {
+            let accessor = usize::try_from(m["primitives"][0]["indices"].as_u64().unwrap()).unwrap();
+            let view = usize::try_from(d["accessors"][accessor]["bufferView"].as_u64().unwrap())
+                .unwrap();
+            (d["bufferViews"][view]["extensions"][KHR]["mode"].as_str() == Some("TRIANGLES"))
+                .then_some((mesh, view))
+        })
+        .collect()
+}
+
+fn ordered_cyclic_triangles(a: &[u32], b: &[u32]) -> bool {
+    a.len() == b.len()
+        && a.len().is_multiple_of(3)
+        && a.as_chunks::<3>()
+            .0
+            .iter()
+            .zip(b.as_chunks::<3>().0.iter())
+            .all(|(x, y)| {
+                (0..3).any(|rotation| (0..3).all(|i| x[i] == y[(i + rotation) % 3]))
+            })
+}
+
+fn official_equivalent(a: &Asset, b: &Asset, decoded_khr: bool) {
     // The RC allows implementation-level final rounding variation in the
     // normalized filter outputs. Compare integer-scale tolerances in imported
     // attributes, not a visual or physical-GPU parity claim.
+    assert_eq!(
+        official_triangle_codec_views(OFFICIAL_OPTIONAL),
+        OFFICIAL_TRIANGLE_VIEWS
+    );
+    assert_eq!(
+        official_triangle_codec_views(OFFICIAL_REQUIRED),
+        OFFICIAL_TRIANGLE_VIEWS
+    );
+    let faces = [0, 1, 2, 3, 4, 5];
+    assert!(ordered_cyclic_triangles(&[2, 0, 1, 4, 5, 3], &faces));
+    assert!(!ordered_cyclic_triangles(&[0, 2, 1, 3, 4, 5], &faces));
+    assert!(!ordered_cyclic_triangles(&[3, 4, 5, 0, 1, 2], &faces));
+    assert!(!ordered_cyclic_triangles(&[0, 1, 6, 3, 4, 5], &faces));
+    assert!(!ordered_cyclic_triangles(&[0, 1, 2], &faces));
+    assert!(!ordered_cyclic_triangles(&[0, 1], &[0, 1]));
+
     assert_eq!(a.meshes.len(), b.meshes.len());
-    for (ma, mb) in a.meshes.iter().zip(&b.meshes) {
+    for (mesh, (ma, mb)) in a.meshes.iter().zip(&b.meshes).enumerate() {
         assert_eq!(ma.name, mb.name);
         let pa = &ma.primitives[0];
         let pb = &mb.primitives[0];
         assert_eq!(pa.material, pb.material);
-        assert_eq!(pa.mesh.indices(), pb.mesh.indices());
+        if OFFICIAL_TRIANGLE_VIEWS.iter().any(|&(id, _)| id == mesh) {
+            assert_eq!(pb.mesh.indices(), &OFFICIAL_FALLBACK_TRIANGLES);
+            if decoded_khr {
+                assert_eq!(
+                    pa.mesh.indices(),
+                    &OFFICIAL_DECODED_TRIANGLES,
+                    "official upstream decoder order for mesh {mesh}"
+                );
+                assert!(
+                    ordered_cyclic_triangles(pa.mesh.indices(), pb.mesh.indices()),
+                    "official fallback must preserve triangle ordinal and orientation for mesh {mesh}"
+                );
+            } else {
+                assert_eq!(pa.mesh.indices(), pb.mesh.indices());
+            }
+        } else {
+            assert_eq!(pa.mesh.indices(), pb.mesh.indices());
+        }
         assert_eq!(pa.mesh.vertices().len(), pb.mesh.vertices().len());
         for (va, vb) in pa.mesh.vertices().iter().zip(pb.mesh.vertices()) {
             close(
@@ -661,8 +752,8 @@ fn r60_official_prior_optional_and_core_fallback() {
     );
     let asset = asset.expect("official optional fallback must remain usable");
     official_shape(&asset, "optional");
-    official_equivalent(&asset, &core);
     let ignored = has_khr_warning(&asset);
+    official_equivalent(&asset, &core, !ignored);
     assert_eq!(manifest.unwrap(), official_names(ignored));
     assert_eq!(calls, official_names(ignored));
     println!("R60 official optional comparison: attributes/tracks; ignored={ignored}");
@@ -686,7 +777,7 @@ fn r60_official_desired_required_compressed_equivalent() {
     assert_eq!(manifest.unwrap(), official_names(false));
     assert_eq!(calls, official_names(false));
     official_shape(&asset, "required");
-    official_equivalent(&asset, &core);
+    official_equivalent(&asset, &core, true);
     assert!(!has_khr_warning(&asset));
     println!("R60 official required comparison: attributes/tracks; no fallback fetch");
 }
