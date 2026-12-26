@@ -1,0 +1,83 @@
+name: R66 exact cumulative native corrected evidence
+on:
+  push:
+    branches: ['work/r66-native-corrected']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact normalized product and helper-only source
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r66-native";mkdir -p "$E"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = a7363f69890e6ec1c6b93aa88b340a1c51c60e7f
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 5c2778c256a0ad6c46c0cd38761af92e6360e934
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git log -4 --format='%H %T %P' > "$E/checkout.txt"
+          git diff --name-status HEAD^ HEAD > "$E/helper-delta.txt"
+          python3 - "$E" <<'PY'
+          import pathlib,sys
+          rows=pathlib.Path(sys.argv[1],'helper-delta.txt').read_text().splitlines()
+          assert len(rows)==144 and sum(x.startswith('A\tscripts/') for x in rows)==142
+          assert all(x in {'M\t.github/workflows/ci.yml','A\t.github/workflows/r66-native-full.yml'} or x.startswith('A\tscripts/') for x in rows)
+          PY
+          printf '%s  %s\n' 39a8f01f2e54964c515cfabb31ae01c2b090afa6047f3b669de3b6120cc04a0c scripts/r66-native-helper/source-helper.sha256 | sha256sum -c -
+          sha256sum -c scripts/r66-native-helper/source-helper.sha256 > "$E/helper-source-pins.log"
+          python3 -B scripts/crate_bundle.py --preflight > "$E/source-preflight.json"
+      - name: Actual pinned native full and independent corrected guards
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r66-native"
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > "$E/rustc.txt"
+          cargo -V > "$E/cargo.txt"
+          bash scripts/run-r66-combined-native.sh "$E"
+      - name: Preserve actual complete or partial evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r66-native";mkdir -p "$E"
+          git status --porcelain --untracked-files=no > "$E/checkout-status-after.txt"
+          (cd "$E";find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$E/SHA256SUMS"
+          python3 - "$E" <<'PY'
+          import hashlib,json,pathlib,sys
+          E=pathlib.Path(sys.argv[1]);out=E/'manifest.json';assert not out.exists()
+          m={}
+          for p in sorted(E.rglob('*')):
+            assert not p.is_symlink()
+            if p.is_file():
+              b=p.read_bytes();m[p.relative_to(E).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':m,'scope':'complete or partial actual R66 cumulative native evidence'},indent=2,sort_keys=True)+'\n')
+          PY
+          test ! -s "$E/checkout-status-after.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r66-native-combined
+          path: dist/r66-native/
+          if-no-files-found: error

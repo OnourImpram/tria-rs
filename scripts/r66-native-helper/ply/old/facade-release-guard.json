@@ -1,0 +1,35 @@
+{
+  "classification": "confirmed_guarded_red",
+  "cpu_reference": {
+    "actual_glb_bytes": null,
+    "baked_diff": 3075,
+    "blue": 1537,
+    "coverage": 3075,
+    "plain_glb_bytes": 1492,
+    "red": 1538
+  },
+  "exit": 101,
+  "failed": 1,
+  "lane": "facade",
+  "marker_sha_no_lf": "723e3d6a6f461fabbdb5b93c9d2356a69ea56bde56ff9f18fedd21f4ffbeb19b",
+  "markers": 3,
+  "passed": 1,
+  "raw_bytes": 4179,
+  "raw_sha256": "9ab5949d86e13643abf501874db7878d51ccb11fbe02f9bbe976d3325094a955",
+  "rows": {
+    "r66_desired_face_ply_cpu_glb_matches_independent_bake": {
+      "markers": [
+        "R66_PLY_CPU_BAKED coverage=3075 red=1538 blue=1537 plain_diff=3075",
+        "R66_PLY_CPU_TARGET old=true selected=false coverage=3075 baked_diff=3075 geometry_depth_exact=true"
+      ],
+      "status": "FAILED"
+    },
+    "r66_prior_plain_ply_cpu_glb": {
+      "markers": [
+        "R66_PLY_CPU_PRIOR coverage=3075 glb_bytes=1492 vertices=4 indices=6 colors=false workers_exact=true rgba_depth_exact=true"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 2
+}

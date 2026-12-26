@@ -1,0 +1,92 @@
+{
+  "classification": "confirmed_guarded_red",
+  "cpu_reference": {},
+  "exit": 101,
+  "failed": 6,
+  "lane": "geometry",
+  "marker_sha_no_lf": "6ac78d30b17653567d60027dfcd55201e8221d22fea022af4fa3c1cbcba9e5bf",
+  "markers": 32,
+  "passed": 3,
+  "raw_bytes": 6125,
+  "raw_sha256": "236ff87db593621fc3bda24f6fd89cb839bbaf44f938e654f2b0c569fc22bd43",
+  "rows": {
+    "r66_desired_color_alias_and_unused_vertex": {
+      "markers": [
+        "R66_PLY_ALIAS case=alpha_seam old=true selected=false same_color_alias=true unused_position=true",
+        "R66_PLY_ALIAS case=same_rgba old=true selected=false same_color_alias=true unused_position=true"
+      ],
+      "status": "FAILED"
+    },
+    "r66_desired_combined_uv_and_normal_color_seams": {
+      "markers": [
+        "R66_PLY_COMBINED authored_normals=false old=true selected=false uv_normal_exact=true no_extra_split=true",
+        "R66_PLY_COMBINED authored_normals=true old=true selected=false uv_normal_exact=true no_extra_split=true"
+      ],
+      "status": "FAILED"
+    },
+    "r66_desired_face_color_all_encodings_and_order": {
+      "markers": [
+        "R66_PLY_ENCODINGS encoding=ascii color_first=false alpha=false old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=ascii color_first=false alpha=true old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=ascii color_first=true alpha=false old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=ascii color_first=true alpha=true old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_little_endian color_first=false alpha=false old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_little_endian color_first=false alpha=true old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_little_endian color_first=true alpha=false old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_little_endian color_first=true alpha=true old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_big_endian color_first=false alpha=false old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_big_endian color_first=false alpha=true old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_big_endian color_first=true alpha=false old=true selected=false geometry_exact=true",
+        "R66_PLY_ENCODINGS encoding=binary_big_endian color_first=true alpha=true old=true selected=false geometry_exact=true"
+      ],
+      "status": "FAILED"
+    },
+    "r66_desired_quad_color_and_native_ply_flattening": {
+      "markers": [
+        "R66_PLY_QUAD old=true selected=false fan=true no_extra_vertices=true ply_flattened=true"
+      ],
+      "status": "FAILED"
+    },
+    "r66_desired_selected_domain_and_limits": {
+      "markers": [
+        "R66_PLY_DOMAIN case=negative old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=overflow old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=fraction old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=nonfinite old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=alpha old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=fraction_count old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=fraction_index old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=duplicate old=true selected=false typed_or_old_plain=true",
+        "R66_PLY_DOMAIN case=aggregate_vertices old=true selected=false before_allocation=true"
+      ],
+      "status": "FAILED"
+    },
+    "r66_desired_vertex_override_and_mixed_face_fallback": {
+      "markers": [
+        "R66_PLY_MIXED old=true selected=false original_geometry=true vertex_fallback_rgba=true"
+      ],
+      "status": "FAILED"
+    },
+    "r66_prior_partial_and_unsupported_color_schema": {
+      "markers": [
+        "R66_PLY_PRIOR schema=partial legacy_exact=true",
+        "R66_PLY_PRIOR schema=float legacy_exact=true",
+        "R66_PLY_PRIOR schema=alias legacy_exact=true"
+      ],
+      "status": "ok"
+    },
+    "r66_prior_uv_chart_smooth_normals": {
+      "markers": [
+        "R66_PLY_PRIOR uv_chart=true smooth_shared=true old_split=6"
+      ],
+      "status": "ok"
+    },
+    "r66_prior_vertex_color_plain_points_and_strips": {
+      "markers": [
+        "R66_PLY_PRIOR plain=true vertex_rgba=true point_rgba=true strip_face_color_ignored=true"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 9
+}

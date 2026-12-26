@@ -1,0 +1,229 @@
+{
+  "actual_exit": 0,
+  "buffer_count": 44,
+  "classification": "confirmed_legacy_capability_gap",
+  "log_sha256": "63ff7a24ef2e0df3b72a69acfd5043b28a9c05e99736d0838ef3aa849a854a7f",
+  "marker_sha256": "3d7825dac6d7fda3517bec3212f0f70d12f9247ea3c23d4b39496007ff4d5a64",
+  "markers": [
+    "R66_LUT_ROW phase=legacy case=after-exposure-permutation worker=1 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=after-exposure-permutation worker=4 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=curves-full worker=1 actual_diff=0 desired_diff=4096 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=curves-full worker=4 actual_diff=0 desired_diff=4096 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=curves-half worker=1 actual_diff=0 desired_diff=4096 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=curves-half worker=4 actual_diff=0 desired_diff=4096 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=identity worker=1 actual_diff=0 desired_diff=0 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=identity worker=4 actual_diff=0 desired_diff=0 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=identity-max-size worker=1 actual_diff=0 desired_diff=0 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=identity-max-size worker=4 actual_diff=0 desired_diff=0 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=permutation worker=1 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=permutation worker=4 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=products-full worker=1 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=products-full worker=4 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=products-half worker=1 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=products-half worker=4 actual_diff=0 desired_diff=768 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=zero worker=1 actual_diff=0 desired_diff=0 depth=exact alpha=exact",
+    "R66_LUT_ROW phase=legacy case=zero worker=4 actual_diff=0 desired_diff=0 depth=exact alpha=exact",
+    "R66_LUT_SOURCE phase=legacy case=chart worker=1 covered=896 clear=3200 rgba=exact depth=exact",
+    "R66_LUT_SOURCE phase=legacy case=chart worker=4 covered=896 clear=3200 rgba=exact depth=exact",
+    "R66_LUT_SOURCE phase=legacy case=exposure worker=1 covered=896 clear=3200 rgba=exact depth=exact",
+    "R66_LUT_SOURCE phase=legacy case=exposure worker=4 covered=896 clear=3200 rgba=exact depth=exact",
+    "R66_LUT_TERMINAL phase=legacy rows=18 target_rows=12 control_rows=6 exact=true"
+  ],
+  "phase": "legacy",
+  "raw": {
+    "case-after-exposure-permutation-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-after-exposure-permutation-w1.rgba": {
+      "sha256": "2a07a981cc5ef174f33f303cea3007c4d720056ddf29b01f9f4880d780105d02",
+      "size": 16384
+    },
+    "case-after-exposure-permutation-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-after-exposure-permutation-w4.rgba": {
+      "sha256": "2a07a981cc5ef174f33f303cea3007c4d720056ddf29b01f9f4880d780105d02",
+      "size": 16384
+    },
+    "case-curves-full-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-curves-full-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-curves-full-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-curves-full-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-curves-half-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-curves-half-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-curves-half-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-curves-half-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-identity-max-size-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-identity-max-size-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-identity-max-size-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-identity-max-size-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-identity-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-identity-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-identity-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-identity-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-permutation-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-permutation-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-permutation-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-permutation-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-products-full-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-products-full-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-products-full-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-products-full-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-products-half-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-products-half-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-products-half-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-products-half-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-zero-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-zero-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "case-zero-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "case-zero-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "source-chart-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "source-chart-w1.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "source-chart-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "source-chart-w4.rgba": {
+      "sha256": "0da3e274b5d5faf752601d6f17705af7b629fb2ad788db6b8478bf4be465e84a",
+      "size": 16384
+    },
+    "source-exposure-w1.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "source-exposure-w1.rgba": {
+      "sha256": "2a07a981cc5ef174f33f303cea3007c4d720056ddf29b01f9f4880d780105d02",
+      "size": 16384
+    },
+    "source-exposure-w4.depth-f32le": {
+      "sha256": "af8369a79b18ea172c42146d2e2416a06ebfb96688dfd138d2045dcb4e344093",
+      "size": 16384
+    },
+    "source-exposure-w4.rgba": {
+      "sha256": "2a07a981cc5ef174f33f303cea3007c4d720056ddf29b01f9f4880d780105d02",
+      "size": 16384
+    }
+  },
+  "raw_bytes": 720896,
+  "target_color_files": [
+    "case-after-exposure-permutation-w1.rgba",
+    "case-after-exposure-permutation-w4.rgba",
+    "case-curves-full-w1.rgba",
+    "case-curves-full-w4.rgba",
+    "case-curves-half-w1.rgba",
+    "case-curves-half-w4.rgba",
+    "case-permutation-w1.rgba",
+    "case-permutation-w4.rgba",
+    "case-products-full-w1.rgba",
+    "case-products-full-w4.rgba",
+    "case-products-half-w1.rgba",
+    "case-products-half-w4.rgba"
+  ],
+  "tests": [
+    "r66_legacy_display_lut_profile"
+  ]
+}

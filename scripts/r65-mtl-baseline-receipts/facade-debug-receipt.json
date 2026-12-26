@@ -1,0 +1,38 @@
+{
+  "classification": "confirmed_guarded_red",
+  "cpu_reference": {
+    "baked_diff": 2400,
+    "coverage": 2400,
+    "glb_bytes": null,
+    "plain_diff": 0
+  },
+  "exit": 101,
+  "failed": 1,
+  "lane": "facade",
+  "marker_sha_no_lf": "2df6d62885391dfb53a482fac6ad4434f12e4cfccc0202b5e6bed2b490d34550",
+  "markers": 3,
+  "passed": 2,
+  "raw_bytes": 3648,
+  "raw_sha256": "a4b8d1f847aa0c88f1fab733d9ac3e0c475fa4d4999604b8f70856440142ba0d",
+  "rows": {
+    "r65_desired_emissive_cpu_and_glb_match_baked": {
+      "markers": [
+        "R65_MTL_CPU_TARGET old=true selected=false coverage=2400 baked_diff=2400 plain_diff=0 depth_exact=true"
+      ],
+      "status": "FAILED"
+    },
+    "r65_prior_independent_baked_and_white_cpu_glb": {
+      "markers": [
+        "R65_MTL_CPU_PRIOR coverage=2400 white_diff=2400 endpoints_exact=true workers_exact=true glb_exact=true"
+      ],
+      "status": "ok"
+    },
+    "r65_prior_zero_emission_is_not_promoted_by_map": {
+      "markers": [
+        "R65_MTL_CPU_ZERO coverage=2400 no_factor_promotion=true rgba_depth_exact=true glb_exact=true"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 3
+}
