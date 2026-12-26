@@ -742,6 +742,47 @@ def check_packed_texture_snapshot(stage, consumer):
             "sameMaterialBindings":True,"boundedReadRejections":True,"invalidRawCalls":0}
 
 
+def check_packed_index_snapshot(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r61-index-snapshot.test.mjs", 12,
+                                               PACKED_RAW_IMPORTS, compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R61_INDEX_SNAPSHOT ")) for line in lines
+            if line.startswith("# R61_INDEX_SNAPSHOT ")]
+    # Independent R60 actual literal/u32 reference triangles and native picks
+    # from the guarded old regression, not a rendering hash learned after fixing.
+    upper = "08109353a16add5a1cd4e680fd8195b36ffce511d861780f33a6c85b5aa103fa"
+    lower = "3707ff6ce6e31e4969c6b8cfc306f1a730fed4aa61b6c21a03d32e5b5a8ba33c"
+    red, black = [255,0,0,255], [0,0,0,255]
+    points = [[35,33],[35,46],[76,33],[76,46]]
+    def probes(is_upper):
+        return [{"at":p,"rgba":red if (i%2 == 0) == is_upper else black,
+                 "node":i//2 if (i%2 == 0) == is_upper else None}
+                for i,p in enumerate(points)]
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        expected.extend([
+            {"entry":entry,"case":"control","referenceUpper":upper,"referenceLower":lower,
+             "rows":[{"kind":kind,"create":upper,"update":lower,"iteratorCalls":0}
+                     for kind in ("literal","Uint32Array","Uint16Array","Float32Array")],
+             "upperProbes":probes(True),"lowerProbes":probes(False)},
+            {"entry":entry,"case":"denials","referenceUpper":upper,"referenceLower":lower,
+             "invalid":[{"op":op,"label":label,"reads":1} for op in ("create","update")
+                        for label in ("high","fraction","nan","negative","infinite")],
+             "unsafeCalls":0,"nativeCalls":["create","update"],"sceneAndResourcesUnchanged":True,
+             "noIdConsumption":True,"actualRgba":upper,"probes":probes(True)},
+        ])
+        for op in ("create","update"):
+            for kind in ("getter","iterator"):
+                expected.append({"entry":entry,"case":op+"-"+kind,"mode":"validated_snapshot",
+                    "reads":1 if kind == "getter" else 0,"iteratorCalls":0,"rawCalls":[[0,1,2]],
+                    "indices":[0,1,2],"referenceUpper":upper,"referenceLower":lower,
+                    "actualRgba":upper,"probes":probes(True),"prior":lower if op == "update" else None,
+                    "sharedBindings":True,"exactNativeReference":True,"firstValidated":[0,1,2],
+                    "unvalidatedAlias":4294967299})
+    assert rows == expected
+    return {**witness,"cases":rows,"singleReadIndexedSnapshot":True,"callerIteratorIgnored":True,
+            "invalidRawCalls":0,"nativeRangeRejections":4,"sharedBindingsPreserved":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -821,6 +862,7 @@ def main():
         package_report["geometryCloneWitness"]["types"]=packed_types["r59-geometry-clone.types.ts"]
         package_report["textureSnapshotWitness"]=check_packed_texture_snapshot(stage,consumer)
         package_report["textureSnapshotWitness"]["types"]=packed_types["r60-texture-readpixels.types.ts"]
+        package_report["indexSnapshotWitness"]=check_packed_index_snapshot(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -913,6 +955,9 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         # Separate static geometry uniqueness lesson on the same exact installed package.
         subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-unique-geometry.py"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # Separate stored decoded texture lesson on the same exact installed package.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-texture-inspection.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

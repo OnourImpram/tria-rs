@@ -295,6 +295,38 @@ impl Batch {
         Ok(())
     }
 
+    fn push_points(
+        &mut self,
+        args: &str,
+        src: &Tables,
+        line: usize,
+        limits: &mut Limits,
+    ) -> Result<()> {
+        let count = args.split_whitespace().count();
+        if count == 0 {
+            return Err(malformed(line, "point needs at least one corner"));
+        }
+        charge(&mut limits.max_indices, count, "point indices")?;
+        self.indices
+            .try_reserve(count)
+            .map_err(|_| AssetError::Limit("point indices"))?;
+        // Each position reference is one point occurrence. Reuse a vertex
+        // within this batch without merging repeated indices or face areas.
+        for token in args.split_whitespace() {
+            if token.contains('/') {
+                return Err(malformed(line, "malformed point corner"));
+            }
+            let corner = Corner {
+                position: index(token, src.positions.len(), line)?,
+                uv: None,
+                normal: Normal::Absent,
+            };
+            let id = self.vertex_id(corner, src, Vec3::ZERO, limits)?;
+            self.indices.push(id);
+        }
+        Ok(())
+    }
+
     fn flush(
         &mut self,
         pending: &mut Vec<PendingBatch>,
@@ -379,9 +411,10 @@ fn finish_mesh(
     Ok(())
 }
 
-/// Import Wavefront OBJ polygon faces and explicit line elements with default limits. Missing material
-/// libraries retain named material slots and produce warnings. Vertex colors are
-/// taken as sRGB from 0 to 1, as other tools write them, and become linear.
+/// Import Wavefront OBJ polygon faces and explicit line and point elements.
+/// Missing material libraries retain named material slots and produce warnings.
+/// Vertex colors are taken as sRGB from 0 to 1, as other tools write them, and
+/// become linear. Uses default limits.
 pub fn load_obj(text: &str) -> Result<Asset> {
     load_obj_with(text, Limits::default(), |_| None)
 }
@@ -464,6 +497,10 @@ pub fn load_obj_with<'a>(
             "l" => {
                 batch.switch_topology(Topology::LineList, &mut pending, material, &mut limits)?;
                 batch.push_line(args, &src, line, &mut limits)?;
+            }
+            "p" => {
+                batch.switch_topology(Topology::PointList, &mut pending, material, &mut limits)?;
+                batch.push_points(args, &src, line, &mut limits)?;
             }
             _ => (),
         }

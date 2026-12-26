@@ -57,9 +57,18 @@ R54/R55 screen-refraction methods retain their previous behavior.
   maximum after conservative allowances for source upload and scene-target
   half-float rounding. The bounds may refuse an ambiguous near-limit source
   rather than silently saturate it. Unsupported inputs return a typed fallback.
-- The separate, unjittered, rigid, symmetric RH perspective camera must have
+- The separate, unjittered, rigid canonical RH perspective camera must have
   finite positive normal reciprocal projection scales no greater than 1e8.
-  Orthographic, combined-only, noncanonical and jittered cameras fall back.
+  Ordinary off-axis perspective subviews (including the two supported
+  projection shift terms of `CameraView::sub_view`) are additionally
+  admitted when each reciprocal scale and each represented signed shift
+  divided by its projection scale has magnitude at most 1024. Nonzero
+  offsets must give normal represented shifts; the shifted camera basis
+  must remain finite. The symmetric path retains its previous limits and
+  arithmetic. Orthographic, combined-only, noncanonical, jittered and
+  out-of-envelope off-axis cameras fall back. This is not a general
+  cross-tile pixel or post-effect/history guarantee. The independent
+  R55 screen-refraction projection restriction is unchanged.
   All six existing tone operators (Linear, Reinhard, ACES, AgX, Cineon and
   PBR Neutral) and positive finite exposure are admitted within the radiance
   limit, with clear alpha 1 and no fog, outline or active image/temporal
