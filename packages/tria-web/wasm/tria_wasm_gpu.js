@@ -600,10 +600,18 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1891(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_2289(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2289(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3200(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3200(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_1901(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_1891(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_1901(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -616,16 +624,8 @@ function __wasm_bindgen_func_elem_1891(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_3184(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3184(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_2273(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2273(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_8728(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8728(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8744(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8744(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -3504,6 +3504,31 @@ export class TriaEngine {
         }
     }
     /**
+     * Owned current weights in authored target order of a live model morph
+     * node, including during playback and for skinned nodes.
+     * @param {number} id
+     * @param {number} node
+     * @returns {Float32Array}
+     */
+    model_morph_weights(id, node) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_model_morph_weights(retptr, this.__wbg_ptr, id, node);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Validates binary glTF metadata and returns unique literal external resource names.
      * The container and embedded BIN are checked without resolving or importing sidecars.
      * @param {Uint8Array} bytes
@@ -3574,6 +3599,30 @@ export class TriaEngine {
             var v2 = getArrayJsValueFromWasm0(r0, r1).slice();
             wasm.__wbindgen_export4(r0, r1 * 4, 4);
             return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Edits the current weights of an owned, unskinned, position-only morph
+     * node without changing its authored rest pose or animation channels.
+     * Active or fading actions, incompatible attachments and nonfinite bounds
+     * are rejected before any state changes.
+     * @param {number} id
+     * @param {number} node
+     * @param {Float32Array} weights
+     */
+    set_model_morph_weights(id, node, weights) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(weights, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_model_morph_weights(retptr, this.__wbg_ptr, id, node, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -5483,7 +5532,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8728(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8744(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -6484,19 +6533,14 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_writeTexture_2f9937d7cf0d5da0 = function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
         getObject(arg0).writeTexture(getObject(arg1), getObject(arg2), getObject(arg3), getObject(arg4));
     }, arguments) };
-    imports.wbg.__wbindgen_cast_011d2d0c622be171 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 132, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 241, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2185, __wasm_bindgen_func_elem_2273);
+    imports.wbg.__wbindgen_cast_17182050bf7d4ea9 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 134, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 243, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2201, __wasm_bindgen_func_elem_2289);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_2241b6af4c4b2941 = function(arg0, arg1) {
         // Cast intrinsic for `Ref(String) -> Externref`.
         const ret = getStringFromWasm0(arg0, arg1);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_638885037b8279d0 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 524, function: Function { arguments: [Externref], shim_idx: 525, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3175, __wasm_bindgen_func_elem_3184);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -6511,7 +6555,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_bb2332262c1eef53 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 55, function: Function { arguments: [Externref], shim_idx: 64, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1770, __wasm_bindgen_func_elem_1891);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1780, __wasm_bindgen_func_elem_1901);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
@@ -6532,6 +6576,11 @@ function __wbg_get_imports() {
     imports.wbg.__wbindgen_cast_d6cd19b81560fd6e = function(arg0) {
         // Cast intrinsic for `F64 -> Externref`.
         const ret = arg0;
+        return addHeapObject(ret);
+    };
+    imports.wbg.__wbindgen_cast_e0043a83d32f230d = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 526, function: Function { arguments: [Externref], shim_idx: 527, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3191, __wasm_bindgen_func_elem_3200);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_e47ceb6027f5c92c = function(arg0, arg1) {

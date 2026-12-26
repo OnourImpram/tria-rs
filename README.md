@@ -40,6 +40,8 @@ renderer.render(engine);
 
 **Your first local GLB.** [Install a verified local package, render a known fixture, then preview your own model](docs/FIRST_LOCAL_GLB.md). The CPU recipe needs no browser, GPU or public npm registry.
 
+**Work with geometry and scene data.** [World-width lines and sprites](docs/WORLD_SPRITE_SUBVIEWS.md), [off-center impulses](docs/OFF_CENTER_IMPULSE_RELIABILITY.md), and [PLY import](docs/ASSETS.md) describe the supported native paths and their limits. In the [asset-capable Web SDK](packages/tria-web/README.md#manual-model-morph-weights), a loaded model exposes checked current morph-weight snapshots and edits for supported nodes. Studio's JSON export reports the scene elements it cannot represent, rather than silently presenting a partial snapshot as lossless.
+
 **Same scene, two paths.** [Run the deterministic CPU/WebGPU example](docs/SAME_SCENE.md) to render shared cubes at the same physical resolution, with actual image controls and queue-fenced browser measurement. A pinned Three.js comparator is optional and explicitly unmeasured unless supplied and verified.
 
 **Compare and learn.** [Measured Three.js r188 comparison](docs/R44_SCOPED_COMPARISON.md) reports the accepted software-WebGPU workload, including where the reference is faster. [Two executable CPU Studio recipes](docs/STUDIO_SCENE_RECIPES.md) show how to reproduce material and physics examples.

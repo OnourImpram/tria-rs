@@ -59,6 +59,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r70-studio-material-scope/verify-material-scope.py",
                          "scripts/r71-studio-edit-actions/edit-actions-browser.cjs",
                          "scripts/r71-studio-edit-actions/verify-edit-actions.py",
+                         "scripts/r73-studio-json-export/json-export-browser.cjs",
+                         "scripts/r73-studio-json-export/verify-json-export.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -489,6 +491,79 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "edit-actions-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-edit-actions.py"), "--self-test"], text=True)
         self.assertIn("exact native history progression; 20 malformed/unsafe controls rejected", proof)
+
+    def test_permanent_studio_scene_json_export_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio reversible edit actions and native history controls\n'
+        start = '      - name: Actual Studio static SceneDocument JSON scope and native omissions\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "JSON export gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R73_JSON_EXPORT_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r73_scene_json_export_tests::r73_native_export_document_and_omission_oracle '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r73-studio-json-export/json-export-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r73-studio-json-export/verify-json-export.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-json-export"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'schema':'tria-r73-studio-build-origin-v1'", step)
+        self.assertIn("'schema':'tria-r73-native-json-export-origin-v1'", step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertIn("assert markers==oracle['rows'] and len(markers)==4", step)
+        self.assertIn("files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}", step)
+        self.assertIn("'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}", step)
+        self.assertIn('test "$(cat "$E/native.exit")" = 0', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertIn("r['classification']=='observed_truthful_scene_json_omissions' and r['allExact']", step)
+        self.assertIn("r['downloads'],r['fullCpuBeforeAfterRaw'],r['healthyPng'],r['noJsControls'])==(16,32,2,2)", step)
+        self.assertIn("r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}", step)
+        self.assertIn("row['visibleOmissions']==row['actualNativeOmissionCount']==len(r['nativeRows'][row['name']]['omissions'])", step)
+        self.assertIn('test "$(find "$E/native" -type f | wc -l)" -eq 10', step)
+        self.assertIn('test "$(find "$E/raw" -type f | wc -l)" -eq 66', step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 93', step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('sha256sum > SHA256SUMS', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate must use actual same-host native values")
+        self.assertIn("- 'scripts/r73-studio-json-export/**'", workflow)
+        folder = ROOT / "scripts/r73-studio-json-export"
+        pins = {
+            "json-export-browser.cjs": "1c780b331b6f3ffa2c9bfbfc644f7e951cabfcc81db7f55694d0d64b45365aa7",
+            "verify-json-export.py": "cb5c3586b2767da10890c82d9eb1b4e5659dc15837d9ea3b6258fa5e06078b17",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "json-export-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-json-export.py"), "--self-test"], text=True)
+        self.assertIn("8 incorrect/mixed controls and 2 unhealthy frame controls rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

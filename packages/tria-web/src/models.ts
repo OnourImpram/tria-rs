@@ -2,7 +2,8 @@
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
 import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
-import { checkNumber, checkOptions, type Keys } from "./options.ts";
+import { checkId, checkNumber, checkOptions, type Keys } from "./options.ts";
+import { localTypedView } from "./views.ts";
 import type {
   AssetTransportOptions,
   ClipInfo,
@@ -78,6 +79,49 @@ export class Model {
     const index = this.#raw.model_material_names(this.#id).indexOf(name);
     assertEngineLive(this.#raw);
     return index < 0 ? undefined : this.#raw.model_materials(this.#id)[index];
+  }
+
+  /**
+   * An owned snapshot of a live imported morph node's current weights in
+   * authored target order. Also available for skinned nodes or during playback.
+   */
+  getMorphWeights(nodeId: NodeId): Float32Array {
+    assertEngineLive(this.#raw);
+    return this.#raw.model_morph_weights(this.#id, checkId("nodeId", nodeId));
+  }
+
+  /**
+   * Manually edits the selected imported unskinned position-only morph node.
+   * Supply one finite weight in [0, 1] per target, with no active or fading
+   * model action. All validation precedes the write; no rendering, shared
+   * geometry change, authored-rest change or clip rewrite takes place.
+   */
+  setMorphWeights(nodeId: NodeId, weights: Float32Array | readonly number[]): this {
+    assertEngineLive(this.#raw);
+    const node = checkId("nodeId", nodeId);
+    const source = localTypedView(weights, "Float32Array") ??
+      (Array.isArray(weights) ? weights : null);
+    if (source === null) {
+      throw new TypeError("`weights` must be a Float32Array or an array of numbers");
+    }
+    const count = source.length;
+    // An authored target array cannot exceed the existing 500,000 glTF
+    // JSON-entry import budget. Bound even a hostile array before allocation.
+    if (!Number.isSafeInteger(count) || count < 0 || count > 500_000) {
+      throw new TypeError("invalid morph weight array length");
+    }
+    const snapshot = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const value = source[i];
+      if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
+        throw new TypeError(`weights[${i}] must be a finite number in [0, 1]`);
+      }
+      snapshot[i] = value;
+    }
+    // Caller getters can dispose the engine. Do not invoke WASM afterward.
+    assertEngineLive(this.#raw);
+    this.#raw.set_model_morph_weights(this.#id, node, snapshot);
+    return this;
   }
 
   /**

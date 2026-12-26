@@ -1015,6 +1015,31 @@ state intact. If any animation sample in a tick fails, **all** active
 models remain at their prior state. You can stop or seek a valid time rather than
 recovering a partially applied pose.
 
+### Manual model morph weights
+
+On the asset-capable `@tria-rs/web/gpu` entry, a loaded model exposes
+`model.getMorphWeights(nodeId)` as an owned `Float32Array` in authored target
+order. The snapshot can inspect a live model-owned morph node even while it
+plays or is skinned; changing the returned array does not edit the model.
+
+Call `model.setMorphWeights(nodeId, weights)` with one finite number in
+[0, 1] per authored target (a Float32Array or array), for a live, owned,
+unskinned imported node whose attachments have consistent position-only
+morph targets. It edits only the current weights of that node, not its
+shared geometry or the weights of peers using the same geometry. It does
+not render, advance time or rewrite the authored rest pose or clips.
+Validation includes current local and world bounds and precedes the write.
+Stale, foreign or replaced nodes, incompatible targets, skinned nodes,
+invalid values and active or fading model actions are rejected; finish a
+fade before editing.
+
+A later `play()` takes over from the authored animation/rest data.
+`stop()` after playback restores the authored rest; calling it with
+no live action leaves the manual weights unchanged. GLB export keeps the
+current unbaked pose and, with `animations:true`, the supported retained
+original clip channels. This is not arbitrary morph-target authoring,
+skin editing, normal/tangent morph editing or mixer-state baking.
+
 ### Editing imported model resources
 
 An imported skinned or morphed mesh keeps its authored deformation streams
