@@ -211,8 +211,7 @@ impl CameraRig {
             Vec3::Y
         };
         let forward = backward.map(|v| -v);
-        let right =
-            fit_unit(fit_cross(forward, fit_wide(up))).ok_or(CameraError::InvalidView)?;
+        let right = fit_unit(fit_cross(forward, fit_wide(up))).ok_or(CameraError::InvalidView)?;
         let vertical = fit_cross(right, forward);
 
         // Work relative to the represented target so subtraction, the

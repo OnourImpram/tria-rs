@@ -89,7 +89,9 @@ fn quad(frame: &mut Frame, scene: &mut Scene, case: Case, rect: [u32; 4], z: f32
         double_sided: true,
         ..Default::default()
     };
-    let node = scene.add_root(Node::new("authored pixel footprint")).unwrap();
+    let node = scene
+        .add_root(Node::new("authored pixel footprint"))
+        .unwrap();
     frame
         .draws
         .push(Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap());
@@ -107,20 +109,45 @@ fn render(case: Case, reference: bool, lens: Lens, workers: usize) -> SoftwareFr
     frame.post_process.outline_width = 0.;
     frame.post_process.dof_enabled = !matches!(lens, Lens::Off);
     frame.post_process.dof_focus_distance = 8.;
-    frame.post_process.dof_aperture = if matches!(lens, Lens::Blur) { 0.0625 } else { 0. };
+    frame.post_process.dof_aperture = if matches!(lens, Lens::Blur) {
+        0.0625
+    } else {
+        0.
+    };
     frame.post_process.dof_max_blur = 0.0625;
     let mut scene = Scene::new();
-    quad(&mut frame, &mut scene, case, [0, 0, case.width, case.height], -12., 0.);
+    quad(
+        &mut frame,
+        &mut scene,
+        case,
+        [0, 0, case.width, case.height],
+        -12.,
+        0.,
+    );
     let indices: &[u32] = if reference { &[31, 33] } else { &[32] };
     match case.shape {
         Shape::Column => {
             for &x in indices {
-                quad(&mut frame, &mut scene, case, [x, 0, x + 1, case.height], -2., 1.);
+                quad(
+                    &mut frame,
+                    &mut scene,
+                    case,
+                    [x, 0, x + 1, case.height],
+                    -2.,
+                    1.,
+                );
             }
         }
         Shape::Row => {
             for &y in indices {
-                quad(&mut frame, &mut scene, case, [0, y, case.width, y + 1], -2., 1.);
+                quad(
+                    &mut frame,
+                    &mut scene,
+                    case,
+                    [0, y, case.width, y + 1],
+                    -2.,
+                    1.,
+                );
             }
         }
         Shape::Pixel => {
@@ -139,7 +166,13 @@ fn render(case: Case, reference: bool, lens: Lens, workers: usize) -> SoftwareFr
 fn inside(case: Case, index: usize, reference: bool) -> bool {
     let x = index as u32 % case.width;
     let y = index as u32 / case.width;
-    let hit = |p| if reference { p == 31 || p == 33 } else { p == 32 };
+    let hit = |p| {
+        if reference {
+            p == 31 || p == 33
+        } else {
+            p == 32
+        }
+    };
     match case.shape {
         Shape::Column => hit(x),
         Shape::Row => hit(y),
@@ -262,8 +295,11 @@ pub fn exercise(desired: bool) {
                     equal_workers(&mut p5, &blurred);
                     captures += 1;
                     let (mut diff, mut red) = (0, 0);
-                    for (i, (a, b)) in
-                        blurred.pixels().iter().zip(blurred_ref.pixels()).enumerate()
+                    for (i, (a, b)) in blurred
+                        .pixels()
+                        .iter()
+                        .zip(blurred_ref.pixels())
+                        .enumerate()
                     {
                         if outside_union(case, i) && a != b {
                             diff += 1;

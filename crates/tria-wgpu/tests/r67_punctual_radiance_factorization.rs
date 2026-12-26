@@ -26,9 +26,15 @@ const OUTER: f32 = 0.75;
 const HIGH_GREEN: f32 = 33_554_432.0; // 2^25
 const LOW_I: f32 = 1.0 / 1_048_576.0; // 2^-20, below the old GPU scalar cutoff
 const ROLES: [&str; 9] = [
-    "dark", "reference-all", "reference-all-repeat", "reference-clustered",
-    "reference-clustered-repeat", "factored-all", "factored-all-repeat",
-    "factored-clustered", "factored-clustered-repeat",
+    "dark",
+    "reference-all",
+    "reference-all-repeat",
+    "reference-clustered",
+    "reference-clustered-repeat",
+    "factored-all",
+    "factored-all-repeat",
+    "factored-clustered",
+    "factored-clustered-repeat",
 ];
 
 #[derive(Clone, Copy)]
@@ -41,20 +47,75 @@ struct Case {
     target: bool,
 }
 const CASES: [Case; 7] = [
-    Case { name: "active", range: 1.0, reference: [1.0, 32.0], factored: [HIGH_GREEN, LOW_I], hot: true, target: true },
-    Case { name: "ordinary", range: 1.0, reference: [1.0, 32.0], factored: [4.0, 8.0], hot: true, target: false },
-    Case { name: "zero_intensity", range: 1.0, reference: [1.0, 0.0], factored: [HIGH_GREEN, 0.0], hot: false, target: false },
-    Case { name: "zero_range", range: 0.0, reference: [1.0, 32.0], factored: [HIGH_GREEN, LOW_I], hot: false, target: false },
-    Case { name: "outside_range", range: 0.25, reference: [1.0, 32.0], factored: [HIGH_GREEN, LOW_I], hot: false, target: false },
-    Case { name: "low_radiance", range: 1.0, reference: [1.0, LOW_I], factored: [0.25, LOW_I * 4.0], hot: false, target: false },
-    Case { name: "zero_color", range: 1.0, reference: [0.0, 32.0], factored: [0.0, LOW_I], hot: false, target: false },
+    Case {
+        name: "active",
+        range: 1.0,
+        reference: [1.0, 32.0],
+        factored: [HIGH_GREEN, LOW_I],
+        hot: true,
+        target: true,
+    },
+    Case {
+        name: "ordinary",
+        range: 1.0,
+        reference: [1.0, 32.0],
+        factored: [4.0, 8.0],
+        hot: true,
+        target: false,
+    },
+    Case {
+        name: "zero_intensity",
+        range: 1.0,
+        reference: [1.0, 0.0],
+        factored: [HIGH_GREEN, 0.0],
+        hot: false,
+        target: false,
+    },
+    Case {
+        name: "zero_range",
+        range: 0.0,
+        reference: [1.0, 32.0],
+        factored: [HIGH_GREEN, LOW_I],
+        hot: false,
+        target: false,
+    },
+    Case {
+        name: "outside_range",
+        range: 0.25,
+        reference: [1.0, 32.0],
+        factored: [HIGH_GREEN, LOW_I],
+        hot: false,
+        target: false,
+    },
+    Case {
+        name: "low_radiance",
+        range: 1.0,
+        reference: [1.0, LOW_I],
+        factored: [0.25, LOW_I * 4.0],
+        hot: false,
+        target: false,
+    },
+    Case {
+        name: "zero_color",
+        range: 1.0,
+        reference: [0.0, 32.0],
+        factored: [0.0, LOW_I],
+        hot: false,
+        target: false,
+    },
 ];
 
 #[derive(Clone, Copy)]
-enum Kind { Point, Spot }
+enum Kind {
+    Point,
+    Spot,
+}
 impl Kind {
     fn name(self) -> &'static str {
-        match self { Self::Point => "point", Self::Spot => "spot" }
+        match self {
+            Self::Point => "point",
+            Self::Spot => "spot",
+        }
     }
     fn bound(self) -> f64 {
         match self {
@@ -78,8 +139,13 @@ fn point(c: Case, factors: [f32; 2]) -> PointLight {
 fn spot(c: Case, factors: [f32; 2]) -> SpotLight {
     let p = point(c, factors);
     SpotLight {
-        position: p.position, direction: -Vec3::Z, color: p.color, intensity: p.intensity,
-        range: p.range, inner_angle: INNER, outer_angle: OUTER,
+        position: p.position,
+        direction: -Vec3::Z,
+        color: p.color,
+        intensity: p.intensity,
+        range: p.range,
+        inner_angle: INNER,
+        outer_angle: OUTER,
     }
 }
 fn lights(c: Case, k: Kind, factors: [f32; 2]) -> (Vec<PointLight>, Vec<SpotLight>) {
@@ -94,7 +160,12 @@ fn analytic(c: Case, k: Kind) {
     let l = point(c, c.reference);
     assert_eq!((l.position - p).length(), DIST);
     assert!(DIST > 1e-5);
-    assert!(c.reference.iter().chain(&c.factored).all(|x| x.is_finite() && *x >= 0.0));
+    assert!(
+        c.reference
+            .iter()
+            .chain(&c.factored)
+            .all(|x| x.is_finite() && *x >= 0.0)
+    );
     let product = c.reference[0] * c.reference[1];
     assert_eq!(product.to_bits(), (c.factored[0] * c.factored[1]).to_bits());
     let a = match k {
@@ -108,7 +179,11 @@ fn analytic(c: Case, k: Kind) {
     let bb = (a * c.factored[1]) * c.factored[0];
     assert_eq!(aa.to_bits(), bb.to_bits());
     assert!(aa.is_finite());
-    if c.hot { assert_eq!(aa, 22.5); } else { assert!(aa <= 1e-6); }
+    if c.hot {
+        assert_eq!(aa, 22.5);
+    } else {
+        assert!(aa <= 1e-6);
+    }
     if c.target {
         assert!(c.factored[1] < 1e-6);
         assert!(c.reference[1] > 1e-6);
@@ -126,20 +201,36 @@ fn analytic(c: Case, k: Kind) {
     let slice = grid.depth_slice(DEPTH);
     assert_eq!(slice, 9);
     let member = grid.lights_in_cluster(8, 4, slice).contains(&0);
-    if c.hot { assert!(member); }
-    if c.range == 0.0 { assert!(!member); }
+    if c.hot {
+        assert!(member);
+    }
+    if c.range == 0.0 {
+        assert!(!member);
+    }
     println!(
         "R67_RADIANCE_GEOMETRY kind={} case={} range={:08x} reference_green={:08x} reference_i={:08x} factored_green={:08x} factored_i={:08x} product={:08x} radial={:08x} center={:08x} x=64 y=64 tx=8 ty=4 tz=9 member={} target={} hot={}",
-        k.name(), c.name, c.range.to_bits(), c.reference[0].to_bits(), c.reference[1].to_bits(),
-        c.factored[0].to_bits(), c.factored[1].to_bits(), product.to_bits(), a.to_bits(), aa.to_bits(),
-        u8::from(member), u8::from(c.target), u8::from(c.hot)
+        k.name(),
+        c.name,
+        c.range.to_bits(),
+        c.reference[0].to_bits(),
+        c.reference[1].to_bits(),
+        c.factored[0].to_bits(),
+        c.factored[1].to_bits(),
+        product.to_bits(),
+        a.to_bits(),
+        aa.to_bits(),
+        u8::from(member),
+        u8::from(c.target),
+        u8::from(c.hot)
     );
 }
 
 #[test]
 fn r67_punctual_radiance_analytic() {
     for k in [Kind::Point, Kind::Spot] {
-        for c in CASES { analytic(c, k); }
+        for c in CASES {
+            analytic(c, k);
+        }
     }
     println!("R67_RADIANCE_ANALYTIC_DONE rows=14 targets=2 controls=12");
 }
@@ -147,18 +238,33 @@ fn r67_punctual_radiance_analytic() {
 fn draw() -> Draw {
     let positions = [[-2.2, -2.2], [2.2, -2.2], [2.2, 2.2], [-2.2, 2.2]];
     let mesh = MeshData::from_vertices(
-        positions.map(|[x, y]| Vertex {
-            position: Vec3::new(x, y, -DEPTH), normal: Vec3::Z, uv: [0.0; 2],
-        }).to_vec(),
+        positions
+            .map(|[x, y]| Vertex {
+                position: Vec3::new(x, y, -DEPTH),
+                normal: Vec3::Z,
+                uv: [0.0; 2],
+            })
+            .to_vec(),
         vec![0, 1, 2, 0, 2, 3],
-    ).unwrap();
+    )
+    .unwrap();
     let mat = Material {
-        base_color: [1.0; 4], roughness: 0.75, metallic: 0.0, specular: 0.0,
-        emissive: [0.035, 0.0, 0.0], ..Default::default()
+        base_color: [1.0; 4],
+        roughness: 0.75,
+        metallic: 0.0,
+        specular: 0.0,
+        emissive: [0.035, 0.0, 0.0],
+        ..Default::default()
     };
-    let node = Scene::new().add_root(Node::new("R67 radiance receiver panel")).unwrap();
-    Draw::new(node, Arc::new(mesh), Arc::new(mat), Mat4::IDENTITY).unwrap()
-        .with_shadows(NodeShadows { cast: false, receive: false })
+    let node = Scene::new()
+        .add_root(Node::new("R67 radiance receiver panel"))
+        .unwrap();
+    Draw::new(node, Arc::new(mesh), Arc::new(mat), Mat4::IDENTITY)
+        .unwrap()
+        .with_shadows(NodeShadows {
+            cast: false,
+            receive: false,
+        })
 }
 
 fn fill(f: &mut Frame, d: &Draw, c: Case, k: Kind, factors: Option<[f32; 2]>) {
@@ -181,7 +287,13 @@ fn frames(c: Case, k: Kind, d: &Draw) -> [Frame; 5] {
     let all = || Frame::new(projection, Vec3::ZERO);
     let clustered = || Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
     let mut f = [all(), all(), clustered(), all(), clustered()];
-    for (frame, factors) in f.iter_mut().zip([None, Some(c.reference), Some(c.reference), Some(c.factored), Some(c.factored)]) {
+    for (frame, factors) in f.iter_mut().zip([
+        None,
+        Some(c.reference),
+        Some(c.reference),
+        Some(c.factored),
+        Some(c.factored),
+    ]) {
         fill(frame, d, c, k, factors);
         frame.prev_view_projection = projection;
         assert_eq!(frame.view_projection, projection);
@@ -190,7 +302,10 @@ fn frames(c: Case, k: Kind, d: &Draw) -> [Frame; 5] {
         assert_eq!(frame.jitter_offset, [0.0; 2]);
         assert!(frame.lights.point_shadows.is_empty() && frame.lights.spot_shadows.is_empty());
     }
-    assert!(f.iter().all(|frame| frame.prev_view_projection == f[0].prev_view_projection));
+    assert!(
+        f.iter()
+            .all(|frame| frame.prev_view_projection == f[0].prev_view_projection)
+    );
     assert!(extract_perspective_params(f[1].unjittered_projection_matrix()).is_none());
     assert!(extract_perspective_params(f[3].unjittered_projection_matrix()).is_none());
     assert!(extract_perspective_params(f[2].unjittered_projection_matrix()).is_some());
@@ -199,7 +314,9 @@ fn frames(c: Case, k: Kind, d: &Draw) -> [Frame; 5] {
 }
 
 fn corresponding(f: &[Frame; 5]) -> [&Frame; 9] {
-    [&f[0], &f[1], &f[1], &f[2], &f[2], &f[3], &f[3], &f[4], &f[4]]
+    [
+        &f[0], &f[1], &f[1], &f[2], &f[2], &f[3], &f[3], &f[4], &f[4],
+    ]
 }
 
 fn capture(mode: &str, k: Kind, c: Case, role: &str, rgba: &[u8]) {
@@ -223,8 +340,12 @@ fn classify(mode: &str, k: Kind, c: Case, images: &[Vec<u8>], gpu: bool) -> bool
     let base = dark[SIZE * SIZE / 2];
     assert!(base[0] > 0 && base[1..] == [0, 0, 255]);
     assert!(dark.iter().all(|p| *p == base));
-    for index in [2, 3, 4] { assert_eq!(images[index], images[1]); }
-    for index in [6, 7, 8] { assert_eq!(images[index], images[5]); }
+    for index in [2, 3, 4] {
+        assert_eq!(images[index], images[1]);
+    }
+    for index in [6, 7, 8] {
+        assert_eq!(images[index], images[5]);
+    }
     let mut positive = 0;
     let mut unsaturated = 0;
     let mut outer = 0;
@@ -243,8 +364,12 @@ fn classify(mode: &str, k: Kind, c: Case, images: &[Vec<u8>], gpu: bool) -> bool
         if c.hot && x.abs_diff(SIZE / 2) <= 3 && y.abs_diff(SIZE / 2) <= 3 {
             assert!(p[1] >= 16, "nonvacuous central lit ROI");
         }
-        if p[1] > 0 { positive += 1; }
-        if p[1] > 0 && p[1] < 255 { unsaturated += 1; }
+        if p[1] > 0 {
+            positive += 1;
+        }
+        if p[1] > 0 && p[1] < 255 {
+            unsaturated += 1;
+        }
     }
     assert!(outer > SIZE * SIZE / 2);
     if c.hot {
@@ -255,25 +380,47 @@ fn classify(mode: &str, k: Kind, c: Case, images: &[Vec<u8>], gpu: bool) -> bool
     let old = images[5] != images[1];
     if old {
         assert!(gpu && c.target && c.hot);
-        assert_eq!(images[5], images[0], "old factorization must be complete exact dark");
+        assert_eq!(
+            images[5], images[0],
+            "old factorization must be complete exact dark"
+        );
     }
     println!(
         "R67_RADIANCE_ROW mode={mode} kind={} case={} target={} hot={} bytes={} dark_g=0 reference_center_g={} factored_center_g={} positive={} unsaturated={} outside={} old={} all_clustered_exact=true repeats_exact=true",
-        k.name(), c.name, u8::from(c.target), u8::from(c.hot), images[0].len(),
-        ordinary[SIZE * SIZE / 2][1], pixels(&images[5])[SIZE * SIZE / 2][1],
-        positive, unsaturated, outer, u8::from(old)
+        k.name(),
+        c.name,
+        u8::from(c.target),
+        u8::from(c.hot),
+        images[0].len(),
+        ordinary[SIZE * SIZE / 2][1],
+        pixels(&images[5])[SIZE * SIZE / 2][1],
+        positive,
+        unsaturated,
+        outer,
+        u8::from(old)
     );
     old
 }
 
 fn vp_marker(mode: &str, k: Kind, c: Case, f: &[Frame; 5]) {
-    let bits = |frame: &Frame| frame.unjittered_view_projection().elements.map(f32::to_bits);
+    let bits = |frame: &Frame| {
+        frame
+            .unjittered_view_projection()
+            .elements
+            .map(f32::to_bits)
+    };
     let v = bits(&f[0]);
     assert!(f.iter().all(|frame| bits(frame) == v));
     let encode = |frame: &Frame| bits(frame).map(|word| format!("{word:08x}")).join(",");
     println!(
         "R67_RADIANCE_VP mode={mode} kind={} case={} dark={} reference_all={} reference_clustered={} factored_all={} factored_clustered={}",
-        k.name(), c.name, encode(&f[0]), encode(&f[1]), encode(&f[2]), encode(&f[3]), encode(&f[4])
+        k.name(),
+        c.name,
+        encode(&f[0]),
+        encode(&f[1]),
+        encode(&f[2]),
+        encode(&f[3]),
+        encode(&f[4])
     );
 }
 
@@ -312,9 +459,12 @@ fn r67_gpu_punctual_radiance_factorization() {
         ("tier1", true, 1, RenderTier::WebGl2Downlevel),
     ] {
         let mut renderer = pollster::block_on(Renderer::headless(Options {
-            force_fallback_adapter: true, force_tier1: forced, sample_count: samples,
+            force_fallback_adapter: true,
+            force_tier1: forced,
+            sample_count: samples,
             ..Options::default()
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(renderer.tier(), tier);
         assert_eq!(renderer.sample_count(), samples);
         assert_eq!(renderer.hdr_format(), wgpu::TextureFormat::Rgba16Float);
@@ -335,27 +485,57 @@ fn r67_gpu_punctual_radiance_factorization() {
                 let mut graph = None;
                 let mut stats = None;
                 for (role, frame) in ROLES.into_iter().zip(corresponding(&f)) {
-                    let r = renderer.render_to_rgba(frame, SIZE as u32, SIZE as u32).unwrap();
+                    let r = renderer
+                        .render_to_rgba(frame, SIZE as u32, SIZE as u32)
+                        .unwrap();
                     renderer.check_errors().unwrap();
                     assert_eq!((r.width, r.height), (SIZE as u32, SIZE as u32));
-                    assert_eq!((r.stats.instances, r.stats.triangles, r.stats.color_draws, r.stats.shadow_draws), (1, 2, 1, 0));
-                    let names: Vec<String> = renderer.plan().ordered_names().map(str::to_owned).collect();
-                    assert!(!names.iter().any(|n| ["ssao", "taa", "ssr", "froxel", "bloom"].iter().any(|&x| n.contains(x))));
-                    if let Some(ref expected) = graph { assert_eq!(&names, expected); } else { graph = Some(names); }
+                    assert_eq!(
+                        (
+                            r.stats.instances,
+                            r.stats.triangles,
+                            r.stats.color_draws,
+                            r.stats.shadow_draws
+                        ),
+                        (1, 2, 1, 0)
+                    );
+                    let names: Vec<String> =
+                        renderer.plan().ordered_names().map(str::to_owned).collect();
+                    assert!(!names.iter().any(|n| {
+                        ["ssao", "taa", "ssr", "froxel", "bloom"]
+                            .iter()
+                            .any(|&x| n.contains(x))
+                    }));
+                    if let Some(ref expected) = graph {
+                        assert_eq!(&names, expected);
+                    } else {
+                        graph = Some(names);
+                    }
                     if role != "dark" {
                         assert_eq!(r.stats.mesh_uploads + r.stats.texture_uploads, 0);
-                        if let Some(ref expected) = stats { assert_eq!(&r.stats, expected); } else { stats = Some(r.stats); }
+                        if let Some(ref expected) = stats {
+                            assert_eq!(&r.stats, expected);
+                        } else {
+                            stats = Some(r.stats);
+                        }
                     }
                     capture(mode, k, c, role, &r.rgba);
                     images.push(r.rgba);
                 }
                 red += usize::from(classify(mode, k, c, &images, true));
-                println!("R67_RADIANCE_CONTROL mode={mode} kind={} case={} stats_exact=true graph_exact=true shadow_draws=0 native_readback=true", k.name(), c.name);
+                println!(
+                    "R67_RADIANCE_CONTROL mode={mode} kind={} case={} stats_exact=true graph_exact=true shadow_draws=0 native_readback=true",
+                    k.name(),
+                    c.name
+                );
                 rows += 1;
             }
         }
     }
     assert_eq!(rows, 42);
     println!("R67_RADIANCE_DONE scope=gpu rows={rows} targets=6 controls=36 red={red}");
-    assert_eq!(red, 0, "R67 GPU drops finite equivalent HDR punctual radiance");
+    assert_eq!(
+        red, 0,
+        "R67 GPU drops finite equivalent HDR punctual radiance"
+    );
 }

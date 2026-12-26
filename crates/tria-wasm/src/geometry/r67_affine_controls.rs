@@ -120,5 +120,7 @@ fn r67_affine_legacy_control() {
     e.remove_geometry(merged).unwrap();
     assert_eq!(mesh(&e, a).as_ref(), &original);
     assert!(Arc::ptr_eq(&source, &mesh(&e, a)));
-    println!("R67_RAW_GEOMETRY_AFFINE_CONTROL native_literal=true reflection=true rotation=true normals_tangents=true all_streams=true hidden_uv0=true legacy_clone_merge=true source_exact=true");
+    println!(
+        "R67_RAW_GEOMETRY_AFFINE_CONTROL native_literal=true reflection=true rotation=true normals_tangents=true all_streams=true hidden_uv0=true legacy_clone_merge=true source_exact=true"
+    );
 }

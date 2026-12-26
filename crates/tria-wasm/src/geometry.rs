@@ -447,18 +447,17 @@ impl TriaEngine {
     /// local geometry. Preserves represented streams and the source's normal
     /// update policy. The stored payload (including hidden UV0) must fit the
     /// caller's byte budget, at most 64 MiB; transport memory is additional.
-    pub fn transformed_geometry(
-        &mut self,
-        id: u32,
-        matrix: &[f32],
-        max_bytes: u32,
-    ) -> Result<u32> {
+    pub fn transformed_geometry(&mut self, id: u32, matrix: &[f32], max_bytes: u32) -> Result<u32> {
         const MAX_BYTES: u32 = 64 * 1024 * 1024;
         if max_bytes > MAX_BYTES {
             return Err(Failure("geometry transform maxBytes exceeds 64 MiB".into()));
         }
         let geometry = self.geometries.get(id)?;
-        let source = self.stage.meshes.get(geometry.handle).ok_or("missing mesh")?;
+        let source = self
+            .stage
+            .meshes
+            .get(geometry.handle)
+            .ok_or("missing mesh")?;
         if source.joints().is_some()
             || source.weights().is_some()
             || !source.morph_targets().is_empty()
@@ -482,9 +481,8 @@ impl TriaEngine {
         // copying a mesh, even if the higher-precision affine inverse exists.
         let axis = |v| matrix.transform_vector(v);
         let determinant = axis(Vec3::X).cross(axis(Vec3::Y)).dot(axis(Vec3::Z));
-        let [x, y, z] = [0, 4, 8].map(|i| {
-            [elements[i], elements[i + 1], elements[i + 2]].map(f64::from)
-        });
+        let [x, y, z] =
+            [0, 4, 8].map(|i| [elements[i], elements[i + 1], elements[i + 2]].map(f64::from));
         let determinant64 = x[0] * (y[1] * z[2] - y[2] * z[1])
             + x[1] * (y[2] * z[0] - y[0] * z[2])
             + x[2] * (y[0] * z[1] - y[1] * z[0]);
@@ -493,7 +491,9 @@ impl TriaEngine {
             || determinant64 == 0.0
             || determinant.is_sign_negative() != determinant64.is_sign_negative()
         {
-            return Err(Failure("geometry transform orientation is outside f32 range".into()));
+            return Err(Failure(
+                "geometry transform orientation is outside f32 range".into(),
+            ));
         }
         source.validate()?;
         // Preserve intentional zero directions, but do not silently replace an
@@ -508,9 +508,13 @@ impl TriaEngine {
         if source.vertices().iter().any(|v| {
             matrix.transform_point(v.position).is_none() || !valid_direction(normal, v.normal)
         }) || source.tangents().is_some_and(|values| {
-            values.iter().any(|t| !valid_direction(matrix, Vec3::new(t[0], t[1], t[2])))
+            values
+                .iter()
+                .any(|t| !valid_direction(matrix, Vec3::new(t[0], t[1], t[2])))
         }) {
-            return Err(Failure("geometry transform position or direction is outside f32 range".into()));
+            return Err(Failure(
+                "geometry transform position or direction is outside f32 range".into(),
+            ));
         }
         let smooth = geometry.smooth;
         let mesh = source.transformed(matrix)?;

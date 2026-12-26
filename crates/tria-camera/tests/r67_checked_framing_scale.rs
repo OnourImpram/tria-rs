@@ -48,8 +48,17 @@ fn r67_checked_framing_relative_margin_at_small_scales() {
         assert!(distance >= minimum * (1.0 - 1.0e-6), "{name}");
         assert!(distance <= minimum * (1.0 + 2.0e-5), "{name}");
         assert_eq!(
-            rig.camera.projection_matrix().unwrap().elements.map(f32::to_bits),
-            original.camera.projection_matrix().unwrap().elements.map(f32::to_bits),
+            rig.camera
+                .projection_matrix()
+                .unwrap()
+                .elements
+                .map(f32::to_bits),
+            original
+                .camera
+                .projection_matrix()
+                .unwrap()
+                .elements
+                .map(f32::to_bits),
         );
         assert_eq!(rig.shake, original.shake);
         let vp = rig.camera.view_projection_matrix().unwrap();
@@ -68,7 +77,10 @@ fn r67_checked_framing_relative_margin_at_small_scales() {
                         assert!(clip.into_iter().all(f64::is_finite));
                         assert!(w > 0.0 && cx.abs() <= w && cy.abs() <= w, "{name}");
                         assert!((0.0..=w).contains(&cz), "{name}");
-                        assert!((f64::from(near)..=f64::from(far)).contains(&depth), "{name}");
+                        assert!(
+                            (f64::from(near)..=f64::from(far)).contains(&depth),
+                            "{name}"
+                        );
                         max_ndc = max_ndc.max(cx.abs().max(cy.abs()) / w);
                     }
                 }
@@ -80,6 +92,8 @@ fn r67_checked_framing_relative_margin_at_small_scales() {
         let snapshot = rig;
         rig.frame_aabb_checked(bounds, Vec3::Z, 1.0).unwrap();
         assert_eq!(rig, snapshot);
-        println!("R67_FRAME_SCALE case={name} corners=8 relative_fit=true homogeneous=exact depth=exact projection=exact shake=exact repeat=exact");
+        println!(
+            "R67_FRAME_SCALE case={name} corners=8 relative_fit=true homogeneous=exact depth=exact projection=exact shake=exact repeat=exact"
+        );
     }
 }

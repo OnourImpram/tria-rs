@@ -5,7 +5,12 @@ use tria_math::Vec3;
 
 mod r67_checked_framing_support;
 
-fn checked(rig: &mut CameraRig, bounds: Aabb, direction: Vec3, padding: f32) -> Result<(), CameraError> {
+fn checked(
+    rig: &mut CameraRig,
+    bounds: Aabb,
+    direction: Vec3,
+    padding: f32,
+) -> Result<(), CameraError> {
     rig.frame_aabb_checked(bounds, direction, padding)
 }
 

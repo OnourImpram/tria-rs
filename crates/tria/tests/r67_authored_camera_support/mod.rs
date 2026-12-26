@@ -170,30 +170,52 @@ pub fn check_hierarchy(p: &ParsedGltf, m: &Imported) {
         .collect::<Vec<_>>();
     assert_eq!(
         names,
-        ["Signed ortho with mesh", "Animated view", "Shared A", "Infinite view"]
+        [
+            "Signed ortho with mesh",
+            "Animated view",
+            "Shared A",
+            "Infinite view"
+        ]
     );
     let rig_id = id(p, m, "Rig");
     for name in names {
         let node = m.stage.scene.node(id(p, m, name)).unwrap();
         assert_eq!(node.parent(), Some(rig_id));
     }
-    assert!(m.stage.scene.node(id(p, m, "Ordinary locator")).unwrap().parent().is_none());
-    let mesh_node = p.asset().nodes[ordinal(p, "Signed ortho with mesh")].mesh.unwrap();
+    assert!(
+        m.stage
+            .scene
+            .node(id(p, m, "Ordinary locator"))
+            .unwrap()
+            .parent()
+            .is_none()
+    );
+    let mesh_node = p.asset().nodes[ordinal(p, "Signed ortho with mesh")]
+        .mesh
+        .unwrap();
     let mesh = &p.asset().meshes[mesh_node].primitives[0].mesh;
     assert_eq!(mesh.indices(), &[0, 1, 2]);
     assert_eq!(
-        mesh.vertices().iter().map(|v| v.position).collect::<Vec<_>>(),
+        mesh.vertices()
+            .iter()
+            .map(|v| v.position)
+            .collect::<Vec<_>>(),
         [Vec3::ZERO, Vec3::X, Vec3::Y]
     );
     near(world_eye(p, m, "Shared A"), Vec3::new(4., 1., 3.));
     near(world_eye(p, m, "Animated view"), Vec3::new(5., 1., 3.));
-    near(world_eye(p, m, "Signed ortho with mesh"), Vec3::new(4., 1., 2.));
+    near(
+        world_eye(p, m, "Signed ortho with mesh"),
+        Vec3::new(4., 1., 2.),
+    );
 }
 
 pub fn check_motion(p: &ParsedGltf, m: &mut Imported) {
     assert_eq!(p.asset().animations.len(), 1);
     near(world_eye(p, m, "Animated view"), Vec3::new(5., 1., 3.));
-    m.motion.sample(&mut m.stage, 0, 0.5, Playback::Once).unwrap();
+    m.motion
+        .sample(&mut m.stage, 0, 0.5, Playback::Once)
+        .unwrap();
     near(world_eye(p, m, "Animated view"), Vec3::new(5., 1., 2.));
     near(world_eye(p, m, "Shared A"), Vec3::new(4., 1., 3.));
 }
@@ -207,13 +229,10 @@ pub fn plain(p: &ParsedGltf, m: &Imported) -> Vec<u8> {
 }
 
 pub fn snapshots() -> (PerspectiveCamera, OrthographicCamera) {
-    let perspective = PerspectiveCamera::new(
-        Vec3::Z * 5., Vec3::ZERO, Vec3::Y, 0.9, 1.25, 0.2, 35.,
-    )
-    .unwrap();
-    let orthographic = OrthographicCamera::new(
-        Vec3::Z * 4., Vec3::ZERO, Vec3::Y, -3., 3., -2., 2., 0., 30.,
-    )
-    .unwrap();
+    let perspective =
+        PerspectiveCamera::new(Vec3::Z * 5., Vec3::ZERO, Vec3::Y, 0.9, 1.25, 0.2, 35.).unwrap();
+    let orthographic =
+        OrthographicCamera::new(Vec3::Z * 4., Vec3::ZERO, Vec3::Y, -3., 3., -2., 2., 0., 30.)
+            .unwrap();
     (perspective, orthographic)
 }

@@ -29,12 +29,21 @@ fn r67_affine_native_streams_and_independent_resources() {
     assert_ne!(handle(&e, a), handle(&e, id));
     assert!(!Arc::ptr_eq(&old, &copied));
     assert!(Arc::ptr_eq(&old, &mesh(&e, a)));
-    assert_eq!((e.geometries.len(), e.stage.meshes.len()), (state.0 + 1, state.1 + 1));
+    assert_eq!(
+        (e.geometries.len(), e.stage.meshes.len()),
+        (state.0 + 1, state.1 + 1)
+    );
     assert_eq!(e.export_scene_json().unwrap(), old_scene);
     assert_eq!(e.shapes, shapes);
     assert!(!e.geometries.get(id).unwrap().smooth);
-    let changed = BAKED.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], 0.]).collect();
-    e.update_geometry(id, Some(changed), None, None, None, None, None, None, None).unwrap();
+    let changed = BAKED
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .flat_map(|p| [p[0], p[1], 0.])
+        .collect();
+    e.update_geometry(id, Some(changed), None, None, None, None, None, None, None)
+        .unwrap();
     let current = mesh(&e, id);
     assert_ne!(current.vertices(), copied.vertices());
     for (a, b) in current.vertices().iter().zip(copied.vertices()) {
@@ -44,7 +53,9 @@ fn r67_affine_native_streams_and_independent_resources() {
     e.remove_geometry(a).unwrap();
     assert!(Arc::ptr_eq(&current, &mesh(&e, id)));
     e.remove_geometry(id).unwrap();
-    println!("R67_RAW_GEOMETRY_AFFINE literal=true reflection=true normals_tangents=true all_streams=true hidden_uv0=true payload_exact=true source_unchanged=true independent_edit_release=true");
+    println!(
+        "R67_RAW_GEOMETRY_AFFINE literal=true reflection=true normals_tangents=true all_streams=true hidden_uv0=true payload_exact=true source_unchanged=true independent_edit_release=true"
+    );
 }
 #[test]
 fn r67_affine_native_policy_and_topology() {
@@ -60,15 +71,23 @@ fn r67_affine_native_policy_and_topology() {
     literal_rotate(&rotated);
     same_streams(&old, &rotated);
     assert!(e.geometries.get(id).unwrap().smooth);
-    let flat = BAKED.as_chunks::<3>().0.iter().flat_map(|p| [p[0], p[1], 0.]).collect();
-    e.update_geometry(id, Some(flat), None, None, None, None, None, None, None).unwrap();
+    let flat = BAKED
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .flat_map(|p| [p[0], p[1], 0.])
+        .collect();
+    e.update_geometry(id, Some(flat), None, None, None, None, None, None, None)
+        .unwrap();
     let changed = mesh(&e, id);
     assert!(changed.vertices().iter().all(|v| v.normal == Vec3::Z));
-    assert_eq!(changed.indices(), &[0,2,1]);
+    assert_eq!(changed.indices(), &[0, 2, 1]);
     assert!(Arc::ptr_eq(&old, &mesh(&e, a)));
-    for (topology, count) in [("lines", 2),("points",1)] {
+    for (topology, count) in [("lines", 2), ("points", 1)] {
         let p = [0., 0., 0., 1., 0., 0.][..count * 3].to_vec();
-        let src = e.create_geometry(p,None,None,None,None,None,None,Some(topology.into())).unwrap();
+        let src = e
+            .create_geometry(p, None, None, None, None, None, None, Some(topology.into()))
+            .unwrap();
         let result = bake(&mut e, src, &TRANSLATE, CAP).unwrap();
         let before = mesh(&e, src);
         let out = mesh(&e, result);
@@ -84,27 +103,43 @@ fn r67_affine_native_policy_and_topology() {
     assert_ne!(other, primitive);
     assert_eq!(e.primitive_geometry("box").unwrap(), primitive);
     assert!(Arc::ptr_eq(&original, &mesh(&e, primitive)));
-    println!("R67_RAW_GEOMETRY_AFFINE generated_policy=true line_point=true translation=true rotation=true primitive_cache_exact=true");
+    println!(
+        "R67_RAW_GEOMETRY_AFFINE generated_policy=true line_point=true translation=true rotation=true primitive_cache_exact=true"
+    );
 }
 #[test]
 fn r67_affine_native_atomic_denials() {
     let mut e = TriaEngine::new(24, 24).unwrap();
     let a = authored(&mut e, false);
     let original = mesh(&e, a);
-    let joint = authored(&mut e,false);
+    let joint = authored(&mut e, false);
     let mut j = mesh(&e, joint).as_ref().clone();
-    j.set_joints(Some(vec![[0;4];3])).unwrap();
+    j.set_joints(Some(vec![[0; 4]; 3])).unwrap();
     replace(&mut e, joint, j);
-    let weight = authored(&mut e,false);
-    let mut w = mesh(&e,weight).as_ref().clone();
-    w.set_weights(Some(vec![[1.,0.,0.,0.];3])).unwrap();
+    let weight = authored(&mut e, false);
+    let mut w = mesh(&e, weight).as_ref().clone();
+    w.set_weights(Some(vec![[1., 0., 0., 0.]; 3])).unwrap();
     replace(&mut e, weight, w);
-    let morph = authored(&mut e,false);
-    let mut m = mesh(&e,morph).as_ref().clone();
-    m.set_morph_targets(vec![MorphTarget{ name:Some("empty".into()),..Default::default()}]).unwrap();
+    let morph = authored(&mut e, false);
+    let mut m = mesh(&e, morph).as_ref().clone();
+    m.set_morph_targets(vec![MorphTarget {
+        name: Some("empty".into()),
+        ..Default::default()
+    }])
+    .unwrap();
     replace(&mut e, morph, m);
-    let huge = e.create_geometry(vec![f32::MAX,0.,0.,0.,0.,0.,0.,1.,0.],None,
-        Some([0.,0.,1.].repeat(3)),None,None,None,None,None).unwrap();
+    let huge = e
+        .create_geometry(
+            vec![f32::MAX, 0., 0., 0., 0., 0., 0., 1., 0.],
+            None,
+            Some([0., 0., 1.].repeat(3)),
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
     let mut singular = REFLECT;
     singular[0] = 0.;
     let mut projective = REFLECT;
@@ -127,28 +162,39 @@ fn r67_affine_native_atomic_denials() {
     let telemetry = e.telemetry_json();
     let shapes = e.shapes.clone();
     let counts = (e.geometries.len(), e.stage.meshes.len());
-    let before = [a,joint,weight,morph,huge].map(|x| mesh(&e,x));
+    let before = [a, joint, weight, morph, huge].map(|x| mesh(&e, x));
     let cases = [
-        (a,&REFLECT[..15],CAP),(a,&singular[..],CAP),(a,&projective[..],CAP),
-        (a,&nonfinite[..],CAP),(a,&orientation_underflow[..],CAP),(a,&orientation_overflow[..],CAP),
-        (huge,&position_overflow[..],CAP),(a,&REFLECT[..],payload()-1),(a,&REFLECT[..],CAP+1),
-        (joint,&REFLECT[..],CAP),(weight,&REFLECT[..],CAP),(morph,&REFLECT[..],CAP),
-        (stale,&REFLECT[..],CAP),(u32::MAX,&REFLECT[..],CAP)
+        (a, &REFLECT[..15], CAP),
+        (a, &singular[..], CAP),
+        (a, &projective[..], CAP),
+        (a, &nonfinite[..], CAP),
+        (a, &orientation_underflow[..], CAP),
+        (a, &orientation_overflow[..], CAP),
+        (huge, &position_overflow[..], CAP),
+        (a, &REFLECT[..], payload() - 1),
+        (a, &REFLECT[..], CAP + 1),
+        (joint, &REFLECT[..], CAP),
+        (weight, &REFLECT[..], CAP),
+        (morph, &REFLECT[..], CAP),
+        (stale, &REFLECT[..], CAP),
+        (u32::MAX, &REFLECT[..], CAP),
     ];
-    for (id,matrix,cost) in cases {
-        assert!(bake(&mut e,id,matrix,cost).is_err());
-        assert_eq!((e.geometries.len(),e.stage.meshes.len()),counts);
-        assert_eq!(e.export_scene_json().unwrap(),scene);
-        assert_eq!(e.telemetry_json(),telemetry);
-        assert_eq!(e.shapes,shapes);
-        for (id,prior) in [a,joint,weight,morph,huge].iter().zip(before.iter()) {
-            assert!(Arc::ptr_eq(prior,&mesh(&e,*id)));
+    for (id, matrix, cost) in cases {
+        assert!(bake(&mut e, id, matrix, cost).is_err());
+        assert_eq!((e.geometries.len(), e.stage.meshes.len()), counts);
+        assert_eq!(e.export_scene_json().unwrap(), scene);
+        assert_eq!(e.telemetry_json(), telemetry);
+        assert_eq!(e.shapes, shapes);
+        for (id, prior) in [a, joint, weight, morph, huge].iter().zip(before.iter()) {
+            assert!(Arc::ptr_eq(prior, &mesh(&e, *id)));
         }
     }
-    assert!(Arc::ptr_eq(&original,&mesh(&e,a)));
-    let okay = bake(&mut e,a,&REFLECT,payload()).unwrap();
-    assert_eq!(okay,stale+1);
-    literal_bake(&mesh(&e,okay));
-    same_streams(&original,&mesh(&e,okay));
-    println!("R67_RAW_GEOMETRY_AFFINE denials=14 malformed_matrix=true orientation_range=true overflow=true budget=true skin_morph=true stale=true atomic=true no_id_consumption=true");
+    assert!(Arc::ptr_eq(&original, &mesh(&e, a)));
+    let okay = bake(&mut e, a, &REFLECT, payload()).unwrap();
+    assert_eq!(okay, stale + 1);
+    literal_bake(&mesh(&e, okay));
+    same_streams(&original, &mesh(&e, okay));
+    println!(
+        "R67_RAW_GEOMETRY_AFFINE denials=14 malformed_matrix=true orientation_range=true overflow=true budget=true skin_morph=true stale=true atomic=true no_id_consumption=true"
+    );
 }

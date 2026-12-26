@@ -247,8 +247,7 @@ pub(crate) fn depth_of_field(
     // an axis has odd extent. Use proportional source-cell overlap there,
     // including all nonzero-area taps in the nearest-depth decision. The
     // framebuffer's pixel budget keeps each extent representable as u32.
-    let odd = (width > 1 && !width.is_multiple_of(2))
-        || (height > 1 && !height.is_multiple_of(2));
+    let odd = (width > 1 && !width.is_multiple_of(2)) || (height > 1 && !height.is_multiple_of(2));
     let half = if odd {
         Layer::new(w, h, workers, |hx, hy| {
             let xs = mip_footprint(hx as u32, width as u32, w as u32);

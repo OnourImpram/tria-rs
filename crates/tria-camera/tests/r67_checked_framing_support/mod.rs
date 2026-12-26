@@ -186,7 +186,11 @@ fn bits(v: Vec3) -> [u32; 3] {
 }
 
 fn projection_bits(camera: PerspectiveCamera) -> [u32; 16] {
-    camera.projection_matrix().unwrap().elements.map(f32::to_bits)
+    camera
+        .projection_matrix()
+        .unwrap()
+        .elements
+        .map(f32::to_bits)
 }
 
 fn camera_bits(camera: PerspectiveCamera) -> Vec<u32> {
@@ -304,7 +308,9 @@ fn assert_pose(camera: PerspectiveCamera, case: Case) -> f64 {
 fn widened_clip(matrix: Mat4, p: Vec3) -> [f64; 4] {
     let h = [f64::from(p.x), f64::from(p.y), f64::from(p.z), 1.0];
     std::array::from_fn(|row| {
-        (0..4).map(|col| f64::from(matrix.elements[col * 4 + row]) * h[col]).sum()
+        (0..4)
+            .map(|col| f64::from(matrix.elements[col * 4 + row]) * h[col])
+            .sum()
     })
 }
 
@@ -313,10 +319,8 @@ fn clip_flags(q: [f64; 4], depth: f64, case: Case) -> (bool, bool) {
     assert!(q[3] > 0.0);
     let pad = f64::from(case.padding);
     let xy = q[0].abs() * pad > q[3] || q[1].abs() * pad > q[3];
-    let z = q[2] < 0.0
-        || q[2] > q[3]
-        || depth < f64::from(case.near)
-        || depth > f64::from(case.far);
+    let z =
+        q[2] < 0.0 || q[2] > q[3] || depth < f64::from(case.near) || depth > f64::from(case.far);
     (xy, z)
 }
 
@@ -332,7 +336,11 @@ fn clip_counts(camera: PerspectiveCamera, case: Case) -> (usize, usize) {
         let actual_q = vp.transform_vec4(h).map(f64::from);
         let actual_depth = -f64::from(view.transform_vec4(h)[2]);
         let actual = clip_flags(actual_q, actual_depth, case);
-        let wide = clip_flags(widened_clip(vp, corner), -widened_clip(view, corner)[2], case);
+        let wide = clip_flags(
+            widened_clip(vp, corner),
+            -widened_clip(view, corner)[2],
+            case,
+        );
         bad_xy += usize::from(actual.0 || wide.0);
         bad_z += usize::from(actual.1 || wide.1);
     }
@@ -371,7 +379,8 @@ pub fn legacy_controls() {
         assert!(interval[0] < interval[1]);
         let mut rig = rig(case);
         let before = rig;
-        rig.frame_aabb(bounds(case), case.direction, case.padding).unwrap();
+        rig.frame_aabb(bounds(case), case.direction, case.padding)
+            .unwrap();
         let distance = assert_pose(rig.camera, case);
         assert!((distance - old_distance).abs() <= 2.0e-5 * old_distance);
         same_projection(rig, before);
@@ -427,9 +436,16 @@ pub fn checked_pose(fit: Fitter) {
 fn reject(case: Case, direction: Vec3, padding: f32, label: &str, fit: Fitter) {
     let mut rig = rig(case);
     let before = rig;
-    assert!(fit(&mut rig, bounds(case), direction, padding).is_err(), "{label}");
+    assert!(
+        fit(&mut rig, bounds(case), direction, padding).is_err(),
+        "{label}"
+    );
     assert_eq!(rig, before, "{label}");
-    assert_eq!(camera_bits(rig.camera), camera_bits(before.camera), "{label}");
+    assert_eq!(
+        camera_bits(rig.camera),
+        camera_bits(before.camera),
+        "{label}"
+    );
     same_shake(rig, before);
     println!("R67_FRAME_REJECT case={label} rejected=true camera=exact shake=exact");
 }
@@ -439,7 +455,10 @@ pub fn rejected(fit: Fitter) {
         ("zero-direction", Vec3::ZERO),
         ("nan-direction", Vec3::new(f32::NAN, 0.0, 1.0)),
         ("positive-inf-direction", Vec3::new(0.0, f32::INFINITY, 1.0)),
-        ("negative-inf-direction", Vec3::new(0.0, 0.0, f32::NEG_INFINITY)),
+        (
+            "negative-inf-direction",
+            Vec3::new(0.0, 0.0, f32::NEG_INFINITY),
+        ),
     ] {
         reject(ORDINARY, direction, ORDINARY.padding, label, fit);
     }

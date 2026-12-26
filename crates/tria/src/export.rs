@@ -1623,10 +1623,7 @@ impl Writer {
     }
 
     #[cfg(feature = "assets")]
-    fn asset_cameras(
-        &mut self,
-        cameras: &[crate::assets::GltfCamera],
-    ) -> Result<(), ExportError> {
+    fn asset_cameras(&mut self, cameras: &[crate::assets::GltfCamera]) -> Result<(), ExportError> {
         use crate::assets::GltfCameraProjection;
 
         for camera in cameras {
