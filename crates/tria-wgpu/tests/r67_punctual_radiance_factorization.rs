@@ -159,7 +159,7 @@ fn analytic(c: Case, k: Kind) {
     let p = Vec3::new(0.0, 0.0, -DEPTH);
     let l = point(c, c.reference);
     assert_eq!((l.position - p).length(), DIST);
-    assert!(DIST > 1e-5);
+    const { assert!(DIST > 1e-5) };
     assert!(
         c.reference
             .iter()
