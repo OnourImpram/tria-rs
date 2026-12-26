@@ -292,7 +292,7 @@ impl TriaEngine {
         Ok(())
     }
 
-    /// Whether a node is switched on. It is drawn if all nodes above it are, too.
+    /// Whether a node is switched on, independently of its draw-layer masks.
     pub fn node_visible(&self, id: u32) -> Result<bool> {
         Ok(self.node(id)?.is_visible())
     }
@@ -303,6 +303,46 @@ impl TriaEngine {
         let mut node = self.stage.scene.node_mut(node).ok_or("missing node")?;
         node.set_visible(visible);
         Ok(())
+    }
+
+    /// Sets the draw-layer mask of every current attachment on one live mesh
+    /// node. Does not change authored visibility, descendants or resources.
+    /// A group with no attachments is an error.
+    pub fn set_node_draw_layer_mask(&mut self, id: u32, mask: u32) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        self.stage.scene.node(node).ok_or("missing node")?;
+        let parts = self.stage.node_bindings(node);
+        if parts.is_empty() {
+            return Err(Failure(format!("node {id} is a group and shows no mesh")));
+        }
+        if parts.iter().any(|part| part.layer_mask != mask) {
+            self.stage.set_node_layer_mask(node, mask);
+        }
+        Ok(())
+    }
+
+    /// Owned draw-layer masks in attachment order. A live group has no masks.
+    pub fn node_draw_layer_masks(&self, id: u32) -> Result<Vec<u32>> {
+        let node = *self.nodes.get(id)?;
+        self.stage.scene.node(node).ok_or("missing node")?;
+        Ok(self
+            .stage
+            .node_bindings(node)
+            .iter()
+            .map(|part| part.layer_mask)
+            .collect())
+    }
+
+    /// Sets the stage-wide active draw-layer mask. Draw attachments participate
+    /// when their mask intersects this one, subject to authored visibility.
+    /// All bits are active by default. This is not camera-specific.
+    pub fn set_active_draw_layer_mask(&mut self, mask: u32) {
+        self.stage.layer_mask = mask;
+    }
+
+    /// The current stage-wide active draw-layer mask.
+    pub fn active_draw_layer_mask(&self) -> u32 {
+        self.stage.layer_mask
     }
 
     /// Node above `id`, if any.

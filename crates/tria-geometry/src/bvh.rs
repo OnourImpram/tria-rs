@@ -3,7 +3,7 @@ use tria_math::{Mat4, Vec3};
 use crate::{Aabb, Frustum, MeshData, Ray, Vertex};
 
 mod closest_surface;
-pub use closest_surface::MeshClosestPoint;
+pub use closest_surface::{MeshClosestPoint, MeshWorldClosestPoint};
 
 /// Nearest intersection, including attributes interpolated in triangle order.
 #[derive(Clone, Copy, Debug, PartialEq)]

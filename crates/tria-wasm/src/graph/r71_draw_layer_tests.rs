@@ -40,11 +40,19 @@ fn r71_draw_layer_native_active_and_authored_identity() {
     assert_json_loss(&f.engine);
     let mut reopened = fixture();
     reopened.engine.import_scene_json(&json).unwrap();
-    let left = reopened.engine.find_nodes(Some("left".into()), None).unwrap()[0];
+    let left = reopened
+        .engine
+        .find_nodes(Some("left".into()), None)
+        .unwrap()[0];
     assert_eq!(get_active(&reopened.engine), ALL);
     assert_eq!(get_node(&reopened.engine, left).unwrap(), [ALL]);
-    assert_eq!(reopened.engine.render_cpu().unwrap(), visibility_reference(&mut reference, ALL));
-    println!("R71_DRAW_LAYERS native_active=true getters_exact=true repeated_set=true full_rgba_visibility_reference=true picks=true authored_visibility_bounds_and_ids=true glb_active_meshes=true json_omitted_three_warnings=true reopen_all=true");
+    assert_eq!(
+        reopened.engine.render_cpu().unwrap(),
+        visibility_reference(&mut reference, ALL)
+    );
+    println!(
+        "R71_DRAW_LAYERS native_active=true getters_exact=true repeated_set=true full_rgba_visibility_reference=true picks=true authored_visibility_bounds_and_ids=true glb_active_meshes=true json_omitted_three_warnings=true reopen_all=true"
+    );
 }
 
 #[test]
@@ -74,7 +82,10 @@ fn r71_draw_layer_native_order_ownership_and_denials() {
     f.engine.set_node_mesh(f.left, f.geometry, f.red).unwrap();
     assert_eq!(get_node(&f.engine, f.left).unwrap(), [ALL]);
     set_node(&mut f.engine, f.left, 1).unwrap();
-    let stale = f.engine.add_node("stale", None, None, None, &trs_for_stale(), true).unwrap();
+    let stale = f
+        .engine
+        .add_node("stale", None, None, None, &trs_for_stale(), true)
+        .unwrap();
     f.engine.remove_node(stale).unwrap();
     let frame = f.engine.render_cpu().unwrap();
     let telemetry = f.engine.telemetry_json();
@@ -93,7 +104,9 @@ fn r71_draw_layer_native_order_ownership_and_denials() {
     assert_eq!(f.engine.export_scene_glb(false).unwrap(), glb);
     assert_eq!(f.engine.find_nodes(None, None).unwrap(), ids);
     assert_eq!(f.engine.render_cpu().unwrap(), frame);
-    println!("R71_DRAW_LAYERS native_order=true mixed_snapshot=true owned_snapshot=true all_parts_set=true materials_preserve=true mesh_replacement_defaults=true group_stale_atomic=true complete_rgba_retained=true");
+    println!(
+        "R71_DRAW_LAYERS native_order=true mixed_snapshot=true owned_snapshot=true all_parts_set=true materials_preserve=true mesh_replacement_defaults=true group_stale_atomic=true complete_rgba_retained=true"
+    );
 }
 fn trs_for_stale() -> [f32; 10] {
     [0., 0., 0., 0., 0., 0., 1., 1., 1., 1.]

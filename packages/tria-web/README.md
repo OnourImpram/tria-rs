@@ -607,6 +607,42 @@ not exact real-arithmetic positions at arbitrary scales, and does not
 retarget existing animation keys, skin or physics state. The existing
 single-node `setParent` retains its semantics.
 
+### Filter current draw attachments by layer
+
+Both Web SDK entries expose the native stage draw-layer mask independently
+of authored node visibility. For example, keep two sets of meshes in one
+scene while selecting which set participates in drawing and geometric picks:
+
+```ts
+engine.scene
+  .setDrawLayerMask(furnitureNode, 0x00000001)
+  .setDrawLayerMask(layoutGuideNode, 0x80000000);
+engine.scene.setActiveDrawLayerMask(0x00000001); // furniture only
+const masks = engine.scene.getDrawLayerMasks(layoutGuideNode); // [0x80000000]
+engine.scene.setActiveDrawLayerMask(0xffffffff); // show all layers
+```
+
+Every existing draw attachment and the active stage mask default to
+`0xffffffff`. A binding participates when its mask intersects the active
+mask and its authored node/ancestors are visible. A zero mask excludes the
+draw attachments at that scope. Masks are unsigned integers from 0 through
+4294967295; use `0x80000000` for the high bit, not the signed result of
+`1 << 31`. Invalid inputs, removed IDs and writes to groups without draw
+attachments throw; groups return an empty mask array. The setter affects all
+current parts of only that mesh node, never descendants or future attachments.
+The getter is an owned snapshot in the same order as getMaterials/getGeometries.
+Material reassignment preserves the masks; setMesh replaces the draw with an
+all-layer attachment by its existing contract.
+
+This is one stage-wide filter, not per-camera layers, authored scene-query
+metadata or a separate raycaster layer setting. It leaves authored visibility
+and world bounds intact and does not toggle lights, particles or splats.
+GLB snapshots include only mesh attachments admitted by the active mask;
+their authored nodes may remain. Scene JSON does not store masks, so a
+reopened scene restores all bits active on the stage and its draws. Native
+SceneDocument warnings identify this omission; the Web JSON method returns
+only the document.
+
 ### Restore a local transform snapshot
 
 Use the complete local position, quaternion and scale of a node for an
@@ -1001,7 +1037,7 @@ Attached lights are saved at their resolved world pose even before drawing,
 but their node attachments are not preserved by the JSON round trip.
 Image texture bindings and UV transforms, custom shaders, HDR environment
 images, skin and morph deformation, model clips/playback, physics runtime
-bodies/joints, particles, splats and debug lines are not preserved by this
+bodies/joints, draw-layer masks, particles, splats and debug lines are not preserved by this
 web API's JSON round trip. A textured or animated scene may look different
 after import. Keep the original GLB/glTF and image files if you need to
 reconstruct those assets.

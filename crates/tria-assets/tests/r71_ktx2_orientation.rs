@@ -184,9 +184,21 @@ fn r71_prior_ktx2_orientation_bounds() {
     let mut overlapping = bytes.clone();
     overlapping[56..60].copy_from_slice(&104_u32.to_le_bytes());
     for (case, raw, reason) in [
-        ("metadata_outside", out_of_bounds, "KTX2 metadata outside input"),
-        ("metadata_zero", zero_size, "KTX2 zero-length metadata offset"),
-        ("metadata_overlap", overlapping, "KTX2 metadata outside input"),
+        (
+            "metadata_outside",
+            out_of_bounds,
+            "KTX2 metadata outside input",
+        ),
+        (
+            "metadata_zero",
+            zero_size,
+            "KTX2 zero-length metadata offset",
+        ),
+        (
+            "metadata_overlap",
+            overlapping,
+            "KTX2 metadata outside input",
+        ),
     ] {
         let expected = AssetError::Invalid(reason);
         assert_eq!(decode_ktx2(&raw, limits(&raw)).unwrap_err(), expected);
@@ -212,7 +224,10 @@ fn r71_desired_ktx2_explicit_logical_orientation() {
         let actual = load_both(&bytes);
         let old = actual.pixels == physical;
         let selected = actual.pixels == canonical;
-        assert!(old ^ selected, "unexpected logical pixel order, not scoped gap");
+        assert!(
+            old ^ selected,
+            "unexpected logical pixel order, not scoped gap"
+        );
         unnormalized += usize::from(old);
         println!(
             "R71_KTX_ORIENTATION_TARGET case={case} encoded={} old={old} selected={selected} rgba={} physical={} canonical={} wire={} direct_detected_exact=true",

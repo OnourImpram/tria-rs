@@ -103,6 +103,14 @@ export function assertEngineLive(raw: RawEngine): void {
   if (lifetimeOf(raw).disposed) throw new Error("TriaEngine has been disposed");
 }
 
+/** Draw-layer masks must survive the unsigned WASM boundary without coercion. */
+function checkDrawLayerMask(mask: number): number {
+  if (!Number.isInteger(mask) || mask < 0 || mask > 0xffffffff) {
+    throw new TypeError("`mask` must be an integer from 0 to 4294967295");
+  }
+  return mask;
+}
+
 function toBounds(v: ArrayLike<number>, at = 0): Bounds {
   const [min, max] = [vec3(v, at), vec3(v, at + 3)];
   return {
@@ -1762,7 +1770,7 @@ export class Scene {
     return [...this.raw.find_nodes(undefined, under === undefined ? undefined : checkId("under", under))];
   }
 
-  /** Whether the node is switched on. It is drawn if all nodes above it are on, too. */
+  /** Whether the node is switched on, independently of its draw-layer masks. */
   isVisible(nodeId: NodeId): boolean {
     return this.raw.node_visible(checkId("nodeId", nodeId));
   }
@@ -1771,6 +1779,45 @@ export class Scene {
   setVisible(nodeId: NodeId, visible: boolean): this {
     this.raw.set_node_visible(checkId("nodeId", nodeId), visible);
     return this;
+  }
+
+  /**
+   * Sets every current draw attachment on a mesh node to this unsigned 32-bit mask.
+   * Does not change authored visibility, descendants or any resources. A group
+   * without attachments, stale ID or malformed mask throws without changing them.
+   */
+  setDrawLayerMask(nodeId: NodeId, mask: number): this {
+    assertEngineLive(this.raw);
+    this.raw.set_node_draw_layer_mask(checkId("nodeId", nodeId), checkDrawLayerMask(mask));
+    return this;
+  }
+
+  /**
+   * Owned draw-layer masks in the same attachment order as getMaterials() and
+   * getGeometries(). A live group has no masks. Material replacement preserves
+   * them; setMesh() creates a single attachment on all layers.
+   */
+  getDrawLayerMasks(nodeId: NodeId): number[] {
+    assertEngineLive(this.raw);
+    return [...this.raw.node_draw_layer_masks(checkId("nodeId", nodeId))];
+  }
+
+  /**
+   * Sets the stage-wide active unsigned 32-bit draw-layer mask. Attachments
+   * participate when their mask intersects this one and their node is visible.
+   * Defaults to all bits active (0xffffffff); zero hides all draw attachments,
+   * not lights, particles or splats. Not a camera-specific layer setting.
+   */
+  setActiveDrawLayerMask(mask: number): this {
+    assertEngineLive(this.raw);
+    this.raw.set_active_draw_layer_mask(checkDrawLayerMask(mask));
+    return this;
+  }
+
+  /** Current stage-wide active draw-layer mask, as an unsigned number. */
+  getActiveDrawLayerMask(): number {
+    assertEngineLive(this.raw);
+    return this.raw.active_draw_layer_mask();
   }
 
   /**
@@ -2495,7 +2542,8 @@ export abstract class EngineBase {
   /**
    * Exports the current scene state as deterministic canonical JSON (`tria::serialize`).
    * Attached lights are saved at their resolved world pose without drawing;
-   * the node attachments themselves are not serialized.
+   * the node attachments themselves are not serialized. Runtime draw-layer masks
+   * are also omitted; reopening restores all bits active on the stage and its draws.
    */
   exportSceneJson(): string {
     return this.raw.export_scene_json();
@@ -2503,6 +2551,8 @@ export abstract class EngineBase {
 
   /**
    * Returns an owned binary glTF 2.0 snapshot of the visible authoring scene.
+   * Mesh attachments are filtered by the active draw-layer mask; their authored
+   * nodes can remain even when the attachments are excluded.
    * Includes supported mesh/material streams, embedded RGBA images, current morph weights,
    * live skin bindings, world-resolved punctual lights and optionally the perspective camera.
    * It neither draws nor changes the scene. Opt in to retained imported ordinary glTF

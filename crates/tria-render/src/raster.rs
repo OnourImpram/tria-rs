@@ -797,10 +797,23 @@ struct UvSlope<'a> {
 /// triangle, and one factor scales both so that the longer has unit length, as in three.js.
 /// Bumps are then weaker along the axis that stretches the texture more.
 fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope<'_>) -> Option<[Vec3; 2]> {
+    surface_tangents_with_authored_orientation(n, tangent, slope, false)
+}
+
+// For the admitted double-sided normal-map rear face, N has already
+// been flipped. Its cross with the original T gives the corresponding
+// signed B. Reverse only T after that cross (never the UV-derived basis).
+fn surface_tangents_with_authored_orientation(
+    n: Vec3,
+    tangent: [f32; 4],
+    slope: &UvSlope<'_>,
+    reverse_authored_x: bool,
+) -> Option<[Vec3; 2]> {
     let authored = Vec3::new(tangent[0], tangent[1], tangent[2]);
     if authored.length_squared() > 0.25 {
         let along = (authored - n * n.dot(authored)).try_normalize()?;
         let across = n.cross(along);
+        let along = if reverse_authored_x { -along } else { along };
         return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
     }
     // Model contraction must not turn a meaningful static authored
@@ -823,6 +836,7 @@ fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope<'_>) -> Option<[
             && let Some(along) = orthogonal.try_normalize()
         {
             let across = n.cross(along);
+            let along = if reverse_authored_x { -along } else { along };
             return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
         }
     }
@@ -1013,6 +1027,7 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
     screen: Option<(&OpaqueSnapshot, [usize; 2], f32)>,
     baked: Option<PreparedLightmap<'_>>,
     opacity: Option<PreparedOpacityMask<'_>>,
+    authored_backface: bool,
 ) -> Option<[f32; 4]> {
     let Lighting {
         frame,
@@ -1074,7 +1089,9 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
     let cam_dist = (frame.eye - pos).length();
     // Seen from behind when the normal and the side of the triangle that shows disagree. The
     // normal alone cannot tell: at the rim of a round shape it points away from the eye.
-    let behind = normal.dot(slope.winding) * view.dot(slope.winding) < 0.0;
+    let normal_side = normal.dot(slope.winding);
+    let view_side = view.dot(slope.winding);
+    let behind = normal_side * view_side < 0.0;
     let mut n = if behind { -normal } else { normal };
 
     // Tangent-space normal map perturbation
@@ -1092,7 +1109,16 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
             (ns[1] * 2.0 - 1.0) * m.normal_scale,
             ns[2] * 2.0 - 1.0,
         );
-        if let Some([t_ortho, b_vec]) = surface_tangents(n, tangent, slope)
+        // This is the ordinary outward-authored rear face, not a
+        // front face with inverted normals or an uncertain winding.
+        let reverse_authored_x = authored_backface
+            && behind
+            && normal_side.is_finite()
+            && view_side.is_finite()
+            && normal_side > 0.0
+            && view_side < 0.0;
+        if let Some([t_ortho, b_vec]) =
+            surface_tangents_with_authored_orientation(n, tangent, slope, reverse_authored_x)
             && let Some(perturbed) =
                 (t_ortho * map_n.x + b_vec * map_n.y + n * map_n.z).try_normalize()
         {
@@ -2499,6 +2525,8 @@ struct PixelTriangle {
     points: [Point; 3],
     corners: [Corner; 3],
     area: i64,
+    // Original represented screen winding before canonical corner order.
+    back_facing: bool,
 }
 
 // Preserve exactly constant projected depths (especially the far plane and
@@ -2633,6 +2661,7 @@ impl PixelTriangle {
             points: p,
             corners: tri,
             area: raw_area.abs(),
+            back_facing: raw_area > 0,
         })
     }
 
@@ -3324,6 +3353,74 @@ struct TriangleContext<'a> {
     opacity: Option<PreparedOpacityMask<'a>>,
 }
 
+// The initial authored rear-normal-map correction is conservative. Admit
+// only an ordinary static positive model, a rigid separate RH camera and
+// ordinary opaque Standard/Normal surfaces without special raster profiles.
+// Other material routes, deformation, reflection and uncertain parity retain
+// their existing convention. Check once for an eligible draw/band.
+fn authored_backface_admitted(
+    light: &Lighting<'_>,
+    draw: &Draw,
+    context: TriangleContext<'_>,
+) -> bool {
+    let m = &draw.material;
+    if !m.double_sided
+        || !matches!(
+            m.effective_shading_model(),
+            ShadingModel::Standard | ShadingModel::Normal
+        )
+        || m.transparent()
+        || m.alpha_cutoff.is_some()
+        || m.transmission != 0.0
+        || m.anisotropy != 0.0
+        || m.normal_scale <= 0.0
+        || !m.normal_texture.as_ref().is_some_and(|texture| {
+            texture.color_space() == crate::ColorSpace::Linear
+                && texture.compressed_data().is_none()
+        })
+        || draw.mesh.topology() != Topology::TriangleList
+        || draw.mesh.tangents().is_none()
+        || draw.skin_index.is_some()
+        || draw.mesh.joints().is_some()
+        || draw.mesh.weights().is_some()
+        || !draw.morph_weights.is_empty()
+        || !draw.mesh.morph_targets().is_empty()
+        || draw.selected
+        || context.screen.is_some()
+        || context.baked.is_some()
+        || context.clip_plane.is_some()
+        || context.opacity.is_some()
+        || light.csm.is_some()
+        || light.local.is_some()
+        || !draw.model.is_affine()
+        || draw.model.inverse_transpose_affine() != Some(draw.normal)
+    {
+        return false;
+    }
+    // Mirror the existing static culling parity proof with positive sign.
+    // Do not extend to old f32 overflow, zero or uncertain determinant.
+    let legacy = upper3_det(draw.model);
+    if !legacy.is_finite() || legacy <= 0.0 {
+        return false;
+    }
+    let e = draw.model.elements.map(f64::from);
+    let terms = [
+        e[0] * e[5] * e[10],
+        e[4] * e[9] * e[2],
+        e[8] * e[1] * e[6],
+        -e[8] * e[5] * e[2],
+        -e[4] * e[1] * e[10],
+        -e[0] * e[9] * e[6],
+    ];
+    let determinant: f64 = terms.iter().sum();
+    let magnitude: f64 = terms.iter().map(|term| term.abs()).sum();
+    let projection = light.frame.unjittered_projection_matrix().elements;
+    determinant > 16.0 * f64::EPSILON * magnitude
+        && projection[0] > 0.0
+        && projection[5] > 0.0
+        && crate::refraction::canonical_camera(light.frame)
+}
+
 impl Band<'_> {
     fn draw_mesh<
         const SPECIALIZE_UNLIT: bool,
@@ -3344,6 +3441,8 @@ impl Band<'_> {
         let mip_sampling = draw.mesh.topology() == Topology::TriangleList
             && needs_surface_mip_sampling(&draw.material);
         let specialize = SPECIALIZE_UNLIT && plain_unlit_triangle(draw);
+        let orient_authored_backface =
+            !specialize && authored_backface_admitted(light, draw, context);
         let clipped = context.clip_plane.is_some();
         let plain_context = TriangleContext {
             clip_plane: context.clip_plane,
@@ -3358,19 +3457,19 @@ impl Band<'_> {
                     match (specialize, clipped) {
                     (true, false) => self
                         .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false>(
-                            light, draw, t, false, plain_context,
+                            light, draw, t, false, plain_context, false,
                         ),
                     (true, true) => self
                         .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true>(
-                            light, draw, t, false, plain_context,
+                            light, draw, t, false, plain_context, false,
                         ),
                     (false, false) => self
                         .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false>(
-                            light, draw, t, mip_sampling, context,
+                            light, draw, t, mip_sampling, context, orient_authored_backface,
                         ),
                     (false, true) => self
                         .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true>(
-                            light, draw, t, mip_sampling, context,
+                            light, draw, t, mip_sampling, context, orient_authored_backface,
                         ),
                 }
                 })
@@ -3489,6 +3588,7 @@ impl Band<'_> {
         tri: [Corner; 3],
         mip_sampling: bool,
         context: TriangleContext<'_>,
+        orient_authored_backface: bool,
     ) {
         let TriangleContext {
             screen,
@@ -3507,6 +3607,7 @@ impl Band<'_> {
             points: p,
             corners: tri,
             area,
+            back_facing,
         }) = PixelTriangle::new(tri, [width, height], face_cull)
         else {
             return;
@@ -3557,6 +3658,19 @@ impl Band<'_> {
                 ),
             }
         });
+        // A represented rear triangle must have consistent authored handedness
+        // and outward corner normals. The unchanged derivative fallback can
+        // still be selected if the interpolated authored tangent cancels.
+        let authored_backface = orient_authored_backface
+            && back_facing
+            && slope.as_ref().is_some_and(|basis| {
+                let hand = tri[0].tangent[3];
+                (hand == 1.0 || hand == -1.0)
+                    && tri.iter().all(|corner| {
+                        let aligned = corner.normal.dot(basis.winding);
+                        corner.tangent[3] == hand && aligned.is_finite() && aligned > 0.0
+                    })
+            });
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
@@ -3645,11 +3759,12 @@ impl Band<'_> {
                 let color = if flat {
                     flat_color(&draw.material, uv, vcol)
                 } else {
+                    let authored_normal = n.try_normalize();
                     shade::<OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION>(
                         light,
                         draw,
                         pos,
-                        n.try_normalize()
+                        authored_normal
                             .or_else(|| slope.winding.try_normalize())
                             .unwrap_or(Vec3::Y),
                         tang,
@@ -3663,6 +3778,7 @@ impl Band<'_> {
                         screen.map(|snapshot| (snapshot, [x, y], depth)),
                         baked,
                         opacity,
+                        authored_backface && authored_normal.is_some(),
                     )
                 };
                 let Some(mut src) = color else {
