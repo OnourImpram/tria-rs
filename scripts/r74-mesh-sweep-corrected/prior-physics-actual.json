@@ -1,0 +1,3915 @@
+{
+  "accepted_main": "5e122ade9efb7abe5ef9bd2a938e724250654223",
+  "accepted_main_tree": "8d645586dd5270f3a0ac2424be136fc445060fb7",
+  "actual_product": "b1047254ed17639074ad47a3ed8b97ddc547c6cb",
+  "actual_product_tree": "7d4739e9fc502775976f703417cb003490c5f341",
+  "actual_receipt_sha256": "534b21dd8add4981cfd644d7d7ab34bd20123770e89bd95867f9754847e9b7c3",
+  "artifact": 17933292268,
+  "classification": "previous_actual_R73_root_workspace_physics_named_inventory",
+  "job": 160782685026,
+  "original_bytes": 98278,
+  "original_sha256": "b74835e8b459b8a1b08a797f4c4388ac248fdd11f2b5f830b26e8a5145899c7f",
+  "profiles": {
+    "debug": {
+      "groups": [
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "crates/tria-physics/src/bridge.rs - bridge::PhysicsBridge::sync_to_scene_world (line 244)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::add_static_mesh (line 1216)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::join_ball (line 1283)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::raycast (line 2156)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::raycast_filtered (line 2188)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::step_fixed (line 2114)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - RigidBody::try_dynamic (line 317)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - RigidBody::with_kinematic (line 560)",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 8,
+          "source": "Doc-tests tria_physics",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "a_door_swings_around_its_hinge_only",
+              "ok"
+            ],
+            [
+              "a_falling_chain_holds_and_never_gains_energy",
+              "ok"
+            ],
+            [
+              "a_hanging_chain_comes_to_rest_and_wakes_as_a_whole",
+              "ok"
+            ],
+            [
+              "a_light_pendant_does_not_pull_like_a_heavy_one",
+              "ok"
+            ],
+            [
+              "a_pendulum_keeps_its_length_and_never_gains_energy",
+              "ok"
+            ],
+            [
+              "a_turning_platform_drags_what_is_joined_to_it",
+              "ok"
+            ],
+            [
+              "heavy_and_light_bodies_can_be_joined",
+              "ok"
+            ],
+            [
+              "light_and_small_parts_between_heavy_ones_hold",
+              "ok"
+            ],
+            [
+              "wrong_joints_are_refused",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 9,
+          "source": "tests/joints.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "a_box_made_of_triangles_touches_what_a_solid_box_touches",
+              "ok"
+            ],
+            [
+              "a_moving_mesh_carries_a_body",
+              "ok"
+            ],
+            [
+              "back_face_does_not_mask_a_later_front_face_in_the_same_mesh",
+              "ok"
+            ],
+            [
+              "bodies_settle_on_hills_without_gaining_energy",
+              "ok"
+            ],
+            [
+              "bodies_that_went_through_the_surface_come_back_out",
+              "ok"
+            ],
+            [
+              "center_sweep_does_not_close_open_edges_or_stop_backface_motion",
+              "ok"
+            ],
+            [
+              "fast_center_sweep_selects_the_first_solid_front_in_world_space",
+              "ok"
+            ],
+            [
+              "fast_sphere_sweep_preserves_one_sidedness_and_interior_seams",
+              "ok"
+            ],
+            [
+              "fast_spheres_hit_open_front_edges_and_corners",
+              "ok"
+            ],
+            [
+              "inner_edges_of_a_flat_floor_do_not_disturb_a_moving_body",
+              "ok"
+            ],
+            [
+              "meshes_stop_rays_and_refuse_what_is_not_a_surface",
+              "ok"
+            ],
+            [
+              "millimetre_bodies_stay_on_the_mesh_even_before_sleep",
+              "ok"
+            ],
+            [
+              "small_bodies_rest_on_a_mesh_too",
+              "ok"
+            ],
+            [
+              "swept_edge_contacts_are_scaled_rotated_and_repeatable",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 14,
+          "source": "tests/mesh.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "inside_sphere_contact_point_lies_on_actual_nearest_face",
+              "ok"
+            ],
+            [
+              "interior_and_exterior_friction_arms_have_correct_opposite_torque",
+              "ok"
+            ],
+            [
+              "near_external_corner_uses_diagonal_normal_not_inside_face",
+              "ok"
+            ],
+            [
+              "ordinary_and_small_box_contacts_match_zero_length_capsule_geometry",
+              "ok"
+            ],
+            [
+              "translated_millimetre_sphere_gets_normal_impulse_without_rounded_arm_spin",
+              "ok"
+            ],
+            [
+              "translated_rotated_small_sphere_classification_matches_local_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r10_contact_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "fixed_accumulator_matches_exact_represented_frame_time_oracle",
+              "ok"
+            ],
+            [
+              "fixed_timestep_does_not_invent_steps_below_absolute_epsilon",
+              "ok"
+            ],
+            [
+              "ordinary_fixed_steps_match_direct_steps_bitwise",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r11_fixed_time.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_pair_oracle_covers_near_parallel_translations_and_shape_order",
+              "ok"
+            ],
+            [
+              "coincident_parallel_capsules_choose_radial_escape_not_axis_slide",
+              "ok"
+            ],
+            [
+              "nearly_parallel_capsule_axes_do_not_miss_middle_overlap",
+              "ok"
+            ],
+            [
+              "parallel_capsules_use_middle_witness_and_no_artificial_end_torque",
+              "ok"
+            ],
+            [
+              "translated_capsule_sphere_normal_impulse_does_not_spin_the_sphere",
+              "ok"
+            ],
+            [
+              "zero_length_capsules_keep_spherical_contact_behavior",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r11_invariants.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "equal_precise_body_and_triangle_hits_keep_first_id",
+              "ok"
+            ],
+            [
+              "long_ray_retains_representable_surface_point",
+              "ok"
+            ],
+            [
+              "long_ray_to_small_rotated_translated_mesh_preserves_local_origin",
+              "ok"
+            ],
+            [
+              "mesh_and_primitive_nearest_order_use_true_distance",
+              "ok"
+            ],
+            [
+              "nearest_triangle_of_one_mesh_uses_unrounded_ray_parameter",
+              "ok"
+            ],
+            [
+              "normal_scale_nonunit_inside_and_cutoff_contract",
+              "ok"
+            ],
+            [
+              "rounded_distance_tie_does_not_hide_truly_nearer_body",
+              "ok"
+            ],
+            [
+              "seeded_mixed_shape_precise_nearest_and_cutoff_oracle",
+              "ok"
+            ],
+            [
+              "true_hit_past_maximum_distance_is_not_rounded_inside_limit",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 9,
+          "source": "tests/r12_ray_invariants.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "cross_feature_seeded_soak_preserves_independent_islands_and_replay",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r13_cross_feature_soak.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "explicit_small_cap_bounds_the_work_of_a_huge_finite_frame_time",
+              "ok"
+            ],
+            [
+              "invalid_steps_preserve_contact_and_trigger_snapshots",
+              "ok"
+            ],
+            [
+              "kinematic_flag_can_be_cleared_but_does_not_restore_mass_or_inertia",
+              "ok"
+            ],
+            [
+              "nonfinite_query_inputs_are_rejected_and_nonunit_rays_use_world_units",
+              "ok"
+            ],
+            [
+              "public_broadphase_returns_all_dense_pairs_not_just_active_simulation_pairs",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 5,
+          "source": "tests/r15_public_contracts.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "checked_constructor_distinguishes_bad_dimensions_mass_and_inertia",
+              "ok"
+            ],
+            [
+              "checked_constructor_preserves_valid_legacy_values_and_zero_static_mass",
+              "ok"
+            ],
+            [
+              "checked_constructor_rejects_nonfinite_inverse_mass_before_world_mutation",
+              "ok"
+            ],
+            [
+              "checked_constructor_retains_legacy_minimum_extents_and_spherical_capsule",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r16_mass_admission.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "large_finite_spherical_overlap_is_detected_and_beyond_tangency_is_not",
+              "ok"
+            ],
+            [
+              "nonrepresentable_contact_depth_is_not_exposed_as_infinity",
+              "ok"
+            ],
+            [
+              "radial_arms_still_transfer_the_expected_tangential_friction_torque",
+              "ok"
+            ],
+            [
+              "radial_impulse_does_not_spin_translated_small_spheres_in_either_order",
+              "ok"
+            ],
+            [
+              "seeded_sphere_pair_manifold_oracle_at_six_radius_scales",
+              "ok"
+            ],
+            [
+              "unequal_dynamic_spheres_exchange_elastic_momentum_without_spurious_spin",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r17_sphere_contacts.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "moving_kinematic_solid_enters_and_exits_plane_trigger_without_impulses",
+              "ok"
+            ],
+            [
+              "plane_and_finite_triggers_both_see_dynamic_and_kinematic_primitives",
+              "ok"
+            ],
+            [
+              "plane_trigger_preserves_sleep_ray_static_sensor_and_joint_filters",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r18_plane_triggers.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "arbitrary_rotated_capsule_impulse_matches_analytic_tensor_under_translation",
+              "ok"
+            ],
+            [
+              "ordinary_capsules_match_uniform_solid_principal_moment_oracle",
+              "ok"
+            ],
+            [
+              "positive_half_height_keeps_both_distinct_horizontal_plane_contacts",
+              "ok"
+            ],
+            [
+              "spherical_capsule_and_sphere_replay_same_plane_contact_dynamics",
+              "ok"
+            ],
+            [
+              "spherical_capsule_plane_has_one_contact_and_same_position_correction",
+              "ok"
+            ],
+            [
+              "zero_height_capsule_is_exactly_isotropic_at_representable_scales",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r19_capsule_inertia.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_with_positive_half_height_retains_non_spherical_contacts",
+              "ok"
+            ],
+            [
+              "ordinary_rotated_spherical_capsule_ray_distance_and_point_match_sphere",
+              "ok"
+            ],
+            [
+              "spherical_capsule_and_sphere_generate_the_same_discrete_sensor_events",
+              "ok"
+            ],
+            [
+              "spherical_capsule_uses_sphere_radial_arms_and_real_friction_torque",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r20_spherical_capsule.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "positive_height_capsule_keeps_existing_center_path_only_edge_limit",
+              "ok"
+            ],
+            [
+              "spherical_capsule_candidate_bounds_include_swept_radius_in_large_sparse_scene",
+              "ok"
+            ],
+            [
+              "spherical_capsule_does_not_expand_discrete_sensor_semantics",
+              "ok"
+            ],
+            [
+              "spherical_capsule_uses_same_existing_face_edge_corner_sweep_as_sphere",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r20_spherical_capsule_ccd.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 2,
+          "measured": 0,
+          "named": [
+            [
+              "active_contact_step_and_candidate_medians_replay_exactly",
+              "ignored"
+            ],
+            [
+              "static_fixture_raw_and_eligible_candidate_counts",
+              "ignored"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 0,
+          "source": "tests/r21_performance_evidence.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "aligned_nonuniform_scale_accepts_representable_world_orientation",
+              "ok"
+            ],
+            [
+              "checked_bound_ancestor_and_descendant_order_and_reparent_are_current",
+              "ok"
+            ],
+            [
+              "checked_nested_pull_and_push_use_world_pose_preserve_scale_and_wake_on_change",
+              "ok"
+            ],
+            [
+              "checked_root_and_empty_bridge_noop_preserve_revision_and_sleep",
+              "ok"
+            ],
+            [
+              "impossible_nonuniform_world_rotation_does_not_commit_earlier_binding",
+              "ok"
+            ],
+            [
+              "invalid_ancestor_and_shear_fail_atomically_in_both_directions",
+              "ok"
+            ],
+            [
+              "invalid_body_pose_and_distant_inverse_cancellation_do_not_edit_scene",
+              "ok"
+            ],
+            [
+              "legacy_local_bridge_behavior_is_unchanged_for_nested_nodes",
+              "ok"
+            ],
+            [
+              "stale_body_or_node_binding_leaves_all_valid_bindings_untouched",
+              "ok"
+            ],
+            [
+              "unrelated_invalid_scene_branch_is_ignored_and_deep_path_is_iterative",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 10,
+          "source": "tests/r22_world_bridge.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 1,
+          "measured": 0,
+          "named": [
+            [
+              "failed_staged_parent_pose_leaves_parent_and_child_intact_and_can_retry",
+              "ok"
+            ],
+            [
+              "realistic_hierarchy_checked_staging_medians",
+              "ignored"
+            ],
+            [
+              "seeded_mixed_bound_ancestor_graphs_replay_and_keep_unbound_nodes",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r23_bridge_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "elastic_sphere_pair_preserves_analytic_momentum_and_energy_across_mass_scales",
+              "ok"
+            ],
+            [
+              "finite_elastic_final_velocity_survives_overlarge_intermediate_delta",
+              "ok"
+            ],
+            [
+              "finite_off_center_impulse_survives_overlarge_intermediate_torque",
+              "ok"
+            ],
+            [
+              "fixed_plane_null_inertia_does_not_discard_finite_translated_contact",
+              "ok"
+            ],
+            [
+              "newly_admitted_heavy_normal_load_does_not_overflow_friction_torque",
+              "ok"
+            ],
+            [
+              "normal_accumulator_still_bounds_tangential_friction_across_mass_scales",
+              "ok"
+            ],
+            [
+              "normal_static_contact_response_is_invariant_under_finite_mass_rescaling",
+              "ok"
+            ],
+            [
+              "off_center_box_contact_preserves_rotational_effective_mass_at_heavy_scales",
+              "ok"
+            ],
+            [
+              "unrepresentable_impulse_does_not_poison_state_and_large_finite_row_can_solve",
+              "ok"
+            ],
+            [
+              "zero_effective_mass_kinematic_overlap_does_not_change_scripted_velocities",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 10,
+          "source": "tests/r24_contact_mass.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "departing_kinematic_mesh_uses_same_discrete_old_pose_wake",
+              "ok"
+            ],
+            [
+              "departing_kinematic_support_matches_explicit_wake_in_both_id_orders",
+              "ok"
+            ],
+            [
+              "departing_support_wakes_whole_sleeping_joint_island_before_substeps",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r25_departing_support.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps",
+              "ok"
+            ],
+            [
+              "energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations",
+              "ok"
+            ],
+            [
+              "external_impulse_and_force_wake_free_joint_island_before_constraints",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r26_joint_wake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "already_eligible_stationary_kinematic_contact_is_not_duplicated",
+              "ok"
+            ],
+            [
+              "energetic_wake_without_restored_fixed_support_does_not_reset_source_timer",
+              "ok"
+            ],
+            [
+              "new_kinematic_hit_restores_fixed_supports_without_a_second_wake_pass",
+              "ok"
+            ],
+            [
+              "newly_woken_fixed_mesh_contacts_use_same_pair_ordering",
+              "ok"
+            ],
+            [
+              "newly_woken_joint_peer_rechecks_fixed_box_and_plane_contacts_once",
+              "ok"
+            ],
+            [
+              "newly_woken_single_body_rechecks_fixed_box_and_plane_contacts_once",
+              "ok"
+            ],
+            [
+              "restored_static_contacts_still_exclude_directly_joined_pair",
+              "ok"
+            ],
+            [
+              "restored_support_wake_timers_allow_resting_stack_to_stay_asleep",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 8,
+          "source": "tests/r27_woken_static_contacts.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "dormant_contact_wake_closure_traverses_explicit_joint_members",
+              "ok"
+            ],
+            [
+              "energetic_hit_wakes_discrete_contact_chain_before_solver",
+              "ok"
+            ],
+            [
+              "restored_dormant_contact_resets_only_its_naturally_resting_impact_source",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r28_dormant_contact_wake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "arriving_kinematic_wakes_dormant_chain_before_solver",
+              "ok"
+            ],
+            [
+              "existing_kinematic_contact_does_not_make_dormant_neighbor_a_fixed_wall",
+              "ok"
+            ],
+            [
+              "simultaneous_dynamic_and_kinematic_wake_is_not_contact_id_order_dependent",
+              "ok"
+            ],
+            [
+              "stationary_sensor_and_geometric_miss_do_not_wake_dormant_chain",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r29_kinematic_contact_wake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "awake_intermediary_does_not_turn_a_dormant_contact_load_into_a_fixed_wall",
+              "ok"
+            ],
+            [
+              "restored_support_through_awake_bridge_resets_only_the_causal_impact_timer",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r30_awake_contact_intermediary.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "one_actual_driver_has_identical_response_with_disconnected_contact_background",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r31_disconnected_wake_graph.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "frictional_transport_recovers_initial_slip_without_periodic_sleep",
+              "ok"
+            ],
+            [
+              "frictionless_and_sliding_indirect_loads_keep_ordinary_sleep",
+              "ok"
+            ],
+            [
+              "low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_slip",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r31_indirect_transport_sleep.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "remote_joint_supported_transport_matches_same_order_awake_control",
+              "ok"
+            ],
+            [
+              "stationary_and_nonsticking_joint_supported_loads_keep_ordinary_sleep",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r32_joint_supported_transport_sleep.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "near_parallel_obb_separation_matches_full_sat_for_solids_and_sensors",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r33_near_parallel_obb_sat.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "checked_finite_mass_position_correction_matches_ratio_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r34_position_correction_finite_range.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "frozen_distance_joint_resumes_stored_script_after_repeated_steps",
+              "ok"
+            ],
+            [
+              "frozen_kinematic_restitution_uses_stationary_relative_motion",
+              "ok"
+            ],
+            [
+              "frozen_kinematic_scripts_do_not_drive_fixed_contacts_or_ball_joints",
+              "ok"
+            ],
+            [
+              "rotated_frozen_hinge_keeps_angular_script_until_reenabled",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r35_frozen_kinematic_motion.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_exposed_mesh_interior_edge_matches_represented_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r36_capsule_mesh_interior_edge.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_box_external_flat_tie_uses_symmetric_representative",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r37_capsule_box_flat_contact_tie.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "distance_joint_positive_length_recovers_coincident_distinct_centers",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r38_distance_joint_zero_gap.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "spherical_plane_overlap_is_invariant_under_exact_tangent_translation",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r39_spherical_plane_translation.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "filtered_body_ties_sensor_and_predicate_roles",
+              "ok"
+            ],
+            [
+              "filtered_controller_self_exclusion_returns_support",
+              "ok"
+            ],
+            [
+              "filtered_invalid_queries_do_not_invoke_predicate",
+              "ok"
+            ],
+            [
+              "filtered_rotated_mesh_and_two_sided_plane_keep_exact_hit",
+              "ok"
+            ],
+            [
+              "filtered_seeded_mixed_precise_nearest_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 5,
+          "source": "tests/r40_filtered_raycast.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "legacy_controller_self_hit_and_support_geometry",
+              "ok"
+            ],
+            [
+              "legacy_precise_ray_selection_and_cutoff",
+              "ok"
+            ],
+            [
+              "legacy_two_sided_surface_and_invalid_queries",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r40_raycast_legacy_controls.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "box_plane_position_correction_does_not_eject_finite_box",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r41_box_plane_position_overshoot.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "flat_octagon_contact_support_remains_centered",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r42_obb_flat_octagon_support.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "prescribed_angular_script_is_immutable_at_zero_response_joint_endpoints",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r47_kinematic_joint_angular_script.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "translated_ball_joint_corrects_represented_anchor_gap_after_pose_edit",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r48_translated_ball_anchor_gap.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "hinge_nearest_parallel_line_does_not_depend_on_authored_axis_signs",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r51_hinge_axis_line_sign.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "rounded_primitive_exact_tangent_hits_respect_ray_contract",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r52_exact_tangent_ray.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_primitive_overlap_exact_closed_volume_and_translated_controls",
+              "ok"
+            ],
+            [
+              "r64_primitive_overlap_invalid_domain_and_trigger_state",
+              "ok"
+            ],
+            [
+              "r64_primitive_overlap_roles_filters_and_immediate_pose_edits",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r64_primitive_overlap.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_legacy_analytic_closed_primitive_reference_and_aabb_false_positives",
+              "ok"
+            ],
+            [
+              "r64_legacy_trigger_snapshot_and_directional_sensor_exclusion",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r64_primitive_overlap_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_primitive_overlap_wide_spherical_exact_combined_radius_residual",
+              "ok"
+            ],
+            [
+              "r64_primitive_overlap_wide_spherical_exact_orthogonal_and_axial_boundary",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r64_primitive_overlap_wide_exact.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r65_desired_ordered_raycast_domain_state",
+              "ok"
+            ],
+            [
+              "r65_desired_ordered_raycast_long_cutoff",
+              "ok"
+            ],
+            [
+              "r65_desired_ordered_raycast_numeric_ties",
+              "ok"
+            ],
+            [
+              "r65_desired_ordered_raycast_ordinary",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r65_ordered_raycast_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r65_legacy_ordered_raycast_domain_state",
+              "ok"
+            ],
+            [
+              "r65_legacy_ordered_raycast_long_cutoff",
+              "ok"
+            ],
+            [
+              "r65_legacy_ordered_raycast_numeric_ties",
+              "ok"
+            ],
+            [
+              "r65_legacy_ordered_raycast_ordinary",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r65_ordered_raycast_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r68_swept_sphere_closed_geometry_reversal_and_split",
+              "ok"
+            ],
+            [
+              "r68_swept_sphere_invalid_and_stepped_state",
+              "ok"
+            ],
+            [
+              "r68_swept_sphere_roles_order_filter_current_poses",
+              "ok"
+            ],
+            [
+              "r68_swept_sphere_zero_segment_retains_exact_static_wide",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r68_swept_sphere_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r68_legacy_snapshot_and_static_ray_controls",
+              "ok"
+            ],
+            [
+              "r68_legacy_sweep_reference_and_endpoint_limits",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r68_swept_sphere_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r69_mesh_surface_closed_face_edge_corner_and_cutoff",
+              "ok"
+            ],
+            [
+              "r69_mesh_surface_current_pose_and_shell_not_solid",
+              "ok"
+            ],
+            [
+              "r69_mesh_surface_filter_roles_and_invalid_current_state",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r69_mesh_surface_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r69_legacy_mesh_ray_and_primitive_scope",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r69_mesh_surface_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r69_mesh_surface_scaled_pose_equivalence",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r69_mesh_surface_scaled_pose.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 2,
+          "measured": 0,
+          "named": [
+            [
+              "active_spread_step_medians",
+              "ignored"
+            ],
+            [
+              "capsule_axis_intersection_keeps_finite_representative_contact",
+              "ok"
+            ],
+            [
+              "capsule_outer_edge_overlap_is_not_missed",
+              "ok"
+            ],
+            [
+              "dormant_overlap_world_still_reports_sensor_for_sleeping_dynamic_body",
+              "ok"
+            ],
+            [
+              "external_capsule_box_contacts_match_independent_convex_search",
+              "ok"
+            ],
+            [
+              "rotated_capsule_contact_and_near_miss_agree_with_analytic_fixture",
+              "ok"
+            ],
+            [
+              "static_overlap_step_medians",
+              "ignored"
+            ],
+            [
+              "world_pair_roles_match_brute_force_and_replay",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r6_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r73_supplement_linear_product_overflow_recovers_finite_final_sum",
+              "ok"
+            ],
+            [
+              "r73_supplement_unrepresentable_linear_rejects_finite_angular_response",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r73_impulse_linear_supplement.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r73_desired_finite_results_survive_wide_arm_and_cross",
+              "ok"
+            ],
+            [
+              "r73_desired_locked_inertia_does_not_poison_linear_impulse",
+              "ok"
+            ],
+            [
+              "r73_desired_nonzero_torque_survives_rounded_product_cancellation",
+              "ok"
+            ],
+            [
+              "r73_desired_unrepresentable_result_leaves_complete_body_untouched",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r73_offcenter_impulse_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r73_prior_center_parallel_and_zero_impulses_wake",
+              "ok"
+            ],
+            [
+              "r73_prior_immovable_and_nonfinite_commands_are_noops",
+              "ok"
+            ],
+            [
+              "r73_prior_ordinary_and_rotated_bit_exact_impulses",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r73_offcenter_impulse_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "axis_aligned_and_frictionless_baseline_controls",
+              "ok"
+            ],
+            [
+              "diagonal_kinematic_conveyor_transfers_no_more_than_coulomb_limit",
+              "ok"
+            ],
+            [
+              "free_rotating_sphere_loses_energy_and_replays_bitwise",
+              "ok"
+            ],
+            [
+              "kinetic_friction_impulse_obeys_circular_coulomb_bound",
+              "ok"
+            ],
+            [
+              "small_slip_sticks_without_using_full_friction_allowance",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 5,
+          "source": "tests/r7_friction_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "hinge_direction_is_scale_independent_and_invalid_axes_are_rejected",
+              "ok"
+            ],
+            [
+              "hinge_keeps_its_free_axis_but_corrects_rank_one_rotated_inertia",
+              "ok"
+            ],
+            [
+              "hinge_with_rank_deficient_inertia_removes_the_solvable_spin",
+              "ok"
+            ],
+            [
+              "hinge_world_axis_is_not_translated_as_a_point",
+              "ok"
+            ],
+            [
+              "scalar_distance_joint_keeps_length_for_extreme_finite_masses_and_replays",
+              "ok"
+            ],
+            [
+              "single_ball_joint_holds_across_finite_mass_scales",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r8_joint_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "driven_contact_wakes_joint_connected_dynamic_island",
+              "ok"
+            ],
+            [
+              "load_replays_and_can_sleep_again_after_lift_stops",
+              "ok"
+            ],
+            [
+              "moving_sensor_does_not_wake_a_sleeping_solid_load",
+              "ok"
+            ],
+            [
+              "slow_angular_kinematic_motion_also_wakes_and_moves_the_load",
+              "ok"
+            ],
+            [
+              "slow_conveyor_keeps_load_awake_even_with_short_sleep_timer",
+              "ok"
+            ],
+            [
+              "slow_lift_wakes_and_carries_sleeping_load",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r9_sleep_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "a_2048m_translation_of_scene_must_not_erase_a_local_4m_impact",
+              "ok"
+            ],
+            [
+              "a_disjoint_oblique_trajectory_past_outer_edge_is_not_arrested",
+              "ok"
+            ],
+            [
+              "capsule_raycast_preserves_cylinder_cap_seam_and_inside_distance",
+              "ok"
+            ],
+            [
+              "distant_sphere_hit_miss_and_deep_inside_are_consistent",
+              "ok"
+            ],
+            [
+              "inward_initial_overlap_of_front_edge_must_not_exit_through_backface",
+              "ok"
+            ],
+            [
+              "long_motion_sphere_still_hits_edge",
+              "ok"
+            ],
+            [
+              "near_parallel_ray_still_meets_static_plane_within_cutoff",
+              "ok"
+            ],
+            [
+              "nonfinite_sphere_must_not_mask_valid_hit",
+              "ok"
+            ],
+            [
+              "ray_inside_capsule_returns_zero_like_box_and_sphere",
+              "ok"
+            ],
+            [
+              "ray_outside_small_distant_ball_does_not_hit",
+              "ok"
+            ],
+            [
+              "seam_front_face_repeatability_sensor_and_tie_controls",
+              "ok"
+            ],
+            [
+              "separated_sphere_large_travel_hits_front_edge",
+              "ok"
+            ],
+            [
+              "startup_overlap_moving_away_or_tangentially_does_not_arrest",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 13,
+          "source": "tests/red_team.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "collision::tests::box_witness_preserves_zero_clearance_and_degenerate_segment",
+              "ok"
+            ],
+            [
+              "collision::tests::certified_tangent_rejects_non_tangent_inexact_and_backward_rays",
+              "ok"
+            ],
+            [
+              "collision::tests::external_box_witness_preserves_nonflat_unique_minima",
+              "ok"
+            ],
+            [
+              "collision::tests::external_flat_box_witness_centers_full_clipped_and_two_slab_intervals",
+              "ok"
+            ],
+            [
+              "collision::tests::flat_face_support_subset_maximizes_area_and_keeps_cyclic_ties",
+              "ok"
+            ],
+            [
+              "collision::tests::flat_face_support_subset_preserves_unequal_depth_small_and_untrusted_geometry",
+              "ok"
+            ],
+            [
+              "collision::tests::skipped_cross_proves_near_parallel_separation_without_rejecting_touch",
+              "ok"
+            ],
+            [
+              "collision::tests::skipped_cross_requires_both_support_proofs_and_finite_geometry",
+              "ok"
+            ],
+            [
+              "collision::tests::spherical_plane_disagreement_keeps_ambiguous_and_invalid_cases",
+              "ok"
+            ],
+            [
+              "collision::tests::spherical_plane_disagreements_use_only_proven_wide_predicates",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::finite_position_correction_keeps_legacy_rounding_and_effective_zero_weights",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::fixed_box_plane_cap_counts_only_current_pair_after_other_manifold_translation",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::fixed_box_plane_cap_preserves_represented_ordinary_rows_and_caps_oblique_progress",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::fixed_box_plane_cap_rejects_rounding_past_budget_without_partial_commit",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::invalid_or_zero_effective_position_rows_do_not_commit",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::ordinary_response_never_uses_wide_fallback",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::representable_response_can_use_impulse_widened_before_subtraction",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::unrepresentable_final_update_leaves_both_bodies_unchanged",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::unrepresentable_position_update_leaves_both_endpoints_unchanged",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::wide_position_ratio_commits_both_finite_endpoints",
+              "ok"
+            ],
+            [
+              "friction::tests::anisotropic_sliding_respects_disk_and_dissipates_energy",
+              "ok"
+            ],
+            [
+              "friction::tests::coupled_sticking_solves_both_effective_mass_equations",
+              "ok"
+            ],
+            [
+              "friction::tests::randomized_positive_mass_updates_are_bounded_and_dissipative",
+              "ok"
+            ],
+            [
+              "friction::tests::rotated_mass_and_slip_give_the_same_world_impulse",
+              "ok"
+            ],
+            [
+              "friction::tests::tiny_and_rank_deficient_matrices_stay_finite_and_bounded",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::collapsed_distance_axis_rejects_rounded_gap_and_invalid_directions",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::collapsed_distance_axis_uses_ordered_distinct_centers",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::fixed_joint_brake_frame_ignores_stored_motion",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::hidden_ball_gap_rejects_exact_zero_local_noise_and_uncertainty",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::hinge_axis_error_keeps_parallel_zero_and_perpendicular_tie",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::normalized_anchor_ldlt_solves_coupled_matrices_across_scales",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::planar_pseudoinverse_corrects_only_positive_eigenspace",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_crossing_handles_finite_wide_scale_arithmetic",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_crossing_rejects_noninterior_parallel_and_invalid_inputs",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_crossing_resolves_represented_near_parallel_interior",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_recovery_keeps_existing_cap_manifold",
+              "ok"
+            ],
+            [
+              "normal::tests::invalid_null_and_unrepresentable_impulses_are_not_admitted",
+              "ok"
+            ],
+            [
+              "normal::tests::ordinary_fast_path_preserves_f32_accumulation",
+              "ok"
+            ],
+            [
+              "normal::tests::positive_small_and_large_effective_rows_are_not_absolute_nullspace",
+              "ok"
+            ],
+            [
+              "normal::tests::rotational_effective_mass_matches_quadratic_row",
+              "ok"
+            ],
+            [
+              "tests::angular_spin_and_off_center_impulse",
+              "ok"
+            ],
+            [
+              "tests::bitwise_determinism_across_6dof_world",
+              "ok"
+            ],
+            [
+              "tests::box_stack_rests_and_sleeps",
+              "ok"
+            ],
+            [
+              "tests::broadphase_matches_all_pairs_in_every_layout",
+              "ok"
+            ],
+            [
+              "tests::ccd_all_overlap_keeps_direct_scan_without_tree_traversal",
+              "ok"
+            ],
+            [
+              "tests::ccd_disjoint_static_tiles_do_not_require_cartesian_surface_probes",
+              "ok"
+            ],
+            [
+              "tests::ccd_index_matches_unfiltered_rotated_translated_and_mixed_sweeps_bitwise",
+              "ok"
+            ],
+            [
+              "tests::clustered_bodies_cost_about_as_much_as_spread_ones",
+              "ok"
+            ],
+            [
+              "tests::dormant_contact_closure_matches_exhaustive_contact_component",
+              "ok"
+            ],
+            [
+              "tests::driven_seed_traverses_exact_present_edges_without_regenerating_active_pairs",
+              "ok"
+            ],
+            [
+              "tests::elastic_sphere_collision_conserves_momentum",
+              "ok"
+            ],
+            [
+              "tests::explicit_kinematic_joint_sleep_seeds_are_only_commanded_endpoints",
+              "ok"
+            ],
+            [
+              "tests::falling_sphere_bounces_and_settles_on_ground_plane",
+              "ok"
+            ],
+            [
+              "tests::kinematic_moving_platform_carries_dynamic_sphere_without_deflecting",
+              "ok"
+            ],
+            [
+              "tests::obb_sat_rotated_collision_and_capsule_drop",
+              "ok"
+            ],
+            [
+              "tests::one_driven_wake_component_ignores_disconnected_mixed_contact_groups",
+              "ok"
+            ],
+            [
+              "tests::sensor_trigger_fires_overlap_without_impulse_pushback",
+              "ok"
+            ],
+            [
+              "tests::sticking_transport_requires_matching_finite_center_and_surface_motion",
+              "ok"
+            ],
+            [
+              "tests::sticking_transport_sleep_only_defers_imminent_reached_movers",
+              "ok"
+            ],
+            [
+              "tests::wake_on_collision_and_raycast_and_scene_bridge",
+              "ok"
+            ],
+            [
+              "tests::woken_static_candidates_match_only_exact_fixed_cross_role_pairs",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 61,
+          "source": "unittests src/lib.rs",
+          "subgroup": 0
+        }
+      ],
+      "physics_named_sha256": "935e09f1185f87bfb0e479c3dc05554b7b0d9b54355afb2a7422e564631b7854",
+      "whole_raw_sha256": "0fb6c0bac710364c43da4f6e1a54632d9d856129c0f06287370c6dc3870a318f"
+    },
+    "release": {
+      "groups": [
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "crates/tria-physics/src/bridge.rs - bridge::PhysicsBridge::sync_to_scene_world (line 244)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::add_static_mesh (line 1216)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::join_ball (line 1283)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::raycast (line 2156)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::raycast_filtered (line 2188)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - PhysicsWorld::step_fixed (line 2114)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - RigidBody::try_dynamic (line 317)",
+              "ok"
+            ],
+            [
+              "crates/tria-physics/src/lib.rs - RigidBody::with_kinematic (line 560)",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 8,
+          "source": "Doc-tests tria_physics",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "a_door_swings_around_its_hinge_only",
+              "ok"
+            ],
+            [
+              "a_falling_chain_holds_and_never_gains_energy",
+              "ok"
+            ],
+            [
+              "a_hanging_chain_comes_to_rest_and_wakes_as_a_whole",
+              "ok"
+            ],
+            [
+              "a_light_pendant_does_not_pull_like_a_heavy_one",
+              "ok"
+            ],
+            [
+              "a_pendulum_keeps_its_length_and_never_gains_energy",
+              "ok"
+            ],
+            [
+              "a_turning_platform_drags_what_is_joined_to_it",
+              "ok"
+            ],
+            [
+              "heavy_and_light_bodies_can_be_joined",
+              "ok"
+            ],
+            [
+              "light_and_small_parts_between_heavy_ones_hold",
+              "ok"
+            ],
+            [
+              "wrong_joints_are_refused",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 9,
+          "source": "tests/joints.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "a_box_made_of_triangles_touches_what_a_solid_box_touches",
+              "ok"
+            ],
+            [
+              "a_moving_mesh_carries_a_body",
+              "ok"
+            ],
+            [
+              "back_face_does_not_mask_a_later_front_face_in_the_same_mesh",
+              "ok"
+            ],
+            [
+              "bodies_settle_on_hills_without_gaining_energy",
+              "ok"
+            ],
+            [
+              "bodies_that_went_through_the_surface_come_back_out",
+              "ok"
+            ],
+            [
+              "center_sweep_does_not_close_open_edges_or_stop_backface_motion",
+              "ok"
+            ],
+            [
+              "fast_center_sweep_selects_the_first_solid_front_in_world_space",
+              "ok"
+            ],
+            [
+              "fast_sphere_sweep_preserves_one_sidedness_and_interior_seams",
+              "ok"
+            ],
+            [
+              "fast_spheres_hit_open_front_edges_and_corners",
+              "ok"
+            ],
+            [
+              "inner_edges_of_a_flat_floor_do_not_disturb_a_moving_body",
+              "ok"
+            ],
+            [
+              "meshes_stop_rays_and_refuse_what_is_not_a_surface",
+              "ok"
+            ],
+            [
+              "millimetre_bodies_stay_on_the_mesh_even_before_sleep",
+              "ok"
+            ],
+            [
+              "small_bodies_rest_on_a_mesh_too",
+              "ok"
+            ],
+            [
+              "swept_edge_contacts_are_scaled_rotated_and_repeatable",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 14,
+          "source": "tests/mesh.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "inside_sphere_contact_point_lies_on_actual_nearest_face",
+              "ok"
+            ],
+            [
+              "interior_and_exterior_friction_arms_have_correct_opposite_torque",
+              "ok"
+            ],
+            [
+              "near_external_corner_uses_diagonal_normal_not_inside_face",
+              "ok"
+            ],
+            [
+              "ordinary_and_small_box_contacts_match_zero_length_capsule_geometry",
+              "ok"
+            ],
+            [
+              "translated_millimetre_sphere_gets_normal_impulse_without_rounded_arm_spin",
+              "ok"
+            ],
+            [
+              "translated_rotated_small_sphere_classification_matches_local_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r10_contact_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "fixed_accumulator_matches_exact_represented_frame_time_oracle",
+              "ok"
+            ],
+            [
+              "fixed_timestep_does_not_invent_steps_below_absolute_epsilon",
+              "ok"
+            ],
+            [
+              "ordinary_fixed_steps_match_direct_steps_bitwise",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r11_fixed_time.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_pair_oracle_covers_near_parallel_translations_and_shape_order",
+              "ok"
+            ],
+            [
+              "coincident_parallel_capsules_choose_radial_escape_not_axis_slide",
+              "ok"
+            ],
+            [
+              "nearly_parallel_capsule_axes_do_not_miss_middle_overlap",
+              "ok"
+            ],
+            [
+              "parallel_capsules_use_middle_witness_and_no_artificial_end_torque",
+              "ok"
+            ],
+            [
+              "translated_capsule_sphere_normal_impulse_does_not_spin_the_sphere",
+              "ok"
+            ],
+            [
+              "zero_length_capsules_keep_spherical_contact_behavior",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r11_invariants.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "equal_precise_body_and_triangle_hits_keep_first_id",
+              "ok"
+            ],
+            [
+              "long_ray_retains_representable_surface_point",
+              "ok"
+            ],
+            [
+              "long_ray_to_small_rotated_translated_mesh_preserves_local_origin",
+              "ok"
+            ],
+            [
+              "mesh_and_primitive_nearest_order_use_true_distance",
+              "ok"
+            ],
+            [
+              "nearest_triangle_of_one_mesh_uses_unrounded_ray_parameter",
+              "ok"
+            ],
+            [
+              "normal_scale_nonunit_inside_and_cutoff_contract",
+              "ok"
+            ],
+            [
+              "rounded_distance_tie_does_not_hide_truly_nearer_body",
+              "ok"
+            ],
+            [
+              "seeded_mixed_shape_precise_nearest_and_cutoff_oracle",
+              "ok"
+            ],
+            [
+              "true_hit_past_maximum_distance_is_not_rounded_inside_limit",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 9,
+          "source": "tests/r12_ray_invariants.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "cross_feature_seeded_soak_preserves_independent_islands_and_replay",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r13_cross_feature_soak.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "explicit_small_cap_bounds_the_work_of_a_huge_finite_frame_time",
+              "ok"
+            ],
+            [
+              "invalid_steps_preserve_contact_and_trigger_snapshots",
+              "ok"
+            ],
+            [
+              "kinematic_flag_can_be_cleared_but_does_not_restore_mass_or_inertia",
+              "ok"
+            ],
+            [
+              "nonfinite_query_inputs_are_rejected_and_nonunit_rays_use_world_units",
+              "ok"
+            ],
+            [
+              "public_broadphase_returns_all_dense_pairs_not_just_active_simulation_pairs",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 5,
+          "source": "tests/r15_public_contracts.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "checked_constructor_distinguishes_bad_dimensions_mass_and_inertia",
+              "ok"
+            ],
+            [
+              "checked_constructor_preserves_valid_legacy_values_and_zero_static_mass",
+              "ok"
+            ],
+            [
+              "checked_constructor_rejects_nonfinite_inverse_mass_before_world_mutation",
+              "ok"
+            ],
+            [
+              "checked_constructor_retains_legacy_minimum_extents_and_spherical_capsule",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r16_mass_admission.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "large_finite_spherical_overlap_is_detected_and_beyond_tangency_is_not",
+              "ok"
+            ],
+            [
+              "nonrepresentable_contact_depth_is_not_exposed_as_infinity",
+              "ok"
+            ],
+            [
+              "radial_arms_still_transfer_the_expected_tangential_friction_torque",
+              "ok"
+            ],
+            [
+              "radial_impulse_does_not_spin_translated_small_spheres_in_either_order",
+              "ok"
+            ],
+            [
+              "seeded_sphere_pair_manifold_oracle_at_six_radius_scales",
+              "ok"
+            ],
+            [
+              "unequal_dynamic_spheres_exchange_elastic_momentum_without_spurious_spin",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r17_sphere_contacts.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "moving_kinematic_solid_enters_and_exits_plane_trigger_without_impulses",
+              "ok"
+            ],
+            [
+              "plane_and_finite_triggers_both_see_dynamic_and_kinematic_primitives",
+              "ok"
+            ],
+            [
+              "plane_trigger_preserves_sleep_ray_static_sensor_and_joint_filters",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r18_plane_triggers.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "arbitrary_rotated_capsule_impulse_matches_analytic_tensor_under_translation",
+              "ok"
+            ],
+            [
+              "ordinary_capsules_match_uniform_solid_principal_moment_oracle",
+              "ok"
+            ],
+            [
+              "positive_half_height_keeps_both_distinct_horizontal_plane_contacts",
+              "ok"
+            ],
+            [
+              "spherical_capsule_and_sphere_replay_same_plane_contact_dynamics",
+              "ok"
+            ],
+            [
+              "spherical_capsule_plane_has_one_contact_and_same_position_correction",
+              "ok"
+            ],
+            [
+              "zero_height_capsule_is_exactly_isotropic_at_representable_scales",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r19_capsule_inertia.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_with_positive_half_height_retains_non_spherical_contacts",
+              "ok"
+            ],
+            [
+              "ordinary_rotated_spherical_capsule_ray_distance_and_point_match_sphere",
+              "ok"
+            ],
+            [
+              "spherical_capsule_and_sphere_generate_the_same_discrete_sensor_events",
+              "ok"
+            ],
+            [
+              "spherical_capsule_uses_sphere_radial_arms_and_real_friction_torque",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r20_spherical_capsule.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "positive_height_capsule_keeps_existing_center_path_only_edge_limit",
+              "ok"
+            ],
+            [
+              "spherical_capsule_candidate_bounds_include_swept_radius_in_large_sparse_scene",
+              "ok"
+            ],
+            [
+              "spherical_capsule_does_not_expand_discrete_sensor_semantics",
+              "ok"
+            ],
+            [
+              "spherical_capsule_uses_same_existing_face_edge_corner_sweep_as_sphere",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r20_spherical_capsule_ccd.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 2,
+          "measured": 0,
+          "named": [
+            [
+              "active_contact_step_and_candidate_medians_replay_exactly",
+              "ignored"
+            ],
+            [
+              "static_fixture_raw_and_eligible_candidate_counts",
+              "ignored"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 0,
+          "source": "tests/r21_performance_evidence.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "aligned_nonuniform_scale_accepts_representable_world_orientation",
+              "ok"
+            ],
+            [
+              "checked_bound_ancestor_and_descendant_order_and_reparent_are_current",
+              "ok"
+            ],
+            [
+              "checked_nested_pull_and_push_use_world_pose_preserve_scale_and_wake_on_change",
+              "ok"
+            ],
+            [
+              "checked_root_and_empty_bridge_noop_preserve_revision_and_sleep",
+              "ok"
+            ],
+            [
+              "impossible_nonuniform_world_rotation_does_not_commit_earlier_binding",
+              "ok"
+            ],
+            [
+              "invalid_ancestor_and_shear_fail_atomically_in_both_directions",
+              "ok"
+            ],
+            [
+              "invalid_body_pose_and_distant_inverse_cancellation_do_not_edit_scene",
+              "ok"
+            ],
+            [
+              "legacy_local_bridge_behavior_is_unchanged_for_nested_nodes",
+              "ok"
+            ],
+            [
+              "stale_body_or_node_binding_leaves_all_valid_bindings_untouched",
+              "ok"
+            ],
+            [
+              "unrelated_invalid_scene_branch_is_ignored_and_deep_path_is_iterative",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 10,
+          "source": "tests/r22_world_bridge.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 1,
+          "measured": 0,
+          "named": [
+            [
+              "failed_staged_parent_pose_leaves_parent_and_child_intact_and_can_retry",
+              "ok"
+            ],
+            [
+              "realistic_hierarchy_checked_staging_medians",
+              "ignored"
+            ],
+            [
+              "seeded_mixed_bound_ancestor_graphs_replay_and_keep_unbound_nodes",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r23_bridge_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "elastic_sphere_pair_preserves_analytic_momentum_and_energy_across_mass_scales",
+              "ok"
+            ],
+            [
+              "finite_elastic_final_velocity_survives_overlarge_intermediate_delta",
+              "ok"
+            ],
+            [
+              "finite_off_center_impulse_survives_overlarge_intermediate_torque",
+              "ok"
+            ],
+            [
+              "fixed_plane_null_inertia_does_not_discard_finite_translated_contact",
+              "ok"
+            ],
+            [
+              "newly_admitted_heavy_normal_load_does_not_overflow_friction_torque",
+              "ok"
+            ],
+            [
+              "normal_accumulator_still_bounds_tangential_friction_across_mass_scales",
+              "ok"
+            ],
+            [
+              "normal_static_contact_response_is_invariant_under_finite_mass_rescaling",
+              "ok"
+            ],
+            [
+              "off_center_box_contact_preserves_rotational_effective_mass_at_heavy_scales",
+              "ok"
+            ],
+            [
+              "unrepresentable_impulse_does_not_poison_state_and_large_finite_row_can_solve",
+              "ok"
+            ],
+            [
+              "zero_effective_mass_kinematic_overlap_does_not_change_scripted_velocities",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 10,
+          "source": "tests/r24_contact_mass.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "departing_kinematic_mesh_uses_same_discrete_old_pose_wake",
+              "ok"
+            ],
+            [
+              "departing_kinematic_support_matches_explicit_wake_in_both_id_orders",
+              "ok"
+            ],
+            [
+              "departing_support_wakes_whole_sleeping_joint_island_before_substeps",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r25_departing_support.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps",
+              "ok"
+            ],
+            [
+              "energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations",
+              "ok"
+            ],
+            [
+              "external_impulse_and_force_wake_free_joint_island_before_constraints",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r26_joint_wake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "already_eligible_stationary_kinematic_contact_is_not_duplicated",
+              "ok"
+            ],
+            [
+              "energetic_wake_without_restored_fixed_support_does_not_reset_source_timer",
+              "ok"
+            ],
+            [
+              "new_kinematic_hit_restores_fixed_supports_without_a_second_wake_pass",
+              "ok"
+            ],
+            [
+              "newly_woken_fixed_mesh_contacts_use_same_pair_ordering",
+              "ok"
+            ],
+            [
+              "newly_woken_joint_peer_rechecks_fixed_box_and_plane_contacts_once",
+              "ok"
+            ],
+            [
+              "newly_woken_single_body_rechecks_fixed_box_and_plane_contacts_once",
+              "ok"
+            ],
+            [
+              "restored_static_contacts_still_exclude_directly_joined_pair",
+              "ok"
+            ],
+            [
+              "restored_support_wake_timers_allow_resting_stack_to_stay_asleep",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 8,
+          "source": "tests/r27_woken_static_contacts.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "dormant_contact_wake_closure_traverses_explicit_joint_members",
+              "ok"
+            ],
+            [
+              "energetic_hit_wakes_discrete_contact_chain_before_solver",
+              "ok"
+            ],
+            [
+              "restored_dormant_contact_resets_only_its_naturally_resting_impact_source",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r28_dormant_contact_wake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "arriving_kinematic_wakes_dormant_chain_before_solver",
+              "ok"
+            ],
+            [
+              "existing_kinematic_contact_does_not_make_dormant_neighbor_a_fixed_wall",
+              "ok"
+            ],
+            [
+              "simultaneous_dynamic_and_kinematic_wake_is_not_contact_id_order_dependent",
+              "ok"
+            ],
+            [
+              "stationary_sensor_and_geometric_miss_do_not_wake_dormant_chain",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r29_kinematic_contact_wake.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "awake_intermediary_does_not_turn_a_dormant_contact_load_into_a_fixed_wall",
+              "ok"
+            ],
+            [
+              "restored_support_through_awake_bridge_resets_only_the_causal_impact_timer",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r30_awake_contact_intermediary.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "one_actual_driver_has_identical_response_with_disconnected_contact_background",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r31_disconnected_wake_graph.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "frictional_transport_recovers_initial_slip_without_periodic_sleep",
+              "ok"
+            ],
+            [
+              "frictionless_and_sliding_indirect_loads_keep_ordinary_sleep",
+              "ok"
+            ],
+            [
+              "low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_slip",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r31_indirect_transport_sleep.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "remote_joint_supported_transport_matches_same_order_awake_control",
+              "ok"
+            ],
+            [
+              "stationary_and_nonsticking_joint_supported_loads_keep_ordinary_sleep",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r32_joint_supported_transport_sleep.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "near_parallel_obb_separation_matches_full_sat_for_solids_and_sensors",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r33_near_parallel_obb_sat.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "checked_finite_mass_position_correction_matches_ratio_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r34_position_correction_finite_range.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "frozen_distance_joint_resumes_stored_script_after_repeated_steps",
+              "ok"
+            ],
+            [
+              "frozen_kinematic_restitution_uses_stationary_relative_motion",
+              "ok"
+            ],
+            [
+              "frozen_kinematic_scripts_do_not_drive_fixed_contacts_or_ball_joints",
+              "ok"
+            ],
+            [
+              "rotated_frozen_hinge_keeps_angular_script_until_reenabled",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r35_frozen_kinematic_motion.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_exposed_mesh_interior_edge_matches_represented_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r36_capsule_mesh_interior_edge.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "capsule_box_external_flat_tie_uses_symmetric_representative",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r37_capsule_box_flat_contact_tie.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "distance_joint_positive_length_recovers_coincident_distinct_centers",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r38_distance_joint_zero_gap.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "spherical_plane_overlap_is_invariant_under_exact_tangent_translation",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r39_spherical_plane_translation.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "filtered_body_ties_sensor_and_predicate_roles",
+              "ok"
+            ],
+            [
+              "filtered_controller_self_exclusion_returns_support",
+              "ok"
+            ],
+            [
+              "filtered_invalid_queries_do_not_invoke_predicate",
+              "ok"
+            ],
+            [
+              "filtered_rotated_mesh_and_two_sided_plane_keep_exact_hit",
+              "ok"
+            ],
+            [
+              "filtered_seeded_mixed_precise_nearest_oracle",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 5,
+          "source": "tests/r40_filtered_raycast.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "legacy_controller_self_hit_and_support_geometry",
+              "ok"
+            ],
+            [
+              "legacy_precise_ray_selection_and_cutoff",
+              "ok"
+            ],
+            [
+              "legacy_two_sided_surface_and_invalid_queries",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r40_raycast_legacy_controls.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "box_plane_position_correction_does_not_eject_finite_box",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r41_box_plane_position_overshoot.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "flat_octagon_contact_support_remains_centered",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r42_obb_flat_octagon_support.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "prescribed_angular_script_is_immutable_at_zero_response_joint_endpoints",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r47_kinematic_joint_angular_script.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "translated_ball_joint_corrects_represented_anchor_gap_after_pose_edit",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r48_translated_ball_anchor_gap.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "hinge_nearest_parallel_line_does_not_depend_on_authored_axis_signs",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r51_hinge_axis_line_sign.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "rounded_primitive_exact_tangent_hits_respect_ray_contract",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r52_exact_tangent_ray.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_primitive_overlap_exact_closed_volume_and_translated_controls",
+              "ok"
+            ],
+            [
+              "r64_primitive_overlap_invalid_domain_and_trigger_state",
+              "ok"
+            ],
+            [
+              "r64_primitive_overlap_roles_filters_and_immediate_pose_edits",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r64_primitive_overlap.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_legacy_analytic_closed_primitive_reference_and_aabb_false_positives",
+              "ok"
+            ],
+            [
+              "r64_legacy_trigger_snapshot_and_directional_sensor_exclusion",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r64_primitive_overlap_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r64_primitive_overlap_wide_spherical_exact_combined_radius_residual",
+              "ok"
+            ],
+            [
+              "r64_primitive_overlap_wide_spherical_exact_orthogonal_and_axial_boundary",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r64_primitive_overlap_wide_exact.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r65_desired_ordered_raycast_domain_state",
+              "ok"
+            ],
+            [
+              "r65_desired_ordered_raycast_long_cutoff",
+              "ok"
+            ],
+            [
+              "r65_desired_ordered_raycast_numeric_ties",
+              "ok"
+            ],
+            [
+              "r65_desired_ordered_raycast_ordinary",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r65_ordered_raycast_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r65_legacy_ordered_raycast_domain_state",
+              "ok"
+            ],
+            [
+              "r65_legacy_ordered_raycast_long_cutoff",
+              "ok"
+            ],
+            [
+              "r65_legacy_ordered_raycast_numeric_ties",
+              "ok"
+            ],
+            [
+              "r65_legacy_ordered_raycast_ordinary",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r65_ordered_raycast_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r68_swept_sphere_closed_geometry_reversal_and_split",
+              "ok"
+            ],
+            [
+              "r68_swept_sphere_invalid_and_stepped_state",
+              "ok"
+            ],
+            [
+              "r68_swept_sphere_roles_order_filter_current_poses",
+              "ok"
+            ],
+            [
+              "r68_swept_sphere_zero_segment_retains_exact_static_wide",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r68_swept_sphere_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r68_legacy_snapshot_and_static_ray_controls",
+              "ok"
+            ],
+            [
+              "r68_legacy_sweep_reference_and_endpoint_limits",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r68_swept_sphere_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r69_mesh_surface_closed_face_edge_corner_and_cutoff",
+              "ok"
+            ],
+            [
+              "r69_mesh_surface_current_pose_and_shell_not_solid",
+              "ok"
+            ],
+            [
+              "r69_mesh_surface_filter_roles_and_invalid_current_state",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r69_mesh_surface_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r69_legacy_mesh_ray_and_primitive_scope",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r69_mesh_surface_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r69_mesh_surface_scaled_pose_equivalence",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 1,
+          "source": "tests/r69_mesh_surface_scaled_pose.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 2,
+          "measured": 0,
+          "named": [
+            [
+              "active_spread_step_medians",
+              "ignored"
+            ],
+            [
+              "capsule_axis_intersection_keeps_finite_representative_contact",
+              "ok"
+            ],
+            [
+              "capsule_outer_edge_overlap_is_not_missed",
+              "ok"
+            ],
+            [
+              "dormant_overlap_world_still_reports_sensor_for_sleeping_dynamic_body",
+              "ok"
+            ],
+            [
+              "external_capsule_box_contacts_match_independent_convex_search",
+              "ok"
+            ],
+            [
+              "rotated_capsule_contact_and_near_miss_agree_with_analytic_fixture",
+              "ok"
+            ],
+            [
+              "static_overlap_step_medians",
+              "ignored"
+            ],
+            [
+              "world_pair_roles_match_brute_force_and_replay",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r6_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r73_supplement_linear_product_overflow_recovers_finite_final_sum",
+              "ok"
+            ],
+            [
+              "r73_supplement_unrepresentable_linear_rejects_finite_angular_response",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 2,
+          "source": "tests/r73_impulse_linear_supplement.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r73_desired_finite_results_survive_wide_arm_and_cross",
+              "ok"
+            ],
+            [
+              "r73_desired_locked_inertia_does_not_poison_linear_impulse",
+              "ok"
+            ],
+            [
+              "r73_desired_nonzero_torque_survives_rounded_product_cancellation",
+              "ok"
+            ],
+            [
+              "r73_desired_unrepresentable_result_leaves_complete_body_untouched",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 4,
+          "source": "tests/r73_offcenter_impulse_desired.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "r73_prior_center_parallel_and_zero_impulses_wake",
+              "ok"
+            ],
+            [
+              "r73_prior_immovable_and_nonfinite_commands_are_noops",
+              "ok"
+            ],
+            [
+              "r73_prior_ordinary_and_rotated_bit_exact_impulses",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 3,
+          "source": "tests/r73_offcenter_impulse_legacy.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "axis_aligned_and_frictionless_baseline_controls",
+              "ok"
+            ],
+            [
+              "diagonal_kinematic_conveyor_transfers_no_more_than_coulomb_limit",
+              "ok"
+            ],
+            [
+              "free_rotating_sphere_loses_energy_and_replays_bitwise",
+              "ok"
+            ],
+            [
+              "kinetic_friction_impulse_obeys_circular_coulomb_bound",
+              "ok"
+            ],
+            [
+              "small_slip_sticks_without_using_full_friction_allowance",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 5,
+          "source": "tests/r7_friction_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "hinge_direction_is_scale_independent_and_invalid_axes_are_rejected",
+              "ok"
+            ],
+            [
+              "hinge_keeps_its_free_axis_but_corrects_rank_one_rotated_inertia",
+              "ok"
+            ],
+            [
+              "hinge_with_rank_deficient_inertia_removes_the_solvable_spin",
+              "ok"
+            ],
+            [
+              "hinge_world_axis_is_not_translated_as_a_point",
+              "ok"
+            ],
+            [
+              "scalar_distance_joint_keeps_length_for_extreme_finite_masses_and_replays",
+              "ok"
+            ],
+            [
+              "single_ball_joint_holds_across_finite_mass_scales",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r8_joint_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "driven_contact_wakes_joint_connected_dynamic_island",
+              "ok"
+            ],
+            [
+              "load_replays_and_can_sleep_again_after_lift_stops",
+              "ok"
+            ],
+            [
+              "moving_sensor_does_not_wake_a_sleeping_solid_load",
+              "ok"
+            ],
+            [
+              "slow_angular_kinematic_motion_also_wakes_and_moves_the_load",
+              "ok"
+            ],
+            [
+              "slow_conveyor_keeps_load_awake_even_with_short_sleep_timer",
+              "ok"
+            ],
+            [
+              "slow_lift_wakes_and_carries_sleeping_load",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 6,
+          "source": "tests/r9_sleep_audit.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "a_2048m_translation_of_scene_must_not_erase_a_local_4m_impact",
+              "ok"
+            ],
+            [
+              "a_disjoint_oblique_trajectory_past_outer_edge_is_not_arrested",
+              "ok"
+            ],
+            [
+              "capsule_raycast_preserves_cylinder_cap_seam_and_inside_distance",
+              "ok"
+            ],
+            [
+              "distant_sphere_hit_miss_and_deep_inside_are_consistent",
+              "ok"
+            ],
+            [
+              "inward_initial_overlap_of_front_edge_must_not_exit_through_backface",
+              "ok"
+            ],
+            [
+              "long_motion_sphere_still_hits_edge",
+              "ok"
+            ],
+            [
+              "near_parallel_ray_still_meets_static_plane_within_cutoff",
+              "ok"
+            ],
+            [
+              "nonfinite_sphere_must_not_mask_valid_hit",
+              "ok"
+            ],
+            [
+              "ray_inside_capsule_returns_zero_like_box_and_sphere",
+              "ok"
+            ],
+            [
+              "ray_outside_small_distant_ball_does_not_hit",
+              "ok"
+            ],
+            [
+              "seam_front_face_repeatability_sensor_and_tie_controls",
+              "ok"
+            ],
+            [
+              "separated_sphere_large_travel_hits_front_edge",
+              "ok"
+            ],
+            [
+              "startup_overlap_moving_away_or_tangentially_does_not_arrest",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 13,
+          "source": "tests/red_team.rs",
+          "subgroup": 0
+        },
+        {
+          "failed": 0,
+          "filtered": 0,
+          "ignored": 0,
+          "measured": 0,
+          "named": [
+            [
+              "collision::tests::box_witness_preserves_zero_clearance_and_degenerate_segment",
+              "ok"
+            ],
+            [
+              "collision::tests::certified_tangent_rejects_non_tangent_inexact_and_backward_rays",
+              "ok"
+            ],
+            [
+              "collision::tests::external_box_witness_preserves_nonflat_unique_minima",
+              "ok"
+            ],
+            [
+              "collision::tests::external_flat_box_witness_centers_full_clipped_and_two_slab_intervals",
+              "ok"
+            ],
+            [
+              "collision::tests::flat_face_support_subset_maximizes_area_and_keeps_cyclic_ties",
+              "ok"
+            ],
+            [
+              "collision::tests::flat_face_support_subset_preserves_unequal_depth_small_and_untrusted_geometry",
+              "ok"
+            ],
+            [
+              "collision::tests::skipped_cross_proves_near_parallel_separation_without_rejecting_touch",
+              "ok"
+            ],
+            [
+              "collision::tests::skipped_cross_requires_both_support_proofs_and_finite_geometry",
+              "ok"
+            ],
+            [
+              "collision::tests::spherical_plane_disagreement_keeps_ambiguous_and_invalid_cases",
+              "ok"
+            ],
+            [
+              "collision::tests::spherical_plane_disagreements_use_only_proven_wide_predicates",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::finite_position_correction_keeps_legacy_rounding_and_effective_zero_weights",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::fixed_box_plane_cap_counts_only_current_pair_after_other_manifold_translation",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::fixed_box_plane_cap_preserves_represented_ordinary_rows_and_caps_oblique_progress",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::fixed_box_plane_cap_rejects_rounding_past_budget_without_partial_commit",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::invalid_or_zero_effective_position_rows_do_not_commit",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::ordinary_response_never_uses_wide_fallback",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::representable_response_can_use_impulse_widened_before_subtraction",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::unrepresentable_final_update_leaves_both_bodies_unchanged",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::unrepresentable_position_update_leaves_both_endpoints_unchanged",
+              "ok"
+            ],
+            [
+              "contact_impulse::tests::wide_position_ratio_commits_both_finite_endpoints",
+              "ok"
+            ],
+            [
+              "friction::tests::anisotropic_sliding_respects_disk_and_dissipates_energy",
+              "ok"
+            ],
+            [
+              "friction::tests::coupled_sticking_solves_both_effective_mass_equations",
+              "ok"
+            ],
+            [
+              "friction::tests::randomized_positive_mass_updates_are_bounded_and_dissipative",
+              "ok"
+            ],
+            [
+              "friction::tests::rotated_mass_and_slip_give_the_same_world_impulse",
+              "ok"
+            ],
+            [
+              "friction::tests::tiny_and_rank_deficient_matrices_stay_finite_and_bounded",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::collapsed_distance_axis_rejects_rounded_gap_and_invalid_directions",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::collapsed_distance_axis_uses_ordered_distinct_centers",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::fixed_joint_brake_frame_ignores_stored_motion",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::hidden_ball_gap_rejects_exact_zero_local_noise_and_uncertainty",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::hinge_axis_error_keeps_parallel_zero_and_perpendicular_tie",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::normalized_anchor_ldlt_solves_coupled_matrices_across_scales",
+              "ok"
+            ],
+            [
+              "joint::numerical_tests::planar_pseudoinverse_corrects_only_positive_eigenspace",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_crossing_handles_finite_wide_scale_arithmetic",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_crossing_rejects_noninterior_parallel_and_invalid_inputs",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_crossing_resolves_represented_near_parallel_interior",
+              "ok"
+            ],
+            [
+              "mesh::exposed_edge_tests::precise_exposed_recovery_keeps_existing_cap_manifold",
+              "ok"
+            ],
+            [
+              "normal::tests::invalid_null_and_unrepresentable_impulses_are_not_admitted",
+              "ok"
+            ],
+            [
+              "normal::tests::ordinary_fast_path_preserves_f32_accumulation",
+              "ok"
+            ],
+            [
+              "normal::tests::positive_small_and_large_effective_rows_are_not_absolute_nullspace",
+              "ok"
+            ],
+            [
+              "normal::tests::rotational_effective_mass_matches_quadratic_row",
+              "ok"
+            ],
+            [
+              "tests::angular_spin_and_off_center_impulse",
+              "ok"
+            ],
+            [
+              "tests::bitwise_determinism_across_6dof_world",
+              "ok"
+            ],
+            [
+              "tests::box_stack_rests_and_sleeps",
+              "ok"
+            ],
+            [
+              "tests::broadphase_matches_all_pairs_in_every_layout",
+              "ok"
+            ],
+            [
+              "tests::ccd_all_overlap_keeps_direct_scan_without_tree_traversal",
+              "ok"
+            ],
+            [
+              "tests::ccd_disjoint_static_tiles_do_not_require_cartesian_surface_probes",
+              "ok"
+            ],
+            [
+              "tests::ccd_index_matches_unfiltered_rotated_translated_and_mixed_sweeps_bitwise",
+              "ok"
+            ],
+            [
+              "tests::clustered_bodies_cost_about_as_much_as_spread_ones",
+              "ok"
+            ],
+            [
+              "tests::dormant_contact_closure_matches_exhaustive_contact_component",
+              "ok"
+            ],
+            [
+              "tests::driven_seed_traverses_exact_present_edges_without_regenerating_active_pairs",
+              "ok"
+            ],
+            [
+              "tests::elastic_sphere_collision_conserves_momentum",
+              "ok"
+            ],
+            [
+              "tests::explicit_kinematic_joint_sleep_seeds_are_only_commanded_endpoints",
+              "ok"
+            ],
+            [
+              "tests::falling_sphere_bounces_and_settles_on_ground_plane",
+              "ok"
+            ],
+            [
+              "tests::kinematic_moving_platform_carries_dynamic_sphere_without_deflecting",
+              "ok"
+            ],
+            [
+              "tests::obb_sat_rotated_collision_and_capsule_drop",
+              "ok"
+            ],
+            [
+              "tests::one_driven_wake_component_ignores_disconnected_mixed_contact_groups",
+              "ok"
+            ],
+            [
+              "tests::sensor_trigger_fires_overlap_without_impulse_pushback",
+              "ok"
+            ],
+            [
+              "tests::sticking_transport_requires_matching_finite_center_and_surface_motion",
+              "ok"
+            ],
+            [
+              "tests::sticking_transport_sleep_only_defers_imminent_reached_movers",
+              "ok"
+            ],
+            [
+              "tests::wake_on_collision_and_raycast_and_scene_bridge",
+              "ok"
+            ],
+            [
+              "tests::woken_static_candidates_match_only_exact_fixed_cross_role_pairs",
+              "ok"
+            ]
+          ],
+          "package": "tria-physics",
+          "passed": 61,
+          "source": "unittests src/lib.rs",
+          "subgroup": 0
+        }
+      ],
+      "physics_named_sha256": "935e09f1185f87bfb0e479c3dc05554b7b0d9b54355afb2a7422e564631b7854",
+      "whole_raw_sha256": "75eab4d27314c1d6b628a20f13a104237e0c99cf9c73230cef6d5f50ba32abf8"
+    }
+  },
+  "run": 52001533068
+}

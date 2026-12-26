@@ -1,0 +1,829 @@
+{
+  "native": {
+    "archive": {
+      "bytes": 46367,
+      "sha256": "b7e5e88ffc3e1c96e0442b7e7b8bca029cc6c88c45fdc160910a961330081f65"
+    },
+    "artifact": 17937071155,
+    "job": 160813225539,
+    "manifest": {
+      "bytes": 11712,
+      "sha256": "b893d3dbeec163da2b75f909730837b5c2ae42199836b340ba31a182c293d941"
+    },
+    "officialReference": {
+      "classification": "actual_official_r188_OBJ_MTL_wire_reference",
+      "externalFetch": false,
+      "geometry": [
+        {
+          "indices": null,
+          "kind": "Mesh",
+          "material": "Painted",
+          "name": "Plate",
+          "normal": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          "positions": [
+            -0.75,
+            -0.5,
+            0.25,
+            0.75,
+            -0.5,
+            0.25,
+            -0.75,
+            0.5,
+            0.25
+          ],
+          "rawUv": [
+            0.125,
+            0.25,
+            0.75,
+            0.5,
+            0.25,
+            0.875
+          ],
+          "rgb": [
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "indices": null,
+          "kind": "LineSegments",
+          "material": "Plain",
+          "name": "Rail",
+          "positions": [
+            -0.75,
+            0.75,
+            0.25,
+            0.75,
+            0.75,
+            0.25
+          ]
+        },
+        {
+          "indices": null,
+          "kind": "Points",
+          "material": "Plain",
+          "name": "Marks",
+          "positions": [
+            -0.5,
+            -0.75,
+            0.25,
+            0.5,
+            -0.75,
+            0.25
+          ]
+        }
+      ],
+      "materialLibraries": [
+        "../materials/demo.mtl second.mtl absent.mtl"
+      ],
+      "mtl": {
+        "Painted": {
+          "d": "1",
+          "kd": [
+            0.75,
+            0.5,
+            0.25
+          ],
+          "ke": [
+            0.25,
+            0.125,
+            0.0625
+          ],
+          "map_kd": "-s 2 0.5 1 -o 0.125 0.25 0 ./tile image.tga",
+          "map_ke": "-o 0.25 0.125 0 emissive \u00c7.tga",
+          "name": "Painted",
+          "norm": "-s 1 1 1 normal.tga",
+          "pm": "0",
+          "pr": "0.5"
+        },
+        "Plain": {
+          "kd": [
+            0.25,
+            0.5,
+            0.75
+          ],
+          "map_kd": "-clamp on not-present.tga",
+          "name": "Plain",
+          "pm": "0",
+          "pr": "0.5"
+        }
+      },
+      "objSha256": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918",
+      "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+      "params": {
+        "baseColor": {
+          "offset": [
+            0.125,
+            0.25
+          ],
+          "scale": [
+            2,
+            0.5
+          ],
+          "url": "./tile image.tga"
+        },
+        "emissive": {
+          "offset": [
+            0.25,
+            0.125
+          ],
+          "scale": [
+            1,
+            1
+          ],
+          "url": "emissive \u00c7.tga"
+        }
+      },
+      "revision": "188",
+      "scope": "ordered valid geometry and authored MTL metadata only; no material creation, image decode, renderer parity or malformed-input comparison"
+    },
+    "officialSource": {
+      "archive": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      },
+      "classification": "exact_official_three_r188_OBJ_MTL_loader_members",
+      "files": {
+        "LICENSE": {
+          "bytes": 1081,
+          "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+        },
+        "build/three.core.js": {
+          "bytes": 1500994,
+          "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+        },
+        "build/three.module.js": {
+          "bytes": 675006,
+          "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+        },
+        "examples/jsm/loaders/MTLLoader.js": {
+          "bytes": 11636,
+          "sha256": "19ea5563d215d4b2bb4ac2f8d84a6f2cb208d0ef560c7c4946e09ac6c29a919e"
+        },
+        "examples/jsm/loaders/OBJLoader.js": {
+          "bytes": 23300,
+          "sha256": "355484026ac163fdeceececaa943b0473a2e169444015cd2209cc7d27b5b894d"
+        },
+        "package.json": {
+          "bytes": 3818,
+          "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+        }
+      }
+    },
+    "receiptFiles": {
+      "native-assets-debug-compile.receipt.json": {
+        "bytes": 717,
+        "sha256": "7f8896a16d73542e5447509a704d41e8fbfe9f4a26812de9ecd6bb22be8945f2"
+      },
+      "native-assets-debug-healthy.receipt.json": {
+        "bytes": 863,
+        "sha256": "fe3cbb3e90e73cf50fef6351695bcc3f6650c9feb02aa5f7c639d961c87217f9"
+      },
+      "native-assets-release-compile.receipt.json": {
+        "bytes": 717,
+        "sha256": "0b8f0a4451e737635abe74587800c61a324b230a3f7e4fc164e13afeffb23081"
+      },
+      "native-assets-release-healthy.receipt.json": {
+        "bytes": 863,
+        "sha256": "73bb732e53b780572f72eca11804c4d88f83f401951e533b8e558ff3caa5f059"
+      },
+      "native-base-debug-healthy.receipt.json": {
+        "bytes": 565,
+        "sha256": "d26f3bdee7e2c2a819b5346cf6033cad92a424df87ee39e5dd773a87f9a65b94"
+      },
+      "native-base-release-healthy.receipt.json": {
+        "bytes": 565,
+        "sha256": "822544e1d59130998a25e2ba0390aaf3c148cbb0ad732da7680aeef3f7b39405"
+      }
+    },
+    "receipts": {
+      "native-assets-debug-compile": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "file": "src/models/r74_obj_sidecars_tests.rs",
+            "line": 18,
+            "message": "no method named `load_obj` found for mutable reference `&mut TriaEngine` in the current scope",
+            "method": "load_obj"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "rawBytes": 109096,
+        "rawSha256": "c008f44f98d7741a836c25839efbdb7f0ab174dee7ed620ddfb2f13fd7381966",
+        "rc": 101,
+        "stderrBytes": 7370,
+        "stderrSha256": "3cfd238658c8276b4603e60a3d740a9d5ac4d56d67acd519a04dc836d9adf7a3"
+      },
+      "native-assets-debug-healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R74_OBJ_NATIVE control=direct rgba=116a7f071d041a96 depth_count=738 glb_bytes=4248 requests=6 textures=3 geometry=3",
+          "R74_OBJ_NATIVE control=literal alias_not_substituted=true view_budget_47_48=true source_preflight=true invalid_mtl=true empty_distinct=true"
+        ],
+        "namedTests": [
+          "r74_obj_native_existing_reference",
+          "r74_obj_native_existing_literal_and_budget_controls"
+        ],
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "passed": 2,
+        "rawBytes": 932,
+        "rawSha256": "cf8496db77d68713db321113e428f7379698da8b04f46b515dcb98ebfff200d4",
+        "rc": 0,
+        "stderrBytes": 856,
+        "stderrSha256": "07269e45f71fd826cf5da977ac3bfcc150333460d76f628a0c4caabee556ccf1"
+      },
+      "native-assets-release-compile": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "file": "src/models/r74_obj_sidecars_tests.rs",
+            "line": 18,
+            "message": "no method named `load_obj` found for mutable reference `&mut TriaEngine` in the current scope",
+            "method": "load_obj"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "rawBytes": 113247,
+        "rawSha256": "dc20f9ad5726e98b3c68431b7496de3bef3d05cc26447ec710d2f057c0c6e203",
+        "rc": 101,
+        "stderrBytes": 4680,
+        "stderrSha256": "37924267a59a73953e23ff4e44131726b44f7eebe02a28465563a60f0fe64884"
+      },
+      "native-assets-release-healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R74_OBJ_NATIVE control=direct rgba=116a7f071d041a96 depth_count=738 glb_bytes=4248 requests=6 textures=3 geometry=3",
+          "R74_OBJ_NATIVE control=literal alias_not_substituted=true view_budget_47_48=true source_preflight=true invalid_mtl=true empty_distinct=true"
+        ],
+        "namedTests": [
+          "r74_obj_native_existing_reference",
+          "r74_obj_native_existing_literal_and_budget_controls"
+        ],
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "passed": 2,
+        "rawBytes": 932,
+        "rawSha256": "e04177520c2745f8fc4430e734a816bf1398ca8099a54fdf8a304637c4993afa",
+        "rc": 0,
+        "stderrBytes": 860,
+        "stderrSha256": "ac393a890eaec55b0535d51bba16376e41bf9fd1d17a292ce9f94cd68652966e"
+      },
+      "native-base-debug-healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [],
+        "namedTests": [
+          "r54_base_module_explicit_imported_animation_capability_is_rejected"
+        ],
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "passed": 1,
+        "rawBytes": 362,
+        "rawSha256": "f170300577ee86fb911247b5bdf81902b35ce391983d02de9f4bbb47ade014b0",
+        "rc": 0,
+        "stderrBytes": 327,
+        "stderrSha256": "0e12bee5de43fef8c0d74ce078bcc3d77360bad9f2a4f3cb8d6ea9d0bab15762"
+      },
+      "native-base-release-healthy": {
+        "classification": "old_healthy_control",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [],
+        "namedTests": [
+          "r54_base_module_explicit_imported_animation_capability_is_rejected"
+        ],
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "passed": 1,
+        "rawBytes": 362,
+        "rawSha256": "f170300577ee86fb911247b5bdf81902b35ce391983d02de9f4bbb47ade014b0",
+        "rc": 0,
+        "stderrBytes": 331,
+        "stderrSha256": "f8e48a9942d193db8e4f37c6d4fdf167618a8d945d4c86ed0d61ea716b85044c"
+      }
+    },
+    "run": 52011036886,
+    "source": {
+      "accepted": "5e122ade9efb7abe5ef9bd2a938e724250654223",
+      "acceptedTree": "8d645586dd5270f3a0ac2424be136fc445060fb7",
+      "fixtures": {
+        "crates/tria-wasm/src/models.rs": {
+          "bytes": 55273,
+          "sha256": "4637965f70614099889b93fd9cfbb1963641e4837487bcae4f2cb969237367d9"
+        },
+        "crates/tria-wasm/src/models/r74_obj_sidecars_controls.rs": {
+          "bytes": 9767,
+          "sha256": "969545874ab8119263daab45ff7928512ba94a3d49beccb2744b7dbb91ab628f"
+        },
+        "crates/tria-wasm/src/models/r74_obj_sidecars_tests.rs": {
+          "bytes": 8324,
+          "sha256": "2d74a6d09f5c8b9b77aef6bd7807e97cccaedca188ee45b61cc0504f895d3ebc"
+        },
+        "packages/tria-web/test/r74-obj-sidecars.test.mjs": {
+          "bytes": 13985,
+          "sha256": "6664fcd6fbf2ae386be4c3da40ede0b69aeb7d023ee38952b6e0832d28e5dba4"
+        },
+        "packages/tria-web/test/r74-obj-sidecars.types.ts": {
+          "bytes": 898,
+          "sha256": "d4d3e89e7efb2119ef5a02b6997b165278d577d7d0bf84b2a104f07b9ad9c81f"
+        }
+      },
+      "helper": "f2ffb3f7de4f346a55b5d91455f78d2bad6cf678",
+      "helperTree": "45aaf7c5314275c6b9e7a7dc5109c22971c4fb29",
+      "scope": [
+        "M\tcrates/tria-wasm/src/models.rs",
+        "A\tcrates/tria-wasm/src/models/r74_obj_sidecars_controls.rs",
+        "A\tcrates/tria-wasm/src/models/r74_obj_sidecars_tests.rs",
+        "A\tpackages/tria-web/test/r74-obj-sidecars.test.mjs",
+        "A\tpackages/tria-web/test/r74-obj-sidecars.types.ts"
+      ],
+      "test": "e07e609f5d0769758332790dd75338ede0c32d44",
+      "testTree": "32a0ee4ea8d6f250cf54d039f27f6b65032ab0e5"
+    },
+    "summary": {
+      "classification": "confirmed_guarded_red",
+      "expectedOnly": true,
+      "failedGuards": [],
+      "lane": "native"
+    }
+  },
+  "node": {
+    "archive": {
+      "bytes": 41805,
+      "sha256": "e0842619cdbccdd10baa3651ccfd02b8791ebbec32cf18c63a7431d26ee314b9"
+    },
+    "artifact": 17936761315,
+    "job": 160813225961,
+    "manifest": {
+      "bytes": 11429,
+      "sha256": "9a0c8166eed5dcd74134da1f81de46377167e335360ea7d59f696afecde4f0dd"
+    },
+    "receiptFiles": {
+      "installed-types-Bundler.receipt.json": {
+        "bytes": 798,
+        "sha256": "9996f5f65eefa7239ecd6e1810dfee41593f3a8b9b4710ae53cc155fe797fa58"
+      },
+      "installed-types-NodeNext.receipt.json": {
+        "bytes": 798,
+        "sha256": "9996f5f65eefa7239ecd6e1810dfee41593f3a8b9b4710ae53cc155fe797fa58"
+      },
+      "installed.receipt.json": {
+        "bytes": 4209,
+        "sha256": "dc1afefbba6a8de0ee6e897a58750ed66c82695d9aeb01aea0d6a287741a88a8"
+      },
+      "source-types-Bundler.receipt.json": {
+        "bytes": 798,
+        "sha256": "c5360de141626cb4eb8b60247cddc9a2ad1ad94eaffc902cc5ea47919881c3f8"
+      },
+      "source-types-NodeNext.receipt.json": {
+        "bytes": 798,
+        "sha256": "c5360de141626cb4eb8b60247cddc9a2ad1ad94eaffc902cc5ea47919881c3f8"
+      },
+      "source.receipt.json": {
+        "bytes": 4209,
+        "sha256": "2980902b3158af9f461fdf91ffc8e29da057201cbea34f4fb01df1667f5d6603"
+      }
+    },
+    "receipts": {
+      "installed": {
+        "classification": "confirmed_guarded_red",
+        "controls": [
+          {
+            "assetOnly": true,
+            "case": "base",
+            "rgba": "d537fdb58d6e8962740777377f0a4fcec1a8ae8bd8d9c4bf36532043f50bcd0d",
+            "wire": {
+              "files": [
+                [
+                  "../materials/demo.mtl",
+                  184,
+                  "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9"
+                ],
+                [
+                  "second.mtl",
+                  75,
+                  "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+                ],
+                [
+                  "./tile image.tga",
+                  30,
+                  "e9de5c170d5caebc31dd967d8dcdb315a29b14be82def65536ed531166ccc09a"
+                ],
+                [
+                  "emissive \u00c7.tga",
+                  30,
+                  "8d8e69b952b46ecc3b89094cb4112d18b6e57e7977450426a94a439adb8b998b"
+                ],
+                [
+                  "normal.tga",
+                  30,
+                  "8d6f864bbcd528bdd5c10a572b0fd4dbe56dff023797be03235cc65dd1685938"
+                ],
+                [
+                  "tile image.tga",
+                  30,
+                  "527f925c1c676d28738762174ea8a772a53596984a10e55548455af92a9bec32"
+                ]
+              ],
+              "mtl": "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9",
+              "obj": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918",
+              "second": "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+            }
+          },
+          {
+            "case": "gltf-control",
+            "reads": 1,
+            "retired": true,
+            "rgba": "6249460e3bad0c3703c5ff8eacb6bd34b52980ded382c16a84f05c593e0666ed"
+          }
+        ],
+        "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "guardedRed": 3,
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "positive": 2,
+        "rawBytes": 5193,
+        "rawSha256": "4802621b35e92d2ce0ddfaab9814c2d6d70633207111aaec125be930ef965cfd",
+        "rc": 1,
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tests": 5,
+        "witnesses": [
+          {
+            "assetOnly": true,
+            "case": "base",
+            "rgba": "d537fdb58d6e8962740777377f0a4fcec1a8ae8bd8d9c4bf36532043f50bcd0d",
+            "wire": {
+              "files": [
+                [
+                  "../materials/demo.mtl",
+                  184,
+                  "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9"
+                ],
+                [
+                  "second.mtl",
+                  75,
+                  "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+                ],
+                [
+                  "./tile image.tga",
+                  30,
+                  "e9de5c170d5caebc31dd967d8dcdb315a29b14be82def65536ed531166ccc09a"
+                ],
+                [
+                  "emissive \u00c7.tga",
+                  30,
+                  "8d8e69b952b46ecc3b89094cb4112d18b6e57e7977450426a94a439adb8b998b"
+                ],
+                [
+                  "normal.tga",
+                  30,
+                  "8d6f864bbcd528bdd5c10a572b0fd4dbe56dff023797be03235cc65dd1685938"
+                ],
+                [
+                  "tile image.tga",
+                  30,
+                  "527f925c1c676d28738762174ea8a772a53596984a10e55548455af92a9bec32"
+                ]
+              ],
+              "mtl": "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9",
+              "obj": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918",
+              "second": "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+            }
+          },
+          {
+            "case": "gltf-control",
+            "reads": 1,
+            "retired": true,
+            "rgba": "6249460e3bad0c3703c5ff8eacb6bd34b52980ded382c16a84f05c593e0666ed"
+          },
+          {
+            "atomic": true,
+            "case": "adopt-absent",
+            "types": [
+              "undefined",
+              "undefined"
+            ],
+            "wire": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918"
+          },
+          {
+            "atomic": true,
+            "case": "denials-absent",
+            "types": [
+              "undefined",
+              "undefined"
+            ],
+            "wire": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918"
+          },
+          {
+            "atomic": true,
+            "case": "lifetime-absent",
+            "types": [
+              "undefined",
+              "undefined"
+            ],
+            "wire": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918"
+          }
+        ]
+      },
+      "installed-types-Bundler": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "TS2724",
+            "column": 42,
+            "line": 2,
+            "message": "'\"@tria-rs/web/gpu\"' has no exported member named 'ObjModelOptions'. Did you mean 'ModelOptions'?"
+          },
+          {
+            "code": "TS2339",
+            "column": 35,
+            "line": 7,
+            "message": "Property 'loadObj' does not exist on type 'Models'."
+          }
+        ],
+        "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "rawBytes": 244,
+        "rawSha256": "4d2fef6067e258893bdc386bb54911e89c51c0a80bcc53b325ef329fe91324a6",
+        "rc": 2,
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "installed-types-NodeNext": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "TS2724",
+            "column": 42,
+            "line": 2,
+            "message": "'\"@tria-rs/web/gpu\"' has no exported member named 'ObjModelOptions'. Did you mean 'ModelOptions'?"
+          },
+          {
+            "code": "TS2339",
+            "column": 35,
+            "line": 7,
+            "message": "Property 'loadObj' does not exist on type 'Models'."
+          }
+        ],
+        "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "rawBytes": 244,
+        "rawSha256": "4d2fef6067e258893bdc386bb54911e89c51c0a80bcc53b325ef329fe91324a6",
+        "rc": 2,
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source": {
+        "classification": "confirmed_guarded_red",
+        "controls": [
+          {
+            "assetOnly": true,
+            "case": "base",
+            "rgba": "d537fdb58d6e8962740777377f0a4fcec1a8ae8bd8d9c4bf36532043f50bcd0d",
+            "wire": {
+              "files": [
+                [
+                  "../materials/demo.mtl",
+                  184,
+                  "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9"
+                ],
+                [
+                  "second.mtl",
+                  75,
+                  "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+                ],
+                [
+                  "./tile image.tga",
+                  30,
+                  "e9de5c170d5caebc31dd967d8dcdb315a29b14be82def65536ed531166ccc09a"
+                ],
+                [
+                  "emissive \u00c7.tga",
+                  30,
+                  "8d8e69b952b46ecc3b89094cb4112d18b6e57e7977450426a94a439adb8b998b"
+                ],
+                [
+                  "normal.tga",
+                  30,
+                  "8d6f864bbcd528bdd5c10a572b0fd4dbe56dff023797be03235cc65dd1685938"
+                ],
+                [
+                  "tile image.tga",
+                  30,
+                  "527f925c1c676d28738762174ea8a772a53596984a10e55548455af92a9bec32"
+                ]
+              ],
+              "mtl": "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9",
+              "obj": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918",
+              "second": "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+            }
+          },
+          {
+            "case": "gltf-control",
+            "reads": 1,
+            "retired": true,
+            "rgba": "6249460e3bad0c3703c5ff8eacb6bd34b52980ded382c16a84f05c593e0666ed"
+          }
+        ],
+        "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "guardedRed": 3,
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "positive": 2,
+        "rawBytes": 5218,
+        "rawSha256": "2d7fed294c47e570936d3a3abac920a5a9a839d0b879f9e645a4b5cdeeb0127c",
+        "rc": 1,
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "tests": 5,
+        "witnesses": [
+          {
+            "assetOnly": true,
+            "case": "base",
+            "rgba": "d537fdb58d6e8962740777377f0a4fcec1a8ae8bd8d9c4bf36532043f50bcd0d",
+            "wire": {
+              "files": [
+                [
+                  "../materials/demo.mtl",
+                  184,
+                  "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9"
+                ],
+                [
+                  "second.mtl",
+                  75,
+                  "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+                ],
+                [
+                  "./tile image.tga",
+                  30,
+                  "e9de5c170d5caebc31dd967d8dcdb315a29b14be82def65536ed531166ccc09a"
+                ],
+                [
+                  "emissive \u00c7.tga",
+                  30,
+                  "8d8e69b952b46ecc3b89094cb4112d18b6e57e7977450426a94a439adb8b998b"
+                ],
+                [
+                  "normal.tga",
+                  30,
+                  "8d6f864bbcd528bdd5c10a572b0fd4dbe56dff023797be03235cc65dd1685938"
+                ],
+                [
+                  "tile image.tga",
+                  30,
+                  "527f925c1c676d28738762174ea8a772a53596984a10e55548455af92a9bec32"
+                ]
+              ],
+              "mtl": "0b2a155a670240976928211534c730478921c2437d8726c201c2926fa23128a9",
+              "obj": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918",
+              "second": "a3eefdff908542b6406c2b4a09c1f8526fe8831bf4123a96dc88526ba015b3e3"
+            }
+          },
+          {
+            "case": "gltf-control",
+            "reads": 1,
+            "retired": true,
+            "rgba": "6249460e3bad0c3703c5ff8eacb6bd34b52980ded382c16a84f05c593e0666ed"
+          },
+          {
+            "atomic": true,
+            "case": "adopt-absent",
+            "types": [
+              "undefined",
+              "undefined"
+            ],
+            "wire": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918"
+          },
+          {
+            "atomic": true,
+            "case": "denials-absent",
+            "types": [
+              "undefined",
+              "undefined"
+            ],
+            "wire": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918"
+          },
+          {
+            "atomic": true,
+            "case": "lifetime-absent",
+            "types": [
+              "undefined",
+              "undefined"
+            ],
+            "wire": "0b75c0b672589d0a960db3b371ae6612a63b454b2d765376585fcaf692761918"
+          }
+        ]
+      },
+      "source-types-Bundler": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "TS2724",
+            "column": 42,
+            "line": 2,
+            "message": "'\"@tria-rs/web/gpu\"' has no exported member named 'ObjModelOptions'. Did you mean 'ModelOptions'?"
+          },
+          {
+            "code": "TS2339",
+            "column": 35,
+            "line": 7,
+            "message": "Property 'loadObj' does not exist on type 'Models'."
+          }
+        ],
+        "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "rawBytes": 334,
+        "rawSha256": "345db35fa9c1a65e145026a835db18b7d760cac85107b4e9dabba9e744429d67",
+        "rc": 2,
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "source-types-NodeNext": {
+        "classification": "confirmed_guarded_red",
+        "diagnostics": [
+          {
+            "code": "TS2724",
+            "column": 42,
+            "line": 2,
+            "message": "'\"@tria-rs/web/gpu\"' has no exported member named 'ObjModelOptions'. Did you mean 'ModelOptions'?"
+          },
+          {
+            "code": "TS2339",
+            "column": 35,
+            "line": 7,
+            "message": "Property 'loadObj' does not exist on type 'Models'."
+          }
+        ],
+        "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+        "oracleSha256": "de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171",
+        "rawBytes": 334,
+        "rawSha256": "345db35fa9c1a65e145026a835db18b7d760cac85107b4e9dabba9e744429d67",
+        "rc": 2,
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "run": 52011036886,
+    "source": {
+      "accepted": "5e122ade9efb7abe5ef9bd2a938e724250654223",
+      "acceptedTree": "8d645586dd5270f3a0ac2424be136fc445060fb7",
+      "fixtures": {
+        "crates/tria-wasm/src/models.rs": {
+          "bytes": 55273,
+          "sha256": "4637965f70614099889b93fd9cfbb1963641e4837487bcae4f2cb969237367d9"
+        },
+        "crates/tria-wasm/src/models/r74_obj_sidecars_controls.rs": {
+          "bytes": 9767,
+          "sha256": "969545874ab8119263daab45ff7928512ba94a3d49beccb2744b7dbb91ab628f"
+        },
+        "crates/tria-wasm/src/models/r74_obj_sidecars_tests.rs": {
+          "bytes": 8324,
+          "sha256": "2d74a6d09f5c8b9b77aef6bd7807e97cccaedca188ee45b61cc0504f895d3ebc"
+        },
+        "packages/tria-web/test/r74-obj-sidecars.test.mjs": {
+          "bytes": 13985,
+          "sha256": "6664fcd6fbf2ae386be4c3da40ede0b69aeb7d023ee38952b6e0832d28e5dba4"
+        },
+        "packages/tria-web/test/r74-obj-sidecars.types.ts": {
+          "bytes": 898,
+          "sha256": "d4d3e89e7efb2119ef5a02b6997b165278d577d7d0bf84b2a104f07b9ad9c81f"
+        }
+      },
+      "helper": "f2ffb3f7de4f346a55b5d91455f78d2bad6cf678",
+      "helperTree": "45aaf7c5314275c6b9e7a7dc5109c22971c4fb29",
+      "scope": [
+        "M\tcrates/tria-wasm/src/models.rs",
+        "A\tcrates/tria-wasm/src/models/r74_obj_sidecars_controls.rs",
+        "A\tcrates/tria-wasm/src/models/r74_obj_sidecars_tests.rs",
+        "A\tpackages/tria-web/test/r74-obj-sidecars.test.mjs",
+        "A\tpackages/tria-web/test/r74-obj-sidecars.types.ts"
+      ],
+      "test": "e07e609f5d0769758332790dd75338ede0c32d44",
+      "testTree": "32a0ee4ea8d6f250cf54d039f27f6b65032ab0e5"
+    },
+    "summary": {
+      "classification": "confirmed_guarded_red",
+      "expectedOnly": true,
+      "failedGuards": [],
+      "lane": "node"
+    }
+  }
+}
