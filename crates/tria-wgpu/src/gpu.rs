@@ -5026,3 +5026,7 @@ mod r59_custom_pipeline_retention_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r68_shadow_only_map_tests.rs"]
 mod r68_shadow_only_map_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r70_baked_level_zero_residency_tests.rs"]
+mod r70_baked_level_zero_residency_tests;
