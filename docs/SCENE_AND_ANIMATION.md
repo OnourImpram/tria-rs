@@ -22,9 +22,20 @@ A `NodeId` is process-local, unique across scenes and never reused after removal
 | `scene.remove_subtree(id)` | Returns retired IDs in depth-first order. Use these to retire external bindings. A rendering stage also offers `prune()`. |
 | `scene.visit_world(callback)` | Visits parent before child in insertion order. Uses a stack proportional to active depth. An invalid transform can stop traversal after earlier callbacks ran. |
 | `scene.world_nodes()` | Returns an owned snapshot of all transforms and inherited visibility, or an error. |
+| `SceneQueryIndex::prune(&scene)` | Retires metadata for missing IDs; keeps all live nodes even if world evaluation fails. |
+| `SceneSnapshot::capture(&scene)` | Copies all live authored local transforms without evaluating world transforms. |
 | `Transform::from_matrix(matrix)` | Rejects projective transforms, singular axes and shear beyond the orthogonality tolerance. Reflections use a negative X scale. |
 
 All move validation precedes mutation. Moving beneath a descendant fails. A changed parent may require a sheared local matrix to preserve world pose. In that case the preserving operation returns an error and leaves links and local transforms intact. The scene recomputes transforms when queried. A `Stage` keeps them while nothing on it changes, which `Scene::revision` and counters of its own tell.
+
+During an editor's temporary invalid local pose or a finite local transform
+whose world composition overflows, metadata pruning still follows actual
+scene membership. An authored snapshot retains every live ID and its local
+transform, so a failed world evaluation is not reported as a structural
+removal. The existing local-transform equality used by `SceneSnapshot::diff`
+is unchanged. World queries and world traversal still use their existing
+transform validation and visibility rules; an authored snapshot does not
+certify that a pose can be evaluated or rendered.
 
 ### Group an existing selection transactionally
 

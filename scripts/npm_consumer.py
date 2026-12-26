@@ -37,7 +37,7 @@ def check_packed_types(stage, consumer):
               "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts",
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
-              "r69-orthographic-camera.types.ts")
+              "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1180,6 +1180,42 @@ def check_packed_orthographic_camera(stage, consumer):
             "legacyPerspectiveRetained":True,"unsupportedProjectionAtomic":True}
 
 
+def check_packed_raw_ray(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r70-raw-ray.test.mjs", 6, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R70_RAW_RAY ")) for line in lines
+            if line.startswith("# R70_RAW_RAY ")]
+    # Independent old actual complete pixel and index controls, both original
+    # CPU-capable source entries and real installed package entries.
+    gold = {
+        "triangleSha256":"70ecd9549afdce4ecf8a35dd90681febaadb6ef489265353dd14974306cf70d3",
+        "styledSha256":"e0ba34f5e6e0b91f6901af144eedbbe30971f5ef8e23ba12389ef695de1bbda5",
+        "rawSceneSha256":"d2f2d696a643f72cc382777b46ea56bb89d3e43fd34f9d2c5dca3f912054e129",
+        "trianglePixel":[255,0,0,255],"styledPixel":[0,255,0,255],
+        "pointIndices":[1,0,0],"lineIndices":[1,0],
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","legacyTriangleStyled":True,
+             "rawStoredIndexOrder":True,"rawVisibleFrame":True},
+            {**common,"case":"active","originalPointOccurrence":True,"orderedLineEndpoints":True,
+             "closestPairUvFraction":True,"nearestRayNotSeparation":True,"closedBoundsZeroRadius":True,
+             "offCamera":True,"hiddenStyledTriangleExcluded":True,"alphaNotVisibility":True,
+             "bothCameraProjections":True,"ownedSnapshot":True,"completeRgbaRetained":True,
+             "noFrameOrSceneMutation":True},
+            {**common,"case":"denials","invalidJs":12,"invalidJsRawCalls":0,"readOnce":True,
+             "ignoredIterator":True,"zeroDirectionRejected":True,"reentrantDisposedRawCalls":0,
+             "disposedRawCalls":0,"malformedPackets":2,"rawPacketEmptyControl":True,
+             "healthyAfterDenials":True,"completeRgbaRetained":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"worldRadiusIndexedPrimitives":True,
+            "legacyTriangleStyledRetained":True,"noRenderQuery":True,
+            "invalidJsRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1278,6 +1314,8 @@ def main():
         package_report["stlGeometryWitness"]["types"]=packed_types["r69-stl-geometry.types.ts"]
         package_report["orthographicCameraWitness"]=check_packed_orthographic_camera(stage,consumer)
         package_report["orthographicCameraWitness"]["types"]=packed_types["r69-orthographic-camera.types.ts"]
+        package_report["rawRayPickingWitness"]=check_packed_raw_ray(stage,consumer)
+        package_report["rawRayPickingWitness"]["types"]=packed_types["r70-raw-ray.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

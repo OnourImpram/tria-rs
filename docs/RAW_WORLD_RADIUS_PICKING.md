@@ -1,4 +1,4 @@
-# Native raw world-radius picking
+# Raw world-radius picking
 
 `Frame::pick_raw_ray(ray, RawRayPickSettings::new(radius, near, far).unwrap())`
 is an additive native one-off geometric query for unstyled indexed LineList
@@ -29,9 +29,20 @@ Only active layers and draws retained by frame extraction participate;
 extract without camera culling if retained off-camera geometry is required.
 Alpha, occlusion, camera clipping and custom shader displacement are not
 tested. Styled lines/sprites, triangles, shadow-only geometry, particles
-and splats are excluded. Existing triangle and pixel picking APIs and Web
-ABI are unchanged. The query uses a direct indexed scan and pose evaluation,
+and splats are excluded. Existing triangle and pixel picking APIs are
+unchanged. The query uses a direct indexed scan and pose evaluation,
 not an accelerated/prepared query. No performance or GPU parity is implied.
+
+Both `@tria-rs/web` and `@tria-rs/web/gpu` expose the same native query
+through `engine.pickRawRay(ray, { radius, near, far })`. The ray takes an
+explicit finite world origin and nonzero direction (or `engine.camera.ray`
+from the active perspective or orthographic camera). The bridge extracts
+retained draws without camera culling and does not draw or advance frame
+history. It returns `null` or an owned `RawRayPickResult` with the original
+point occurrence or ordered line endpoints, ray distance, separation,
+posed source position and UV. All bounds must be finite Float32-representable
+values. No new prepared acceleration, screen coverage, or GPU visibility
+behavior is implied.
 
 The numerical calculation widens represented world positions and the
 original represented ray in f64. Closed segment endpoints are evaluated

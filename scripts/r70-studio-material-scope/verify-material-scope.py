@@ -131,7 +131,7 @@ def inspect(raw,rc,d):
  ev=Evidence(d);rows=[]
  for l,(view,w,h) in zip(r["lanes"],VIEWS,strict=True):
   keys(l,("view","w","h","initial","initialFrame","first","viewport","inspections","actions"));assert (l["view"],l["w"],l["h"])==(view,w,h)
-  scene,sel,enabled,rough,metal=1,[],False,.35,.5
+  scene,sel,enabled,rough,metal=1,[],False,.36,.5
   initial=l["initial"];state(initial,desired,scene,sel,enabled,rough,metal)
   assert initial["active"]["tag"]=="BODY" and initial["selectedTab"]=="tab-scenes"
   keyboard(l["first"],id="studio-skip-viewport");focus(l["viewport"]);assert l["viewport"]["id"]=="viewport" and l["viewport"]["documentHasFocus"]
@@ -245,7 +245,7 @@ def self_test():
   for k in ("custom-select","custom-on","custom-off"):shades[k]=5
   lanes=[];no=[]
   for view,w,h in VIEWS:
-   scene,sel,enabled,rough,metal=1,[],False,.35,.5
+   scene,sel,enabled,rough,metal=1,[],False,.36,.5
    initial=st(scene,sel,enabled,rough,metal,fc(k=False,tag="BODY"),"tab-scenes")
    init_frame=fr(view,"initial",scene,1,0);actions=[];states={}
    for i,kind in enumerate(KINDS,2):
@@ -293,6 +293,8 @@ def self_test():
   reject(lambda x:x["lanes"][1]["actions"][2]["after"]["address"].update(hash="#auto"))
   reject(lambda x:x["lanes"][0]["actions"][7]["after"].update(selectedTab="tab-scenes"))
   reject(lambda x:x["lanes"][0]["actions"][0]["after"]["material"]["values"].update(rough=".4"))
+  # Native range sanitization: min .04, step .02, authored .35 ties upward to .36.
+  reject(lambda x:x["lanes"][0]["initial"]["material"]["values"].update(rough=".35"))
   reject(lambda x:x["lanes"][0]["actions"][4]["after"]["rows"][1].update(tabIndex=0))
   reject(lambda x:x["lanes"][0]["actions"][5]["pixels"].update(sha256="0"*64))
   reject(lambda x:x["lanes"][1]["actions"][5]["pixels"].update(file="mobile-global-on.rgba"))
@@ -309,8 +311,8 @@ def self_test():
    b=(d/"desktop-initial.rgba").read_bytes();p.write_bytes(b)
    reject(lambda x:x["lanes"][0]["actions"][2]["pixels"].update(pair(b)))
   finally:p.write_bytes(orig)
-  assert count==22,count
- print("Parser-only R70 material scope checks: exact old/desired branches; 22 malformed/mixed or missing-effect rejected; no actual browser claim.")
+  assert count==23,count
+ print("Parser-only R70 material scope checks: exact old/desired branches; 23 malformed/mixed or missing-effect rejected; no actual browser claim.")
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument("--self-test",action="store_true")
  for n in ("raw","runner-exit","test-source","build-source","pages","binding","origin","expected-host","evidence"):p.add_argument("--"+n,type=Path)

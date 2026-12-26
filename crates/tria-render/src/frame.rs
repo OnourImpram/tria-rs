@@ -2036,8 +2036,62 @@ fn custom_transparent(material: &Material) -> bool {
         )
 }
 
-// Parallel rays share the represented view Z depth coordinate; a
-// lateral eye position must not affect order. Widen the finite row dot
+/// Why an explicit perspective transparent-depth request retained the ordinary sort.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PerspectiveTransparencySortFallback {
+    /// The separately represented standard rigid perspective camera was not admitted.
+    UnsupportedCamera,
+    /// At least one active transparent draw was outside the bounded static triangle profile.
+    UnsupportedGroup,
+}
+
+/// Outcome of an explicit perspective transparent draw-center ordering request.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum PerspectiveTransparencySortStatus {
+    /// The retained active transparent group used the shared signed camera-depth key.
+    Applied,
+    /// There were no active retained transparent draws to reorder.
+    NoTransparentDraws,
+    /// The exact ordinary sorting convention was retained for the full group.
+    LegacyFallback(PerspectiveTransparencySortFallback),
+}
+
+// Initial opt-in: ordinary static alpha-blended triangles only. No mixed
+// scalar units, optical/custom routes, or guessed positional pose centers.
+fn perspective_transparency_surface(
+    mesh: &MeshData,
+    material: &Material,
+    model: Mat4,
+    skin_index: Option<u32>,
+    morph_weights: &[f32],
+    center: Vec3,
+    view_z: [f32; 4],
+) -> bool {
+    if !material.alpha_blended()
+        || material.transmission != 0.0
+        || custom_transparent(material)
+        || mesh.topology() != Topology::TriangleList
+        || skin_index.is_some()
+        || mesh.joints().is_some()
+        || mesh.weights().is_some()
+        || !morph_weights.is_empty()
+        || !mesh.morph_targets().is_empty()
+        || !model.is_affine()
+        || !center.is_finite()
+    {
+        return false;
+    }
+    // Preserve the exact existing widened signed-depth operation order.
+    // Do not admit a request whose represented key would saturate.
+    let [x, y, z] = center.to_array().map(f64::from);
+    let [zx, zy, zz, offset] = view_z.map(f64::from);
+    let depth = -(x * zx + y * zy + z * zz + offset);
+    depth.is_finite() && depth.abs() <= f64::from(f32::MAX)
+}
+
+// A shared represented view Z depth coordinate excludes lateral eye
+// distance. The existing orthographic path and the explicit canonical
+// perspective path use the same signed depth arithmetic. Widen the finite row dot
 // and camera offset before converting to f32, so ordinary translated
 // cameras retain relative depth without intermediate f32 overflow.
 // Do not mix the legacy distance units into a canonical depth group.
@@ -2432,9 +2486,116 @@ impl Frame {
         Some(view_z)
     }
 
+    // A separate standard RH perspective camera, including a coherent
+    // represented jitter from Frame::apply_subpixel_jitter. Neither the
+    // combined-only matrix nor a custom/skewed/off-axis view is guessed.
+    fn canonical_perspective_transparency_view_z(&self) -> Option<[f32; 4]> {
+        let projection = self.unjittered_projection_matrix();
+        let p = projection.elements;
+        if !projection.is_finite()
+            || p[0] <= 0.0
+            || p[5] <= 0.0
+            || p[10] >= -1.0
+            || p[14] >= 0.0
+            || p[11] != -1.0
+            || p[15] != 0.0
+            || [p[1], p[2], p[3], p[4], p[6], p[7], p[8], p[9], p[12], p[13]]
+                .into_iter()
+                .any(|v| v != 0.0)
+            || !self.view.is_affine()
+            || !self.eye.is_finite()
+            || !self.jitter_offset.iter().all(|v| v.is_finite())
+        {
+            return None;
+        }
+        let represented = if self.jitter_active() {
+            Mat4::from_translation(Vec3::new(self.jitter_offset[0], self.jitter_offset[1], 0.0))
+                .mul_mat4(projection)
+        } else {
+            projection
+        };
+        let vp = represented.mul_mat4(self.view);
+        if !represented.is_finite()
+            || !vp.is_finite()
+            || vp.inverse().is_none()
+            || represented != self.projection
+            || vp != self.view_projection
+        {
+            return None;
+        }
+        let e = self.view.elements;
+        let right = Vec3::new(e[0], e[4], e[8]);
+        let up = Vec3::new(e[1], e[5], e[9]);
+        let back = Vec3::new(e[2], e[6], e[10]);
+        const TOLERANCE: f32 = 1e-4;
+        if [right, up, back]
+            .into_iter()
+            .any(|axis| (axis.length_squared() - 1.0).abs() > TOLERANCE)
+            || right.dot(up).abs() > TOLERANCE
+            || right.dot(back).abs() > TOLERANCE
+            || up.dot(back).abs() > TOLERANCE
+            || right.cross(up).dot(back) <= 0.0
+        {
+            return None;
+        }
+        let eye = self
+            .view
+            .transform_vec4([self.eye.x, self.eye.y, self.eye.z, 1.0]);
+        if eye.iter().any(|v| !v.is_finite())
+            || eye[..3].iter().any(|v| v.abs() > TOLERANCE)
+            || eye[3] != 1.0
+        {
+            return None;
+        }
+        Some([e[2], e[6], e[10], e[14]])
+    }
+
+    /// Shared native explicit perspective transparency admission. Only
+    /// retained active transparent draws determine the group status.
+    /// The returned row is absent on ordinary fallback or an empty group.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn perspective_transparency_sort_admission(
+        &self,
+    ) -> (Option<[f32; 4]>, PerspectiveTransparencySortStatus) {
+        use PerspectiveTransparencySortFallback as Fallback;
+        use PerspectiveTransparencySortStatus as Status;
+        let mut active = self
+            .draws
+            .iter()
+            .filter(|draw| {
+                (draw.layer_mask & self.layer_mask) != 0
+                    && !draw.mesh.indices().is_empty()
+                    && !draw.material.fully_masked()
+                    && draw.material.transparent()
+            })
+            .peekable();
+        if active.peek().is_none() {
+            return (None, Status::NoTransparentDraws);
+        }
+        let Some(view_z) = self.canonical_perspective_transparency_view_z() else {
+            return (None, Status::LegacyFallback(Fallback::UnsupportedCamera));
+        };
+        if !active.all(|draw| {
+            perspective_transparency_surface(
+                &draw.mesh,
+                &draw.material,
+                draw.model,
+                draw.skin_index,
+                &draw.morph_weights,
+                sort_center(&draw.mesh, draw.model, None),
+                view_z,
+            )
+        }) {
+            return (None, Status::LegacyFallback(Fallback::UnsupportedGroup));
+        }
+        (Some(view_z), Status::Applied)
+    }
+
     /// Internal standard GPU sort value using the CPU rest/posed center
-    /// and the same signed parallel-depth scalar. Compute the validated
-    /// view Z row once per snapshot, not once per draw.
+    /// and the same signed camera-depth scalar (canonical orthographic or
+    /// explicitly admitted perspective). Compute the validated view Z row
+    /// once per snapshot, not once per draw.
     #[doc(hidden)]
     #[must_use]
     pub fn orthographic_transparent_depth(
@@ -2770,8 +2931,30 @@ impl Frame {
     /// center; equal keys preserve input order. This is a draw-center
     /// heuristic, not individual triangle sorting or order independence.
     pub fn sort(&mut self) {
-        let mut keys: [Vec<u64>; 2] = [Vec::new(), Vec::new()];
         let parallel_view_z = self.orthographic_transparency_sort_view_z();
+        self.sort_with_transparency_view_z(parallel_view_z);
+    }
+
+    /// Explicitly sort the bounded ordinary static alpha-blended triangle
+    /// group by signed camera depth for a separately represented standard
+    /// perspective camera. This is still a draw-center heuristic, not
+    /// triangle sorting or order-independent transparency. Equal keys retain
+    /// input order. Unsupported requests use the existing ordinary sort.
+    /// Bind any per-draw ordinal profile requests after sorting.
+    pub fn sort_with_perspective_transparency_depth(
+        &mut self,
+    ) -> PerspectiveTransparencySortStatus {
+        let (view_z, status) = self.perspective_transparency_sort_admission();
+        if view_z.is_some() {
+            self.sort_with_transparency_view_z(view_z);
+        } else {
+            self.sort();
+        }
+        status
+    }
+
+    fn sort_with_transparency_view_z(&mut self, parallel_view_z: Option<[f32; 4]>) {
+        let mut keys: [Vec<u64>; 2] = [Vec::new(), Vec::new()];
         for (i, d) in self.draws.iter().enumerate() {
             keys[usize::from(d.material.transparent())].push(d.sort_key(
                 self.eye,
@@ -3554,6 +3737,25 @@ impl Stage {
     ) -> Result<Frame, FrameError> {
         self.snapshot(Frame::new_with_camera(view, projection, eye), cull)
     }
+    /// Take a native snapshot and explicitly request bounded perspective
+    /// transparent draw-center depth ordering. Equal keys retain authored
+    /// traversal order, not a previous radial sort's ordering. Admission
+    /// applies to the retained active group after extraction/culling; an
+    /// unsupported group keeps the exact ordinary sort.
+    pub fn extract_with_perspective_transparency_depth(
+        &self,
+        view: Mat4,
+        projection: Mat4,
+        eye: Vec3,
+        cull: bool,
+    ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
+        self.snapshot_with_perspective_order(
+            Frame::new_with_camera(view, projection, eye),
+            cull,
+            true,
+        )
+    }
+
     /// Snapshot the stage for one camera.
     ///
     /// With `cull`, objects outside the camera leave [`Frame::draws`]. Those that can
@@ -3573,10 +3775,22 @@ impl Stage {
 
     /// Fills a frame that holds a camera and nothing else yet.
     fn snapshot(&self, frame: Frame, cull: bool) -> Result<Frame, FrameError> {
+        self.snapshot_with_perspective_order(frame, cull, false)
+            .map(|(frame, _)| frame)
+    }
+
+    fn snapshot_with_perspective_order(
+        &self,
+        frame: Frame,
+        cull: bool,
+        perspective_requested: bool,
+    ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
         let Some(settled) = self.settled() else {
-            return self.collect(frame, cull, |place| self.visit_bindings(place));
+            return self.collect(frame, cull, perspective_requested, |place| {
+                self.visit_bindings(place)
+            });
         };
-        self.collect(frame, cull, |place| {
+        self.collect(frame, cull, perspective_requested, |place| {
             settled.iter().try_for_each(|placed| {
                 let binding = &placed.binding;
                 let resources = self.meshes.get(binding.mesh);
@@ -3696,10 +3910,18 @@ impl Stage {
         &self,
         mut frame: Frame,
         cull: bool,
+        perspective_requested: bool,
         visit: impl FnOnce(&mut dyn FnMut(T) -> Result<(), FrameError>) -> Result<(), FrameError>,
-    ) -> Result<Frame, FrameError> {
+    ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
+        use PerspectiveTransparencySortFallback as Fallback;
+        use PerspectiveTransparencySortStatus as Status;
         let (vp, eye) = (frame.view_projection, frame.eye);
-        let parallel_view_z = frame.canonical_orthographic_view_z();
+        let perspective_view_z = if perspective_requested {
+            frame.canonical_perspective_transparency_view_z()
+        } else {
+            None
+        };
+        let parallel_view_z = perspective_view_z.or_else(|| frame.canonical_orthographic_view_z());
         frame.prev_view_projection = self.prev_view_projection.unwrap_or(vp);
         frame.time = self.time;
         frame.lights = self.lights.clone();
@@ -3738,11 +3960,14 @@ impl Stage {
         // Order small records first and build each large draw once, in its final place.
         let mut items: Vec<T> = Vec::with_capacity(self.bindings.len());
         let mut keys: [Vec<u64>; 2] = [Vec::with_capacity(self.bindings.len()), Vec::new()];
-        // In canonical orthographic extraction only, keep a legacy key for
-        // each visible transparent item until we know whether the group
-        // includes a custom draw. Do not recompute its pose or bounds.
+        // With a canonical depth row, keep a legacy key for each visible
+        // transparent item until the complete group is eligible. Ordinary
+        // orthographic retains its original custom fallback; the explicit
+        // perspective path has a separately bounded group admission.
         let mut legacy_transparent_keys = Vec::new();
         let mut legacy_for_custom = false;
+        let mut perspective_active = false;
+        let mut perspective_group = true;
         // Possible casters outside the camera, and by how much their shadows miss the view.
         let mut outside: Vec<(T, f32)> = Vec::new();
         let mut checked = CheckedMaterials::default();
@@ -3848,19 +4073,47 @@ impl Stage {
             }
             checked.check(material)?;
             let center = sort_center(mesh, *item.world(), posed_center);
+            // In the opt-in path, a zero-scale item that push_draw will
+            // omit must not determine the retained transparent group.
+            if perspective_requested && transparent && item.matrices(self)?.0.is_some() {
+                perspective_active = true;
+                if let Some(view_z) = perspective_view_z {
+                    perspective_group &= perspective_transparency_surface(
+                        mesh,
+                        material,
+                        *item.world(),
+                        item.binding().skin_index,
+                        item.morph_weights(),
+                        center,
+                        view_z,
+                    );
+                }
+            }
             let key = sort_key(center, transparent, eye, items.len(), parallel_view_z);
             if transparent && parallel_view_z.is_some() {
                 legacy_transparent_keys.push(sort_key(center, true, eye, items.len(), None));
-                legacy_for_custom |= custom_transparent(material);
+                if perspective_view_z.is_none() {
+                    legacy_for_custom |= custom_transparent(material);
+                }
             }
             keys[usize::from(transparent)].push(key);
             items.push(item);
             Ok(())
         })?;
         let caster_bounds = Aabb::new(casts_from[0], casts_from[1]);
-        if legacy_for_custom {
+        let perspective_fallback = perspective_view_z.is_some() && !perspective_group;
+        if legacy_for_custom || perspective_fallback {
             keys[1] = legacy_transparent_keys;
         }
+        let sort_status = if !perspective_active {
+            Status::NoTransparentDraws
+        } else if perspective_view_z.is_none() {
+            Status::LegacyFallback(Fallback::UnsupportedCamera)
+        } else if perspective_fallback {
+            Status::LegacyFallback(Fallback::UnsupportedGroup)
+        } else {
+            Status::Applied
+        };
 
         let selected = self.selected_subtrees()?;
         let mut shaders = HashMap::new();
@@ -3894,7 +4147,7 @@ impl Stage {
         frame.caster_bounds = caster_bounds;
         frame.custom_shaders = shaders;
         frame.validate_globals()?;
-        Ok(frame)
+        Ok((frame, sort_status))
     }
 
     // Builds in place. A draw is 256 bytes, so returning one by value costs several copies.
