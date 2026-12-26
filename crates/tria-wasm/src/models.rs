@@ -118,6 +118,11 @@ impl AnimationExportBudget {
 mod r57_variant_tests;
 
 #[cfg(test)]
+mod r73_manual_morph_controls;
+#[cfg(test)]
+mod r73_manual_morph_tests;
+
+#[cfg(test)]
 mod r54_animation_budget_tests {
     use super::*;
 
