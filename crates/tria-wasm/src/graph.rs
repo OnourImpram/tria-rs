@@ -823,3 +823,8 @@ mod r71_draw_layer_tests;
 mod r72_local_world_controls;
 #[cfg(test)]
 mod r72_local_world_tests;
+
+#[cfg(test)]
+mod r74_draw_hits_controls;
+#[cfg(test)]
+mod r74_draw_hits_tests;

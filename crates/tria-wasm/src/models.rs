@@ -123,6 +123,11 @@ mod r73_manual_morph_controls;
 mod r73_manual_morph_tests;
 
 #[cfg(test)]
+mod r74_obj_sidecars_controls;
+#[cfg(test)]
+mod r74_obj_sidecars_tests;
+
+#[cfg(test)]
 mod r54_animation_budget_tests {
     use super::*;
 
