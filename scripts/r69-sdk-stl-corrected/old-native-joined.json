@@ -1,0 +1,151 @@
+{
+  "classification": "confirmed_guarded_old_web_stl_gap",
+  "compileGuardedRed": 4,
+  "healthyTests": 8,
+  "profiles": {
+    "native-assets-debug-compile": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostic": {
+        "code": "E0599",
+        "file": "src/geometry/r69_stl_import_tests.rs",
+        "line": 9,
+        "message": "no method named `import_stl` found for mutable reference `&mut TriaEngine` in the current scope"
+      },
+      "rc": 101,
+      "stderr": {
+        "bytes": 163,
+        "sha256": "fd3e4dd90ffe4de5c934a3935856fcbf92927553593848a16cdccddc6941a47a"
+      },
+      "stdout": {
+        "bytes": 111064,
+        "sha256": "7ad790d5842ff7dd61af47bb562661b9bbc2d07ac72f16d6de818d6d0a7de79a"
+      }
+    },
+    "native-assets-debug-healthy": {
+      "classification": "old_healthy_native_control",
+      "markerDigest": "94e595cffb3927ab655bbb27d9163c9e21d73c11d0a4b11c1246c79c08d03e00",
+      "markers": {
+        "geometry::r69_stl_controls::r69_stl_legacy_independent_geometry_and_cpu": "R69_STL_NATIVE_PRIOR route=manual_native geometry_only=true literal_reference=true rgba_depth_exact=true no_auto_node_material=true clone_and_in_use=true",
+        "geometry::r69_stl_controls::r69_stl_legacy_parser_literal_formats": "R69_STL_NATIVE_PRIOR formats=5 colored_vertices=10 plain_vertices=8 indices=12 hard_normal=true colors_linear=true alpha=true malformed=5"
+      },
+      "rc": 0,
+      "stderr": {
+        "bytes": 282,
+        "sha256": "96583f2da898843ddb0c6ea06127e1b9d4af73a4b1cef1cb3463b8b564dd5ebd"
+      },
+      "stdout": {
+        "bytes": 569,
+        "sha256": "d3af0b508bc87b857063e9fda634d1508d54942efeb2d8699ca8dd559cecbe8c"
+      },
+      "tests": 2
+    },
+    "native-assets-release-compile": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostic": {
+        "code": "E0599",
+        "file": "src/geometry/r69_stl_import_tests.rs",
+        "line": 9,
+        "message": "no method named `import_stl` found for mutable reference `&mut TriaEngine` in the current scope"
+      },
+      "rc": 101,
+      "stderr": {
+        "bytes": 163,
+        "sha256": "fd3e4dd90ffe4de5c934a3935856fcbf92927553593848a16cdccddc6941a47a"
+      },
+      "stdout": {
+        "bytes": 115324,
+        "sha256": "7c9962c9b7b3189bf753cc5b4c660910de08930c74c067aca7930bbb6eebb331"
+      }
+    },
+    "native-assets-release-healthy": {
+      "classification": "old_healthy_native_control",
+      "markerDigest": "94e595cffb3927ab655bbb27d9163c9e21d73c11d0a4b11c1246c79c08d03e00",
+      "markers": {
+        "geometry::r69_stl_controls::r69_stl_legacy_independent_geometry_and_cpu": "R69_STL_NATIVE_PRIOR route=manual_native geometry_only=true literal_reference=true rgba_depth_exact=true no_auto_node_material=true clone_and_in_use=true",
+        "geometry::r69_stl_controls::r69_stl_legacy_parser_literal_formats": "R69_STL_NATIVE_PRIOR formats=5 colored_vertices=10 plain_vertices=8 indices=12 hard_normal=true colors_linear=true alpha=true malformed=5"
+      },
+      "rc": 0,
+      "stderr": {
+        "bytes": 286,
+        "sha256": "c6d7c20a7f138ba020aad01ec31bfdaa0b67f00632f38b8f7eb35ad8e7c33664"
+      },
+      "stdout": {
+        "bytes": 569,
+        "sha256": "d3af0b508bc87b857063e9fda634d1508d54942efeb2d8699ca8dd559cecbe8c"
+      },
+      "tests": 2
+    },
+    "native-base-debug-compile": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostic": {
+        "code": "E0599",
+        "file": "src/geometry/r69_stl_import_tests.rs",
+        "line": 9,
+        "message": "no method named `import_stl` found for mutable reference `&mut TriaEngine` in the current scope"
+      },
+      "rc": 101,
+      "stderr": {
+        "bytes": 163,
+        "sha256": "fd3e4dd90ffe4de5c934a3935856fcbf92927553593848a16cdccddc6941a47a"
+      },
+      "stdout": {
+        "bytes": 111064,
+        "sha256": "df4bb454f99cc4793b08a24a0141adb716d1f02c4e6ca79bc59df2f77b14262d"
+      }
+    },
+    "native-base-debug-healthy": {
+      "classification": "old_healthy_native_control",
+      "markerDigest": "94e595cffb3927ab655bbb27d9163c9e21d73c11d0a4b11c1246c79c08d03e00",
+      "markers": {
+        "geometry::r69_stl_controls::r69_stl_legacy_independent_geometry_and_cpu": "R69_STL_NATIVE_PRIOR route=manual_native geometry_only=true literal_reference=true rgba_depth_exact=true no_auto_node_material=true clone_and_in_use=true",
+        "geometry::r69_stl_controls::r69_stl_legacy_parser_literal_formats": "R69_STL_NATIVE_PRIOR formats=5 colored_vertices=10 plain_vertices=8 indices=12 hard_normal=true colors_linear=true alpha=true malformed=5"
+      },
+      "rc": 0,
+      "stderr": {
+        "bytes": 7184,
+        "sha256": "9a0e6212f6ae1a268c5ef7c2cdee458e8dc27ed9cd42d304ae86c85e5f7dd36e"
+      },
+      "stdout": {
+        "bytes": 568,
+        "sha256": "844b3b17ecbf1fdd8d57df1ac12902d986b64b7912eaa9984bf98aaa94385f87"
+      },
+      "tests": 2
+    },
+    "native-base-release-compile": {
+      "classification": "confirmed_guarded_old_web_stl_gap",
+      "diagnostic": {
+        "code": "E0599",
+        "file": "src/geometry/r69_stl_import_tests.rs",
+        "line": 9,
+        "message": "no method named `import_stl` found for mutable reference `&mut TriaEngine` in the current scope"
+      },
+      "rc": 101,
+      "stderr": {
+        "bytes": 163,
+        "sha256": "fd3e4dd90ffe4de5c934a3935856fcbf92927553593848a16cdccddc6941a47a"
+      },
+      "stdout": {
+        "bytes": 115324,
+        "sha256": "7feb883a49d305aa73677f3b6da35982de83623bb09e0ca9b3b6cf5fd19a3f33"
+      }
+    },
+    "native-base-release-healthy": {
+      "classification": "old_healthy_native_control",
+      "markerDigest": "94e595cffb3927ab655bbb27d9163c9e21d73c11d0a4b11c1246c79c08d03e00",
+      "markers": {
+        "geometry::r69_stl_controls::r69_stl_legacy_independent_geometry_and_cpu": "R69_STL_NATIVE_PRIOR route=manual_native geometry_only=true literal_reference=true rgba_depth_exact=true no_auto_node_material=true clone_and_in_use=true",
+        "geometry::r69_stl_controls::r69_stl_legacy_parser_literal_formats": "R69_STL_NATIVE_PRIOR formats=5 colored_vertices=10 plain_vertices=8 indices=12 hard_normal=true colors_linear=true alpha=true malformed=5"
+      },
+      "rc": 0,
+      "stderr": {
+        "bytes": 4497,
+        "sha256": "080ce615070132bff3f2b2847e5c19286dbb9f0a7eccb81a420fe6dc68f6dc52"
+      },
+      "stdout": {
+        "bytes": 568,
+        "sha256": "e5fedd7a3d90635d7ee4dc64cc77059a382fb1ef48c43c01d6860c8ece41dec5"
+      },
+      "tests": 2
+    }
+  }
+}

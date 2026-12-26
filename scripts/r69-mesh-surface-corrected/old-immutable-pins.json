@@ -1,0 +1,229 @@
+{
+  "schema": "r69_mesh_surface_admitted_old_immutable_pins_v1",
+  "run": 51954335793,
+  "job": 160633141105,
+  "artifact": 17913679828,
+  "helper": "a87a1270af7c6ff58bcf5552d38e9f8cbf612d61",
+  "helper_tree": "b058fcb8d7baa419b424526e77bc59067abb54be",
+  "test_source": "3b08a9041c998178bad8d8633e04759ef608f528",
+  "test_tree": "0b40fb522e72da00263019ef2bcb95ffa3047911",
+  "accepted": "2e1ed9d94cb332fd13cd716834d83d666f5c91c7",
+  "accepted_tree": "ddafa1d9310260f87e5eea7fc68a7759bba71a6e",
+  "outer_archive": {
+    "bytes": 16664,
+    "crc_members": 34,
+    "regular_members": 34,
+    "sha256": "6ee2c30c5c5bca91bbe4844116f503d8e6fb4ec4f4307eebc0eb1b068334cbfd"
+  },
+  "raw_members": {
+    "fraction.actual.json": {
+      "bytes": 6458,
+      "sha256": "a88d44f030ba01c00c0b0c859c525ade37f89a0e5b07c1fbe81c355f28628a55"
+    },
+    "fraction.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "fraction.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "inputs.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "inputs.log": {
+      "bytes": 1205,
+      "sha256": "360f1832106a0f1db6b3f93c29fa0c915e7e0531313e71a70ea0265c773e5d7d"
+    },
+    "joined.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "joined.json": {
+      "bytes": 4068,
+      "sha256": "84a272db6d620782626142cc2ad7de44b30a576c5b1a350c5bc9be186fd12da8"
+    },
+    "joined.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "primary.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "primary/desired-check-debug.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "primary/desired-check-debug.jsonl": {
+      "bytes": 6386,
+      "sha256": "489beb391af98438b184d2e79dd7920a48b65214abae394a8979557eccc35b9c"
+    },
+    "primary/desired-check-debug.stderr": {
+      "bytes": 778,
+      "sha256": "c7cbe34a71c5c85fb8288e1bd2c766241d768ceab94d012b8a5f462afbb16f49"
+    },
+    "primary/desired-check-release.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "primary/desired-check-release.jsonl": {
+      "bytes": 6402,
+      "sha256": "6e359a086927f0a4a9732ee2603bef825dd46bf48e9c9ccebac87d8f6d664090"
+    },
+    "primary/desired-check-release.stderr": {
+      "bytes": 778,
+      "sha256": "9a8ee7dff615c3bbed754fd78808786a9867e867958c4b1ff427fda95e43a453"
+    },
+    "primary/guard.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "primary/guard.json": {
+      "bytes": 2129,
+      "sha256": "58e0dc1d789eaf82b5e5f9c9d6dd085ccf211085ecb337f6c2fbb396954430bf"
+    },
+    "primary/guard.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "primary/legacy-debug.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "primary/legacy-debug.log": {
+      "bytes": 1597,
+      "sha256": "d2ed1c833c383739da2cf2b6c570b7040c38a346407e4df02ffd5ca8e4b6d2d1"
+    },
+    "primary/legacy-release.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "primary/legacy-release.log": {
+      "bytes": 1559,
+      "sha256": "433472c982544607a3437564fa774318c53dd744a60028d2db2872787b479a5b"
+    },
+    "scale.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "scale/guard.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "scale/guard.json": {
+      "bytes": 1349,
+      "sha256": "3e4d10ed9f30a6aa3708466ab460702b324d305e873591a0b20cf43fe2403ab4"
+    },
+    "scale/guard.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "scale/scaled-check-debug.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "scale/scaled-check-debug.jsonl": {
+      "bytes": 6406,
+      "sha256": "25700e3eea69565f9f93b55ad0d11567974f1789f7ff79d9dc65b27e9cfa3589"
+    },
+    "scale/scaled-check-debug.stderr": {
+      "bytes": 523,
+      "sha256": "bf30835a3255349e9297bc340c1840cef5a8fdd3e9a7c514206be660269883e2"
+    },
+    "scale/scaled-check-release.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "scale/scaled-check-release.jsonl": {
+      "bytes": 6422,
+      "sha256": "9b5bb6b5aacae0cf371fb9b1d5e62ce226e96b187807164e58fb572e3445d1df"
+    },
+    "scale/scaled-check-release.stderr": {
+      "bytes": 523,
+      "sha256": "bf30835a3255349e9297bc340c1840cef5a8fdd3e9a7c514206be660269883e2"
+    },
+    "versions.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "versions.log": {
+      "bytes": 235,
+      "sha256": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+    }
+  },
+  "joined_sha256": "84a272db6d620782626142cc2ad7de44b30a576c5b1a350c5bc9be186fd12da8",
+  "primary_profiles": {
+    "debug": {
+      "legacy": {
+        "actual_log_sha256": "d2ed1c833c383739da2cf2b6c570b7040c38a346407e4df02ffd5ca8e4b6d2d1",
+        "marker_sha256_sorted_no_terminal_lf": "f54a7eb98151a69c24b8ebec9cd8453b60742de619a68f04839645cc3dff7916",
+        "markers": 3,
+        "named_rows": {
+          "r69_legacy_mesh_ray_and_primitive_scope": 3
+        },
+        "tests": 1
+      },
+      "missing": {
+        "diagnostic": "E0599",
+        "exit": 101,
+        "fixture_sha256": "65bd24d6e7aaf62fa76b3ace3d7bfbb0951ff20f2c04586b7a233b0fd35ade52",
+        "line": 10,
+        "method": "overlap_sphere_mesh_surfaces_filtered",
+        "receiver": "PhysicsWorld",
+        "stderr_sha256": "c7cbe34a71c5c85fb8288e1bd2c766241d768ceab94d012b8a5f462afbb16f49",
+        "stdout_sha256": "489beb391af98438b184d2e79dd7920a48b65214abae394a8979557eccc35b9c"
+      }
+    },
+    "release": {
+      "legacy": {
+        "actual_log_sha256": "433472c982544607a3437564fa774318c53dd744a60028d2db2872787b479a5b",
+        "marker_sha256_sorted_no_terminal_lf": "f54a7eb98151a69c24b8ebec9cd8453b60742de619a68f04839645cc3dff7916",
+        "markers": 3,
+        "named_rows": {
+          "r69_legacy_mesh_ray_and_primitive_scope": 3
+        },
+        "tests": 1
+      },
+      "missing": {
+        "diagnostic": "E0599",
+        "exit": 101,
+        "fixture_sha256": "65bd24d6e7aaf62fa76b3ace3d7bfbb0951ff20f2c04586b7a233b0fd35ade52",
+        "line": 10,
+        "method": "overlap_sphere_mesh_surfaces_filtered",
+        "receiver": "PhysicsWorld",
+        "stderr_sha256": "9a8ee7dff615c3bbed754fd78808786a9867e867958c4b1ff427fda95e43a453",
+        "stdout_sha256": "6e359a086927f0a4a9732ee2603bef825dd46bf48e9c9ccebac87d8f6d664090"
+      }
+    }
+  },
+  "scaled_profiles": {
+    "debug": {
+      "diagnostic": "E0599",
+      "exit": 101,
+      "fixture_sha256": "f18b2052a8c69b799a6ccbbf47e3e3aa3c58ac077c23d41ac3768c2edf142683",
+      "line": 9,
+      "method": "overlap_sphere_mesh_surfaces_filtered",
+      "receiver": "PhysicsWorld",
+      "stderr_sha256": "bf30835a3255349e9297bc340c1840cef5a8fdd3e9a7c514206be660269883e2",
+      "stdout_sha256": "25700e3eea69565f9f93b55ad0d11567974f1789f7ff79d9dc65b27e9cfa3589"
+    },
+    "release": {
+      "diagnostic": "E0599",
+      "exit": 101,
+      "fixture_sha256": "f18b2052a8c69b799a6ccbbf47e3e3aa3c58ac077c23d41ac3768c2edf142683",
+      "line": 9,
+      "method": "overlap_sphere_mesh_surfaces_filtered",
+      "receiver": "PhysicsWorld",
+      "stderr_sha256": "bf30835a3255349e9297bc340c1840cef5a8fdd3e9a7c514206be660269883e2",
+      "stdout_sha256": "9b5bb6b5aacae0cf371fb9b1d5e62ce226e96b187807164e58fb572e3445d1df"
+    }
+  },
+  "fixture_pins": {
+    "crates/tria-physics/tests/r69_mesh_surface_desired.rs": "65bd24d6e7aaf62fa76b3ace3d7bfbb0951ff20f2c04586b7a233b0fd35ade52",
+    "crates/tria-physics/tests/r69_mesh_surface_legacy.rs": "2c80b14757e4c9b5f9cbec6c532e82565a28e3b7d081b70c9ad130328aff3c32",
+    "crates/tria-physics/tests/r69_mesh_surface_scaled_pose.rs": "f18b2052a8c69b799a6ccbbf47e3e3aa3c58ac077c23d41ac3768c2edf142683",
+    "crates/tria-physics/tests/r69_mesh_surface_support/mod.rs": "9b0d0520dff8e18171505a1d7dbc244c3c807994a673b5cc6711bdd042936c58"
+  }
+}

@@ -1,0 +1,3 @@
+9306d9f6fbb9b588b429cbceee1beddd327224fa46320b9b5b3b982af73ef44b  crates/tria-render/tests/r69_opacity_mask_desired.rs
+6fed4b4442d562153f8ce66d53a2db9bddc5c4276fb3a30abea101ab312d7f4d  crates/tria-render/tests/r69_opacity_mask_legacy.rs
+e25c5517574815d6a3d85c30d00434df4d9f6141a8501f6700a6620c00106c68  crates/tria-render/tests/r69_opacity_mask_support/mod.rs

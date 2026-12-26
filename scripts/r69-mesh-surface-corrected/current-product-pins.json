@@ -1,0 +1,47 @@
+{
+  "paths": {
+    "crates/tria-physics/src/lib.rs": {
+      "bytes": 178806,
+      "git": "dc875e89d5a491f01280796f8c19375dd137c068",
+      "sha256": "9ca5fb9ce515d57784600f9b39126b783f3d9733e88e8f5c38176897ede0c4ff"
+    },
+    "crates/tria-physics/src/mesh.rs": {
+      "bytes": 42040,
+      "git": "a8d05eb95d826571f13d569a2a7703e7adffc21a",
+      "sha256": "8495ca67b9437f8bdfa9a9d616286c8d6afcf831b1b509df58e45fa7b93d1344"
+    },
+    "crates/tria-physics/src/primitive_overlap.rs": {
+      "bytes": 20254,
+      "git": "bdcce74e11496e97173619eb6935046dce63ffe1",
+      "sha256": "9e0820d94be46da53d08de78b3f3dd3ca76b3ae297997020f003aef56601c114"
+    },
+    "crates/tria-physics/tests/r69_mesh_surface_desired.rs": {
+      "bytes": 9655,
+      "git": "4a03d970643e8f0582a023de5dfe1db3c4cdf6ea",
+      "sha256": "9434cfd88effb65a346936137454318497de784c6aa85ca693a5331c75e2cb41"
+    },
+    "crates/tria-physics/tests/r69_mesh_surface_legacy.rs": {
+      "bytes": 2651,
+      "git": "4c8ef122c786c2a32d3fd8837cd6a938e3841e23",
+      "sha256": "e26960d3738b4485aa578e1333032466f8745be92b7d06bff931e91ef81c773e"
+    },
+    "crates/tria-physics/tests/r69_mesh_surface_scaled_pose.rs": {
+      "bytes": 3321,
+      "git": "ecbeef6d5d54e4f30b554a5678ba29366891e3b8",
+      "sha256": "1ec427a7ed85ca4ad3183c9a56a2a0fedf5a6fbe47ea7ba8f7dd6344b29c8a58"
+    },
+    "crates/tria-physics/tests/r69_mesh_surface_support/mod.rs": {
+      "bytes": 5285,
+      "git": "5bd3bcc3283f95aacddfb02ef8c0d63d71e4112a",
+      "sha256": "8249a2cea2f8f50e61be713a861ec739c38b766037cf1dd58cb0664bd6868e05"
+    },
+    "docs/PHYSICS_MESH_SURFACE_OCCUPANCY.md": {
+      "bytes": 3493,
+      "git": "844293e1247f1a1a7a32306716dac9dc417b72d3",
+      "sha256": "2d300a4d524afbbd0635f350d4b65b197b2de2915890295b3a4531a7ed4fa146"
+    }
+  },
+  "product": "41dfe0842c1d3c91715a3e259ae5cb032506e0b1",
+  "schema": "r69_mesh_surface_actual_formatted_product_pins_v1",
+  "tree": "c42efac77537849a1b7aa4ad964341bad074a5f3"
+}

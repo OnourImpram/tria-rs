@@ -1,0 +1,4 @@
+fbb07c0f3dd5475ce015e31b2be9f12bfd114c5f437cd5cc003b1bc70a15f427  ./verify-r69-opacity-mask-corrected.py
+d3afbc2dcdbd91439b6b78d79616500be3fa83c08f1d2070d652ae1403ef5cfc  ./run-r69-opacity-mask-corrected.sh
+d559214468431c97878082378c0cc26d514f1635bd841070507d563e35d35460  ./prior-old-map.json
+a2fb1b44c1e37c628067c7cc0efb66a3c0e4cd9c252607bc097a7c33b9966f08  ./fixture-pins.sha256
