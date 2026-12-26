@@ -1,0 +1,81 @@
+{
+  "actualGPUControls": 24,
+  "actualGPUOldTargets": 24,
+  "actualV3PartialChanged": [
+    {
+      "coordinatesChannelsAndValues": [
+        [
+          120,
+          128,
+          1,
+          0,
+          255
+        ]
+      ],
+      "newSha256": "04afa2ce8feee9117908e71f48cfce927863f102e32dd1e28df85a3535fa640d",
+      "oldSha256": "8a0dd3740e2464c2e67f98dd0687152e0f4cc3b261ae9857c936eb5fe122a8a3",
+      "path": "cpu-point-jitter_inside-clustered-repeat.rgba"
+    },
+    {
+      "coordinatesChannelsAndValues": [
+        [
+          120,
+          128,
+          1,
+          0,
+          255
+        ]
+      ],
+      "newSha256": "04afa2ce8feee9117908e71f48cfce927863f102e32dd1e28df85a3535fa640d",
+      "oldSha256": "8a0dd3740e2464c2e67f98dd0687152e0f4cc3b261ae9857c936eb5fe122a8a3",
+      "path": "cpu-point-jitter_inside-clustered.rgba"
+    }
+  ],
+  "actualV3PartialRetained": 46,
+  "cpuArtifactBytes": 50643,
+  "cpuArtifactId": 17901258401,
+  "cpuArtifactReusableId": "file_000000005bc492a788629b2638770e1f",
+  "cpuArtifactSha256": "cc7607d9238336da7915bbba2168e925cc015809bfd4e59a4eea4c2045790f8f",
+  "cpuCrcFiles": 110,
+  "cpuEffectiveMatricesExactAll16": true,
+  "cpuGuardReplayByteIdentical": true,
+  "cpuGuardSha256": "65c21684ff7bfc3bb71e4052ef50ca0e97ad8ba64c4bf6cc413cf6ce4427ff02",
+  "cpuJob": 160527625967,
+  "cpuManifestFiles": 109,
+  "cpuManifestSha256": "a5f4414f41d19dfecfc415e7bcd9ecd9b8380e8bc6419f2d0dd2d2824eb49235",
+  "cpuProviderConclusion": "success",
+  "cpuRows": 16,
+  "cpuRun": 51920894734,
+  "cpuSourcePins": [
+    [
+      "c9495af4b5ab93e405782cc493fa4920ef43ae27",
+      "8dbb5423d2cc5b20be6a4e71402ceaca84e46a24",
+      "02457b155411830252046836b53a76d4c464f4d4"
+    ],
+    [
+      "02457b155411830252046836b53a76d4c464f4d4",
+      "1b106fa18df6984ee7cd60247519d7b0cdbdb18e",
+      "7d3a5a56d7a3a470e930f78ccfe04a30d96c20cd"
+    ],
+    [
+      "7d3a5a56d7a3a470e930f78ccfe04a30d96c20cd",
+      "9584d87ed75e6c1ee58935bb0ba0630d9d95c39c"
+    ]
+  ],
+  "exactJoinedGuardSha256": "2feb2251ac734f0f25d61ca6413afcc4004b6d5ab6b6b8265cd070ec0067557f",
+  "expectedProductChangedRaw": 72,
+  "expectedProductRetainedRaw": 312,
+  "expectedV3PartialChanged": 2,
+  "fullRawBytes": 101451264,
+  "fullRawCount": 384,
+  "gpuArtifactSha256": "da759153309dd94c66cefbd7cebb1ee2af7deb6e798697daacb2bea71b450a97",
+  "gpuLiteralSourceUnchangedByV3": true,
+  "gpuOriginalArtifactId": 17901675103,
+  "gpuOriginalIndependentReceiptSha256": "bc59bfe3e78b992e7b7693087bae403afb43c3f39a9d591005bc419dc62ba5d0",
+  "gpuOriginalProviderConclusion": "failure",
+  "gpuOriginalRun": 51919952625,
+  "gpuRows": 48,
+  "qualification": "No tolerance or provider-status rewrite. V2 CPU prior failure compared different effective authored projections. V3 CPU compares matching effective matrices, independent native GPU original unchanged. No product edit or broader claim.",
+  "scope": "R66 exact old admission derived from genuine V2 GPU complete and actual V3 CPU-only effective authored VP; original V2 provider failure preserved",
+  "verified": true
+}
