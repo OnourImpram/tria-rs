@@ -59,6 +59,9 @@ import type {
   ParticlePreset,
   PickResult,
   PixelPickResult,
+  RawRayPickOptions,
+  RawRayPickResult,
+  WorldRay,
   PointLightOptions,
   PointStyle,
   PrimitiveKind,
@@ -129,6 +132,8 @@ function contentBoxSize(element: HTMLElement): [number, number] {
 }
 
 const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, up: true, fovY: true, near: true, far: true };
+const WORLD_RAY_KEYS: Keys<WorldRay> = { origin: true, direction: true };
+const RAW_RAY_PICK_KEYS: Keys<RawRayPickOptions> = { radius: true, near: true, far: true };
 const ORTHOGRAPHIC_CAMERA_KEYS: Keys<OrthographicCameraOptions> = {
   eye: true, target: true, up: true, xMag: true, yMag: true, near: true, far: true,
 };
@@ -2382,6 +2387,73 @@ export abstract class EngineBase {
     const height = element ? element.clientHeight : this.height;
     if (width === 0 || height === 0) return null;
     return this.pick((x / width) * 2 - 1, 1 - (y / height) * 2);
+  }
+
+  /**
+   * One-off geometric closest-pair query of retained unstyled indexed lines
+   * and points at an inclusive world-unit radius on a closed forward ray.
+   * Accepts an arbitrary ray or a camera.ray() result. Returns original
+   * source indices/UV, not a pixel/sample, triangle or swept-radius entry.
+   * Respects retained visible draws and active layers, without camera culling,
+   * alpha/occlusion, custom displacement, styled geometry, particles or splats.
+   * Does not render or advance frame history. Returned arrays are owned.
+   */
+  pickRawRay(ray: Readonly<WorldRay>, options: Readonly<RawRayPickOptions>): RawRayPickResult | null {
+    assertEngineLive(this.raw);
+    checkOptions("world ray", ray, WORLD_RAY_KEYS);
+    const scalar = (name: string, value: number): number => {
+      if (typeof value !== "number" || !Number.isFinite(value) ||
+          !Number.isFinite(Math.fround(value))) {
+        throw new TypeError(`\`${name}\` must be a finite Float32 number`);
+      }
+      return value;
+    };
+    const vector = (name: string, value: Vec3Tuple): Float32Array => {
+      if (typeof value !== "object" || value === null || value.length !== 3) {
+        throw new TypeError(`\`${name}\` must contain three finite numbers`);
+      }
+      const packed = new Float32Array(3);
+      for (let i = 0; i < 3; i += 1) packed[i] = scalar(`${name}[${i}]`, value[i]);
+      return packed;
+    };
+    // Snapshot each checked scalar/component before reading another caller
+    // field; never consult its iterator or reread a declared getter.
+    const origin = vector("origin", ray.origin), direction = vector("direction", ray.direction);
+    checkOptions("raw ray pick", options, RAW_RAY_PICK_KEYS);
+    const radius = scalar("radius", options.radius);
+    const near = scalar("near", options.near);
+    const far = scalar("far", options.far);
+    if (radius < 0 || near < 0 || far < near) {
+      throw new TypeError("raw ray requires a nonnegative radius and closed forward interval");
+    }
+    assertEngineLive(this.raw);
+    const hit = this.raw.pick_raw_ray(origin, direction, radius, near, far);
+    const invalid = () => new Error("invalid raw ray hit packet");
+    if (!(hit instanceof Float64Array)) throw invalid();
+    if (hit.length === 0) return null;
+    if (hit.length !== 14) throw invalid();
+    const fields: number[] = [];
+    for (let i = 0; i < 14; i += 1) {
+      const value = hit[i];
+      if (!Number.isFinite(value)) throw invalid();
+      fields.push(value);
+    }
+    const [nodeId, draw, tag, ordinal, first, second, fraction,
+      rayDistance, separation, x, y, z, u, v] = fields;
+    const index = (value: number) => Number.isSafeInteger(value) && value >= 0 && value <= 0xffffffff;
+    if (![nodeId, draw, ordinal, first, second].every(index) ||
+        rayDistance < Math.fround(near) || rayDistance > Math.fround(far) ||
+        separation < 0 || separation > Math.fround(radius)) throw invalid();
+    const common = { nodeId, draw, position: [x, y, z] as Vec3Tuple,
+      uv: [u, v] as const, rayDistance, separation };
+    if (tag === 0 && second === 0 && fraction === 0) {
+      return { ...common, primitive: { kind: "point", occurrence: ordinal, vertex: first } };
+    }
+    if (tag === 1 && fraction >= 0 && fraction <= 1) {
+      return { ...common, primitive: { kind: "line", segment: ordinal,
+        vertices: [first, second], fraction } };
+    }
+    throw invalid();
   }
 
   /**
