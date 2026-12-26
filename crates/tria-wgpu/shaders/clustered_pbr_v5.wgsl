@@ -13,7 +13,7 @@ struct Globals {
     ambient: vec4<f32>,       // rgb = flat ambient, w = ibl active (1/0)
     fog_color: vec4<f32>,     // rgb = fog color, w = mode (0=none,1=lin,2=exp,3=exp2)
     fog_params: vec4<f32>,    // near, far, density, max_env_mip
-    cluster_params: vec4<u32>,// tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=clustered)
+    cluster_params: vec4<u32>,// tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=screen, 2=stable)
     cluster_depth: vec4<f32>, // near, far, viewport_w, viewport_h
     light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, directional_lights, orthographic_mesh_view
 };
@@ -118,6 +118,10 @@ fn fetch_morph_weight(idx: u32) -> f32 { return morph_weights[idx]; }
 fn fetch_morph_delta(idx: u32) -> vec4<f32> { return morph_deltas[idx]; }
 fn fetch_light(idx: u32) -> GpuLight { return lights[idx]; }
 fn fetch_cluster_cell(idx: u32) -> vec2<u32> { return cluster_cells[idx]; }
+fn fetch_cluster_query_row(cells: u32, row: u32) -> vec4<f32> {
+    let b = cells + row * 2u;
+    return vec4<f32>(bitcast<vec2<f32>>(cluster_cells[b]), bitcast<vec2<f32>>(cluster_cells[b + 1u]));
+}
 fn fetch_cluster_index(idx: u32) -> u32 { return cluster_indices[idx]; }
 // === TRIA_BINDINGS_END ===
 
@@ -649,6 +653,63 @@ fn eval_direct_brdf(
     return ((diff + spec + sheen) * coat_atten + cc_spec) * radiance * received;
 }
 
+// Mode 2 uses the same represented unjittered VP as cluster assignment.
+// The world position is also the input to punctual attenuation. Establish a
+// single safe stable XY tile: no division at uncertain W, no conversion of
+// nonfinite/outside positions, and no arbitrary clamp across an exposed
+// frustum edge. Roundoff-ambiguous tile boundaries use all punctual lights.
+fn stable_cluster_tile(
+    world_pos: vec3<f32>, tiles: vec2<u32>, cells: u32, near: f32,
+) -> vec3<u32> {
+    let row_x = fetch_cluster_query_row(cells, 0u);
+    let row_y = fetch_cluster_query_row(cells, 1u);
+    let row_w = fetch_cluster_query_row(cells, 2u);
+    let p = vec4<f32>(world_pos, 1.0);
+    let a = abs(p);
+    let clip = vec3<f32>(dot(row_x, p), dot(row_y, p), dot(row_w, p));
+    let magnitude = vec3<f32>(
+        dot(abs(row_x), a), dot(abs(row_y), a), dot(abs(row_w), a)
+    );
+    // 64*f32::EPSILON covers the four represented products, their sums,
+    // the bound's own rounding, and conservative device arithmetic. Reserve
+    // 32*f32::MIN_POSITIVE for underflow/flush-to-zero, as in the host
+    // sphere bound. Ordered tests reject NaN and overflow.
+    let eps = 0.00000762939453125;
+    let err = magnitude * eps + vec3<f32>(3.76158192e-37);
+    let w_lower = clip.z - err.z;
+    if (!(all(magnitude <= vec3<f32>(3.4e38))
+        && all(abs(clip) <= vec3<f32>(3.4e38))
+        && w_lower > max(near * 0.25, 1e-6)
+        && all(abs(clip.xy) < vec2<f32>(clip.z)))) {
+        return vec3<u32>(0u);
+    }
+
+    let ndc = clip.xy / clip.z;
+    // Error in ratio X/W from bounded errors in both represented rows;
+    // include division and viewport/tile arithmetic allowance. A tile
+    // is safe only if the whole uncertainty interval lies inside it.
+    let ndc_error = (err.xy + abs(ndc) * err.z) / w_lower
+        + eps * (vec2<f32>(1.0) + abs(ndc));
+    let unit = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+    let margin = ndc_error * 0.5;
+    let lo = unit - margin;
+    let hi = unit + margin;
+    if (!(all(lo > vec2<f32>(0.0)) && all(hi < vec2<f32>(1.0)))) {
+        return vec3<u32>(0u);
+    }
+    let count = vec2<f32>(tiles);
+    let lower_tile = floor(lo * count);
+    let upper_tile = floor(hi * count);
+    if (!all(lower_tile == upper_tile)) {
+        return vec3<u32>(0u);
+    }
+    let tile = vec2<u32>(lower_tile);
+    if (!all(tile < tiles)) {
+        return vec3<u32>(0u);
+    }
+    return vec3<u32>(tile, 1u);
+}
+
 fn eval_punctual_light(
     light: GpuLight,
     world_pos: vec3<f32>,
@@ -902,28 +963,42 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     // Clustered Forward+ dynamic point & spot lights (128+ lights)
     let total_lights = u_globals.light_counts.x;
     if (total_lights > 0u) {
-        if (u_globals.cluster_params.w != 0u) {
+        var clustered = u_globals.cluster_params.w != 0u;
+        if (clustered) {
             let tiles_x = u_globals.cluster_params.x;
             let tiles_y = u_globals.cluster_params.y;
             let slices_z = u_globals.cluster_params.z;
             let near = u_globals.cluster_depth.x;
             let far = u_globals.cluster_depth.y;
-            let vp_w = max(u_globals.cluster_depth.z, 1.0);
-            let vp_h = max(u_globals.cluster_depth.w, 1.0);
-            let tx = min(u32((p.clip_pos.x / vp_w) * f32(tiles_x)), tiles_x - 1u);
-            let ty = min(u32((p.clip_pos.y / vp_h) * f32(tiles_y)), tiles_y - 1u);
-            let d_clamped = clamp(p.view_depth, near, far);
-            let log_ratio = max(log(far / near), 1e-5);
-            let tz = min(u32(floor((log(d_clamped / near) / log_ratio) * f32(slices_z))), slices_z - 1u);
-            let c_idx = (tz * tiles_y + ty) * tiles_x + tx;
-            let cell = fetch_cluster_cell(c_idx);
-            for (var i: u32 = 0u; i < cell.y; i = i + 1u) {
-                let li = fetch_cluster_index(cell.x + i);
-                if (li < total_lights) {
-                    linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+            var tile = vec2<u32>(0u);
+            if (u_globals.cluster_params.w == 2u) {
+                let cells = tiles_x * tiles_y * slices_z;
+                let stable = stable_cluster_tile(p.world_pos, vec2<u32>(tiles_x, tiles_y), cells, near);
+                tile = stable.xy;
+                clustered = stable.z != 0u;
+            } else {
+                // Preserve the existing non-jittered fragment-screen arithmetic.
+                let vp_w = max(u_globals.cluster_depth.z, 1.0);
+                let vp_h = max(u_globals.cluster_depth.w, 1.0);
+                let tx = min(u32((p.clip_pos.x / vp_w) * f32(tiles_x)), tiles_x - 1u);
+                let ty = min(u32((p.clip_pos.y / vp_h) * f32(tiles_y)), tiles_y - 1u);
+                tile = vec2<u32>(tx, ty);
+            }
+            if (clustered) {
+                let d_clamped = clamp(p.view_depth, near, far);
+                let log_ratio = max(log(far / near), 1e-5);
+                let tz = min(u32(floor((log(d_clamped / near) / log_ratio) * f32(slices_z))), slices_z - 1u);
+                let c_idx = (tz * tiles_y + tile.y) * tiles_x + tile.x;
+                let cell = fetch_cluster_cell(c_idx);
+                for (var i: u32 = 0u; i < cell.y; i = i + 1u) {
+                    let li = fetch_cluster_index(cell.x + i);
+                    if (li < total_lights) {
+                        linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+                    }
                 }
             }
-        } else {
+        }
+        if (!clustered) {
             for (var li: u32 = 0u; li < total_lights; li = li + 1u) {
                 linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
             }

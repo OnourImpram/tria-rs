@@ -34,7 +34,7 @@ def check_packed_types(stage, consumer):
               "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
               "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
               "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts",
-              "r63-material-clone.types.ts","r64-transform-snapshot.types.ts")
+              "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -906,6 +906,65 @@ def check_packed_transform_snapshot(stage, consumer):
             "snapshotReadOnce":True,"snapshotNonAliasing":True,"invalidRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_texture_clone(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r65-texture-clone.test.mjs", 10, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R65_TEXTURE_CLONE ")) for line in lines
+            if line.startswith("# R65_TEXTURE_CLONE ")]
+    # Genuine prior accepted CPU references, obtained before either the public
+    # or raw texture clone method existed. The fixture compares complete RGBA
+    # buffers against the independently authored scenes.
+    gold = {'before': {'probes': [[255, 0, 0, 255], [255, 0, 0, 255], [255, 255, 255, 255], [255, 255, 255, 255]],
+                'sha256': 'd863ef2cc094f6e070aa7b02f62435f4cb023fa73d0df7f63dff28c263d15647'},
+     'cloneOnly': {'probes': [[255, 0, 0, 255], [255, 255, 0, 255], [255, 255, 255, 255], [0, 255, 0, 255]],
+                   'sha256': 'ec9df49fa7d45f147d11cb8d661cf3e82f286a3867067951ef75a08726281dea'},
+     'cloneWrap': {'probes': [[255, 0, 0, 255], [255, 255, 0, 255], [255, 255, 255, 255], [0, 255, 255, 255]],
+                   'sha256': '168b1e0c8524e948aded267324858d0ad90720a0f924603155ad55e1272e3c7d'},
+     'retired': {'probes': [[0, 0, 0, 255], [255, 255, 0, 255], [0, 0, 0, 255], [0, 255, 255, 255]],
+                 'sha256': '66160710c36372def62897d6c74b4ecca19672e67a74cb1ae2ad7798f8c94836'},
+     'shared': {'probes': [[255, 255, 0, 255], [255, 255, 0, 255], [0, 255, 0, 255], [0, 255, 0, 255]],
+                'sha256': '3d593679b8c4f53e753b9c0ab6602fa2c72c250f475abea46334aa35b12d7629'},
+     'sharedWrap': {'probes': [[255, 255, 0, 255], [255, 255, 0, 255], [0, 255, 255, 255], [0, 255, 255, 255]],
+                    'sha256': '77e28090eb089cdd3f1613dc5c95aa9c5972f95da7911defb2507575aaa049f2'},
+     'sourceOnly': {'probes': [[0, 0, 255, 255], [255, 255, 0, 255], [255, 255, 0, 255], [0, 255, 255, 255]],
+                    'sha256': 'ec7343e1ab96b3bc436f2acd319b701f1a3de2ca10e32e1a262a878059015df0'}}
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold,"fullReferenceExact":True}
+        expected.extend([
+            {**common,"case":"control","sharedLegacy":True,"independentAuthored":True,"ownedReadback":True},
+            {**common,"case":"independent","distinctIds":True,"noAutomaticRebind":True,
+             "ownedReadback":True,"isolatedPixels":True,"isolatedSampler":True,"releasePerOwner":True},
+            {**common,"case":"denials","invalidDenied":10,"invalidRawCalls":0,"staleNativeCalls":2,"disposedRawCalls":0,
+             "noIdConsumption":True,"rawIndependentValues":True,"unboundReleaseIndependent":True,"unrelatedOwnerHealthy":True},
+        ])
+    assets = [('JSON',
+      True,
+      {'probes': [[132, 48, 45, 255], [73, 121, 155, 255]],
+       'sha256': '5698eb4995c675a8e4f895e563f584cabbf321aff52b4a72939ff3f3b7fe19bb'},
+      {'probes': [[130, 45, 41, 255], [46, 122, 162, 255]],
+       'sha256': 'e106948b3d66d707570becb1533b67024ea38420969389c6f8e56ba313c02cad'}),
+     ('GLB',
+      False,
+      {'probes': [[124, 45, 42, 255], [74, 127, 162, 255]],
+       'sha256': 'd62b380e1328979ae37198c49244df72adc851f328973e0632aeabef89b35cd7'},
+      {'probes': [[130, 45, 41, 255], [46, 122, 162, 255]],
+       'sha256': 'e106948b3d66d707570becb1533b67024ea38420969389c6f8e56ba313c02cad'})]
+    for route, alias, before, updated in assets:
+        common = {"entry":"GPU-capable CPU","before":before,"updated":updated,"aliased":alias,"bakedReferencesExact":True}
+        expected.extend([
+            {**common,"case":route+"-control","exactLevelZero":True,"complementaryGlb":True,
+             "ordinaryRecreationLosesExplicitLevelZero":True},
+            {**common,"case":route+"-imported","distinctTextureId":True,"explicitLevelZeroClone":True,
+             "hiddenSelectorExact":True,"explicitLinearOverrideLocal":True,"sourcePixelsUnchanged":True,"modelRetiredSource":True,
+             "independentLifetime":True,"noAutomaticRebind":True,"allTexturesRelease":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"storedDecodedViewClone":True,"independentTextureIds":True,
+            "explicitRebindOnly":True,"preservesImportedSamplingView":True,
+            "invalidRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -992,6 +1051,8 @@ def main():
         package_report["materialCloneWitness"]["types"]=packed_types["r63-material-clone.types.ts"]
         package_report["transformSnapshotWitness"]=check_packed_transform_snapshot(stage,consumer)
         package_report["transformSnapshotWitness"]["types"]=packed_types["r64-transform-snapshot.types.ts"]
+        package_report["textureCloneWitness"]=check_packed_texture_clone(stage,consumer)
+        package_report["textureCloneWitness"]["types"]=packed_types["r65-texture-clone.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

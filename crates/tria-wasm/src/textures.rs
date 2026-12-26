@@ -99,6 +99,24 @@ impl TriaEngine {
         Ok(self.textures.insert(Arc::new(texture)))
     }
 
+    /// Adds an independent decoded texture view, sharing immutable level-zero
+    /// RGBA texels but retaining a distinct resource identity. Existing material
+    /// bindings are unchanged. Compressed and stored-pyramid textures are not
+    /// admitted by this level-zero clone API.
+    pub fn clone_texture(&mut self, id: u32) -> Result<u32> {
+        let source = self.textures.get(id)?;
+        if source.compressed_data().is_some() {
+            return Err("cannot clone a compressed texture".into());
+        }
+        if source.mip_levels() != 1 {
+            return Err("cannot clone a texture with stored mip levels".into());
+        }
+        // Material references use the outer Arc identity. Cloning that Arc
+        // instead of its Texture would alias later edits and ID lookup.
+        let clone = Arc::new(source.as_ref().clone());
+        Ok(self.textures.insert(clone))
+    }
+
     /// Replaces the pixels, and the size if it differs, in every material that shows the
     /// texture.
     pub fn update_texture(

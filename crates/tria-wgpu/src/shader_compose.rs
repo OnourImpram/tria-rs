@@ -190,6 +190,12 @@ fn fetch_cluster_cell(idx: u32) -> vec2<u32> {
     return vec2<u32>(texel.zw + vec2<f32>(0.5));
 }
 
+fn fetch_cluster_query_row(cells: u32, row: u32) -> vec4<f32> {
+    // Two packed integer cells per texel; the three trailing stable clip
+    // rows are raw f32 data and must not pass through integer conversion.
+    return textureLoad(t_cluster_cells, tria_texel_coord(((cells + 1u) >> 1u) + row), 0);
+}
+
 fn fetch_cluster_index(idx: u32) -> u32 {
     let texel = textureLoad(t_cluster_indices, tria_texel_coord(idx >> 2u), 0);
     return u32(tria_lane_f32(texel, idx & 3u) + 0.5);

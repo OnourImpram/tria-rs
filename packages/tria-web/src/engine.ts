@@ -465,6 +465,19 @@ export class Textures {
   }
 
   /**
+   * Clones a stored decoded level-zero texture as an independently editable ID.
+   * Immutable source pixels are shared internally; current color and sampling
+   * settings (including imported sampling-view metadata) are preserved.
+   * No material is rebound. Rebind explicitly before editing the copy.
+   * Removed IDs, disposed engines, compressed textures and stored mip pyramids
+   * are rejected.
+   */
+  clone(id: TextureId): TextureId {
+    assertEngineLive(this.raw);
+    return this.raw.clone_texture(checkId("textureId", id));
+  }
+
+  /**
    * Takes new pixels, for a canvas or video that changes. Every material that shows the texture
    * changes. The size may differ, the options stay.
    */

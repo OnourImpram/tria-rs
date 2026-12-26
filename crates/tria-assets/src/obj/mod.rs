@@ -438,7 +438,8 @@ pub fn load_obj(text: &str) -> Result<Asset> {
 }
 
 /// Import OBJ with an application-supplied resolver for material libraries and
-/// `map_Kd` image names, including complete three-component `-s` / `-o` prefixes.
+/// `map_Kd` and `map_Ke` image names, including complete three-component `-s` / `-o` prefixes.
+/// Emissive maps do not change the authored `Ke` factor (zero if omitted).
 /// Other map options and shorter triplets are omitted. The accepted image name
 /// remainder is passed through verbatim without path interpretation. The
 /// resolver must not trust names as filesystem paths.

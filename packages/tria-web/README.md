@@ -739,6 +739,30 @@ pixels. The optional second argument is a payload budget of 0–64 MiB
 (default 64 MiB), checked before the native copy. Other internal metadata
 (e.g. imported UV selection) is not part of a texture recreation contract.
 
+To give one material an independent texture instead of editing every material
+that shares an image, clone the stored decoded texture first:
+
+```ts
+const sharedImage = engine.textures.create(
+  { width: 1, height: 1, data: new Uint8Array([255, 0, 0, 255]) }
+);
+const sharedMaterial = engine.materials.create({ texture: sharedImage, unlit: true });
+const uniqueImage = engine.textures.clone(sharedImage);
+const uniqueMaterial = engine.materials.clone(sharedMaterial);
+engine.materials.update(uniqueMaterial, { texture: uniqueImage });
+engine.textures.setSampling(uniqueImage, { wrapU: "clamp" });
+```
+
+The clone has a new independently editable texture ID with initially shared,
+immutable RGBA texels and unchanged color and sampling settings, including
+imported complementary UV selection and explicit level-zero linear filtering.
+It does not change existing material bindings. After explicit rebinding,
+pixel or sampler updates affect only their texture ID and its users. Each
+texture is released separately when its own material references are gone.
+The clone API is for decoded level-zero textures, not compressed textures or
+stored mip pyramids. It does not guarantee shared GPU allocations or clone a
+browser image, video clock or render target.
+
 ### Model playback clocks and failed samples
 
 For loaded models, `model.play(clip, {time: ...})` and
