@@ -1,0 +1,92 @@
+name: R64 scoped corrected SSAO and Studio evidence
+on:
+  push:
+    branches: ['work/r64-combined-build']
+permissions:
+  contents: read
+jobs:
+  ssao-gpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source and software Vulkan provenance
+        run: |
+          mkdir -p dist/r64-ssao
+          bash scripts/verify-r64-product-tree.sh | tee dist/r64-ssao/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          dpkg-query -W mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > dist/r64-ssao/mesa-packages.txt
+      - name: Actual corrected raw SSAO and retained prior GPU controls
+        run: bash scripts/r64-ssao-helper/run-r64-ssao-corrected.sh gpu "$PWD/dist/r64-ssao/gpu" scripts/r64-ssao-helper
+      - name: Original evidence inventory
+        if: always()
+        run: |
+          mkdir -p dist/r64-ssao
+          (cd dist/r64-ssao && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r64-ssao/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-ssao-gpu-corrected
+          path: dist/r64-ssao/
+          if-no-files-found: error
+  studio-hierarchy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact product source pin
+        run: |
+          mkdir -p "$RUNNER_TEMP/r64-studio-evidence"
+          bash scripts/verify-r64-product-tree.sh | tee "$RUNNER_TEMP/r64-studio-evidence/source-pin.txt"
+      - name: Fresh genuine Studio build
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          python3 -B scripts/build_pages.py --output "$RUNNER_TEMP/r64-pages" --report "$RUNNER_TEMP/r64-studio-evidence/studio-pages.build.json"
+          cp "$RUNNER_TEMP/r64-pages/studio/index.html" "$RUNNER_TEMP/r64-studio-evidence/studio.html"
+      - name: Actual browser tests, exact approved joined evidence
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          E="$RUNNER_TEMP/r64-studio-evidence"
+          H="$PWD/scripts/r64-studio-corrected-helper"
+          A="$H/approved-remote.json"
+          AH=0536396c5e8e32b6d29c7d4311d93a661609bb86904c3d11f9a0c7b47cd43bff
+          B="$E/studio-pages.build.json"
+          P="$RUNNER_TEMP/r64-pages"
+          cp "$A" "$E/approved-remote.json"
+          python3 -B "$H/pin-corrected-hosted-build.py" --source . --preview "$P" --binding "$B" --approved "$A" --approved-sha256 "$AH" --head "$(git rev-parse HEAD)" --tree "$(git rev-parse HEAD^{tree})" > "$E/pin.json"
+          set +e; node "$H/run-corrected-hierarchy.cjs" . "$P" "$E/pin.json" "$A" "$AH" "$B" > "$E/corrected.actual.json" 2> "$E/corrected.stderr"; rc=$?; set -e
+          printf '%s\n' "$rc" > "$E/corrected.exit"
+          python3 -B "$H/verify-corrected-hierarchy.py" --guard scripts/r64-studio-hierarchy/verify-hierarchy-keyboard.py --raw "$E/corrected.actual.json" --config "$E/pin.json" --approved "$A" --approved-sha256 "$AH" --runner-exit "$E/corrected.exit" > "$E/corrected.receipt.json"
+      - name: Original evidence inventory
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/r64-studio-evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-studio-hierarchy-corrected
+          path: ${{ runner.temp }}/r64-studio-evidence/
+          if-no-files-found: error

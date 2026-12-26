@@ -1,0 +1,45 @@
+name: R64 exact missing GPU continuation
+on:
+  push:
+    branches: ['work/r64-gpu-tail-hosted']
+permissions:
+  contents: read
+jobs:
+  gpu-tail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact product and helper pin
+        run: |
+          mkdir -p dist/r64-gpu-tail-hosted
+          bash scripts/verify-r64-product-tree.sh | tee dist/r64-gpu-tail-hosted/source-pin.txt
+          sha256sum -c - <<'CHECKSUMS'
+          c6c2e71bbf99c8ba5966d6d4724af344da34add7fd23b19252e2d2f575d613f8  scripts/r64-gpu-continuation/prepare-r64-tail-wrappers.py
+          d8a409ad966f9d19091099a8a88597fafd4b44bee7b0234b362d506679e574ff  scripts/r64-gpu-continuation/run-r64-gpu-continuation.sh
+          CHECKSUMS
+      - name: Exact native Rust and software Vulkan tools
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+      - name: Actual R59 through R63 only, no repeat R58
+        run: bash scripts/r64-gpu-continuation/run-r64-gpu-continuation.sh "$PWD/dist/r64-gpu-tail-hosted/tail" scripts/r64-gpu-continuation
+      - name: Original raw member hashes including failure
+        if: always()
+        run: |
+          mkdir -p dist/r64-gpu-tail-hosted
+          (cd dist/r64-gpu-tail-hosted && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r64-gpu-tail-hosted/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-gpu-tail-original
+          path: dist/r64-gpu-tail-hosted/
+          if-no-files-found: error
