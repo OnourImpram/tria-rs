@@ -1,0 +1,52 @@
+name: R64 paired SSAO source causality
+on:
+  push:
+    branches: ['work/r64-ssao-paired-hosted']
+permissions:
+  contents: read
+jobs:
+  paired-gpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact helper and direct product pin
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = 72003b36bd787e7107dec0ed967811edd67bacb7
+          test "$(git rev-parse HEAD~1^{tree})" = 4a5025f4e07c590c831e125bd1fe5a1ebe01196f
+          test "$(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)" = $'.github/workflows/ci.yml\n.github/workflows/r64-ssao-paired.yml\nscripts/r64-ssao-pair-helper/r64-ssao-baseline-raw.json\nscripts/r64-ssao-pair-helper/r64-ssao-observed-new-raw.json\nscripts/r64-ssao-pair-helper/run-r64-ssao-paired.sh\nscripts/r64-ssao-pair-helper/verify-r64-ssao-paired.py'
+          mkdir -p dist/r64-ssao-paired-hosted
+          git rev-parse HEAD HEAD^{tree} HEAD^ HEAD~1^{tree} > dist/r64-ssao-paired-hosted/source-pin.txt
+          sha256sum -c - <<'CHECKSUMS'
+          76051c63f1fd2ded73821464a7bf28d4c2e484a653bc1abfaeba805bc8dd7d93  scripts/r64-ssao-pair-helper/run-r64-ssao-paired.sh
+          1f6a4187502b9be830d4d827973a189d3924f3757c8a6536ab07819e9bac6fdb  scripts/r64-ssao-pair-helper/verify-r64-ssao-paired.py
+          17e98c38eabdac3b27405266abc9548be563ea4bf83d122b3c0f77afbdd56745  scripts/r64-ssao-pair-helper/r64-ssao-observed-new-raw.json
+          b3646331e9c661ca40e1dac519b4d6c523a067cd1d76e4878841926c2c2375c0  scripts/r64-ssao-pair-helper/r64-ssao-baseline-raw.json
+          CHECKSUMS
+      - name: Exact native Rust and software Vulkan tools
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Actual old and new on one host
+        run: bash scripts/r64-ssao-pair-helper/run-r64-ssao-paired.sh "$PWD/dist/r64-ssao-paired-hosted/pair" scripts/r64-ssao-pair-helper
+      - name: Original raw member inventory
+        if: always()
+        run: |
+          mkdir -p dist/r64-ssao-paired-hosted
+          (cd dist/r64-ssao-paired-hosted && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r64-ssao-paired-hosted/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r64-ssao-paired-original
+          path: dist/r64-ssao-paired-hosted/
+          if-no-files-found: error
