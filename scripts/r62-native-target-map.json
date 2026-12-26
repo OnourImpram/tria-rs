@@ -1,0 +1,142 @@
+{
+  "existing_targets": [
+    {
+      "exact_new_test": "frame::tests::r62_nearest_mip_represented_ties_and_fallbacks",
+      "independent_guard": "new exact private test name",
+      "markers": 0,
+      "name": "r62-nearest-private",
+      "package": "tria-render",
+      "passed": 1,
+      "release": true,
+      "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "target": "unittests src/lib.rs"
+    }
+  ],
+  "new_targets": [
+    {
+      "independent_guard": "exact actual old geometry guard",
+      "markers": 18,
+      "name": "r62-merge-geometry-legacy",
+      "package": "tria-geometry",
+      "passed": 2,
+      "release": true,
+      "sha": "007da8ffc8962726678e42b4ddef4750da888068a2e5e9aa08b0b9eb084f6dd9",
+      "target": "tests/r62_compatible_merge_legacy.rs"
+    },
+    {
+      "independent_guard": "exact independent analytic desired geometry markers and official data",
+      "markers": 38,
+      "name": "r62-merge-geometry-desired",
+      "package": "tria-geometry",
+      "passed": 5,
+      "release": true,
+      "sha": "0c56cddd5be5defdd43999c24dd5c94c021f67810101eae04d8339fbbf597ac8",
+      "target": "tests/r62_compatible_merge.rs"
+    },
+    {
+      "independent_guard": "actual old CPU full raw map",
+      "markers": 4,
+      "name": "r62-merge-render-legacy",
+      "package": "tria-render",
+      "passed": 1,
+      "release": true,
+      "sha": "ea712e8eda4a683ba2a71e908a0b5ecddeee76ea2c6db85b4b3069cc7ae5254c",
+      "target": "tests/r62_compatible_merge_legacy.rs"
+    },
+    {
+      "independent_guard": "expected phase-only substitution plus exact full raw",
+      "markers": 4,
+      "name": "r62-merge-render-desired",
+      "package": "tria-render",
+      "passed": 1,
+      "release": true,
+      "sha": "627c744fa8172eabc30352577953ecdce8462496bd0d917fc3e37b3ca62e2fa7",
+      "target": "tests/r62_compatible_merge.rs"
+    },
+    {
+      "independent_guard": "exact independent corrected owner guard and old raw, full focused binding",
+      "markers": 20,
+      "name": "r62-nearest-legacy",
+      "package": "tria-render",
+      "passed": 1,
+      "release": true,
+      "sha": null,
+      "target": "tests/r62_cpu_nearest_mip_legacy.rs"
+    },
+    {
+      "independent_guard": "exact independent corrected owner guard and raw expected change inventory, full focused binding",
+      "markers": 21,
+      "name": "r62-nearest-desired",
+      "package": "tria-render",
+      "passed": 1,
+      "release": true,
+      "sha": null,
+      "target": "tests/r62_cpu_nearest_mip_desired.rs"
+    },
+    {
+      "independent_guard": "exact corrected asset owner guard and prior receipt, full focused binding",
+      "markers": 10,
+      "name": "r62-obj-geometry",
+      "package": "tria-geometry",
+      "passed": 5,
+      "release": true,
+      "sha": null,
+      "target": "tests/r62_obj_raw_export.rs"
+    },
+    {
+      "independent_guard": "exact corrected asset owner guard and prior receipt, full focused binding",
+      "markers": 22,
+      "name": "r62-obj-facade",
+      "package": "tria",
+      "passed": 5,
+      "release": false,
+      "sha": null,
+      "target": "tests/r62_obj_raw_export.rs"
+    }
+  ],
+  "retained_previous_r61_targets": [
+    {
+      "name": "r61-morph-geometry-legacy",
+      "package": "tria-geometry",
+      "release": true,
+      "target": "tests/r61_position_morph_bake_legacy.rs"
+    },
+    {
+      "name": "r61-morph-geometry-desired",
+      "package": "tria-geometry",
+      "release": true,
+      "target": "tests/r61_position_morph_bake.rs"
+    },
+    {
+      "name": "r61-morph-render-legacy",
+      "package": "tria-render",
+      "release": true,
+      "target": "tests/r61_position_morph_bake_legacy.rs"
+    },
+    {
+      "name": "r61-morph-render-desired",
+      "package": "tria-render",
+      "release": true,
+      "target": "tests/r61_position_morph_bake.rs"
+    },
+    {
+      "name": "r61-hdr-cpu",
+      "package": "tria-render",
+      "release": true,
+      "target": "tests/r61_hdr_offaxis_cpu.rs"
+    },
+    {
+      "name": "r61-obj-asset",
+      "package": "tria-assets",
+      "release": false,
+      "target": "tests/r61_obj_points.rs"
+    },
+    {
+      "name": "r61-obj-facade",
+      "package": "tria",
+      "release": false,
+      "target": "tests/r61_obj_points.rs"
+    }
+  ],
+  "scope": "R62 exact new native targets and existing unit count deltas; predictions checked against actual"
+}

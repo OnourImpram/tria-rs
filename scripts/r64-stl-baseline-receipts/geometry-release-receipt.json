@@ -1,0 +1,53 @@
+{
+  "classification": "confirmed_guarded_red",
+  "exit": 101,
+  "failed": 4,
+  "lane": "geometry",
+  "marker_sha_no_lf": "74eb938ced443ac73f9d621c94c2e2d72ce40811ecc899e794022406fcc63b68",
+  "markers": 9,
+  "passed": 2,
+  "raw_bytes": 3109,
+  "raw_sha256": "f280740fb6fc748423740368c84e652a36379a9c612cdb4ce3c65f99e6134f8b",
+  "rows": {
+    "r64_desired_color_seam_and_same_color_weld": {
+      "markers": [
+        "R64 STL probe seam: vertices=6 indices=12 colors=false"
+      ],
+      "status": "FAILED"
+    },
+    "r64_desired_complete_boundary_last_marker_and_trailing": {
+      "markers": [
+        "R64 STL probe boundary: vertices=6 indices=12 colors=false",
+        "R64 STL probe duplicate: vertices=6 indices=12 colors=false",
+        "R64 STL probe trailing: vertices=6 indices=12 colors=false"
+      ],
+      "status": "FAILED"
+    },
+    "r64_desired_degenerate_zero_alpha_color_and_selected_limits": {
+      "markers": [
+        "R64 prior selected oversized headers reject and unmarked degenerate normal/indices exact",
+        "R64 STL degenerate probe: vertices=1 indices=6 colors=false"
+      ],
+      "status": "FAILED"
+    },
+    "r64_desired_header_default_and_linear_facet_colors": {
+      "markers": [
+        "R64 STL probe linear: vertices=6 indices=12 colors=false"
+      ],
+      "status": "FAILED"
+    },
+    "r64_prior_ascii_and_malformed_counts": {
+      "markers": [
+        "R64 prior ASCII colorless and truncated/oversized binary fail without partial mesh"
+      ],
+      "status": "ok"
+    },
+    "r64_prior_unmarked_and_incomplete_binary_records": {
+      "markers": [
+        "R64 prior STL no marker and incomplete header retain exact 6 welded vertices/12 indices, nonzero attributes ignored, trailing bytes and plain writer exact"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 6
+}

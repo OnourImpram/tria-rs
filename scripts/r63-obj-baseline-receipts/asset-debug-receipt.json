@@ -1,0 +1,80 @@
+{
+  "classification": "confirmed_guarded_red",
+  "exit": 101,
+  "failed": 7,
+  "lane": "asset",
+  "marker_sha_no_lf": "9a1b19c4d36061622c36a8e34fb7b78e4365004f2655bf95a281ddf3a3a8e323",
+  "markers": 21,
+  "passed": 2,
+  "raw_bytes": 8555,
+  "raw_sha256": "b2799531548ebb7c530e88b331072ca8109afdb0b82d45ebd94a13ad45e9a35d",
+  "rows": {
+    "r63_desired_continued_limits": {
+      "markers": [
+        "R63 native probe limit-exact: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe limit-file-low: Err(Limit(\"OBJ bytes\"))",
+        "R63 native probe limit-index-low: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe limit-polygon: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_face_lf_crlf_and_quad": {
+      "markers": [
+        "R63 native probe face-lf: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe face-crlf: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe face-quad: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_line_continuation": {
+      "markers": [
+        "R63 native probe line-lf: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe line-crlf: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_logical_diagnostics": {
+      "markers": [
+        "R63 native probe diagnostic-dangling: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe diagnostic-later: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe diagnostic-next: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_numeric_token_continuation": {
+      "markers": [
+        "R63 native probe numeric-position: Err(Wavefront { line: 2, reason: \"expected finite number\" })",
+        "R63 native probe numeric-uv: Err(Wavefront { line: 7, reason: \"expected finite number\" })",
+        "R63 native probe numeric-normal: Err(Wavefront { line: 10, reason: \"expected finite number\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_point_continuation": {
+      "markers": [
+        "R63 native probe point-lf: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 native probe point-crlf: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_resolver_and_mixed_topology": {
+      "markers": [
+        "R63 native probe resolver: Ok(3,8,10)",
+        "R63 resolver calls=[\"folder/long\\\\\"]"
+      ],
+      "status": "FAILED"
+    },
+    "r63_prior_per_statement_limits_and_malformed_controls": {
+      "markers": [
+        "R63 prior file/index caps, plain 256 polygon/762 indices, 257 cap, ordinary malformed and freeform exact"
+      ],
+      "status": "ok"
+    },
+    "r63_prior_plain_topologies_and_literal_controls": {
+      "markers": [
+        "R63 prior plain topology positions/indices/UV/RGB exact; LF/CRLF/BOM; comment backslash and literal resolver exact"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 9
+}
