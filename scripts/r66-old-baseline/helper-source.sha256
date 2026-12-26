@@ -1,0 +1,9 @@
+ce65e50073020b723b0724b73aae7c23d6a0c7ddcdd60a745e1477be66386239  scripts/r66-old-baseline/r66-sdk-old-baseline.py
+ed732e435c34f38476c39673163ed67a00e49328eb4e7737a051dfa994e8d230  scripts/r66-old-baseline/verify-r66-clip-retime.py
+ffb1447938719eb867d51c7ab3b35044331f722a3efe0722c636b37b2797f425  scripts/r66-old-baseline/verify-r66-display-lut.py
+aaac747c9cee0c7d141aa95af1c5e14ce1282b4c19346ddff1bf19d43b6c8c3e  scripts/r66-old-baseline/verify-r66-ply-face-colors.py
+27e214fe84d6e61f056213377e6ba22f49b3fdc6e65a5c3bd694adfd5a5456f0  scripts/r66-old-baseline/verify-r66-punctual-authored-range-v2.py
+bb594a057a9d1687b46fe23ef0879395a52f68ed94c493c6a74fcf4f1908f147  scripts/r66-old-baseline/run-r66-clip-retime.sh
+416aa5a905fe6bc8719200fce230e3f7ed32184884ebfded7efe7798d592975f  scripts/r66-old-baseline/run-r66-ply-face-colors-baseline.sh
+c33bcaad6581991c809fa079b1f965bb44900853e8112cf8a19a6208bf5e11b1  scripts/r66-old-baseline/r66-official-r188-ply-face-colors.mjs
+ceb61d736126389a7b1123279899ca8ba4a67b6df84b690ad62e11657f98562c  scripts/r66-old-baseline/run-lane.sh
