@@ -1,0 +1,65 @@
+name: R61 test-first evidence
+on:
+  push:
+    branches: [work/r61-test-first-evidence]
+permissions:
+  contents: read
+jobs:
+  old-baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [physics, assets, hdr-cpu, gpu]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact accepted source and only added tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          E=dist/r61-${{ matrix.lane }}; mkdir -p "$E"
+          accepted=161f3223ac5953c599cbfda7ce8c226588c9cb59
+          test "$(git rev-parse HEAD^^)" = "$accepted"
+          test "$(git rev-parse "$accepted^{tree}")" = 3b927a9158e979641352a4a6bd29a1f8934b0b3a
+          git diff --name-status "$accepted" HEAD^ | tee "$E/test-only-paths.txt"
+          # Test-only commit contains additions only. Rebuild accepted tree exactly.
+          if grep -v '^A[[:space:]]' "$E/test-only-paths.txt"; then exit 1; fi
+          idx=$(mktemp); rm "$idx"; export GIT_INDEX_FILE="$idx"
+          git read-tree HEAD^
+          git diff --name-only -z "$accepted" HEAD^ | git update-index --force-remove -z --stdin
+          test "$(git write-tree)" = 3b927a9158e979641352a4a6bd29a1f8934b0b3a
+          unset GIT_INDEX_FILE; rm "$idx"
+          git show -s --format='%H %T %P' HEAD HEAD^ "$accepted" | tee "$E/source-pin.txt"
+          git diff --name-status HEAD^ HEAD | tee "$E/helper-only-paths.txt"
+          test "$(git diff --name-only HEAD^ HEAD -- . ':(exclude).github')" = ''
+      - name: Pin Rust and actual native dependencies
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          echo RUSTUP_TOOLCHAIN=1.101.0 >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          rustc +1.101.0 -Vv; cargo +1.101.0 -V
+      - name: Actual baseline and independent strict guards
+        run: bash .github/r61-evidence/run.sh '${{ matrix.lane }}'
+      - name: Hash captured original files
+        if: always()
+        run: |
+          set -euo pipefail
+          cd 'dist/r61-${{ matrix.lane }}'
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r61-baseline-${{ matrix.lane }}
+          path: dist/r61-${{ matrix.lane }}
+          if-no-files-found: error
