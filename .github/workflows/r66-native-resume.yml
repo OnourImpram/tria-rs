@@ -1,0 +1,112 @@
+name: R66 exact cumulative native resume evidence
+on:
+  push:
+    branches: ['work/r66-native-resume']
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  native-resume:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact source and resume-helper-only delta
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = e56557134f676f370ea675725a9eaf42e8877002
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 1a9de296c38070faeb5372977220d9f012d40668
+          test "$(git rev-parse HEAD~2)" = a7363f69890e6ec1c6b93aa88b340a1c51c60e7f
+          test "$(git rev-parse 'HEAD~2^{tree}')" = 5c2778c256a0ad6c46c0cd38761af92e6360e934
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git log -3 --format='%H %T %P' > "$RUNNER_TEMP/r66-resume-checkout.txt"
+          git diff --name-status HEAD^ HEAD > "$RUNNER_TEMP/r66-resume-helper-delta.txt"
+          printf '%s\n' $'M\t.github/workflows/ci.yml' $'A\t.github/workflows/r66-native-resume.yml' $'A\tscripts/verify-r66-native-resume.py' | LC_ALL=C sort > "$RUNNER_TEMP/r66-resume-helper-expected.txt"
+          LC_ALL=C sort "$RUNNER_TEMP/r66-resume-helper-delta.txt" | cmp - "$RUNNER_TEMP/r66-resume-helper-expected.txt"
+          printf '%s  %s\n' dfe4968a361da76222f08b61bd4abbd5284a12175e151071736950ee1f3aadff scripts/verify-r66-native-resume.py | sha256sum -c -
+      - name: Retrieve exact previous run actual evidence once
+        uses: actions/download-artifact@v4
+        with:
+          name: r66-native-combined
+          run-id: 51923393998
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r66-native-v1
+      - name: Offline exact V1 replay and derived continuation staging
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r66-native-resume"
+          prior="$RUNNER_TEMP/r66-native-v1"
+          runner="$RUNNER_TEMP/r66-native-exact-suffix.sh"
+          test ! -e "$E"
+          if python3 -B scripts/verify-r66-native-resume.py --source "$PWD" --prior "$prior" --root "$E" --emit-runner "$runner" > "$RUNNER_TEMP/r66-resume-stage.log" 2>&1; then rc=0; else rc=$?; fi
+          mkdir -p "$E"
+          cp "$RUNNER_TEMP/r66-resume-stage.log" "$E/resume-stage.log"
+          printf '%s\n' "$rc" > "$E/resume-stage.status.txt"
+          cp "$RUNNER_TEMP/r66-resume-checkout.txt" "$E/resume-checkout.txt"
+          cp "$RUNNER_TEMP/r66-resume-helper-delta.txt" "$E/resume-helper-delta.txt"
+          cat "$E/resume-stage.log"
+          test "$rc" = 0
+          bash -n "$runner"
+          printf '%s  %s\n' 255e5084b8af6320928b3f3bd1227592c381e4420164b38a6a11f2121b480909 "$runner" | sha256sum -c -
+          cp "$runner" "$E/resume-derived-suffix.sh.txt"
+      - name: Actual remaining native scopes only and unchanged cumulative joined proof
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r66-native-resume"
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > "$E/resume-rustc.txt"
+          cargo -V > "$E/resume-cargo.txt"
+          cmp "$E/resume-rustc.txt" "$E/rustc.txt"
+          cmp "$E/resume-cargo.txt" "$E/cargo.txt"
+          if bash "$RUNNER_TEMP/r66-native-exact-suffix.sh" "$E" > "$RUNNER_TEMP/r66-resume-suffix.log" 2>&1; then rc=0; else rc=$?; fi
+          cp "$RUNNER_TEMP/r66-resume-suffix.log" "$E/resume-suffix.log"
+          printf '%s\n' "$rc" > "$E/resume-suffix.status.txt"
+          if ((rc != 0)); then tail -80 "$E/resume-suffix.log" >&2; exit "$rc"; fi
+          python3 -B scripts/verify-r66-native-resume.py --prior "$RUNNER_TEMP/r66-native-v1" --root "$E" --verify-retention
+      - name: Preserve exact original lineage plus complete or partial resume evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r66-native-resume";mkdir -p "$E"
+          git status --porcelain --untracked-files=no > "$E/resume-checkout-status-after.txt"
+          test ! -s "$E/resume-checkout-status-after.txt"
+          (cd "$E";find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$E/SHA256SUMS"
+          python3 - "$E" <<'PY'
+          import hashlib,json,pathlib,sys
+          E=pathlib.Path(sys.argv[1]);out=E/'manifest.json';assert not out.exists()
+          m={}
+          for p in sorted(E.rglob('*')):
+            assert not p.is_symlink()
+            if p.is_file():
+              b=p.read_bytes();m[p.relative_to(E).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':m,'scope':'R66 resume-only actual evidence, immutable V1 prior retained and remaining suffix executed'},indent=2,sort_keys=True)+'\n')
+          PY
+          test ! -s "$E/resume-checkout-status-after.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r66-native-combined-resume
+          path: dist/r66-native-resume/
+          if-no-files-found: error

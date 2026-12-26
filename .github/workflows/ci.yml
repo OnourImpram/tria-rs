@@ -1,7 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
-    branches-ignore: ['work/r66-native-corrected']
+    branches-ignore: ['work/r66-native-corrected', 'work/r66-native-resume']
   pull_request:
   workflow_dispatch:
 permissions:
