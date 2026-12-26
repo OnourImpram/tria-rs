@@ -410,6 +410,32 @@ for (let i = 1; i < positions.length; i += 3) positions[i] *= 2;
 engine.geometries.update(editable, { positions }); // original remains a unit box
 ```
 
+### Rebuild stored base normals
+
+When editing indexed triangles with authored normals, explicitly rebuild them
+from the stored positions and index order. Both SDK entries use the native
+area-weighted calculation; they keep the same geometry ID and every attached
+node observes the change.
+
+```ts
+const geometry = engine.geometries.create({
+  positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+  indices: [0, 1, 2],
+  normals: [1, 0, 0, 1, 0, 0, 1, 0, 0],
+});
+engine.geometries.recomputeSmoothNormals(geometry); // each used normal is now +Z
+```
+
+UVs, colors, skin attributes and position-only or empty morph targets are
+retained. No vertices are welded, and this is not a posed or tangent-space
+normal calculation. Lines, points, tangent streams and nonempty normal or
+tangent morph deltas are rejected without changing the geometry. Vertices
+without a usable accumulated normal retain their authored normal. Subsequent
+position edits keep the original authored-versus-automatically-generated
+normal policy. A successful rebuild of a cached primitive keeps existing
+users on their ID; future primitive requests use the original shape again.
+Clone static geometry first if the existing shared users must not change.
+
 ### Resource ownership
 
 Two nodes can share one geometry and material. Free the resources only after

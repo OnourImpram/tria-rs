@@ -72,8 +72,10 @@ pub enum TextureFilter {
     /// The GPU uses its existing linear, mipmapped sampler.
     #[default]
     Linear,
-    /// Exact closest texel, including under minification. Both backends use mip level 0
-    /// (intentional pixel-art behavior; the GPU does not use anisotropic filtering).
+    /// Exact closest texel. Both backends default to mip level zero (intentional
+    /// pixel-art behavior); native CPU triangle surfaces may explicitly opt into
+    /// nearest-mip minification. The GPU does not use anisotropic filtering
+    /// for this mode and retains level-zero sampling.
     Nearest,
 }
 
@@ -198,6 +200,8 @@ pub struct Texture {
     // Explicit CPU surface minification policy; default and direct coordinate
     // sampling remain level zero, independent of whether mips are stored.
     cpu_mip_sampling: bool,
+    // Separate nearest-mip CPU surface opt-in; not a GPU sampler mode.
+    cpu_nearest_mip_sampling: bool,
     // Sampling-view metadata, relative to the mesh's primary stream.
     // Only the built-in normal, metallic-roughness, occlusion and emissive
     // PBR slots consult this bit.
@@ -230,6 +234,7 @@ impl Texture {
             filter: TextureFilter::Linear,
             linear_level_zero: false,
             cpu_mip_sampling: false,
+            cpu_nearest_mip_sampling: false,
             secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: None,
@@ -291,6 +296,7 @@ impl Texture {
             filter: TextureFilter::Linear,
             linear_level_zero: false,
             cpu_mip_sampling: false,
+            cpu_nearest_mip_sampling: false,
             secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: Some((format, mips)),
@@ -509,10 +515,11 @@ impl Texture {
     /// surfaces. Enabling generates the decoded mip chain if it is absent;
     /// disabling keeps the stored mip data for GPU or explicit LOD samples.
     ///
-    /// Only linear-filtered decoded textures can use this path. Nearest,
-    /// compressed placeholders, direct [Self::sample], styled primitives,
-    /// billboards, matcaps and the alpha-masked base-color slot retain their
-    /// existing level-zero behavior. The GPU sampling policy is unchanged.
+    /// Only linear-filtered decoded textures can use this path. It never
+    /// activates the separate nearest-mip policy. Compressed placeholders,
+    /// direct [Self::sample], styled primitives, billboards, matcaps and the
+    /// alpha-masked base-color slot retain their existing level-zero behavior.
+    /// The GPU sampling policy is unchanged.
     #[must_use]
     pub fn with_cpu_mip_sampling(mut self, enabled: bool) -> Self {
         if enabled && self.compressed.is_none() && self.mipmaps.is_empty() {
@@ -529,33 +536,88 @@ impl Texture {
             && !self.mipmaps.is_empty()
             && self.compressed.is_none()
     }
+    /// Explicit nearest-mip minification on eligible native CPU triangle
+    /// surfaces. Select [TextureFilter::Nearest] before enabling this policy
+    /// to generate the decoded mip chain if it is absent. Disabling retains
+    /// the stored levels. A linear filter or GPU-compressed placeholder does
+    /// not generate levels through this builder and cannot activate this policy.
+    ///
+    /// At finite minifying footprints, choose the nearest stored mip level
+    /// (half-level ties round upward), then the closest texel within it.
+    /// Direct [Self::sample] and [Self::sample_lod] for nearest views still
+    /// use level zero. The GPU sampler, asset import/export, unstyled or
+    /// styled non-triangle surfaces and alpha-masked base remain unchanged.
+    #[must_use]
+    pub fn with_cpu_nearest_mip_sampling(mut self, enabled: bool) -> Self {
+        if enabled
+            && self.filter == TextureFilter::Nearest
+            && self.compressed.is_none()
+            && self.mipmaps.is_empty()
+        {
+            self.generate_mipmaps();
+        }
+        self.cpu_nearest_mip_sampling = enabled;
+        self
+    }
+    /// Whether the view explicitly opted in and can use decoded nearest CPU mips.
+    #[must_use]
+    pub fn cpu_nearest_mip_sampling(&self) -> bool {
+        self.cpu_nearest_mip_sampling
+            && self.filter == TextureFilter::Nearest
+            && !self.mipmaps.is_empty()
+            && self.compressed.is_none()
+    }
     /// Samples level 0 with the configured filter. Decoding and any interpolation are linear.
     pub fn sample(&self, uv: [f32; 2]) -> [f32; 4] {
         if self.compressed.is_some() {
             return [1.0, 1.0, 1.0, 1.0];
         }
         if self.filter == TextureFilter::Nearest {
-            let x = self.modes[0].nearest(uv[0], self.width);
-            let y = self.modes[1].nearest(uv[1], self.height);
-            let offset = 4 * (y * self.width as usize + x);
-            let lut = linear_lut();
-            return std::array::from_fn(|k| {
-                let value = self.rgba[offset + k];
-                if k == 3 || self.color_space == ColorSpace::Linear {
-                    value as f32 / 255.0
-                } else {
-                    lut[value as usize]
-                }
-            });
+            return self.sample_nearest(uv, self.width, self.height, &self.rgba);
         }
         self.sample_bilinear(uv, self.width, self.height, &self.rgba)
+    }
+
+    // Keep the original level-zero closest-texel arithmetic and color decode;
+    // selected decoded mips supply only their own dimensions and texel storage.
+    fn sample_nearest(&self, uv: [f32; 2], width: u32, height: u32, rgba: &[u8]) -> [f32; 4] {
+        let x = self.modes[0].nearest(uv[0], width);
+        let y = self.modes[1].nearest(uv[1], height);
+        let offset = 4 * (y * width as usize + x);
+        let lut = linear_lut();
+        std::array::from_fn(|k| {
+            let value = rgba[offset + k];
+            if k == 3 || self.color_space == ColorSpace::Linear {
+                value as f32 / 255.0
+            } else {
+                lut[value as usize]
+            }
+        })
+    }
+
+    // Internal surface policy only: unlike public sample_lod, this explicitly
+    // selects a decoded nearest mip. Round in the represented f64 LOD domain
+    // before narrowing so a value below a half-integer cannot round up early.
+    pub(crate) fn sample_cpu_nearest_mip(&self, uv: [f32; 2], lod: f64) -> [f32; 4] {
+        if !self.cpu_nearest_mip_sampling() || !lod.is_finite() || lod <= 0.0 {
+            return self.sample(uv);
+        }
+        let level = lod.round().min(self.mipmaps.len() as f64) as u32;
+        if level == 0 {
+            return self.sample(uv);
+        }
+        let (width, height, rgba) = self
+            .mip_level_data(level)
+            .expect("clamped decoded nearest mip level exists");
+        self.sample_nearest(uv, width, height, rgba)
     }
     /// Samples a fractional mip level using bilinear taps at the adjacent
     /// stored levels, interpolated in linear light (and linear alpha).
     /// Zero, negative or nonfinite LOD, nearest, compressed and textures
     /// without stored mips use the existing level-zero sample. Positive
     /// finite LOD is clamped to the last stored level. This explicit query
-    /// does not require opting in to automatic surface minification.
+    /// does not require opting in to automatic surface minification and does
+    /// not activate the separate nearest-mip surface policy.
     #[must_use]
     pub fn sample_lod(&self, uv: [f32; 2], lod: f32) -> [f32; 4] {
         if self.filter == TextureFilter::Nearest
@@ -4283,6 +4345,55 @@ mod tests {
         assert_eq!(linear.sample([1.1, 1.0]), [128.0 / 255.0, 0.0, 0.0, 0.0]);
         // A repeated seam blends only in the default filtering mode.
         assert!(tex.sample([1.0, 0.25])[0] > 0.0 && tex.sample([1.0, 0.25])[1] > 0.0);
+    }
+
+    #[test]
+    fn r62_nearest_mip_represented_ties_and_fallbacks() {
+        let raw = [0, 255, 0, 0, 255, 255, 0, 255]
+            .into_iter()
+            .flat_map(|v| [v, v, v, 173])
+            .collect();
+        let base = Texture::new(8, 1, raw)
+            .unwrap()
+            .with_color_space(ColorSpace::Linear)
+            .with_filter(TextureFilter::Nearest);
+        let tex = base.clone().with_cpu_nearest_mip_sampling(true);
+        let uv = [0.0625, 0.5];
+        let half_below = f64::from_bits(0.5f64.to_bits() - 1);
+        let half_above = f64::from_bits(0.5f64.to_bits() + 1);
+        let next_below = f64::from_bits(1.5f64.to_bits() - 1);
+        let expected = |v: u8| [f32::from(v) / 255.; 3];
+        for (lod, byte) in [
+            (f64::NAN, 0),
+            (f64::INFINITY, 0),
+            (-1., 0),
+            (0., 0),
+            (half_below, 0),
+            (0.5, 128),
+            (half_above, 128),
+            (next_below, 128),
+            (1.5, 64),
+            (2.5, 128),
+            (1e100, 128),
+        ] {
+            let got = tex.sample_cpu_nearest_mip(uv, lod);
+            assert_eq!(&got[..3], &expected(byte));
+            assert_eq!(got[3], 173. / 255.);
+            assert_eq!(tex.sample(uv), base.sample(uv));
+            assert_eq!(tex.sample_lod(uv, lod as f32), base.sample(uv));
+        }
+        let disabled = tex.with_cpu_nearest_mip_sampling(false);
+        assert_eq!(disabled.mip_levels(), 4);
+        assert_eq!(
+            disabled.sample_cpu_nearest_mip(uv, 1.5),
+            base.sample(uv)
+        );
+        // This opt-in is not a request to create GPU-visible linear mips.
+        let linear = base
+            .with_filter(TextureFilter::Linear)
+            .with_cpu_nearest_mip_sampling(true);
+        assert_eq!(linear.mip_levels(), 1);
+        assert!(!linear.cpu_nearest_mip_sampling());
     }
 
     #[test]

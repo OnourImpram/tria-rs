@@ -37,6 +37,11 @@ TEXTURE_INSPECTION_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "inspect-and-edit-texture
 TEXTURE_INSPECTION_BYTES = 8571
 TEXTURE_INSPECTION_SHA256 = "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e"
 
+SCENE_JSON_SOURCE = "scripts/pages-tasks/scene-json/save-reopen-static-scene.mjs"
+SCENE_JSON_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "save-reopen-static-scene.mjs"
+SCENE_JSON_BYTES = 9757
+SCENE_JSON_SHA256 = "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99"
+
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
     "batch-node-transforms", "share-and-release", "sample-a-model-clip",
@@ -112,6 +117,16 @@ def render_section(root=ROOT):
           <a id="atomic-grouping-download" class="sdk-task-export-download" href="{ATOMIC_GROUPING_DOWNLOAD}" download="group-selection-atomically.mjs">Download atomic grouping .mjs</a>
           <p>A deliberate nonuniform destination makes one selected transform unrepresentable as TRS: a sequential scalar loop partially edits the hierarchy, while the atomic batch rejects every move. Duplicate or overlapping selections also fail without edits. This is not an undo stack or a Studio selection tool. No assets or output files.</p>
         </section>'''
+        if slug == "batch-node-transforms":
+            follow_on = f'''
+        <details id="scene-json-lesson" class="scene-json-disclosure">
+          <summary id="scene-json-title">Next: save and reopen a structural scene</summary>
+          <p><code>exportSceneJson</code> records a structural scene document, not a lossless GLB export or a running-session save. <code>importSceneJson</code> replaces the scene; resolve names and obtain new resource handles after a successful import.</p>
+          <p>Download the asset-free Node CPU lesson. Move two colored tiles through a named parent, export before the next draw, reopen in a second engine and compare full frames with independently authored world-space references.</p>
+          <p class="sdk-task-command" id="scene-json-command"><code>node save-reopen-static-scene.mjs</code></p>
+          <a id="scene-json-download" class="sdk-task-export-download" href="{SCENE_JSON_DOWNLOAD}" download="save-reopen-static-scene.mjs">Download scene JSON lesson .mjs</a>
+          <p>Invalid JSON preserves the previous scene and resources; a successful replacement retires old handles. A separate red textured tile restores white because image texture bindings are not preserved. Keep original assets for textured or animated scenes. No external assets, network or output files.</p>
+        </details>'''
         if slug == "share-and-release":
             follow_on = f'''
         <details id="unique-geometry-lesson" class="unique-geometry-disclosure">

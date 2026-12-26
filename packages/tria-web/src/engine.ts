@@ -311,6 +311,20 @@ export class Geometries {
   }
 
   /**
+   * Recomputes area-weighted base normals from the stored indexed triangles, for every
+   * node using this geometry. Retains its ID, vertex and index order, other authored
+   * streams and existing normal update policy. Unused or degenerate vertices with no
+   * usable normal keep their authored normal. Does not weld vertices or evaluate a
+   * posed mesh. Lines, points, tangent streams and nonempty normal/tangent morph
+   * deltas are rejected before any mutation; rebuild dependent streams separately.
+   */
+  recomputeSmoothNormals(id: GeometryId): this {
+    assertEngineLive(this.raw);
+    this.raw.recompute_geometry_smooth_normals(checkId("geometryId", id));
+    return this;
+  }
+
+  /**
    * Derives a new line geometry from the stored local triangle mesh. Open borders and
    * creases sharper than `angleRadians` (default 0.02 radians) are retained. The finite
    * angle must be between 0 and Math.PI, inclusive. This is an independent snapshot,

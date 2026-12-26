@@ -34,10 +34,20 @@ unchanged; it does not compute new normals for those deformed poses. The older
 behavior, and `MeshData::from_positions` still uses zero for unusable generated
 normals and initial UVs.
 
-This is a native Rust authoring operation. It does not change the renderer,
-WASM ABI, or existing geometry APIs. Finite represented input and the original
-index order determine the result; double precision reduces scale-related
-rounding, not a guarantee of mathematically exact cancellation for arbitrary
-geometry. The bounded verification compares the ordinary used indexed and
+In either Web SDK entry, `engine.geometries.recomputeSmoothNormals(geometryId)`
+calls the same native checked operation and returns the geometry collection for
+chaining. Unlike the owned Rust return value above, the Web operation replaces
+the stored mesh on the same geometry ID; every node sharing that resource
+sees the changed normals, while an independent static clone is unaffected.
+It preserves the resource's existing authored-versus-automatically-generated
+normal update policy. Successful replacement retires that ID's primitive
+cache entry, so a later primitive request receives the original shape. Failure
+does not replace the mesh, consume an ID or retire its cache entry. The Web
+bridge has the same base-only and dependent-stream restrictions above.
+
+Neither API changes the renderer's normal evaluation. Finite represented input
+and the original index order determine the result; double precision reduces
+scale-related rounding, not a guarantee of mathematically exact cancellation
+for arbitrary geometry. The bounded verification compares the ordinary used indexed and
 expanded face normals against Three.js r188's public normal computation;
 unused-vertex and dependent-stream policies deliberately differ.

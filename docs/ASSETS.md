@@ -111,9 +111,10 @@ vertex and batch budgets apply across all topology runs. Line assembly has no
 polygon triangulation or 256-face-corner cap, and malformed line references
 fail at their own source line. The native renderer uses its existing unstyled
 line path. Ordinary GLB export retains the line-list geometry and supported
-attributes. This does not add OBJ line export, automatically extract face
-edges, support free-form statements, or change line-specific rendering,
-texture, width, join or picking behavior.
+attributes. The native raw OBJ writer described below can export this
+line-list topology. The reader does not automatically extract face edges,
+support free-form statements, or change line-specific rendering, texture,
+width, join or picking behavior.
 
 ### OBJ explicit point elements
 
@@ -136,8 +137,29 @@ point or exhausted budget. The existing unstyled native point rendering and
 ordinary GLB mode 0 export preserve the supported geometry and attributes.
 
 This is explicit `p` import, not automatic rendering of vertex-only OBJ
-files, OBJ point export, a browser OBJ loader, or an expansion of point
-styling/picking or free-form geometry support.
+files, a browser OBJ loader, or an expansion of point styling/picking or
+free-form geometry support.
+
+### Native raw OBJ geometry export
+
+`tria_geometry::to_obj(&mesh)` writes raw triangle, line-list and point-list
+geometry. A nonempty line list emits a separate `l v/vt v/vt` statement
+for each indexed pair, with the existing flipped texture V coordinate.
+A nonempty point list emits one position-only `p v` statement for each
+indexed occurrence. Index order and repeated occurrences are preserved;
+unconnected line pairs are never connected or closed implicitly. All source
+position rows are serialized, including unreferenced vertices, but an OBJ
+reader need not retain those unreferenced rows. The existing native reader
+can reopen the referenced geometry.
+
+Triangle output retains the existing position, UV, normal and face records.
+Every topology keeps the same optional vertex RGB conversion to sRGB without
+alpha. Line and point output omit normal records, and points omit texture
+coordinates. Empty or vertex-only line/point meshes are still rejected; the
+legacy empty and vertex-only triangle output is unchanged. This is a native
+single-mesh writer, not scene export, MTL/material/texture-image export,
+skin/morph or lossless attribute serialization, or expanded STL/PLY/Web
+writer support.
 
 ### OBJ diffuse-map scale and offset
 
