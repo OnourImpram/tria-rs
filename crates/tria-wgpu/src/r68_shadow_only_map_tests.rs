@@ -166,7 +166,9 @@ fn rich(bare: &Frame, base: &Arc<Texture>) -> Frame {
         };
         f.shadow_casters.push(
             Draw::new(
-                Scene::new().add_root(Node::new("R68 offscreen caster")).unwrap(),
+                Scene::new()
+                    .add_root(Node::new("R68 offscreen caster"))
+                    .unwrap(),
                 Arc::new(MeshData::plane(0.6, 0.6).unwrap()),
                 Arc::new(m),
                 Mat4::from_translation(Vec3::new(2.0, 0.0, 1.5)),
@@ -210,7 +212,9 @@ fn share_visible(f: &Frame, source: &Arc<Texture>, mesh: &Arc<MeshData>) -> Fram
     let mut f = f.clone();
     f.draws.push(
         Draw::new(
-            Scene::new().add_root(Node::new("R68 shared visible base")).unwrap(),
+            Scene::new()
+                .add_root(Node::new("R68 shared visible base"))
+                .unwrap(),
             mesh.clone(),
             Arc::new(Material {
                 texture: Some(source.clone()),
@@ -323,8 +327,18 @@ struct ExpectedDraws {
     resident_meshes: usize,
 }
 
-fn draws(casters: usize, visible: usize, mesh_uploads: u32, resident_meshes: usize) -> ExpectedDraws {
-    ExpectedDraws { casters, visible, mesh_uploads, resident_meshes }
+fn draws(
+    casters: usize,
+    visible: usize,
+    mesh_uploads: u32,
+    resident_meshes: usize,
+) -> ExpectedDraws {
+    ExpectedDraws {
+        casters,
+        visible,
+        mesh_uploads,
+        resident_meshes,
+    }
 }
 
 fn observe(
@@ -377,9 +391,18 @@ fn observe(
     }
     println!(
         "R68_SHADOW_MAP_ROW mode={mode} role={name} tu={} tr={} sides={} logical={} groups={} singles={} rich_groups={} mesh_uploads={} meshes={} instances={} triangles={} color_draws={} shadow_draws={} layers={layers} coverage={coverage}",
-        resources.uploads, resources.resident, resources.sides, resources.bytes,
-        resources.groups, resources.singles, resources.rich_groups, stats.mesh_uploads,
-        stats.resident_meshes, stats.instances, stats.triangles, stats.color_draws,
+        resources.uploads,
+        resources.resident,
+        resources.sides,
+        resources.bytes,
+        resources.groups,
+        resources.singles,
+        resources.rich_groups,
+        stats.mesh_uploads,
+        stats.resident_meshes,
+        stats.instances,
+        stats.triangles,
+        stats.color_draws,
         stats.shadow_draws
     );
     Observation {
@@ -450,7 +473,13 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
                 .map(|d| group_key(&d.material))
                 .collect::<Vec<_>>();
             assert_eq!(side_keys.len(), 64);
-            assert_eq!(side_keys.iter().collect::<std::collections::HashSet<_>>().len(), 64);
+            assert_eq!(
+                side_keys
+                    .iter()
+                    .collect::<std::collections::HashSet<_>>()
+                    .len(),
+                64
+            );
             assert_eq!(64 * LOGICAL_MAP_BYTES, ALL_SIDE_BYTES);
             side_weak.extend(all_sides.iter().map(Arc::downgrade));
             side_weak.push(Arc::downgrade(&base));
@@ -476,40 +505,77 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
             // Capture all cold independent references first on the same
             // renderer/device, then clear before the rich cold measurement.
             let b = observe(
-                &mut gpu, mode, "bare", &bare, &side_keys, &rich_keys, draws(0, 1, 1, 1),
+                &mut gpu,
+                mode,
+                "bare",
+                &bare,
+                &side_keys,
+                &rich_keys,
+                draws(0, 1, 1, 1),
             );
             assert_eq!(b.resources, resources(0, 0, 0, 1, 0, 0));
             bare_pixels = b.rgba;
             gpu.clear_cache();
             let m = observe(
-                &mut gpu, mode, "mask-ref", &base_ref, &side_keys, &rich_keys, draws(CASTERS, 1, 17, 17),
+                &mut gpu,
+                mode,
+                "mask-ref",
+                &base_ref,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 17, 17),
             );
-            assert!(m.resources == resources(1, 1, 0, 2, 1, 0)
-                || m.resources == resources(1, 1, 0, 1, 1, 0));
+            assert!(
+                m.resources == resources(1, 1, 0, 2, 1, 0)
+                    || m.resources == resources(1, 1, 0, 1, 1, 0)
+            );
             gpu.clear_cache();
             let opaque = observe(
-                &mut gpu, mode, "opaque-ref", &opaque_ref, &side_keys, &rich_keys, draws(CASTERS, 1, 17, 17),
+                &mut gpu,
+                mode,
+                "opaque-ref",
+                &opaque_ref,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 17, 17),
             );
             gpu.clear_cache();
             let fallback = observe(
-                &mut gpu, mode, "fallback-ref", &fallback_ref, &side_keys, &rich_keys, draws(CASTERS, 1, 17, 17),
+                &mut gpu,
+                mode,
+                "fallback-ref",
+                &fallback_ref,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 17, 17),
             );
             assert_eq!(fallback.resources, resources(0, 0, 0, 1, 0, 0));
             assert_eq!(fallback.rgba, opaque.rgba);
             let shadow_pixels = darker(&bare_pixels, &m.rgba);
             let mask_pixels = different(&m.rgba, &opaque.rgba);
             assert!(shadow_pixels > 5 && mask_pixels > 5);
-            println!("R68_SHADOW_MAP_SHADOW mode={mode} darker={shadow_pixels} mask_diff={mask_pixels}");
+            println!(
+                "R68_SHADOW_MAP_SHADOW mode={mode} darker={shadow_pixels} mask_diff={mask_pixels}"
+            );
 
             gpu.clear_cache();
             let shown = observe(
-                &mut gpu, mode, "reveal-ref", &reveal_ref, &side_keys, &rich_keys, draws(CASTERS, 2, 17, 17),
+                &mut gpu,
+                mode,
+                "reveal-ref",
+                &reveal_ref,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 2, 17, 17),
             );
             assert!(different(&shown.rgba, &m.rgba) > 20);
             let mut slot_pixels = [0usize; 4];
             let mut slot_resources = Vec::new();
             for (i, name) in [
-                "reveal-no-normal", "reveal-no-mr", "reveal-no-ao", "reveal-no-emissive",
+                "reveal-no-normal",
+                "reveal-no-mr",
+                "reveal-no-ao",
+                "reveal-no-emissive",
             ]
             .into_iter()
             .enumerate()
@@ -525,7 +591,13 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
                 }
                 gpu.clear_cache();
                 let img = observe(
-                    &mut gpu, mode, name, &control, &side_keys, &rich_keys, draws(CASTERS, 2, 17, 17),
+                    &mut gpu,
+                    mode,
+                    name,
+                    &control,
+                    &side_keys,
+                    &rich_keys,
+                    draws(CASTERS, 2, 17, 17),
                 );
                 slot_resources.push(img.resources);
                 slot_pixels[i] = different(&shown.rgba, &img.rgba);
@@ -537,20 +609,36 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
             );
             gpu.clear_cache();
             let share_v = observe(
-                &mut gpu, mode, "shared-visible-ref", &shared_visible_ref,
-                &side_keys, &rich_keys, draws(CASTERS, 2, 18, 18),
+                &mut gpu,
+                mode,
+                "shared-visible-ref",
+                &shared_visible_ref,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 2, 18, 18),
             );
             assert!(different(&share_v.rgba, &m.rgba) > 10);
             gpu.clear_cache();
             let share_p = observe(
-                &mut gpu, mode, "shared-particle-ref", &shared_particle_ref,
-                &side_keys, &rich_keys, draws(CASTERS, 1, 17, 17),
+                &mut gpu,
+                mode,
+                "shared-particle-ref",
+                &shared_particle_ref,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 17, 17),
             );
             assert!(different(&share_p.rgba, &m.rgba) > 10);
 
             gpu.clear_cache();
             let first = observe(
-                &mut gpu, mode, "rich-cold", &rich, &side_keys, &rich_keys, draws(CASTERS, 1, 17, 17),
+                &mut gpu,
+                mode,
+                "rich-cold",
+                &rich,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 17, 17),
             );
             assert_eq!(first.rgba, m.rgba);
             let previous = resources(65, 65, 64, 17, 1, 16);
@@ -562,48 +650,193 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
                 assert_eq!(img.resources, choose(a, b));
                 assert_eq!(img.rgba, rgba);
             };
-            check(&m, resources(1, 1, 0, 2, 1, 0), resources(1, 1, 0, 1, 1, 0), &first.rgba);
-            check(&opaque, resources(1, 1, 0, 2, 1, 0), resources(1, 1, 0, 1, 1, 0), &fallback.rgba);
-            assert_eq!(shown.resources, choose(resources(5, 5, 4, 3, 1, 1), resources(5, 5, 4, 2, 1, 1)));
-            assert_eq!(slot_resources, vec![choose(resources(4, 4, 3, 3, 1, 0), resources(4, 4, 3, 2, 1, 0)); 4]);
-            assert_eq!(share_v.resources, choose(resources(2, 2, 1, 3, 2, 0), resources(2, 2, 1, 2, 2, 0)));
-            assert_eq!(share_p.resources, choose(resources(2, 2, 1, 2, 2, 0), resources(2, 2, 1, 1, 2, 0)));
+            check(
+                &m,
+                resources(1, 1, 0, 2, 1, 0),
+                resources(1, 1, 0, 1, 1, 0),
+                &first.rgba,
+            );
+            check(
+                &opaque,
+                resources(1, 1, 0, 2, 1, 0),
+                resources(1, 1, 0, 1, 1, 0),
+                &fallback.rgba,
+            );
+            assert_eq!(
+                shown.resources,
+                choose(resources(5, 5, 4, 3, 1, 1), resources(5, 5, 4, 2, 1, 1))
+            );
+            assert_eq!(
+                slot_resources,
+                vec![choose(resources(4, 4, 3, 3, 1, 0), resources(4, 4, 3, 2, 1, 0)); 4]
+            );
+            assert_eq!(
+                share_v.resources,
+                choose(resources(2, 2, 1, 3, 2, 0), resources(2, 2, 1, 2, 2, 0))
+            );
+            assert_eq!(
+                share_p.resources,
+                choose(resources(2, 2, 1, 2, 2, 0), resources(2, 2, 1, 1, 2, 0))
+            );
 
             let base_handle = gpu.cache.r68_test_texture(key(&base)).unwrap().clone();
             assert_eq!(base_handle.width(), 8);
             assert_eq!(base_handle.height(), 8);
             assert_eq!(base_handle.mip_level_count(), 1);
-            let warm = observe(&mut gpu, mode, "rich-warm", &rich, &side_keys, &rich_keys, draws(CASTERS, 1, 0, 17));
-            check(&warm, resources(0, 65, 64, 17, 1, 16), resources(0, 1, 0, 1, 1, 0), &m.rgba);
-            assert_eq!(gpu.cache.r68_test_texture(key(&base)).unwrap(), &base_handle);
+            let warm = observe(
+                &mut gpu,
+                mode,
+                "rich-warm",
+                &rich,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 0, 17),
+            );
+            check(
+                &warm,
+                resources(0, 65, 64, 17, 1, 16),
+                resources(0, 1, 0, 1, 1, 0),
+                &m.rgba,
+            );
+            assert_eq!(
+                gpu.cache.r68_test_texture(key(&base)).unwrap(),
+                &base_handle
+            );
             let mut reversed = rich.clone();
             reversed.shadow_casters.reverse();
-            let reversed_img = observe(&mut gpu, mode, "rich-reversed", &reversed, &side_keys, &rich_keys, draws(CASTERS, 1, 0, 17));
-            check(&reversed_img, resources(0, 65, 64, 17, 1, 16), resources(0, 1, 0, 1, 1, 0), &m.rgba);
+            let reversed_img = observe(
+                &mut gpu,
+                mode,
+                "rich-reversed",
+                &reversed,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 0, 17),
+            );
+            check(
+                &reversed_img,
+                resources(0, 65, 64, 17, 1, 16),
+                resources(0, 1, 0, 1, 1, 0),
+                &m.rgba,
+            );
 
-            let revealed = observe(&mut gpu, mode, "reveal", &reveal, &side_keys, &rich_keys, draws(CASTERS, 2, 0, 17));
-            check(&revealed, resources(0, 65, 64, 17, 1, 16), resources(4, 5, 4, 2, 1, 1), &shown.rgba);
+            let revealed = observe(
+                &mut gpu,
+                mode,
+                "reveal",
+                &reveal,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 2, 0, 17),
+            );
+            check(
+                &revealed,
+                resources(0, 65, 64, 17, 1, 16),
+                resources(4, 5, 4, 2, 1, 1),
+                &shown.rgba,
+            );
             let shown_handles: Vec<_> = side_keys[..4]
                 .iter()
                 .map(|&k| gpu.cache.r68_test_texture(k).unwrap().clone())
                 .collect();
-            let again = observe(&mut gpu, mode, "shadow-only-again", &rich, &side_keys, &rich_keys, draws(CASTERS, 1, 0, 17));
-            check(&again, resources(0, 65, 64, 17, 1, 16), resources(0, 5, 4, 2, 1, 1), &m.rgba);
-            let reveal_again = observe(&mut gpu, mode, "reveal-again", &reveal, &side_keys, &rich_keys, draws(CASTERS, 2, 0, 17));
-            check(&reveal_again, resources(0, 65, 64, 17, 1, 16), resources(0, 5, 4, 2, 1, 1), &shown.rgba);
+            let again = observe(
+                &mut gpu,
+                mode,
+                "shadow-only-again",
+                &rich,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 0, 17),
+            );
+            check(
+                &again,
+                resources(0, 65, 64, 17, 1, 16),
+                resources(0, 5, 4, 2, 1, 1),
+                &m.rgba,
+            );
+            let reveal_again = observe(
+                &mut gpu,
+                mode,
+                "reveal-again",
+                &reveal,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 2, 0, 17),
+            );
+            check(
+                &reveal_again,
+                resources(0, 65, 64, 17, 1, 16),
+                resources(0, 5, 4, 2, 1, 1),
+                &shown.rgba,
+            );
             for (k, handle) in side_keys[..4].iter().zip(&shown_handles) {
                 assert_eq!(gpu.cache.r68_test_texture(*k).unwrap(), handle);
             }
 
-            let shared = observe(&mut gpu, mode, "shared-visible", &shared_visible, &side_keys, &rich_keys, draws(CASTERS, 2, 1, 18));
-            check(&shared, resources(0, 65, 64, 18, 2, 16), resources(1, 6, 5, 3, 2, 1), &share_v.rgba);
-            let shared_again = observe(&mut gpu, mode, "shared-visible-again", &shared_visible, &side_keys, &rich_keys, draws(CASTERS, 2, 0, 18));
-            check(&shared_again, resources(0, 65, 64, 18, 2, 16), resources(0, 6, 5, 3, 2, 1), &share_v.rgba);
-            let particle = observe(&mut gpu, mode, "shared-particle", &shared_particle, &side_keys, &rich_keys, draws(CASTERS, 1, 0, 18));
-            check(&particle, resources(0, 65, 64, 18, 3, 16), resources(1, 7, 6, 3, 3, 1), &share_p.rgba);
-            let particle_again = observe(&mut gpu, mode, "shared-particle-again", &shared_particle, &side_keys, &rich_keys, draws(CASTERS, 1, 0, 18));
-            check(&particle_again, resources(0, 65, 64, 18, 3, 16), resources(0, 7, 6, 3, 3, 1), &share_p.rgba);
-            assert_eq!(gpu.cache.r68_test_texture(key(&base)).unwrap(), &base_handle);
+            let shared = observe(
+                &mut gpu,
+                mode,
+                "shared-visible",
+                &shared_visible,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 2, 1, 18),
+            );
+            check(
+                &shared,
+                resources(0, 65, 64, 18, 2, 16),
+                resources(1, 6, 5, 3, 2, 1),
+                &share_v.rgba,
+            );
+            let shared_again = observe(
+                &mut gpu,
+                mode,
+                "shared-visible-again",
+                &shared_visible,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 2, 0, 18),
+            );
+            check(
+                &shared_again,
+                resources(0, 65, 64, 18, 2, 16),
+                resources(0, 6, 5, 3, 2, 1),
+                &share_v.rgba,
+            );
+            let particle = observe(
+                &mut gpu,
+                mode,
+                "shared-particle",
+                &shared_particle,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 0, 18),
+            );
+            check(
+                &particle,
+                resources(0, 65, 64, 18, 3, 16),
+                resources(1, 7, 6, 3, 3, 1),
+                &share_p.rgba,
+            );
+            let particle_again = observe(
+                &mut gpu,
+                mode,
+                "shared-particle-again",
+                &shared_particle,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 0, 18),
+            );
+            check(
+                &particle_again,
+                resources(0, 65, 64, 18, 3, 16),
+                resources(0, 7, 6, 3, 3, 1),
+                &share_p.rgba,
+            );
+            assert_eq!(
+                gpu.cache.r68_test_texture(key(&base)).unwrap(),
+                &base_handle
+            );
 
             // Distinct invalidated-by-layer and fully-MASKed sources must
             // never become resident. Their geometry is not part of the
@@ -621,20 +854,45 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
                 filtered.shadow_casters.push(d);
                 assert!(gpu.cache.r68_test_texture(key(&source)).is_none());
             }
-            let filtered_img = observe(&mut gpu, mode, "filtered", &filtered, &side_keys, &rich_keys, draws(CASTERS, 1, 0, 18));
-            check(&filtered_img, resources(0, 65, 64, 18, 3, 16), resources(0, 7, 6, 3, 3, 1), &m.rgba);
+            let filtered_img = observe(
+                &mut gpu,
+                mode,
+                "filtered",
+                &filtered,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 0, 18),
+            );
+            check(
+                &filtered_img,
+                resources(0, 65, 64, 18, 3, 16),
+                resources(0, 7, 6, 3, 3, 1),
+                &m.rgba,
+            );
             for d in &filtered.shadow_casters[CASTERS..] {
                 assert!(
-                    gpu.cache.r68_test_texture(key(d.material.normal_texture.as_ref().unwrap())).is_none()
+                    gpu.cache
+                        .r68_test_texture(key(d.material.normal_texture.as_ref().unwrap()))
+                        .is_none()
                 );
             }
-            println!("R68_SHADOW_MAP_HANDLES mode={mode} base_reused=true revealed_reused=true filtered_absent=true");
+            println!(
+                "R68_SHADOW_MAP_HANDLES mode={mode} base_reused=true revealed_reused=true filtered_absent=true"
+            );
 
             // Release the inspection handles before explicit cache clear.
             drop(base_handle);
             drop(shown_handles);
             gpu.clear_cache();
-            let cold = observe(&mut gpu, mode, "rich-cold-again", &rich, &side_keys, &rich_keys, draws(CASTERS, 1, 17, 17));
+            let cold = observe(
+                &mut gpu,
+                mode,
+                "rich-cold-again",
+                &rich,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 17, 17),
+            );
             assert_eq!(cold.rgba, m.rgba);
             assert_eq!(cold.resources, choose(previous, desired));
 
@@ -645,24 +903,63 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
             let width = max.checked_add(1).unwrap();
             assert!(width <= 64 * 1024 * 1024);
             let too_wide = Arc::new(Texture::new(width, 1, vec![255; width as usize * 4]).unwrap());
-            Arc::make_mut(&mut invalid.shadow_casters[0].material).normal_texture = Some(too_wide.clone());
+            Arc::make_mut(&mut invalid.shadow_casters[0].material).normal_texture =
+                Some(too_wide.clone());
             invalid.validate().unwrap();
-            assert!(matches!(gpu.render_to_rgba(&invalid, SIZE, SIZE), Err(GpuError::Size { width: w, height: 1, max: limit }) if w == width && limit == max));
+            assert!(
+                matches!(gpu.render_to_rgba(&invalid, SIZE, SIZE), Err(GpuError::Size { width: w, height: 1, max: limit }) if w == width && limit == max)
+            );
             assert!(gpu.cache.r68_test_texture(key(&too_wide)).is_none());
             gpu.check_errors().unwrap();
             drop(invalid);
             drop(too_wide);
-            let recovery = observe(&mut gpu, mode, "extent-recovery", &rich, &side_keys, &rich_keys, draws(CASTERS, 1, 0, 17));
-            check(&recovery, resources(0, 65, 64, 17, 1, 16), resources(0, 1, 0, 1, 1, 0), &m.rgba);
-            println!("R68_SHADOW_MAP_EXTENT mode={mode} max={max} width={width} typed=true absent=true recovered=true");
+            let recovery = observe(
+                &mut gpu,
+                mode,
+                "extent-recovery",
+                &rich,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 1, 0, 17),
+            );
+            check(
+                &recovery,
+                resources(0, 65, 64, 17, 1, 16),
+                resources(0, 1, 0, 1, 1, 0),
+                &m.rgba,
+            );
+            println!(
+                "R68_SHADOW_MAP_EXTENT mode={mode} max={max} width={width} typed=true absent=true recovered=true"
+            );
             // Candidate retirement must include genuinely uploaded side
             // textures, not only a base map after a cold shadow-only frame.
-            let pre_retire = observe(&mut gpu, mode, "pre-retire-reveal", &reveal, &side_keys, &rich_keys, draws(CASTERS, 2, 0, 17));
-            check(&pre_retire, resources(0, 65, 64, 17, 1, 16), resources(4, 5, 4, 2, 1, 1), &shown.rgba);
+            let pre_retire = observe(
+                &mut gpu,
+                mode,
+                "pre-retire-reveal",
+                &reveal,
+                &side_keys,
+                &rich_keys,
+                draws(CASTERS, 2, 0, 17),
+            );
+            check(
+                &pre_retire,
+                resources(0, 65, 64, 17, 1, 16),
+                resources(4, 5, 4, 2, 1, 1),
+                &shown.rgba,
+            );
         }
         assert_eq!(side_weak.len(), 65);
         assert!(side_weak.iter().all(|w| w.strong_count() == 0));
-        let retired = observe(&mut gpu, mode, "retired", &bare, &side_keys, &rich_keys, draws(0, 1, 0, 1));
+        let retired = observe(
+            &mut gpu,
+            mode,
+            "retired",
+            &bare,
+            &side_keys,
+            &rich_keys,
+            draws(0, 1, 0, 1),
+        );
         assert_eq!(retired.rgba, bare_pixels);
         assert_eq!(retired.resources, resources(0, 0, 0, 1, 0, 0));
         println!("R68_SHADOW_MAP_RETIRED mode={mode} dead_sources=65 live_maps=0 exact=true");
@@ -670,5 +967,8 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
         old_modes += usize::from(old);
     }
     println!("R68_SHADOW_MAP_DONE modes=3 old={old_modes}");
-    assert_eq!(old_modes, 0, "R68 caster-only color resources were uploaded without a consumer");
+    assert_eq!(
+        old_modes, 0,
+        "R68 caster-only color resources were uploaded without a consumer"
+    );
 }

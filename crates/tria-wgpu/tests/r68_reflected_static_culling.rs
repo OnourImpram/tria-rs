@@ -8,7 +8,9 @@
 use std::{path::PathBuf, sync::Arc};
 use tria_geometry::{MeshData, MorphTarget, Vertex};
 use tria_math::{Mat4, Vec3};
-use tria_render::{ColorSpace, Draw, Frame, Material, NodeShadows, Texture, TextureFilter, ToneMapMode};
+use tria_render::{
+    ColorSpace, Draw, Frame, Material, NodeShadows, Texture, TextureFilter, ToneMapMode,
+};
 use tria_scene::{Node, Scene};
 
 const SIZE: u32 = 64;
@@ -150,21 +152,20 @@ fn near_material(case: Case, baked: bool) -> Material {
 fn quad(half: [f32; 2], depth: f32, case: Case, baked: bool, offset: [f32; 2]) -> Arc<MeshData> {
     let [hx, hy] = half;
     let [sx, sy] = if baked { case.scale } else { [1., 1.] };
-    let pose = if case.surface == Surface::Posed { 0.125 } else { 0. };
-    let vertices = [
-        [-hx, -hy, 0.],
-        [hx, -hy, 1.],
-        [hx, hy, 1.],
-        [-hx, hy, 0.],
-    ]
-    .map(|[x, y, u]| Vertex {
-        // Active authored morph translates the local geometry by +1/8;
-        // baked reference transforms both the base and the delta.
-        position: Vec3::new((x - pose) * sx + offset[0], y * sy + offset[1], depth),
-        normal: Vec3::Z,
-        uv: [u, 0.5],
-    })
-    .to_vec();
+    let pose = if case.surface == Surface::Posed {
+        0.125
+    } else {
+        0.
+    };
+    let vertices = [[-hx, -hy, 0.], [hx, -hy, 1.], [hx, hy, 1.], [-hx, hy, 0.]]
+        .map(|[x, y, u]| Vertex {
+            // Active authored morph translates the local geometry by +1/8;
+            // baked reference transforms both the base and the delta.
+            position: Vec3::new((x - pose) * sx + offset[0], y * sy + offset[1], depth),
+            normal: Vec3::Z,
+            uv: [u, 0.5],
+        })
+        .to_vec();
     let mut indices = if case.front {
         vec![0, 1, 2, 0, 2, 3]
     } else {
@@ -194,11 +195,21 @@ fn model(case: Case, depth: f32, offset: [f32; 2]) -> Mat4 {
         * Mat4::from_scale(Vec3::new(case.scale[0], case.scale[1], 1.))
 }
 
-fn add(scene: &mut Scene, frame: &mut Frame, mesh: Arc<MeshData>, material: Arc<Material>, transform: Mat4, case: Case) {
+fn add(
+    scene: &mut Scene,
+    frame: &mut Frame,
+    mesh: Arc<MeshData>,
+    material: Arc<Material>,
+    transform: Mat4,
+    case: Case,
+) {
     let node = scene.add_root(Node::new(case.name)).unwrap();
     let mut draw = Draw::new(node, mesh, material, transform)
         .unwrap()
-        .with_shadows(NodeShadows { cast: false, receive: false })
+        .with_shadows(NodeShadows {
+            cast: false,
+            receive: false,
+        })
         .with_selected(case.surface == Surface::Selected);
     if case.surface == Surface::Posed {
         draw = draw.with_morph_weights(vec![1.]);
@@ -208,7 +219,14 @@ fn add(scene: &mut Scene, frame: &mut Frame, mesh: Arc<MeshData>, material: Arc<
 
 fn background(scene: &mut Scene, frame: &mut Frame) {
     let far = basic("far-blue", [1., 1.], false, true);
-    add(scene, frame, quad([1., 1.], 0.75, far, true, [0.; 2]), Arc::new(solid([0., 0., 1., 1.])), Mat4::IDENTITY, far);
+    add(
+        scene,
+        frame,
+        quad([1., 1.], 0.75, far, true, [0.; 2]),
+        Arc::new(solid([0., 0., 1., 1.])),
+        Mat4::IDENTITY,
+        far,
+    );
 }
 
 fn frame(case: Case, baked: bool) -> Frame {
@@ -216,8 +234,19 @@ fn frame(case: Case, baked: bool) -> Frame {
     let mut frame = camera();
     background(&mut scene, &mut frame);
     let mesh = quad([0.5, 0.5], 0.25, case, baked, [0.; 2]);
-    let transform = if baked { Mat4::IDENTITY } else { model(case, 0., [0.; 2]) };
-    add(&mut scene, &mut frame, mesh, Arc::new(near_material(case, baked)), transform, case);
+    let transform = if baked {
+        Mat4::IDENTITY
+    } else {
+        model(case, 0., [0.; 2])
+    };
+    add(
+        &mut scene,
+        &mut frame,
+        mesh,
+        Arc::new(near_material(case, baked)),
+        transform,
+        case,
+    );
     frame
 }
 
@@ -231,7 +260,8 @@ fn desired_visible(case: Case) -> bool {
 }
 
 fn expected_red(case: Case, visible: bool, x: u32, y: u32) -> bool {
-    visible && inside(case, x, y)
+    visible
+        && inside(case, x, y)
         && (case.surface != Surface::Mask || if case.scale[0] < 0. { x < 32 } else { x >= 32 })
 }
 
@@ -239,7 +269,11 @@ fn colors(case: Case, visible: bool) -> Vec<u8> {
     let mut bytes = Vec::with_capacity((SIZE * SIZE * 4) as usize);
     for y in 0..SIZE {
         for x in 0..SIZE {
-            bytes.extend_from_slice(if expected_red(case, visible, x, y) { &RED } else { &BLUE });
+            bytes.extend_from_slice(if expected_red(case, visible, x, y) {
+                &RED
+            } else {
+                &BLUE
+            });
         }
     }
     bytes
@@ -254,76 +288,120 @@ fn raw(name: &str, suffix: &str, bytes: &[u8]) {
 fn rgba_diff(a: &[u8], b: &[u8]) -> usize {
     assert_eq!(a.len(), (SIZE * SIZE * 4) as usize);
     assert_eq!(b.len(), a.len());
-    a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0).filter(|(a,b)| a != b).count()
+    a.as_chunks::<4>()
+        .0
+        .iter()
+        .zip(b.as_chunks::<4>().0)
+        .filter(|(a, b)| a != b)
+        .count()
 }
 
 use tria_wgpu::{Options, RenderTier, Renderer, wgpu};
 
 fn capture(gpu: &mut Renderer, frame: &Frame, name: &str, instances: u32) -> Vec<u8> {
-    let image=gpu.render_to_rgba(frame,SIZE,SIZE).unwrap();
+    let image = gpu.render_to_rgba(frame, SIZE, SIZE).unwrap();
     gpu.check_errors().unwrap();
-    assert_eq!([image.width,image.height],[SIZE;2]);
-    assert_eq!(image.stats.instances,instances);
-    assert_eq!(image.stats.triangles,u64::from(instances)*2);
-    assert_eq!(image.stats.shadow_draws,0);
-    assert_eq!(image.stats.color_draws,instances);
-    raw(name,"rgba",&image.rgba);
+    assert_eq!([image.width, image.height], [SIZE; 2]);
+    assert_eq!(image.stats.instances, instances);
+    assert_eq!(image.stats.triangles, u64::from(instances) * 2);
+    assert_eq!(image.stats.shadow_draws, 0);
+    assert_eq!(image.stats.color_draws, instances);
+    raw(name, "rgba", &image.rgba);
     image.rgba
 }
 
 fn one(gpu: &mut Renderer, mode: &str, case: Case) -> usize {
-    let desired=desired_visible(case);
-    let name=format!("{mode}--{}",case.name);
-    let reference=capture(gpu,&frame(case,true),&format!("{name}--reference"),2);
-    assert!(reference==colors(case,desired),"independent baked RGBA {}",case.name);
-    let actual=capture(gpu,&frame(case,false),&format!("{name}--actual"),2);
-    let diff=rgba_diff(&actual,&reference);
-    let old_visible=desired||case.reflected;
-    let old_diff=rgba_diff(&colors(case,old_visible),&reference);
-    if diff!=0 {
-        assert!(old_diff>0 && diff==old_diff,"unexpected whole GPU difference {}",case.name);
-        assert!(actual==colors(case,old_visible));
+    let desired = desired_visible(case);
+    let name = format!("{mode}--{}", case.name);
+    let reference = capture(gpu, &frame(case, true), &format!("{name}--reference"), 2);
+    assert!(
+        reference == colors(case, desired),
+        "independent baked RGBA {}",
+        case.name
+    );
+    let actual = capture(gpu, &frame(case, false), &format!("{name}--actual"), 2);
+    let diff = rgba_diff(&actual, &reference);
+    let old_visible = desired || case.reflected;
+    let old_diff = rgba_diff(&colors(case, old_visible), &reference);
+    if diff != 0 {
+        assert!(
+            old_diff > 0 && diff == old_diff,
+            "unexpected whole GPU difference {}",
+            case.name
+        );
+        assert!(actual == colors(case, old_visible));
     }
-    println!("R68_CULL_ROW mode={mode} case={} desired_red={} observed_red={} rgba_diff={diff} depth_diff=na pick_diff=na",
-        case.name,reference.as_chunks::<4>().0.iter().filter(|p|**p==RED).count(),
-        actual.as_chunks::<4>().0.iter().filter(|p|**p==RED).count());
-    usize::from(diff!=0)
+    println!(
+        "R68_CULL_ROW mode={mode} case={} desired_red={} observed_red={} rgba_diff={diff} depth_diff=na pick_diff=na",
+        case.name,
+        reference
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| **p == RED)
+            .count(),
+        actual
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| **p == RED)
+            .count()
+    );
+    usize::from(diff != 0)
 }
 
 // 128 distinct physical mesh allocations, 129 color draws including blue
 // background, both authored windings and both model parities. Repeated
 // warm submissions retain exact mesh/material identities. No claim that a
 // particular private batch or bundle optimization must be admitted.
-fn tile(index: usize, phase: usize) -> (Case,[f32;2]) {
-    let reflected=(index+phase)%2==1;
-    let c=basic("grid-tile",[if reflected {-1.} else {1.},1.],reflected,index%4<2);
-    let offset=[-1.+(2.*(index%16) as f32+1.)/16.,1.-(2.*(index/16) as f32+1.)/8.];
-    (c,offset)
+fn tile(index: usize, phase: usize) -> (Case, [f32; 2]) {
+    let reflected = (index + phase) % 2 == 1;
+    let c = basic(
+        "grid-tile",
+        [if reflected { -1. } else { 1. }, 1.],
+        reflected,
+        index % 4 < 2,
+    );
+    let offset = [
+        -1. + (2. * (index % 16) as f32 + 1.) / 16.,
+        1. - (2. * (index / 16) as f32 + 1.) / 8.,
+    ];
+    (c, offset)
 }
 
 fn tiles(phase: usize, baked: bool) -> Frame {
-    let mut s=Scene::new();
-    let mut f=camera();
-    background(&mut s,&mut f);
-    let material=Arc::new(solid([1.,0.,0.,1.]));
+    let mut s = Scene::new();
+    let mut f = camera();
+    background(&mut s, &mut f);
+    let material = Arc::new(solid([1., 0., 0., 1.]));
     for i in 0..128 {
-        let (c,offset)=tile(i,phase);
-        let mesh=quad([1./16.,1./8.],if baked {0.25} else {0.},c,baked,if baked {offset} else {[0.;2]});
-        let transform=if baked {Mat4::IDENTITY} else {model(c,0.25,offset)};
-        add(&mut s,&mut f,mesh,material.clone(),transform,c);
+        let (c, offset) = tile(i, phase);
+        let mesh = quad(
+            [1. / 16., 1. / 8.],
+            if baked { 0.25 } else { 0. },
+            c,
+            baked,
+            if baked { offset } else { [0.; 2] },
+        );
+        let transform = if baked {
+            Mat4::IDENTITY
+        } else {
+            model(c, 0.25, offset)
+        };
+        add(&mut s, &mut f, mesh, material.clone(), transform, c);
     }
     f
 }
 
 fn grid_colors(phase: usize, old: bool) -> Vec<u8> {
-    let mut out=Vec::with_capacity((SIZE*SIZE*4) as usize);
+    let mut out = Vec::with_capacity((SIZE * SIZE * 4) as usize);
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let index=((y/8)*16+x/4) as usize;
-            let front=index%4<2;
+            let index = ((y / 8) * 16 + x / 4) as usize;
+            let front = index % 4 < 2;
             // Independent whole-tile mask in pixel space, not mesh culling.
-            let legacy_double=old&&(index+phase)%2==1;
-            out.extend_from_slice(if front||legacy_double {&RED} else {&BLUE});
+            let legacy_double = old && (index + phase) % 2 == 1;
+            out.extend_from_slice(if front || legacy_double { &RED } else { &BLUE });
         }
     }
     out
@@ -331,30 +409,54 @@ fn grid_colors(phase: usize, old: bool) -> Vec<u8> {
 
 fn grid(gpu: &mut Renderer, mode: &str) -> usize {
     gpu.clear_cache();
-    let mut actual=tiles(0,false);
-    let mut images=Vec::new();
+    let mut actual = tiles(0, false);
+    let mut images = Vec::new();
     // Actual warm stream stays uninterrupted: no independent reference draw
     // can invalidate the preceding actual command cache.
-    for (step,phase) in [0,0,1,1,0].into_iter().enumerate() {
+    for (step, phase) in [0, 0, 1, 1, 0].into_iter().enumerate() {
         for i in 0..128 {
-            let (c,offset)=tile(i,phase);
-            actual.draws[i+1].set_model(model(c,0.25,offset)).unwrap();
+            let (c, offset) = tile(i, phase);
+            actual.draws[i + 1]
+                .set_model(model(c, 0.25, offset))
+                .unwrap();
         }
-        images.push((step,phase,capture(gpu,&actual,&format!("{mode}--grid-{step}--actual"),129)));
+        images.push((
+            step,
+            phase,
+            capture(gpu, &actual, &format!("{mode}--grid-{step}--actual"), 129),
+        ));
     }
-    assert!(images[0].2==images[1].2 && images[0].2==images[4].2 && images[2].2==images[3].2);
-    let mut gaps=0;
-    for (step,phase,image) in images {
-        let reference=capture(gpu,&tiles(phase,true),&format!("{mode}--grid-{step}--reference"),129);
-        assert!(reference==grid_colors(phase,false),"independent 128-tile reference");
-        let diff=rgba_diff(&image,&reference);
-        if diff!=0 {
-            assert_eq!(diff,1024);
-            assert!(image==grid_colors(phase,true),"unexpected warm reflected grid mismatch");
+    assert!(images[0].2 == images[1].2 && images[0].2 == images[4].2 && images[2].2 == images[3].2);
+    let mut gaps = 0;
+    for (step, phase, image) in images {
+        let reference = capture(
+            gpu,
+            &tiles(phase, true),
+            &format!("{mode}--grid-{step}--reference"),
+            129,
+        );
+        assert!(
+            reference == grid_colors(phase, false),
+            "independent 128-tile reference"
+        );
+        let diff = rgba_diff(&image, &reference);
+        if diff != 0 {
+            assert_eq!(diff, 1024);
+            assert!(
+                image == grid_colors(phase, true),
+                "unexpected warm reflected grid mismatch"
+            );
         }
-        gaps+=usize::from(diff!=0);
-        println!("R68_CULL_GRID mode={mode} step={step} phase={phase} draws=129 desired_red=2048 observed_red={} rgba_diff={diff}",
-            image.as_chunks::<4>().0.iter().filter(|p|**p==RED).count());
+        gaps += usize::from(diff != 0);
+        println!(
+            "R68_CULL_GRID mode={mode} step={step} phase={phase} draws=129 desired_red=2048 observed_red={} rgba_diff={diff}",
+            image
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| **p == RED)
+                .count()
+        );
     }
     gaps
 }
@@ -362,30 +464,40 @@ fn grid(gpu: &mut Renderer, mode: &str) -> usize {
 #[test]
 #[ignore = "requires an actual native GPU adapter"]
 fn r68_gpu_reflected_static_front_face() {
-    let mut gaps=0;
-    for (mode,force_tier1,samples,tier) in [
-        ("full1",false,1,RenderTier::WebGpuFull),
-        ("full4",false,4,RenderTier::WebGpuFull),
-        ("down1",true,1,RenderTier::WebGl2Downlevel),
+    let mut gaps = 0;
+    for (mode, force_tier1, samples, tier) in [
+        ("full1", false, 1, RenderTier::WebGpuFull),
+        ("full4", false, 4, RenderTier::WebGpuFull),
+        ("down1", true, 1, RenderTier::WebGl2Downlevel),
     ] {
-        let mut gpu=pollster::block_on(Renderer::headless(Options {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
             force_tier1,
-            sample_count:samples,
-            shadow_size:0,
+            sample_count: samples,
+            shadow_size: 0,
             ..Default::default()
-        })).unwrap();
-        assert_eq!(gpu.tier(),tier);
-        assert_eq!(gpu.sample_count(),samples);
+        }))
+        .unwrap();
+        assert_eq!(gpu.tier(), tier);
+        assert_eq!(gpu.sample_count(), samples);
         if std::env::var_os("TRIA_R68_REQUIRE_SOFTWARE_VULKAN").is_some() {
-            assert_eq!(gpu.adapter_info().backend,wgpu::Backend::Vulkan);
-            assert_eq!(gpu.adapter_info().device_type,wgpu::DeviceType::Cpu);
-            assert_eq!(gpu.adapter_info().driver,"llvmpipe");
+            assert_eq!(gpu.adapter_info().backend, wgpu::Backend::Vulkan);
+            assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
+            assert_eq!(gpu.adapter_info().driver, "llvmpipe");
         }
-        println!("R68_CULL_ADAPTER mode={mode} tier={tier:?} samples={samples} hdr={:?} {:?}",gpu.hdr_format(),gpu.adapter_info());
-        for case in CASES { gaps+=one(&mut gpu,mode,case); }
-        gaps+=grid(&mut gpu,mode);
+        println!(
+            "R68_CULL_ADAPTER mode={mode} tier={tier:?} samples={samples} hdr={:?} {:?}",
+            gpu.hdr_format(),
+            gpu.adapter_info()
+        );
+        for case in CASES {
+            gaps += one(&mut gpu, mode, case);
+        }
+        gaps += grid(&mut gpu, mode);
         gpu.check_errors().unwrap();
     }
     println!("R68_CULL_SUMMARY backend=gpu rows=72 gaps={gaps}");
-    assert_eq!(gaps,0,"R68 static authored backfaces admitted after model reflection");
+    assert_eq!(
+        gaps, 0,
+        "R68 static authored backfaces admitted after model reflection"
+    );
 }

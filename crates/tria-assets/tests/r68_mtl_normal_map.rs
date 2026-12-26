@@ -125,12 +125,18 @@ fn r68_prior_diffuse_emissive_and_height_omission() {
         ("unknown", format!("norm -clamp on {NORMAL}")),
         ("prefix_unknown", format!("norm -s 2 1 1 -t 1 1 1 {NORMAL}")),
     ] {
-        let (result, calls) = load(&mtl(&format!("{peers_text}\n{suffix}")), Limits::default(), &image);
+        let (result, calls) = load(
+            &mtl(&format!("{peers_text}\n{suffix}")),
+            Limits::default(),
+            &image,
+        );
         let asset = result.unwrap();
         peers(&asset, &image);
         assert!(absent(&asset, 2));
         assert_eq!(calls, [LIB, DIFF, EMISSIVE]);
-        println!("R68_NORM_PRIOR case={case} geometry=true diffuse=true emissive=true absent=true calls=3");
+        println!(
+            "R68_NORM_PRIOR case={case} geometry=true diffuse=true emissive=true absent=true calls=3"
+        );
     }
 }
 
@@ -140,8 +146,16 @@ fn r68_desired_independent_normal_slot_and_complete_uv() {
     let peers_text = peer_lines();
     let cases = [
         ("literal", "", UvTransform::default()),
-        ("combined", "-s 2 .5 1 -o .25 .625 0", uv([2., 0.5], [0.25, -0.125])),
-        ("reverse_order", "-o .25 .625 0 -s 2 .5 1", uv([2., 0.5], [0.25, -0.125])),
+        (
+            "combined",
+            "-s 2 .5 1 -o .25 .625 0",
+            uv([2., 0.5], [0.25, -0.125]),
+        ),
+        (
+            "reverse_order",
+            "-o .25 .625 0 -s 2 .5 1",
+            uv([2., 0.5], [0.25, -0.125]),
+        ),
         ("scale", "-s 2 .5 7", uv([2., 0.5], [0., 0.5])),
         ("offset", "-o 0 .75 0", uv([1., 1.], [0., -0.75])),
         ("reflect", "-s -1 1 -2 -o 1 0 9", uv([-1., 1.], [1., 0.])),
@@ -161,18 +175,26 @@ fn r68_desired_independent_normal_slot_and_complete_uv() {
             && asset.textures.len() == 3
             && asset.images.len() == 3
             && selected(&asset, 2, expected, &image);
-        assert!(old ^ green, "R68 unexpected normal slot/transform shape: {case}");
+        assert!(
+            old ^ green,
+            "R68 unexpected normal slot/transform shape: {case}"
+        );
         accepted += usize::from(green);
         println!("R68_NORM_SLOT case={case} old={old} selected={green} geometry=true peers=true");
     }
-    assert_eq!(accepted, 7, "R68 complete explicit normal slot must be retained");
+    assert_eq!(
+        accepted, 7,
+        "R68 complete explicit normal slot must be retained"
+    );
 }
 
 #[test]
 fn r68_desired_last_accepted_and_unresolved_literal() {
     let image = png();
     let (result, calls) = load(
-        &mtl(&format!("norm {NORMAL}\nnorm -o .25 .5 0 {SECOND}\nnorm -clamp on {MISSING}")),
+        &mtl(&format!(
+            "norm {NORMAL}\nnorm -o .25 .5 0 {SECOND}\nnorm -clamp on {MISSING}"
+        )),
         Limits::default(),
         &image,
     );
@@ -198,9 +220,15 @@ fn r68_desired_last_accepted_and_unresolved_literal() {
         && asset.textures.len() == 1
         && matches!(asset.images.as_slice(), [Image::External(name)] if name == MISSING)
         && matches!(asset.decode_texture(0), Err(AssetError::MissingResource(ref name)) if name == MISSING);
-    assert!(old_missing ^ green_missing, "R68 unresolved source unexpected");
+    assert!(
+        old_missing ^ green_missing,
+        "R68 unresolved source unexpected"
+    );
     println!("R68_NORM_MISSING old={old_missing} selected={green_missing} literal=true");
-    assert!(green && green_missing, "R68 independent normal map resolution and last accepted selection");
+    assert!(
+        green && green_missing,
+        "R68 independent normal map resolution and last accepted selection"
+    );
 }
 
 #[test]
@@ -208,16 +236,37 @@ fn r68_desired_malformed_prefix_and_resource_bounds() {
     let image = png();
     let mut accepted = 0;
     for (case, body, expected) in [
-        ("duplicate_scale", format!("norm -s 1 1 1 -s 2 2 2 {NORMAL}"), "duplicate norm option"),
-        ("duplicate_offset", format!("norm -o 1 1 1 -o 2 2 2 {NORMAL}"), "duplicate norm option"),
+        (
+            "duplicate_scale",
+            format!("norm -s 1 1 1 -s 2 2 2 {NORMAL}"),
+            "duplicate norm option",
+        ),
+        (
+            "duplicate_offset",
+            format!("norm -o 1 1 1 -o 2 2 2 {NORMAL}"),
+            "duplicate norm option",
+        ),
         ("missing", "norm -s 1 1 1".into(), "missing norm image name"),
-        ("nonfinite", format!("norm -s nan 1 1 {NORMAL}"), "expected finite number"),
-        ("offset_overflow", format!("norm -s 1 3.4028235e38 1 -o 0 3.4028235e38 0 {NORMAL}"), "norm UV offset out of range"),
+        (
+            "nonfinite",
+            format!("norm -s nan 1 1 {NORMAL}"),
+            "expected finite number",
+        ),
+        (
+            "offset_overflow",
+            format!("norm -s 1 3.4028235e38 1 -o 0 3.4028235e38 0 {NORMAL}"),
+            "norm UV offset out of range",
+        ),
     ] {
         let (r, calls) = load(&mtl(&body), Limits::default(), &image);
-        assert_eq!(calls, [LIB], "R68 malformed normal prefix must not resolve image");
+        assert_eq!(
+            calls,
+            [LIB],
+            "R68 malformed normal prefix must not resolve image"
+        );
         let old = r.as_ref().is_ok_and(|a| absent(a, 0));
-        let green = matches!(&r, Err(AssetError::Wavefront { line: 6, reason }) if *reason == expected);
+        let green =
+            matches!(&r, Err(AssetError::Wavefront { line: 6, reason }) if *reason == expected);
         assert!(old ^ green, "R68 unexpected prefix result: {case}");
         if let Ok(a) = r {
             ordinary(&a);
@@ -227,33 +276,64 @@ fn r68_desired_malformed_prefix_and_resource_bounds() {
     }
 
     let body = mtl(&format!("norm {NORMAL}"));
-    let exact = Limits { max_entries: 3, max_buffer_bytes: body.len() + image.len(), ..Limits::default() };
+    let exact = Limits {
+        max_entries: 3,
+        max_buffer_bytes: body.len() + image.len(),
+        ..Limits::default()
+    };
     let (a, calls) = load(&body, exact, &image);
     let a = a.unwrap();
     ordinary(&a);
     let old = absent(&a, 0) && calls == [LIB];
-    let green = calls == [LIB, NORMAL] && a.textures.len() == 1 && selected(&a, 0, UvTransform::default(), &image);
+    let green = calls == [LIB, NORMAL]
+        && a.textures.len() == 1
+        && selected(&a, 0, UvTransform::default(), &image);
     assert!(old ^ green);
     accepted += usize::from(green);
     println!("R68_NORM_LIMIT case=exact old={old} selected={green}");
-    let (a, calls) = load(&body, Limits { max_entries: 2, ..exact }, &image);
+    let (a, calls) = load(
+        &body,
+        Limits {
+            max_entries: 2,
+            ..exact
+        },
+        &image,
+    );
     let old = a.as_ref().is_ok_and(|a| absent(a, 0)) && calls == [LIB];
     let green = matches!(&a, Err(AssetError::Limit("OBJ batches"))) && calls == [LIB, NORMAL];
     assert!(old ^ green);
     accepted += usize::from(green);
     println!("R68_NORM_LIMIT case=batch_one_short old={old} selected={green}");
-    let (a, calls) = load(&body, Limits { max_entries: 1, ..exact }, &image);
+    let (a, calls) = load(
+        &body,
+        Limits {
+            max_entries: 1,
+            ..exact
+        },
+        &image,
+    );
     assert_eq!(calls, [LIB]);
     let old = matches!(&a, Err(AssetError::Limit("OBJ batches")));
     let green = matches!(&a, Err(AssetError::Limit("texture count")));
     assert!(old ^ green);
     accepted += usize::from(green);
     println!("R68_NORM_LIMIT case=entry_before_request old={old} selected={green}");
-    let (a, calls) = load(&body, Limits { max_buffer_bytes: exact.max_buffer_bytes - 1, ..exact }, &image);
+    let (a, calls) = load(
+        &body,
+        Limits {
+            max_buffer_bytes: exact.max_buffer_bytes - 1,
+            ..exact
+        },
+        &image,
+    );
     let old = a.as_ref().is_ok_and(|a| absent(a, 0)) && calls == [LIB];
-    let green = matches!(&a, Err(AssetError::Limit("external image bytes"))) && calls == [LIB, NORMAL];
+    let green =
+        matches!(&a, Err(AssetError::Limit("external image bytes"))) && calls == [LIB, NORMAL];
     assert!(old ^ green);
     accepted += usize::from(green);
     println!("R68_NORM_LIMIT case=encoded_one_short old={old} selected={green}");
-    assert_eq!(accepted, 9, "R68 explicit normal prefix and resource admission");
+    assert_eq!(
+        accepted, 9,
+        "R68 explicit normal prefix and resource admission"
+    );
 }

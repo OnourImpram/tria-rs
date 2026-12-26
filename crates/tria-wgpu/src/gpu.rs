@@ -1596,8 +1596,12 @@ impl Renderer {
                         if cur_pbr_state != Some(state) {
                             pass.set_pipeline(match state {
                                 (OpaqueLane::General, OpaqueFaceCull::Ccw) => &pipe.pbr_opaque_cull,
-                                (OpaqueLane::General, OpaqueFaceCull::Cw) => &pipe.pbr_opaque_reflected_cull,
-                                (OpaqueLane::General, OpaqueFaceCull::Both) => &pipe.pbr_opaque_double,
+                                (OpaqueLane::General, OpaqueFaceCull::Cw) => {
+                                    &pipe.pbr_opaque_reflected_cull
+                                }
+                                (OpaqueLane::General, OpaqueFaceCull::Both) => {
+                                    &pipe.pbr_opaque_double
+                                }
                                 (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
                                     &pipe.untextured_unlit_opaque_cull
                                 }
@@ -1644,11 +1648,7 @@ impl Renderer {
                         } else {
                             let off = u64::from(range.start) * 4;
                             pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
-                            pass.draw_indexed(
-                                0..mesh.count,
-                                0,
-                                0..(range.end - range.start),
-                            );
+                            pass.draw_indexed(0..mesh.count, 0, 0..(range.end - range.start));
                         }
                         #[cfg(all(test, not(target_arch = "wasm32")))]
                         {

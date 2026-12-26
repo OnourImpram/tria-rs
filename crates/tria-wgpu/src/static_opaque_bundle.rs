@@ -87,7 +87,11 @@ pub(super) struct Signature {
 
 impl Signature {
     fn capture(input: &Input<'_>) -> Option<Self> {
-        let count = input.batches.iter().map(Batch::color_draw_count).sum::<usize>();
+        let count = input
+            .batches
+            .iter()
+            .map(Batch::color_draw_count)
+            .sum::<usize>();
         if !(MIN_BATCHES..=MAX_BATCHES).contains(&count) {
             return None;
         }
@@ -132,17 +136,27 @@ impl Signature {
             && self.reflected_cull == input.pipelines.static_unlit_opaque_reflected_cull
             && self.double == input.pipelines.static_unlit_opaque_double
             && self.commands.len()
-                == input.batches.iter().map(Batch::color_draw_count).sum::<usize>()
-            && self.commands.iter().zip(input.batches.iter().flat_map(|batch| {
-                batch.color_runs().map(move |(range, cull)| (batch, range, cull))
-            })).all(|(cmd, (batch, range, face_cull))| {
-                let mesh = input.cache.mesh(batch.key.mesh);
-                cmd.vertices == mesh.vertices
-                    && cmd.indices == mesh.indices
-                    && cmd.count == mesh.count
-                    && cmd.instances == range
-                    && cmd.face_cull == face_cull
-            })
+                == input
+                    .batches
+                    .iter()
+                    .map(Batch::color_draw_count)
+                    .sum::<usize>()
+            && self
+                .commands
+                .iter()
+                .zip(input.batches.iter().flat_map(|batch| {
+                    batch
+                        .color_runs()
+                        .map(move |(range, cull)| (batch, range, cull))
+                }))
+                .all(|(cmd, (batch, range, face_cull))| {
+                    let mesh = input.cache.mesh(batch.key.mesh);
+                    cmd.vertices == mesh.vertices
+                        && cmd.indices == mesh.indices
+                        && cmd.count == mesh.count
+                        && cmd.instances == range
+                        && cmd.face_cull == face_cull
+                })
     }
 
     fn record(

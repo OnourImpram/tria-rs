@@ -23,9 +23,15 @@ fn solid(color: [f32; 4]) -> Arc<Material> {
     })
 }
 
-fn mesh(width: f32, height: f32, front: bool, sign: f32, shift: f32, depth: f32, bake_flip: bool)
-    -> Arc<MeshData>
-{
+fn mesh(
+    width: f32,
+    height: f32,
+    front: bool,
+    sign: f32,
+    shift: f32,
+    depth: f32,
+    bake_flip: bool,
+) -> Arc<MeshData> {
     let vertices = [
         [-width, -height],
         [width, -height],
@@ -51,20 +57,28 @@ fn mesh(width: f32, height: f32, front: bool, sign: f32, shift: f32, depth: f32,
     Arc::new(MeshData::from_vertices(vertices, indices).unwrap())
 }
 
-fn add(scene: &mut Scene, frame: &mut Frame, mesh: Arc<MeshData>, material: Arc<Material>, model: Mat4) {
+fn add(
+    scene: &mut Scene,
+    frame: &mut Frame,
+    mesh: Arc<MeshData>,
+    material: Arc<Material>,
+    model: Mat4,
+) {
     let node = scene.add_root(Node::new("R68 same-mesh culling")).unwrap();
     frame.draws.push(
         Draw::new(node, mesh, material, model)
             .unwrap()
-            .with_shadows(NodeShadows { cast: false, receive: false }),
+            .with_shadows(NodeShadows {
+                cast: false,
+                receive: false,
+            }),
     );
 }
 
 fn transform(side: usize, phase: usize) -> Mat4 {
     let shift = if side == 0 { -0.5 } else { 0.5 };
     let sign = if side == phase { 1. } else { -1. };
-    Mat4::from_translation(Vec3::new(shift, 0., 0.25))
-        * Mat4::from_scale(Vec3::new(sign, 1., 1.))
+    Mat4::from_translation(Vec3::new(shift, 0., 0.25)) * Mat4::from_scale(Vec3::new(sign, 1., 1.))
 }
 
 fn frame(front: bool, phase: usize, baked: bool) -> Frame {
@@ -75,7 +89,13 @@ fn frame(front: bool, phase: usize, baked: bool) -> Frame {
     frame.sun.color = [0.; 3];
     frame.post_process.tone_map = ToneMapMode::Linear;
     frame.post_process.outline_width = 0.;
-    add(&mut scene, &mut frame, mesh(1., 1., true, 1., 0., 0.75, false), solid([0., 0., 1., 1.]), Mat4::IDENTITY);
+    add(
+        &mut scene,
+        &mut frame,
+        mesh(1., 1., true, 1., 0., 0.75, false),
+        solid([0., 0., 1., 1.]),
+        Mat4::IDENTITY,
+    );
     let red = solid([1., 0., 0., 1.]);
     let shared = mesh(0.25, 0.5, front, 1., 0., 0., false);
     for side in 0..2 {
@@ -84,8 +104,15 @@ fn frame(front: bool, phase: usize, baked: bool) -> Frame {
             // Independent baked geometry: explicit mirror, translation and
             // authored triangle reversal, identity model (no determinant).
             (
-                mesh(0.25, 0.5, front, if reflected { -1. } else { 1. },
-                    if side == 0 { -0.5 } else { 0.5 }, 0.25, reflected),
+                mesh(
+                    0.25,
+                    0.5,
+                    front,
+                    if reflected { -1. } else { 1. },
+                    if side == 0 { -0.5 } else { 0.5 },
+                    0.25,
+                    reflected,
+                ),
                 Mat4::IDENTITY,
             )
         } else {
@@ -95,7 +122,10 @@ fn frame(front: bool, phase: usize, baked: bool) -> Frame {
     }
     if !baked {
         assert!(Arc::ptr_eq(&frame.draws[1].mesh, &frame.draws[2].mesh));
-        assert!(Arc::ptr_eq(&frame.draws[1].material, &frame.draws[2].material));
+        assert!(Arc::ptr_eq(
+            &frame.draws[1].material,
+            &frame.draws[2].material
+        ));
     }
     frame
 }
@@ -104,8 +134,13 @@ fn pixels(front: bool, phase: usize, legacy: bool) -> Vec<u8> {
     let mut out = Vec::new();
     for y in 0..SIZE {
         for x in 0..SIZE {
-            let side = if (8..24).contains(&x) { Some(0) }
-                else if (40..56).contains(&x) { Some(1) } else { None };
+            let side = if (8..24).contains(&x) {
+                Some(0)
+            } else if (40..56).contains(&x) {
+                Some(1)
+            } else {
+                None
+            };
             // Two disjoint 16x32 rectangles, independently authored in
             // pixel space with blue far occluder. Old negative-det back
             // panel incorrectly writes near red on its reflected side.
@@ -158,7 +193,10 @@ fn r68_gpu_same_mesh_parity_batches() {
             assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
             assert_eq!(gpu.adapter_info().driver, "llvmpipe");
         }
-        println!("R68_PAIR_ADAPTER mode={mode} tier={tier:?} samples={samples} {:?}", gpu.adapter_info());
+        println!(
+            "R68_PAIR_ADAPTER mode={mode} tier={tier:?} samples={samples} {:?}",
+            gpu.adapter_info()
+        );
         for front in [true, false] {
             let face = if front { "front" } else { "back" };
             let mut subject = frame(front, 0, false);
@@ -169,23 +207,53 @@ fn r68_gpu_same_mesh_parity_batches() {
                 for (side, draw) in subject.draws.iter_mut().skip(1).enumerate() {
                     draw.set_model(transform(side, phase)).unwrap();
                 }
-                results.push(capture(&mut gpu, &subject, &format!("{mode}--{face}-{phase}--actual")));
+                results.push(capture(
+                    &mut gpu,
+                    &subject,
+                    &format!("{mode}--{face}-{phase}--actual"),
+                ));
             }
             for (phase, actual) in results.into_iter().enumerate() {
-                let reference = capture(&mut gpu, &frame(front, phase, true), &format!("{mode}--{face}-{phase}--reference"));
-                assert!(reference == pixels(front, phase, false), "independent baked full RGBA");
-                let count = actual.as_chunks::<4>().0.iter().zip(reference.as_chunks::<4>().0)
-                    .filter(|(a,b)| a != b).count();
+                let reference = capture(
+                    &mut gpu,
+                    &frame(front, phase, true),
+                    &format!("{mode}--{face}-{phase}--reference"),
+                );
+                assert!(
+                    reference == pixels(front, phase, false),
+                    "independent baked full RGBA"
+                );
+                let count = actual
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .zip(reference.as_chunks::<4>().0)
+                    .filter(|(a, b)| a != b)
+                    .count();
                 if count != 0 {
                     assert!(!front && count == 512, "unexpected same-source difference");
-                    assert!(actual == pixels(front, phase, true), "exact guarded old same-source backface");
+                    assert!(
+                        actual == pixels(front, phase, true),
+                        "exact guarded old same-source backface"
+                    );
                 }
                 gaps += usize::from(count != 0);
-                println!("R68_PAIR_ROW mode={mode} face={face} phase={phase} draws=3 instances=3 desired_red={} observed_red={} rgba_diff={count}",
-                    if front {1024} else {0}, actual.as_chunks::<4>().0.iter().filter(|p| **p == RED).count());
+                println!(
+                    "R68_PAIR_ROW mode={mode} face={face} phase={phase} draws=3 instances=3 desired_red={} observed_red={} rgba_diff={count}",
+                    if front { 1024 } else { 0 },
+                    actual
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .filter(|p| **p == RED)
+                        .count()
+                );
             }
         }
     }
     println!("R68_PAIR_SUMMARY rows=12 gaps={gaps}");
-    assert_eq!(gaps, 0, "R68 same-mesh authored backfaces admitted after reflection");
+    assert_eq!(
+        gaps, 0,
+        "R68 same-mesh authored backfaces admitted after reflection"
+    );
 }

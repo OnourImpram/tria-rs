@@ -6,7 +6,9 @@
 use std::{path::PathBuf, sync::Arc};
 use tria_geometry::{MeshData, MorphTarget, Vertex};
 use tria_math::{Mat4, Vec3};
-use tria_render::{ColorSpace, Draw, Frame, Material, NodeShadows, Texture, TextureFilter, ToneMapMode};
+use tria_render::{
+    ColorSpace, Draw, Frame, Material, NodeShadows, Texture, TextureFilter, ToneMapMode,
+};
 use tria_scene::{Node, Scene};
 
 const SIZE: u32 = 64;
@@ -148,21 +150,20 @@ fn near_material(case: Case, baked: bool) -> Material {
 fn quad(half: [f32; 2], depth: f32, case: Case, baked: bool, offset: [f32; 2]) -> Arc<MeshData> {
     let [hx, hy] = half;
     let [sx, sy] = if baked { case.scale } else { [1., 1.] };
-    let pose = if case.surface == Surface::Posed { 0.125 } else { 0. };
-    let vertices = [
-        [-hx, -hy, 0.],
-        [hx, -hy, 1.],
-        [hx, hy, 1.],
-        [-hx, hy, 0.],
-    ]
-    .map(|[x, y, u]| Vertex {
-        // Active authored morph translates the local geometry by +1/8;
-        // baked reference transforms both the base and the delta.
-        position: Vec3::new((x - pose) * sx + offset[0], y * sy + offset[1], depth),
-        normal: Vec3::Z,
-        uv: [u, 0.5],
-    })
-    .to_vec();
+    let pose = if case.surface == Surface::Posed {
+        0.125
+    } else {
+        0.
+    };
+    let vertices = [[-hx, -hy, 0.], [hx, -hy, 1.], [hx, hy, 1.], [-hx, hy, 0.]]
+        .map(|[x, y, u]| Vertex {
+            // Active authored morph translates the local geometry by +1/8;
+            // baked reference transforms both the base and the delta.
+            position: Vec3::new((x - pose) * sx + offset[0], y * sy + offset[1], depth),
+            normal: Vec3::Z,
+            uv: [u, 0.5],
+        })
+        .to_vec();
     let mut indices = if case.front {
         vec![0, 1, 2, 0, 2, 3]
     } else {
@@ -192,11 +193,21 @@ fn model(case: Case, depth: f32, offset: [f32; 2]) -> Mat4 {
         * Mat4::from_scale(Vec3::new(case.scale[0], case.scale[1], 1.))
 }
 
-fn add(scene: &mut Scene, frame: &mut Frame, mesh: Arc<MeshData>, material: Arc<Material>, transform: Mat4, case: Case) {
+fn add(
+    scene: &mut Scene,
+    frame: &mut Frame,
+    mesh: Arc<MeshData>,
+    material: Arc<Material>,
+    transform: Mat4,
+    case: Case,
+) {
     let node = scene.add_root(Node::new(case.name)).unwrap();
     let mut draw = Draw::new(node, mesh, material, transform)
         .unwrap()
-        .with_shadows(NodeShadows { cast: false, receive: false })
+        .with_shadows(NodeShadows {
+            cast: false,
+            receive: false,
+        })
         .with_selected(case.surface == Surface::Selected);
     if case.surface == Surface::Posed {
         draw = draw.with_morph_weights(vec![1.]);
@@ -206,7 +217,14 @@ fn add(scene: &mut Scene, frame: &mut Frame, mesh: Arc<MeshData>, material: Arc<
 
 fn background(scene: &mut Scene, frame: &mut Frame) {
     let far = basic("far-blue", [1., 1.], false, true);
-    add(scene, frame, quad([1., 1.], 0.75, far, true, [0.; 2]), Arc::new(solid([0., 0., 1., 1.])), Mat4::IDENTITY, far);
+    add(
+        scene,
+        frame,
+        quad([1., 1.], 0.75, far, true, [0.; 2]),
+        Arc::new(solid([0., 0., 1., 1.])),
+        Mat4::IDENTITY,
+        far,
+    );
 }
 
 fn frame(case: Case, baked: bool) -> Frame {
@@ -214,8 +232,19 @@ fn frame(case: Case, baked: bool) -> Frame {
     let mut frame = camera();
     background(&mut scene, &mut frame);
     let mesh = quad([0.5, 0.5], 0.25, case, baked, [0.; 2]);
-    let transform = if baked { Mat4::IDENTITY } else { model(case, 0., [0.; 2]) };
-    add(&mut scene, &mut frame, mesh, Arc::new(near_material(case, baked)), transform, case);
+    let transform = if baked {
+        Mat4::IDENTITY
+    } else {
+        model(case, 0., [0.; 2])
+    };
+    add(
+        &mut scene,
+        &mut frame,
+        mesh,
+        Arc::new(near_material(case, baked)),
+        transform,
+        case,
+    );
     frame
 }
 
@@ -229,7 +258,8 @@ fn desired_visible(case: Case) -> bool {
 }
 
 fn expected_red(case: Case, visible: bool, x: u32, y: u32) -> bool {
-    visible && inside(case, x, y)
+    visible
+        && inside(case, x, y)
         && (case.surface != Surface::Mask || if case.scale[0] < 0. { x < 32 } else { x >= 32 })
 }
 
@@ -237,7 +267,11 @@ fn colors(case: Case, visible: bool) -> Vec<u8> {
     let mut bytes = Vec::with_capacity((SIZE * SIZE * 4) as usize);
     for y in 0..SIZE {
         for x in 0..SIZE {
-            bytes.extend_from_slice(if expected_red(case, visible, x, y) { &RED } else { &BLUE });
+            bytes.extend_from_slice(if expected_red(case, visible, x, y) {
+                &RED
+            } else {
+                &BLUE
+            });
         }
     }
     bytes
@@ -252,7 +286,12 @@ fn raw(name: &str, suffix: &str, bytes: &[u8]) {
 fn rgba_diff(a: &[u8], b: &[u8]) -> usize {
     assert_eq!(a.len(), (SIZE * SIZE * 4) as usize);
     assert_eq!(b.len(), a.len());
-    a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0).filter(|(a,b)| a != b).count()
+    a.as_chunks::<4>()
+        .0
+        .iter()
+        .zip(b.as_chunks::<4>().0)
+        .filter(|(a, b)| a != b)
+        .count()
 }
 
 use tria_render::{PickPrimitive, SoftwareFramebuffer};
@@ -261,7 +300,13 @@ fn depths(case: Case, visible: bool) -> Vec<f32> {
     let mut depth = Vec::with_capacity((SIZE * SIZE) as usize);
     for y in 0..SIZE {
         for x in 0..SIZE {
-            depth.push(if case.surface != Surface::Blend && expected_red(case, visible, x, y) { 0.25 } else { 0.75 });
+            depth.push(
+                if case.surface != Surface::Blend && expected_red(case, visible, x, y) {
+                    0.25
+                } else {
+                    0.75
+                },
+            );
         }
     }
     depth
@@ -271,7 +316,10 @@ fn save_capture(frame: &Frame, workers: usize, name: &str) -> (Vec<u8>, Vec<f32>
     output.render_with_workers(frame, workers).unwrap();
     let rgba = output.pixels().as_flattened().to_vec();
     let depth = output.depth().to_vec();
-    let depth_bytes: Vec<u8> = depth.iter().flat_map(|v| v.to_bits().to_le_bytes()).collect();
+    let depth_bytes: Vec<u8> = depth
+        .iter()
+        .flat_map(|v| v.to_bits().to_le_bytes())
+        .collect();
     raw(name, "rgba", &rgba);
     raw(name, "depth", &depth_bytes);
     (rgba, depth)
@@ -279,7 +327,10 @@ fn save_capture(frame: &Frame, workers: usize, name: &str) -> (Vec<u8>, Vec<f32>
 fn depth_diff(a: &[f32], b: &[f32]) -> usize {
     assert_eq!(a.len(), (SIZE * SIZE) as usize);
     assert_eq!(b.len(), a.len());
-    a.iter().zip(b).filter(|(a,b)| a.to_bits()!=b.to_bits()).count()
+    a.iter()
+        .zip(b)
+        .filter(|(a, b)| a.to_bits() != b.to_bits())
+        .count()
 }
 
 fn picks(frame: &Frame, case: Case, visible: bool) -> Vec<usize> {
@@ -289,16 +340,17 @@ fn picks(frame: &Frame, case: Case, visible: bool) -> Vec<usize> {
         .map(|pixel| {
             let direct = frame.pick_pixel(pixel, [SIZE; 2]).unwrap().unwrap();
             let cached = prepared.pick_pixel(pixel).unwrap().unwrap();
-            assert_eq!(direct, cached, "direct/prepared {}",case.name);
+            assert_eq!(direct, cached, "direct/prepared {}", case.name);
             let draw = usize::from(visible && inside(case, pixel[0], pixel[1]));
             // Geometric picker intentionally ignores alpha/MASK, including
             // the transparent texel of this test.
-            assert_eq!(direct.draw, draw, "independent pick {}",case.name);
+            assert_eq!(direct.draw, draw, "independent pick {}", case.name);
             assert_eq!(direct.node, frame.draws[draw].node);
             assert!(matches!(direct.primitive, PickPrimitive::Triangle(0 | 1)));
-            assert_eq!(direct.depth, if draw==1 {0.25} else {0.75});
+            assert_eq!(direct.depth, if draw == 1 { 0.25 } else { 0.75 });
             draw
-        }).collect()
+        })
+        .collect()
 }
 
 #[test]
@@ -310,41 +362,67 @@ fn r68_cpu_reflected_static_front_face() {
         let ref_frame = frame(case, true);
         let mut worker_baseline: Option<(Vec<u8>, Vec<f32>)> = None;
         for workers in [1, 4] {
-            let name = format!("cpu{workers}--{}",case.name);
-            let (reference, reference_depth) = save_capture(&ref_frame, workers, &format!("{name}--reference"));
-            assert!(reference == colors(case, desired), "independent baked color {}",case.name);
+            let name = format!("cpu{workers}--{}", case.name);
+            let (reference, reference_depth) =
+                save_capture(&ref_frame, workers, &format!("{name}--reference"));
+            assert!(
+                reference == colors(case, desired),
+                "independent baked color {}",
+                case.name
+            );
             assert_eq!(depth_diff(&reference_depth, &depths(case, desired)), 0);
-            let (actual, actual_depth) = save_capture(&actual_frame, workers, &format!("{name}--actual"));
+            let (actual, actual_depth) =
+                save_capture(&actual_frame, workers, &format!("{name}--actual"));
             let diff = rgba_diff(&actual, &reference);
             let old_visible = desired || case.reflected;
             let old_diff = rgba_diff(&colors(case, old_visible), &reference);
             // An expected old failure must be the complete independent
             // old two-sided image, not an arbitrary nonzero difference.
-            let actual_visible = if diff==0 {
+            let actual_visible = if diff == 0 {
                 desired
             } else {
-                assert!(old_diff>0 && diff==old_diff, "unexpected cull mismatch {}",case.name);
-                assert!(actual==colors(case, old_visible));
+                assert!(
+                    old_diff > 0 && diff == old_diff,
+                    "unexpected cull mismatch {}",
+                    case.name
+                );
+                assert!(actual == colors(case, old_visible));
                 old_visible
             };
-            assert_eq!(depth_diff(&actual_depth, &depths(case,actual_visible)),0);
-            let dd=depth_diff(&actual_depth,&reference_depth);
-            let a=picks(&actual_frame,case,actual_visible);
-            let b=picks(&ref_frame,case,desired);
-            let pd=a.iter().zip(b).filter(|(a,b)|**a!=*b).count();
-            assert_eq!(pd,if diff==0 {0} else {3});
-            if let Some((prev_color,prev_depth))=&worker_baseline {
-                assert!(prev_color==&actual);
-                assert_eq!(depth_diff(prev_depth,&actual_depth),0);
+            assert_eq!(depth_diff(&actual_depth, &depths(case, actual_visible)), 0);
+            let dd = depth_diff(&actual_depth, &reference_depth);
+            let a = picks(&actual_frame, case, actual_visible);
+            let b = picks(&ref_frame, case, desired);
+            let pd = a.iter().zip(b).filter(|(a, b)| **a != *b).count();
+            assert_eq!(pd, if diff == 0 { 0 } else { 3 });
+            if let Some((prev_color, prev_depth)) = &worker_baseline {
+                assert!(prev_color == &actual);
+                assert_eq!(depth_diff(prev_depth, &actual_depth), 0);
             } else {
-                worker_baseline=Some((actual,actual_depth));
+                worker_baseline = Some((actual, actual_depth));
             }
-            gaps+=usize::from(diff!=0);
-            println!("R68_CULL_ROW mode=cpu{workers} case={} desired_red={} observed_red={} rgba_diff={diff} depth_diff={dd} pick_diff={pd}",
-                case.name, reference.as_chunks::<4>().0.iter().filter(|p|**p==RED).count(),
-                colors(case,actual_visible).as_chunks::<4>().0.iter().filter(|p|**p==RED).count());
+            gaps += usize::from(diff != 0);
+            println!(
+                "R68_CULL_ROW mode=cpu{workers} case={} desired_red={} observed_red={} rgba_diff={diff} depth_diff={dd} pick_diff={pd}",
+                case.name,
+                reference
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .filter(|p| **p == RED)
+                    .count(),
+                colors(case, actual_visible)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .filter(|p| **p == RED)
+                    .count()
+            );
         }
     }
     println!("R68_CULL_SUMMARY backend=cpu rows=38 gaps={gaps}");
-    assert_eq!(gaps,0,"R68 static authored backfaces admitted after model reflection");
+    assert_eq!(
+        gaps, 0,
+        "R68 static authored backfaces admitted after model reflection"
+    );
 }

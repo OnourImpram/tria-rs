@@ -16,7 +16,10 @@ const LIB: &str = "relief.mtl";
 const IMG: &str = "../normal%20A  B.png?rev=2";
 const OBJ: &str = "mtllib relief.mtl\no relief\nv -0.5 -0.5 .25\nv .5 -0.5 .25\nv .5 .5 .25\nv -0.5 .5 .25\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nvn 0 0 1\nusemtl Relief\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 3/3/1 4/4/1\n";
 const POS: [[f32; 3]; 4] = [
-    [-0.5, -0.5, 0.25], [0.5, -0.5, 0.25], [0.5, 0.5, 0.25], [-0.5, 0.5, 0.25],
+    [-0.5, -0.5, 0.25],
+    [0.5, -0.5, 0.25],
+    [0.5, 0.5, 0.25],
+    [-0.5, 0.5, 0.25],
 ];
 const UV: [[f32; 2]; 4] = [[0., 1.], [1., 1.], [1., 0.], [0., 0.]];
 const IDX: [u32; 6] = [0, 1, 2, 0, 2, 3];
@@ -25,7 +28,9 @@ const GLOW: [f32; 3] = [0.125, 0.25, 0.375];
 const PATTERN: [u8; 16] = [
     230, 128, 255, 255, 128, 230, 255, 255, 25, 128, 255, 255, 128, 25, 255, 255,
 ];
-const CONSTANT: [u8; 16] = [230, 200, 255, 255, 230, 200, 255, 255, 230, 200, 255, 255, 230, 200, 255, 255];
+const CONSTANT: [u8; 16] = [
+    230, 200, 255, 255, 230, 200, 255, 255, 230, 200, 255, 255, 230, 200, 255, 255,
+];
 
 #[derive(Clone, Copy)]
 struct Case {
@@ -36,18 +41,49 @@ struct Case {
     offset: [f32; 2],
 }
 const CASES: [Case; 3] = [
-    Case { name: "plain", options: "", pixels: PATTERN, scale: [1., 1.], offset: [0., 0.] },
-    Case { name: "triplet", options: "-s 2 .5 1 -o .25 .625 0", pixels: PATTERN, scale: [2., 0.5], offset: [0.25, -0.125] },
-    Case { name: "reflected", options: "-s -1 1 7 -o 1 0 -5", pixels: CONSTANT, scale: [-1., 1.], offset: [1., 0.] },
+    Case {
+        name: "plain",
+        options: "",
+        pixels: PATTERN,
+        scale: [1., 1.],
+        offset: [0., 0.],
+    },
+    Case {
+        name: "triplet",
+        options: "-s 2 .5 1 -o .25 .625 0",
+        pixels: PATTERN,
+        scale: [2., 0.5],
+        offset: [0.25, -0.125],
+    },
+    Case {
+        name: "reflected",
+        options: "-s -1 1 7 -o 1 0 -5",
+        pixels: CONSTANT,
+        scale: [-1., 1.],
+        offset: [1., 0.],
+    },
 ];
 fn texture_transform(c: Case) -> TextureTransform {
-    TextureTransform { offset: c.offset, scale: c.scale, rotation: 0. }
+    TextureTransform {
+        offset: c.offset,
+        scale: c.scale,
+        rotation: 0.,
+    }
 }
 fn authored_uv(c: Case) -> UvTransform {
-    UvTransform { set: 0, offset: c.offset, scale: c.scale, rotation: 0. }
+    UvTransform {
+        set: 0,
+        offset: c.offset,
+        scale: c.scale,
+        rotation: 0.,
+    }
 }
 fn parse(c: Case, selected: bool, resolved: bool) -> (Asset, Vec<String>) {
-    let line = if selected { format!("norm {} {IMG}", c.options) } else { String::new() };
+    let line = if selected {
+        format!("norm {} {IMG}", c.options)
+    } else {
+        String::new()
+    };
     let mtl = format!("newmtl Relief\nKd .75 .5 .25\nKe .125 .25 .375\nPm .125\nPr .625\n{line}\n");
     let png = tria::render::encode_png(2, 2, &c.pixels).unwrap();
     write_raw("source.obj", OBJ.as_bytes());
@@ -64,14 +100,20 @@ fn parse(c: Case, selected: bool, resolved: bool) -> (Asset, Vec<String>) {
             IMG => None,
             _ => panic!("R68 unexpected facade resolver URI {uri:?}"),
         }
-    }).unwrap();
+    })
+    .unwrap();
     let primitive = &asset.meshes[0].primitives[0];
     assert_eq!(asset.meshes.len(), 1);
     assert_eq!(asset.meshes[0].primitives.len(), 1);
     assert_eq!(asset.materials.len(), 1);
     assert_eq!(primitive.mesh.indices(), IDX);
     assert_eq!(primitive.mesh.vertices().len(), 4);
-    for (v, (p, uv)) in primitive.mesh.vertices().iter().zip(POS.into_iter().zip(UV)) {
+    for (v, (p, uv)) in primitive
+        .mesh
+        .vertices()
+        .iter()
+        .zip(POS.into_iter().zip(UV))
+    {
         assert_eq!(v.position.to_array(), p);
         assert_eq!(v.normal, Vec3::Z);
         assert_eq!(v.uv, uv);
@@ -87,11 +129,15 @@ fn parse(c: Case, selected: bool, resolved: bool) -> (Asset, Vec<String>) {
     (asset, calls)
 }
 fn expected_mesh(normal: Vec3) -> MeshData {
-    let vertices = POS.into_iter().zip(UV).map(|(position, uv)| Vertex {
-        position: Vec3::from_array(position),
-        normal,
-        uv,
-    }).collect();
+    let vertices = POS
+        .into_iter()
+        .zip(UV)
+        .map(|(position, uv)| Vertex {
+            position: Vec3::from_array(position),
+            normal,
+            uv,
+        })
+        .collect();
     MeshData::from_vertices_with_topology(vertices, IDX.to_vec(), Topology::TriangleList).unwrap()
 }
 fn direct(c: Case, mapped: bool, diagnostic: bool, normal: Vec3) -> Stage {
@@ -102,11 +148,24 @@ fn direct(c: Case, mapped: bool, diagnostic: bool, normal: Vec3) -> Stage {
         emissive: GLOW,
         metallic: 0.125,
         roughness: 0.625,
-        normal_texture: mapped.then(|| Arc::new(Texture::new(2, 2, c.pixels.to_vec()).unwrap()
-            .with_color_space(ColorSpace::Linear)
-            .with_address_modes(AddressMode::Repeat, AddressMode::Repeat))),
-        normal_uv: if mapped { texture_transform(c) } else { TextureTransform::default() },
-        shading_model: if diagnostic { ShadingModel::Normal } else { ShadingModel::Standard },
+        normal_texture: mapped.then(|| {
+            Arc::new(
+                Texture::new(2, 2, c.pixels.to_vec())
+                    .unwrap()
+                    .with_color_space(ColorSpace::Linear)
+                    .with_address_modes(AddressMode::Repeat, AddressMode::Repeat),
+            )
+        }),
+        normal_uv: if mapped {
+            texture_transform(c)
+        } else {
+            TextureTransform::default()
+        },
+        shading_model: if diagnostic {
+            ShadingModel::Normal
+        } else {
+            ShadingModel::Standard
+        },
         ..Default::default()
     });
     let id = stage.scene.add_root(Node::new("relief")).unwrap();
@@ -150,7 +209,11 @@ fn coverage(im: &SoftwareFramebuffer) -> usize {
 }
 fn diff(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) -> usize {
     assert_eq!(a.depth(), b.depth());
-    a.pixels().iter().zip(b.pixels()).filter(|(a,b)| a != b).count()
+    a.pixels()
+        .iter()
+        .zip(b.pixels())
+        .filter(|(a, b)| a != b)
+        .count()
 }
 fn center(im: &SoftwareFramebuffer) -> [u8; 4] {
     let i = (SIZE[1] / 2 * SIZE[0] + SIZE[0] / 2) as usize;
@@ -208,26 +271,46 @@ fn r68_prior_plain_cpu_and_independent_normal_axes() {
     // square the tangent is +X and upward map axis +Y after converting V.
     // Mirroring U reverses only X. Independently compute the unit directions
     // from the exact original linear bytes, not through texture sampling.
-    let constant_plain = Case { pixels: CONSTANT, ..CASES[0] };
+    let constant_plain = Case {
+        pixels: CONSTANT,
+        ..CASES[0]
+    };
     let reflected = CASES[2];
-    let direction = [CONSTANT[0], CONSTANT[1], CONSTANT[2]].map(|k| 2.0 * f64::from(k) / 255.0 - 1.0);
+    let direction =
+        [CONSTANT[0], CONSTANT[1], CONSTANT[2]].map(|k| 2.0 * f64::from(k) / 255.0 - 1.0);
     let n = direction.iter().map(|v| v * v).sum::<f64>().sqrt();
     let direction = direction.map(|v| v / n);
-    for (label, c, sign) in [("identity", constant_plain, 1.), ("reflected", reflected, -1.)] {
+    for (label, c, sign) in [
+        ("identity", constant_plain, 1.),
+        ("reflected", reflected, -1.),
+    ] {
         let manual = render(&direct(c, true, true, Vec3::Z), 1);
-        let baked = Vec3::new((direction[0] * sign) as f32, direction[1] as f32, direction[2] as f32);
+        let baked = Vec3::new(
+            (direction[0] * sign) as f32,
+            direction[1] as f32,
+            direction[2] as f32,
+        );
         let independent = render(&direct(c, false, true, baked), 1);
         assert_eq!(manual.depth(), independent.depth());
         let p = center(&manual);
         let q = center(&independent);
-        assert!(p.into_iter().zip(q).all(|(a,b)| a.abs_diff(b) <= 2));
+        assert!(p.into_iter().zip(q).all(|(a, b)| a.abs_diff(b) <= 2));
         assert!(p[1] > 145);
-        if sign > 0. { assert!(p[0] > 165); } else { assert!(p[0] < 90); }
+        if sign > 0. {
+            assert!(p[0] > 165);
+        } else {
+            assert!(p[0] < 90);
+        }
         capture(&format!("prior-axis-{label}-mapped"), &manual);
         capture(&format!("prior-axis-{label}-baked"), &independent);
-        println!("R68_NORM_AXIS case={label} linear=true analytic_center=true depth_exact=true rgba={p:?}");
+        println!(
+            "R68_NORM_AXIS case={label} linear=true analytic_center=true depth_exact=true rgba={p:?}"
+        );
     }
-    println!("R68_NORM_CPU_PRIOR coverage={} plain_exact=true glb_exact=true", coverage(&plain));
+    println!(
+        "R68_NORM_CPU_PRIOR coverage={} plain_exact=true glb_exact=true",
+        coverage(&plain)
+    );
 }
 
 #[test]
@@ -236,9 +319,13 @@ fn r68_desired_normal_cpu_and_glb_exchange() {
     for c in CASES {
         let (asset, calls) = parse(c, true, true);
         let m = &asset.materials[0];
-        let old = calls == [LIB] && m.normal_texture.is_none() && asset.textures.is_empty()
+        let old = calls == [LIB]
+            && m.normal_texture.is_none()
+            && asset.textures.is_empty()
             && m.uv.normal == UvTransform::default();
-        let green = calls == [LIB, IMG] && m.normal_texture == Some(0) && asset.textures.len() == 1
+        let green = calls == [LIB, IMG]
+            && m.normal_texture == Some(0)
+            && asset.textures.len() == 1
             && m.uv.normal == authored_uv(c);
         assert!(old ^ green, "R68 facade normal slot unexpected");
         let mut live = Imported::from_asset(&asset).unwrap();
@@ -248,26 +335,44 @@ fn r68_desired_normal_cpu_and_glb_exchange() {
         let actual = render(&live.stage, 1);
         let cov = coverage(&independent);
         let effect = diff(&independent, &no_normal);
-        assert!(cov > 1000 && effect > 500, "R68 real normal-map effect required");
+        assert!(
+            cov > 1000 && effect > 500,
+            "R68 real normal-map effect required"
+        );
         let desired_diff = diff(&actual, &independent);
         let plain_diff = diff(&actual, &no_normal);
-        assert!(old && desired_diff == effect && plain_diff == 0 || green && desired_diff == 0 && plain_diff == effect,
-            "R68 unexpected CPU pixels");
+        assert!(
+            old && desired_diff == effect && plain_diff == 0
+                || green && desired_diff == 0 && plain_diff == effect,
+            "R68 unexpected CPU pixels"
+        );
         assert_eq!(diff(&actual, &render(&live.stage, 4)), 0);
-        if green { color_metadata(&live, c); }
-        else { assert!(material(&live).normal_texture.is_none()); }
+        if green {
+            color_metadata(&live, c);
+        } else {
+            assert!(material(&live).normal_texture.is_none());
+        }
         capture(&format!("{}-actual", c.name), &actual);
         capture(&format!("{}-reference", c.name), &independent);
         capture(&format!("{}-no-normal", c.name), &no_normal);
 
         let actual_glb = glb(&live.stage, &format!("{}-actual.glb", c.name));
         let ref_glb = glb(&direct_mapped, &format!("{}-reference.glb", c.name));
-        let parsed = assets::load_gltf_with_sampler_filters(&actual_glb, Limits::default(), |_| None).unwrap();
+        let parsed =
+            assets::load_gltf_with_sampler_filters(&actual_glb, Limits::default(), |_| None)
+                .unwrap();
         let mat = &parsed.asset().materials[0];
         assert_eq!(mat.normal_scale, 1.);
         if green {
             assert_eq!(mat.uv.normal, authored_uv(c));
-            assert_eq!(parsed.asset().decode_texture(mat.normal_texture.unwrap()).unwrap().pixels, c.pixels);
+            assert_eq!(
+                parsed
+                    .asset()
+                    .decode_texture(mat.normal_texture.unwrap())
+                    .unwrap()
+                    .pixels,
+                c.pixels
+            );
         } else {
             assert!(mat.normal_texture.is_none());
         }
@@ -283,14 +388,23 @@ fn r68_desired_normal_cpu_and_glb_exchange() {
         let flat_normal = render(&direct(c, false, true, Vec3::Z), 1);
         let normal_effect = diff(&mapped_normal, &flat_normal);
         assert!(normal_effect > 500);
-        assert_eq!(diff(&normal, if green { &mapped_normal } else { &flat_normal }), 0);
+        assert_eq!(
+            diff(&normal, if green { &mapped_normal } else { &flat_normal }),
+            0
+        );
         capture(&format!("{}-normal-actual", c.name), &normal);
         capture(&format!("{}-normal-reference", c.name), &mapped_normal);
         capture(&format!("{}-normal-flat", c.name), &flat_normal);
         accepted += usize::from(green);
-        println!("R68_NORM_CPU case={} old={old} selected={green} coverage={cov} effect={effect} desired_diff={desired_diff} plain_diff={plain_diff} normal_effect={normal_effect} workers_exact=true glb_exact=true", c.name);
+        println!(
+            "R68_NORM_CPU case={} old={old} selected={green} coverage={cov} effect={effect} desired_diff={desired_diff} plain_diff={plain_diff} normal_effect={normal_effect} workers_exact=true glb_exact=true",
+            c.name
+        );
     }
-    assert_eq!(accepted, 3, "R68 explicit normal image must reach the native CPU and ordinary GLB");
+    assert_eq!(
+        accepted, 3,
+        "R68 explicit normal image must reach the native CPU and ordinary GLB"
+    );
 }
 
 #[test]
@@ -300,14 +414,32 @@ fn r68_desired_stage_byte_cap_and_unresolved_error() {
     let green = calls == [LIB, IMG] && asset.materials[0].normal_texture == Some(0);
     assert!(old ^ green);
     let exact = Imported::from_asset_with_texture_budget(&asset, 16).unwrap();
-    if green { color_metadata(&exact, CASES[0]); }
+    if green {
+        color_metadata(&exact, CASES[0]);
+    }
     let short = Imported::from_asset_with_texture_budget(&asset, 15);
-    let cap = (old && short.is_ok()) || (green && matches!(&short, Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))));
+    let cap = (old && short.is_ok())
+        || (green
+            && matches!(
+                &short,
+                Err(ImportError::Asset(AssetError::Limit(
+                    "decoded stage textures"
+                )))
+            ));
     assert!(cap);
     let (unresolved, calls) = parse(CASES[0], true, false);
     let missing = Imported::from_asset(&unresolved);
-    assert!(old && calls == [LIB] && missing.is_ok()
-        || green && calls == [LIB, IMG] && matches!(&missing, Err(ImportError::Asset(AssetError::MissingResource(name))) if name == IMG));
-    println!("R68_NORM_STAGE_LIMIT old={old} selected={green} byte_boundary=true missing_boundary=true");
-    assert!(green, "R68 normal image must retain existing decoded-byte and missing-resource bounds");
+    assert!(
+        old && calls == [LIB] && missing.is_ok()
+            || green
+                && calls == [LIB, IMG]
+                && matches!(&missing, Err(ImportError::Asset(AssetError::MissingResource(name))) if name == IMG)
+    );
+    println!(
+        "R68_NORM_STAGE_LIMIT old={old} selected={green} byte_boundary=true missing_boundary=true"
+    );
+    assert!(
+        green,
+        "R68 normal image must retain existing decoded-byte and missing-resource bounds"
+    );
 }

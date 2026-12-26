@@ -135,14 +135,25 @@ struct Enclosed {
 
 impl Enclosed {
     fn point(value: f64) -> Self {
-        Self { low: value, high: value }
+        Self {
+            low: value,
+            high: value,
+        }
     }
 
     fn sum(a: f64, b: f64) -> Self {
         let (value, residual) = two_sum(a, b);
         Self {
-            low: if residual < 0.0 { value.next_down() } else { value },
-            high: if residual > 0.0 { value.next_up() } else { value },
+            low: if residual < 0.0 {
+                value.next_down()
+            } else {
+                value
+            },
+            high: if residual > 0.0 {
+                value.next_up()
+            } else {
+                value
+            },
         }
     }
 
@@ -154,12 +165,23 @@ impl Enclosed {
         // A residual itself can round to zero near the subnormal range.
         // Widen there even if the fused residual appears to vanish.
         if value.abs() < f64::MIN_POSITIVE / f64::EPSILON * 4.0 {
-            return Self { low: value.next_down(), high: value.next_up() };
+            return Self {
+                low: value.next_down(),
+                high: value.next_up(),
+            };
         }
         let residual = a.mul_add(b, -value);
         Self {
-            low: if residual < 0.0 { value.next_down() } else { value },
-            high: if residual > 0.0 { value.next_up() } else { value },
+            low: if residual < 0.0 {
+                value.next_down()
+            } else {
+                value
+            },
+            high: if residual > 0.0 {
+                value.next_up()
+            } else {
+                value
+            },
         }
     }
 
@@ -171,7 +193,10 @@ impl Enclosed {
     }
 
     fn minus(self, other: Self) -> Self {
-        self.plus(Self { low: -other.high, high: -other.low })
+        self.plus(Self {
+            low: -other.high,
+            high: -other.low,
+        })
     }
 
     fn times(self, other: Self) -> Self {
@@ -183,7 +208,9 @@ impl Enclosed {
         ];
         Self {
             low: products.iter().fold(f64::INFINITY, |v, p| v.min(p.low)),
-            high: products.iter().fold(f64::NEG_INFINITY, |v, p| v.max(p.high)),
+            high: products
+                .iter()
+                .fold(f64::NEG_INFINITY, |v, p| v.max(p.high)),
         }
     }
 
@@ -195,14 +222,23 @@ impl Enclosed {
         if self.low >= 0.0 {
             self
         } else if self.high <= 0.0 {
-            Self { low: -self.high, high: -self.low }
+            Self {
+                low: -self.high,
+                high: -self.low,
+            }
         } else {
-            Self { low: 0.0, high: self.high.max(-self.low) }
+            Self {
+                low: 0.0,
+                high: self.high.max(-self.low),
+            }
         }
     }
 
     fn positive_part(self) -> Self {
-        Self { low: self.low.max(0.0), high: self.high.max(0.0) }
+        Self {
+            low: self.low.max(0.0),
+            high: self.high.max(0.0),
+        }
     }
 
     fn square_nonnegative(self) -> Self {
@@ -227,7 +263,11 @@ fn enclosed_cross(axis: [f64; 3], point: EnclosedVec) -> EnclosedVec {
     ]
 }
 
-fn local_sweep_point(point: Wide, position: Wide, rotation: Option<tria_math::Quat>) -> Option<(Wide, EnclosedVec)> {
+fn local_sweep_point(
+    point: Wide,
+    position: Wide,
+    rotation: Option<tria_math::Quat>,
+) -> Option<(Wide, EnclosedVec)> {
     let delta = point - position;
     let input = std::array::from_fn(|i| Enclosed::sum(point.0[i], -position.0[i]));
     let Some(q) = rotation else {
@@ -258,8 +298,10 @@ impl SweepParameter {
     }
 
     fn interior(self) -> bool {
-        self.numerator.is_finite() && self.denominator.is_finite()
-            && self.numerator > 0.0 && self.numerator < self.denominator
+        self.numerator.is_finite()
+            && self.denominator.is_finite()
+            && self.numerator > 0.0
+            && self.numerator < self.denominator
     }
 }
 
@@ -267,7 +309,13 @@ impl SweepParameter {
 // The actual core distance is evaluated regardless of which feature
 // suggested the candidate. A rational stationary point such as t=1/5
 // therefore retains exact represented dyadic tangency without tolerance.
-fn certified_sweep_candidate(start: EnclosedVec, end: EnclosedVec, half: [f64; 3], radius: Enclosed, t: SweepParameter) -> bool {
+fn certified_sweep_candidate(
+    start: EnclosedVec,
+    end: EnclosedVec,
+    half: [f64; 3],
+    radius: Enclosed,
+    t: SweepParameter,
+) -> bool {
     if !t.interior() {
         // The exact static endpoint predicates have already run.
         return false;
@@ -278,14 +326,22 @@ fn certified_sweep_candidate(start: EnclosedVec, end: EnclosedVec, half: [f64; 3
     let mut distance2 = Enclosed::point(0.0);
     for i in 0..3 {
         let position = start[i].times(a).plus(end[i].scaled(n));
-        let excess = position.abs().minus(Enclosed::product(half[i], d)).positive_part();
+        let excess = position
+            .abs()
+            .minus(Enclosed::product(half[i], d))
+            .positive_part();
         distance2 = distance2.plus(excess.square_nonnegative());
     }
     let limit2 = radius.scaled(d).positive_part().square_nonnegative();
     distance2.finite() && limit2.finite() && distance2.high <= limit2.low
 }
 
-fn sweep_core(start: (Wide, EnclosedVec), end: (Wide, EnclosedVec), half: [f64; 3], radius: Enclosed) -> bool {
+fn sweep_core(
+    start: (Wide, EnclosedVec),
+    end: (Wide, EnclosedVec),
+    half: [f64; 3],
+    radius: Enclosed,
+) -> bool {
     let (s, s_bound) = start;
     let (e, e_bound) = end;
     let delta = e - s;
@@ -293,19 +349,29 @@ fn sweep_core(start: (Wide, EnclosedVec), end: (Wide, EnclosedVec), half: [f64; 
     // Squared exterior distance to the core is a continuous piecewise
     // quadratic. Each local axis can cross at most two slab boundaries:
     // six cuts plus the two closed segment endpoints, all on the stack.
-    let zero = SweepParameter { numerator: 0.0, denominator: 1.0 };
+    let zero = SweepParameter {
+        numerator: 0.0,
+        denominator: 1.0,
+    };
     let mut cuts = [zero; 8];
-    cuts[1] = SweepParameter { numerator: 1.0, denominator: 1.0 };
+    cuts[1] = SweepParameter {
+        numerator: 1.0,
+        denominator: 1.0,
+    };
     let mut count = 2;
     for (axis, d) in delta.0.into_iter().enumerate() {
-        if d == 0.0 { continue; }
+        if d == 0.0 {
+            continue;
+        }
         for boundary in [-half[axis], half[axis]] {
             let t = SweepParameter {
                 numerator: (boundary - s.0[axis]) * d.signum(),
                 denominator: d.abs(),
             };
             if t.interior() {
-                if candidate(t) { return true; }
+                if candidate(t) {
+                    return true;
+                }
                 cuts[count] = t;
                 count += 1;
             }
@@ -316,7 +382,9 @@ fn sweep_core(start: (Wide, EnclosedVec), end: (Wide, EnclosedVec), half: [f64; 
     for interval in cuts.windows(2) {
         let lo = interval[0].at();
         let hi = interval[1].at();
-        if lo >= hi { continue; }
+        if lo >= hi {
+            continue;
+        }
         let mid = lo + (hi - lo) * 0.5;
         let sample = s + delta * mid;
         let mut offset = Wide([0.0; 3]);
@@ -330,14 +398,22 @@ fn sweep_core(start: (Wide, EnclosedVec), end: (Wide, EnclosedVec), half: [f64; 
         }
         let denominator = slope.dot(slope);
         let t = if denominator > 0.0 {
-            SweepParameter { numerator: -offset.dot(slope), denominator }
+            SweepParameter {
+                numerator: -offset.dot(slope),
+                denominator,
+            }
         } else {
-            SweepParameter { numerator: mid, denominator: 1.0 }
+            SweepParameter {
+                numerator: mid,
+                denominator: 1.0,
+            }
         };
         // No approximated closest-point or inflated-AABB acceptance:
         // even a stationary candidate from another feature must certify
         // its own actual point on the finite segment to be admitted.
-        if candidate(t) { return true; }
+        if candidate(t) {
+            return true;
+        }
     }
     false
 }
@@ -346,21 +422,44 @@ fn sweep_core(start: (Wide, EnclosedVec), end: (Wide, EnclosedVec), half: [f64; 
 pub(crate) fn swept_overlaps(body: &RigidBody, start: Wide, end: Wide, radius: f64) -> bool {
     // Reuse the existing static endpoint predicates, including their
     // exact spherical boundary fallback and invalid geometry policy.
-    if overlaps(body, start, radius) || overlaps(body, end, radius) { return true; }
-    if !body.position.is_finite() { return false; }
+    if overlaps(body, start, radius) || overlaps(body, end, radius) {
+        return true;
+    }
+    if !body.position.is_finite() {
+        return false;
+    }
     let (half, body_radius, rotation) = match body.shape {
-        ColliderShape::Sphere { radius } if positive_finite(radius) => ([0.0; 3], f64::from(radius), None),
-        ColliderShape::Box { half_extents } if half_extents.to_array().into_iter().all(positive_finite) => {
-            (half_extents.to_array().map(f64::from), 0.0, Some(unturned(body)))
+        ColliderShape::Sphere { radius } if positive_finite(radius) => {
+            ([0.0; 3], f64::from(radius), None)
         }
-        ColliderShape::Capsule { radius, half_height } if positive_finite(radius) && half_height.is_finite() && half_height >= 0.0 => {
+        ColliderShape::Box { half_extents }
+            if half_extents.to_array().into_iter().all(positive_finite) =>
+        {
+            (
+                half_extents.to_array().map(f64::from),
+                0.0,
+                Some(unturned(body)),
+            )
+        }
+        ColliderShape::Capsule {
+            radius,
+            half_height,
+        } if positive_finite(radius) && half_height.is_finite() && half_height >= 0.0 => {
             let rotation = (half_height != 0.0).then(|| unturned(body));
-            ([0.0, f64::from(half_height), 0.0], f64::from(radius), rotation)
+            (
+                [0.0, f64::from(half_height), 0.0],
+                f64::from(radius),
+                rotation,
+            )
         }
         _ => return false,
     };
     let position = Wide::from(body.position);
-    let Some(start) = local_sweep_point(start, position, rotation) else { return false; };
-    let Some(end) = local_sweep_point(end, position, rotation) else { return false; };
+    let Some(start) = local_sweep_point(start, position, rotation) else {
+        return false;
+    };
+    let Some(end) = local_sweep_point(end, position, rotation) else {
+        return false;
+    };
     sweep_core(start, end, half, Enclosed::sum(radius, body_radius))
 }

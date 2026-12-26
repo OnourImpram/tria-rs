@@ -43,7 +43,9 @@ fn add(
     double_sided: bool,
     cast: bool,
 ) {
-    let node = scene.add_root(Node::new("R68 original group order")).unwrap();
+    let node = scene
+        .add_root(Node::new("R68 original group order"))
+        .unwrap();
     frame.draws.push(
         Draw::new(
             node,
@@ -103,7 +105,11 @@ fn subject(front: bool, all_double: bool) -> Frame {
             true,
         );
     }
-    assert!(frame.draws[1..].iter().all(|draw| Arc::ptr_eq(&draw.mesh, &shared)));
+    assert!(
+        frame.draws[1..]
+            .iter()
+            .all(|draw| Arc::ptr_eq(&draw.mesh, &shared))
+    );
     frame
 }
 
@@ -175,12 +181,19 @@ fn r68_gpu_reflected_intra_group_order_and_shadow_runs() {
         assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
         assert_eq!(gpu.adapter_info().driver, "llvmpipe");
     }
-    println!("R68_ORDER_ADAPTER mode=full1 tier=WebGpuFull samples=1 {:?}", gpu.adapter_info());
+    println!(
+        "R68_ORDER_ADAPTER mode=full1 tier=WebGpuFull samples=1 {:?}",
+        gpu.adapter_info()
+    );
     for front in [true, false] {
         let face = if front { "front" } else { "back" };
-        let actual = gpu.render_to_rgba(&subject(front, false), SIZE, SIZE).unwrap();
+        let actual = gpu
+            .render_to_rgba(&subject(front, false), SIZE, SIZE)
+            .unwrap();
         let reference = gpu.render_to_rgba(&reference(front), SIZE, SIZE).unwrap();
-        let control = gpu.render_to_rgba(&subject(front, true), SIZE, SIZE).unwrap();
+        let control = gpu
+            .render_to_rgba(&subject(front, true), SIZE, SIZE)
+            .unwrap();
         gpu.check_errors().unwrap();
         assert_eq!(actual.rgba, pixels(front));
         assert_eq!(reference.rgba, pixels(front));
