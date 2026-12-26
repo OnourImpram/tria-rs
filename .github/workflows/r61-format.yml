@@ -1,0 +1,49 @@
+name: R61 exact-source formatter evidence
+on:
+  push:
+    branches: ['work/r61-format-preflight']
+permissions:
+  contents: read
+jobs:
+  formatter:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact tracked input source pin, fail closed
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r61-format
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git rev-parse HEAD^)" = "02fe88cbd4edef78e951c1c305211d539dc0edf9"
+          test "$(git rev-parse HEAD^^)" = "161f3223ac5953c599cbfda7ce8c226588c9cb59"
+          test "$(git rev-parse HEAD^^{tree})" = "3b927a9158e979641352a4a6bd29a1f8934b0b3a"
+          expected="b8b6b3d7ecb31a7cfefd52051a05aedad4b3f063"
+          idx=$(mktemp)
+          rm "$idx"
+          export GIT_INDEX_FILE="$idx"
+          trap 'rm -f "$idx"' EXIT
+          git read-tree HEAD
+          git update-index --force-remove -- .github/workflows/r61-format.yml scripts/r61-format.sh
+          git update-index --add --cacheinfo "100644,6970f699fae3860ebb90243dfc1cc3b2ac8ee12c,.github/workflows/ci.yml"
+          actual=$(git write-tree)
+          test "$actual" = "$expected"
+          printf "helper=%s\nhelper_tree=%s\nproduct_parent=%s\nbase_parent=%s\nbase_tree=%s\nexpected_product=%s\nactual_product=%s\n" "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" "$(git rev-parse HEAD^^)" "$(git rev-parse HEAD^^{tree})" "$expected" "$actual" > dist/r61-format/source-pin.txt
+          cat dist/r61-format/source-pin.txt
+      - name: Exact rustfmt normalization and five workspace checks
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          rustup default 1.101.0
+          bash scripts/r61-format.sh "$PWD/dist/r61-format"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r61-format-evidence
+          path: dist/r61-format/
+          if-no-files-found: error
