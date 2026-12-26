@@ -922,7 +922,9 @@ impl SurfaceMipPlane {
 }
 
 fn needs_surface_mip_sampling(m: &Material) -> bool {
-    let requested = |texture: Option<&Texture>| texture.is_some_and(Texture::cpu_mip_sampling);
+    let requested = |texture: Option<&Texture>| {
+        texture.is_some_and(|t| t.cpu_mip_sampling() || t.cpu_nearest_mip_sampling())
+    };
     // Leave base alpha masks on the existing main/shadow level-zero path.
     let base = m.alpha_cutoff.is_none() && requested(m.texture.as_deref());
     base || (!m.is_unlit()
@@ -939,9 +941,13 @@ fn sample_surface_texture(
     gradient: Option<UvGradient>,
 ) -> [f32; 4] {
     let uv = transform.apply(uv);
-    let Some(gradient) = gradient.filter(|_| texture.cpu_mip_sampling()) else {
+    let Some(gradient) = gradient else {
         return texture.sample(uv);
     };
+    let nearest = texture.cpu_nearest_mip_sampling();
+    if !nearest && !texture.cpu_mip_sampling() {
+        return texture.sample(uv);
+    }
     // The transform offset does not change a derivative. Apply represented
     // scale and rotation separately to both UV derivative directions,
     // convert to texels, and choose isotropic max-axis log2 footprint.
@@ -960,7 +966,11 @@ fn sample_surface_texture(
     if rho <= 1.0 {
         return texture.sample(uv);
     }
-    texture.sample_lod(uv, rho.log2() as f32)
+    if nearest {
+        texture.sample_cpu_nearest_mip(uv, rho.log2())
+    } else {
+        texture.sample_lod(uv, rho.log2() as f32)
+    }
 }
 
 // Test-only operation counters are compiled out of timed and public routes.

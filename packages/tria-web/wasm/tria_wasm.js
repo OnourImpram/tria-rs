@@ -1022,6 +1022,20 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Recomputes the stored indexed triangle mesh's base normals in place.
+     *
+     * Retains the geometry ID, other vertex streams and normal update policy.
+     * Non-triangles, tangent attributes and nonempty normal/tangent morph
+     * deltas are rejected before replacing the mesh or retiring its cache entry.
+     * @param {number} id
+     */
+    recompute_geometry_smooth_normals(id) {
+        const ret = wasm.triaengine_recompute_geometry_smooth_normals(this.__wbg_ptr, id);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
      * camera ray through NDC (positive Y is up), starting on the near plane.
      * @param {number} ndc_x

@@ -102,6 +102,11 @@ class CrateIncludeTests(unittest.TestCase):
             plan["shared_destinations"]["crates/tria/fixtures/r61-obj-points/colored.obj"],
             "crates/tria-assets/fixtures/r61-obj-points/colored.obj",
         )
+        for name in ("MeshPrimitiveModes.gltf", "buffer.bin"):
+            self.assertEqual(
+                plan["shared_destinations"]["crates/tria/fixtures/r61-obj-points/" + name],
+                "crates/tria-assets/fixtures/r61-obj-points/" + name,
+            )
 
     def test_r61_point_fixture_relocation_is_explicit_and_byte_exact(self):
         canonical = "crates/tria-assets/fixtures/r61-obj-points/colored.obj"
@@ -160,6 +165,76 @@ class CrateIncludeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Undeclared shared include: " + sibling):
                 expected_shared_relocations(root, names)
             self.assertFalse((root / dest).exists())
+
+    def test_r62_obj_writer_standard_fixture_relocation_is_explicit_and_byte_exact(self):
+        consumer = "crates/tria/tests/r62_obj_raw_export.rs"
+        local_consumer = "tests/r62_obj_raw_export.rs"
+        shared = "crates/tria-assets/fixtures/r61-obj-points/"
+        mappings = {shared + name: "fixtures/r61-obj-points/" + name
+                    for name in ("MeshPrimitiveModes.gltf", "buffer.bin")}
+        sibling = shared + "hexagon.obj"
+        fixture = {name: (ROOT / name).read_bytes() for name in [consumer, *mappings]}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve() / "source"
+            stage = Path(directory).resolve() / "stage"
+            for name, data in fixture.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            expected_destinations = {"crates/tria/" + local: canonical
+                                     for canonical, local in mappings.items()}
+            plan = preflight_shared_includes(root, set(fixture))
+            self.assertEqual(plan["external_literal_includes"], 2)
+            self.assertEqual(plan["shared_destinations"], expected_destinations)
+            occurrences, copies, rewritten = expected_shared_relocations(root, set(fixture))
+            self.assertEqual(dict(occurrences), {
+                ("tria", local_consumer, canonical, local): 1
+                for canonical, local in mappings.items()
+            })
+            self.assertEqual(dict(copies), {
+                "tria": {local: root / canonical for canonical, local in mappings.items()},
+            })
+            expected = fixture[consumer]
+            for canonical, local in mappings.items():
+                original = ("../../" + canonical.removeprefix("crates/")).encode()
+                replacement = ("../" + local).encode()
+                self.assertEqual(expected.count(original), 1)
+                expected = expected.replace(original, replacement)
+            self.assertEqual(dict(rewritten), {"tria": {local_consumer: expected}})
+            stage_project_sources([(name, root / name) for name in fixture], stage)
+            crate = stage / "crates/tria"
+            self.assertEqual(prepare_shared_includes(stage, crate), [
+                {"file": local_consumer, "source": canonical, "local": local}
+                for canonical, local in mappings.items()
+            ])
+            self.assertEqual((stage / consumer).read_bytes(), expected)
+            self.assertEqual((root / consumer).read_bytes(), fixture[consumer])
+            verify_include_inventory(crate)
+            for dest, canonical in expected_destinations.items():
+                with self.subTest(dest=dest):
+                    self.assertFalse((root / dest).exists())
+                    staged = stage / dest
+                    self.assertEqual(staged.read_bytes(), fixture[canonical])
+                    self.assertEqual((root / canonical).read_bytes(), fixture[canonical])
+                    staged.unlink()
+                    with self.assertRaisesRegex(ValueError, "missing or nonlocal"):
+                        verify_include_inventory(crate)
+                    staged.write_bytes(fixture[canonical])
+                    verify_include_inventory(crate)
+
+            # A different fixture in the same directory is still not an
+            # approved cross-crate include.
+            (root / sibling).write_bytes((ROOT / sibling).read_bytes())
+            (root / consumer).write_bytes(fixture[consumer].replace(
+                b"r61-obj-points/MeshPrimitiveModes.gltf", b"r61-obj-points/hexagon.obj",
+            ))
+            names = set(fixture) | {sibling}
+            with self.assertRaisesRegex(ValueError, "undeclared shared include: " + sibling):
+                preflight_shared_includes(root, names)
+            with self.assertRaisesRegex(ValueError, "Undeclared shared include: " + sibling):
+                expected_shared_relocations(root, names)
+            for dest in expected_destinations:
+                self.assertFalse((root / dest).exists())
 
     def test_doctest_and_shared_fixture_rewrites(self):
         with tempfile.TemporaryDirectory() as directory:

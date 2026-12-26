@@ -42,7 +42,7 @@ pub struct AdvancedPassUniformV6 {
     pub pass_params: [f32; 4],
     /// `[froxel_x, froxel_y, froxel_z, hiz_mip_count]`.
     pub froxel_dims: [u32; 4],
-    /// `[taa_history_valid, froxel_history_valid, 0, 0]`.
+    /// `[taa_history_valid, froxel_history_valid, froxel_parallel_view, 0]`.
     pub history_flags: [u32; 4],
 }
 

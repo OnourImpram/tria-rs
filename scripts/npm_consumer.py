@@ -33,7 +33,7 @@ def check_packed_types(stage, consumer):
               "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
               "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
               "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts",
-              "r60-texture-readpixels.types.ts")
+              "r60-texture-readpixels.types.ts","r62-recompute-smooth-normals.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -783,6 +783,39 @@ def check_packed_index_snapshot(stage, consumer):
             "invalidRawCalls":0,"nativeRangeRejections":4,"sharedBindingsPreserved":True}
 
 
+def check_packed_recompute_normals(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r62-recompute-smooth-normals.test.mjs", 8, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R62_RECOMPUTE_NORMALS ")) for line in lines
+            if line.startswith("# R62_RECOMPUTE_NORMALS ")]
+    # These complete native RGBA references and three genuine analytic picks were
+    # observed on the accepted R61 package using explicit authored normal arrays,
+    # before this new native/SDK method existed. No post-fix learned oracle.
+    before = {"sha256":"2ba8715555c886c31fc3fadedf2bfe35b2d2d4665ce8bca79e7186fb5b55e31e",
+              "probes":[[62,50,34,255]]*3}
+    after = {"sha256":"4170ba1d5fd952a559a7b974d5de92f6f0f1f02a1ee4f895a0acdcdc90967585",
+             "probes":[[175,147,109,255],[175,147,109,255],[62,50,34,255]]}
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        expected.extend([
+            {"entry":entry,"case":"control","before":before,"explicit":after,
+             "analyticPicks":3,"fullGlbStreams":True,"independentReferenceExact":True},
+            {"entry":entry,"case":"shared","before":before,"after":after,"rawCalls":1,
+             "sharedIdsRetained":True,"peerExact":True,"allGlbStreams":True,
+             "unusedNormalRetained":True,"idempotent":True,"independentReferenceExact":True},
+            {"entry":entry,"case":"denials","before":before,"malformedDenied":10,
+             "rawRejections":4,"stalePointerCalls":0,"atomicSceneResourcesAndImage":True,
+             "noIdConsumption":True,"unrelatedOwnerHealthy":True,"rejectedPrimitiveStillCached":True},
+            {"entry":entry,"case":"cache-policy","before":before,"after":after,
+             "successfulCacheRetired":True,"rejectedCacheRetained":True,"oldAndNewPlaneExact":True,
+             "authoredNormalPolicyRetained":True,"peerExact":True},
+        ])
+    assert rows == expected
+    return {**witness,"cases":rows,"storedBaseNormalsOnly":True,
+            "sameGeometryIds":True,"independentCloneRetained":True,"invalidRawCalls":0,
+            "dependentAndStaleRejections":8,"normalPolicyRetained":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -863,6 +896,8 @@ def main():
         package_report["textureSnapshotWitness"]=check_packed_texture_snapshot(stage,consumer)
         package_report["textureSnapshotWitness"]["types"]=packed_types["r60-texture-readpixels.types.ts"]
         package_report["indexSnapshotWitness"]=check_packed_index_snapshot(stage,consumer)
+        package_report["recomputeNormalsWitness"]=check_packed_recompute_normals(stage,consumer)
+        package_report["recomputeNormalsWitness"]["types"]=packed_types["r62-recompute-smooth-normals.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -958,6 +993,9 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         # Separate stored decoded texture lesson on the same exact installed package.
         subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-texture-inspection.py"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # Separate structural scene JSON save/reopen lesson on the same exact installed package.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-scene-json-lesson.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

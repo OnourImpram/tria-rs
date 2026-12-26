@@ -19,7 +19,7 @@ struct AdvancedPassUniform {
     screen_params: vec4<f32>,     // w, h, inv_w, inv_h
     pass_params: vec4<f32>,       // taa_blend, ssr_intensity, ssr_max_distance, ssr_parallel_view
     froxel_dims: vec4<u32>,       // fx, fy, fz, hiz_mip_count
-    history_flags: vec4<u32>,     // x = taa_valid (0/1), y = froxel_valid (0/1), z = 0, w = 0
+    history_flags: vec4<u32>,     // x = taa_valid, y = froxel_valid, z = froxel_parallel_view, w = 0
 };
 
 struct FsIn {
@@ -303,10 +303,27 @@ fn cs_froxel_scatter(@builtin(global_invocation_id) gid: vec3<u32>) {
     let log_ratio = log(far / near);
     let uv = (vec2<f32>(f32(gid.x), f32(gid.y)) + vec2<f32>(0.5)) / vec2<f32>(f32(fx), f32(fy));
 
-    // Reconstruct world-space view ray for this aspect-aware froxel column
-    let ray_far_world = world_pos_from_depth(uv, 0.999);
-    let eye = u_adv.camera_pos_near.xyz;
-    let ray_dir = normalize(ray_far_world - eye);
+    // Canonical orthographic rays are parallel, with a distinct origin for
+    // each froxel column. Move the unprojected near-plane point back to
+    // axial view depth zero so the existing logarithmic z_mid is measured
+    // from the same plane as fs_froxel_apply's axial view depth.
+    var ray_origin: vec3<f32>;
+    var ray_dir: vec3<f32>;
+    if (u_adv.history_flags.z != 0u) {
+        let right = vec3<f32>(u_adv.view[0].x, u_adv.view[1].x, u_adv.view[2].x);
+        let up = vec3<f32>(u_adv.view[0].y, u_adv.view[1].y, u_adv.view[2].y);
+        ray_dir = -normalize(cross(right, up));
+        let near_world = world_pos_from_depth(uv, 0.0);
+        let near_view = view_pos_from_depth(uv, 0.0);
+        ray_origin = near_world + ray_dir * near_view.z;
+    } else {
+        // Retain the previous eye-relative ray for perspective and
+        // noncanonical or unknown camera matrices.
+        let ray_far_world = world_pos_from_depth(uv, 0.999);
+        let eye = u_adv.camera_pos_near.xyz;
+        ray_dir = normalize(ray_far_world - eye);
+        ray_origin = eye;
+    }
     let cos_theta = dot(ray_dir, normalize(u_adv.sun_dir_far.xyz));
     let phase = hg_phase(cos_theta, u_adv.fog_color_aniso.w);
     let base_density = max(u_adv.sun_color_density.w, 0.0);
@@ -321,7 +338,7 @@ fn cs_froxel_scatter(@builtin(global_invocation_id) gid: vec3<u32>) {
         let z1 = near * exp((f32(z + 1u) / f32(fz)) * log_ratio);
         let slice_len = max(z1 - z0, 1e-3);
         let z_mid = 0.5 * (z0 + z1);
-        let world_p = eye + ray_dir * z_mid;
+        let world_p = ray_origin + ray_dir * z_mid;
 
         // Subtle exponential height falloff anchored near ground plane
         let height_atten = exp(-max(world_p.y, 0.0) * 0.12);

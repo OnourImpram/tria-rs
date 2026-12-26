@@ -1208,8 +1208,10 @@ impl Renderer {
             // Mask only this draw's read eligibility. The ping-pong resources
             // and valid read indices survive a rejected portable frame; the
             // existing successful-submit swap commits new history.
-            data.advanced_uniform.history_flags =
-                temporal_history_flags(reuse_previous_history, taa_valid, froxel_valid);
+            let history = temporal_history_flags(reuse_previous_history, taa_valid, froxel_valid);
+            // Update temporal validity only; retain the independently prepared
+            // canonical orthographic froxel flag in slot z.
+            data.advanced_uniform.history_flags[..2].copy_from_slice(&history[..2]);
             self.queue.write_buffer(
                 &adv.uniform_buf,
                 0,

@@ -213,6 +213,35 @@ Three.js r188's [DataTexture](https://github.com/mrdoob/three.js/blob/r188/src/t
 and [Texture.needsUpdate](https://github.com/mrdoob/three.js/blob/r188/src/textures/Texture.js)
 workflow, but the two libraries' texture storage interfaces are not identical.
 
+## Follow-on: save and reopen a structural scene
+
+From the existing **Move two nodes with a single batch** task, open the
+optional follow-on and download `save-reopen-static-scene.mjs` into an
+installed Node CPU consumer. Run `node save-reopen-static-scene.mjs`.
+The authored red and green tiles are arranged under a named group.
+Move the group, then export the structural scene before the next draw.
+The unchanged scene exports deterministically without drawing. A second
+engine reopens the document and compares the restored pixels with both
+the moved source scene and independently authored world-space references.
+
+`importSceneJson` replaces the existing scene. Malformed JSON leaves the
+previous scene, resources and pixels unchanged in this exercise.
+On a successful replacement, old node, geometry and material handles
+are retired; resolve the named group and children and obtain the current
+resource handles. Do not treat IDs from the old scene as persistent keys.
+
+A separate textured tile demonstrates a deliberate limitation: the image
+texture binding is **not** preserved. Red stored texture pixels restore as
+the white untextured base material, and the old texture handle is retired.
+This is a structural document exercise, not a lossless GLB export or
+running-session save. Original images and models, custom shaders,
+animation, skin/morph deformation and runtime effects require separate
+handling. No external assets, network or output files are needed here.
+The related Three.js r188
+[ObjectLoader](https://github.com/mrdoob/three.js/blob/r188/src/loaders/ObjectLoader.js)
+workflows use that library's own scene format; file compatibility or
+equivalent serialization coverage is not implied.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -241,6 +270,9 @@ regular source under `scripts/pages-tasks/ownership/` as
 The texture inspection follow-on admits exactly one digest-pinned tracked
 regular source under `scripts/pages-tasks/texture/` as
 `recipes/inspect-and-edit-texture.mjs`.
+The structural scene JSON follow-on admits exactly one digest-pinned tracked
+regular source under `scripts/pages-tasks/scene-json/` as
+`recipes/save-reopen-static-scene.mjs`.
 Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
@@ -261,9 +293,10 @@ python3 scripts/pages-tasks/verify-material-variant-lesson.py /path/to/consumer 
 python3 scripts/pages-tasks/verify-atomic-grouping.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-unique-geometry.py /path/to/consumer /path/to/web-package-report.json
 python3 scripts/pages-tasks/verify-texture-inspection.py /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-scene-json-lesson.py /path/to/consumer /path/to/web-package-report.json
 ```
 
-These are six original checked learning recipes and six separate follow-ons,
+These are six original checked learning recipes and seven separate follow-ons,
 **separate from** the SDK unit-test totals. The original six recipes were
 exercised against the exact local R44 fresh package tar
 (2,457,395 bytes, SHA-256
@@ -279,7 +312,7 @@ also passed on that exact offline-installed package, with all 70 member
 hashes identical before and after. The recipe runner deliberately pins the
 current 70-member inventory; update that count only with a verified change
 to the packed package inventory. The existing npm consumer gate runs the
-six original recipes and six later follow-ons on the same isolated installed
+six original recipes and seven later follow-ons on the same isolated installed
 package and exact report before writing the final report, without repacking
 or reinstalling. The R44 and R45 receipts establish the original six only.
 Each follow-on has a separate installed-package receipt; the current
