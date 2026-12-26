@@ -1,0 +1,81 @@
+{
+  "artifact": 17882174292,
+  "members": {
+    "raw-debug/legacy-0.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "58199dabc012dcbdb8f4b13a70b20136b573cfaf5a5a78033e863ef8b51a45c8"
+    },
+    "raw-debug/legacy-0.rgba": {
+      "bytes": 50052,
+      "sha256": "3ee83fba10514e5b0ba9725d31069d7ba789fe7c8dfeec2e0a36f0058819e42f"
+    },
+    "raw-debug/legacy-1.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "6df55f72ab61292a67bf1ddff55235726cacb936a3232f5e5f9bce6d2ac6d3e6"
+    },
+    "raw-debug/legacy-1.rgba": {
+      "bytes": 50052,
+      "sha256": "a7b577d56107620af3035b3fcc60b36f446ee265ec7c4a6dcd530c8b07bc1b5d"
+    },
+    "raw-debug/legacy-2.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "6213c48307db53f6dbf3bca38120249bf1d2c668b9dcb18509d1003bfdc169dd"
+    },
+    "raw-debug/legacy-2.rgba": {
+      "bytes": 50052,
+      "sha256": "74cdb3b62eb59b9899b7353d36198a77c21dcdaa76e15321157f3cc2016621b5"
+    },
+    "raw-debug/legacy-3.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "220acd137de280fa1139d77fe651208b30963a8367d82153cfe9e981025dc560"
+    },
+    "raw-debug/legacy-3.rgba": {
+      "bytes": 50052,
+      "sha256": "1a294d86f84a22a56aebad04ab45e5a47091729b06915846e384bc20ef42aa6c"
+    },
+    "raw-release/legacy-0.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "58199dabc012dcbdb8f4b13a70b20136b573cfaf5a5a78033e863ef8b51a45c8"
+    },
+    "raw-release/legacy-0.rgba": {
+      "bytes": 50052,
+      "sha256": "3ee83fba10514e5b0ba9725d31069d7ba789fe7c8dfeec2e0a36f0058819e42f"
+    },
+    "raw-release/legacy-1.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "6df55f72ab61292a67bf1ddff55235726cacb936a3232f5e5f9bce6d2ac6d3e6"
+    },
+    "raw-release/legacy-1.rgba": {
+      "bytes": 50052,
+      "sha256": "a7b577d56107620af3035b3fcc60b36f446ee265ec7c4a6dcd530c8b07bc1b5d"
+    },
+    "raw-release/legacy-2.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "6213c48307db53f6dbf3bca38120249bf1d2c668b9dcb18509d1003bfdc169dd"
+    },
+    "raw-release/legacy-2.rgba": {
+      "bytes": 50052,
+      "sha256": "74cdb3b62eb59b9899b7353d36198a77c21dcdaa76e15321157f3cc2016621b5"
+    },
+    "raw-release/legacy-3.depth-f32le": {
+      "bytes": 50052,
+      "sha256": "220acd137de280fa1139d77fe651208b30963a8367d82153cfe9e981025dc560"
+    },
+    "raw-release/legacy-3.rgba": {
+      "bytes": 50052,
+      "sha256": "1a294d86f84a22a56aebad04ab45e5a47091729b06915846e384bc20ef42aa6c"
+    }
+  },
+  "official": {
+    "official-legacy-debug.json": {
+      "bytes": 1455,
+      "sha256": "22967a42e4f755e201eb1b741c1ed3bede0844aa468e6e96d94d63f525dfa3ec"
+    },
+    "official-legacy-release.json": {
+      "bytes": 1455,
+      "sha256": "22967a42e4f755e201eb1b741c1ed3bede0844aa468e6e96d94d63f525dfa3ec"
+    }
+  },
+  "original_sha256": "da07400ad7cf83bd1d388b86ea59ca4a360661023d98c7843039cd537a6b1482",
+  "scope": "exact old R61 morph raw and official actual receipts"
+}

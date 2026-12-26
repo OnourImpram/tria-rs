@@ -1,0 +1,98 @@
+{
+  "scope": "R61 exact new native targets and existing unit count deltas; predictions checked against actual",
+  "new_targets": [
+    {
+      "package": "tria-geometry",
+      "target": "tests/r61_position_morph_bake_legacy.rs",
+      "name": "r61-morph-geometry-legacy",
+      "passed": 2,
+      "markers": 12,
+      "sha": "25846ffaf4adc2aa95df25aac579471c16d2b93ffe69ce00ee99770493f48540",
+      "release": true,
+      "independent_guard": "actual R61 old baseline guard"
+    },
+    {
+      "package": "tria-geometry",
+      "target": "tests/r61_position_morph_bake.rs",
+      "name": "r61-morph-geometry-desired",
+      "passed": 4,
+      "markers": 26,
+      "sha": "f012fc8d762bcea83edc8906cbb34a4ae3a3d3fa056e45910677a7a3365dbee3",
+      "release": true,
+      "independent_guard": "prospective exact analytic markers, owner guard"
+    },
+    {
+      "package": "tria-render",
+      "target": "tests/r61_position_morph_bake_legacy.rs",
+      "name": "r61-morph-render-legacy",
+      "passed": 1,
+      "markers": 4,
+      "sha": "02f5564bd8842b3879e372f7c39e4f929cb9139fdeb621bcf13ad7b724fe5f24",
+      "release": true,
+      "independent_guard": "actual old raw marker"
+    },
+    {
+      "package": "tria-render",
+      "target": "tests/r61_position_morph_bake.rs",
+      "name": "r61-morph-render-desired",
+      "passed": 1,
+      "markers": 4,
+      "sha": "1f776d4be1a3a97a76d95e682b3d4f743d7d31d12f6f123d67476239799e150f",
+      "release": true,
+      "independent_guard": "expected desired phase-only substitution, strict raw"
+    },
+    {
+      "package": "tria-render",
+      "target": "tests/r61_hdr_offaxis_cpu.rs",
+      "name": "r61-hdr-cpu",
+      "passed": 1,
+      "markers": 37,
+      "sha": null,
+      "release": true,
+      "independent_guard": "strict actual HDR owner guard 20 desired+16 controls+terminal and raw parity"
+    },
+    {
+      "package": "tria-assets",
+      "target": "tests/r61_obj_points.rs",
+      "name": "r61-obj-asset",
+      "passed": 8,
+      "markers": 32,
+      "sha": "93ac502b1a0fa6192fa8b2ca1287172baa8266352b8cd834c8bc183dc92e2e8c",
+      "release": false,
+      "independent_guard": "strict corrected OBJ guard"
+    },
+    {
+      "package": "tria",
+      "target": "tests/r61_obj_points.rs",
+      "name": "r61-obj-facade",
+      "passed": 2,
+      "markers": 8,
+      "sha": null,
+      "release": false,
+      "independent_guard": "strict corrected facade guard actual GLB size"
+    }
+  ],
+  "existing_targets": [
+    {
+      "package": "tria-render",
+      "target": "unittests src/lib.rs",
+      "name": "r61-hdr-private-unit",
+      "passed": 1,
+      "markers": 0,
+      "sha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "release": true,
+      "exact_new_test": "background::tests::r61_background_offaxis_signed_shift_and_scope_bounds"
+    }
+  ],
+  "historical_single_replacement": {
+    "package": "tria-assets",
+    "target": "tests/r58_obj_lines.rs",
+    "old_marker": "R58 prior point/freeform omission and face-only semantics exact",
+    "new_marker": "R58 prior vertex-only/freeform omission and face-only semantics exact",
+    "old_test": "r58_prior_unsupported_points_and_empty_geometry_unchanged",
+    "new_test": "r58_prior_vertex_only_and_freeform_unchanged",
+    "marker_count": 24,
+    "original_sha": "0d4dae79c6d15a866112f8f48d4142bf987255f5be39539acf592b25b5c714ba",
+    "expected_sha": "aaf40792e84799df1dd9b6b4df7c2ec7b73fc108cc36e2ab4f52c57477eef169"
+  }
+}
