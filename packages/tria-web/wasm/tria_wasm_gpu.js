@@ -600,10 +600,10 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1870(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_1886(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_1870(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_1886(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -616,16 +616,16 @@ function __wasm_bindgen_func_elem_1870(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2247(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2247(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2268(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2268(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_3158(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3158(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_3179(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3179(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8702(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8702(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8723(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8723(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -1029,7 +1029,7 @@ export class TriaEngine {
         }
     }
     /**
-     * Whether a node is switched on. It is drawn if all nodes above it are, too.
+     * Whether a node is switched on, independently of its draw-layer masks.
      * @param {number} id
      * @returns {boolean}
      */
@@ -1470,6 +1470,66 @@ export class TriaEngine {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
+    }
+    /**
+     * Owned draw-layer masks in attachment order. A live group has no masks.
+     * @param {number} id
+     * @returns {Uint32Array}
+     */
+    node_draw_layer_masks(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_node_draw_layer_masks(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayU32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The current stage-wide active draw-layer mask.
+     * @returns {number}
+     */
+    active_draw_layer_mask() {
+        const ret = wasm.triaengine_active_draw_layer_mask(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Sets the draw-layer mask of every current attachment on one live mesh
+     * node. Does not change authored visibility, descendants or resources.
+     * A group with no attachments is an error.
+     * @param {number} id
+     * @param {number} mask
+     */
+    set_node_draw_layer_mask(id, mask) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_set_node_draw_layer_mask(retptr, this.__wbg_ptr, id, mask);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Sets the stage-wide active draw-layer mask. Draw attachments participate
+     * when their mask intersects this one, subject to authored visibility.
+     * All bits are active by default. This is not camera-specific.
+     * @param {number} mask
+     */
+    set_active_draw_layer_mask(mask) {
+        wasm.triaengine_set_active_draw_layer_mask(this.__wbg_ptr, mask);
     }
     /**
      * Duplicates the authored unskinned subtree under `parent`, or at the top.
@@ -5367,7 +5427,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8702(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8723(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -6368,19 +6428,19 @@ function __wbg_get_imports() {
     imports.wbg.__wbg_writeTexture_2f9937d7cf0d5da0 = function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
         getObject(arg0).writeTexture(getObject(arg1), getObject(arg2), getObject(arg3), getObject(arg4));
     }, arguments) };
+    imports.wbg.__wbindgen_cast_011d2d0c622be171 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 132, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 241, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2180, __wasm_bindgen_func_elem_2268);
+        return addHeapObject(ret);
+    };
     imports.wbg.__wbindgen_cast_2241b6af4c4b2941 = function(arg0, arg1) {
         // Cast intrinsic for `Ref(String) -> Externref`.
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_53c2888b757e6c5e = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 130, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 239, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2159, __wasm_bindgen_func_elem_2247);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_65ca74de4722695a = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 522, function: Function { arguments: [Externref], shim_idx: 523, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3149, __wasm_bindgen_func_elem_3158);
+    imports.wbg.__wbindgen_cast_638885037b8279d0 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 524, function: Function { arguments: [Externref], shim_idx: 525, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3170, __wasm_bindgen_func_elem_3179);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -6395,7 +6455,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_bb2332262c1eef53 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 55, function: Function { arguments: [Externref], shim_idx: 64, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1749, __wasm_bindgen_func_elem_1870);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1765, __wasm_bindgen_func_elem_1886);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {

@@ -69,8 +69,8 @@ async fn capture(frame: &Frame) -> Result<RenderedImage, GpuError> {
 - Opaque and masked draws with the same mesh and textures are one instanced draw, even if their colors differ. Blended draws are sorted by the distance of their centers and drawn one by one, without writing depth or casting shadows, so surfaces that cross each other can show in the wrong order.
 - Lighting is computed in linear color, samples are resolved before the image effects, and the last pass writes sRGB. `unlit` surfaces and the background are not tone mapped.
 - `Renderer::plan()` lists the passes in the order in which they ran. Passes that do not overlap share textures.
-- Meshes and textures stay on the GPU as long as you keep their `Arc`. `clear_cache()` drops them at once.
-- `Stats` counts what a frame submitted.
+- Meshes and texture views stay cached as long as their source `Arc` is live. `clear_cache()` drops them at once. Ordinary decoded nearest and explicit linear level-zero views with one stored mip may share one GPU storage allocation when they have the same live immutable RGBA backing, dimensions and color encoding. Distinct samplers, logical view identities, material bindings and draw batching remain independent. Separately allocated equal pixels, different encodings, compressed data, stored/generated mip chains and baked-first allocations retain their existing paths.
+- `Stats` counts what a frame submitted. `resident_textures` counts logical cached views; `texture_uploads` counts actual uploads (zero for reuse of already resident shared storage). These are not measurements of physical VRAM or performance.
 
 ## Limits
 

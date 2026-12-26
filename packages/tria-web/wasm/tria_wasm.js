@@ -509,7 +509,7 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
-     * Whether a node is switched on. It is drawn if all nodes above it are, too.
+     * Whether a node is switched on, independently of its draw-layer masks.
      * @param {number} id
      * @returns {boolean}
      */
@@ -793,6 +793,50 @@ export class TriaEngine {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Owned draw-layer masks in attachment order. A live group has no masks.
+     * @param {number} id
+     * @returns {Uint32Array}
+     */
+    node_draw_layer_masks(id) {
+        const ret = wasm.triaengine_node_draw_layer_masks(this.__wbg_ptr, id);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * The current stage-wide active draw-layer mask.
+     * @returns {number}
+     */
+    active_draw_layer_mask() {
+        const ret = wasm.triaengine_active_draw_layer_mask(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Sets the draw-layer mask of every current attachment on one live mesh
+     * node. Does not change authored visibility, descendants or resources.
+     * A group with no attachments is an error.
+     * @param {number} id
+     * @param {number} mask
+     */
+    set_node_draw_layer_mask(id, mask) {
+        const ret = wasm.triaengine_set_node_draw_layer_mask(this.__wbg_ptr, id, mask);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Sets the stage-wide active draw-layer mask. Draw attachments participate
+     * when their mask intersects this one, subject to authored visibility.
+     * All bits are active by default. This is not camera-specific.
+     * @param {number} mask
+     */
+    set_active_draw_layer_mask(mask) {
+        wasm.triaengine_set_active_draw_layer_mask(this.__wbg_ptr, mask);
     }
     /**
      * Duplicates the authored unskinned subtree under `parent`, or at the top.

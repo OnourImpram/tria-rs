@@ -134,7 +134,7 @@ export class TriaEngine {
    */
   remove_node(id: number): number;
   /**
-   * Whether a node is switched on. It is drawn if all nodes above it are, too.
+   * Whether a node is switched on, independently of its draw-layer masks.
    */
   node_visible(id: number): boolean;
   /**
@@ -227,6 +227,26 @@ export class TriaEngine {
    * geometry and owned resource in place.
    */
   set_node_material_at(id: number, part_index: number, material: number): void;
+  /**
+   * Owned draw-layer masks in attachment order. A live group has no masks.
+   */
+  node_draw_layer_masks(id: number): Uint32Array;
+  /**
+   * The current stage-wide active draw-layer mask.
+   */
+  active_draw_layer_mask(): number;
+  /**
+   * Sets the draw-layer mask of every current attachment on one live mesh
+   * node. Does not change authored visibility, descendants or resources.
+   * A group with no attachments is an error.
+   */
+  set_node_draw_layer_mask(id: number, mask: number): void;
+  /**
+   * Sets the stage-wide active draw-layer mask. Draw attachments participate
+   * when their mask intersects this one, subject to authored visibility.
+   * All bits are active by default. This is not camera-specific.
+   */
+  set_active_draw_layer_mask(mask: number): void;
   /**
    * Duplicates the authored unskinned subtree under `parent`, or at the top.
    * Returns flattened original/new JS node ID pairs in original preorder.
@@ -765,6 +785,7 @@ export interface InitOutput {
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
   readonly tria_wasm_version: () => [number, number];
+  readonly triaengine_active_draw_layer_mask: (a: number) => number;
   readonly triaengine_add_light: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_add_node: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
   readonly triaengine_add_particle_preset: (a: number, b: number, c: number, d: number, e: number, f: number, g: bigint) => [number, number, number];
@@ -820,6 +841,7 @@ export interface InitOutput {
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_draw_layer_masks: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_geometries: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_name: (a: number, b: number) => [number, number, number, number];
@@ -850,6 +872,7 @@ export interface InitOutput {
   readonly triaengine_reparent_many_preserving_world: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_resize: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_active_draw_layer_mask: (a: number, b: number) => void;
   readonly triaengine_set_ambient: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
   readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
@@ -862,6 +885,7 @@ export interface InitOutput {
   readonly triaengine_set_light: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+  readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_set_node_material: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_set_node_material_at: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_mesh: (a: number, b: number, c: number, d: number) => [number, number];
