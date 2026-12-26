@@ -1,0 +1,132 @@
+name: R67 combined source fresh build evidence
+on:
+  push:
+    branches: ['work/r67-combined-build']
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      R67_EXPECTED_WEB_INPUT_SHA256: 'b91ffeeb6efbff5fc69f2f1134f25a874637860f261fcbb63f3ddbdfc30f2e90'
+      R67_EXPECTED_WEB_INPUT_COUNT: '252'
+      R67_EXPECTED_WEB_INPUT_NAMES_SHA256: '5c7ed1a68b9ff512ecd1f27524314a9cb289d9216507b07ad4a62da96fb0f2a2'
+      R67_EXPECTED_WEB_INPUT_DELTA_JSON: '{"added":["crates/tria-wasm/src/geometry/r67_affine_controls.rs","crates/tria-wasm/src/geometry/r67_affine_tests.rs"],"changed":["crates/tria-camera/src/controls_extra.rs","crates/tria-render/src/frame.rs","crates/tria-render/src/post.rs","crates/tria-wasm/src/geometry.rs","crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl","crates/tria/src/export.rs"],"removed":[]}'
+      R67_GROUPING_SCRIPT_PATH: 'scripts/pages-tasks/hierarchy/group-selection-atomically.mjs'
+      R67_GROUPING_SCRIPT_SHA256: '9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123'
+      R67_GROUPING_SCRIPT_BYTES: '9316'
+      R67_TEXTURE_LESSON_SHA256: '472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e'
+      R67_TEXTURE_LESSON_BYTES: '8571'
+      R67_EXPECTED_STUDIO_INPUT_COUNT: '216'
+      R67_EXPECTED_STUDIO_INPUT_SHA256: 'd816d8fb63d99c0d973b47429c11f328e372f11676d7a249b35b81c0ebdd06c8'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r67-combined-fresh-web
+          bash scripts/verify-r67-product-tree.sh | tee dist/r67-combined-fresh-web/source-pin.txt
+      - name: Actual exact shared fixture preflight
+        run: |
+          set -euo pipefail
+          python3 -B scripts/crate_bundle.py --preflight
+          python3 -B scripts/test_release_quality.py
+      - name: Install locked build tools
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          wasm-bindgen --version
+      - name: Strict direct Git source provenance preflight
+        run: |
+          set -euo pipefail
+          python3 scripts/r67-fresh-host/strict.py pre
+      - name: Verify exact independent Studio observer wrapper
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' 'e0ae449e68103f59c17179d965228a6b9e215bbdca1c2b1da1656ee00313e6ea' scripts/r67-studio-guide-host/run-r67-corrected-studio.sh | sha256sum -c -
+      - name: Fresh exact Studio keyboard guide and native CPU observation
+        id: studio-guide
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE=$(git rev-parse HEAD^)
+          TREE=$(git rev-parse "${SOURCE}^{tree}")
+          B="$RUNNER_TEMP/r67-studio-build-source"
+          git worktree add --detach "$B" "$SOURCE"
+          bash scripts/r67-studio-guide-host/run-r67-corrected-studio.sh "$PWD" "$B" "$RUNNER_TEMP/r67-studio-keyboard-guide-corrected" "$SOURCE" "$TREE" "$R67_EXPECTED_STUDIO_INPUT_COUNT" "$R67_EXPECTED_STUDIO_INPUT_SHA256"
+      - uses: actions/upload-artifact@v4
+        id: studio-guide-upload
+        if: always()
+        continue-on-error: true
+        with:
+          name: r67-studio-keyboard-guide-corrected
+          path: ${{ runner.temp }}/r67-studio-keyboard-guide-corrected/
+          if-no-files-found: error
+      - name: Reverify pristine exact Web source after Studio observer
+        run: python3 scripts/r67-fresh-host/strict.py pre
+      - name: Reconfirm full exact product tree before Web emission
+        run: bash scripts/verify-r67-product-tree.sh
+      - name: Fresh source-bound CPU and GPU WASM
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r67-combined-fresh-web
+          git rev-parse HEAD > dist/r67-combined-fresh-web/checkout.txt
+          python3 scripts/web_sources.py --build | tee dist/r67-combined-fresh-web/build.log
+          python3 scripts/web_sources.py | tee dist/r67-combined-fresh-web/verify.log
+          node packages/tria-web/check-wasm-binding.mjs
+          python3 scripts/notices.py --web --check
+          git diff --name-only > dist/r67-combined-fresh-web/changed.txt
+          (cd packages/tria-web/wasm && sha256sum * > ../../../dist/r67-combined-fresh-web/wasm.sha256)
+      - name: Strict SDK and installed package tests
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
+          packages/tria-web/node_modules/.bin/tsc -p packages/tria-web
+          python3 scripts/r67-fresh-host/strict.py emission
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee dist/r67-combined-fresh-web/sdk.log
+          python3 scripts/npm_consumer.py --out dist/r67-combined-fresh-web/npm | tee dist/r67-combined-fresh-web/npm-consumer.log
+      - name: Actual independent focused affine source TAP
+        run: |
+          set -euo pipefail
+          E=dist/r67-combined-fresh-web
+          rc=0
+          node --test --test-reporter=tap packages/tria-web/test/r67-geometry-affine.test.mjs > "$E/affine-source.tap" 2> "$E/affine-source.stderr" || rc=$?
+          printf '%s\n' "$rc" > "$E/affine-source.exit"
+          test "$rc" = 0
+      - name: Strict actual SDK, installed package and learning lesson join
+        run: python3 scripts/r67-fresh-host/strict.py post
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r67-combined-fresh-web
+          path: |
+            packages/tria-web/wasm/
+            dist/r67-combined-fresh-web/
+          if-no-files-found: error
+      - name: Mandatory actual Studio keyboard guide outcome
+        if: always()
+        shell: bash
+        env:
+          STUDIO_OBSERVER: ${{ steps.studio-guide.outcome }}
+          STUDIO_UPLOAD: ${{ steps.studio-guide-upload.outcome }}
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r67-studio-keyboard-guide-corrected"
+          test "$STUDIO_OBSERVER" = success && test "$STUDIO_UPLOAD" = success
+          test -f "$E/wrapper.exit" && test "$(cat "$E/wrapper.exit")" = 0
+          test -f "$E/manifest.json"
