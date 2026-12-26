@@ -135,6 +135,55 @@ impl MeshData {
             .inverse_transpose_affine()
             .filter(|_| self.morph_targets().is_empty())
             .ok_or(MeshError::InvalidPrimitive)?;
+        self.transformed_base(matrix, normal)
+    }
+
+    /// Bakes an affine transform into an unskinned mesh with position-only morph targets.
+    ///
+    /// Base attributes use the same transform and reflection rules as
+    /// [`Self::transformed`]. Each position delta uses only the linear part of
+    /// the matrix, never its translation. Optional streams and named empty
+    /// targets are preserved, and bounds and morph extents are rebuilt.
+    ///
+    /// Rejects present joint or weight streams (even an unpaired stream) and
+    /// non-empty normal or tangent morph streams. This operation does not
+    /// retarget skinning or regenerate normals/tangents of the morphed pose.
+    /// The source is unchanged on success or error. Like the base transform,
+    /// arbitrary floating-point poses need not commute bit-for-bit.
+    pub fn transformed_with_position_morphs(&self, matrix: Mat4) -> Result<Self, MeshError> {
+        self.validate()?;
+        if self.joints().is_some()
+            || self.weights().is_some()
+            || self
+                .morph_targets()
+                .iter()
+                .any(|target| !target.normal_deltas.is_empty() || !target.tangent_deltas.is_empty())
+        {
+            return Err(MeshError::InvalidPrimitive);
+        }
+        let normal = matrix
+            .inverse_transpose_affine()
+            .ok_or(MeshError::InvalidPrimitive)?;
+        let mut out = self.transformed_base(matrix, normal)?;
+        let morphs = self
+            .morph_targets()
+            .iter()
+            .map(|target| MorphTarget {
+                name: target.name.clone(),
+                position_deltas: target
+                    .position_deltas
+                    .iter()
+                    .map(|&[x, y, z]| matrix.transform_vector(Vec3::new(x, y, z)).to_array())
+                    .collect(),
+                ..Default::default()
+            })
+            .collect();
+        out.set_morph_targets(morphs)?;
+        Ok(out)
+    }
+
+    // Shared with the legacy morph-free transform after its original admission check.
+    fn transformed_base(&self, matrix: Mat4, normal: Mat4) -> Result<Self, MeshError> {
         let axis = |v: Vec3| matrix.transform_vector(v);
         let mirrored = axis(Vec3::X).cross(axis(Vec3::Y)).dot(axis(Vec3::Z)) < 0.0;
         let vertices: Option<Vec<Vertex>> = self

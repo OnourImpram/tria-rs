@@ -16,7 +16,7 @@ async function rawRows(page){
 async function inventory(page){
  const rows=await rawRows(page);
  assert.equal(await page.locator(".sdk-task > details.sdk-task-disclosure").count(),6);
- for(const id of expected){const card=page.locator('[data-sdk-task="'+id+'"]');assert.equal(await card.locator(":scope > details.sdk-task-disclosure > summary").count(),1);assert.equal(await card.locator(":scope > details").count(),id==="share-and-release"?2:1);}
+ for(const id of expected){const card=page.locator('[data-sdk-task="'+id+'"]');assert.equal(await card.locator(":scope > details.sdk-task-disclosure > summary").count(),1);assert.equal(await card.locator(":scope > details").count(),(id==="share-and-release"||id==="render-and-pick")?2:1);}
  assert.deepEqual(rows.map(r=>r.id),expected);
  for(let i=0;i<rows.length;i++){
   const r=rows[i],c=catalog[i],bytes=fs.readFileSync(path.join(root,'snippets',r.id+'.mjs'));

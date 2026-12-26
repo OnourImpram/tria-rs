@@ -77,7 +77,9 @@ fn visible(frame: &Frame, draw: &Draw) -> bool {
         && !draw.material.fully_masked()
 }
 
-pub(crate) fn canonical_camera(frame: &Frame) -> bool {
+// Shared rigid, separately represented, unjittered camera pose. Projection
+// shape admission remains the responsibility of each optical profile.
+pub(crate) fn canonical_camera_pose(frame: &Frame) -> bool {
     if frame.jitter_offset != [0.; 2] || frame.view_projection != frame.unjittered_view_projection()
     {
         return false;
@@ -110,10 +112,13 @@ pub(crate) fn canonical_camera(frame: &Frame) -> bool {
     let eye = frame
         .view
         .transform_vec4([frame.eye.x, frame.eye.y, frame.eye.z, 1.]);
-    if !eye.iter().all(|v| v.is_finite())
-        || eye[..3].iter().any(|v| v.abs() > TOLERANCE)
-        || eye[3] != 1.
-    {
+    eye.iter().all(|v| v.is_finite())
+        && !eye[..3].iter().any(|v| v.abs() > TOLERANCE)
+        && eye[3] == 1.
+}
+
+pub(crate) fn canonical_camera(frame: &Frame) -> bool {
+    if !canonical_camera_pose(frame) {
         return false;
     }
     if frame.orthographic_mesh_view_direction().is_some() {
@@ -121,7 +126,7 @@ pub(crate) fn canonical_camera(frame: &Frame) -> bool {
     }
     // Finite symmetric conventional RH perspective, not a combined-only or
     // arbitrary custom projection. The actual view-projection is still used.
-    let p = projection.elements;
+    let p = frame.unjittered_projection_matrix().elements;
     p[0] > 0.
         && p[5] > 0.
         && p[10] < -1.

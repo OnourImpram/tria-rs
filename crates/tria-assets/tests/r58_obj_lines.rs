@@ -476,18 +476,23 @@ fn r58_desired_long_line_linear_expansion_without_polygon_cap() {
 }
 
 #[test]
-fn r58_prior_unsupported_points_and_empty_geometry_unchanged() {
+fn r58_prior_vertex_only_and_freeform_unchanged() {
     let vertices = "v 0 0 0\nv 1 0 0\nv 0 1 0\n";
     assert!(matches!(
-        load_obj(&format!("{vertices}p 1 2\n")),
+        load_obj(vertices),
         Err(AssetError::Invalid("OBJ contains no faces"))
     ));
-    let source = format!("{TRIANGLE}p 1 2\ncurv 0 1 1 2\n");
+    assert!(matches!(
+        load_obj(&format!("{vertices}curv 0 1 1 2\n")),
+        Err(AssetError::Invalid("OBJ contains no faces"))
+    ));
+    let source = format!("{TRIANGLE}curv 0 1 1 2\n");
     let asset = load_obj(&source).unwrap();
     assert_eq!(asset.meshes[0].primitives.len(), 1);
     assert_eq!(
         asset.meshes[0].primitives[0].mesh.topology(),
         Topology::TriangleList
     );
-    println!("R58 prior point/freeform omission and face-only semantics exact");
+    assert_eq!(asset.meshes[0].primitives[0].mesh.indices(), &[0, 1, 2]);
+    println!("R58 prior vertex-only/freeform omission and face-only semantics exact");
 }
