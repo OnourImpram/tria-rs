@@ -391,6 +391,38 @@ impl GpuMesh {
 type SamplerKey = ([AddressMode; 2], TextureFilter, bool);
 const DEFAULT_SAMPLER: SamplerKey = ([AddressMode::Repeat; 2], TextureFilter::Linear, false);
 
+// Only ordinary, decoded, single-level storage is eligible. Two live Texture
+// views expose the same complete immutable RGBA backing at this address; the
+// other fields exclude incompatible descriptors. The address alone is never
+// authority to reuse an allocation (see the live-source check below).
+#[derive(Clone, Copy, Eq, Hash, PartialEq)]
+struct DecodedLevelZeroKey {
+    backing: usize,
+    bytes: usize,
+    width: u32,
+    height: u32,
+    color_space: ColorSpace,
+}
+
+impl DecodedLevelZeroKey {
+    fn from_source(source: &Texture) -> Option<Self> {
+        if source.compressed_data().is_some()
+            || source.mip_levels() != 1
+            || (source.filter() != TextureFilter::Nearest && !source.linear_level_zero())
+            || source.rgba().is_empty()
+        {
+            return None;
+        }
+        Some(Self {
+            backing: source.rgba().as_ptr() as usize,
+            bytes: source.rgba().len(),
+            width: source.width(),
+            height: source.height(),
+            color_space: source.color_space(),
+        })
+    }
+}
+
 struct GpuTexture {
     source: Weak<Texture>,
     _texture: wgpu::Texture,
@@ -437,6 +469,10 @@ pub(crate) struct Cache {
     anisotropy_clamp: u16,
     meshes: HashMap<usize, GpuMesh>,
     textures: HashMap<usize, GpuTexture>,
+    // Ordinary decoded views retain separate weak source entries/samplers, but
+    // may reference the same storage. Track all eligible live view keys so
+    // retirement of the first view cannot hide a surviving allocation.
+    decoded_level_zero_views: HashMap<DecodedLevelZeroKey, Vec<usize>>,
     material_groups: MaterialGroups<wgpu::BindGroup>,
     single_tex_groups: HashMap<usize, wgpu::BindGroup>,
     custom_tex_groups: HashMap<usize, wgpu::BindGroup>,
@@ -612,6 +648,7 @@ impl Cache {
             anisotropy_clamp,
             meshes: HashMap::new(),
             textures: HashMap::new(),
+            decoded_level_zero_views: HashMap::new(),
             material_groups: MaterialGroups::default(),
             single_tex_groups: HashMap::new(),
             custom_tex_groups: HashMap::new(),
@@ -674,6 +711,7 @@ impl Cache {
     pub fn clear(&mut self) {
         self.meshes.clear();
         self.textures.clear();
+        self.decoded_level_zero_views.clear();
         self.material_groups.clear();
         self.single_tex_groups.clear();
         self.custom_tex_groups.clear();
@@ -696,6 +734,10 @@ impl Cache {
         // may be recycled. Remove stale groups now, even for a later reused key.
         // Zero denotes a permanent fallback and is never in the texture map.
         let textures = &self.textures;
+        self.decoded_level_zero_views.retain(|_, keys| {
+            keys.retain(|key| textures.contains_key(key));
+            !keys.is_empty()
+        });
         let resident = |key: usize| key == 0 || textures.contains_key(&key);
         self.material_groups.retain_resident(resident);
         self.single_tex_groups.retain(|key, _| resident(*key));
@@ -1082,6 +1124,28 @@ impl Cache {
         self.ensure_texture_with_usage(device, queue, source, stats, false)
     }
 
+    fn shared_decoded_level_zero(
+        &self,
+        storage: DecodedLevelZeroKey,
+    ) -> Option<(wgpu::Texture, wgpu::TextureView)> {
+        self.decoded_level_zero_views
+            .get(&storage)?
+            .iter()
+            .find_map(|key| {
+                let resident = self.textures.get(key)?;
+                // A source can die after retirement. Upgrade an actual live
+                // view and recompute the complete backing identity; if all
+                // sources died, a recycled address must upload a new texture.
+                let live = resident.source.upgrade()?;
+                if resident.baked_level_zero_only
+                    || DecodedLevelZeroKey::from_source(&live) != Some(storage)
+                {
+                    return None;
+                }
+                Some((resident._texture.clone(), resident.view.clone()))
+            })
+    }
+
     fn ensure_texture_with_usage(
         &mut self,
         device: &wgpu::Device,
@@ -1121,8 +1185,19 @@ impl Cache {
         self.samplers
             .entry(sampler)
             .or_insert_with(|| make_sampler(device, sampler, self.anisotropy_clamp));
-        let (texture, view) =
-            upload_texture_with_mips(device, queue, source, baked_level_zero_only);
+        // Do not enroll a baked-first entry or a mip-chain promotion in
+        // ordinary sharing. A same-Arc ordinary level-zero transition above
+        // retains its original allocation and the R70 lifecycle unchanged.
+        let storage = if baked_level_zero_only || promoting {
+            None
+        } else {
+            DecodedLevelZeroKey::from_source(source)
+        };
+        let shared = storage.and_then(|storage| self.shared_decoded_level_zero(storage));
+        let uploaded = shared.is_none();
+        let (texture, view) = shared.unwrap_or_else(|| {
+            upload_texture_with_mips(device, queue, source, baked_level_zero_only)
+        });
         if promoting {
             // Ordinary uploads precede group creation. Only groups referring
             // to the replaced view must be rebuilt; previously submitted
@@ -1142,7 +1217,13 @@ impl Cache {
                 baked_level_zero_only,
             },
         );
-        stats.texture_uploads += 1;
+        if let Some(storage) = storage {
+            self.decoded_level_zero_views
+                .entry(storage)
+                .or_default()
+                .push(key);
+        }
+        stats.texture_uploads += u32::from(uploaded);
         Ok(())
     }
 

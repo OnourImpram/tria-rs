@@ -37,7 +37,7 @@ def check_packed_types(stage, consumer):
               "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts",
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
-              "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts")
+              "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1216,6 +1216,46 @@ def check_packed_raw_ray(stage, consumer):
             "invalidJsRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_draw_layers(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r71-draw-layers.test.mjs", 6, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R71_DRAW_LAYERS ")) for line in lines
+            if line.startswith("# R71_DRAW_LAYERS ")]
+    # Genuine old source and installed reference rendered through the existing
+    # visibility-only API. Both entries checked all four full frames and probes.
+    red, green, black = [255,0,0,255], [0,255,0,255], [0,0,0,255]
+    gold = {
+        "masks":[0xffffffff,1,0x80000000,0],
+        "rgbaSha256":[
+            "84cc9a9a71f565459ba7899cdb68fbc06f69a4d5337c056159542fd6f687d1ff",
+            "87b7ae549497e61c72f580873249f6dee94f92e88710ed53e756bd52e83f6c65",
+            "2d2f684854ba645489b06ec85db47690e834e25cb36e8d6a896bf93248c39c00",
+            "5acce7bbe5ef1df970dec47a0bb0c48206f60635ee785306b45b2171fdb89044",
+        ],
+        "probes":[[red,green],[red,black],[black,green],[black,black]],
+        "sceneNodes":3,"geometry":[0,1,2],
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","independentFullRgba":True,"picks":True,
+             "glbMeshes":True,"jsonReopen":True},
+            {**common,"case":"active","allHighZero":True,"fullRgbaEqualsIndependent":True,
+             "picks":True,"authoredVisibilityBoundsIds":True,"materialsGeometryRetained":True,
+             "glbActiveMeshes":True,"jsonCanonicalOmission":True,"jsonReopenDefaults":True,
+             "repeatedMask":True},
+            {**common,"case":"denials","ownedSnapshot":True,"materialsPreserve":True,
+             "meshReplacementDefaults":True,"invalidMasks":16,"invalidIds":10,
+             "invalidJsRawCalls":0,"staleGroupAtomic":True,"disposedRawCalls":0,
+             "completeRgbaRetained":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"stageDrawBindingMasks":True,
+            "authoredVisibilityPreserved":True,"glbActiveMeshes":True,
+            "jsonReopenDefaults":True,"invalidJsRawCalls":0,"disposedRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1316,6 +1356,8 @@ def main():
         package_report["orthographicCameraWitness"]["types"]=packed_types["r69-orthographic-camera.types.ts"]
         package_report["rawRayPickingWitness"]=check_packed_raw_ray(stage,consumer)
         package_report["rawRayPickingWitness"]["types"]=packed_types["r70-raw-ray.types.ts"]
+        package_report["drawLayerMasksWitness"]=check_packed_draw_layers(stage,consumer)
+        package_report["drawLayerMasksWitness"]["types"]=packed_types["r71-draw-layers.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

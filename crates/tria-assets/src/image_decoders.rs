@@ -513,11 +513,86 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
 #[cfg(feature = "ktx2")]
 pub(crate) const KTX2_MAGIC: &[u8; 12] = b"\xabKTX 20\xbb\r\n\x1a\n";
 
+#[cfg(feature = "ktx2")]
+#[derive(Clone, Copy)]
+enum Ktx2Orientation {
+    RightDown,
+    RightUp,
+    LeftDown,
+    LeftUp,
+}
+
+// Locate only the explicit orientation within already bounded key/value data.
+// Unknown well-framed metadata is left to the existing library parser.
+#[cfg(feature = "ktx2")]
+fn ktx2_raw_orientation(mut kvd: &[u8]) -> Result<Ktx2Orientation> {
+    let malformed = AssetError::Invalid("KTX2 key/value entry framing");
+    let mut orientation = None;
+    while !kvd.is_empty() {
+        let entry_len = u32::from_le_bytes(*kvd.first_chunk::<4>().ok_or(malformed.clone())?);
+        let entry_len = usize::try_from(entry_len).map_err(|_| malformed.clone())?;
+        let body = &kvd[4..];
+        let padded_len = entry_len
+            .checked_add((4 - entry_len % 4) % 4)
+            .ok_or(malformed.clone())?;
+        let entry = body.get(..entry_len).ok_or(malformed.clone())?;
+        kvd = body.get(padded_len..).ok_or(malformed.clone())?;
+        let key_end = entry
+            .iter()
+            .position(|&byte| byte == 0)
+            .filter(|&end| end != 0)
+            .ok_or(malformed.clone())?;
+        if &entry[..key_end] != b"KTXorientation" {
+            continue;
+        }
+        if orientation.is_some() {
+            return Err(AssetError::Invalid("duplicate KTX2 orientation"));
+        }
+        orientation = Some(match &entry[key_end + 1..] {
+            b"rd\0" => Ktx2Orientation::RightDown,
+            b"ru\0" => Ktx2Orientation::RightUp,
+            b"ld\0" => Ktx2Orientation::LeftDown,
+            b"lu\0" => Ktx2Orientation::LeftUp,
+            _ => return Err(AssetError::Invalid("KTX2 2D orientation")),
+        });
+    }
+    Ok(orientation.unwrap_or(Ktx2Orientation::RightDown))
+}
+
+// Work on the existing exact level-zero RGBA8 copy, preserving whole pixels
+// (including RGB under zero alpha). The checked dimensions make every row
+// positive and exactly four bytes per texel.
+#[cfg(feature = "ktx2")]
+fn normalize_ktx2_raw_orientation(pixels: &mut [u8], height: u32, orientation: Ktx2Orientation) {
+    match orientation {
+        Ktx2Orientation::RightDown => {}
+        Ktx2Orientation::RightUp => {
+            let height = height as usize;
+            let row_bytes = pixels.len() / height;
+            for y in 0..height / 2 {
+                let (top, bottom) = pixels.split_at_mut((height - 1 - y) * row_bytes);
+                top[y * row_bytes..(y + 1) * row_bytes].swap_with_slice(&mut bottom[..row_bytes]);
+            }
+        }
+        Ktx2Orientation::LeftDown => {
+            let row_bytes = pixels.len() / height as usize;
+            for row in pixels.chunks_exact_mut(row_bytes) {
+                row.as_chunks_mut::<4>().0.reverse();
+            }
+        }
+        Ktx2Orientation::LeftUp => pixels.as_chunks_mut::<4>().0.reverse(),
+    }
+}
+
 // Check sizes before ktx-rs loads or inflates any image data. In particular,
 // ZLIB/ZSTD loading otherwise reserves the declared uncompressedByteLength
 // before comparing it to the actual decompressed length.
 #[cfg(feature = "ktx2")]
-fn bounded_ktx2(bytes: &[u8], limits: Limits) -> Result<ktx::Texture2> {
+fn bounded_ktx2(
+    bytes: &[u8],
+    limits: Limits,
+    raw_orientation: Option<&mut Ktx2Orientation>,
+) -> Result<ktx::Texture2> {
     use ktx::dfd::khr_df::{KHR_DF_MODEL_ETC1S, KHR_DF_MODEL_RGBSDA, KHR_DF_MODEL_UASTC};
     use ktx::ktxint::{KtxHeader2, LEVEL_INDEX_ENTRY_SIZE, LevelIndexEntry, ktx_check_header2};
     use ktx::{KTX2_HEADER_SIZE, SupercmpScheme, VkFormat};
@@ -551,6 +626,8 @@ fn bounded_ktx2(bytes: &[u8], limits: Limits) -> Result<ktx::Texture2> {
         return Err(AssetError::Unsupported("KTX2 multiple image planes".into()));
     }
     let declared_levels = header.level_count;
+    let declared_2d =
+        header.pixel_height != 0 && header.pixel_depth == 0 && header.layer_count == 0;
     ktx_check_header2(&mut header)
         .map_err(|e| AssetError::Decode(format!("KTX2 header: {e:?}")))?;
     // check_header2 normalizes levelCount=0 to one stored level and validates
@@ -580,7 +657,8 @@ fn bounded_ktx2(bytes: &[u8], limits: Limits) -> Result<ktx::Texture2> {
         table_end,
     )
     .ok_or(AssetError::Invalid("KTX2 DFD outside input"))?;
-    for (offset, len) in [
+    let mut kvd = &[][..];
+    for (index, (offset, len)) in [
         (
             u64::from(header.key_value_data.byte_offset),
             u64::from(header.key_value_data.byte_length),
@@ -589,15 +667,21 @@ fn bounded_ktx2(bytes: &[u8], limits: Limits) -> Result<ktx::Texture2> {
             header.supercompression_global_data.byte_offset,
             header.supercompression_global_data.byte_length,
         ),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         if len == 0 {
             if offset != 0 {
                 return Err(AssetError::Invalid("KTX2 zero-length metadata offset"));
             }
         } else {
-            metadata_end = span(offset, len, metadata_end)
-                .ok_or(AssetError::Invalid("KTX2 metadata outside input"))?
-                .1;
+            let (metadata, end) = span(offset, len, metadata_end)
+                .ok_or(AssetError::Invalid("KTX2 metadata outside input"))?;
+            if index == 0 {
+                kvd = metadata;
+            }
+            metadata_end = end;
         }
     }
     // Only the known color formats of these APIs have a defined size bound.
@@ -723,6 +807,17 @@ fn bounded_ktx2(bytes: &[u8], limits: Limits) -> Result<ktx::Texture2> {
         }
     }
 
+    // Normalize only ordinary, non-supercompressed, non-array 2D RGBA8
+    // decoded by the CPU image API. Leave Basis, supercompression, GPU block
+    // transcode and other accepted dimensional layouts unchanged.
+    if declared_2d
+        && rgba
+        && scheme == SupercmpScheme::NONE
+        && let Some(orientation) = raw_orientation
+    {
+        *orientation = ktx2_raw_orientation(kvd)?;
+    }
+
     let tex = ktx::Texture2::create_from_memory(bytes, ktx::KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT)
         .map_err(|e| AssetError::Decode(format!("KTX2 parse failed: {e:?}")))?;
     if tex.base_width != width
@@ -737,14 +832,18 @@ fn bounded_ktx2(bytes: &[u8], limits: Limits) -> Result<ktx::Texture2> {
     Ok(tex)
 }
 
-/// Decodes a KTX2 container (including BasisLZ/ETC1S and UASTC supercompression) into
-/// top-left origin RGBA8 pixels (mip level 0) under `limits`.
+/// Decodes a KTX2 container (including BasisLZ/ETC1S and UASTC supercompression)
+/// into RGBA8 pixels (mip level 0) under `limits`.
+/// Ordinary non-supercompressed, non-array 2D RGBA8 normalizes explicit
+/// `KTXorientation` (rd, ru, ld, lu) to top-left order; an omitted key retains
+/// the default order. Other admitted layouts retain their existing byte order.
 /// Only a single image plane with a known RGBA8 or LDR Basis layout is supported;
 /// container sizes are checked before loading or inflating any image data.
 #[cfg(feature = "ktx2")]
 pub fn decode_ktx2(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     use ktx::KtxTexture;
-    let mut tex = bounded_ktx2(bytes, limits)?;
+    let mut orientation = Ktx2Orientation::RightDown;
+    let mut tex = bounded_ktx2(bytes, limits, Some(&mut orientation))?;
 
     let width = tex.base_width;
     let height = tex.base_height;
@@ -778,10 +877,14 @@ pub fn decode_ktx2(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         .get(offset..offset.saturating_add(expected_rgba))
         .ok_or_else(|| AssetError::Decode("KTX2 mip 0 truncated".into()))?;
 
+    let mut pixels = slice.to_vec();
+    if !matches!(orientation, Ktx2Orientation::RightDown) {
+        normalize_ktx2_raw_orientation(&mut pixels, height, orientation);
+    }
     Ok(RgbaImage {
         width,
         height,
-        pixels: slice.to_vec(),
+        pixels,
     })
 }
 
@@ -822,7 +925,7 @@ pub fn decode_ktx2_compressed(
     limits: Limits,
 ) -> Result<CompressedKtx2Image> {
     use ktx::KtxTexture;
-    let mut tex = bounded_ktx2(bytes, limits)?;
+    let mut tex = bounded_ktx2(bytes, limits, None)?;
 
     let width = tex.base_width;
     let height = tex.base_height;

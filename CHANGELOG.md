@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Round 71: authored tangent orientation, KTX2 metadata, world closest surfaces and draw-layer/Studio controls
+
+- Correct bounded ordinary double-sided native CPU authored-tangent normal-map orientation. Both profiles passed; exactly ten intended subject RGBA buffers changed and 142 retained buffers per profile (including all depth) stayed byte-identical. [Scope](docs/CPU_AUTHORED_TANGENT_BACKFACE.md).
+- Honor explicit KTX2 orientation for native non-supercompressed, non-array 2D RGBA8 level zero. Retain unsupported layout policies and reject malformed explicit orientation declarations. Eight orientation checks, 14 retained bounds checks and both optional-feature strict Clippy scopes passed. [Scope](docs/ASSETS.md).
+- Add an explicit static indexed world-metric closest-surface query with finite affine preflight, stable ties and closed cutoff. Local metrics/BVH behavior remain unchanged. [Scope](docs/LOCAL_CLOSEST_SURFACE_POINT.md).
+- Expose ordered Web draw-layer masks and the active stage mask in both SDK entries, with checked unsigned inputs and explicit snapshot semantics. [SDK](packages/tria-web/README.md).
+- Reuse immutable decoded ordinary GPU level-zero backing with separate sampler views. All 66 R71 and 180 retained R70 complete software Vulkan RGBA buffers were byte-identical. The initial retained wrapper failed precisely three upload-count expectations (1→0); the original remains failed, and an independently replayed exact derivative guard validated only those intended same-backing rows and retained all other controls. Logical uploads are not physical memory measurements.
+- Add native Studio Hide / Undo / Redo buttons with keyboard/touch focus, authoritative history availability and no-op unavailable states; preserve prior hierarchy focus order. Actual corrected observer verified 48 complete frames, 28 exact retained and both no-script controls. Register the same-build regression in the Pages gate.
+- Actual root workspace: 1,548 passes and 13 ignored in each debug/release profile, including 11 new passing tests; exact retained prior inventory, fmt and all-target Clippy. [Native scope](https://github.com/OnourImpram/tria-rs/actions/runs/51978783356). Actual V2 fresh dual-WASM binding: 269 inputs and 11 outputs, 618 source SDK, 250 installed tests, 26 strict declaration fixtures, 70 package members, all 35 canonical witnesses and nine learning scopes. V1's real README example compilation failure (617/618) is preserved; V2 adds only the example node declarations. [V1 and Studio](https://github.com/OnourImpram/tria-rs/actions/runs/51978851485), [V2](https://github.com/OnourImpram/tria-rs/actions/runs/51980650595). Final cross-platform, official r188 comparative, archive and live Pages gates remain independent.
+
+
 
 ### Round 70: explicit perspective transparency, baked-source mip admission, PLY line topology, authored scene metadata and Web ray/Studio controls
 

@@ -40,3 +40,33 @@ The independent common-case reference runs the genuine pinned official
 Three.js r188 `Triangle.closestPointToPoint` and `getBarycoord` on 13 ordinary
 nondegenerate triangles. It does not compare the BVH, degenerate policy or
 world-space mesh APIs.
+
+
+## One-off world metric for static rest geometry
+
+Use `MeshData::closest_surface_point_world(point, max_distance, model)` when
+the query and cutoff belong to world space, for example an editor's snapping
+brush against a transformed static object. Inverse-transforming a query and
+asking for the closest local triangle is not an equivalent Euclidean metric
+under nonuniform scale or shear. The world method returns a distinct
+`MeshWorldClosestPoint` with world position and distance, original triangle
+ordinal and original-order barycentric weights.
+
+The supplied model must be a finite affine `Mat4`. Each referenced rest
+vertex is transformed into the represented f32 world coordinates using
+`Mat4::transform_point`. Every referenced vertex must be representable before
+any triangle is considered; an unrepresentable later vertex cannot be hidden
+by an earlier hit. Unused vertices do not enter the query. Nonuniform scale,
+reflection, shear and singular affine transforms are admitted; the closed
+surface may degenerate to a segment or a point. The same widened distance,
+strict inclusive cutoff, zero-separation certificate, lower triangle ordinal
+tie and stable AB/BC/CA boundary rule operate on these transformed positions.
+No intermediate world mesh is allocated, and source attributes remain untouched.
+
+This is a one-off linear scan with a referenced-vertex preflight, not a
+world-space BVH or an accelerated posed-mesh query. The metric is on the
+represented transformed triangle positions, not ideal real-valued affine
+coordinates. Ill-conditioned projection and rounded result limitations from
+the local query still apply. No skin/morph evaluation, render visibility,
+collision response or Web bridge is implied. The existing local and BVH APIs
+retain their original interpretation and behavior.

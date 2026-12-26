@@ -1,4 +1,4 @@
-use tria_math::Vec3;
+use tria_math::{Mat4, Vec3};
 
 use super::{MeshBvh, two_sum};
 use crate::{Aabb, MeshData};
@@ -13,6 +13,19 @@ pub struct MeshClosestPoint {
     /// Closest position in mesh-local coordinates.
     pub position: Vec3,
     /// Weights corresponding to the three indexed vertices, in their original order.
+    pub barycentric: [f32; 3],
+}
+
+/// Closest point on the closed indexed static triangle surface, in world units.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MeshWorldClosestPoint {
+    /// Triangle ordinal in the original index buffer.
+    pub triangle: usize,
+    /// Euclidean world distance to the query, rounded from the widened calculation.
+    pub distance: f32,
+    /// Closest position in the represented transformed world geometry.
+    pub position: Vec3,
+    /// Barycentric weights in the triangle's original index order.
     pub barycentric: [f32; 3],
 }
 
@@ -247,7 +260,14 @@ fn closest_on_triangle(vertices: [Wide; 3], query: Wide) -> Option<Candidate> {
 }
 
 fn closest_in_mesh(mesh: &MeshData, triangle: usize, query: Wide, limit: f64) -> Option<Candidate> {
-    let positions = mesh.triangle(triangle).map(|vertex| vertex.position);
+    closest_in_positions(
+        mesh.triangle(triangle).map(|vertex| vertex.position),
+        query,
+        limit,
+    )
+}
+
+fn closest_in_positions(positions: [Vec3; 3], query: Wide, limit: f64) -> Option<Candidate> {
     let [a, b, c] = positions;
     let bounds = Aabb::new(a.min(b).min(c), a.max(b).max(c))?;
     let vertices = positions.map(|position| position.to_array().map(f64::from));
@@ -305,6 +325,68 @@ impl MeshData {
         }
         let (triangle, candidate) = best?;
         candidate.finish(triangle)
+    }
+
+    /// One-off closest point on the static indexed triangle surface after a
+    /// finite affine world transform. The query, result position, distance and
+    /// finite nonnegative inclusive cutoff are in world units.
+    ///
+    /// Each referenced rest vertex is transformed using represented f32
+    /// `Mat4::transform_point` coordinates before the existing widened
+    /// triangle distance and exact-zero certificate are applied. Nonuniform
+    /// scale, reflection, shear and singular affine transforms are allowed;
+    /// collapsed triangles retain the closed segment/point policy. Invalid
+    /// models, unrepresentable referenced vertices, empty/nontriangle meshes
+    /// or invalid queries return `None`. Unreferenced vertices do not count.
+    ///
+    /// This linear scan allocates no transformed mesh. It preflights every
+    /// referenced vertex before testing triangles, even for a zero cutoff.
+    /// Equal widened distances prefer the lower original triangle ordinal.
+    /// It does not evaluate skinning, morph poses or renderer visibility.
+    /// The local-space methods and their BVH acceleration remain unchanged.
+    #[must_use]
+    pub fn closest_surface_point_world(
+        &self,
+        point: Vec3,
+        max_distance: f32,
+        model: Mat4,
+    ) -> Option<MeshWorldClosestPoint> {
+        let (query, limit) = domain(point, max_distance)?;
+        let triangles = self.triangle_count();
+        if triangles == 0 || !model.is_affine() {
+            return None;
+        }
+
+        // No hit may conceal a later unrepresentable referenced vertex.
+        // Validate each index occurrence without allocating a world mesh.
+        for &index in self.indices() {
+            model.transform_point(self.vertices()[index as usize].position)?;
+        }
+
+        let mut best: Option<(usize, Candidate)> = None;
+        for i in 0..triangles {
+            let [a, b, c] = self.triangle(i);
+            let positions = [
+                model.transform_point(a.position)?,
+                model.transform_point(b.position)?,
+                model.transform_point(c.position)?,
+            ];
+            if let Some(candidate) = closest_in_positions(positions, query, limit)
+                && best.is_none_or(|(_, old)| candidate.squared_distance < old.squared_distance)
+            {
+                best = Some((i, candidate));
+            }
+        }
+        let (triangle, candidate) = best?;
+        // Share the strict result narrowing policy without conflating the
+        // existing local result's public coordinate-space contract.
+        let result = candidate.finish(triangle)?;
+        Some(MeshWorldClosestPoint {
+            triangle: result.triangle,
+            distance: result.distance,
+            position: result.position,
+            barycentric: result.barycentric,
+        })
     }
 }
 
