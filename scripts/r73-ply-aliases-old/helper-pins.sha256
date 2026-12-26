@@ -1,0 +1,8 @@
+0b5aa86676fed0848f1e4fc61ec94709c4a0aad427aa11254efc0f3a736c60e1  scripts/r73-ply-aliases-old/extract-r73-r188-ply.py
+0516066acf5dad221d3b11ded4d48074f1472f3049a7b9488cb13c073bc8e5b9  scripts/r73-ply-aliases-old/run-r73-ply-aliases-old.sh
+d966e47ee97b012cb9ee7280f584480aaed17b0fef65eb9578ed9df53c7e43d1  scripts/r73-ply-aliases-old/source-pins.sha256
+fa76a2eadfafc1215093dfff4566e7e01eb71b9a44219e4eeb50e5af11a0b50d  scripts/r73-ply-aliases-old/verify-r73-official-r188-ply.mjs
+abd87cb70bd8a1e4ae748103e107067091687f5af09290163786f02d43f09c91  scripts/r73-ply-aliases-old/verify-r73-ply-aliases.py
+ea335e0bf996020bc2dde8556a3d5e90c5bfce2eb6d49b4fcb0f33762ef59a00  scripts/r73-ply-aliases-old/verify-r73-ply-retained.py
+0c3698e9255aef00716040e273f1b61615eea431d3a2a96ac0e96ff1a46713e8  scripts/r73-ply-aliases-old/wire-oracle.json
+e69209ed9721865a9b5e5c532ed07bd7d832ae61fdf8f67fa10f57be4338d1e9  scripts/r73-ply-aliases-old/wire_oracle.py
