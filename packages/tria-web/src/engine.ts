@@ -311,6 +311,47 @@ export class Geometries {
   }
 
   /**
+   * Merges compatible stored static geometries in one local coordinate space, in input order.
+   * Every source must have the same topology, optional stream presence and normal update policy.
+   * Repeated IDs repeat their stored vertices and indices. Skin or morph streams are rejected.
+   * The explicit limits count vertices and indices; stored payload and the ID list are each
+   * capped at 64 MiB, before output copying. Temporary transport memory is additional.
+   * Returns a new independent geometry ID. Existing nodes, materials and resources are unchanged:
+   * explicitly bind the result to a node. No transforms, welding or posed geometry are evaluated.
+   */
+  mergeCompatible(ids: Uint32Array | readonly GeometryId[], maxVertices: number, maxIndices: number): GeometryId {
+    assertEngineLive(this.raw);
+    for (const [name, value] of [["maxVertices", maxVertices], ["maxIndices", maxIndices]] as const) {
+      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+        throw new RangeError(`\`${name}\` must be a whole number in [0, 4294967295]`);
+      }
+    }
+    // A genuine Uint32Array is rewrapped with its intrinsic layout, never caller metadata.
+    const view = localTypedView(ids, "Uint32Array");
+    const list = Array.isArray(ids) ? ids : view;
+    if (list === null) {
+      throw new TypeError("geometry IDs must be an array or Uint32Array");
+    }
+    const count = list.length;
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(count) || count < 0 || count > 64 * 1024 * 1024 / 4) {
+      throw new RangeError("geometry ID list exceeds 64 MiB");
+    }
+    const snapshot = new Uint32Array(count);
+    if (view !== null) {
+      snapshot.set(view);
+    } else {
+      for (let i = 0; i < count; i++) {
+        const id = list[i];
+        assertEngineLive(this.raw);
+        snapshot[i] = checkId("geometryId", id);
+      }
+    }
+    assertEngineLive(this.raw);
+    return this.raw.merge_compatible_geometries(snapshot, maxVertices, maxIndices);
+  }
+
+  /**
    * Recomputes area-weighted base normals from the stored indexed triangles, for every
    * node using this geometry. Retains its ID, vertex and index order, other authored
    * streams and existing normal update policy. Unused or degenerate vertices with no

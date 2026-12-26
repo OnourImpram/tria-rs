@@ -1,5 +1,5 @@
 //! Meshes from typed arrays.
-use tria::geometry::{MeshData, Topology, Vertex};
+use tria::geometry::{MeshData, Topology, Vertex, merge_meshes_compatible};
 use tria::math::Vec3;
 use tria::render::{FieldIssue, FrameError, Handle};
 use tria::serialize::{PRIMITIVES, primitive_mesh};
@@ -228,6 +228,21 @@ fn build(streams: Streams, old: Option<(&MeshData, bool)>) -> Result<(MeshData, 
     Ok((mesh, smooth))
 }
 
+/// Size of the represented immutable static payload, including hidden UV0.
+fn static_mesh_payload(mesh: &MeshData) -> Option<usize> {
+    use std::mem::size_of_val;
+    [
+        size_of_val(mesh.vertices()),
+        size_of_val(mesh.indices()),
+        mesh.tangents().map_or(0, size_of_val),
+        mesh.uv1().map_or(0, size_of_val),
+        mesh.source_uv0().map_or(0, size_of_val),
+        mesh.colors().map_or(0, size_of_val),
+    ]
+    .into_iter()
+    .try_fold(0usize, usize::checked_add)
+}
+
 #[wasm_bindgen]
 impl TriaEngine {
     /// Adds a mesh from flat lists and returns its id. Missing normals of triangles are
@@ -356,6 +371,65 @@ impl TriaEngine {
         let smooth = geometry.smooth;
         let allocation = std::sync::Arc::clone(source);
         let handle = self.stage.meshes.share(allocation);
+        Ok(self.geometries.insert(Geometry { handle, smooth }))
+    }
+
+    /// Merges compatible stored static meshes into a new independent geometry.
+    /// The explicit limits count stored vertices and indices, and the 64 MiB
+    /// cap covers stored mesh payload (temporary transport memory is additional).
+    pub fn merge_compatible_geometries(
+        &mut self,
+        ids: &[u32],
+        max_vertices: u32,
+        max_indices: u32,
+    ) -> Result<u32> {
+        const MAX_BYTES: usize = 64 * 1024 * 1024;
+        if ids.len() > MAX_BYTES / std::mem::size_of::<u32>() {
+            return Err(Failure("geometry ID list exceeds 64 MiB".into()));
+        }
+        let first = *ids.first().ok_or("geometry ID list is empty")?;
+        let smooth = self.geometries.get(first)?.smooth;
+        let mut vertices = 0usize;
+        let mut indices = 0usize;
+        let mut bytes = 0usize;
+        // Admit every source and count the actual stored streams before
+        // allocating references, output payload, or an output resource ID.
+        for &id in ids {
+            let geometry = self.geometries.get(id)?;
+            let mesh = self.stage.meshes.get(geometry.handle).ok_or("missing mesh")?;
+            if geometry.smooth != smooth {
+                return Err(Failure("cannot merge mixed normal update policies".into()));
+            }
+            if mesh.joints().is_some()
+                || mesh.weights().is_some()
+                || !mesh.morph_targets().is_empty()
+            {
+                return Err(Failure("cannot merge geometry with skin or morph streams".into()));
+            }
+            vertices = vertices
+                .checked_add(mesh.vertices().len())
+                .filter(|&n| n <= max_vertices as usize)
+                .ok_or("geometry merge exceeds maxVertices")?;
+            indices = indices
+                .checked_add(mesh.indices().len())
+                .filter(|&n| n <= max_indices as usize)
+                .ok_or("geometry merge exceeds maxIndices")?;
+            bytes = static_mesh_payload(mesh)
+                .and_then(|n| bytes.checked_add(n))
+                .filter(|&n| n <= MAX_BYTES)
+                .ok_or("geometry merge payload exceeds 64 MiB")?;
+        }
+        let mut meshes = Vec::new();
+        meshes.try_reserve_exact(ids.len())?;
+        for &id in ids {
+            let geometry = self.geometries.get(id)?;
+            let mesh = self.stage.meshes.get(geometry.handle).ok_or("missing mesh")?;
+            meshes.push(mesh.as_ref());
+        }
+        // Native compatible merge validates all represented schemas and topology
+        // before its checked allocation/copy. No source mesh or binding changes.
+        let mesh = merge_meshes_compatible(&meshes, max_vertices as usize, max_indices as usize)?;
+        let handle = self.stage.meshes.insert(mesh);
         Ok(self.geometries.insert(Geometry { handle, smooth }))
     }
 

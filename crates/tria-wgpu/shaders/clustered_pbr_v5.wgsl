@@ -727,7 +727,18 @@ fn eval_punctual_light(
         return vec3<f32>(0.0);
     }
     let l_dir = to_light / dist;
-    let range = max(light.spot_dir_range.w, 1e-3);
+    let authored_range = light.spot_dir_range.w;
+    var range = max(authored_range, 1e-3);
+    // The CPU attenuation and froxel assignment use the authored finite
+    // radius. The old floor could illuminate beyond it, or give nonpositive
+    // lights a radius on the all-light route. Preserve the old arithmetic
+    // for ordinary radii and the previous handling of nonfinite values.
+    if (authored_range < 1e-3 && (bitcast<u32>(authored_range) & 0x7fffffffu) < 0x7f800000u) {
+        if (authored_range <= 0.0) {
+            return vec3<f32>(0.0);
+        }
+        range = authored_range;
+    }
     let ratio = clamp(dist / range, 0.0, 1.0);
     let win = max(1.0 - ratio * ratio * ratio * ratio, 0.0);
     var atten = light.color_intensity.w * (win * win) / (dist * dist + 1.0);

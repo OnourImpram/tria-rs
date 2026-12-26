@@ -313,9 +313,8 @@ indices, incomplete UV pairs, nonfinite values and duplicate selected
 properties are rejected. Ordinary vertex-only PLY, point clouds and triangle
 strips retain the original route; no strip face-corner texcoord interpretation.
 
-No automatic image-file lookup, face texture-number binding, face-color
-interpretation, or PLY mesh loading inside the browser splat/Studio interface
-is introduced. Assign a texture through the existing native stage/material
+No automatic image-file lookup, face texture-number binding or PLY mesh
+loading inside the browser splat/Studio interface is introduced. Assign a texture through the existing native stage/material
 API. `to_ply` writes the resulting split mesh using ordinary per-vertex UVs,
 and ordinary GLB export preserves that representation, not the original PLY
 container/property layout.
@@ -330,6 +329,43 @@ differed at all 4,575 covered pixels. Corrected import and ordinary
 1,896-byte GLB reimport match the baked RGBA/depth exactly, including
 the independent chart-pick UV and nearest/clamp sampler controls.
 No cross-engine byte parity, physical GPU or external model claim.
+
+### Native mesh PLY face RGB(A)
+
+The native ordinary mesh PLY reader also recognizes a commonly exchanged
+face-color convention, not a mandatory PLY attribute. A face element
+declares one integer `vertex_indices` (or `vertex_index`) list and exactly
+one scalar `uchar` (or `uint8`) each for `red`, `green` and `blue`, with
+optional same-type `alpha` (default 255). RGB is decoded from sRGB to the
+existing linear vertex-color stream; alpha is linear. ASCII, binary
+little-endian and binary big-endian use the same rules, regardless of
+property order. Partial, differently typed or differently named RGB
+groups, and differently typed alpha, remain unselected; no strip-color
+interpretation is introduced.
+
+Each selected face overrides its own triangulated corners. Other corners
+retain their vertex RGBA, or white if the source has no vertex colors.
+Shared position, authored/computed smooth normal and UV mapping survive;
+equal complete corner colors share the same source vertex, different
+colors split only that vertex, and unrelated source vertices never merge.
+Face-corner UV splitting occurs first; unreferenced source vertices are
+retained. A selected schema with no emitted colored corners does not
+introduce a color stream. Selected scalar values and index lists must
+respect their declared integer domains; duplicate selected channels
+are rejected. Selected source/expanded vertices and emitted corner
+storage are bounded by the existing 2^25 item limit, alongside the
+existing per-list and triangulation-work limits. These are logical
+item bounds, not a total process-memory guarantee.
+
+Ordinary native `to_ply` writes the resulting vertex colors, and
+ordinary GLB export retains that split vertex representation rather than
+the original face-property layout. No automatic blending/material
+conversion, browser mesh PLY, Gaussian PLY changes or general PLY
+property parity are implied. The original R66 fixtures compare ordered
+geometry and colors against analytic/native baked references; the
+pinned [Three.js r188 PLYLoader](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/examples/jsm/loaders/PLYLoader.js#L660-L735)
+comparison is restricted to RGB endpoints and ordered expanded geometry,
+not alpha or renderer parity.
 
 ### glTF extensions
 

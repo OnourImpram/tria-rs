@@ -60,6 +60,8 @@ pub use refraction::{
 pub use refraction::{ScreenRefractionAdmission, screen_refraction_admission};
 mod surface;
 pub use effects::{Effect, EffectChain};
+mod display_lut;
+pub use display_lut::{DisplayColorLut, DisplayColorLutError};
 
 mod batch;
 pub use batch::render_batch;
