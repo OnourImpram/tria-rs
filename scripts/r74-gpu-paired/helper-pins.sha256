@@ -1,0 +1,6 @@
+fba57947baea8b805d0b86727a1ab674f55768ebde34984dbb0fc6d64490ada1  scripts/r74-gpu-paired/historical-anchors.json
+3be0a3adda9c80671ba56e10b6e44997bd4aff5873bcab6f35a338a41398c2a8  scripts/r74-gpu-paired/paired-source-pins.json
+d5dc4968e137734c290493d4de64a843a1cb40f9fc7e1d3877961375f76fc1c2  scripts/r74-gpu-paired/run.sh
+2efe94d6df1f2368269773dcb923c517cb18458ccf95ae534f76cfd0d8256c7a  scripts/r74-gpu-paired/verify-lut.py
+569c18fef3397d26988b3054fa2eb75d4a5dc3928c74df21f40de4d9c76e2703  scripts/r74-gpu-paired/verify-pair.py
+5a0b01d452f880efd5f66a418147207e8c4b11bb70405319f0edd3c8b0533c43  scripts/r74-gpu-paired/verify-source.py

@@ -1,0 +1,50 @@
+name: R74 GPU same-host paired audit
+on:
+  push:
+    branches: [work/r74-gpu-pair]
+jobs:
+  gpu-lut-r69-same-host-pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact paired helper source and pinned software Vulkan setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          printf '%s  %s\n' 9a8ac62c938b1b69d31cc252951894af04460d0d261349c6c3577b7ee9b975de scripts/r74-gpu-paired/helper-pins.sha256 | sha256sum -c -
+          sha256sum -c scripts/r74-gpu-paired/helper-pins.sha256
+          rustup toolchain install 1.101.0 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          cargo +1.101.0 fetch --locked --manifest-path crates/tria-wgpu/Cargo.toml
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd"
+          mkdir -p "$RUNNER_TEMP/tria-xdg-r74-pair"; chmod 700 "$RUNNER_TEMP/tria-xdg-r74-pair"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nXDG_RUNTIME_DIR=%s\nMESA_SHADER_CACHE_DISABLE=true\nCARGO_NET_OFFLINE=true\n' "$icd" "$icd" "$RUNNER_TEMP/tria-xdg-r74-pair" >> "$GITHUB_ENV"
+      - name: Strict same-host old and new LUT plus retained R69
+        shell: bash
+        run: bash scripts/r74-gpu-paired/run.sh "$RUNNER_TEMP/r74-gpu-paired"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r74-gpu-lut-r69-same-host-pair
+          path: ${{ runner.temp }}/r74-gpu-paired
+          if-no-files-found: error

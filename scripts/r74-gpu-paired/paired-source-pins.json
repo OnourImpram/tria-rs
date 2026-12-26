@@ -1,0 +1,79 @@
+{
+  "fixturesAndLocks": {
+    "Cargo.lock": {
+      "new": {
+        "bytes": 17103,
+        "sha256": "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422"
+      },
+      "old": {
+        "bytes": 17103,
+        "sha256": "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422"
+      }
+    },
+    "crates/tria-wgpu/Cargo.lock": {
+      "new": {
+        "bytes": 68363,
+        "sha256": "30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d"
+      },
+      "old": {
+        "bytes": 68363,
+        "sha256": "30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d"
+      }
+    },
+    "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_desired.rs": {
+      "new": {
+        "bytes": 1627,
+        "sha256": "f41a491e7d32762a5c5b1b5fd25839e854097164764bb286ab9e91c73b96464e"
+      },
+      "old": {
+        "bytes": 1627,
+        "sha256": "f41a491e7d32762a5c5b1b5fd25839e854097164764bb286ab9e91c73b96464e"
+      }
+    },
+    "crates/tria-wgpu/tests/r69_gpu_baked_lightmap_support/mod.rs": {
+      "new": {
+        "bytes": 22865,
+        "sha256": "07816d8ffb195791ca08f4a650723546b770a6321d2e3c47f1a2e5436304cfa7"
+      },
+      "old": {
+        "bytes": 22865,
+        "sha256": "07816d8ffb195791ca08f4a650723546b770a6321d2e3c47f1a2e5436304cfa7"
+      }
+    },
+    "crates/tria-wgpu/tests/r74_display_lut_support/mod.rs": {
+      "new": {
+        "bytes": 25510,
+        "sha256": "91297dae559cb60c9dd7f24bb4192f2cd2a0aae911dc333f36fc5581b312c786"
+      },
+      "old": {
+        "bytes": 19861,
+        "sha256": "d4aae0107acdde281bab0a789d7facb56bc45a05e477b278812a67c08400536e"
+      }
+    },
+    "crates/tria-wgpu/tests/r74_gpu_display_lut_desired.rs": {
+      "new": {
+        "bytes": 1329,
+        "sha256": "603990f53ea0d5a6b8add3adda767ed098e28b954367680a36768a46e3b33968"
+      },
+      "old": {
+        "bytes": 1176,
+        "sha256": "9cc9e87157b6da45c85d56ce7f300b26ea163a524cd4584a236e92fe848c6bd3"
+      }
+    },
+    "crates/tria-wgpu/tests/r74_gpu_display_lut_legacy.rs": {
+      "new": {
+        "bytes": 326,
+        "sha256": "ecd99dd06171930f95b30dd7852818d94b431b67e9f551fb63ab6ea4bec4cfbe"
+      },
+      "old": {
+        "bytes": 326,
+        "sha256": "ecd99dd06171930f95b30dd7852818d94b431b67e9f551fb63ab6ea4bec4cfbe"
+      }
+    }
+  },
+  "formatterRowsSHA256": "dbc4e0d98b93c3c6a56714423d9176813f75ddd8431fa43e1146ff4aa840b7ab",
+  "new": "a1af536bb0e7460c4c549290f3ada5e76ba1eecd",
+  "newTree": "fd0145f132777c4c2d24d4f420025b2bc54166bb",
+  "old": "e07e609f5d0769758332790dd75338ede0c32d44",
+  "oldTree": "32a0ee4ea8d6f250cf54d039f27f6b65032ab0e5"
+}
