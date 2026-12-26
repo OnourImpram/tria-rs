@@ -54,14 +54,23 @@ impl TriaEngine {
     /// keeps exactly its previous matrix construction and error behavior.
     pub(crate) fn active_camera_matrices(&self) -> Result<(Mat4, Mat4, Vec3)> {
         if let Some(camera) = self.orthographic_camera {
-            Ok((camera.view_matrix()?, camera.projection_matrix()?, camera.eye()))
+            Ok((
+                camera.view_matrix()?,
+                camera.projection_matrix()?,
+                camera.eye(),
+            ))
         } else {
-            Ok((self.camera.view_matrix()?, self.camera.projection_matrix()?, self.camera.eye()))
+            Ok((
+                self.camera.view_matrix()?,
+                self.camera.projection_matrix()?,
+                self.camera.eye(),
+            ))
         }
     }
 
     pub(crate) fn active_camera_eye(&self) -> Vec3 {
-        self.orthographic_camera.map_or(self.camera.eye(), |camera| camera.eye())
+        self.orthographic_camera
+            .map_or(self.camera.eye(), |camera| camera.eye())
     }
 
     pub(crate) fn active_view_projection(&self) -> Result<Mat4> {

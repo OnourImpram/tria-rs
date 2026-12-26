@@ -516,11 +516,7 @@ impl MeshSphereQuery {
         // range, so interval min/max cannot hide an overflow or NaN.
         // Very ill-conditioned candidates outside this scope may miss.
         const MAX_DENOMINATOR: f64 = f64::from_bits(1343_u64 << 52); // 2^320
-        if !(d > 0.0
-            && d <= MAX_DENOMINATOR
-            && (0.0..=d).contains(&u)
-            && (0.0..=d).contains(&v))
-        {
+        if !(d > 0.0 && d <= MAX_DENOMINATOR && (0.0..=d).contains(&u) && (0.0..=d).contains(&v)) {
             return false;
         }
         let w = Enclosed::sum(d, -u).minus(Enclosed::point(v));

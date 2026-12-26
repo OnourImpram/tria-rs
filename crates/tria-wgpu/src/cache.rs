@@ -1110,8 +1110,14 @@ impl Cache {
         stats: &mut Stats,
     ) -> Result<(), GpuError> {
         self.ensure_texture(device, queue, source, stats)?;
-        let key = (source.address_modes(), source.filter(), source.filter() == TextureFilter::Linear);
-        self.samplers.entry(key).or_insert_with(|| make_sampler(device, key, 1));
+        let key = (
+            source.address_modes(),
+            source.filter(),
+            source.filter() == TextureFilter::Linear,
+        );
+        self.samplers
+            .entry(key)
+            .or_insert_with(|| make_sampler(device, key, 1));
         stats.resident_textures = self.textures.len();
         Ok(())
     }
@@ -1120,8 +1126,15 @@ impl Cache {
         &self,
         source: &Arc<Texture>,
     ) -> (&wgpu::TextureView, &wgpu::Sampler) {
-        let key = (source.address_modes(), source.filter(), source.filter() == TextureFilter::Linear);
-        (&self.textures[&(Arc::as_ptr(source) as usize)].view, &self.samplers[&key])
+        let key = (
+            source.address_modes(),
+            source.filter(),
+            source.filter() == TextureFilter::Linear,
+        );
+        (
+            &self.textures[&(Arc::as_ptr(source) as usize)].view,
+            &self.samplers[&key],
+        )
     }
 
     pub(crate) fn tex_view_and_sampler(

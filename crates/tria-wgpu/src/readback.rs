@@ -46,7 +46,8 @@ impl Renderer {
     ) -> Result<(RenderedImage, GpuScreenRefractionStatus), GpuError> {
         self.render_to_rgba_inner(width, height, |renderer, target| {
             renderer.render_with_profile(
-                frame, target,
+                frame,
+                target,
                 tria_render::NativeRenderProfile {
                     screen_refraction: Some(settings),
                     ..Default::default()

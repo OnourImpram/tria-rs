@@ -68,7 +68,13 @@ fn normal(i: usize, count: usize) -> Vec3 {
 pub(super) fn colored_stream() -> Vec<[f32; 4]> {
     let a = f32::from(127u8) / 255.;
     (0..COLORED_POS.len())
-        .map(|i| if i < 4 { [1., 0., 0., a] } else { [0., 1., 0., a] })
+        .map(|i| {
+            if i < 4 {
+                [1., 0., 0., a]
+            } else {
+                [0., 1., 0., a]
+            }
+        })
         .collect()
 }
 
@@ -155,8 +161,18 @@ pub(super) fn frame(e: &mut TriaEngine) -> (Vec<u8>, Vec<f32>) {
     assert_eq!(rgba.len(), 81 * 63 * 4);
     assert_eq!(depth.len(), 81 * 63);
     assert!(depth.iter().filter(|&&z| z < 1.).count() > 500);
-    assert!(rgba.as_chunks::<4>().0.iter().any(|p| p[0] > 200 && p[1] < 30));
-    assert!(rgba.as_chunks::<4>().0.iter().any(|p| p[1] > 200 && p[0] < 30));
+    assert!(
+        rgba.as_chunks::<4>()
+            .0
+            .iter()
+            .any(|p| p[0] > 200 && p[1] < 30)
+    );
+    assert!(
+        rgba.as_chunks::<4>()
+            .0
+            .iter()
+            .any(|p| p[1] > 200 && p[0] < 30)
+    );
     (rgba, depth)
 }
 
@@ -182,7 +198,9 @@ fn r69_stl_legacy_parser_literal_formats() {
     for (_, bad) in bad_files() {
         assert!(parse_stl(&bad).is_err());
     }
-    println!("R69_STL_NATIVE_PRIOR formats=5 colored_vertices=10 plain_vertices=8 indices=12 hard_normal=true colors_linear=true alpha=true malformed=5");
+    println!(
+        "R69_STL_NATIVE_PRIOR formats=5 colored_vertices=10 plain_vertices=8 indices=12 hard_normal=true colors_linear=true alpha=true malformed=5"
+    );
 }
 
 #[test]
@@ -201,14 +219,22 @@ fn r69_stl_legacy_independent_geometry_and_cpu() {
     let id = parsed_engine.geometries.insert(Geometry::imported(handle));
     let after = state(&parsed_engine);
     assert_eq!((after.0, after.1), (before.0 + 1, before.1 + 1));
-    assert_eq!((after.2, after.3, after.4, &after.5), (before.2, before.3, before.4, &before.5));
+    assert_eq!(
+        (after.2, after.3, after.4, &after.5),
+        (before.2, before.3, before.4, &before.5)
+    );
     assert_eq!(frame_after_bind(&mut parsed_engine, id), expected);
     let clone = parsed_engine.clone_geometry(id).unwrap();
     assert_ne!(clone, id);
-    assert_eq!(mesh(&parsed_engine, clone).as_ref(), mesh(&parsed_engine, id).as_ref());
+    assert_eq!(
+        mesh(&parsed_engine, clone).as_ref(),
+        mesh(&parsed_engine, id).as_ref()
+    );
     parsed_engine.remove_geometry(clone).unwrap();
     assert!(parsed_engine.remove_geometry(id).is_err());
-    println!("R69_STL_NATIVE_PRIOR route=manual_native geometry_only=true literal_reference=true rgba_depth_exact=true no_auto_node_material=true clone_and_in_use=true");
+    println!(
+        "R69_STL_NATIVE_PRIOR route=manual_native geometry_only=true literal_reference=true rgba_depth_exact=true no_auto_node_material=true clone_and_in_use=true"
+    );
 }
 
 fn frame_after_bind(e: &mut TriaEngine, id: u32) -> (Vec<u8>, Vec<f32>) {

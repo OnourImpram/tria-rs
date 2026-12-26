@@ -899,7 +899,15 @@ impl Renderer {
             mip_level_count: Some(1),
             ..Default::default()
         });
-        self.draw_view_inner(frame, &view, target.width(), target.height(), true, profile, baked_requests)
+        self.draw_view_inner(
+            frame,
+            &view,
+            target.width(),
+            target.height(),
+            true,
+            profile,
+            baked_requests,
+        )
     }
 
     pub(crate) fn draw_view(
@@ -950,17 +958,33 @@ impl Renderer {
         let full_tier = self.tier == RenderTier::WebGpuFull;
         let hdr_is_ldr = self.hdr_format == TextureFormat::Rgba8Unorm;
         let (mut baked_plan, mut baked_status) = baked_lightmap::admit(
-            frame, baked_requests, &self.device, self.tier, self.effective_samples, self.hdr_format,
+            frame,
+            baked_requests,
+            &self.device,
+            self.tier,
+            self.effective_samples,
+            self.hdr_format,
         )?;
         let mut data = if let Some(map) = &mut baked_plan {
             Prepared::new_with_baked(
-                frame, self.options.shadow_size, width, height, self.format.is_srgb(),
-                full_tier, hdr_is_ldr, Some(map),
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+                Some(map),
             )?
         } else {
             Prepared::new(
-                frame, self.options.shadow_size, width, height, self.format.is_srgb(),
-                full_tier, hdr_is_ldr,
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
             )?
         };
         if baked_plan.as_ref().is_some_and(|map| !map.complete()) {
@@ -1057,12 +1081,21 @@ impl Renderer {
                 baked_lightmap::Pipeline::new(&self.device, &self.pipelines, self.effective_samples)
             });
             let bindings = baked_lightmap::FrameBindings::new(
-                &self.device, &self.queue, pipeline, &mut self.cache, map, &mut data.stats,
+                &self.device,
+                &self.queue,
+                pipeline,
+                &mut self.cache,
+                map,
+                &mut data.stats,
             )?;
             let extra_color_draws = bindings.extra_color_draws(&data);
-            data.stats.color_draws = data.stats.color_draws
+            data.stats.color_draws = data
+                .stats
+                .color_draws
                 .checked_add(extra_color_draws)
-                .ok_or(GpuError::InvalidFrame("baked lightmap color draw count overflow"))?;
+                .ok_or(GpuError::InvalidFrame(
+                    "baked lightmap color draw count overflow",
+                ))?;
             Some(bindings)
         } else {
             None
@@ -1662,7 +1695,10 @@ impl Renderer {
                             let pipeline = self.baked_lightmap_pipeline.as_ref().unwrap();
                             let mesh = self.cache.mesh(batch.key.mesh);
                             pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-                            pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                            pass.set_index_buffer(
+                                mesh.indices.slice(..),
+                                wgpu::IndexFormat::Uint32,
+                            );
                             for (span, group) in runs {
                                 let (selected, material) = match group {
                                     Some(group) => (pipeline.pipeline(cull), bindings.group(group)),

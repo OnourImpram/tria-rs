@@ -605,7 +605,9 @@ impl TriaEngine {
         // This is a query, not a rendered frame. Don't mutate temporal history
         // or telemetry, and retain screen-expanded geometry at viewport edges.
         let (view, projection, eye) = self.active_camera_matrices()?;
-        let frame = self.stage.extract_with_camera(view, projection, eye, false)?;
+        let frame = self
+            .stage
+            .extract_with_camera(view, projection, eye, false)?;
         let Some(hit) = frame.pick_pixel([x, y], [self.width, self.height])? else {
             return Ok(Vec::new());
         };

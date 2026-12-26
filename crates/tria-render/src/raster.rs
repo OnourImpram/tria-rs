@@ -9,11 +9,11 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuBakedLightmap, CpuBakedLightmapError, CpuDrawClipPlane, CpuDrawOpacityMask,
-    CpuOpacityMaskError, CpuWorldClipError, CsmSettings,
-    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
-    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CpuOpacityMaskError, CpuWorldClipError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,

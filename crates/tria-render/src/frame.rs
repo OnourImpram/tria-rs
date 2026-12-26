@@ -4440,7 +4440,10 @@ mod tests {
             }
             let nearest = t.with_filter(TextureFilter::Nearest);
             for coord in [uv, [-0.15, 1.1], [0.5, 0.5], [1.0, 0.25]] {
-                assert_eq!(nearest.sample_opacity_green(coord), nearest.sample(coord)[1]);
+                assert_eq!(
+                    nearest.sample_opacity_green(coord),
+                    nearest.sample(coord)[1]
+                );
             }
         }
         // Zero-weight neighboring green bytes cannot spoil exact coverage.

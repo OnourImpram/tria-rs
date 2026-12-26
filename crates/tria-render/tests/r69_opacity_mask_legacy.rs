@@ -27,10 +27,17 @@ fn r69_legacy_base_alpha_full_images() {
             let hypothetical = desired_difference(case);
             requested_pixels += hypothetical;
             rows += 1;
-            println!("R69_OPACITY_LEGACY mode=cpu{workers} case={} old_red={} requested_mask_red={} hypothetical_changed_pixels={hypothetical} legacy_rgba_depth=exact",case.name,red_count(case.legacy),red_count(case.desired));
+            println!(
+                "R69_OPACITY_LEGACY mode=cpu{workers} case={} old_red={} requested_mask_red={} hypothetical_changed_pixels={hypothetical} legacy_rgba_depth=exact",
+                case.name,
+                red_count(case.legacy),
+                red_count(case.desired)
+            );
         }
     }
-    println!("R69_OPACITY_LEGACY_SUMMARY rows={rows} requested_pixels={requested_pixels} missing_binding_only=true");
+    println!(
+        "R69_OPACITY_LEGACY_SUMMARY rows={rows} requested_pixels={requested_pixels} missing_binding_only=true"
+    );
     assert_eq!(rows, 20);
     assert_eq!(requested_pixels, 7168);
 }

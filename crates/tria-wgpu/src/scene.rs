@@ -709,7 +709,14 @@ impl Prepared {
         hdr_is_ldr: bool,
     ) -> Result<Self, GpuError> {
         Self::new_with_baked(
-            frame, default_shadow_size, width, height, output_is_srgb, full_tier, hdr_is_ldr, None,
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            None,
         )
     }
 

@@ -15,7 +15,8 @@ fn r69_baked_lightmap_cpu_reference() {
 fn r69_gpu_baked_lightmap_legacy() {
     support::exercise_gpu(false, |gpu, fixture, _mode| {
         (
-            gpu.render_to_rgba(&fixture.ordinary, support::SIZE, support::SIZE).unwrap(),
+            gpu.render_to_rgba(&fixture.ordinary, support::SIZE, support::SIZE)
+                .unwrap(),
             "legacy",
         )
     });

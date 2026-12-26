@@ -16,7 +16,10 @@ use crate::{
     GpuError, Stats,
     cache::{Cache, GpuVertex},
     gpu::check_extent,
-    pipeline::{DEPTH_FORMAT, DRAW_ID_ATTRS, GPU_VERTEX_ATTRS, HDR_FORMAT, Pipelines, sampler_entry, tex2d_entry},
+    pipeline::{
+        DEPTH_FORMAT, DRAW_ID_ATTRS, GPU_VERTEX_ATTRS, HDR_FORMAT, Pipelines, sampler_entry,
+        tex2d_entry,
+    },
     scene::{MaterialTexKey, OpaqueFaceCull, Prepared},
     shader_compose::{RenderTier, compose_pbr_wgsl},
 };
@@ -143,7 +146,12 @@ impl RecordMap<'_> {
     pub(crate) fn complete(&self) -> bool {
         self.records.len() == self.requests.len()
             && self.records.windows(2).all(|w| w[0].index < w[1].index)
-            && self.records.iter().map(|r| r.request).collect::<HashSet<_>>().len()
+            && self
+                .records
+                .iter()
+                .map(|r| r.request)
+                .collect::<HashSet<_>>()
+                .len()
                 == self.requests.len()
     }
 }
@@ -219,9 +227,11 @@ pub(crate) fn admit<'a>(
         }
     }
     let requests: Vec<_> = active().collect();
-    let by_draw = requests.iter().enumerate().map(|(i, r)| {
-        (&frame.draws[r.draw_index] as *const Draw as usize, i)
-    }).collect();
+    let by_draw = requests
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (&frame.draws[r.draw_index] as *const Draw as usize, i))
+        .collect();
     Ok((
         Some(RecordMap {
             requests,
@@ -235,21 +245,37 @@ pub(crate) fn admit<'a>(
 fn uniform(r: GpuBakedLightmap<'_>) -> [f32; 8] {
     let (s, c) = r.transform.rotation.sin_cos();
     [
-        r.transform.offset[0], r.transform.offset[1],
-        r.transform.scale[0], r.transform.scale[1],
-        s, c, r.intensity / std::f32::consts::PI,
-        if r.uv == CpuBakedLightmapUv::Complementary { 1.0 } else { 0.0 },
+        r.transform.offset[0],
+        r.transform.offset[1],
+        r.transform.scale[0],
+        r.transform.scale[1],
+        s,
+        c,
+        r.intensity / std::f32::consts::PI,
+        if r.uv == CpuBakedLightmapUv::Complementary {
+            1.0
+        } else {
+            0.0
+        },
     ]
 }
 
 fn replace_once(source: String, old: &str, new: &str) -> String {
-    assert_eq!(source.matches(old).count(), 1, "baked lightmap shader seam changed");
+    assert_eq!(
+        source.matches(old).count(),
+        1,
+        "baked lightmap shader seam changed"
+    );
     source.replacen(old, new, 1)
 }
 
 fn compose() -> String {
     let mut src = compose_pbr_wgsl(RenderTier::WebGpuFull).into_owned();
-    src = replace_once(src, "fn fs_main(p: VertexOut)", "fn fs_baked_lightmap(p: VertexOut)");
+    src = replace_once(
+        src,
+        "fn fs_main(p: VertexOut)",
+        "fn fs_baked_lightmap(p: VertexOut)",
+    );
     src = replace_once(
         src,
         "    // Primary directional sun + 4-cascade CSM shadow visibility",
@@ -288,14 +314,24 @@ impl Pipeline {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria native baked lightmap pipeline layout"),
-            bind_group_layouts: &[&pipe.pbr_global_layout, &pipe.pbr_draw_layout, &layout, &pipe.morph_layout],
+            bind_group_layouts: &[
+                &pipe.pbr_global_layout,
+                &pipe.pbr_draw_layout,
+                &layout,
+                &pipe.morph_layout,
+            ],
             push_constant_ranges: &[],
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria native baked lightmap shader"),
             source: wgpu::ShaderSource::Wgsl(compose().into()),
         });
-        let pipelines = [OpaqueFaceCull::Ccw, OpaqueFaceCull::Cw, OpaqueFaceCull::Both].map(|cull| {
+        let pipelines = [
+            OpaqueFaceCull::Ccw,
+            OpaqueFaceCull::Cw,
+            OpaqueFaceCull::Both,
+        ]
+        .map(|cull| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some("Tria opaque baked lightmap"),
                 layout: Some(&pipeline_layout),
@@ -318,7 +354,11 @@ impl Pipeline {
                 },
                 primitive: wgpu::PrimitiveState {
                     topology: wgpu::PrimitiveTopology::TriangleList,
-                    front_face: if cull == OpaqueFaceCull::Cw { wgpu::FrontFace::Cw } else { wgpu::FrontFace::Ccw },
+                    front_face: if cull == OpaqueFaceCull::Cw {
+                        wgpu::FrontFace::Cw
+                    } else {
+                        wgpu::FrontFace::Ccw
+                    },
                     cull_mode: (cull != OpaqueFaceCull::Both).then_some(wgpu::Face::Back),
                     ..Default::default()
                 },
@@ -385,9 +425,18 @@ impl Pipeline {
         }
         let (view, sampler) = cache.baked_texture_view_and_sampler(source);
         entries.extend([
-            wgpu::BindGroupEntry { binding: 10, resource: wgpu::BindingResource::TextureView(view) },
-            wgpu::BindGroupEntry { binding: 11, resource: wgpu::BindingResource::Sampler(sampler) },
-            wgpu::BindGroupEntry { binding: 12, resource: buffer.as_entire_binding() },
+            wgpu::BindGroupEntry {
+                binding: 10,
+                resource: wgpu::BindingResource::TextureView(view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 11,
+                resource: wgpu::BindingResource::Sampler(sampler),
+            },
+            wgpu::BindGroupEntry {
+                binding: 12,
+                resource: buffer.as_entire_binding(),
+            },
         ]);
         device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Tria frame-local baked lightmap group"),
@@ -422,7 +471,8 @@ fn runs(records: &[(u32, usize)], range: Range<u32>) -> Option<DrawRuns> {
     let mut out = DrawRuns::new();
     let mut emit = |range: Range<u32>, group: Option<usize>| {
         if let Some((previous, previous_group)) = out.last_mut()
-            && *previous_group == group && previous.end == range.start
+            && *previous_group == group
+            && previous.end == range.start
         {
             previous.end = range.end;
         } else {
@@ -483,10 +533,13 @@ impl FrameBindings {
     }
 
     pub(crate) fn extra_color_draws(&self, data: &Prepared) -> u32 {
-        data.batches.iter().take_while(|b| !b.transparent)
+        data.batches
+            .iter()
+            .take_while(|b| !b.transparent)
             .flat_map(|b| b.color_runs())
             .filter_map(|(range, _)| self.runs(range))
-            .map(|runs| (runs.len() - 1) as u32).sum()
+            .map(|runs| (runs.len() - 1) as u32)
+            .sum()
     }
 }
 
@@ -498,36 +551,63 @@ mod tests {
     fn r69_baked_shader_and_limits() {
         let source = compose();
         let module = naga::front::wgsl::parse_str(&source).unwrap();
-        let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all())
-            .validate(&module).unwrap();
-        let private: Vec<_> = module.global_variables.iter().filter_map(|(handle, v)| {
-            let binding = v.binding.as_ref()?;
-            (binding.group == 2 && binding.binding >= 10).then_some((handle, binding.binding))
-        }).collect();
+        let info = naga::valid::Validator::new(
+            naga::valid::ValidationFlags::all(),
+            naga::valid::Capabilities::all(),
+        )
+        .validate(&module)
+        .unwrap();
+        let private: Vec<_> = module
+            .global_variables
+            .iter()
+            .filter_map(|(handle, v)| {
+                let binding = v.binding.as_ref()?;
+                (binding.group == 2 && binding.binding >= 10).then_some((handle, binding.binding))
+            })
+            .collect();
         let mut ids: Vec<_> = private.iter().map(|(_, id)| *id).collect();
         ids.sort_unstable();
         assert_eq!(ids, [10, 11, 12]);
         for (i, ep) in module.entry_points.iter().enumerate() {
             for &(handle, _) in &private {
-                assert_eq!(!info.get_entry_point(i)[handle].is_empty(), ep.name == "fs_baked_lightmap");
+                assert_eq!(
+                    !info.get_entry_point(i)[handle].is_empty(),
+                    ep.name == "fs_baked_lightmap"
+                );
             }
         }
         let full = Limits::default();
         assert!(limits_eligible(&full));
-        assert!(!limits_eligible(&Limits { max_bindings_per_bind_group: 12, ..full.clone() }));
-        assert!(!limits_eligible(&Limits { max_samplers_per_shader_stage: 7, ..full }));
+        assert!(!limits_eligible(&Limits {
+            max_bindings_per_bind_group: 12,
+            ..full.clone()
+        }));
+        assert!(!limits_eligible(&Limits {
+            max_samplers_per_shader_stage: 7,
+            ..full
+        }));
     }
 
     #[test]
     fn r69_baked_contiguous_runs_preserve_record_order() {
         let records = [(2, 0), (3, 0), (5, 1), (6, 1), (7, 0)];
         assert_eq!(runs(&records, 0..2), None);
-        assert_eq!(runs(&records, 0..9), Some(vec![
-            (0..2, None), (2..4, Some(0)), (4..5, None),
-            (5..7, Some(1)), (7..8, Some(0)), (8..9, None),
-        ]));
+        assert_eq!(
+            runs(&records, 0..9),
+            Some(vec![
+                (0..2, None),
+                (2..4, Some(0)),
+                (4..5, None),
+                (5..7, Some(1)),
+                (7..8, Some(0)),
+                (8..9, None),
+            ])
+        );
         // A reflected color-cull boundary is passed separately by the caller.
-        assert_eq!(runs(&records, 3..6), Some(vec![(3..4, Some(0)), (4..5, None), (5..6, Some(1))]));
+        assert_eq!(
+            runs(&records, 3..6),
+            Some(vec![(3..4, Some(0)), (4..5, None), (5..6, Some(1))])
+        );
         assert_eq!(runs(&records, 2..4), Some(vec![(2..4, Some(0))]));
     }
 }

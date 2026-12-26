@@ -3,8 +3,8 @@
 //! diagnostic, before the narrowly admitted feature is implemented.
 #[path = "r69_opacity_mask_support/mod.rs"]
 mod support;
-use support::*;
 use std::sync::Arc;
+use support::*;
 use tria_render::{
     ColorSpace, CompressedFormat, CompressedMip, CpuDrawOpacityMask, CpuOpacityMaskError,
     CpuOpacityMaskUv, Frame, SoftwareFramebuffer, Texture,
@@ -52,20 +52,37 @@ fn r69_opacity_masks_full_images_and_empty_binding() {
             assert_eq!(buffers(&empty), buffers(&ordinary));
             let before = buffers(&empty);
             let after = buffers(&actual);
-            let rgba_diff = before.0.as_chunks::<4>().0.iter().zip(after.0.as_chunks::<4>().0)
-                .filter(|(a,b)| a!=b).count();
-            let depth_diff = before.1.as_chunks::<4>().0.iter().zip(after.1.as_chunks::<4>().0)
-                .filter(|(a,b)| a!=b).count();
+            let rgba_diff = before
+                .0
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(after.0.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count();
+            let depth_diff = before
+                .1
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(after.1.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count();
             assert_eq!(rgba_diff, desired_difference(case));
             assert_eq!(depth_diff, rgba_diff);
             for pixel in [[20, 24], [43, 39]] {
                 // These are geometric picks; independent opacity is a color
                 // admission only, not a new query/selection contract.
-                assert_eq!(frame.pick_pixel(pixel,[SIZE;2]).unwrap().unwrap().draw, 2);
+                assert_eq!(frame.pick_pixel(pixel, [SIZE; 2]).unwrap().unwrap().draw, 2);
             }
             changed += rgba_diff;
             rows += 1;
-            println!("R69_OPACITY_CULLED mode=cpu{workers} case={} old_red={} masked_red={} changed_pixels={rgba_diff} rgba_depth=exact empty_legacy=exact geometry_pick=exact",case.name,red_count(case.legacy),red_count(case.desired));
+            println!(
+                "R69_OPACITY_CULLED mode=cpu{workers} case={} old_red={} masked_red={} changed_pixels={rgba_diff} rgba_depth=exact empty_legacy=exact geometry_pick=exact",
+                case.name,
+                red_count(case.legacy),
+                red_count(case.desired)
+            );
         }
     }
     println!("R69_OPACITY_CULLED_SUMMARY rows={rows} changed_pixels={changed}");
@@ -88,9 +105,16 @@ fn r69_opacity_mask_admission_is_atomic() {
     let before = buffers(&output);
     let wrong_color = source.clone().with_color_space(ColorSpace::Srgb);
     let compressed = Texture::from_compressed(
-        4, 4, CompressedFormat::Bc7RgbaUnorm,
-        vec![CompressedMip { width: 4, height: 4, data: vec![0; 16] }],
-    ).unwrap();
+        4,
+        4,
+        CompressedFormat::Bc7RgbaUnorm,
+        vec![CompressedMip {
+            width: 4,
+            height: 4,
+            data: vec![0; 16],
+        }],
+    )
+    .unwrap();
     let mut cast = frame.clone();
     cast.draws[2].shadows.cast = true;
     let mut selected = frame.clone();
@@ -105,22 +129,94 @@ fn r69_opacity_mask_admission_is_atomic() {
     overflow.transform.scale[0] = f32::MAX;
     overflow.transform.offset[0] = f32::MAX;
     let invalid = [
-        ("ordinal", &frame, vec![CpuDrawOpacityMask { draw_index: usize::MAX, ..request }], CpuOpacityMaskError::InvalidDraw { draw_index: usize::MAX }),
-        ("duplicate", &frame, vec![request,request], CpuOpacityMaskError::DuplicateDraw { draw_index: 2 }),
-        ("missing-chart", &frame, vec![CpuDrawOpacityMask { uv: CpuOpacityMaskUv::Complementary, ..request }], CpuOpacityMaskError::MissingSecondaryUv { draw_index: 2 }),
-        ("srgb", &frame, vec![CpuDrawOpacityMask { source: &wrong_color, ..request }], CpuOpacityMaskError::UnsupportedSource { draw_index: 2 }),
-        ("compressed", &frame, vec![CpuDrawOpacityMask { source: &compressed, ..request }], CpuOpacityMaskError::UnsupportedSource { draw_index: 2 }),
-        ("cast", &cast, vec![request], CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 }),
-        ("selected", &selected, vec![request], CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 }),
-        ("no-cutoff", &opaque, vec![request], CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 }),
-        ("authored-blend", &blended, vec![request], CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 }),
-        ("nonfinite-transform", &frame, vec![nonfinite], CpuOpacityMaskError::InvalidTransform { draw_index: 2 }),
-        ("finite-overflow-transform", &frame, vec![overflow], CpuOpacityMaskError::InvalidTransform { draw_index: 2 }),
+        (
+            "ordinal",
+            &frame,
+            vec![CpuDrawOpacityMask {
+                draw_index: usize::MAX,
+                ..request
+            }],
+            CpuOpacityMaskError::InvalidDraw {
+                draw_index: usize::MAX,
+            },
+        ),
+        (
+            "duplicate",
+            &frame,
+            vec![request, request],
+            CpuOpacityMaskError::DuplicateDraw { draw_index: 2 },
+        ),
+        (
+            "missing-chart",
+            &frame,
+            vec![CpuDrawOpacityMask {
+                uv: CpuOpacityMaskUv::Complementary,
+                ..request
+            }],
+            CpuOpacityMaskError::MissingSecondaryUv { draw_index: 2 },
+        ),
+        (
+            "srgb",
+            &frame,
+            vec![CpuDrawOpacityMask {
+                source: &wrong_color,
+                ..request
+            }],
+            CpuOpacityMaskError::UnsupportedSource { draw_index: 2 },
+        ),
+        (
+            "compressed",
+            &frame,
+            vec![CpuDrawOpacityMask {
+                source: &compressed,
+                ..request
+            }],
+            CpuOpacityMaskError::UnsupportedSource { draw_index: 2 },
+        ),
+        (
+            "cast",
+            &cast,
+            vec![request],
+            CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 },
+        ),
+        (
+            "selected",
+            &selected,
+            vec![request],
+            CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 },
+        ),
+        (
+            "no-cutoff",
+            &opaque,
+            vec![request],
+            CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 },
+        ),
+        (
+            "authored-blend",
+            &blended,
+            vec![request],
+            CpuOpacityMaskError::UnsupportedSurface { draw_index: 2 },
+        ),
+        (
+            "nonfinite-transform",
+            &frame,
+            vec![nonfinite],
+            CpuOpacityMaskError::InvalidTransform { draw_index: 2 },
+        ),
+        (
+            "finite-overflow-transform",
+            &frame,
+            vec![overflow],
+            CpuOpacityMaskError::InvalidTransform { draw_index: 2 },
+        ),
     ];
     // The first valid draw precedes invalid entries in some requests to
     // ensure whole-slice prevalidation, not a partial framebuffer update.
     for (name, source_frame, requests, expected) in invalid {
-        assert_eq!(render_masked(&mut output, source_frame, &requests, 4), Err(expected));
+        assert_eq!(
+            render_masked(&mut output, source_frame, &requests, 4),
+            Err(expected)
+        );
         assert_eq!(buffers(&output), before, "{name} mutated the framebuffer");
         println!("R69_OPACITY_REJECT case={name} atomic_rgba_depth=exact");
     }

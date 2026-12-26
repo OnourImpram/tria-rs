@@ -171,13 +171,7 @@ fn solid(color: [f32; 4]) -> Material {
     }
 }
 
-fn add(
-    scene: &mut Scene,
-    frame: &mut Frame,
-    mesh: Arc<MeshData>,
-    material: Material,
-    mask: u32,
-) {
+fn add(scene: &mut Scene, frame: &mut Frame, mesh: Arc<MeshData>, material: Material, mask: u32) {
     let id = scene.add_root(Node::new("R69 opacity map")).unwrap();
     frame.draws.push(
         Draw::new(id, mesh, Arc::new(material), Mat4::IDENTITY)
@@ -232,7 +226,12 @@ pub fn frame(case: Case) -> Frame {
     add(
         &mut scene,
         &mut frame,
-        quad([-0.5, -0.5, 0.5, 0.5], 0.25, case.vertex_alpha, case.complementary),
+        quad(
+            [-0.5, -0.5, 0.5, 0.5],
+            0.25,
+            case.vertex_alpha,
+            case.complementary,
+        ),
         material,
         u32::MAX,
     );
@@ -264,10 +263,13 @@ pub fn expected(visible: [bool; 2]) -> (Vec<u8>, Vec<u8>) {
     for y in 0..SIZE {
         for x in 0..SIZE {
             let red = (16..48).contains(&y)
-                && ((visible[0] && (16..32).contains(&x))
-                    || (visible[1] && (32..48).contains(&x)));
+                && ((visible[0] && (16..32).contains(&x)) || (visible[1] && (32..48).contains(&x)));
             rgba.extend_from_slice(if red { &RED } else { &BLUE });
-            depth.extend_from_slice(&(if red { 0.25_f32 } else { 0.75_f32 }).to_bits().to_le_bytes());
+            depth.extend_from_slice(
+                &(if red { 0.25_f32 } else { 0.75_f32 })
+                    .to_bits()
+                    .to_le_bytes(),
+            );
         }
     }
     (rgba, depth)
@@ -276,13 +278,20 @@ pub fn expected(visible: [bool; 2]) -> (Vec<u8>, Vec<u8>) {
 pub fn buffers(fb: &SoftwareFramebuffer) -> (Vec<u8>, Vec<u8>) {
     (
         fb.pixels().as_flattened().to_vec(),
-        fb.depth().iter().flat_map(|v| v.to_bits().to_le_bytes()).collect(),
+        fb.depth()
+            .iter()
+            .flat_map(|v| v.to_bits().to_le_bytes())
+            .collect(),
     )
 }
 
 pub fn capture(fb: &SoftwareFramebuffer, name: &str, visible: [bool; 2]) {
     let actual = buffers(fb);
-    assert_eq!(actual, expected(visible), "complete analytic RGBA/depth {name}");
+    assert_eq!(
+        actual,
+        expected(visible),
+        "complete analytic RGBA/depth {name}"
+    );
     if let Some(root) = std::env::var_os("TRIA_R69_OPACITY_MASK_RAW_DIR").map(PathBuf::from) {
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join(format!("{name}.rgba")), actual.0).unwrap();
@@ -301,5 +310,10 @@ pub fn red_count(visible: [bool; 2]) -> usize {
 }
 
 pub fn desired_difference(case: Case) -> usize {
-    case.legacy.into_iter().zip(case.desired).filter(|(a, b)| a != b).count() * 512
+    case.legacy
+        .into_iter()
+        .zip(case.desired)
+        .filter(|(a, b)| a != b)
+        .count()
+        * 512
 }

@@ -43,9 +43,9 @@ pub use raw_ray::{RawRayPick, RawRayPickSettings, RawRayPrimitive};
 mod world_clip;
 pub use world_clip::{CpuDrawClipPlane, CpuWorldClipError};
 mod baked_lightmap;
-pub use baked_lightmap::{CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv};
 #[doc(hidden)]
 pub use baked_lightmap::validate_baked_lightmaps;
+pub use baked_lightmap::{CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv};
 mod opacity_mask;
 pub use opacity_mask::{CpuDrawOpacityMask, CpuOpacityMaskError, CpuOpacityMaskUv};
 mod background;

@@ -18,9 +18,15 @@ fn r69_stl_raw_literal_streams_resource_ownership() {
     let second = import(&mut e, &data).unwrap();
     let after = state(&e);
     assert_eq!((after.0, after.1), (before.0 + 2, before.1 + 2));
-    assert_eq!((after.2, after.3, after.4, &after.5), (before.2, before.3, before.4, &before.5));
+    assert_eq!(
+        (after.2, after.3, after.4, &after.5),
+        (before.2, before.3, before.4, &before.5)
+    );
     assert_ne!(id, second);
-    assert_ne!(e.geometries.get(id).unwrap().handle, e.geometries.get(second).unwrap().handle);
+    assert_ne!(
+        e.geometries.get(id).unwrap().handle,
+        e.geometries.get(second).unwrap().handle
+    );
     assert!(!e.geometries.get(id).unwrap().smooth);
     assert!(!e.geometries.get(second).unwrap().smooth);
     let original = mesh(&e, id);
@@ -34,8 +40,22 @@ fn r69_stl_raw_literal_streams_resource_ownership() {
     let expected = frame(&mut oracle);
     let node = bind(&mut e, id);
     assert_eq!(frame(&mut e), expected);
-    let changed = COLORED_POS.into_iter().flat_map(|p| [p[0] + 0.125, p[1], p[2]]).collect();
-    e.update_geometry(second, Some(changed), None, None, None, None, None, None, None).unwrap();
+    let changed = COLORED_POS
+        .into_iter()
+        .flat_map(|p| [p[0] + 0.125, p[1], p[2]])
+        .collect();
+    e.update_geometry(
+        second,
+        Some(changed),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    )
+    .unwrap();
     let updated = mesh(&e, second);
     assert_ne!(updated.vertices(), original.vertices());
     for (v, old) in updated.vertices().iter().zip(original.vertices()) {
@@ -54,7 +74,9 @@ fn r69_stl_raw_literal_streams_resource_ownership() {
         assert_eq!(mesh(&e, id).as_ref(), &parse_stl(&bytes).unwrap());
         e.remove_geometry(id).unwrap();
     }
-    println!("R69_STL_NATIVE_DESIRED case=streams forms=4 literal=true parser_exact=true geometry_only=true rgba_depth_exact=true independent_update=true fixed_normals=true release=true");
+    println!(
+        "R69_STL_NATIVE_DESIRED case=streams forms=4 literal=true parser_exact=true geometry_only=true rgba_depth_exact=true independent_update=true fixed_normals=true release=true"
+    );
 }
 
 #[test]
@@ -87,5 +109,7 @@ fn r69_stl_raw_limits_and_atomic_denials() {
     e.remove_geometry(next).unwrap();
     e.remove_geometry(exact).unwrap();
     assert_eq!(state(&e), before);
-    println!("R69_STL_NATIVE_DESIRED case=limits malformed=5 bytes_exact=8388608 one_over=true error_exact=true atomic=true no_id_consumed=true");
+    println!(
+        "R69_STL_NATIVE_DESIRED case=limits malformed=5 bytes_exact=8388608 one_over=true error_exact=true atomic=true no_id_consumed=true"
+    );
 }
