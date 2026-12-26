@@ -46,6 +46,31 @@ def exact(a,b):
     # Python numeric equality would otherwise equate false with 0 and true with 1.
     return json.dumps(a,sort_keys=True,separators=(",",":"))==json.dumps(b,sort_keys=True,separators=(",",":"))
 
+# Node's TAP reporter doubles the six backslashes inside the exact nested
+# JSON spelling of the old position TypeError. Decode this one field token,
+# only on old-red markers, and prove its byte-for-byte round trip. No general
+# unescape, whitespace change, diagnostic relaxation or normalization elsewhere.
+OLD_ERROR_JSON_TOKEN = '"errorMessage":' + json.dumps(OLD_ERROR, separators=(",", ":"))
+OLD_ERROR_TAP_TOKEN = OLD_ERROR_JSON_TOKEN.replace("\\", "\\\\")
+
+def decode_marker_payload(payload, mode):
+    if OLD_ERROR_TAP_TOKEN not in payload:
+        return json.loads(payload, object_pairs_hook=distinct_pairs), False
+    require(mode == "red", "TAP error token is only valid in old-red evidence")
+    require(payload.count(OLD_ERROR_TAP_TOKEN) == 1 and
+            payload.count("\\") == OLD_ERROR_TAP_TOKEN.count("\\"),
+            "unexpected extra TAP escape or duplicated old error token")
+    decoded = payload.replace(OLD_ERROR_TAP_TOKEN, OLD_ERROR_JSON_TOKEN, 1)
+    require(decoded.count(OLD_ERROR_JSON_TOKEN) == 1 and
+            decoded.replace(OLD_ERROR_JSON_TOKEN, OLD_ERROR_TAP_TOKEN, 1) == payload,
+            "old error token inverse not byte-exact")
+    row = json.loads(decoded, object_pairs_hook=distinct_pairs)
+    require(type(row) is dict and row.get("case") in (
+        "restore-old-unsupported", "getters-old-unsupported", "denials-old-unsupported") and
+        row.get("errorMessage") == OLD_ERROR,
+        "escaped field is not the exact expected old target error")
+    return row, True
+
 def capture(row, probes):
     require(type(row) is dict and set(row) == {"sha256","probes"}, "capture schema")
     require(type(row["sha256"]) is str and HEX.fullmatch(row["sha256"]), "complete RGBA hash")
@@ -92,7 +117,10 @@ def classify_node(raw, rc, mode):
         require([line for line in rows if line.startswith("  error:")] == ["  error: '"+SENTINEL+"'"], "unexpected failure instead of exact unsupported overload")
     marker_lines=[line for line in lines if line.startswith(MARKER)]
     require(len(marker_lines)==8,"exact one marker per test")
-    rows=[json.loads(line[len(MARKER):],object_pairs_hook=distinct_pairs) for line in marker_lines]
+    decoded=[decode_marker_payload(line[len(MARKER):], mode) for line in marker_lines]
+    rows=[row for row,_ in decoded]
+    escaped_fields=sum(escaped for _,escaped in decoded)
+    require(escaped_fields in ((0,6) if mode=="red" else (0,)), "mixed TAP old-error framing")
     buffers=[]
     for i,entry in enumerate(ENTRIES):
         control=rows[4*i]
@@ -103,7 +131,7 @@ def classify_node(raw, rc, mode):
         buffers.append((before,after))
     require(buffers[0]==buffers[1],"base/asset CPU exact full-frame and probe mismatch")
     return {"classification":STATUS[mode],"rc":rc,"tests":8,"positive":passes,"guardedRed":8-passes,
-            "witnesses":rows,"rawBytes":len(raw),"rawSha256":sha(raw)}
+            "witnesses":rows,"rawBytes":len(raw),"rawSha256":sha(raw),"tapEscapedOldErrorFields":escaped_fields}
 
 def classify_types(raw, rc, mode):
     text=raw.decode("utf-8")
@@ -153,6 +181,12 @@ def type_fixture():
 def self_test():
     old=node_fixture("red");new=node_fixture("green");types=type_fixture()
     require(classify_node(old,1,"red")["guardedRed"]==6,"old positive")
+    tap_old=old.replace(OLD_ERROR_JSON_TOKEN.encode(),OLD_ERROR_TAP_TOKEN.encode())
+    actual_encoding=classify_node(tap_old,1,"red")
+    require(actual_encoding["guardedRed"]==6 and actual_encoding["tapEscapedOldErrorFields"]==6 and
+            actual_encoding["rawSha256"]==sha(tap_old) and
+            actual_encoding["witnesses"]==classify_node(old,1,"red")["witnesses"],
+            "pure exact TAP-field framing positive")
     require(classify_node(new,0,"green")["positive"]==8,"new positive")
     require(len(classify_types(types,2,"red")["diagnostics"])==4,"types old")
     require(classify_types(b"",0,"green")["diagnostics"]==[],"types new")
@@ -169,6 +203,14 @@ def self_test():
         lambda:classify_node(new.replace(b'"legacyGetterRejection":true',b'"legacyGetterRejection":false'),0,"green"),
         lambda:classify_node(new.replace(b'"legacyGetterRejection":true',b'"legacyGetterRejection":1'),0,"green"),
         lambda:classify_node(new.replace(b'"legacyGetterRejection":true',b'"legacyGetterRejection":true,"legacyGetterRejection":true'),0,"green"),
+        lambda:classify_node(old.replace(OLD_ERROR_JSON_TOKEN.encode(),OLD_ERROR_TAP_TOKEN.encode(),1),1,"red"),
+        lambda:classify_node(tap_old.replace(OLD_ERROR_TAP_TOKEN.encode(),
+            OLD_ERROR_TAP_TOKEN.replace(chr(92)*2,chr(92),1).encode(),1),1,"red"),
+        lambda:classify_node(tap_old.replace(b"expected 3 numbers",b"expected 4 numbers",1),1,"red"),
+        lambda:classify_node(tap_old.replace(b'"errorClass":"TypeError"',b'"errorClass":"TypeError\\x"',1),1,"red"),
+        lambda:classify_node(tap_old.replace(OLD_ERROR_TAP_TOKEN.encode(),
+            (OLD_ERROR_TAP_TOKEN+","+OLD_ERROR_TAP_TOKEN).encode(),1),1,"red"),
+        lambda:classify_node(new.replace(b'"case":"restore",',b'"case":"restore",'+OLD_ERROR_TAP_TOKEN.encode()+b',',1),0,"green"),
         lambda:classify_types(types.replace(b"TS2345",b"TS2339"),2,"red"),
         lambda:classify_types(types+types,2,"red"),
         lambda:classify_types(b"warning",0,"green"),
@@ -177,7 +219,7 @@ def self_test():
         try:probe()
         except (ValueError,KeyError,TypeError):continue
         raise AssertionError("pure negative passed "+str(i))
-    print("SYNTHETIC ONLY: 4 positive / 15 negative parser controls")
+    print("SYNTHETIC ONLY: 5 positive / 21 negative parser controls")
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
