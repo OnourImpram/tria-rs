@@ -375,9 +375,14 @@ impl Studio {
         self.exhibit.clips_json()
     }
 
-    /// Export full canonical Scene JSON via `tria::serialize::SceneDocument`.
+    /// Export canonical static Scene JSON via `tria::serialize::SceneDocument`.
     pub fn export_scene_json(&self) -> std::result::Result<String, JsValue> {
         self.exhibit.export_scene_json().map_err(js)
+    }
+
+    /// Studio-only export packet with canonical JSON and the native omission report.
+    pub fn export_scene_json_packet(&self) -> std::result::Result<String, JsValue> {
+        self.exhibit.export_scene_json_packet().map_err(js)
     }
 
     /// Return structured JSON telemetry covering GPU/CPU counts and all subsystems.

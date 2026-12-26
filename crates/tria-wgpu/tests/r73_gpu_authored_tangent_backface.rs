@@ -4,8 +4,8 @@ use std::sync::Arc;
 use tria_geometry::{MeshData, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    ColorSpace, DirectionalLight, Draw, Frame, Material, NodeShadows, ShadingModel,
-    Texture, TextureFilter, ToneMapMode,
+    ColorSpace, DirectionalLight, Draw, Frame, Material, NodeShadows, ShadingModel, Texture,
+    TextureFilter, ToneMapMode,
 };
 use tria_scene::{Node, NodeId, Scene};
 use tria_wgpu::{Options, RenderTier, Renderer, Stats};
@@ -312,10 +312,18 @@ fn render(renderer: &mut Renderer, frame: &Frame) -> Capture {
     assert_eq!(image.rgba.len(), (SIZE * SIZE * 4) as usize);
     renderer.check_errors().unwrap();
     assert_eq!(
-        (image.stats.instances, image.stats.triangles, image.stats.color_draws, image.stats.shadow_draws),
+        (
+            image.stats.instances,
+            image.stats.triangles,
+            image.stats.color_draws,
+            image.stats.shadow_draws
+        ),
         (1, 2, 1, 0)
     );
-    Capture { rgba: image.rgba, stats: image.stats }
+    Capture {
+        rgba: image.rgba,
+        stats: image.stats,
+    }
 }
 fn coverage_frame(frame: &Frame) -> Frame {
     // Independent literal endpoint for represented geometry even when the
@@ -363,9 +371,18 @@ fn check_codes(case: Case, rgba: [u8; 4], codes: [f64; 4], x: usize, y: usize) {
         // Independent display-code ambiguity only at an exact half-code,
         // never a tolerance for subject/reference byte equality.
         if code == 127.5 {
-            assert!(actual == 127 || actual == 128, "{} half-code ({x},{y})", case.name);
+            assert!(
+                actual == 127 || actual == 128,
+                "{} half-code ({x},{y})",
+                case.name
+            );
         } else {
-            assert_eq!(actual, code.round() as u8, "{} analytic channel ({x},{y})", case.name);
+            assert_eq!(
+                actual,
+                code.round() as u8,
+                "{} analytic channel ({x},{y})",
+                case.name
+            );
         }
     }
 }
@@ -395,7 +412,12 @@ fn check_reference(case: Case, raw: &[u8], n: [f64; 3]) -> usize {
             }
         }
     }
-    assert_eq!(outline > 0, case.selected, "{} actual selected outline witness", case.name);
+    assert_eq!(
+        outline > 0,
+        case.selected,
+        "{} actual selected outline witness",
+        case.name
+    );
     outline
 }
 fn check_coverage(case: Case, raw: &[u8]) -> usize {
@@ -404,14 +426,24 @@ fn check_coverage(case: Case, raw: &[u8]) -> usize {
         for x in 0..SIZE as usize {
             let covered = case.visible() && (16..48).contains(&x) && (16..48).contains(&y);
             let rgba = pixel(raw, x, y);
-            assert_eq!(rgba, if covered { CYAN } else { CLEAR }, "{} literal geometry ({x},{y})", case.name);
+            assert_eq!(
+                rgba,
+                if covered { CYAN } else { CLEAR },
+                "{} literal geometry ({x},{y})",
+                case.name
+            );
             count += usize::from(covered);
         }
     }
     count
 }
 fn different(a: &[u8], b: &[u8]) -> usize {
-    a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0).filter(|(a,b)| a != b).count()
+    a.as_chunks::<4>()
+        .0
+        .iter()
+        .zip(b.as_chunks::<4>().0)
+        .filter(|(a, b)| a != b)
+        .count()
 }
 fn save(scope: &str, case: Case, arm: &str, image: &Capture) {
     if let Some(dir) = std::env::var_os("TRIA_R73_GPU_TANGENT_EVIDENCE") {
@@ -427,7 +459,9 @@ fn save(scope: &str, case: Case, arm: &str, image: &Capture) {
 fn r73_gpu_authored_tangent_backface_matches_baked_reference() {
     // Each case uses a distinct same-scene cold/warm subject and two
     // independently authored final normals, not a second sampled texture.
-    let node = Scene::new().add_root(Node::new("R73 GPU normal map panel")).unwrap();
+    let node = Scene::new()
+        .add_root(Node::new("R73 GPU normal map panel"))
+        .unwrap();
     let mut unresolved = 0;
     for (scope, forced, samples, tier) in [
         ("full1", false, 1, RenderTier::WebGpuFull),
@@ -439,14 +473,20 @@ fn r73_gpu_authored_tangent_backface_matches_baked_reference() {
             force_tier1: forced,
             sample_count: samples,
             shadow_size: 0,
-        })).unwrap();
+        }))
+        .unwrap();
         assert_eq!(renderer.tier(), tier);
         assert_eq!(renderer.sample_count(), samples);
         assert_eq!(renderer.hdr_format(), wgpu::TextureFormat::Rgba16Float);
         let adapter = renderer.adapter_info();
-        assert_eq!((adapter.backend, adapter.device_type), (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu));
+        assert_eq!(
+            (adapter.backend, adapter.device_type),
+            (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu)
+        );
         assert!(adapter.name.to_lowercase().contains("llvmpipe"));
-        println!("R73_GPU_TANGENT_ADAPTER scope={scope} tier={tier:?} samples={samples} {adapter:?}");
+        println!(
+            "R73_GPU_TANGENT_ADAPTER scope={scope} tier={tier:?} samples={samples} {adapter:?}"
+        );
         let mut red = 0;
         for case in CASES {
             renderer.clear_cache();
@@ -459,17 +499,30 @@ fn r73_gpu_authored_tangent_backface_matches_baked_reference() {
             let coverage = render(&mut renderer, &coverage_frame(&subject));
             let outline_old = check_reference(case, &legacy.rgba, legacy_normal);
             let outline_new = check_reference(case, &wanted.rgba, wanted_normal);
-            assert_eq!(outline_old, outline_new, "{} selected legacy/wanted witness", case.name);
+            assert_eq!(
+                outline_old, outline_new,
+                "{} selected legacy/wanted witness",
+                case.name
+            );
             let covered = check_coverage(case, &coverage.rgba);
             assert_eq!(covered, if case.visible() { COVERED } else { 0 });
-            assert_eq!((warm.stats.mesh_uploads, warm.stats.texture_uploads), (0,0));
+            assert_eq!(
+                (warm.stats.mesh_uploads, warm.stats.texture_uploads),
+                (0, 0)
+            );
             assert_eq!(cold.rgba, warm.rgba, "{} warm full RGBA", case.name);
             let gap = different(&legacy.rgba, &wanted.rgba);
             let actual_diff = different(&cold.rgba, &wanted.rgba);
-            assert_eq!(gap, if case.is_target() { COVERED } else { 0 }, "{} independent whole reference separation", case.name);
+            assert_eq!(
+                gap,
+                if case.is_target() { COVERED } else { 0 },
+                "{} independent whole reference separation",
+                case.name
+            );
             assert!(
                 cold.rgba == legacy.rgba || cold.rgba == wanted.rgba,
-                "{} neither full expected endpoint", case.name
+                "{} neither full expected endpoint",
+                case.name
             );
             assert!(actual_diff == 0 || case.is_target() && actual_diff == COVERED);
             assert!(cold.stats.mesh_uploads > 0);
@@ -484,15 +537,32 @@ fn r73_gpu_authored_tangent_backface_matches_baked_reference() {
             }
             println!(
                 "R73_GPU_TANGENT_ROW scope={scope} case={} target={} gap={gap} actual_diff={actual_diff} covered={covered} outline={outline_old} cold_mesh={} warm_mesh={} warm_texture={} instances={} triangles={} draws={} shadow={} warm_exact=true reference_exact=true analytic=true",
-                case.name, u8::from(case.is_target()),
-                cold.stats.mesh_uploads, warm.stats.mesh_uploads, warm.stats.texture_uploads,
-                cold.stats.instances, cold.stats.triangles, cold.stats.color_draws, cold.stats.shadow_draws,
+                case.name,
+                u8::from(case.is_target()),
+                cold.stats.mesh_uploads,
+                warm.stats.mesh_uploads,
+                warm.stats.texture_uploads,
+                cold.stats.instances,
+                cold.stats.triangles,
+                cold.stats.color_draws,
+                cold.stats.shadow_draws,
             );
             red += usize::from(actual_diff != 0);
         }
-        println!("R73_GPU_TANGENT_MODE scope={scope} rows={} red={red} raw={}", CASES.len(), CASES.len() * 5);
+        println!(
+            "R73_GPU_TANGENT_MODE scope={scope} rows={} red={red} raw={}",
+            CASES.len(),
+            CASES.len() * 5
+        );
         unresolved += red;
     }
-    println!("R73_GPU_TANGENT_DONE profiles=3 rows={} unresolved={unresolved} raw={}", CASES.len() * 3, CASES.len() * 3 * 5);
-    assert_eq!(unresolved, 0, "R73 GPU authored tangent back-face X orientation differs from independent reference");
+    println!(
+        "R73_GPU_TANGENT_DONE profiles=3 rows={} unresolved={unresolved} raw={}",
+        CASES.len() * 3,
+        CASES.len() * 3 * 5
+    );
+    assert_eq!(
+        unresolved, 0,
+        "R73 GPU authored tangent back-face X orientation differs from independent reference"
+    );
 }

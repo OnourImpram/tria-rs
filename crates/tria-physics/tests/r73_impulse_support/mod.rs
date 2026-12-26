@@ -41,13 +41,7 @@ fn words(v: Vec3) -> String {
     v.to_array().map(word).join(",")
 }
 
-pub fn row(
-    label: &str,
-    before: RigidBody,
-    impulse: Vec3,
-    point: Vec3,
-    expected: &str,
-) -> bool {
+pub fn row(label: &str, before: RigidBody, impulse: Vec3, point: Vec3, expected: &str) -> bool {
     let mut actual = before;
     actual.apply_impulse_at_point(impulse, point);
     let mut rest = actual;

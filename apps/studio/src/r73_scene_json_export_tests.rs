@@ -6,8 +6,8 @@ fn static_glb() -> Vec<u8> {
     // Original unlit CCW triangle, no sidecars, textures or runtime state.
     let mut data = Vec::new();
     for f in [
-        -0.8_f32, -0.6, 0.0, 0.8, -0.6, 0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 1.0, 0.0,
-        0.0, 1.0, 0.0, 0.0, 1.0,
+        -0.8_f32, -0.6, 0.0, 0.8, -0.6, 0.0, 0.0, 0.8, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0,
+        1.0,
     ] {
         data.extend_from_slice(&f.to_le_bytes());
     }
@@ -20,7 +20,11 @@ fn static_glb() -> Vec<u8> {
     json.resize(json.len().next_multiple_of(4), b' ');
     let mut glb = b"glTF".to_vec();
     glb.extend_from_slice(&2_u32.to_le_bytes());
-    glb.extend_from_slice(&u32::try_from(28 + json.len() + data.len()).unwrap().to_le_bytes());
+    glb.extend_from_slice(
+        &u32::try_from(28 + json.len() + data.len())
+            .unwrap()
+            .to_le_bytes(),
+    );
     glb.extend_from_slice(&u32::try_from(json.len()).unwrap().to_le_bytes());
     glb.extend_from_slice(&0x4e4f534a_u32.to_le_bytes());
     glb.extend_from_slice(&json);
@@ -76,7 +80,10 @@ fn r73_native_export_document_and_omission_oracle() {
         assert_eq!(legacy, document.to_json().unwrap(), "{name}");
         assert_eq!(legacy, exhibit.export_scene_json().unwrap(), "{name}");
         assert_eq!(
-            SceneDocument::from_json(&legacy).unwrap().to_json().unwrap(),
+            SceneDocument::from_json(&legacy)
+                .unwrap()
+                .to_json()
+                .unwrap(),
             legacy,
             "{name}"
         );
@@ -87,9 +94,14 @@ fn r73_native_export_document_and_omission_oracle() {
                 "static fixture has unexpected omissions: {omitted:?}"
             );
             let (stage, _) = document.into_stage().unwrap();
-            assert!(stage.scene.world_nodes().unwrap().iter().any(|n|
-                stage.scene.node(n.id).unwrap().name() == "R73StaticTriangle"
-            ));
+            assert!(
+                stage.scene.world_nodes().unwrap().iter().any(|n| stage
+                    .scene
+                    .node(n.id)
+                    .unwrap()
+                    .name()
+                    == "R73StaticTriangle")
+            );
         }
         for code in required {
             assert!(
@@ -102,7 +114,10 @@ fn r73_native_export_document_and_omission_oracle() {
             .iter()
             .map(|x| {
                 assert!(!x.code.is_empty() && !x.path.is_empty() && !x.message.is_empty());
-                assert!(unique.insert((x.code, &x.path)), "duplicate omission: {x:?}");
+                assert!(
+                    unique.insert((x.code, &x.path)),
+                    "duplicate omission: {x:?}"
+                );
                 format!(
                     r#"{{"code":"{}","path":"{}","message":"{}"}}"#,
                     escape_json(x.code),

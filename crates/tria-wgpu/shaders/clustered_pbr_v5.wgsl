@@ -520,10 +520,19 @@ fn surface_tangents(
     dp2: vec3<f32>,
     duv1: vec2<f32>,
     duv2: vec2<f32>,
+    reverse_authored_x: bool,
 ) -> mat2x3<f32> {
     if (dot(tangent.xyz, tangent.xyz) > 0.25) {
         let t_vec = safe_unit(tangent.xyz - n * dot(n, tangent.xyz));
         let sign_w = select(1.0, -1.0, tangent.w < 0.0);
+        if (reverse_authored_x) {
+            let t_sq = dot(t_vec, t_vec);
+            if (t_sq > 0.5 && bitcast<u32>(t_sq) < 0x7f800000u) {
+                // N was already reversed. Its original cross with T
+                // supplies the reversed B; flip T alone for this map.
+                return mat2x3<f32>(-t_vec, cross(n, t_vec) * sign_w);
+            }
+        }
         return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
     }
     // Retain the old world threshold for high axes and all deformed
@@ -537,6 +546,12 @@ fn surface_tangents(
         if (orthogonal_sq >= 1e-20 && bitcast<u32>(orthogonal_sq) < 0x7f800000u) {
             let t_vec = safe_unit(orthogonal);
             let sign_w = select(1.0, -1.0, tangent.w < 0.0);
+            if (reverse_authored_x) {
+                let t_sq = dot(t_vec, t_vec);
+                if (t_sq > 0.5 && bitcast<u32>(t_sq) < 0x7f800000u) {
+                    return mat2x3<f32>(-t_vec, cross(n, t_vec) * sign_w);
+                }
+            }
             return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
         }
     }
@@ -801,7 +816,7 @@ fn constant_uv(uv: vec2<f32>) -> bool {
 }
 
 @fragment
-fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
+fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
 
     // Evaluate derivatives & texture samples BEFORE any non-uniform discard
@@ -887,7 +902,22 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     var n = safe_unit(select(fallback_n, p.world_normal, dot(p.world_normal, p.world_normal) > 1e-12));
     // Seen from behind when the normal and the side of the triangle that shows disagree. The
     // normal alone cannot tell: at the rim of a round shape it points away from the eye.
+    var reverse_authored_x = false;
     if (dot(n, fallback_n) * dot(v, fallback_n) < 0.0) {
+        if (!front_facing && (mat.flags.x & 32768u) != 0u) {
+            let normal_side = dot(n, fallback_n);
+            let view_side = dot(v, fallback_n);
+            // The actual rear face and old normal-reversal decision
+            // must both hold. Do not extend the correction to uncertain
+            // geometry, missing/interpolation-degenerate authored data.
+            let hand = abs(p.world_tangent.w);
+            let authored_normal_sq = dot(p.world_normal, p.world_normal);
+            reverse_authored_x =
+                authored_normal_sq > 1e-12 && bitcast<u32>(authored_normal_sq) < 0x7f800000u
+                && (bitcast<u32>(normal_side) & 0x7fffffffu) < 0x7f800000u
+                && (bitcast<u32>(view_side) & 0x7fffffffu) < 0x7f800000u
+                && hand > 0.5 && bitcast<u32>(hand) < 0x7f800000u;
+        }
         n = -n;
     }
 
@@ -898,7 +928,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             (tex_norm.y * 2.0 - 1.0) * mat.pbr_params.z,
             tex_norm.z * 2.0 - 1.0,
         );
-        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2);
+        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2, reverse_authored_x);
         n = safe_unit(axes * map_n.xy + n * map_n.z);
     }
 
@@ -922,7 +952,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     var mirror_n = n;
     let stretch = mat.anisotropy.x;
     if (stretch > 0.0) {
-        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2);
+        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2, false);
         let turn = mat.anisotropy.yz;
         aniso_along = safe_unit(safe_unit(axes[0]) * turn.x + safe_unit(axes[1]) * turn.y);
         aniso_across = cross(n, aniso_along);
