@@ -1,4 +1,4 @@
-//! STL and PLY import and export, and OBJ export, for triangle meshes.
+//! STL and PLY import and export, and OBJ export, for raw meshes.
 //!
 //! OBJ import with materials lives in `tria-assets`, and GLB export in `tria`.
 use std::{
@@ -188,11 +188,18 @@ fn srgb([r, g, b, a]: [f32; 4]) -> [f32; 4] {
     Color::new(r, g, b, a).to_srgb()
 }
 
-/// Writes a Wavefront OBJ file with positions, normals, texture coordinates and colors.
+/// Writes a raw Wavefront OBJ mesh with its authored index topology.
+/// Triangles use `f` with positions, texture coordinates and normals; each line-list
+/// pair uses its own `l` with positions and texture coordinates; each indexed point
+/// occurrence uses `p` with a position only. Non-triangle meshes with no indices
+/// are rejected rather than implicitly exporting every vertex as a primitive.
 /// OBJ counts V upward, so the value is flipped, and holds vertex colors as sRGB from 0
 /// to 1 without alpha.
 pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
-    let faces = corners(mesh)?;
+    let topology = mesh.topology();
+    if topology != Topology::TriangleList && mesh.indices().is_empty() {
+        return Err(MeshError::InvalidIndexCount);
+    }
     let mut out = String::from("# Tria.rs\n");
     // Writing to a String cannot fail.
     for (i, v) in mesh.vertices().iter().enumerate() {
@@ -203,15 +210,35 @@ pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
         }
         out.push('\n');
     }
-    for v in mesh.vertices() {
-        let _ = writeln!(out, "vt {} {}", v.uv[0], 1.0 - v.uv[1]);
+    if topology != Topology::PointList {
+        for v in mesh.vertices() {
+            let _ = writeln!(out, "vt {} {}", v.uv[0], 1.0 - v.uv[1]);
+        }
     }
-    for v in mesh.vertices() {
-        let _ = writeln!(out, "vn {} {} {}", v.normal.x, v.normal.y, v.normal.z);
-    }
-    for face in faces {
-        let [a, b, c] = face.map(|i| i + 1);
-        let _ = writeln!(out, "f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}");
+    match topology {
+        Topology::TriangleList => {
+            for v in mesh.vertices() {
+                let _ = writeln!(out, "vn {} {} {}", v.normal.x, v.normal.y, v.normal.z);
+            }
+            for face in corners(mesh)? {
+                let [a, b, c] = face.map(|i| i + 1);
+                let _ = writeln!(out, "f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}");
+            }
+        }
+        Topology::LineList => {
+            // MeshData already validates paired, in-bounds indices. Distinct
+            // pairs are separate OBJ statements, even when they share an end.
+            for pair in mesh.indices().as_chunks::<2>().0 {
+                let [a, b] = pair.map(|i| u64::from(i) + 1);
+                let _ = writeln!(out, "l {a}/{a} {b}/{b}");
+            }
+        }
+        Topology::PointList => {
+            for &index in mesh.indices() {
+                let index = u64::from(index) + 1;
+                let _ = writeln!(out, "p {index}");
+            }
+        }
     }
     Ok(out)
 }

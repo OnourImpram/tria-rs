@@ -359,6 +359,20 @@ impl TriaEngine {
         Ok(self.geometries.insert(Geometry { handle, smooth }))
     }
 
+    /// Recomputes the stored indexed triangle mesh's base normals in place.
+    ///
+    /// Retains the geometry ID, other vertex streams and normal update policy.
+    /// Non-triangles, tangent attributes and nonempty normal/tangent morph
+    /// deltas are rejected before replacing the mesh or retiring its cache entry.
+    pub fn recompute_geometry_smooth_normals(&mut self, id: u32) -> Result<()> {
+        let handle = self.geometries.get(id)?.handle;
+        let source = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        let rebuilt = source.recomputed_smooth_normals()?;
+        self.stage.meshes.replace(handle, rebuilt);
+        self.shapes.retain(|_, shape| *shape != id);
+        Ok(())
+    }
+
     /// Derives independent local-space border and crease lines from a triangle mesh.
     /// Uses its stored base positions, not a posed instance. The angle is in radians.
     pub fn geometry_edges(&mut self, id: u32, angle_radians: f64) -> Result<u32> {
@@ -475,6 +489,9 @@ mod r56_readback_tests;
 
 #[cfg(test)]
 mod r59_clone_tests;
+
+#[cfg(test)]
+mod r62_normals_tests;
 
 #[cfg(test)]
 mod tests {

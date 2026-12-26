@@ -1415,7 +1415,16 @@ impl Prepared {
                 },
             ],
             froxel_dims: [FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z, 1],
-            history_flags: [0, 0, 0, 0],
+            history_flags: [
+                0,
+                0,
+                // Canonical orthographic froxels have parallel rays with
+                // per-column origins, independent of SSR and temporal validity.
+                u32::from(
+                    allow_advanced && pp.volumetric_fog_enabled && globals.light_counts[3] != 0,
+                ),
+                0,
+            ],
         };
 
         // --- Pass 5: 3D Gaussian Splatting (wire `tria-splats` for raw 3D projection + sort) ---
@@ -2283,6 +2292,42 @@ mod tests {
                     );
                     assert_eq!(prepared.globals.light_counts[3] != 0, canonical);
                     assert_eq!(prepared.custom_frame.camera_pos, eye.to_array());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn orthographic_froxel_view_flag_is_independent_and_only_on_the_supported_pass() {
+        let eye = Vec3::new(4.0, 3.0, 0.0);
+        let view = Mat4::look_at_rh(eye, eye - Vec3::X, Vec3::Y).unwrap();
+        let ortho = Mat4::orthographic_rh_zo(-1.0, 1.0, -4.0, -2.0, 0.1, 100.0).unwrap();
+        let perspective = Mat4::perspective_rh_zo(1.0, 1.0, 0.1, 100.0).unwrap();
+        let scaled_view = view.mul_mat4(Mat4::from_scale(Vec3::new(2.0, 1.0, 1.0)));
+        for (mut frame, canonical) in [
+            (Frame::new_with_camera(view, ortho, eye), true),
+            (Frame::new(ortho.mul_mat4(view), eye), false),
+            (Frame::new_with_camera(view, perspective, eye), false),
+            (Frame::new_with_camera(scaled_view, ortho, eye), false),
+        ] {
+            for (full, ldr) in [(true, false), (false, false), (true, true)] {
+                for fog in [false, true] {
+                    for ssr in [false, true] {
+                        frame.post_process.volumetric_fog_enabled = fog;
+                        frame.post_process.ssr_enabled = ssr;
+                        let prepared = Prepared::new(&frame, 64, 64, 48, true, full, ldr).unwrap();
+                        let advanced = canonical && full && !ldr;
+                        assert_eq!(
+                            prepared.advanced_uniform.history_flags,
+                            [0, 0, u32::from(advanced && fog), 0]
+                        );
+                        assert_eq!(
+                            prepared.advanced_uniform.pass_params[3],
+                            if advanced && ssr { 1.0 } else { 0.0 }
+                        );
+                        assert_eq!(prepared.globals.light_counts[3] != 0, canonical);
+                        assert_eq!(prepared.custom_frame.camera_pos, eye.to_array());
+                    }
                 }
             }
         }
