@@ -1681,6 +1681,54 @@ impl SoftwareFramebuffer {
         self.render_with_workers_impl::<true>(frame, workers)
     }
 
+    /// Render one ordinary CPU frame into a top-left, pixel-space rectangle.
+    ///
+    /// The frame's projection and aspect are the caller's responsibility. Rendering
+    /// uses exactly the requested local dimensions, including clear, depth and
+    /// supported image effects. On success both attachments replace the rectangle
+    /// without blending or testing against destination depth. Every pixel outside
+    /// it is left bit-for-bit unchanged, even when rectangles overlap.
+    ///
+    /// Zero dimensions, out-of-bounds rectangles (including coordinate overflow)
+    /// and scratch attachment allocation failure return [`FrameError::Size`].
+    /// Other returned errors follow the ordinary renderer. No returned error
+    /// changes either destination attachment. The worker request is clamped to
+    /// 1..=16 before entering the ordinary renderer. No persistent viewport state,
+    /// cross-rectangle depth or image effects, or separate render bindings are used.
+    pub fn render_viewport(
+        &mut self,
+        frame: &Frame,
+        origin: [u32; 2],
+        size: [u32; 2],
+        workers: usize,
+    ) -> Result<(), FrameError> {
+        let [left, top] = origin;
+        let [width, height] = size;
+        if width == 0
+            || height == 0
+            || left.checked_add(width).is_none_or(|right| right > self.width())
+            || top.checked_add(height).is_none_or(|bottom| bottom > self.height())
+        {
+            return Err(FrameError::Size);
+        }
+
+        // A contained rectangle is no larger than the existing bounded framebuffer.
+        // Render independently first, so even errors after scratch writes are atomic
+        // with respect to the destination.
+        let mut scratch = Self::new(width, height).ok_or(FrameError::Size)?;
+        scratch.render_with_workers(frame, workers.clamp(1, 16))?;
+
+        let stride = self.width() as usize;
+        let width = width as usize;
+        for y in 0..height as usize {
+            let src = y * width;
+            let dst = (top as usize + y) * stride + left as usize;
+            self.color[dst..dst + width].copy_from_slice(&scratch.color[src..src + width]);
+            self.depth[dst..dst + width].copy_from_slice(&scratch.depth[src..src + width]);
+        }
+        Ok(())
+    }
+
     /// Render explicit baked diffuse lightmaps on bounded standard CPU triangle draws.
     ///
     /// Resolve bindings against original draw ordinals. All binding errors and

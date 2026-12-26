@@ -1,7 +1,7 @@
 //! The node tree: groups, names, transforms, bounds and picking.
 use std::sync::Arc;
 
-use tria::geometry::{Aabb, MeshData, Ray, Vertex};
+use tria::geometry::{Aabb, MeshData, Ray, Topology, Vertex};
 use tria::math::{Euler, EulerOrder, Mat4, Quat, Vec3};
 use tria::render::{
     Draw, Frame, Handle, Material, NodeBinding, NodeShadows, PickPrimitive, RawRayPickSettings,
@@ -518,6 +518,69 @@ impl TriaEngine {
         }
         let mut replacement = parts.to_vec();
         replacement[index].material = material;
+        self.stage.restore_node_bindings(node, replacement)?;
+        Ok(())
+    }
+
+    /// Rebinds one zero-based static triangular attachment to an existing mesh.
+    ///
+    /// The current and replacement attachment must be triangle lists. No
+    /// binding at this node may use skinning or morph targets/weights. Other
+    /// parts, materials, render layers, hierarchy and resource ownership stay
+    /// unchanged. The selected material must accept the replacement's UVs.
+    pub fn set_node_geometry_at(&mut self, id: u32, part_index: u32, geometry: u32) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        if self.stage.scene.node(node).is_none() {
+            return Err("missing node".into());
+        }
+        let handle = self.geometries.get(geometry)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        let parts = self.stage.node_bindings(node);
+        let index = part_index as usize;
+        let part = parts.get(index).ok_or_else(|| {
+            Failure(format!(
+                "`partIndex` is {part_index}, node {id} has {} mesh parts",
+                parts.len()
+            ))
+        })?;
+        let is_static = |mesh: &MeshData| {
+            mesh.joints().is_none() && mesh.weights().is_none() && mesh.morph_targets().is_empty()
+        };
+        if mesh.topology() != Topology::TriangleList || !is_static(mesh) {
+            return Err("replacement geometry must be a static triangle list".into());
+        }
+        if self.stage.node_morph_weights(node).is_some() {
+            return Err("geometry attachment replacement does not support node morph weights".into());
+        }
+        // Deformation belongs to the node's current mesh bindings. Reject
+        // even hidden siblings; a per-part replacement must not detach any
+        // skin or authored morph driver, including an inactive rest pose.
+        for binding in parts {
+            let current = self.stage.meshes.get(binding.mesh).ok_or("missing mesh")?;
+            if binding.skin_index.is_some() || !is_static(current) {
+                return Err(
+                    "geometry attachment replacement does not support skin or morph bindings".into(),
+                );
+            }
+            if self.stage.materials.get(binding.material).is_none() {
+                return Err("missing material".into());
+            }
+        }
+        let current = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+        if current.topology() != Topology::TriangleList {
+            return Err("current geometry must be a static triangle list".into());
+        }
+        self.stage
+            .materials
+            .get(part.material)
+            .ok_or("missing material")?
+            .validate_secondary_uv(mesh)?;
+
+        if part.mesh == handle {
+            return Ok(());
+        }
+        let mut replacement = parts.to_vec();
+        replacement[index].mesh = handle;
         self.stage.restore_node_bindings(node, replacement)?;
         Ok(())
     }

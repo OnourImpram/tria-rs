@@ -258,6 +258,15 @@ impl TriaEngine {
         Ok(self.geometries.insert(Geometry::imported(handle)))
     }
 
+    /// Parses caller-owned ordinary ASCII or binary PLY into a new independent
+    /// static geometry with the fixed bounded import profile. This does not
+    /// load Gaussian splats or create a node, material or external resource.
+    pub fn import_ply(&mut self, bytes: &[u8]) -> Result<u32> {
+        let mesh = tria::geometry::parse_ply_with_limits(bytes, tria::geometry::PlyImportLimits::default())?;
+        let handle = self.stage.meshes.insert(mesh);
+        Ok(self.geometries.insert(Geometry::imported(handle)))
+    }
+
     /// Adds a mesh from flat lists and returns its id. Missing normals of triangles are
     /// computed, missing indices count up from 0.
     #[allow(clippy::too_many_arguments)]

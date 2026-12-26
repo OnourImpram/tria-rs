@@ -21,11 +21,12 @@ pub struct RayHit {
 /// Intersection between a ray and a triangle.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RayTriangleHit {
-    /// Distance from the ray origin.
+    /// Distance from the ray origin, rounded to f32.
     pub distance: f32,
     /// Barycentric weights in vertex order `(a, b, c)`.
     pub barycentric: [f32; 3],
-    /// World-space intersection point.
+    /// Intersection point, narrowed separately from the internal ray parameter.
+    /// It need not equal `Ray::at(distance)` after distance rounding.
     pub position: Vec3,
 }
 
@@ -72,6 +73,17 @@ impl Ray {
     /// small triangles. Parallel, degenerate and behind-origin hits are excluded.
     #[must_use]
     pub fn intersect_triangle(self, a: Vec3, b: Vec3, c: Vec3) -> Option<RayTriangleHit> {
+        self.intersect_triangle_wide(a, b, c).map(|(_, hit)| hit)
+    }
+
+    // Keep the represented shear, edge and parameter tests. Mesh
+    // queries must rank its internal parameter before narrowing the payload.
+    pub(crate) fn intersect_triangle_wide(
+        self,
+        a: Vec3,
+        b: Vec3,
+        c: Vec3,
+    ) -> Option<(f64, RayTriangleHit)> {
         let direction = self.direction.to_array().map(f64::from);
         let origin = self.origin.to_array().map(f64::from);
         let mut z = 0;
@@ -107,18 +119,37 @@ impl Ray {
             return None;
         }
         let distance = t as f32;
-        let position = self.at(distance);
-        position.is_finite().then_some(RayTriangleHit {
-            distance,
-            barycentric: weights.map(|v| (v / denominator) as f32),
-            position,
-        })
+        // Do not reconstruct a surface point from a rounded public distance:
+        // distinct layers can have the same distance word. The represented
+        // origin, direction and already-computed parameter are widened here.
+        let position = Vec3::new(
+            (origin[0] + direction[0] * t) as f32,
+            (origin[1] + direction[1] * t) as f32,
+            (origin[2] + direction[2] * t) as f32,
+        );
+        position.is_finite().then_some((
+            t,
+            RayTriangleHit {
+                distance,
+                barycentric: weights.map(|v| (v / denominator) as f32),
+                position,
+            },
+        ))
     }
 
     /// Slab-method intersection with an AABB. Exact zero directions use a
     /// parallel slab check. A small nonzero slope can still reach a distant box.
     #[must_use]
     pub fn intersect_aabb(self, bounds: Aabb) -> Option<RayHit> {
+        self.intersect_aabb_wide(bounds).map(|(near, far)| RayHit {
+            near: near as f32,
+            far: far.min(f64::from(f32::MAX)) as f32,
+        })
+    }
+
+    // Same slab admission as the public interval, but not rounded to f32
+    // for the private nearest-triangle traversal.
+    pub(crate) fn intersect_aabb_wide(self, bounds: Aabb) -> Option<(f64, f64)> {
         let origin = self.origin.to_array().map(f64::from);
         let direction = self.direction.to_array().map(f64::from);
         let min = bounds.min().to_array().map(f64::from);
@@ -139,10 +170,7 @@ impl Ray {
                 }
             }
         }
-        (near <= f64::from(f32::MAX)).then_some(RayHit {
-            near: near as f32,
-            far: far.min(f64::from(f32::MAX)) as f32,
-        })
+        (near <= f64::from(f32::MAX)).then_some((near, far))
     }
 }
 

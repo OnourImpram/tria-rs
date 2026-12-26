@@ -675,6 +675,7 @@ fn split_face_colors(
     colors: &mut Vec<[f32; 4]>,
     indices: &mut [u32],
     corner_colors: Vec<Option<[u8; 4]>>,
+    output_limit: Option<usize>,
 ) -> Result<()> {
     debug_assert_eq!(vertices.len(), colors.len());
     debug_assert_eq!(indices.len(), corner_colors.len());
@@ -683,10 +684,16 @@ fn split_face_colors(
         return Err(MeshError::NonFiniteVertex.into());
     }
     let mut assigned = Vec::new();
+    if let Some(limit) = output_limit {
+        reserve_ply_bounded(&mut assigned, vertices.len(), limit, "output vertex")?;
+    }
     reserve_face_color_items(&mut assigned, vertices.len())?;
     assigned.resize(vertices.len(), false);
     let mut original = Vec::new();
     if corner_colors.iter().any(Option::is_none) {
+        if let Some(limit) = output_limit {
+            reserve_ply_bounded(&mut original, colors.len(), limit, "output vertex")?;
+        }
         reserve_face_color_items(&mut original, colors.len())?;
         original.extend_from_slice(colors);
     }
@@ -712,6 +719,10 @@ fn split_face_colors(
         if let Some(&copy) = copies.get(&key) {
             *id = copy;
             continue;
+        }
+        if let Some(limit) = output_limit {
+            reserve_ply_bounded(vertices, 1, limit, "output vertex")?;
+            reserve_ply_bounded(colors, 1, limit, "output vertex")?;
         }
         reserve_face_color_items(vertices, 1)?;
         reserve_face_color_items(colors, 1)?;
@@ -807,6 +818,7 @@ fn split_corner_uvs(
     colors: Option<&mut Vec<[f32; 4]>>,
     indices: &mut [u32],
     uvs: Vec<Option<[f32; 2]>>,
+    output_limit: Option<usize>,
 ) -> Result<()> {
     debug_assert_eq!(indices.len(), uvs.len());
     // Do not let face UV overrides hide a malformed original vertex stream
@@ -816,10 +828,16 @@ fn split_corner_uvs(
     }
     let mut colors = colors;
     let mut assigned = Vec::new();
+    if let Some(limit) = output_limit {
+        reserve_ply_bounded(&mut assigned, vertices.len(), limit, "output vertex")?;
+    }
     reserve_corner_items(&mut assigned, vertices.len())?;
     assigned.resize(vertices.len(), false);
     let mut original = Vec::new();
     if uvs.iter().any(Option::is_none) {
+        if let Some(limit) = output_limit {
+            reserve_ply_bounded(&mut original, vertices.len(), limit, "output vertex")?;
+        }
         reserve_corner_items(&mut original, vertices.len())?;
         original.extend(vertices.iter().map(|v| v.uv));
     }
@@ -839,6 +857,12 @@ fn split_corner_uvs(
         if let Some(&copy) = copies.get(&key) {
             *id = copy;
             continue;
+        }
+        if let Some(limit) = output_limit {
+            reserve_ply_bounded(vertices, 1, limit, "output vertex")?;
+            if let Some(colors) = &mut colors {
+                reserve_ply_bounded(colors, 1, limit, "output vertex")?;
+            }
         }
         reserve_corner_items(vertices, 1)?;
         if let Some(colors) = &mut colors {
@@ -902,6 +926,110 @@ impl Body<'_> {
     }
 }
 
+/// Logical admission limits for the opt-in ordinary PLY mesh reader.
+///
+/// The default is the fixed Web geometry import profile. Native callers may
+/// choose a different profile explicitly; the historical reader and its own
+/// format/triangulation limits are unchanged. These are logical work and
+/// storage limits, not a bound on total process memory.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PlyImportLimits {
+    /// Entire supplied file, including any unused trailing bytes.
+    pub max_file_bytes: usize,
+    /// Header bytes up to and including the `end_header` line terminator.
+    pub max_header_bytes: usize,
+    /// Element declarations, including those without retained properties.
+    pub max_elements: usize,
+    /// Aggregate property declarations in the header.
+    pub max_properties: usize,
+    /// Aggregate records of retained (nonempty property) elements.
+    pub max_records: usize,
+    /// Aggregate admitted source vertex records.
+    pub max_source_vertices: usize,
+    /// Scalar reads, including each list count, list item and ignored field.
+    pub max_scalar_items: usize,
+    /// Conservative emitted face/strip, edge or point index item bound.
+    pub max_indices: usize,
+    /// Output vertex count, including both UV and color seam expansions.
+    pub max_output_vertices: usize,
+    /// Entries of each selected face/strip vertex-index list.
+    pub max_polygon_corners: usize,
+}
+
+impl Default for PlyImportLimits {
+    fn default() -> Self {
+        Self {
+            max_file_bytes: 8 * 1024 * 1024,
+            max_header_bytes: 64 * 1024,
+            max_elements: 64,
+            max_properties: 512,
+            max_records: 1_000_000,
+            max_source_vertices: 250_000,
+            max_scalar_items: 4_000_000,
+            max_indices: 750_000,
+            max_output_vertices: 500_000,
+            max_polygon_corners: 1024,
+        }
+    }
+}
+
+fn ply_limited_total(current: usize, additional: usize, limit: usize, kind: &str) -> Result<usize> {
+    current
+        .checked_add(additional)
+        .filter(|&n| n <= limit)
+        .ok_or_else(|| MeshFileError::Format(format!("PLY {kind} limit exceeded")))
+}
+
+// Only the bounded route requests this additional capped, fallible growth.
+// Do not reserve an entire declared schema before reading its actual rows.
+fn reserve_ply_bounded<T>(
+    out: &mut Vec<T>,
+    additional: usize,
+    limit: usize,
+    kind: &str,
+) -> Result<()> {
+    let needed = ply_limited_total(out.len(), additional, limit, kind)?;
+    if needed > out.capacity() {
+        let target = needed.max(out.capacity().saturating_mul(2).max(8)).min(limit);
+        out.try_reserve_exact(target - out.len())
+            .map_err(|_| MeshFileError::Format(format!("PLY {kind} allocation failed")))?;
+    }
+    Ok(())
+}
+
+fn preflight_ply_records(elements: &[Element], limits: PlyImportLimits) -> Result<()> {
+    let mut records = 0;
+    let mut vertices = 0;
+    let mut minimum_items = 0;
+    for element in elements {
+        records = ply_limited_total(records, element.count, limits.max_records, "record")?;
+        if element.name == "vertex" {
+            vertices = ply_limited_total(
+                vertices, element.count, limits.max_source_vertices, "source vertex",
+            )?;
+        }
+        // Each property consumes at least one scalar per record (a list count
+        // if it is a list). The actual item reads are charged separately.
+        let items = element.count.checked_mul(element.properties.len())
+            .ok_or_else(|| MeshFileError::Format("PLY scalar item limit exceeded".into()))?;
+        minimum_items = ply_limited_total(
+            minimum_items, items, limits.max_scalar_items, "scalar item",
+        )?;
+    }
+    ply_limited_total(0, vertices, limits.max_output_vertices, "output vertex")?;
+    Ok(())
+}
+
+fn preflight_ply_edges(elements: &[Element], limits: PlyImportLimits) -> Result<()> {
+    let mut indices = 0;
+    for element in elements.iter().filter(|e| selected_edge_element(e)) {
+        let items = element.count.checked_mul(2)
+            .ok_or_else(|| MeshFileError::Format("PLY index item limit exceeded".into()))?;
+        indices = ply_limited_total(indices, items, limits.max_indices, "index item")?;
+    }
+    Ok(())
+}
+
 /// Reads a text or binary PLY file with polygons, normals, UVs and colors.
 ///
 /// Colors are taken as sRGB, as other tools do, and become linear. A file without faces
@@ -930,12 +1058,36 @@ impl Body<'_> {
 /// assert!(again.indices() == ball.indices() && again.colors().is_some());
 /// ```
 pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
+    parse_ply_inner(bytes, None)
+}
+
+/// Reads ordinary ASCII or binary PLY using the existing mesh semantics,
+/// with additional explicit logical input, work and output admission limits.
+/// Reuses the native decoder, including its topology and corner attributes;
+/// this is not the separate Gaussian-splat reader.
+pub fn parse_ply_with_limits(bytes: &[u8], limits: PlyImportLimits) -> Result<MeshData> {
+    parse_ply_inner(bytes, Some(limits))
+}
+
+fn parse_ply_inner(bytes: &[u8], limits: Option<PlyImportLimits>) -> Result<MeshData> {
     let marker = b"end_header";
-    let Some(at) = bytes
+    let search = if let Some(limits) = limits {
+        ply_limited_total(0, bytes.len(), limits.max_file_bytes, "source byte")?;
+        &bytes[..bytes.len().min(limits.max_header_bytes)]
+    } else {
+        bytes
+    };
+    let Some(at) = search
         .windows(marker.len())
         .position(|w| w == marker)
         .filter(|_| bytes.starts_with(b"ply"))
     else {
+        if let Some(limits) = limits
+            && bytes.starts_with(b"ply")
+            && bytes.len() > limits.max_header_bytes
+        {
+            return bad("PLY header byte limit exceeded");
+        }
         return bad("not a PLY file: expected `ply` at the start and an `end_header` line");
     };
     let rest = &bytes[at + marker.len()..];
@@ -943,10 +1095,16 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
         [b'\r', b'\n', tail @ ..] | [b'\n' | b'\r', tail @ ..] => tail,
         _ => return bad("`end_header` must end its line"),
     };
+    if let Some(limits) = limits {
+        ply_limited_total(0, bytes.len() - body.len(), limits.max_header_bytes, "header byte")?;
+    }
     let Ok(header) = std::str::from_utf8(&bytes[..at]) else {
         return bad("the PLY header is not text");
     };
-    let (encoding, mut elements) = ply_header(header)?;
+    let (encoding, mut elements) = ply_header(header, limits)?;
+    if let Some(limits) = limits {
+        preflight_ply_records(&elements, limits)?;
+    }
     let mut has_corner_uv = false;
     let mut has_face_colors = false;
     for element in &mut elements {
@@ -968,6 +1126,11 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
         }
     }
     let edge_vertices = edge_vertex_count(&elements)?;
+    if let Some(limits) = limits
+        && edge_vertices.is_some()
+    {
+        preflight_ply_edges(&elements, limits)?;
+    }
     let mut body = if encoding == Encoding::Text {
         let Ok(text) = std::str::from_utf8(body) else {
             return bad("the PLY data is not text although the header says `ascii`");
@@ -987,6 +1150,7 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
     let mut corner_uvs = has_corner_uv.then(Vec::new);
     let mut face_colors = has_face_colors.then(Vec::new);
     let mut work = CUT_STEPS;
+    let mut scalar_items = 0;
     let (mut has_normals, mut has_colors) = (false, false);
     for element in &elements {
         let is_vertex = element.name == "vertex";
@@ -1016,10 +1180,42 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             let mut face_color = [255; 4];
             let mut endpoints = [0; 2];
             for property in &element.properties {
+                if let Some(limits) = limits {
+                    scalar_items = ply_limited_total(
+                        scalar_items, 1, limits.max_scalar_items, "scalar item",
+                    )?;
+                }
                 if let Some(count_kind) = property.count {
                     let count = body.next(count_kind)?;
                     if !(0.0..=65_536.0).contains(&count) {
                         return bad(format!("a PLY list has {count} entries"));
+                    }
+                    let items = count as usize;
+                    let face_index = is_face && property.name.starts_with("vertex_ind");
+                    if let Some(limits) = limits {
+                        // Charge actual list entries before reading or reserving them,
+                        // including lists whose fields the mesh representation ignores.
+                        scalar_items = ply_limited_total(
+                            scalar_items, items, limits.max_scalar_items, "scalar item",
+                        )?;
+                        if face_index {
+                            ply_limited_total(0, items, limits.max_polygon_corners, "polygon corner")?;
+                            let upper = items.saturating_sub(2).checked_mul(3)
+                                .ok_or_else(|| MeshFileError::Format("PLY index item limit exceeded".into()))?;
+                            reserve_ply_bounded(&mut indices, upper, limits.max_indices, "index item")?;
+                            // Existing parallel corner streams can lag the current
+                            // record's emitted indices. Reserve their same upper bound.
+                            if let Some(uvs) = &mut corner_uvs {
+                                let pending = indices.len() - uvs.len();
+                                let additional = ply_limited_total(pending, upper, limits.max_indices, "index item")?;
+                                reserve_ply_bounded(uvs, additional, limits.max_indices, "index item")?;
+                            }
+                            if let Some(colors) = &mut face_colors {
+                                let pending = indices.len() - colors.len();
+                                let additional = ply_limited_total(pending, upper, limits.max_indices, "index item")?;
+                                reserve_ply_bounded(colors, additional, limits.max_indices, "index item")?;
+                            }
+                        }
                     }
                     if element.corner_uv
                         && (property.name == "texcoord" || property.name.starts_with("vertex_ind"))
@@ -1035,8 +1231,11 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                         } else {
                             &mut face_texcoords
                         };
-                        reserve_corner_items(list, count as usize)?;
-                        for _ in 0..count as usize {
+                        if let Some(limits) = limits {
+                            reserve_ply_bounded(list, items, limits.max_scalar_items, "scalar item")?;
+                        }
+                        reserve_corner_items(list, items)?;
+                        for _ in 0..items {
                             let value = body.next(property.kind)?;
                             if is_index && !property.kind.contains_integer(value) {
                                 return bad(
@@ -1047,14 +1246,16 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                         }
                         continue;
                     }
-                    let face_index = is_face && property.name.starts_with("vertex_ind");
                     if element.face_color && face_index && !count_kind.contains_integer(count) {
                         return bad(
                             "PLY face-color list count must be an integer of its declared type",
                         );
                     }
                     polygon.clear();
-                    for _ in 0..count as usize {
+                    if let Some(limits) = limits {
+                        reserve_ply_bounded(&mut polygon, items, limits.max_scalar_items, "scalar item")?;
+                    }
+                    for _ in 0..items {
                         let value = body.next(property.kind)?;
                         if element.face_color
                             && face_index
@@ -1152,6 +1353,9 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                 }
             }
             if edge_vertex_limit.is_some() {
+                if let Some(limits) = limits {
+                    reserve_ply_bounded(&mut edge_indices, 2, limits.max_indices, "index item")?;
+                }
                 reserve_edge_items(&mut edge_indices, 2, "PLY edge index item limit")?;
                 edge_indices.extend(endpoints);
             }
@@ -1172,6 +1376,11 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                 colors.resize(indices.len(), element.face_color.then_some(face_color));
             }
             if is_vertex {
+                if let Some(limits) = limits {
+                    let cap = limits.max_source_vertices.min(limits.max_output_vertices);
+                    reserve_ply_bounded(&mut vertices, 1, cap, "output vertex")?;
+                    reserve_ply_bounded(&mut colors, 1, cap, "output vertex")?;
+                }
                 if edge_vertices.is_some() {
                     reserve_edge_items(&mut vertices, 1, "PLY edge vertex item limit")?;
                     reserve_edge_items(&mut colors, 1, "PLY edge vertex item limit")?;
@@ -1208,7 +1417,14 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
         }
         MeshData::from_lines(vertices, edge_indices)?
     } else if indices.is_empty() {
-        let points = (0..vertices.len() as u32).collect();
+        let points = if let Some(limits) = limits {
+            let mut points = Vec::new();
+            reserve_ply_bounded(&mut points, vertices.len(), limits.max_indices, "index item")?;
+            points.extend(0..vertices.len() as u32);
+            points
+        } else {
+            (0..vertices.len() as u32).collect()
+        };
         MeshData::from_points(vertices, points)?
     } else {
         // A selected schema with no emitted colored corners must not add
@@ -1224,10 +1440,14 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                 (has_colors || face_colors.is_some()).then_some(&mut colors),
                 &mut indices,
                 uvs,
+                limits.map(|l| l.max_output_vertices),
             )?;
         }
         if let Some(face_colors) = face_colors {
-            split_face_colors(&mut vertices, &mut colors, &mut indices, face_colors)?;
+            split_face_colors(
+                &mut vertices, &mut colors, &mut indices, face_colors,
+                limits.map(|l| l.max_output_vertices),
+            )?;
             has_colors = true;
         }
         MeshData::from_vertices(vertices, indices)?
@@ -1238,9 +1458,10 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
     Ok(mesh)
 }
 
-fn ply_header(header: &str) -> Result<(Encoding, Vec<Element>)> {
+fn ply_header(header: &str, limits: Option<PlyImportLimits>) -> Result<(Encoding, Vec<Element>)> {
     let mut encoding = None;
     let mut elements: Vec<Element> = Vec::new();
+    let mut properties = 0;
     for (i, line) in header.lines().enumerate().skip(1) {
         let words: Vec<&str> = line.split_whitespace().collect();
         let wrong = || MeshFileError::Format(format!("PLY header line {}: `{line}`", i + 1));
@@ -1254,6 +1475,9 @@ fn ply_header(header: &str) -> Result<(Encoding, Vec<Element>)> {
                 });
             }
             ["element", name, count] => {
+                if let Some(limits) = limits {
+                    ply_limited_total(elements.len(), 1, limits.max_elements, "element")?;
+                }
                 let count = count.parse().ok().filter(|n| *n <= MAX_ITEMS);
                 elements.push(Element {
                     name: name.into(),
@@ -1264,6 +1488,9 @@ fn ply_header(header: &str) -> Result<(Encoding, Vec<Element>)> {
                 });
             }
             ["property", "list", count, kind, name] => {
+                if let Some(limits) = limits {
+                    properties = ply_limited_total(properties, 1, limits.max_properties, "property")?;
+                }
                 let property = Property {
                     name: name.into(),
                     kind: Scalar::named(kind).ok_or_else(wrong)?,
@@ -1273,6 +1500,9 @@ fn ply_header(header: &str) -> Result<(Encoding, Vec<Element>)> {
                 element.properties.push(property);
             }
             ["property", kind, name] => {
+                if let Some(limits) = limits {
+                    properties = ply_limited_total(properties, 1, limits.max_properties, "property")?;
+                }
                 let property = Property {
                     name: name.into(),
                     kind: Scalar::named(kind).ok_or_else(wrong)?,

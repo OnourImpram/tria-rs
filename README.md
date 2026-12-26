@@ -89,6 +89,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a window, a texture or an image.
 
+[Render independent CPU camera panels into one framebuffer](docs/CPU_RENDER_VIEWPORT.md) with explicit top-left rectangles that replace local color and depth while preserving every outside pixel.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust
