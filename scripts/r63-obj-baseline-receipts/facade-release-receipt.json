@@ -1,0 +1,46 @@
+{
+  "classification": "confirmed_guarded_red",
+  "exit": 101,
+  "failed": 3,
+  "lane": "facade",
+  "marker_sha_no_lf": "ae89ad00ba22cc7f1bfe96f549c5f23b32db6a1015cd10575b034bb67c424992",
+  "markers": 12,
+  "passed": 1,
+  "raw_bytes": 4418,
+  "raw_sha256": "2056f986dce9983f3b3a2eeab8ff29f866a78b8415b55e17bb0190c04910edd4",
+  "rows": {
+    "r63_desired_face_native_cpu_and_glb": {
+      "markers": [
+        "R63 desired CPU face: prior coverage=432",
+        "R63 facade probe face-lf: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 facade probe face-crlf: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_line_native_cpu_and_glb": {
+      "markers": [
+        "R63 desired CPU line: prior coverage=61",
+        "R63 facade probe line-lf: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 facade probe line-crlf: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_desired_point_native_cpu_and_glb": {
+      "markers": [
+        "R63 desired CPU point: prior coverage=2",
+        "R63 facade probe point-lf: Err(Wavefront { line: 11, reason: \"invalid index\" })",
+        "R63 facade probe point-crlf: Err(Wavefront { line: 11, reason: \"invalid index\" })"
+      ],
+      "status": "FAILED"
+    },
+    "r63_prior_ordinary_native_cpu_and_glb_controls": {
+      "markers": [
+        "R63 prior CPU face: coverage=432 GLB bytes=1564 indices=3 color_diff=0 depth_diff=0",
+        "R63 prior CPU line: coverage=61 GLB bytes=1396 indices=4 color_diff=0 depth_diff=0",
+        "R63 prior CPU point: coverage=2 GLB bytes=1356 indices=3 color_diff=0 depth_diff=0"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 4
+}

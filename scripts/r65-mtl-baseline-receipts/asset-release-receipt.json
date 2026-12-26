@@ -1,0 +1,85 @@
+{
+  "classification": "confirmed_guarded_red",
+  "cpu_reference": {},
+  "exit": 101,
+  "failed": 6,
+  "lane": "asset",
+  "marker_sha_no_lf": "5ab80c2a2ec9c365eeba5629c3c4f9218e2d8cade5127e8655f3dd83354fc373",
+  "markers": 35,
+  "passed": 1,
+  "raw_bytes": 7412,
+  "raw_sha256": "f5947c6f5475fc297b7d9f126a0a4977bf2e1e7c8ab6b1745f199edfefb6eef2",
+  "rows": {
+    "r65_desired_complete_triplet_transforms": {
+      "markers": [
+        "R65_MTL_TRANSFORM case=plain old=true selected=false geometry_exact=true",
+        "R65_MTL_TRANSFORM case=combined old=true selected=false geometry_exact=true",
+        "R65_MTL_TRANSFORM case=reversed old=true selected=false geometry_exact=true",
+        "R65_MTL_TRANSFORM case=offset old=true selected=false geometry_exact=true",
+        "R65_MTL_TRANSFORM case=scale old=true selected=false geometry_exact=true",
+        "R65_MTL_TRANSFORM case=reflection old=true selected=false geometry_exact=true",
+        "R65_MTL_TRANSFORM case=zero_scale old=true selected=false geometry_exact=true",
+        "R65_MTL_TRANSFORM case=wide_cancel old=true selected=false geometry_exact=true"
+      ],
+      "status": "FAILED"
+    },
+    "r65_desired_independent_slots_and_literal_names": {
+      "markers": [
+        "R65_MTL_SLOTS old=true selected=false diffuse_exact=true raw_uv_exact=true",
+        "R65_MTL_LITERAL old=true selected=false unchanged_geometry=true"
+      ],
+      "status": "FAILED"
+    },
+    "r65_desired_malformed_triplets_reject_before_resolver": {
+      "markers": [
+        "R65_MTL_MALFORMED case=duplicate_scale old=true typed_line5=false calls=2",
+        "R65_MTL_MALFORMED case=duplicate_offset old=true typed_line5=false calls=2",
+        "R65_MTL_MALFORMED case=nan_first old=true typed_line5=false calls=2",
+        "R65_MTL_MALFORMED case=inf_second old=true typed_line5=false calls=2",
+        "R65_MTL_MALFORMED case=overflow_third old=true typed_line5=false calls=2",
+        "R65_MTL_MALFORMED case=missing_image old=true typed_line5=false calls=2",
+        "R65_MTL_MALFORMED case=wide_overflow old=true typed_line5=false calls=2"
+      ],
+      "status": "FAILED"
+    },
+    "r65_desired_mixed_map_resource_limits": {
+      "markers": [
+        "R65_MTL_LIMIT case=exact old=true selected=false calls=2",
+        "R65_MTL_LIMIT case=second_bytes old=true selected=false calls=2",
+        "R65_MTL_LIMIT case=second_entry old=true selected=false calls=2",
+        "R65_MTL_LIMIT case=batch_entry old=true selected=false calls=2",
+        "R65_MTL_LIMIT case=library_bytes old=true selected=true calls=1"
+      ],
+      "status": "FAILED"
+    },
+    "r65_desired_replacement_is_slot_local": {
+      "markers": [
+        "R65_MTL_REPLACE case=reset old=true selected=false base_exact=true",
+        "R65_MTL_REPLACE case=replace old=true selected=false base_exact=true",
+        "R65_MTL_REPLACE case=unknown_after old=true selected=false base_exact=true",
+        "R65_MTL_REPLACE case=short_after old=true selected=false base_exact=true"
+      ],
+      "status": "FAILED"
+    },
+    "r65_desired_unresolved_and_zero_factor": {
+      "markers": [
+        "R65_MTL_ZERO case=absent old=true selected=false factor_zero=true",
+        "R65_MTL_ZERO case=zero old=true selected=false factor_zero=true",
+        "R65_MTL_EXTERNAL old=true selected=false geometry_exact=true"
+      ],
+      "status": "FAILED"
+    },
+    "r65_prior_diffuse_and_omitted_emissive_options": {
+      "markers": [
+        "R65_MTL_PRIOR case=none diffuse_exact=true omitted=true calls=2",
+        "R65_MTL_PRIOR case=empty diffuse_exact=true omitted=true calls=2",
+        "R65_MTL_PRIOR case=short_scale diffuse_exact=true omitted=true calls=2",
+        "R65_MTL_PRIOR case=short_offset diffuse_exact=true omitted=true calls=2",
+        "R65_MTL_PRIOR case=unknown diffuse_exact=true omitted=true calls=2",
+        "R65_MTL_PRIOR case=prefix_unknown diffuse_exact=true omitted=true calls=2"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 7
+}

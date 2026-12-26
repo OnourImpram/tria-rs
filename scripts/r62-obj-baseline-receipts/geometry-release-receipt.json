@@ -1,0 +1,46 @@
+{
+  "classification": "confirmed_guarded_red",
+  "exit": 101,
+  "failed": 3,
+  "lane": "geometry",
+  "marker_sha_no_lf": "4d859cac291a0038a21194fc4f2246fbe95415c71975cb9d7a8eed581eadbc45",
+  "markers": 7,
+  "passed": 2,
+  "raw_bytes": 2644,
+  "raw_sha256": "7aad877880b24fef5c595a6b68a124bd81f3158f715d3eb6a346b15dd320ff8e",
+  "rows": {
+    "r62_desired_line_obj_complete_pairs_and_uv_bytes": {
+      "markers": [
+        "R62 OBJ probe line: Err(InvalidIndexCount)"
+      ],
+      "status": "FAILED"
+    },
+    "r62_desired_point_obj_complete_ordered_bytes": {
+      "markers": [
+        "R62 OBJ probe point: Err(InvalidIndexCount)"
+      ],
+      "status": "FAILED"
+    },
+    "r62_desired_raw_point_and_line_rgb_only_writer": {
+      "markers": [
+        "R62 OBJ probe point-rgb: Err(InvalidIndexCount)",
+        "R62 OBJ probe line-rgb: Err(InvalidIndexCount)"
+      ],
+      "status": "FAILED"
+    },
+    "r62_prior_empty_invalid_and_non_obj_formats_unchanged": {
+      "markers": [
+        "R62 prior empty raw OBJ errors=4, malformed index constructors=3, STL errors=2, PLY line error and all source points exact"
+      ],
+      "status": "ok"
+    },
+    "r62_prior_triangle_obj_complete_bytes_empty_and_rgb_policy": {
+      "markers": [
+        "R62 prior triangle exact bytes=122 empty_header=true vertex_only_v_vt_vn=true rgb_only=true",
+        "R62 prior triangle colored v rows=[\"v 0 0 0.25 0.4845292 0.7353569 0.2478005\", \"v 0.5 0 0.25 0.99999994 0 0\", \"v 0 0.5 0.25 0 0 0.99999994\"]"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 5
+}

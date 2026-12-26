@@ -1,0 +1,27 @@
+{
+  "classification": "confirmed_guarded_red",
+  "exit": 101,
+  "failed": 1,
+  "lane": "facade",
+  "marker_sha_no_lf": "050faade057035a26ceefd2475b53f022ba0308d7e0b8f8db71e3a516695bf56",
+  "markers": 3,
+  "passed": 1,
+  "raw_bytes": 6251,
+  "raw_sha256": "f796e574864a38a9be7447f6445da43bbd6b5fc1d9874005b687c9eadcc5ce85",
+  "rows": {
+    "r64_desired_stl_rgb_cpu_and_glb": {
+      "markers": [
+        "R64 desired baked reference RGB pixels=1369/666/666 prior_plain_diff=2701",
+        "R64 STL facade probe: vertices=6 indices=12 colors=false color_diff=2701"
+      ],
+      "status": "FAILED"
+    },
+    "r64_prior_stl_plain_cpu_and_glb": {
+      "markers": [
+        "R64 prior STL CPU coverage=2701 GLB bytes=1560 vertices=6 indices=12 colors=false color_diff=0 depth_diff=0"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 2
+}

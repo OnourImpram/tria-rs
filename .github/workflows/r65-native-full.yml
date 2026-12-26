@@ -1,0 +1,69 @@
+name: R65 exact cumulative native corrected evidence
+on:
+  push:
+    branches: ['work/r65-native-corrected']
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact normalized product and helper-only source
+        run: |
+          mkdir -p dist/r63-native
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = a413028575a6746786b2f58a7a7b0e30997cc143
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 150c20bfe1cd77ff850ffa0acf218b825c47d3b3
+          test -z "$(git status --porcelain --untracked-files=no)"
+          git rev-parse HEAD HEAD^{tree} HEAD^ 'HEAD~1^{tree}' > dist/r63-native/checkout.txt
+          python3 - <<'PY'
+          import subprocess
+          a=subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD']).decode().splitlines()
+          assert len(a)==122 and sum(x.startswith('A\tscripts/') for x in a)==120
+          assert all(x in {'A\t.github/workflows/r65-native-full.yml','M\t.github/workflows/ci.yml'} or x.startswith('A\tscripts/') for x in a),a
+          PY
+          sha256sum -c - <<'CHECKSUMS'
+          59b93a2c20d5946a935cf34828fe756d5e5f3be8f10151feac01001f8950dfe5  scripts/run-r65-combined-native.sh
+          1f746f11ffd1ba93da0cb6b3be6b483f7769158795d059382f8457fac374f793  scripts/verify-r65-native-full.py
+          a80404554f3a362afc86fdb961e8f386de225907cf705145189b0bc1d8406c93  scripts/verify-r65-native-joined.py
+          CHECKSUMS
+          python3 -B scripts/crate_bundle.py --preflight | tee dist/r63-native/source-preflight.json
+      - name: Actual native workspace and all corrected independent guards
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > dist/r63-native/rustc.txt
+          cargo -V > dist/r63-native/cargo.txt
+          bash scripts/run-r65-combined-native.sh "$PWD/dist/r63-native"
+      - name: Original raw member hashes, including failures
+        if: always()
+        run: |
+          mkdir -p dist/r63-native
+          (cd dist/r63-native && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r63-native/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-native-combined
+          path: dist/r63-native/
+          if-no-files-found: error
