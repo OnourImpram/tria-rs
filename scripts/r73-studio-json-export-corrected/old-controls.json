@@ -1,0 +1,425 @@
+{
+  "schema": "tria-r73-admitted-old-control-map-v1",
+  "scope": "Actual old source native and browser full raw digest controls; corrected host must match all historical current CPU files; independent direct comparison later. No generic cross-build policy.",
+  "provider": {
+    "run": 51998551438,
+    "job": 160773082569,
+    "attempt": 1,
+    "head": "a1cd2adc91187bd7210f0aff4400f054d9746abd",
+    "tree": "7dfeccfc987e7a9c25deb00acde45307d3680fc0",
+    "conclusion": "success",
+    "artifact": 17931956183,
+    "artifactName": "r73-old-studio-json-export",
+    "fileId": "file_00000000b40491fdb072e038218f28a9",
+    "original": {
+      "bytes": 9907112,
+      "sha256": "d8375b21dcc7846a2c396fcfeb19f2fa6c1ace923402016598b18df0c8676cb2"
+    }
+  },
+  "actual": {
+    "bytes": 225380,
+    "sha256": "e0a6500577ba70807408a6300f118efddb807ccdeea2bbc0bde99fdfd0e2bf22"
+  },
+  "receipt": {
+    "bytes": 10555,
+    "sha256": "71c1af76a81071a886c69c7ac2c13f1f47b17eb84564ebbeeb3b947d98fe4c44"
+  },
+  "independent": {
+    "bytes": 19441,
+    "sha256": "7f6076438fdc31c260ec77b2a5344e28061bb140b3c68b670e9643877a5e53ed"
+  },
+  "oldNativeRows": [
+    {
+      "name": "gallery",
+      "mode": 0,
+      "omissions": [
+        {
+          "code": "textures",
+          "path": "materials[4]",
+          "message": "image textures and their UV transforms are not stored, a stage does not know their files"
+        }
+      ],
+      "document": {
+        "bytes": 2461932,
+        "sha256": "ef377c9be7afec6ef95a4df6ec2c57581bded370f3f544ab86a19c3a9224a1fb"
+      },
+      "completeNonuniformRGBA": {
+        "bytes": 27648,
+        "sha256": "6e3463eceaa7961c35dea35f5fcecbf53cf747d19c18eb4b6982e4ef74943505"
+      }
+    },
+    {
+      "name": "ribbon",
+      "mode": 4,
+      "omissions": [
+        {
+          "code": "skinning",
+          "path": "nodes[1]",
+          "message": "the skin is not stored, the mesh stands in its rest pose"
+        },
+        {
+          "code": "morph_targets",
+          "path": "nodes[1]",
+          "message": "morph targets are not stored, the mesh has its base shape"
+        },
+        {
+          "code": "debug_lines",
+          "path": "stage",
+          "message": "debug lines are not stored"
+        }
+      ],
+      "document": {
+        "bytes": 32847,
+        "sha256": "4535bfefe32da0d169ecd324d011ef7d0ded96649242e1be42f489f75e7068f0"
+      },
+      "completeNonuniformRGBA": {
+        "bytes": 27648,
+        "sha256": "1b20fddc58a0b6e31c7d48c9cd9eef3f5da5db25aab76e5e3a6b773c646626b5"
+      }
+    },
+    {
+      "name": "shader",
+      "mode": 7,
+      "omissions": [
+        {
+          "code": "shading_model",
+          "path": "materials[1]",
+          "message": "the custom shader is not stored, the standard one takes its place"
+        }
+      ],
+      "document": {
+        "bytes": 403180,
+        "sha256": "0509a0cb3cac1a292859370d8970cf957eb050612088bf90cd03863a1a7901d3"
+      },
+      "completeNonuniformRGBA": {
+        "bytes": 27648,
+        "sha256": "2a9581c697f99c3e7ed43e0c454dbcdc91d6cbbe29cc058a15332607ee3b70fa"
+      }
+    },
+    {
+      "name": "static",
+      "mode": 10,
+      "omissions": [],
+      "document": {
+        "bytes": 1723,
+        "sha256": "33b81b1a0e0ab46d2cec0de744aaecda0077bff93134f4324a7c2914472b07d1"
+      },
+      "completeNonuniformRGBA": {
+        "bytes": 27648,
+        "sha256": "3252cc12e92ef05b869a65cd4c471d7565bfc7344d297d2e80d27bf59f0fd570"
+      }
+    }
+  ],
+  "native": {
+    "native/native-gallery.json": {
+      "bytes": 2461932,
+      "sha256": "ef377c9be7afec6ef95a4df6ec2c57581bded370f3f544ab86a19c3a9224a1fb"
+    },
+    "native/native-gallery.rgba": {
+      "bytes": 27648,
+      "sha256": "6e3463eceaa7961c35dea35f5fcecbf53cf747d19c18eb4b6982e4ef74943505"
+    },
+    "native/native-ribbon.json": {
+      "bytes": 32847,
+      "sha256": "4535bfefe32da0d169ecd324d011ef7d0ded96649242e1be42f489f75e7068f0"
+    },
+    "native/native-ribbon.rgba": {
+      "bytes": 27648,
+      "sha256": "1b20fddc58a0b6e31c7d48c9cd9eef3f5da5db25aab76e5e3a6b773c646626b5"
+    },
+    "native/native-shader.json": {
+      "bytes": 403180,
+      "sha256": "0509a0cb3cac1a292859370d8970cf957eb050612088bf90cd03863a1a7901d3"
+    },
+    "native/native-shader.rgba": {
+      "bytes": 27648,
+      "sha256": "2a9581c697f99c3e7ed43e0c454dbcdc91d6cbbe29cc058a15332607ee3b70fa"
+    },
+    "native/native-static.json": {
+      "bytes": 1723,
+      "sha256": "33b81b1a0e0ab46d2cec0de744aaecda0077bff93134f4324a7c2914472b07d1"
+    },
+    "native/native-static.rgba": {
+      "bytes": 27648,
+      "sha256": "3252cc12e92ef05b869a65cd4c471d7565bfc7344d297d2e80d27bf59f0fd570"
+    },
+    "native/oracle.json": {
+      "bytes": 997,
+      "sha256": "d28d8952d4249f6e952f8201dbd1dcb612229d2af3ab53f9bfff92093798a9ed"
+    },
+    "native/r73-static.glb": {
+      "bytes": 1012,
+      "sha256": "0abbbf0fbdef382f55414f27631a3723ce42baad584553d778d4b8d19101a631"
+    }
+  },
+  "browser": {
+    "raw/desktop-gallery-1-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "3a5bbafb1f79b578fea6b9ad0db1fc53db2e60e53cd7364b0fefd0fcc63a5ed4"
+    },
+    "raw/desktop-gallery-1-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "3a5bbafb1f79b578fea6b9ad0db1fc53db2e60e53cd7364b0fefd0fcc63a5ed4"
+    },
+    "raw/desktop-gallery-1-download.json": {
+      "bytes": 2462103,
+      "sha256": "f519eced3e516f72bd013db46fa60c648688c4bb85fc128f1bd15ba960bbd47e"
+    },
+    "raw/desktop-gallery-1-legacy.json": {
+      "bytes": 2462103,
+      "sha256": "f519eced3e516f72bd013db46fa60c648688c4bb85fc128f1bd15ba960bbd47e"
+    },
+    "raw/desktop-gallery-2-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "3a5bbafb1f79b578fea6b9ad0db1fc53db2e60e53cd7364b0fefd0fcc63a5ed4"
+    },
+    "raw/desktop-gallery-2-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "3a5bbafb1f79b578fea6b9ad0db1fc53db2e60e53cd7364b0fefd0fcc63a5ed4"
+    },
+    "raw/desktop-gallery-2-download.json": {
+      "bytes": 2462103,
+      "sha256": "f519eced3e516f72bd013db46fa60c648688c4bb85fc128f1bd15ba960bbd47e"
+    },
+    "raw/desktop-gallery-2-legacy.json": {
+      "bytes": 2462103,
+      "sha256": "f519eced3e516f72bd013db46fa60c648688c4bb85fc128f1bd15ba960bbd47e"
+    },
+    "raw/desktop-healthy.png": {
+      "bytes": 26157,
+      "sha256": "bdf2e27bc2cddaafb74bcdd51edad3c24194c3f7b7f0bc6543b7d059f5314869"
+    },
+    "raw/desktop-ribbon-1-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "9e4b482dfe13ab8b2b5b65d8722051f494bd10766afbeb1cb18a1ee8c06081e2"
+    },
+    "raw/desktop-ribbon-1-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "9e4b482dfe13ab8b2b5b65d8722051f494bd10766afbeb1cb18a1ee8c06081e2"
+    },
+    "raw/desktop-ribbon-1-download.json": {
+      "bytes": 33022,
+      "sha256": "7681309b475b0165365e9894d7023c4f624b6a6fb81024257051571e1f515991"
+    },
+    "raw/desktop-ribbon-1-legacy.json": {
+      "bytes": 33022,
+      "sha256": "7681309b475b0165365e9894d7023c4f624b6a6fb81024257051571e1f515991"
+    },
+    "raw/desktop-ribbon-2-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "9e4b482dfe13ab8b2b5b65d8722051f494bd10766afbeb1cb18a1ee8c06081e2"
+    },
+    "raw/desktop-ribbon-2-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "9e4b482dfe13ab8b2b5b65d8722051f494bd10766afbeb1cb18a1ee8c06081e2"
+    },
+    "raw/desktop-ribbon-2-download.json": {
+      "bytes": 33022,
+      "sha256": "7681309b475b0165365e9894d7023c4f624b6a6fb81024257051571e1f515991"
+    },
+    "raw/desktop-ribbon-2-legacy.json": {
+      "bytes": 33022,
+      "sha256": "7681309b475b0165365e9894d7023c4f624b6a6fb81024257051571e1f515991"
+    },
+    "raw/desktop-shader-1-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/desktop-shader-1-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/desktop-shader-1-download.json": {
+      "bytes": 403364,
+      "sha256": "1317957f2fffe87d09df228031b1e554ef0b4362a5194acb2c03c343a0a016d7"
+    },
+    "raw/desktop-shader-1-legacy.json": {
+      "bytes": 403364,
+      "sha256": "1317957f2fffe87d09df228031b1e554ef0b4362a5194acb2c03c343a0a016d7"
+    },
+    "raw/desktop-shader-2-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/desktop-shader-2-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/desktop-shader-2-download.json": {
+      "bytes": 403364,
+      "sha256": "1317957f2fffe87d09df228031b1e554ef0b4362a5194acb2c03c343a0a016d7"
+    },
+    "raw/desktop-shader-2-legacy.json": {
+      "bytes": 403364,
+      "sha256": "1317957f2fffe87d09df228031b1e554ef0b4362a5194acb2c03c343a0a016d7"
+    },
+    "raw/desktop-static-1-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "020e95d4095b4af56fe925074b032cc96405cc03d8378255173f863acb7a467d"
+    },
+    "raw/desktop-static-1-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "020e95d4095b4af56fe925074b032cc96405cc03d8378255173f863acb7a467d"
+    },
+    "raw/desktop-static-1-download.json": {
+      "bytes": 1892,
+      "sha256": "ce80e6641da554b8fcd62ec747350398f46239e35ba12f1168f321d9970476bd"
+    },
+    "raw/desktop-static-1-legacy.json": {
+      "bytes": 1892,
+      "sha256": "ce80e6641da554b8fcd62ec747350398f46239e35ba12f1168f321d9970476bd"
+    },
+    "raw/desktop-static-2-after.rgba": {
+      "bytes": 1696320,
+      "sha256": "020e95d4095b4af56fe925074b032cc96405cc03d8378255173f863acb7a467d"
+    },
+    "raw/desktop-static-2-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "020e95d4095b4af56fe925074b032cc96405cc03d8378255173f863acb7a467d"
+    },
+    "raw/desktop-static-2-download.json": {
+      "bytes": 1892,
+      "sha256": "ce80e6641da554b8fcd62ec747350398f46239e35ba12f1168f321d9970476bd"
+    },
+    "raw/desktop-static-2-legacy.json": {
+      "bytes": 1892,
+      "sha256": "ce80e6641da554b8fcd62ec747350398f46239e35ba12f1168f321d9970476bd"
+    },
+    "raw/mobile-gallery-1-after.rgba": {
+      "bytes": 678528,
+      "sha256": "0c6c0ca7638e85de1a37d501fe4c3e3b15c249792fb1c06902cdeac012e9dec5"
+    },
+    "raw/mobile-gallery-1-before.rgba": {
+      "bytes": 678528,
+      "sha256": "0c6c0ca7638e85de1a37d501fe4c3e3b15c249792fb1c06902cdeac012e9dec5"
+    },
+    "raw/mobile-gallery-1-download.json": {
+      "bytes": 2462105,
+      "sha256": "168274c6b18bba216a73cc1695bbf9fd234dfb15148dbd0ccc6381c00ec959e7"
+    },
+    "raw/mobile-gallery-1-legacy.json": {
+      "bytes": 2462105,
+      "sha256": "168274c6b18bba216a73cc1695bbf9fd234dfb15148dbd0ccc6381c00ec959e7"
+    },
+    "raw/mobile-gallery-2-after.rgba": {
+      "bytes": 678528,
+      "sha256": "0c6c0ca7638e85de1a37d501fe4c3e3b15c249792fb1c06902cdeac012e9dec5"
+    },
+    "raw/mobile-gallery-2-before.rgba": {
+      "bytes": 678528,
+      "sha256": "0c6c0ca7638e85de1a37d501fe4c3e3b15c249792fb1c06902cdeac012e9dec5"
+    },
+    "raw/mobile-gallery-2-download.json": {
+      "bytes": 2462105,
+      "sha256": "168274c6b18bba216a73cc1695bbf9fd234dfb15148dbd0ccc6381c00ec959e7"
+    },
+    "raw/mobile-gallery-2-legacy.json": {
+      "bytes": 2462105,
+      "sha256": "168274c6b18bba216a73cc1695bbf9fd234dfb15148dbd0ccc6381c00ec959e7"
+    },
+    "raw/mobile-healthy.png": {
+      "bytes": 14484,
+      "sha256": "032b592e2cb0fc4cc83a9a8eb3c5ea36298a0504ad18b3e1c6c2c9ae09260cc1"
+    },
+    "raw/mobile-ribbon-1-after.rgba": {
+      "bytes": 678528,
+      "sha256": "ef795f75ce7fdf79dacff71e904ccfb068dce158016cc78f924adbc532b6bd79"
+    },
+    "raw/mobile-ribbon-1-before.rgba": {
+      "bytes": 678528,
+      "sha256": "ef795f75ce7fdf79dacff71e904ccfb068dce158016cc78f924adbc532b6bd79"
+    },
+    "raw/mobile-ribbon-1-download.json": {
+      "bytes": 33025,
+      "sha256": "34114df56cbac2c0d7f80e043aa048ad8bef9548c25d9ec9de5113bb8824b7ae"
+    },
+    "raw/mobile-ribbon-1-legacy.json": {
+      "bytes": 33025,
+      "sha256": "34114df56cbac2c0d7f80e043aa048ad8bef9548c25d9ec9de5113bb8824b7ae"
+    },
+    "raw/mobile-ribbon-2-after.rgba": {
+      "bytes": 678528,
+      "sha256": "ef795f75ce7fdf79dacff71e904ccfb068dce158016cc78f924adbc532b6bd79"
+    },
+    "raw/mobile-ribbon-2-before.rgba": {
+      "bytes": 678528,
+      "sha256": "ef795f75ce7fdf79dacff71e904ccfb068dce158016cc78f924adbc532b6bd79"
+    },
+    "raw/mobile-ribbon-2-download.json": {
+      "bytes": 33025,
+      "sha256": "34114df56cbac2c0d7f80e043aa048ad8bef9548c25d9ec9de5113bb8824b7ae"
+    },
+    "raw/mobile-ribbon-2-legacy.json": {
+      "bytes": 33025,
+      "sha256": "34114df56cbac2c0d7f80e043aa048ad8bef9548c25d9ec9de5113bb8824b7ae"
+    },
+    "raw/mobile-shader-1-after.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    },
+    "raw/mobile-shader-1-before.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    },
+    "raw/mobile-shader-1-download.json": {
+      "bytes": 403364,
+      "sha256": "0f4222bbf48816260be31d9d850c4e642f82c5ee9df187162e1bdf4fb5133f1c"
+    },
+    "raw/mobile-shader-1-legacy.json": {
+      "bytes": 403364,
+      "sha256": "0f4222bbf48816260be31d9d850c4e642f82c5ee9df187162e1bdf4fb5133f1c"
+    },
+    "raw/mobile-shader-2-after.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    },
+    "raw/mobile-shader-2-before.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    },
+    "raw/mobile-shader-2-download.json": {
+      "bytes": 403364,
+      "sha256": "0f4222bbf48816260be31d9d850c4e642f82c5ee9df187162e1bdf4fb5133f1c"
+    },
+    "raw/mobile-shader-2-legacy.json": {
+      "bytes": 403364,
+      "sha256": "0f4222bbf48816260be31d9d850c4e642f82c5ee9df187162e1bdf4fb5133f1c"
+    },
+    "raw/mobile-static-1-after.rgba": {
+      "bytes": 678528,
+      "sha256": "0ab48872b3f8e040fdc3578fb7f50aa30ec34584659237a7c22b6e0c00157fae"
+    },
+    "raw/mobile-static-1-before.rgba": {
+      "bytes": 678528,
+      "sha256": "0ab48872b3f8e040fdc3578fb7f50aa30ec34584659237a7c22b6e0c00157fae"
+    },
+    "raw/mobile-static-1-download.json": {
+      "bytes": 1894,
+      "sha256": "801509ebf9e41de35cfd4c0c9a6de24c2b6a2c6798452c6f1a6edaa9d8969490"
+    },
+    "raw/mobile-static-1-legacy.json": {
+      "bytes": 1894,
+      "sha256": "801509ebf9e41de35cfd4c0c9a6de24c2b6a2c6798452c6f1a6edaa9d8969490"
+    },
+    "raw/mobile-static-2-after.rgba": {
+      "bytes": 678528,
+      "sha256": "0ab48872b3f8e040fdc3578fb7f50aa30ec34584659237a7c22b6e0c00157fae"
+    },
+    "raw/mobile-static-2-before.rgba": {
+      "bytes": 678528,
+      "sha256": "0ab48872b3f8e040fdc3578fb7f50aa30ec34584659237a7c22b6e0c00157fae"
+    },
+    "raw/mobile-static-2-download.json": {
+      "bytes": 1894,
+      "sha256": "801509ebf9e41de35cfd4c0c9a6de24c2b6a2c6798452c6f1a6edaa9d8969490"
+    },
+    "raw/mobile-static-2-legacy.json": {
+      "bytes": 1894,
+      "sha256": "801509ebf9e41de35cfd4c0c9a6de24c2b6a2c6798452c6f1a6edaa9d8969490"
+    }
+  },
+  "oldVisibleOmissions": 0,
+  "oldNativeExit": 0,
+  "oldBrowserExit": 1,
+  "oldGuardExit": 0
+}
