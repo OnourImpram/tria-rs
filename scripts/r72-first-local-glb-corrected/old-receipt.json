@@ -1,0 +1,379 @@
+{
+  "scope": "Actual clean-room installed CPU GLB adoption; strict blue bridge unchanged, independent analytic user quad capability, no registry or hardware claim",
+  "source": {
+    "commit": "0a507219d79b7b5b16eea2b588d21fd1165615c2",
+    "tree": "c75ba58e6e47a09d49b376b093afcbae6341f95e"
+  },
+  "archive": {
+    "bytes": 2799986,
+    "sha256": "958ad1fe828ae631a92bcd1ccf33b5fef4574d2bf6dc03c37e0214d5c60ed4cc"
+  },
+  "report": {
+    "bytes": 284500,
+    "sha256": "b2019efc1209852ef0202dfd6bd23bb2d88f6c222448a87a43013fc2377dedb3"
+  },
+  "installedMembers": 70,
+  "inventoryBefore": "5abec38259383839da5e9eb5ff913ffb51abe52fd8147d7e2e52436d7534d78b",
+  "inventoryAfter": "5abec38259383839da5e9eb5ff913ffb51abe52fd8147d7e2e52436d7534d78b",
+  "sourceDiscovery": {
+    "readmeRunItLink": false,
+    "compactGuide": false,
+    "completeGenericPreview": false,
+    "strictBridge": {
+      "script": "a9ca96415db4c9ab39c70efd697d716a4d39229374f506e07909a4d59e67d622",
+      "fixture": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"
+    },
+    "targetPassed": false
+  },
+  "knownStrictBridge": {
+    "backend": "cpu",
+    "triaVersion": "1.0.0",
+    "wasmSha256": "19edb5954c0545d2d34a00e0c61c691e77e84840802d7a01cfa682df20d571c1",
+    "viewport": [
+      192,
+      144
+    ],
+    "glbBytes": 1228,
+    "glbSha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579",
+    "generator": "THREE.GLTFExporter r188",
+    "world": [
+      0.5,
+      0,
+      0
+    ],
+    "bounds": {
+      "min": [
+        -0.5,
+        -0.75,
+        0
+      ],
+      "max": [
+        1.5,
+        0.75,
+        0
+      ],
+      "center": [
+        0.5,
+        0,
+        0
+      ],
+      "size": [
+        2,
+        1.5,
+        0
+      ]
+    },
+    "material": [
+      0,
+      0,
+      1,
+      1
+    ],
+    "changedPixels": 2090,
+    "pixel": [
+      96,
+      72
+    ],
+    "pixelRgba": [
+      0,
+      0,
+      255,
+      255
+    ],
+    "hit": {
+      "node": "BridgeTriangle",
+      "primitive": {
+        "kind": "triangle",
+        "index": 0
+      }
+    },
+    "rgbaSha256": "90807d7963f52a85abf010353ce287fefafce721da851f965789f63b8c50e635",
+    "pngSha256": "c9604144b79816ef2bdf77730d5807778955325689254c7d8f6137426514d913"
+  },
+  "nativeReference": {
+    "scope": "Actual installed local CPU GLB reference, not public preview implementation or GPU claim",
+    "backend": "cpu",
+    "version": "1.0.0",
+    "wasm": {
+      "bytes": 5133687,
+      "sha256": "19edb5954c0545d2d34a00e0c61c691e77e84840802d7a01cfa682df20d571c1"
+    },
+    "viewport": [
+      192,
+      144
+    ],
+    "clear": [
+      0.02,
+      0.025,
+      0.03,
+      1
+    ],
+    "rows": [
+      {
+        "name": "bridge",
+        "run": 1,
+        "input": {
+          "bytes": 1228,
+          "sha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"
+        },
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.75,
+            0
+          ],
+          "max": [
+            1.5,
+            0.75,
+            0
+          ],
+          "center": [
+            0.5,
+            0,
+            0
+          ],
+          "size": [
+            2,
+            1.5,
+            0
+          ]
+        },
+        "changedPixels": 3314,
+        "center": [
+          0,
+          0,
+          255,
+          255
+        ],
+        "hit": {
+          "node": "BridgeTriangle",
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          }
+        },
+        "rgba": {
+          "bytes": 110592,
+          "sha256": "1ff8af3b914e87a6b5c8fd397e64aaec44b551f1c1b547f66d41499e64337080"
+        },
+        "png": {
+          "bytes": 1863,
+          "sha256": "d2d092044234a29830130e95a835e5b081782b71ceef958bf58abe4ca3fa35a1"
+        },
+        "warnings": [],
+        "clips": []
+      },
+      {
+        "name": "bridge",
+        "run": 2,
+        "input": {
+          "bytes": 1228,
+          "sha256": "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"
+        },
+        "bounds": {
+          "min": [
+            -0.5,
+            -0.75,
+            0
+          ],
+          "max": [
+            1.5,
+            0.75,
+            0
+          ],
+          "center": [
+            0.5,
+            0,
+            0
+          ],
+          "size": [
+            2,
+            1.5,
+            0
+          ]
+        },
+        "changedPixels": 3314,
+        "center": [
+          0,
+          0,
+          255,
+          255
+        ],
+        "hit": {
+          "node": "BridgeTriangle",
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          }
+        },
+        "rgba": {
+          "bytes": 110592,
+          "sha256": "1ff8af3b914e87a6b5c8fd397e64aaec44b551f1c1b547f66d41499e64337080"
+        },
+        "png": {
+          "bytes": 1863,
+          "sha256": "d2d092044234a29830130e95a835e5b081782b71ceef958bf58abe4ca3fa35a1"
+        },
+        "warnings": [],
+        "clips": []
+      },
+      {
+        "name": "own",
+        "run": 1,
+        "input": {
+          "bytes": 1072,
+          "sha256": "28dfd25d41de12287b731203f607d08f12c6f43cc1a5d0dda8f6378f6f76208f"
+        },
+        "bounds": {
+          "min": [
+            2,
+            -3,
+            0
+          ],
+          "max": [
+            6,
+            -1,
+            0
+          ],
+          "center": [
+            4,
+            -2,
+            0
+          ],
+          "size": [
+            4,
+            2,
+            0
+          ]
+        },
+        "changedPixels": 5512,
+        "center": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "hit": {
+          "node": "OwnQuad",
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          }
+        },
+        "rgba": {
+          "bytes": 110592,
+          "sha256": "ea26b0bc8a4ed94c4e122c1204e29365801873ce90694dd7e50bbb2c3815a9cf"
+        },
+        "png": {
+          "bytes": 1628,
+          "sha256": "5eb3c8cb54dbb1fb5b338c15944c1c5e422f4afc99723b10f06ee7e4fd9a63f3"
+        },
+        "warnings": [],
+        "clips": []
+      },
+      {
+        "name": "own",
+        "run": 2,
+        "input": {
+          "bytes": 1072,
+          "sha256": "28dfd25d41de12287b731203f607d08f12c6f43cc1a5d0dda8f6378f6f76208f"
+        },
+        "bounds": {
+          "min": [
+            2,
+            -3,
+            0
+          ],
+          "max": [
+            6,
+            -1,
+            0
+          ],
+          "center": [
+            4,
+            -2,
+            0
+          ],
+          "size": [
+            4,
+            2,
+            0
+          ]
+        },
+        "changedPixels": 5512,
+        "center": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "hit": {
+          "node": "OwnQuad",
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          }
+        },
+        "rgba": {
+          "bytes": 110592,
+          "sha256": "ea26b0bc8a4ed94c4e122c1204e29365801873ce90694dd7e50bbb2c3815a9cf"
+        },
+        "png": {
+          "bytes": 1628,
+          "sha256": "5eb3c8cb54dbb1fb5b338c15944c1c5e422f4afc99723b10f06ee7e4fd9a63f3"
+        },
+        "warnings": [],
+        "clips": []
+      }
+    ],
+    "denials": [
+      {
+        "kind": "external",
+        "loaded": false,
+        "error": "missing resource \"outside.bin\""
+      },
+      {
+        "kind": "empty",
+        "loaded": true,
+        "bounds": null,
+        "fit": false,
+        "changedPixels": 0,
+        "warnings": []
+      },
+      {
+        "kind": "blank",
+        "loaded": true,
+        "bounds": {
+          "min": [
+            2,
+            -3,
+            0
+          ],
+          "max": [
+            6,
+            -1,
+            0
+          ],
+          "center": [
+            4,
+            -2,
+            0
+          ],
+          "size": [
+            4,
+            2,
+            0
+          ]
+        },
+        "fit": true,
+        "changedPixels": 0,
+        "warnings": []
+      }
+    ]
+  },
+  "healthyStrictRejectedDifferentFixture": true,
+  "previewSuccess": [],
+  "denials": [],
+  "targetPassed": false,
+  "classification": "confirmed_guarded_old_local_glb_route_absence"
+}
