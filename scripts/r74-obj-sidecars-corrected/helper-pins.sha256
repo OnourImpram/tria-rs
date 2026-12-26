@@ -1,0 +1,5 @@
+2f762c87c393f1685514ae760c731b1878c616a99e3560d1c89079d2d4578f18  scripts/r74-obj-sidecars-corrected/old-receipts.json
+689b371835e2eee7f09c7186de74522991c7f8b8d13850f66dee2de7e7fd04ed  scripts/r74-obj-sidecars-corrected/run-r74-obj-sidecars-corrected.py
+0f4dc202d33abe733ffab517a253d80bb1b4c13c92360c488d29aff93cce6103  scripts/r74-obj-sidecars-corrected/source-pins.sha256
+ad661b05b32726b2467b68578443c8de891ed4c69ff8b58a05c296141bd9d5c8  scripts/r74-obj-sidecars-corrected/verify-r74-obj-sidecars.py
+de6406c00998d1f5bf1c9d97b5021bb47ba96ca8f5be40798b8dbb89e2d4c171  scripts/r74-obj-sidecars-corrected/wire-oracle.json
