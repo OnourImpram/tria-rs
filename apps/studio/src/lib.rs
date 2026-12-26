@@ -1704,3 +1704,6 @@ mod r73_scene_json_export_tests;
 
 #[cfg(test)]
 mod r74_static_glb_export_tests;
+
+#[cfg(test)]
+mod r75_local_gltf_pair_tests;
