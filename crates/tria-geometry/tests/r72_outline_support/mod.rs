@@ -46,11 +46,7 @@ pub fn decorated(positions: &[Vec3], indices: &[u32]) -> MeshData {
 fn append_stream<const N: usize>(out: &mut Vec<u32>, stream: Option<&[[f32; N]]>) {
     out.push(u32::from(stream.is_some()));
     if let Some(stream) = stream {
-        out.extend(
-            stream
-                .iter()
-                .flat_map(|value| value.map(f32::to_bits)),
-        );
+        out.extend(stream.iter().flat_map(|value| value.map(f32::to_bits)));
     }
 }
 

@@ -37,7 +37,8 @@ def check_packed_types(stage, consumer):
               "r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts",
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
-              "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts")
+              "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
+              "r72-local-world.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1256,6 +1257,38 @@ def check_packed_draw_layers(stage, consumer):
             "jsonReopenDefaults":True,"invalidJsRawCalls":0,"disposedRawCalls":0}
 
 
+def check_packed_local_world(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r72-local-world.test.mjs", 6, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R72_LOCAL_WORLD ")) for line in lines
+            if line.startswith("# R72_LOCAL_WORLD ")]
+    # Authored scalar/matrix reference and complete actual old CPU frame,
+    # observed independently through both existing source/installed entries.
+    gold = {
+        "matrix":[0,-4,0,0,0,0,16,0,1,0,0,0,5,-10,25,1],
+        "shearMatrix":[0.56,3.84,0,0,-3.84,2.24,0,0,0,0,4,0,5,6,25,1],
+        "input":[1,-2,4],"mirror":[9,-14,-7],"shear":[13.24,5.36,41],"edited":[17.24,4.36,42],
+        "rgbaSha256":"16b7330b2851a599e64e52838df685c59ac359655bf36a8e497aab581b58aac2",
+        "probes":[[255,0,0,255],[0,0,0,255]],"nodes":5,
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","independentScalarMatrix":True,"currentEdit":True,
+             "completeRgbaRetained":True,"pickJson":True},
+            {**common,"case":"current","independentReflectionShear":True,"currentEdit":True,
+             "bothDirections":True,"ownedTuple":True,"noRenderJsonGlbIdsRgbaRetained":True},
+            {**common,"case":"denials","invalidJsPoints":24,"invalidJsIds":10,"invalidJsRawCalls":0,
+             "readOnceIndicesLength":True,"callerIteratorReads":0,"singularForward":True,
+             "inverseRejected":True,"overflow":2,"stale":2,"disposedRawCalls":0,
+             "reentrantDisposedRawCalls":0,"malformedPackets":6,"noRenderJsonGlbIdsRgbaRetained":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"currentAuthoredAffinePoints":True,
+            "ownedTuple":True,"noRenderQuery":True,"singularForward":True,
+            "invalidJsRawCalls":0,"disposedRawCalls":0}
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1358,6 +1391,8 @@ def main():
         package_report["rawRayPickingWitness"]["types"]=packed_types["r70-raw-ray.types.ts"]
         package_report["drawLayerMasksWitness"]=check_packed_draw_layers(stage,consumer)
         package_report["drawLayerMasksWitness"]["types"]=packed_types["r71-draw-layers.types.ts"]
+        package_report["localWorldPointsWitness"]=check_packed_local_world(stage,consumer)
+        package_report["localWorldPointsWitness"]["types"]=packed_types["r72-local-world.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
