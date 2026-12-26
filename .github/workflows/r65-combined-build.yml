@@ -1,0 +1,943 @@
+name: R65 combined source fresh build evidence
+on:
+  push:
+    branches: ['work/r65-combined-build']
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      R65_EXPECTED_WEB_INPUT_SHA256: 'f11279c76ffa1e9110e64d6cb23fde9fc0f7eaeb3082cc0d369eb963af28ea46'
+      R65_EXPECTED_WEB_INPUT_COUNT: '247'
+      R65_EXPECTED_WEB_INPUT_NAMES_SHA256: '3aa126f76b102d63406e2440accd02f713263c3dfac3e1ab319e37b07be5f130'
+      R65_EXPECTED_WEB_INPUT_DELTA_JSON: '{"added":["crates/tria-wasm/src/textures/r65_clone_controls.rs","crates/tria-wasm/src/textures/r65_clone_tests.rs"],"changed":["crates/tria-assets/src/obj/mod.rs","crates/tria-assets/src/obj/mtl.rs","crates/tria-physics/src/lib.rs","crates/tria-wasm/src/textures.rs","crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl","crates/tria-wgpu/src/cache.rs","crates/tria-wgpu/src/gpu_types_v5.rs","crates/tria-wgpu/src/scene.rs","crates/tria-wgpu/src/shader_compose.rs"],"removed":[]}'
+      R65_GROUPING_SCRIPT_PATH: 'scripts/pages-tasks/hierarchy/group-selection-atomically.mjs'
+      R65_GROUPING_SCRIPT_SHA256: '9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123'
+      R65_GROUPING_SCRIPT_BYTES: '9316'
+      R65_TEXTURE_LESSON_SHA256: '472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e'
+      R65_TEXTURE_LESSON_BYTES: '8571'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r65-combined-fresh-web
+          bash scripts/verify-r65-product-tree.sh | tee dist/r65-combined-fresh-web/source-pin.txt
+      - name: Actual exact shared fixture preflight
+        run: |
+          set -euo pipefail
+          python3 -B scripts/crate_bundle.py --preflight
+          python3 -B scripts/test_release_quality.py
+      - name: Install locked build tools
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          wasm-bindgen --version
+      - name: Strict direct Git source provenance preflight
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/r65-fresh-strict-gate.py" <<'PY'
+          #!/usr/bin/env python3
+          """Temporary R65 hosted evidence gate. Not a product file or a WASM producer."""
+          import hashlib, json, os, re, subprocess, sys, tarfile
+          from pathlib import Path
+
+          ROOT = Path.cwd().resolve()
+          WASM = ROOT / "packages/tria-web/wasm"
+          OUT = ROOT / "dist/r65-combined-fresh-web"
+          BASE = "22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b"
+          BASE_TREE = "932a4155d861d4b64e1c8369b5b5869dfced3be6"
+          BASE_INPUT_NAMES = "23bab32a39b7603d08760af7cfd9400735f2ce9da81fbb7e51bec3d5bfa5eeba"
+          BASE_OUTPUT_NAMES = "8ca08b3373dce1f3226610a05b6a00a4813893a3a86dba6fa9c240b96f1dccbc"
+          BASE_PACKAGE_NAMES = "d1021a6f8c69b255ed3763eed88130469af752e42cea6591a33648b144c1b415"
+          BASE_UNCHANGED_PACKAGE = "0c54da233141c9f712f446ec11f5beb8cf79129695b1f21803decdc2d11c1e22"
+          BASE_VARIABLE_PACKAGE = {
+              "README.md": "3a88d8aedb832499d620e836eec8ab49814b98f7cdee1d74e6b3b50126b20d47",
+              "dist/engine.d.ts": "b15bec269b4379a3932fe363ec177a2aadc83c440958730f7e3209542e662b06",
+              "dist/engine.js": "6d6842f1075ec08ef1625e07e63d6dfe7fb8db0ea3697bc3d354615023d48fae",
+              "dist/engine.js.map": "47c465f7812b82d4a735808ab480b953f0bf966f6c9eb0e0d4f8e6f63f675968",
+              "src/engine.ts": "de0ba5eab4b6649af3cff25958d5a6eb521d78c2cb86dd1ea26062fe8d086e25",
+              "wasm/BUILD_BINDING.json": "552caf78d967758f688b4530af2180b234bba1d08d4387ca8743463bcff3102d",
+              "wasm/SOURCES.sha256": "e744c98dacf1bf306f0d77bc9d3bdea3af8f88d6579f663799031b0c3773ab6c",
+              "wasm/tria_wasm.d.ts": "5746dc4bc104e57d6666d29fed1906ee66f17fcb8c60a6c20deb08ba02a7c126",
+              "wasm/tria_wasm.js": "b03a9993e6c004f3523f7dd8b802552f21947270355a3a4de8aec43683569f6e",
+              "wasm/tria_wasm_bg.wasm": "3d255fdae3147c5e463fd4e898d7b423b5c9eb525753fa9aeaa64946f31db0a5",
+              "wasm/tria_wasm_bg.wasm.d.ts": "0ed3e6e89a6e16ab453c40d431354f0e5c7e3a580dec3b6520ea596dee4551a8",
+              "wasm/tria_wasm_gpu.d.ts": "35b9a7e6f047907bcc6af4dc5f85fce84ae0afd77a560f3eff795095a76eedf0",
+              "wasm/tria_wasm_gpu.js": "4edf20ff02f8fd20152f6a39b9143b86a80585805bd20ac62d3bbf0641748430",
+              "wasm/tria_wasm_gpu_bg.wasm": "6893a401c7bba34f29b0c5a39285d3dadd400345fcba4bff29a787e60a1cfa0b",
+              "wasm/tria_wasm_gpu_bg.wasm.d.ts": "104f15930f6c902ac081f579da597606c8f6ea04574bf2551d963ce685b6edad"
+          }
+          SDK_EXPECTED_PACKAGE = {
+              "README.md": "037dc0a9f2fe245812cf21f37bd4b291e7be100cf4eaa0e534e0efc5ae52dc9d",
+              "src/engine.ts": "d522993399afc6bfc1afed82178d4d49dab30c5536bdc333a0f523d90c1e9f4f"
+          }
+          SDK_EXPECTED_EMITTED = {"dist/engine.d.ts","dist/engine.js","dist/engine.js.map"}
+          BASE_PUBLIC_EXPORTS = {
+              "tria_wasm": [125, "efd256372aac9cf0fe745c59e42aface28b3bf98a5254cb6f3250fb6e1650759"],
+              "tria_wasm_gpu": [146, "0737c56a12f2e65683169a2739e364b1cbe237bd339a1226e85646b30529e28f"]
+          }
+          EXPECTED_PUBLIC_EXPORTS = {
+              "tria_wasm": [126, "486354f6cafc6223714e50f3223c3098d7799f172ad68ccab708292b24ca8f0a"],
+              "tria_wasm_gpu": [147, "df32c884dcc901614a995dcf1bf81b82f3dd3ee7f677060f3e59d419a9953e03"]
+          }
+          BASE_BINDING_SHA = "552caf78d967758f688b4530af2180b234bba1d08d4387ca8743463bcff3102d"
+          BASE_WITNESSES = "5a726d5d22f3ada551e67a5fee990080410ca77942411db197629b858a290393"
+          BASE_CPU = "3d255fdae3147c5e463fd4e898d7b423b5c9eb525753fa9aeaa64946f31db0a5"
+          BASE_GPU = "6893a401c7bba34f29b0c5a39285d3dadd400345fcba4bff29a787e60a1cfa0b"
+          TAP_COUNTS = [6,8,8,4,10,7,3,10,4,8,9,10,6,5,8,8,8,8,8,8,10,12,8,12,8,10]
+          TYPES = ["r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
+                   "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
+                   "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
+                   "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
+                   "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
+                   "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
+                   "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts","r60-texture-readpixels.types.ts",
+                   "r62-recompute-smooth-normals.types.ts","r63-material-clone.types.ts","r64-transform-snapshot.types.ts","r65-texture-clone.types.ts"]
+          LESSONS = [
+              "six actual Node CPU learning recipes; separate from SDK unit-test totals",
+              "One separate actual installed Node CPU retained-animation export/reopen lesson",
+              "One separate actual installed Node CPU stored-mesh inspection/edit lesson",
+              "One separate actual installed Node CPU authored material variant lesson",
+              "One separate actual installed Node CPU atomic grouping lesson",
+              "One separate actual installed Node CPU static geometry uniqueness lesson",
+              "One separate actual installed Node CPU stored texture inspection/edit lesson",
+              "One separate actual installed Node CPU static scene JSON save/reopen lesson",
+              "One separate actual installed Node CPU stored normal repair lesson",
+          ]
+          BASE_INPUT_DIGEST = "3c808a6b02f7b6c84ba1c5cac1d8d900f216f7f93df4ea8ded0ab23fe24a032a"
+          REPARENT_FIXTURE_SHA = "64abe4a87a3a6625e1dcbef48f899d050d22f4a09c692258dc5c52937f4bae2d"
+          REPARENT_INSTALLED_SHA = "1c837826ca1f4acd0ab6fb775421fd6eb8650b936442b72741a0c360f17354f4"
+          REPARENT_TYPE_SHA = "cf6981f4624160daa1b6b810471d095696fc1e1eae7c9b0541ab043362288535"
+          CLONE_FIXTURE_SHA = "47b02f257ae9a7297e9113a08c267af1d852cca200722208dd5a0363050ce538"
+          CLONE_INSTALLED_SHA = "35faa09df28d4818857a84c3776bc82d2235ff3ca30dd7bc353e82c5101ef363"
+          CLONE_TYPE_SHA = "a5f6cd947f45343a7a0e3f9b120a45232700ccc6293751bb9017279f1580c8d5"
+          TEXTURE_FIXTURE_SHA = "a969e0126660f7969e3ec540b2b50ce342473e35a4aeb71abba8982f19e42fc9"
+          TEXTURE_INSTALLED_SHA = "24108089af72f98cfd7498149cdb14a3cd4557b86ad7eee25a13c6d89417dda9"
+          TEXTURE_TYPE_SHA = "5d1b46bcd1154d38d64575f2d7734285b8038d04848c685f28212fe38717af77"
+          EXPECTED_TYPE_SCRIPT = "6.0.2"
+          BASE_GROUPING_WITNESS = "f3495696c61bb04f6806191340cf754397774e66e34955bee36d550a89932a9f"
+          UNIQUE_GEOMETRY_REFERENCE = "4b043a6fcfdc803aaed1ab16331d3192098f043c4212730065b53d7eeea35ed5"
+          UNIQUE_GEOMETRY_SCRIPT = "scripts/pages-tasks/ownership/make-geometry-unique.mjs"
+          UNIQUE_GEOMETRY_SCRIPT_SHA = "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6"
+          UNIQUE_GEOMETRY_SCRIPT_BYTES = 9521
+          INDEX_FIXTURE_SHA = "165cee506999f8e2637671d0c2863d0da62fed8ad219851ce8d1c7a9bee6453b"
+          INDEX_INSTALLED_SHA = "1fd171d0cb3c4b4b235e70590a7d7f69e4ee096db5e5fedaf7d9674034f163a7"
+          INDEX_WITNESS_SHA = "948364e4bd51920a9c7c660e42951e91ffe330e9d0f4b8b6f661236f03e435db"
+          INDEX_UPPER = "08109353a16add5a1cd4e680fd8195b36ffce511d861780f33a6c85b5aa103fa"
+          INDEX_LOWER = "3707ff6ce6e31e4969c6b8cfc306f1a730fed4aa61b6c21a03d32e5b5a8ba33c"
+          TEXTURE_LESSON_SCRIPT = "scripts/pages-tasks/texture/inspect-and-edit-texture.mjs"
+          TEXTURE_LESSON_REFERENCE = "5fe117b38d59b9e7e60988edee5b9cc96105738fdd4d79eeb25f59fd84196f78"
+          NORMAL_FIXTURE_SHA = "17cadd1e38eed4ca0fd26ded760f34829f202be59db492e31b84d608cf1b5274"
+          NORMAL_INSTALLED_SHA = "bd36a5b978a90afc9c45d2153b076f3f07b358bf797cea887cddf891304b2803"
+          NORMAL_TYPE_SHA = "9b8249f9f3d42b8577c6e7fdba6ec89b165b2faa33240d3f3f12ae5408f72dc7"
+          NORMAL_WITNESS_SHA = "298cae49f01d5f9fa87a995f2f1e6ea1a958d98c2b5750ca09c54b78d779329f"
+          NORMAL_BEFORE = "2ba8715555c886c31fc3fadedf2bfe35b2d2d4665ce8bca79e7186fb5b55e31e"
+          NORMAL_AFTER = "4170ba1d5fd952a559a7b974d5de92f6f0f1f02a1ee4f895a0acdcdc90967585"
+          SCENE_JSON_LESSON_SCRIPT = "scripts/pages-tasks/scene-json/save-reopen-static-scene.mjs"
+          SCENE_JSON_LESSON_SCRIPT_SHA = "e6e0780b730c03ac9e5e3e395691d373e802e05b365fcbbda8c53f4160fafa99"
+          SCENE_JSON_LESSON_SCRIPT_BYTES = 9757
+          SCENE_JSON_LESSON_GUARD = "scripts/pages-tasks/verify-scene-json-lesson.py"
+          SCENE_JSON_LESSON_GUARD_SHA = "4f34dd09e470234fcdfb8755c63a4676c653d17c75b445e4799ace3985db302d"
+          SCENE_JSON_LESSON_REFERENCE = "27198f061701ce081b987d837e0b51ee8f8ce3cf9ad7c4a7b8b774fdcd6a7477"
+
+          MATERIAL_CLONE_FIXTURE_SHA = "efb9b85747851f7206a124dd37c9dc67ccb52d2ed418de0cfe30f74f0d0b66ba"
+          MATERIAL_CLONE_INSTALLED_SHA = "c9b40085fcdc8e2898bf1f34eca5d6f9006a868f1add97a179e42492e893e34f"
+          MATERIAL_CLONE_TYPE_SHA = "51df7931da00f3c50e9e5b9a750ec9f896104a11d511b94d1907f7121122bb9d"
+          MATERIAL_CLONE_GUARD_SHA = "32c81e3df0a849c1fe97e2711d90297a283d023b43e948f3cda45515a1bc3d01"
+          MATERIAL_CLONE_WITNESS_SHA = "3d938de28f4d0771133dee09ff74ef0b352a67fa01b39448e803e3f959b6711d"
+          TRANSFORM_FIXTURE_SHA = "3295c2c4fbe3d679d4e6ef5a65d7ce5a05e91f8d4651fca948ba84f85ad8e3ce"
+          TRANSFORM_INSTALLED_SHA = "7d6318c2e0fdcd3ec2c854939cde4c78bccabb9024395c10e5926b8db41361b7"
+          TRANSFORM_TYPE_SHA = "61b560f31dd82227b931f2fbf6624a2b4d50480314457294278be89e77762ced"
+          TRANSFORM_GUARD_SHA = "4e2756bb5234077196e7eeadfb6822732704fc290569c8030a0d181da8cb462c"
+          TRANSFORM_WITNESS_SHA = "9aee92b35e6f342bcbf4db6f40775bde1e45569f6063f3f4718b34aba31a82b5"
+          TEXTURE_CLONE_FIXTURE_SHA = "cee9be1d9355715f407983d7b610025feaca8544271a59c3083734c88091ed2b"
+          TEXTURE_CLONE_INSTALLED_SHA = "d86526b1e3cef51b0912e48f86f4fcc133f9d04294113cd80fd137dc9976ae61"
+          TEXTURE_CLONE_TYPE_SHA = "b99d2c9bb6bf4e40b9da21c4fd7ef849c8d131e6a3c14ed8689949fef5cd5769"
+          TEXTURE_CLONE_GUARD_SHA = "0d3de1bf32394905c9d72e435d8cb340f1fb3cd1314e955295df08177dd642db"
+          TEXTURE_CLONE_WITNESS_SHA = "6498843bd85237c711d90d541c219fc1ad4a6dfe7c696d78b570133e797346ac"
+          NORMAL_REPAIR_LESSON_SCRIPT = "scripts/pages-tasks/normals/repair-mesh-normals.mjs"
+          NORMAL_REPAIR_LESSON_SCRIPT_SHA = "772d664b5134acb2b2826a4842a8b91d29c4cbbd17a0082ec254892df125dfcc"
+          NORMAL_REPAIR_LESSON_SCRIPT_BYTES = 8961
+          NORMAL_REPAIR_LESSON_GUARD = "scripts/pages-tasks/verify-normal-repair-lesson.py"
+          NORMAL_REPAIR_LESSON_GUARD_SHA = "43663d953934fd415a4d2066b40bb1ec9fce2f91c1c11cea70e39f2068d0bd16"
+          NORMAL_REPAIR_LESSON_REFERENCE = "5a1c142148bdfade6e4dafc6b5ae552d042dda5afb0c857455c4a6f31b9f4be6"
+
+          def h(data): return hashlib.sha256(data).hexdigest()
+          def canonical(obj): return json.dumps(obj,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
+          def ch(obj): return h(canonical(obj))
+          def git(*args): return subprocess.check_output(["git",*args],cwd=ROOT)
+          def sha_file(path): return h(path.read_bytes())
+          def req(condition,message):
+              if not condition: raise ValueError(message)
+
+          def read_json(path): return json.loads(path.read_bytes())
+          def final_inputs():
+              pin=os.environ["R65_EXPECTED_WEB_INPUT_SHA256"]
+              count=os.environ["R65_EXPECTED_WEB_INPUT_COUNT"]
+              names=os.environ["R65_EXPECTED_WEB_INPUT_NAMES_SHA256"]
+              req(re.fullmatch("[0-9a-f]{64}",pin) is not None and
+                  re.fullmatch("[0-9a-f]{64}",names) is not None and re.fullmatch("[1-9][0-9]*",count) is not None,
+                  "Unresolved final R65 source closure pin")
+              delta=json.loads(os.environ["R65_EXPECTED_WEB_INPUT_DELTA_JSON"])
+              req(set(delta)=={"added","changed","removed"} and all(isinstance(v,list) and v==sorted(set(v)) and
+                  all(isinstance(n,str) for n in v) for v in delta.values()),"Unresolved or malformed exact R65 source delta")
+              req(all(not (set(delta[a])&set(delta[b])) for a,b in (("added","changed"),("added","removed"),("changed","removed"))),
+                  "Overlapping R65 source delta categories")
+              return pin,int(count),names,delta
+
+          def accepted_old_binding():
+              path="packages/tria-web/wasm/BUILD_BINDING.json"
+              req(git("rev-parse",BASE+"^{tree}").decode().strip()==BASE_TREE,"Accepted R64 tree differs")
+              raw=git("cat-file","blob",BASE+":"+path)
+              req(h(raw)==BASE_BINDING_SHA and git("cat-file","blob","HEAD:"+path)==raw,
+                  "Exact accepted R64 binding bytes not retained at pre-build HEAD")
+              old=json.loads(raw)
+              files=old["inputs"]["files"]
+              req(old["mode"]=="fresh_build" and len(files)==245 and
+                  ch(sorted(files))==BASE_INPUT_NAMES and old["inputs"]["sha256"]==ch(files)==BASE_INPUT_DIGEST,
+                  "Unexpected exact pre-build accepted R64 binding")
+              req(len(old["outputs"])==11 and ch(sorted(old["outputs"]))==BASE_OUTPUT_NAMES,
+                  "Accepted output inventory differs")
+              for n in sorted(BASE_VARIABLE_PACKAGE):
+                  if n.startswith("wasm/"):
+                      full="packages/tria-web/"+n
+                      prior=git("cat-file","blob",BASE+":"+full)
+                      req(h(prior)==BASE_VARIABLE_PACKAGE[n] and git("cat-file","blob","HEAD:"+full)==prior,
+                          "Pre-build generated file not exact accepted original: "+n)
+              return old
+
+          def grouping_script():
+              path=os.environ["R65_GROUPING_SCRIPT_PATH"]
+              digest=os.environ["R65_GROUPING_SCRIPT_SHA256"]
+              size=os.environ["R65_GROUPING_SCRIPT_BYTES"]
+              req(path.startswith("scripts/pages-tasks/") and path.endswith(".mjs") and re.fullmatch("[0-9a-f]{64}",digest) is not None
+                  and re.fullmatch("[1-9][0-9]*",size) is not None,"Unresolved exact authored grouping script")
+              data=git("cat-file","blob","HEAD:"+path)
+              req(data==(ROOT/path).read_bytes() and len(data)==int(size) and h(data)==digest,
+                  "Exact authored grouping script differs")
+              return int(size),digest
+
+          def unique_script():
+              data=git("cat-file","blob","HEAD:"+UNIQUE_GEOMETRY_SCRIPT)
+              req(data==(ROOT/UNIQUE_GEOMETRY_SCRIPT).read_bytes() and len(data)==UNIQUE_GEOMETRY_SCRIPT_BYTES and
+                  h(data)==UNIQUE_GEOMETRY_SCRIPT_SHA,"Exact authored uniqueness script differs")
+              return len(data),h(data)
+
+          def texture_lesson_script():
+              path=TEXTURE_LESSON_SCRIPT
+              size=os.environ["R65_TEXTURE_LESSON_BYTES"]
+              digest=os.environ["R65_TEXTURE_LESSON_SHA256"]
+              req(re.fullmatch("[1-9][0-9]*",size) is not None and re.fullmatch("[0-9a-f]{64}",digest) is not None,
+                  "Unresolved exact authored R61 texture lesson pins")
+              data=git("cat-file","blob","HEAD:"+path)
+              req(data==(ROOT/path).read_bytes() and len(data)==int(size) and h(data)==digest,
+                  "Exact authored texture lesson source differs")
+              return int(size),digest
+
+          def index_sdk_source():
+              for path,digest in (("packages/tria-web/src/options.ts","40b5004b1761b7be7cf851e1a18c145e1043011953b5b17e92d264c1430b44a8"),
+                                  ("packages/tria-web/test/r61-index-snapshot.test.mjs",INDEX_FIXTURE_SHA)):
+                  data=git("cat-file","blob","HEAD:"+path)
+                  req(data==(ROOT/path).read_bytes() and h(data)==digest,"Exact R61 SDK source differs: "+path)
+
+          def normal_sdk_source():
+              for path,digest in (
+                  ("packages/tria-web/src/engine.ts",SDK_EXPECTED_PACKAGE["src/engine.ts"]),
+                  ("packages/tria-web/README.md",SDK_EXPECTED_PACKAGE["README.md"]),
+                  ("packages/tria-web/test/r62-recompute-smooth-normals.test.mjs",NORMAL_FIXTURE_SHA),
+                  ("packages/tria-web/test/r62-recompute-smooth-normals.types.ts",NORMAL_TYPE_SHA)):
+                  data=git("cat-file","blob","HEAD:"+path)
+                  req(data==(ROOT/path).read_bytes() and h(data)==digest,"Exact R62 SDK source differs: "+path)
+
+          def scene_json_lesson_script():
+              for path,digest,size in ((SCENE_JSON_LESSON_SCRIPT,SCENE_JSON_LESSON_SCRIPT_SHA,SCENE_JSON_LESSON_SCRIPT_BYTES),
+                                       (SCENE_JSON_LESSON_GUARD,SCENE_JSON_LESSON_GUARD_SHA,6472)):
+                  data=git("cat-file","blob","HEAD:"+path)
+                  req(data==(ROOT/path).read_bytes() and len(data)==size and h(data)==digest,
+                      "Exact static scene JSON lesson source differs: "+path)
+              return SCENE_JSON_LESSON_SCRIPT_BYTES,SCENE_JSON_LESSON_SCRIPT_SHA
+
+          def material_clone_sdk_source():
+              for path,digest in (
+                  ("packages/tria-web/test/r63-material-clone.test.mjs",MATERIAL_CLONE_FIXTURE_SHA),
+                  ("packages/tria-web/test/r63-material-clone.types.ts",MATERIAL_CLONE_TYPE_SHA),
+                  ("scripts/verify-r63-material-clone.py",MATERIAL_CLONE_GUARD_SHA)):
+                  data=git("cat-file","blob","HEAD:"+path)
+                  req(data==(ROOT/path).read_bytes() and h(data)==digest,"Exact R63 material clone fixture/guard differs: "+path)
+
+          def transform_snapshot_sdk_source():
+              for path,digest in (
+                  ("packages/tria-web/test/r64-transform-snapshot.test.mjs",TRANSFORM_FIXTURE_SHA),
+                  ("packages/tria-web/test/r64-transform-snapshot.types.ts",TRANSFORM_TYPE_SHA),
+                  ("scripts/verify-r64-transform-snapshot.py",TRANSFORM_GUARD_SHA)):
+                  data=git("cat-file","blob","HEAD:"+path)
+                  req(data==(ROOT/path).read_bytes() and h(data)==digest,"Exact R64 snapshot fixture/guard differs: "+path)
+
+          def texture_clone_sdk_source():
+              for path,digest in (
+                  ("packages/tria-web/test/r65-texture-clone.test.mjs",TEXTURE_CLONE_FIXTURE_SHA),
+                  ("packages/tria-web/test/r65-texture-clone.types.ts",TEXTURE_CLONE_TYPE_SHA),
+                  ("scripts/verify-r65-texture-clone.py",TEXTURE_CLONE_GUARD_SHA)):
+                  data=git("cat-file","blob","HEAD:"+path)
+                  req(data==(ROOT/path).read_bytes() and h(data)==digest,"Exact R65 texture clone fixture/guard differs: "+path)
+
+          def normal_repair_lesson_script():
+              for path,digest,size in ((NORMAL_REPAIR_LESSON_SCRIPT,NORMAL_REPAIR_LESSON_SCRIPT_SHA,NORMAL_REPAIR_LESSON_SCRIPT_BYTES),
+                                       (NORMAL_REPAIR_LESSON_GUARD,NORMAL_REPAIR_LESSON_GUARD_SHA,5688)):
+                  data=git("cat-file","blob","HEAD:"+path)
+                  req(data==(ROOT/path).read_bytes() and len(data)==size and h(data)==digest,
+                      "Exact independently authored normal repair lesson source differs: "+path)
+              return NORMAL_REPAIR_LESSON_SCRIPT_BYTES,NORMAL_REPAIR_LESSON_SCRIPT_SHA
+
+          def validate_source():
+              """Recompute tracked source closure and compare every file with direct Git."""
+              sys.path.insert(0,str(ROOT/"scripts"))
+              from artifact_inputs import input_snapshot
+              from package import project
+              pin,count,names,delta=final_inputs()
+              snapshot=input_snapshot(ROOT,{name for name,_ in project(rebuilding_web=True)},"web")
+              files=snapshot["files"]
+              req(len(files)==count and ch(sorted(files))==names,"R65 input membership changed")
+              req(snapshot["sha256"]==pin==ch(files),"R65 exact source closure pin mismatch")
+              for name,digest in files.items():
+                  req(h(git("cat-file","blob","HEAD:"+name))==digest,"Direct Git source differs: "+name)
+              old=accepted_old_binding()["inputs"]["files"]
+              actual={"added":sorted(set(files)-set(old)),"removed":sorted(set(old)-set(files)),
+                  "changed":sorted(n for n in set(files)&set(old) if files[n]!=old[n])}
+              req(actual==delta,"Unexpected direct source input changes versus accepted R64")
+              grouping_script()
+              unique_script()
+              texture_lesson_script()
+              index_sdk_source()
+              normal_sdk_source()
+              scene_json_lesson_script()
+              material_clone_sdk_source()
+              transform_snapshot_sdk_source()
+              texture_clone_sdk_source()
+              normal_repair_lesson_script()
+              return snapshot
+
+          def parse_sdk(text, count):
+              lines=text.splitlines()
+              for key,value in (("tests",count),("suites",0),("pass",count),
+                                ("fail",0),("cancelled",0),("skipped",0),("todo",0)):
+                  prefix="ℹ "+key+" "
+                  req([s for s in lines if s.startswith(prefix)]==[prefix+str(value)],
+                      "Wrong source SDK test outcome: "+key)
+              return lines
+
+          def parse_tap(text, counts):
+              lines=text.splitlines()
+              req(lines.count("TAP version 13")==len(counts),"Wrong canonical TAP block count")
+              for key in ("tests","pass","suites","fail","cancelled","skipped","todo"):
+                  expected=counts if key in ("tests","pass") else [0]*len(counts)
+                  prefix="# "+key+" "
+                  req([s for s in lines if s.startswith(prefix)]==[prefix+str(n) for n in expected],
+                      "Wrong canonical TAP outcome: "+key)
+              req([s for s in lines if re.fullmatch(r"1\.\.\d+",s)]==
+                  ["1.."+str(n) for n in counts],"Wrong canonical TAP plan")
+              req(lines.count("Packed strict declarations passed: Bundler")==
+                  lines.count("Packed strict declarations passed: NodeNext")==1,
+                  "Missing strict installed declaration mode")
+              return lines
+
+          def markers(lines,prefix):
+              return [json.loads(line[len(prefix):]) for line in lines if line.startswith(prefix)]
+
+          def parse_lessons(text, scopes):
+              out=[]
+              dec=json.JSONDecoder()
+              for match in re.finditer(r'(?m)^\{\n  "scope": ',text):
+                  obj,_=dec.raw_decode(text[match.start():])
+                  if obj.get("scope") in LESSONS: out.append(obj)
+              req([obj["scope"] for obj in out]==scopes,"Wrong canonical installed lesson coverage or order")
+              return out
+
+          def reparent_expected():
+              shear="081c908e74e55c19f3081c603c2edc469cbcddbf630416274d37fbaf8130943e"
+              ordinary="a36d9e7d61cb62444065f06c49610d685cf9fb6adca3cca13efa66ad1366b9fd"
+              rows=[]
+              for entry in ("CPU","GPU-capable CPU"):
+                  rows.extend([
+                      {"entry":entry,"case":"legacy-control","results":[
+                          {"reverse":False,"partial":True,"normalizedShear":0.6,"rgba":shear,"worldAndPixelsStable":True},
+                          {"reverse":True,"partial":False,"normalizedShear":0.6,"rgba":shear,"worldAndPixelsStable":True}]},
+                      {"entry":entry,"case":"valid","prior":ordinary,"grouped":ordinary,"promoted":ordinary,
+                          "stableIds":12,"callerOrder":True,"noOpExact":True,"sharedResources":True},
+                      {"entry":entry,"case":"atomic","prior":shear,"after":shear,"failed":9,
+                          "emptyNoOp":True,"unchanged":True,"normalizedShear":0.6},
+                      {"entry":entry,"case":"raw","prior":ordinary,"deniedRaw":0,"healthyRaw":1,
+                          "invalidLists":11,"invalidParents":7,"actualCrossRealm":True,"rawAtomic":True,"rawPromotion":True},
+                  ])
+              return rows
+
+          def clone_expected():
+              original="8d8a901716d7a650fc9e956b8ae3e961780694c9e5502fb5e5b1f5ed91917e34"
+              raw="fe00c7afce24616ad47aa7077bca679ac744dfa0ee77143b2096d93883efcdaa"
+              imported="a77d8ecb964ce1a67522b986e808a1d748653bc98388c885e4bb037423fb93d5"
+              retired="f8b47f108f65696d1733a4b00542527bb701172aea749f675fad9cee7dbdbdc1"
+              rows=[]
+              for entry in ("CPU","GPU-capable CPU"):
+                  rows.extend([
+                      {"entry":entry,"case":"legacy-control","original":original,
+                          "lossy":"2128e2b21b3bd7f89534634923561a061752bcc4aaed228c5f38da79f4e3c122",
+                          "sharedEdit":"7098a9a9e6da034e7e5936cd0d8c343e7d742ecb0423dea46e06451d820c9484",
+                          "sharedBefore":True,"partialReadbackLosesStreams":True},
+                      {"entry":entry,"case":"editable","prior":original,
+                          "cloneEdited":"c9f01d954505a95a52bc1851758f0cc982a31de5413c136d84f379cd689c58ec",
+                          "sourceEdited":"39dfaa993267f83afd9ee0db271bf28ed94d2f423da5294991955e6ad6c77d99",
+                          "retiredSource":retired,"independentIds":True,"sourceRemovedCloneAlive":True,
+                          "bothReferenceProtected":True,"wholeReferenceExact":True},
+                      {"entry":entry,"case":"raw","prior":raw,"topologies":["lines","points","lines"],
+                          "invalidLists":10,"invalidJsRawCalls":0,"staleNativeCalls":1,"healthyRawCalls":1,
+                          "rawCloneAfterSourceRemoval":True,"cachedPrimitiveUnchanged":True},
+                  ])
+              rows.extend([
+                  {"entry":"GPU-capable CPU","case":"imported-static","prior":imported,
+                      "afterModelRemoval":"4569357a0094764f0ddaceae1f01345a3e8118bf761d48f0118564f0dcc8ec22",
+                      "edited":retired,"sourceRetired":True,"materialRetainedWhileUsed":True,"referenceExact":True},
+                  {"entry":"GPU-capable CPU","case":"deformation","prior":imported,
+                      "declined":True,"unchanged":True,"healthyClone":True},
+              ])
+              return rows
+
+          def texture_expected():
+              original="df6999ab586393a6881894c0fb2411fc5dc9eb0847804623a302efc8e5e2456d"
+              repeat="f1c93389d544aa2ba06d1fa974973cdb51582f031fc666d036b4d0c399c9d444"
+              edited="e70ec269f13d39e50f7e8ca7367ae635af465c235663bf3cc48053cda9a4d1c2"
+              rgba="0598ae48756ae51b19dc71a423fff4b76c6521bd12fe70267a4dfc642b6d5026"
+              alpha="1b5adfe8b61fcfa6ba83a5a44b4644cd3eac975a26ddff33ff88971681c6db2d"
+              new_rgba="093d1ed6cbe6f40559a3056dc19320795c2eebff6b73f3c65fd594caeafa18e5"
+              imported="affaaad7917ad1b4ce047face78dd0fa3497cab3a0efd0f339705657169bf6cc"
+              png="fa1726fb5372d7d859cd7a79b57f1a9b38a7e0df976b043d498927b3ade1f2de"
+              gltf="bee68ce208fc2a588ab33e7ca0e3efc3e6463399cc9fec6797457f02e364ad38"
+              rows=[]
+              for entry in ("CPU","GPU-capable CPU"):
+                  rows.extend([
+                      {"entry":entry,"case":"prior","original":original,"repeat":repeat,
+                          "inputOwnership":True,"sharedBindings":True,"exactReference":True},
+                      {"entry":entry,"case":"stored","prior":original,"rgba":rgba,"alpha":alpha,
+                          "nonAliasing":True,"unchanged":True},
+                      {"entry":entry,"case":"edit","prior":original,"changed":edited,
+                          "oldSnapshot":rgba,"newSnapshot":new_rgba,"sharedBindings":True,"exactReference":True},
+                      {"entry":entry,"case":"denials","prior":original,"boundaries":[0,15,16],
+                          "unsafeCalls":0,"retainedBytes":alpha,"unrelatedOwnerHealthy":True},
+                  ])
+              rows.extend([
+                  {"entry":"GPU-capable CPU","case":"imported-prior","prior":imported,
+                      "png":png,"gltf":gltf,"exactReference":True},
+                  {"entry":"GPU-capable CPU","case":"imported","prior":imported,"rgba":rgba,
+                      "png":png,"gltf":gltf,"explicitLevelZeroPreserved":True,"explicitLinearClears":True,
+                      "retainedAfterModelRemoval":True},
+              ])
+              return rows
+
+          def validate_unique(lesson,wasm_sha,size,digest,node):
+              req(lesson["scriptBytes"]==size and lesson["scriptSha256"]==digest and
+                  lesson["nativeNodeVersion"]==node and lesson["repeatedOutputExact"] is True and
+                  lesson["noOutputFiles"] is True,"New uniqueness lesson script, runtime or repeat mismatch")
+              w=lesson["witness"]
+              req(w["scope"]=="Authored Node CPU static geometry uniqueness and independent edit" and
+                  w["wasmSha256"]==wasm_sha and w["viewport"]==[104,80],"New uniqueness lesson scope/module/viewport mismatch")
+              req(w["geometry"]=={"vertices":4,"indices":6,"sourceBounds":[0.5,0.5,0],"cloneBounds":[1,0.5,0],
+                  "sourceArea":0.25,"cloneArea":0.5},"New uniqueness analytic mesh area/bounds differ")
+              req(all(w["controls"].values()) and len(w["controls"])==8 and
+                  w["sourceRetiredCloneAlive"] is True and w["lastOwnerReleased"] is True and
+                  w["noMaterialOrNodeCloneClaim"] is True and w["noPosedOrSkinnedCloneClaim"] is True,
+                  "New uniqueness exact sharing/ownership controls differ")
+              c=w["captures"]
+              req(c["original"]==c["originalReference"]==c["cloneAttached"] and
+                  c["sharedEdit"]==c["sharedReference"] and c["uniqueEdit"]==c["uniqueReference"] and
+                  c["survivor"]==c["survivorReference"] and len({c["original"],c["partial"],c["sharedEdit"],c["uniqueEdit"],c["survivor"]})==5,
+                  "New uniqueness independent whole RGBA oracle differs")
+              req(len(w["denials"])==4 and all(x["exactUnchanged"] is True for x in w["denials"]) and
+                  w["stale"]["unchanged"] is True,"New uniqueness rejection/retirement controls differ")
+              req(ch({k:v for k,v in w.items() if k!="wasmSha256"})==UNIQUE_GEOMETRY_REFERENCE,
+                  "New uniqueness full analytic/pick/old actual reference witness differs")
+
+          def validate_grouping(lesson,wasm_sha,size,digest,node):
+              """Independent fixed authored semantics and exact intra-run image equality."""
+              req(lesson["scriptBytes"]==size and lesson["scriptSha256"]==digest and
+                  lesson["nativeNodeVersion"]==node and lesson["repeatedOutputExact"] is True and
+                  lesson["noOutputFiles"] is True,"New grouping lesson script, runtime or repeat mismatch")
+              w=lesson["witness"]
+              req(w["scope"]=="Authored Node CPU atomic grouping with world pose preservation" and
+                  w["wasmSha256"]==wasm_sha and w["viewport"]==[96,72] and
+                  w["noUndoStackClaim"] is True and w["worldPoseNotVisibilityGuarantee"] is True,
+                  "New grouping lesson scope, actual CPU module or viewport mismatch")
+              valid=w["valid"]
+              valid_probes=[{"at":[29,29],"rgba":[255,0,0,255],"node":"red tile"},
+                            {"at":[64,40],"rgba":[0,0,255,255],"node":"blue tile"},
+                            {"at":[48,36],"rgba":[0,0,0,255],"node":None}]
+              req(valid["selectionOrder"]==["B","A"] and valid["destinationChildren"]==["existing child","B","A"] and
+                  valid["promotedOrder"]==["A","B"] and valid["idCount"]==8 and
+                  valid["stableResources"] is True and valid["stableDescendantWorld"] is True and
+                  valid["sourceGroupsNowEmpty"] is True and valid["probes"]==valid_probes and
+                  valid["exactFullRgba"] is True,"New grouping lesson successful atomic order or analytic probes differ")
+              rgba=valid["rgba"]
+              req(set(rgba)=={"original","reference","grouped","promoted"} and len(set(rgba.values()))==1 and
+                  re.fullmatch("[0-9a-f]{64}",rgba["original"]) is not None,"New grouping full RGBA intra-run equality differs")
+              invalid=w["invalid"]; initial=invalid["initialRgbaSha256"]
+              invalid_probes=[{"at":[29,31],"rgba":[255,0,0,255],"node":"red tile"},
+                              {"at":[66,40],"rgba":[0,0,255,255],"node":"blue tile"},
+                              {"at":[48,36],"rgba":[0,0,0,255],"node":None}]
+              req(invalid["normalizedShear"]==0.6 and invalid["initialProbes"]==invalid_probes and
+                  re.fullmatch("[0-9a-f]{64}",initial) is not None and initial!=rgba["original"],
+                  "New grouping invalid shear or analytic prior frame differs")
+              req(invalid["scalarControl"]=={"partialHierarchy":True,"parentOfAligned":"nonuniform shelf",
+                  "parentOfRotated":None,"worldAndPixelsStable":True,"rgbaSha256":initial},
+                  "New grouping true scalar partial-change control differs")
+              denials=invalid["denials"]
+              req([d["label"] for d in denials]==["aligned then rotated","rotated then aligned","duplicate aligned","ancestor plus child"],
+                  "New grouping denial order or coverage differs")
+              patterns=[r"batch reparent node \d+: invalid transform: translation, rotation and scale must be finite and the rotation quaternion must not be zero",
+                  r"batch reparent node \d+: invalid transform: translation, rotation and scale must be finite and the rotation quaternion must not be zero",
+                  r"duplicate selected node \d+",r"selected node \d+ is a descendant of selected node \d+"]
+              for d,pattern in zip(denials,patterns):
+                  req(re.fullmatch(pattern,d["error"]) is not None and
+                      d["serializedSceneIdsOrderTelemetryUnchanged"] is True and d["worldUnchanged"] is True and
+                      d["rgbaSha256"]==initial,"New grouping denial scene/world/full RGBA differs")
+              req(denials[0]["error"]==denials[1]["error"],"Two invalid selection orders rejected a different transform")
+              req(ch({k:v for k,v in w.items() if k!="wasmSha256"})==BASE_GROUPING_WITNESS,
+                  "Previously accepted exact grouping witness differs")
+
+          def validate_texture_lesson(lesson,wasm_sha,size,digest,node):
+              req(lesson["scriptBytes"]==size and lesson["scriptSha256"]==digest and
+                  lesson["nativeNodeVersion"]==node and lesson["repeatedOutputExact"] is True and
+                  lesson["noOutputFiles"] is True,"New texture lesson exact source/runtime/repeat differs")
+              w=lesson["witness"]
+              req(w["scope"]=="Authored Node CPU stored decoded texture inspection and explicit edit" and
+                  w["wasmSha256"]==wasm_sha and w["viewport"]==[112,88],"New texture lesson scope/module/viewport differs")
+              req(w["texture"]["budgetAccepted"]==16 and w["texture"]["budgetDenied"]==15 and
+                  len(w["texture"]["initial"])==16 and len(w["texture"]["edited"])==16 and len(w["texture"]["peer"])==4,
+                  "New texture lesson exact stored RGBA and byte admission differs")
+              req(len(w["controls"])==11 and all(v is True for v in w["controls"].values()),
+                  "New texture lesson ownership/shared/reference controls differ")
+              c=w["captures"]
+              req(c["before"]==c["beforeReference"]==c["copyOnly"] and c["after"]==c["afterReference"] and
+                  c["survivor"]==c["survivorReference"] and len({c["before"],c["after"],c["survivor"]})==3,
+                  "New texture lesson independent full RGBA controls differ")
+              req(set(w["probes"])=={"before","copyOnly","after","survivor"} and
+                  all(len(rows)==6 for rows in w["probes"].values()) and
+                  set(w["denials"])=={"budget","twoMaterials","oneMaterial","stale"},"New texture lesson exact probes/denials differ")
+              req(ch({k:v for k,v in w.items() if k!="wasmSha256"})==TEXTURE_LESSON_REFERENCE,
+                  "New texture lesson full actual old independent reference witness differs")
+
+          def validate_index_witness(current,source_lines,installed_lines):
+              req(current["sourceFixtureSha256"]==INDEX_FIXTURE_SHA and current["installedFixtureSha256"]==INDEX_INSTALLED_SHA and
+                  current["literalReplacements"]==6 and current["inverseExact"] is True and current["tests"]==12 and
+                  current["singleReadIndexedSnapshot"] is True and current["callerIteratorIgnored"] is True and
+                  current["invalidRawCalls"]==0 and current["nativeRangeRejections"]==4 and current["sharedBindingsPreserved"] is True,
+                  "Index snapshot actual installed source/guard identity differs")
+              rows=current["cases"]
+              req(len(rows)==12 and markers(source_lines,"R61_INDEX_SNAPSHOT ")==rows==markers(installed_lines,"# R61_INDEX_SNAPSHOT "),
+                  "Actual source/installed index snapshot rows differ")
+              req(all(r["referenceUpper"]==INDEX_UPPER and r["referenceLower"]==INDEX_LOWER for r in rows),
+                  "Independent actual R60 triangle reference hashes changed")
+              req(sum(r.get("mode")=="validated_snapshot" and r.get("indices")==[0,1,2] and
+                  r.get("rawCalls")==[[0,1,2]] and r.get("iteratorCalls")==0 and
+                  r.get("actualRgba")==INDEX_UPPER for r in rows)==8,"New single-read causal target rows differ")
+              req(ch(current)==INDEX_WITNESS_SHA,"New complete actual causal index snapshot witness differs")
+
+          def validate_normal_witness(current,source_lines,installed_lines):
+              req(current["sourceFixtureSha256"]==NORMAL_FIXTURE_SHA and current["installedFixtureSha256"]==NORMAL_INSTALLED_SHA and
+                  current["literalReplacements"]==6 and current["inverseExact"] is True and current["tests"]==8 and
+                  current["types"]=={"fixtureSha256":NORMAL_TYPE_SHA,"resolutions":["Bundler","NodeNext"]},
+                  "R62 source/installed fixture or strict declaration identity differs")
+              rows=current["cases"]
+              req(len(rows)==8 and markers(source_lines,"R62_RECOMPUTE_NORMALS ")==rows==markers(installed_lines,"# R62_RECOMPUTE_NORMALS "),
+                  "Actual source/installed base normal rows differ")
+              req(all(r["before"]["sha256"]==NORMAL_BEFORE for r in rows) and
+                  all(r["explicit"]["sha256"]==NORMAL_AFTER for r in rows if r["case"]=="control") and
+                  all(r["after"]["sha256"]==NORMAL_AFTER for r in rows if r["case"] in ("shared","cache-policy")),
+                  "Independent actual old authored full image reference differs")
+              req(current["sameGeometryIds"] is True and current["independentCloneRetained"] is True and
+                  current["storedBaseNormalsOnly"] is True and current["invalidRawCalls"]==0 and
+                  current["dependentAndStaleRejections"]==8 and current["normalPolicyRetained"] is True and
+                  ch(current)==NORMAL_WITNESS_SHA,"Exact complete new normal reconstruction witness differs")
+
+          def validate_scene_json_lesson(lesson,wasm_sha,size,digest,node):
+              req(lesson["scriptBytes"]==size and lesson["scriptSha256"]==digest and
+                  lesson["nativeNodeVersion"]==node and lesson["repeatedOutputExact"] is True and
+                  lesson["noOutputFiles"] is True,"Exact scene JSON lesson source/runtime/repeat differs")
+              w=lesson["witness"]
+              req(w["scope"]=="Authored Node CPU static scene JSON save and reopen" and w["wasmSha256"]==wasm_sha and
+                  w["viewport"]==[112,88] and len(w["controls"])==8 and all(v is True for v in w["controls"].values()),
+                  "Scene JSON native module or exact controls differ")
+              req(w["document"]["nodeCount"]==w["document"]["importCount"]==3 and w["document"]["deterministic"] is True and
+                  w["pose"]["moved"]==w["pose"]["restored"],"Scene JSON deterministic document and restored pose differ")
+              c=w["captures"]
+              req(c["initial"]==c["initialReference"] and c["moved"]==c["movedReference"]==c["restored"] and
+                  c["sentinel"]==c["sentinelDenied"] and c["textureAfter"]==c["textureWhiteReference"] and
+                  len({c["initial"],c["moved"],c["sentinel"],c["textureBefore"],c["textureAfter"]})==5,
+                  "Scene JSON independent full RGBA, denials or non-lossless texture control differs")
+              req({k:len(v) for k,v in w["probes"].items()}==
+                  {"initial":4,"moved":4,"restored":4,"sentinel":2,"sentinelDenied":2,"textureBefore":2,"textureAfter":2} and
+                  set(w["denials"])=={"malformed","staleNode","staleGeometry","staleMaterial","staleTexture"},
+                  "Scene JSON analytic probes or handle retirement denials differ")
+              req(ch({k:v for k,v in w.items() if k!="wasmSha256"})==SCENE_JSON_LESSON_REFERENCE,
+                  "Scene JSON complete independent actual old semantic witness differs")
+
+          def validate_material_clone_witness(current,source_lines,installed_lines):
+              req(current["sourceFixtureSha256"]==MATERIAL_CLONE_FIXTURE_SHA and
+                  current["installedFixtureSha256"]==MATERIAL_CLONE_INSTALLED_SHA and
+                  current["literalReplacements"]==6 and current["inverseExact"] is True and current["tests"]==12 and
+                  current["types"]=={"fixtureSha256":MATERIAL_CLONE_TYPE_SHA,"resolutions":["Bundler","NodeNext"]},
+                  "R63 material clone exact source/installed fixture or strict declaration identity differs")
+              rows=current["cases"]
+              req(len(rows)==12 and rows==markers(source_lines,"R63_MATERIAL_CLONE ")==markers(installed_lines,"# R63_MATERIAL_CLONE "),
+                  "Actual R63 source and installed clone marker rows differ")
+              req(current["independentMaterialIds"] is True and current["sharedTextureViews"] is True and
+                  current["unattachedCloneRetainedImportedViews"] is True and current["invalidRawCalls"]==0 and
+                  current["disposedRawCalls"]==0 and
+                  ch(current)==MATERIAL_CLONE_WITNESS_SHA,"Exact actual material clone witness differs")
+
+          def validate_normal_repair_lesson(lesson,wasm_sha,size,digest,node):
+              req(lesson["scriptBytes"]==size and lesson["scriptSha256"]==digest and
+                  lesson["nativeNodeVersion"]==node and lesson["repeatedOutputExact"] is True and
+                  lesson["noOutputFiles"] is True,"Exact normal repair lesson source/runtime/repeat differs")
+              w=lesson["witness"]
+              req(w["scope"]=="Authored Node CPU base normal repair after position edits" and w["wasmSha256"]==wasm_sha and
+                  w["viewport"]==[128,112] and len(w["controls"])==9 and all(v is True for v in w["controls"].values()),
+                  "Normal repair actual native module/analytic controls differ")
+              c=w["captures"]
+              req(c["stale"]==c["staleReference"] and c["corrected"]==c["correctedReference"]==c["repeat"]==c["denied"] and
+                  len({c["initial"],c["stale"],c["corrected"]})==3,
+                  "Normal repair independent full RGBA, repeat or denied frame differ")
+              req(w["geometry"]["indices"]==[0,1,2,0,3,1] and w["geometry"]["crossProducts"]==[[0,0,1],[0,2,0]] and
+                  len(w["geometry"]["expectedExportedNormals"])==12 and
+                  {k:len(v) for k,v in w["probes"].items()}=={"initial":2,"stale":2,"corrected":2} and
+                  w["denial"]=={"message":"index count is incompatible with mesh topology","unchanged":True},
+                  "Normal repair exact topology/normal/probe/atomic denial controls differ")
+              req(ch({k:v for k,v in w.items() if k!="wasmSha256"})==NORMAL_REPAIR_LESSON_REFERENCE,
+                  "Normal repair complete prior actual semantic witness differs")
+
+          def current_emission():
+              package=ROOT/"packages/tria-web"
+              compiler=package/"node_modules/typescript/bin/tsc"
+              version=subprocess.check_output(["node",str(compiler),"--version"],cwd=ROOT).decode().strip()
+              req(version=="Version "+EXPECTED_TYPE_SCRIPT,"Wrong actual source TypeScript compiler")
+              sources={}
+              for p in sorted((package/"src").rglob("*.ts")):
+                  n=p.relative_to(package).as_posix()
+                  data=p.read_bytes()
+                  req(not p.is_symlink() and data==git("cat-file","blob","HEAD:packages/tria-web/"+n),"Emitted source differs from direct Git: "+n)
+                  sources[n]=h(data)
+              req(len(sources)==10,"Wrong source TS inventory")
+              expected={"dist/"+n.removeprefix("src/").removesuffix(".ts")+suffix
+                        for n in sources for suffix in (".js",".js.map",".d.ts")}
+              paths={p.relative_to(package).as_posix() for p in (package/"dist").rglob("*") if p.is_file()}
+              req(paths==expected and len(paths)==30,"Wrong actual clean emitted 30-member inventory")
+              outputs={}
+              for n in sorted(paths):
+                  p=package/n
+                  req(not p.is_symlink() and p.resolve()==p,"Unsafe member in actual source TypeScript emission: "+n)
+                  outputs[n]=sha_file(p)
+              req(all(sha_file(package/n)==d for n,d in SDK_EXPECTED_PACKAGE.items()),"Changed direct product SDK source bytes differ")
+              return {"scope":"Actual pinned TypeScript source emission before isolated canonical npm pack",
+                      "compiler":version,"sourceHashes":sources,"outputHashes":outputs}
+
+          def record_emission():
+              path=OUT/"sdk-emission.json"
+              req(not path.exists(),"Refuse to replace source emission evidence")
+              path.write_text(json.dumps(current_emission(),indent=2)+"\n")
+
+          def validate_transform_snapshot_witness(witness,source_lines,installed_lines):
+              req(ch(witness)==TRANSFORM_WITNESS_SHA and witness["sourceFixtureSha256"]==TRANSFORM_FIXTURE_SHA and
+                  witness["installedFixtureSha256"]==TRANSFORM_INSTALLED_SHA and witness["types"]==
+                  {"fixtureSha256":TRANSFORM_TYPE_SHA,"resolutions":["Bundler","NodeNext"]} and
+                  witness["literalReplacements"]==6 and witness["inverseExact"] is True and witness["tests"]==8,
+                  "R64 exact candidate canonical contract or literal installed adaptation differs")
+              rows=witness["cases"]
+              req(len(rows)==8 and rows==markers(source_lines,"R64_TRANSFORM_SNAPSHOT ")==
+                  markers(installed_lines,"# R64_TRANSFORM_SNAPSHOT "),
+                  "R64 actual source/installed snapshot rows or independent prior pixel references differ")
+
+          def validate_texture_clone_witness(witness,source_lines,installed_lines):
+              req(ch(witness)==TEXTURE_CLONE_WITNESS_SHA and witness["sourceFixtureSha256"]==TEXTURE_CLONE_FIXTURE_SHA and
+                  witness["installedFixtureSha256"]==TEXTURE_CLONE_INSTALLED_SHA and witness["types"]==
+                  {"fixtureSha256":TEXTURE_CLONE_TYPE_SHA,"resolutions":["Bundler","NodeNext"]} and
+                  witness["literalReplacements"]==6 and witness["inverseExact"] is True and witness["tests"]==10,
+                  "R65 exact canonical texture clone contract or literal installed adaptation differs")
+              rows=witness["cases"]
+              req(len(rows)==10 and rows==markers(source_lines,"R65_TEXTURE_CLONE ")==
+                  markers(installed_lines,"# R65_TEXTURE_CLONE "),
+                  "R65 actual source/installed clone rows or independent prior full-frame references differ")
+
+          def validate_reports():
+              snapshot=validate_source()
+              binding=read_json(WASM/"BUILD_BINDING.json")
+              req(binding["mode"]=="fresh_build" and binding["kind"]=="web" and
+                  binding["inputs"]==snapshot,"Current actual fresh build binding mismatch")
+              req(len(binding["outputs"])==11 and ch(sorted(binding["outputs"]))==BASE_OUTPUT_NAMES,
+                  "Wrong 11-output inventory")
+              for name,digest in binding["outputs"].items():
+                  req(sha_file(ROOT/name)==digest,"Fresh generated or notice bytes differ: "+name)
+              old=accepted_old_binding()
+              req(binding["tools"]["rustc"].splitlines()[0].startswith("rustc 1.101.0 ") and
+                  binding["tools"]["cargo"].startswith("cargo 1.101.0 ") and
+                  binding["tools"]["wasm-bindgen"]=="wasm-bindgen 0.2.105","Wrong actual native toolchain")
+              req(binding["options"]["contract"]==old["options"]["contract"],"Fresh module recipe changed")
+              stamp={p:d for d,p in (line.split("  ",1) for line in (WASM/"SOURCES.sha256").read_text().splitlines())}
+              req(stamp=={**snapshot["files"],**binding["outputs"]},"Wrong stamp inventory")
+              generated={p.relative_to(ROOT).as_posix() for p in WASM.iterdir()}
+              expected_generated={"packages/tria-web/"+n for n in BASE_VARIABLE_PACKAGE if n.startswith("wasm/")}
+              req(generated==expected_generated and len(generated)==10,"Wrong complete generated wasm-directory inventory")
+              changed_generated={n for n in generated if sha_file(ROOT/n)!=BASE_VARIABLE_PACKAGE[n.removeprefix("packages/tria-web/")]}
+              recorded=(OUT/"changed.txt").read_text().splitlines()
+              req(len(recorded)==len(set(recorded)) and set(recorded)==changed_generated and
+                  {"packages/tria-web/wasm/BUILD_BINDING.json","packages/tria-web/wasm/SOURCES.sha256"}<=changed_generated,
+                  "Actual fresh generated delta not exact compared with accepted R64")
+              req(binding["inputs"]["sha256"]!=BASE_INPUT_DIGEST,"Fresh binding did not bind a changed native source closure")
+              observed={p:d for d,p in (line.split("  ",1) for line in (OUT/"wasm.sha256").read_text().splitlines())}
+              req(observed=={p.name:sha_file(p) for p in WASM.iterdir()},"WASM output digest file differs")
+              raw_symbol="triaengine_set_node_transform"
+              added_symbol="triaengine_clone_texture"
+              for stem,prior in (("tria_wasm",BASE_CPU),("tria_wasm_gpu",BASE_GPU)):
+                  path=WASM/(stem+"_bg.wasm")
+                  req(old["outputs"]["packages/tria-web/wasm/"+path.name]==prior,
+                      "Wrong exact accepted raw native module pin")
+                  js=subprocess.check_output(["node","--input-type=module","-e",
+                      'import fs from "node:fs"; const m=new WebAssembly.Module(fs.readFileSync(process.argv[1])); console.log(JSON.stringify(WebAssembly.Module.exports(m)));',str(path)],cwd=ROOT)
+                  export_objects=json.loads(js)
+                  exports=[r["name"] for r in export_objects]
+                  public=sorted([[r["name"],r["kind"]] for r in export_objects if r["name"].startswith("triaengine_")])
+                  retained=[r for r in public if r[0]!=added_symbol]
+                  req([r for r in public if r[0]==raw_symbol]==[[raw_symbol,"function"]] and
+                      [r for r in public if r[0]==added_symbol]==[[added_symbol,"function"]] and
+                      [len(retained),ch(retained)]==BASE_PUBLIC_EXPORTS[stem] and
+                      [len(public),ch(public)]==EXPECTED_PUBLIC_EXPORTS[stem],
+                      "R65 must add only clone_texture to the entire accepted R64 raw name/kind inventory: "+stem)
+                  req("triaengine_clone_material" in exports and raw_symbol in exports and "triaengine_recompute_geometry_smooth_normals" in exports and
+                      "triaengine_texture_pixel_snapshot" in exports and
+                      "triaengine_clone_geometry" in exports and "triaengine_reparent_many_preserving_world" in exports,
+                      "Retained raw transform/material clone/normal/texture/geometry/reparent export absent: "+stem)
+                  for method in ("gltf_material_variant_names","gltf_variant_dependency_names","glb_variant_dependency_names","load_gltf_variant","load_glb_variant"):
+                      req(("triaengine_"+method in exports)==(stem=="tria_wasm_gpu"),
+                          "Retained asset-only native ABI split changed: "+method)
+                  for name in (stem+".js",stem+".d.ts",stem+"_bg.wasm.d.ts"):
+                      req(b"set_node_transform" in (WASM/name).read_bytes() and b"clone_material" in (WASM/name).read_bytes() and b"recompute_geometry_smooth_normals" in (WASM/name).read_bytes() and
+                          b"texture_pixel_snapshot" in (WASM/name).read_bytes() and
+                          b"clone_geometry" in (WASM/name).read_bytes() and
+                          b"reparent_many_preserving_world" in (WASM/name).read_bytes() and b"clone_texture" in (WASM/name).read_bytes(),
+                          "Retained raw binding surface absent: "+name)
+                  signature=b"  set_node_transform(node_idx: number, tx: number, ty: number, tz: number, rx: number, ry: number, rz: number, rw: number, sx: number, sy: number, sz: number): void;"
+                  raw_decl=(WASM/(stem+".d.ts")).read_bytes()
+                  req(raw_decl.count(signature)==1 and raw_decl.count(b"  clone_texture(id: number): number;")==1,
+                      "Existing raw transform or new texture clone declaration differs: "+stem)
+                  req(b"clone_texture(" not in git("cat-file","blob",BASE+":packages/tria-web/wasm/"+stem+".d.ts"),
+                      "Old accepted texture clone raw API unexpectedly present")
+
+              src=(OUT/"sdk.log").read_text()
+              npm=(OUT/"npm-consumer.log").read_text()
+              for log in ("build.log","verify.log"):
+                  rows=(OUT/log).read_text().splitlines()
+                  req(rows.count("Fresh Web binding matches current sources and both module output inventories.")==1 and
+                      rows.count(f"Bound {len(snapshot['files'])} source files and 11 generated files")==1,
+                      "Missing actual strict source-bound output proof: "+log)
+              source_lines=parse_sdk(src,574)
+              req(len(re.findall(r"^[ \t]*✔ ",src,re.M))==574,"Actual complete source SDK pass rows differ")
+              installed_lines=parse_tap(npm,TAP_COUNTS)
+              req(len(TAP_COUNTS)==26 and sum(TAP_COUNTS)==206,"Wrong installed count constant")
+              report=read_json(OUT/"npm/web-package-report.json")
+              package=OUT/"npm/tria-rs-web-1.0.0.tgz"
+              req(report["name"]=="@tria-rs/web" and report["archive"]==package.name and
+                  report["archiveBytes"]==package.stat().st_size and report["archiveSha256"]==sha_file(package),
+                  "Package report identity differs")
+              req(report["toolchain"]["typescript"]=="Version "+EXPECTED_TYPE_SCRIPT and
+                  report["toolchain"]["node"]=="v24.22.3" and report["toolchain"]["npm"]=="11.19.1",
+                  "Wrong actual installed TypeScript compiler")
+              rows=report["files"]
+              req(len(rows)==70 and len({r["path"] for r in rows})==70 and
+                  ch(sorted(r["path"] for r in rows))==BASE_PACKAGE_NAMES,"Wrong tarball member inventory")
+              inventory={row["path"]:(row["bytes"],row["sha256"]) for row in rows}
+              packed={}
+              with tarfile.open(package,"r:gz") as tar:
+                  for member in tar:
+                      req(member.isfile() and member.name.startswith("package/"),"Unsafe or non-file tar entry")
+                      name=member.name.removeprefix("package/")
+                      req(name in inventory and name not in packed,"Duplicate or unexpected npm member: "+name)
+                      data=tar.extractfile(member).read()
+                      req((len(data),h(data))==inventory[name] and member.size==len(data),"Packed byte mismatch: "+name)
+                      source=ROOT/"packages/tria-web"/name
+                      req(data==source.read_bytes(),"Packed/clean source or local emitter mismatch: "+name)
+                      if not name.startswith(("dist/","wasm/")):
+                          req(data==git("cat-file","blob","HEAD:packages/tria-web/"+name),
+                              "Packed tracked source mismatch: "+name)
+                      packed[name]=h(data)
+              req(set(packed)==set(inventory) and report["unpackedBytes"]==sum(size for size,_ in inventory.values()),
+                  "Packed byte totals differ")
+              src_names={n for n in packed if n.startswith("src/") and n.endswith(".ts")}
+              emit_names={n for n in packed if n.startswith("dist/")}
+              req(len(src_names)==10 and len(emit_names)==30 and emit_names=={
+                  "dist/"+n.removeprefix("src/").removesuffix(".ts")+suffix
+                  for n in src_names for suffix in (".js",".js.map",".d.ts")},
+                  "Actual emitted 30-member TypeScript inventory differs")
+              for n in src_names:
+                  stem=n.removeprefix("src/").removesuffix(".ts")
+                  m=read_json(ROOT/"packages/tria-web"/("dist/"+stem+".js.map"))
+                  req(m["file"]==Path(stem).name+".js" and m["sources"]==["../"+n],
+                      "Actual emitted map not bound to expected TS source: "+n)
+                  req((m["mappings"]=="" if stem=="types" else bool(m["mappings"])),
+                      "Unexpected emitted mapping: "+n)
+              emission=read_json(OUT/"sdk-emission.json")
+              req(emission==current_emission() and all(packed[n]==d for n,d in emission["outputHashes"].items()),
+                  "Actual separate source and packed TypeScript emissions differ")
+              changed_package=set(SDK_EXPECTED_PACKAGE)|SDK_EXPECTED_EMITTED|{n.removeprefix("packages/tria-web/") for n in changed_generated}
+              req(len(BASE_VARIABLE_PACKAGE)==15 and set(SDK_EXPECTED_PACKAGE)<=set(BASE_VARIABLE_PACKAGE) and
+                  all(packed[n]==d for n,d in SDK_EXPECTED_PACKAGE.items()) and
+                  all((packed[n]!=prior)==(n in changed_package) for n,prior in BASE_VARIABLE_PACKAGE.items()) and
+                  ch({n:v for n,v in packed.items() if n not in BASE_VARIABLE_PACKAGE})==BASE_UNCHANGED_PACKAGE,
+                  "Actual SDK changed bytes or untouched prior package bytes differ")
+              witnesses={n:v for n,v in report.items() if n.endswith("Witness")}
+              material_clone=witnesses.pop("materialCloneWitness")
+              req(len(witnesses)==28,"Wrong canonical witness count")
+              transform_snapshot=witnesses.pop("transformSnapshotWitness")
+              texture_clone=witnesses.pop("textureCloneWitness")
+              normal=witnesses["recomputeNormalsWitness"]
+              index=witnesses["indexSnapshotWitness"]
+              current=witnesses["textureSnapshotWitness"]
+              clone=witnesses["geometryCloneWitness"]
+              req(len(witnesses)==25 and ch(witnesses)==BASE_WITNESSES,"Accepted 25 prior canonical witnesses changed")
+              types={name:v["types"] for name,v in {**witnesses,"materialCloneWitness":material_clone,"transformSnapshotWitness":transform_snapshot,"textureCloneWitness":texture_clone}.items() if "types" in v}
+              req(len(types)==19 and {v["fixtureSha256"] for v in types.values()}==
+                  {sha_file(ROOT/"packages/tria-web/test"/t) for t in TYPES} and
+                  all(v["resolutions"]==["Bundler","NodeNext"] for v in types.values()),"Strict fixture coverage differs")
+              reparent=witnesses["atomicReparentWitness"]
+              req(reparent=={"sourceFixtureSha256":REPARENT_FIXTURE_SHA,"installedFixtureSha256":REPARENT_INSTALLED_SHA,
+                  "literalReplacements":6,"inverseExact":True,"tests":8,"cases":reparent_expected(),
+                  "transaction":True,"legacySingleMoveUnchanged":True,"invalidRawCalls":0,
+                  "preservedResources":True,"types":{"fixtureSha256":REPARENT_TYPE_SHA,"resolutions":["Bundler","NodeNext"]}},
+                  "Retained canonical atomic reparent witness differs")
+              req(markers(source_lines,"R58_ATOMIC_REPARENT ")==reparent["cases"]==
+                  markers(installed_lines,"# R58_ATOMIC_REPARENT "),"Retained actual source/installed raw reparent rows differ")
+              req(clone=={"sourceFixtureSha256":CLONE_FIXTURE_SHA,"installedFixtureSha256":CLONE_INSTALLED_SHA,
+                  "literalReplacements":6,"inverseExact":True,"tests":8,"cases":clone_expected(),
+                  "independentGeometryIds":True,"legacySharingUnchanged":True,"allStoredStreams":True,
+                  "invalidRawCalls":0,"deformationRejected":True,
+                  "types":{"fixtureSha256":CLONE_TYPE_SHA,"resolutions":["Bundler","NodeNext"]}},
+                  "Retained canonical static geometry clone witness differs")
+              req(markers(source_lines,"R59_GEOMETRY_CLONE ")==clone["cases"]==
+                  markers(installed_lines,"# R59_GEOMETRY_CLONE "),"Retained actual source/installed raw geometry clone rows differ")
+              req(current=={"sourceFixtureSha256":TEXTURE_FIXTURE_SHA,"installedFixtureSha256":TEXTURE_INSTALLED_SHA,
+                  "literalReplacements":6,"inverseExact":True,"tests":10,"cases":texture_expected(),
+                  "storedLevelZeroRGBA8":True,"ownedSnapshot":True,"sameMaterialBindings":True,
+                  "boundedReadRejections":True,"invalidRawCalls":0,
+                  "types":{"fixtureSha256":TEXTURE_TYPE_SHA,"resolutions":["Bundler","NodeNext"]}},
+                  "New canonical stored texture snapshot witness differs")
+              req(markers(source_lines,"R60_TEXTURE_SNAPSHOT ")==current["cases"]==
+                  markers(installed_lines,"# R60_TEXTURE_SNAPSHOT "),"Actual source/installed texture snapshot rows differ")
+              validate_index_witness(index,source_lines,installed_lines)
+              validate_normal_witness(normal,source_lines,installed_lines)
+              validate_material_clone_witness(material_clone,source_lines,installed_lines)
+              validate_transform_snapshot_witness(transform_snapshot,source_lines,installed_lines)
+              validate_texture_clone_witness(texture_clone,source_lines,installed_lines)
+              installed_inventory=h(json.dumps([[n,packed[n]] for n in sorted(packed)],separators=(",",":")).encode())
+              lessons=parse_lessons(npm,LESSONS)
+              for obj in lessons:
+                  req(obj["packageMembers"]==70 and obj["archiveSha256"]==report["archiveSha256"] and
+                      obj["inventoryBefore"]==obj["inventoryAfter"]==installed_inventory,
+                      "Separate learning lesson package identity or immutability mismatch")
+              req([v["id"] for v in lessons[0]["results"]]==["render-and-pick","derive-mesh-edges","parent-and-place",
+                  "batch-node-transforms","share-and-release","sample-a-model-clip"],"Wrong six original recipes")
+              req(ch(lessons[0]["results"])=="47d9a0c63055e60894ad29fc42726612505b72f7d4ab53cde39b98dbed581640",
+                  "Previous six actual analytic recipe witnesses differ")
+              for obj,size,digest in zip(lessons[1:4],[6463,7098,7235],[
+                  "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b",
+                  "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1",
+                  "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369"]):
+                  req(obj["scriptBytes"]==size and obj["scriptSha256"]==digest and obj["repeatedOutputExact"] is True,
+                      "Separate lesson script or repeat witness mismatch")
+              req(lessons[2]["noOutputFiles"] is True and lessons[3]["noOutputFiles"] is True and
+                  lessons[2]["witness"]["wasmSha256"]==packed["wasm/tria_wasm_bg.wasm"] and
+                  lessons[3]["witness"]["wasmSha256"]==packed["wasm/tria_wasm_gpu_bg.wasm"],
+                  "Separate actual installed mesh or material lesson stale module")
+              req(ch(lessons[1]["witness"])=="7575aee66b9131968f468c28013066e7e8bdbd8a772a241a979fcadac918a733" and
+                  ch(lessons[1]["denials"])=="075ebcbdbcc2104f6ae54564bf81cf461e5aadeb93b5c2bb10eccb963d2d433a" and
+                  ch({n:v for n,v in lessons[2]["witness"].items() if n!="wasmSha256"})==
+                      "e595ec1adcf73eae1e2283f6c84fed1d8bc73445d8a63bc74ce663ce1ea38654",
+                  "Previous actual animation or stored-mesh lesson oracle differs")
+              req(lessons[3]["witness"]["names"]==["Finish","Finish",""] and
+                  len(lessons[3]["witness"]["captures"])==4 and len(lessons[3]["witness"]["denials"])==2,
+                  "Missing authored material choice controls")
+              req(ch({n:v for n,v in lessons[3]["witness"].items() if n!="wasmSha256"})==
+                  "798a9804d577a3230d21d8ed7b0465cc0b375759e71000d4becf066ec6a2bd10",
+                  "Previous exact authored material lesson witness changed")
+              size,digest=grouping_script()
+              validate_grouping(lessons[4],packed["wasm/tria_wasm_bg.wasm"],size,digest,report["toolchain"]["node"])
+              size,digest=unique_script()
+              validate_unique(lessons[5],packed["wasm/tria_wasm_bg.wasm"],size,digest,report["toolchain"]["node"])
+              size,digest=texture_lesson_script()
+              validate_texture_lesson(lessons[6],packed["wasm/tria_wasm_bg.wasm"],size,digest,report["toolchain"]["node"])
+              size,digest=scene_json_lesson_script()
+              validate_scene_json_lesson(lessons[7],packed["wasm/tria_wasm_bg.wasm"],size,digest,report["toolchain"]["node"])
+              size,digest=normal_repair_lesson_script()
+              validate_normal_repair_lesson(lessons[8],packed["wasm/tria_wasm_bg.wasm"],size,digest,report["toolchain"]["node"])
+              receipt={"scope":"R65 actual single fresh build and unchanged canonical packed consumer gates",
+                  "checkout":git("rev-parse","HEAD").decode().strip(),"inputCount":len(snapshot["files"]),"outputCount":11,
+                  "bindingSha256":sha_file(WASM/"BUILD_BINDING.json"),"inputSha256":snapshot["sha256"],
+                  "inputNamesSha256":ch(sorted(snapshot["files"])),"inputDelta":final_inputs()[3],
+                  "generatedMembers":len(generated),"changedGenerated":sorted(changed_generated),"sdkTests":574,"installedTests":206,"installedTapBlocks":26,
+                  "installedTypeFixtures":19,"resolutions":["Bundler","NodeNext"],"retainedWitnesses":27,
+                  "retainedReparentRows":8,"retainedGeometryCloneRows":8,"retainedTextureSnapshotRows":10,"retainedIndexSnapshotRows":12,"retainedRecomputeNormalsRows":8,"retainedMaterialCloneRows":12,"retainedTransformSnapshotRows":8,"newTextureCloneRows":10,
+                  "emittedMembers":30,"emissionSha256":sha_file(OUT/"sdk-emission.json"),"changedPackageMembers":sorted(changed_package),"archiveSha256":report["archiveSha256"],"archiveBytes":report["archiveBytes"],
+                  "reportSha256":sha_file(OUT/"npm/web-package-report.json"),"packageMembers":70,
+                  "installedInventorySha256":installed_inventory,"lessons":[{"scope":v["scope"],"canonicalSha256":ch(v)} for v in lessons],
+                  "allExact":True}
+              (OUT/"strict-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+              print("R65 strict actual join PASS:",json.dumps(receipt,sort_keys=True))
+
+          if __name__=="__main__":
+              req(len(sys.argv)==2 and sys.argv[1] in ("pre","emission","post"),"Usage: gate.py pre|emission|post")
+              if sys.argv[1]=="pre":
+                  snapshot=validate_source()
+                  print("R65 exact direct Git Web input closure:",len(snapshot["files"]),snapshot["sha256"])
+              elif sys.argv[1]=="emission": record_emission()
+              else: validate_reports()
+          PY
+          python3 "$RUNNER_TEMP/r65-fresh-strict-gate.py" pre
+      - name: Fresh source-bound CPU and GPU WASM
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r65-combined-fresh-web
+          git rev-parse HEAD > dist/r65-combined-fresh-web/checkout.txt
+          python3 scripts/web_sources.py --build | tee dist/r65-combined-fresh-web/build.log
+          python3 scripts/web_sources.py | tee dist/r65-combined-fresh-web/verify.log
+          node packages/tria-web/check-wasm-binding.mjs
+          python3 scripts/notices.py --web --check
+          git diff --name-only > dist/r65-combined-fresh-web/changed.txt
+          (cd packages/tria-web/wasm && sha256sum * > ../../../dist/r65-combined-fresh-web/wasm.sha256)
+      - name: Strict SDK and installed package tests
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
+          packages/tria-web/node_modules/.bin/tsc -p packages/tria-web
+          python3 "$RUNNER_TEMP/r65-fresh-strict-gate.py" emission
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee dist/r65-combined-fresh-web/sdk.log
+          python3 scripts/npm_consumer.py --out dist/r65-combined-fresh-web/npm | tee dist/r65-combined-fresh-web/npm-consumer.log
+      - name: Strict actual SDK, installed package and learning lesson join
+        run: python3 "$RUNNER_TEMP/r65-fresh-strict-gate.py" post
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-combined-fresh-web
+          path: |
+            packages/tria-web/wasm/
+            dist/r65-combined-fresh-web/
+          if-no-files-found: error
