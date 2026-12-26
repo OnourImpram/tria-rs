@@ -1,0 +1,177 @@
+name: R65 exact test-only six-scope baseline
+on:
+  push:
+    branches: ['work/r65-test-only-hosted']
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  native-baseline:
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [ordered-raycast, mtl-emissive, cluster-jitter]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      WGPU_BACKEND: vulkan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p dist/r65-evidence
+          bash scripts/r65-baseline-helper/verify-source-pin.sh | tee dist/r65-evidence/source-pin.txt
+      - name: Locked Rust and actual software adapters
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          { rustc -Vv; cargo -V; } | tee dist/r65-evidence/native-toolchain.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-r65-xdg"
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-r65-xdg" >> "$GITHUB_ENV"
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)
+          test -f "$icd"
+          { printf "%s\n" "$icd"; sha256sum "$icd"; dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri; } > dist/r65-evidence/adapter-pin.txt
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+      - name: Actual scoped expected-red controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$PWD/dist/r65-evidence"; H="$PWD/scripts/r65-baseline-helper"
+          case '${{ matrix.scope }}' in
+            ordered-raycast) bash "$H/run-r65-ordered-raycast.sh" baseline "$E" "$H/verify-r65-ordered-raycast.py" ;;
+            mtl-emissive) bash "$H/run-r65-mtl-emissive-baseline.sh" "$E/mtl" "$H" ;;
+            cluster-jitter) bash "$H/run-r65-cluster-baseline.sh" "$E" "$H" ;;
+            *) exit 2;;
+          esac
+      - name: Evidence inventory
+        if: always()
+        run: |
+          cd dist/r65-evidence
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-old-${{ matrix.scope }}
+          path: dist/r65-evidence/
+          if-no-files-found: error
+  old-sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Exact test-only source pin and locked tools
+        run: |
+          mkdir -p "$RUNNER_TEMP/r65-sdk-evidence"
+          bash scripts/r65-baseline-helper/verify-source-pin.sh | tee "$RUNNER_TEMP/r65-sdk-evidence/source-pin.txt"
+          rustup toolchain install 1.101.0 --profile minimal
+          rustc -Vv
+          npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: r64-combined-fresh-web
+          run-id: 51903659718
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r64-sdk-original
+      - name: Actual source, installed package, strict types and native controls
+        run: |
+          set -euo pipefail
+          mapfile -t reports < <(find "$RUNNER_TEMP/r64-sdk-original" -type f -name 'web-package-report.json')
+          mapfile -t archives < <(find "$RUNNER_TEMP/r64-sdk-original" -type f -name 'tria-rs-web-1.0.0.tgz')
+          [[ ${#reports[@]} = 1 && ${#archives[@]} = 1 ]]
+          bash scripts/r65-baseline-helper/run-r65-old-sdk-baseline.sh "$PWD" "$(git rev-parse HEAD^{tree})" "${archives[0]}" "${reports[0]}" "$PWD/packages/tria-web/node_modules/typescript/bin/tsc" "$RUNNER_TEMP/r65-sdk-evidence/sdk"
+      - name: Evidence inventory
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/r65-sdk-evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-old-sdk
+          path: ${{ runner.temp }}/r65-sdk-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+  old-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b
+          path: accepted-base
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact test fixture and pristine source pins
+        run: |
+          mkdir -p "$RUNNER_TEMP/r65-studio-evidence"
+          bash scripts/r65-baseline-helper/verify-source-pin.sh | tee "$RUNNER_TEMP/r65-studio-evidence/test-source-pin.txt"
+          test "$(git -C accepted-base rev-parse HEAD)" = 22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b
+          test "$(git -C accepted-base rev-parse HEAD^{tree})" = 932a4155d861d4b64e1c8369b5b5869dfced3be6
+          git -C accepted-base status --porcelain --untracked-files=no | tee "$RUNNER_TEMP/r65-studio-evidence/base-status.txt"
+          test ! -s "$RUNNER_TEMP/r65-studio-evidence/base-status.txt"
+      - name: Fresh pristine accepted Studio build
+        working-directory: accepted-base
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          python3 -B scripts/build_pages.py --output "$RUNNER_TEMP/r65-pages" --report "$RUNNER_TEMP/r65-studio-evidence/studio-pages.build.json"
+          cp "$RUNNER_TEMP/r65-pages/studio/index.html" "$RUNNER_TEMP/r65-studio-evidence/studio.html"
+      - name: Pinned real browser tooling
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Independent actual Studio notice and skip observations
+        run: |
+          bash scripts/r65-baseline-helper/run-r65-studio-baseline.sh "$PWD/accepted-base" "$RUNNER_TEMP/r65-pages" "$RUNNER_TEMP/r65-studio-evidence"
+      - name: Evidence inventory
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/r65-studio-evidence"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-old-studio
+          path: ${{ runner.temp }}/r65-studio-evidence/
+          if-no-files-found: error
