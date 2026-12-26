@@ -445,6 +445,15 @@ export class TriaEngine {
    */
   texture_pixel_snapshot(id: number, max_bytes: number): Uint8Array;
   /**
+   * Reinterprets the stored RGB texels as sRGB or linear, without converting
+   * or copying them, and keeps the same texture ID. All referencing materials
+   * use the new view; independently cloned texture IDs are unaffected.
+   * Compressed textures and stored mip pyramids are not admitted. A texture
+   * used by any live normal, metallic-roughness or occlusion slot must stay
+   * linear, even if that material is not bound to a node.
+   */
+  set_texture_color_space(id: number, space: string): void;
+  /**
    * Adds an RGBA image with the given sampling filter. `nearest` uses
    * mip level zero on both renderers; `linear` keeps the default behavior.
    */
@@ -832,6 +841,7 @@ export interface InitOutput {
   readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+  readonly triaengine_set_texture_color_space: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_texture_sampling: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_set_time: (a: number, b: number) => [number, number];
   readonly triaengine_splat_sh_degree: (a: number) => number;

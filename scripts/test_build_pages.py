@@ -51,6 +51,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r66-studio-shortcuts/verify-shortcuts.py",
                          "scripts/r67-studio-keyboard-guide/guide-browser.cjs",
                          "scripts/r67-studio-keyboard-guide/verify-guide.py",
+                         "scripts/r68-studio-wgsl/wgsl-browser.cjs",
+                         "scripts/r68-studio-wgsl/verify-wgsl.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -257,6 +259,59 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "guide-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-guide.py"), "--self-test"], text=True)
         self.assertIn("exact old/desired branches; 29 malformed/mixed rejected", proof)
+
+    def test_permanent_studio_wgsl_retrieval_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio keyboard guide discovery and native controls\n'
+        start = '      - name: Actual Studio WGSL native retrieval and focus controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "WGSL gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        runner = ('node scripts/r68-studio-wgsl/wgsl-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/rgba"')
+        guard = ('python3 -B scripts/r68-studio-wgsl/verify-wgsl.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --evidence "$E/rgba"')
+        for command in (runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-wgsl-retrieval"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'mode':'fresh_for_observation'", step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('test "$(find "$E/rgba" -type f | wc -l)" -eq 40', step)
+        self.assertIn("test \"$(find \"$E/rgba\" -type f -name '*.rgba' | wc -l)\" -eq 24", step)
+        self.assertIn("test \"$(find \"$E/rgba\" -type f -name '*.wgsl' | wc -l)\" -eq 16", step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 49', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertIn("- 'scripts/r68-studio-wgsl/**'", workflow)
+        folder = ROOT / "scripts/r68-studio-wgsl"
+        pins = {
+            "wgsl-browser.cjs": "e7eaa4fbd9a9e922ef61b26e6c2cfcd1ed03810a703f658545c4c3c06649c992",
+            "verify-wgsl.py": "1d7795a2eadc16f1a38b39d49d134ea0dd4a1508c9ac3360621bd4b40e06869e",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "wgsl-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-wgsl.py"), "--self-test"], text=True)
+        self.assertIn("exact old/desired branches; 18 malformed/mixed rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

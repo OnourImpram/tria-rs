@@ -1497,6 +1497,24 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Reinterprets the stored RGB texels as sRGB or linear, without converting
+     * or copying them, and keeps the same texture ID. All referencing materials
+     * use the new view; independently cloned texture IDs are unaffected.
+     * Compressed textures and stored mip pyramids are not admitted. A texture
+     * used by any live normal, metallic-roughness or occlusion slot must stay
+     * linear, even if that material is not bound to a node.
+     * @param {number} id
+     * @param {string} space
+     */
+    set_texture_color_space(id, space) {
+        const ptr0 = passStringToWasm0(space, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_texture_color_space(this.__wbg_ptr, id, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Adds an RGBA image with the given sampling filter. `nearest` uses
      * mip level zero on both renderers; `linear` keeps the default behavior.
      * @param {number} width
