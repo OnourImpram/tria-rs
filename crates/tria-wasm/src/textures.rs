@@ -394,3 +394,8 @@ mod tests {
 
 #[cfg(test)]
 mod r60_readback_tests;
+
+#[cfg(test)]
+mod r65_clone_controls;
+#[cfg(test)]
+mod r65_clone_tests;
