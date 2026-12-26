@@ -29,6 +29,7 @@ from pages_tasks import (
     ATOMIC_GROUPING_SOURCE, ATOMIC_GROUPING_DOWNLOAD, ATOMIC_GROUPING_BYTES, ATOMIC_GROUPING_SHA256,
     UNIQUE_GEOMETRY_SOURCE, UNIQUE_GEOMETRY_DOWNLOAD, UNIQUE_GEOMETRY_BYTES, UNIQUE_GEOMETRY_SHA256,
     TEXTURE_INSPECTION_SOURCE, TEXTURE_INSPECTION_DOWNLOAD, TEXTURE_INSPECTION_BYTES, TEXTURE_INSPECTION_SHA256,
+    SCENE_JSON_SOURCE, SCENE_JSON_DOWNLOAD, SCENE_JSON_BYTES, SCENE_JSON_SHA256,
 )
 
 SITE_PREFIX = "apps/site/"
@@ -276,6 +277,26 @@ def collect_texture_inspection_download(root, source_names):
     return {TEXTURE_INSPECTION_DOWNLOAD: raw}
 
 
+def collect_scene_json_download(root, source_names):
+    """Only the single exact tracked scene JSON exercise, never a directory copy."""
+    root = lexical(root)
+    directory_name = str(Path(SCENE_JSON_SOURCE).parent).replace(os.sep, "/") + "/"
+    tracked = {name for name in source_names if name.startswith(directory_name)}
+    if tracked != {SCENE_JSON_SOURCE}:
+        raise ValueError("Tracked scene JSON exercise inventory differs from the exact single source")
+    directory = lexical(root / directory_name)
+    if not directory.is_dir():
+        raise ValueError("Missing scene JSON exercise directory")
+    source = regular(root / SCENE_JSON_SOURCE)
+    actual = {regular(p).name for p in directory.iterdir()}
+    if actual != {source.name}:
+        raise ValueError("Scene JSON exercise directory differs from the single source")
+    raw = source.read_bytes()
+    if len(raw) != SCENE_JSON_BYTES or digest(raw) != SCENE_JSON_SHA256:
+        raise ValueError("Pages scene JSON exercise differs from exact source")
+    return {SCENE_JSON_DOWNLOAD: raw}
+
+
 def collect_material_variant_download(root, source_names):
     """Only the single exact tracked authored material choice exercise, never a directory copy."""
     root = lexical(root)
@@ -389,8 +410,9 @@ def collect_pages_static(root, source_names):
     atomic_grouping = collect_atomic_grouping_download(root, source_names)
     unique_geometry = collect_unique_geometry_download(root, source_names)
     texture_inspection = collect_texture_inspection_download(root, source_names)
+    scene_json = collect_scene_json_download(root, source_names)
     validate_material_variant_lesson(files["index.html"])
-    for added in (downloads, fixture, migration, animation_export, mesh_snapshot, material_variant, atomic_grouping, unique_geometry, texture_inspection):
+    for added in (downloads, fixture, migration, animation_export, mesh_snapshot, material_variant, atomic_grouping, unique_geometry, texture_inspection, scene_json):
         if files.keys() & added.keys():
             raise ValueError("Generated recipe downloads overlap Pages source")
         files.update(added)

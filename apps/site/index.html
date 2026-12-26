@@ -748,7 +748,7 @@ try {
           <p>A deliberate nonuniform destination makes one selected transform unrepresentable as TRS: a sequential scalar loop partially edits the hierarchy, while the atomic batch rejects every move. Duplicate or overlapping selections also fail without edits. This is not an undo stack or a Studio selection tool. No assets or output files.</p>
         </section>
       </article>
-      <article class="sdk-task" data-sdk-task="batch-node-transforms" data-sdk-topic="scene" data-sdk-terms="batch transforms packed typed array quaternion animation editor multiple position translate" id="sdk-task-batch-node-transforms">
+      <article class="sdk-task" data-sdk-task="batch-node-transforms" data-sdk-topic="scene" data-sdk-terms="batch transforms packed typed array quaternion animation editor multiple position translate exportSceneJson importSceneJson save scene JSON structural snapshot reopen restore" id="sdk-task-batch-node-transforms">
         <p class="eyebrow">Scene &amp; resources · Node CPU</p>
         <h3>Move two nodes with a single batch</h3><p>Pack position, quaternion and scale into ten floats per node for a single update call.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addGroup</code></li><li><code>scene.updateTransformsBatch</code></li><li><code>scene.worldPosition</code></li></ul>
@@ -784,6 +784,14 @@ try {
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> 2 updates; world positions [-2, 1, 0] and [3, 2, 0].</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r8-batch.test.mjs#L112-L143">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+        <details id="scene-json-lesson" class="scene-json-disclosure">
+          <summary id="scene-json-title">Next: save and reopen a structural scene</summary>
+          <p><code>exportSceneJson</code> records a structural scene document, not a lossless GLB export or a running-session save. <code>importSceneJson</code> replaces the scene; resolve names and obtain new resource handles after a successful import.</p>
+          <p>Download the asset-free Node CPU lesson. Move two colored tiles through a named parent, export before the next draw, reopen in a second engine and compare full frames with independently authored world-space references.</p>
+          <p class="sdk-task-command" id="scene-json-command"><code>node save-reopen-static-scene.mjs</code></p>
+          <a id="scene-json-download" class="sdk-task-export-download" href="recipes/save-reopen-static-scene.mjs" download="save-reopen-static-scene.mjs">Download scene JSON lesson .mjs</a>
+          <p>Invalid JSON preserves the previous scene and resources; a successful replacement retires old handles. A separate red textured tile restores white because image texture bindings are not preserved. Keep original assets for textured or animated scenes. No external assets, network or output files.</p>
+        </details>
       </article>
       <article class="sdk-task" data-sdk-task="share-and-release" data-sdk-topic="scene" data-sdk-terms="ownership lifecycle cleanup lifetime shared resources geometry memory dispose delete reuse geometries.clone unique geometry" id="sdk-task-share-and-release">
         <p class="eyebrow">Scene &amp; resources · Node CPU</p>
