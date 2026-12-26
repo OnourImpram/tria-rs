@@ -1,0 +1,178 @@
+name: R68 Studio WGSL retrieval old V2 (verified reused R67 main build)
+on:
+  push:
+    branches: ['work/r68-old-studio-wgsl-v2']
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  studio-wgsl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pin exact test-only source and accepted main
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r68-studio-wgsl"; mkdir "$E"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = e50ab15db747141618e4b6e36820cb92b8aa2876
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 1cc3eb577f41922d335af6dd5ba37eb5004961a3
+          test "$(git rev-parse HEAD~2)" = ad845e7d3c6435d3fa74d65a88683f8d4a88ab49
+          test "$(git rev-parse 'HEAD~2^{tree}')" = be664522efa33ff16afde0b61bfc7d49a16d279e
+          test -z "$(git status --porcelain)"
+          git log -3 --format='%H %T %P' > "$E/checkout.txt"
+          git diff --name-status HEAD^ HEAD > "$E/helper-delta.txt"
+          git diff --name-status HEAD~2 HEAD^ > "$E/test-only-delta.txt"
+          test "$(sha256sum "$E/test-only-delta.txt" | cut -d ' ' -f 1)" = be8da99d90ab7816ef4c683f0c4cb3f54f341183d6d527488b898c85b157484e
+          python3 -B - "$E" <<'PY'
+          import pathlib,sys
+          e=pathlib.Path(sys.argv[1]); h=set((e/'helper-delta.txt').read_text().splitlines());t=set((e/'test-only-delta.txt').read_text().splitlines())
+          assert h=={'M\t.github/workflows/ci.yml','A\t.github/workflows/r68-studio-wgsl-old-v2.yml',
+                     'A\tscripts/r68-studio-wgsl-host/origin.json'},h
+          assert {'A\tscripts/r68-studio-wgsl/wgsl-browser.cjs','A\tscripts/r68-studio-wgsl/verify-wgsl.py'}<=t,t
+          PY
+          sha256sum -c <<'PIN' | tee "$E/source-pins.txt"
+          e7eaa4fbd9a9e922ef61b26e6c2cfcd1ed03810a703f658545c4c3c06649c992  scripts/r68-studio-wgsl/wgsl-browser.cjs
+          1d7795a2eadc16f1a38b39d49d134ea0dd4a1508c9ac3360621bd4b40e06869e  scripts/r68-studio-wgsl/verify-wgsl.py
+          210ef5b9e7444e42832aec9ff97de468fd50b844c8104bd69dd9db0d55011348  scripts/r68-studio-wgsl-host/origin.json
+          PIN
+          cp scripts/r68-studio-wgsl-host/origin.json "$E/origin.json"
+          git worktree add --detach "$RUNNER_TEMP/r68-build-source" ad845e7d3c6435d3fa74d65a88683f8d4a88ab49
+          git -C "$RUNNER_TEMP/r68-build-source" rev-parse HEAD HEAD^{tree} > "$E/build-source.txt"
+          test "$(sha256sum "$RUNNER_TEMP/r68-build-source/apps/studio/index.html" | cut -d ' ' -f 1)" = 711be87c4d63ad83c0580084f43a290f922db670c1eb6b0cd71cb9379d6798df
+          node --check scripts/r68-studio-wgsl/wgsl-browser.cjs
+          python3 -B scripts/r68-studio-wgsl/verify-wgsl.py --self-test | tee "$E/pure.log"
+      - name: Reuse verified accepted main deployment
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          run-id: '51937232463'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r68-origin-deploy
+      - name: Reuse verified accepted main Studio compile binding
+        uses: actions/download-artifact@v4
+        with:
+          name: tria-pages-browser-evidence
+          run-id: '51937232463'
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r68-origin-browser
+      - name: Verify exact prior actual compiled Studio and extract regular Pages
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r68-studio-wgsl"; B="$RUNNER_TEMP/r68-build-source"
+          python3 -B - "$RUNNER_TEMP" "$E" "$B" <<'PY'
+          import hashlib,json,pathlib,subprocess,sys,tarfile
+          rt,e,root=map(pathlib.Path,sys.argv[1:]);H=lambda b:hashlib.sha256(b).hexdigest()
+          a=rt/'r68-origin-deploy/artifact.tar';b=rt/'r68-origin-browser/studio-pages.build.json'
+          ab=a.read_bytes();bb=b.read_bytes()
+          assert len(ab)==4096000 and H(ab)=='9941732dc211ae86f272838b1c99c6483a617a89c501b91bc19b172ee7b31201'
+          assert len(bb)==25562 and H(bb)=='7db6e8889f454d8148c8e2f5bdfc0a22845a0ee2fe524785fca347bc1061edae'
+          origin_bytes=(e/'origin.json').read_bytes();assert H(origin_bytes)=='210ef5b9e7444e42832aec9ff97de468fd50b844c8104bd69dd9db0d55011348'
+          origin=json.loads(origin_bytes)
+          assert origin['schema']=='tria-r68-studio-build-origin-v1' and origin['mode']=='reused_verified_main_pages'
+          assert origin['source']=={'commit':'ad845e7d3c6435d3fa74d65a88683f8d4a88ab49','tree':'be664522efa33ff16afde0b61bfc7d49a16d279e'}
+          assert origin['compileOrigin']['runId']==51937232463
+          assert origin['compileOrigin']['deploymentTarSha256']==H(ab) and origin['compileOrigin']['deploymentRegularFiles']==37
+          dest=rt/'r68-old-pages';dest.mkdir()
+          seen=set();regular={};dirs=set()
+          with tarfile.open(a,'r:') as tf:
+              for m in tf:
+                  p=pathlib.PurePosixPath(m.name);n=p.as_posix()
+                  assert not p.is_absolute() and '..' not in p.parts and (m.isfile() or m.isdir()) and n not in seen,n
+                  seen.add(n)
+                  if m.isdir():dirs.add(n);continue
+                  data=tf.extractfile(m).read();assert len(data)==m.size
+                  regular[n]={'bytes':len(data),'sha256':H(data)}
+              assert len(regular)==37 and dirs=={'.','assets','examples','migration','recipes','studio'}
+          with tarfile.open(a,'r:') as tf:tf.extractall(dest,filter='data')
+          s=dest/'studio/index.html';sb=s.read_bytes()
+          assert len(sb)==3305867 and H(sb)=='1ac761836b339347f33ceea50aa2befcfbcdd5ebe05d7507384aeb6207c84a1a'
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding
+          from package import project,validate_studio,STUDIO
+          from build_pages import collect_pages_static,validate_landing,verify_output
+          names={n for n,_ in project(root)};f=collect_pages_static(root,names)
+          assert len(f)==35 and sum(map(len,f.values()))==756709 and len(validate_landing(f))==37
+          verify_output(f,dest,validate_landing(f))
+          record=json.loads(bb);verify_binding(root,names,'studio',record,{STUDIO:s})
+          embedded=validate_studio(s)
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded=='dca3e622834d7cba10a5bf849396319e41337e6e5eb6bcca5dcbebac767e549e'
+          assert len(record['inputs']['files'])==216 and record['inputs']['sha256']=='d816d8fb63d99c0d973b47429c11f328e372f11676d7a249b35b81c0ebdd06c8'
+          for n,h in record['inputs']['files'].items():assert H(subprocess.check_output(['git','-C',str(root),'show','HEAD:'+n]))==h,n
+          built={'bytes':len(sb),'sha256':H(sb),'bindingSha256':H(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          assert origin['studio']==built
+          (e/'old-build-members.json').write_text(json.dumps({'files':regular,'tarSha256':H(ab),'bindingSha256':H(bb),'studio':built},sort_keys=True,indent=2)+'\n')
+          PY
+      - name: Install exact browser observation tooling, no Studio compiler
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Genuine native old WGSL retrieval gap and healthy viewport controls
+        run: |
+          set -euo pipefail
+          TEST="$GITHUB_WORKSPACE"; BUILD="$RUNNER_TEMP/r68-build-source"; PAGES="$RUNNER_TEMP/r68-old-pages"
+          BINDING="$RUNNER_TEMP/r68-origin-browser/studio-pages.build.json"; E="$RUNNER_TEMP/r68-studio-wgsl"; ORIGIN="$E/origin.json"
+          python3 -B - "$E/expected-host.json" "$TEST" "$BUILD" <<'PY'
+          import json,os,pathlib,subprocess,sys
+          out,test,build=sys.argv[1:]
+          g=lambda root,*args:subprocess.check_output(['git','-C',root,*args],text=True).strip()
+          host={'commit':g(test,'rev-parse','HEAD'),'tree':g(test,'rev-parse','HEAD^{tree}'),
+                'buildCommit':g(build,'rev-parse','HEAD'),'buildTree':g(build,'rev-parse','HEAD^{tree}'),
+                'runId':int(os.environ['GITHUB_RUN_ID']),'attempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'job':os.environ['GITHUB_JOB']}
+          assert host['runId']!=51937232463 and host['runId']>0 and host['attempt']>0 and host['job']=='studio-wgsl'
+          pathlib.Path(out).write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          PY
+          set +e
+          node scripts/r68-studio-wgsl/wgsl-browser.cjs "$TEST" "$BUILD" "$PAGES" "$BINDING" "$ORIGIN" "$E/rgba" > "$E/actual.json" 2> "$E/actual.stderr"
+          rc=$?
+          printf '%s\n' "$rc" > "$E/actual.exit"
+          python3 -B scripts/r68-studio-wgsl/verify-wgsl.py --expect old --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$TEST" --build-source "$BUILD" --pages "$PAGES" --binding "$BINDING" --origin "$ORIGIN" --expected-origin-sha 210ef5b9e7444e42832aec9ff97de468fd50b844c8104bd69dd9db0d55011348 --expected-host "$E/expected-host.json" --evidence "$E/rgba" > "$E/receipt.json" 2> "$E/guard.stderr"
+          guard=$?
+          set -e
+          printf '%s\n' "$guard" > "$E/guard.exit"
+          [[ "$rc" = 1 && "$guard" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          test "$(find "$E/rgba" -type f | wc -l)" -eq 24
+          test "$(find "$E/rgba" -type f -name '*.rgba' | wc -l)" -eq 16
+          test "$(find "$E/rgba" -type f -name '*.wgsl' | wc -l)" -eq 8
+      - name: Preserve every actual raw observation even on failure
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r68-studio-wgsl"; mkdir -p "$E"
+          git status --porcelain --untracked-files=no > "$E/test-status-after.txt"
+          if [[ -d "$RUNNER_TEMP/r68-build-source" ]]; then git -C "$RUNNER_TEMP/r68-build-source" status --porcelain --untracked-files=no > "$E/build-status-after.txt"; fi
+          python3 -B - "$E" <<'PY'
+          import hashlib,json,pathlib,sys
+          root=pathlib.Path(sys.argv[1]);out=root/'manifest.json';assert not out.exists();rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes();rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':rows,'scope':'R68 V2 actual old Studio WGSL retrieval observation on verified reused R67 accepted main build'},indent=2,sort_keys=True)+'\n')
+          print('R68_STUDIO_WGSL_OLD_FILES',len(rows)+1)
+          PY
+          test ! -s "$E/test-status-after.txt" && test ! -s "$E/build-status-after.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r68-old-studio-wgsl-v2
+          path: ${{ runner.temp }}/r68-studio-wgsl/
+          if-no-files-found: error
