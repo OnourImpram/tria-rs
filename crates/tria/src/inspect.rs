@@ -522,7 +522,8 @@ impl<'a> Painter<'a> {
         // enable reflected single-sided culling for an excluded source draw.
         // The renderer's shared admission predicate includes the original
         // pose, selection and finite model parity restrictions.
-        if out.uses_reflected_static_color_culling() && !draw.uses_reflected_static_color_culling() {
+        if out.uses_reflected_static_color_culling() && !draw.uses_reflected_static_color_culling()
+        {
             Arc::make_mut(&mut out.material).double_sided = true;
         }
         Ok(out)
@@ -1450,7 +1451,10 @@ mod tests {
         let reflected = report(&sign(r#","scale":[-1,1,1]"#));
         assert_eq!(
             outcome(&reflected),
-            (vec![("facing_away", Some(1))], vec!["visible", "facing_away"])
+            (
+                vec![("facing_away", Some(1))],
+                vec!["visible", "facing_away"]
+            )
         );
         for fix in [
             r#","scale":[-1,1,1],"rotation":[0,1,0,0]"#,
