@@ -1,0 +1,462 @@
+{
+  "browser": "151.0.7922.34",
+  "comparisonScope": "Frozen original digest map for independent diagnostic cross-host comparison; no cross-host bit parity assertion. Same-run before/after frames are independently required exact.",
+  "frames": {
+    "native-after-empty-error.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-after-empty-string.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-after-long.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-after-short.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-before-empty-error.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-before-empty-string.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-before-long.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-before-short.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-forced-boot.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-interact-mobile.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 678528,
+      "height": 456,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "0c6c0ca7638e85de1a37d501fe4c3e3b15c249792fb1c06902cdeac012e9dec5",
+      "uniqueColors": 31874,
+      "width": 372
+    },
+    "native-interact-narrow.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 410720,
+      "height": 340,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "da1653f6987581ed6216302292a344f02a56689bac754f3020c5a528fce7a82a",
+      "uniqueColors": 22849,
+      "width": 302
+    },
+    "native-interact-reported.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-layout-breakpoint-above.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 1507840,
+      "height": 640,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "579362f1aee24c05c55022e030820849a97f12a8298f09be872ebeba2ee49dcc",
+      "uniqueColors": 63000,
+      "width": 589
+    },
+    "native-layout-breakpoint.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 918720,
+      "height": 319,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "7d4b41a028db1a61eeebd48374b72e70dce890dc6f5fd43745dbe89145d9d03a",
+      "uniqueColors": 25314,
+      "width": 720
+    },
+    "native-layout-medium.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 1658880,
+      "height": 640,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "0701f9acc5a20a5fe4a15cb35f75eb786a74f0723da3d4e75b9fbbcad34202e4",
+      "uniqueColors": 70753,
+      "width": 648
+    },
+    "native-layout-tablet.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 1540800,
+      "height": 535,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "3cd94ff52d349482b40b6cbdcd62306d914eb2470a92f7b8a6e59d68adcf891a",
+      "uniqueColors": 55335,
+      "width": 720
+    },
+    "native-layout-wide.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 1696320,
+      "height": 589,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "3a5bbafb1f79b578fea6b9ad0db1fc53db2e60e53cd7364b0fefd0fcc63a5ed4",
+      "uniqueColors": 63040,
+      "width": 720
+    },
+    "native-stale-after.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    },
+    "native-stale-before.rgba": {
+      "backend": "CPU \u00b7 Rust/WASM",
+      "bytes": 2007360,
+      "height": 697,
+      "name": "glTF PBR Gallery",
+      "scene": 0,
+      "sha256": "ba59b5339499bd0035e79afdf51089ae1dade20ca97a2ed2c35c1f0b610dc22a",
+      "uniqueColors": 78935,
+      "width": 720
+    }
+  },
+  "layouts": {
+    "loading/breakpoint": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        960,
+        768
+      ]
+    },
+    "loading/breakpoint-above": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        961,
+        768
+      ]
+    },
+    "loading/medium": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        1020,
+        768
+      ]
+    },
+    "loading/mobile": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0,
+      "size": [
+        390,
+        844
+      ]
+    },
+    "loading/narrow": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 0,
+      "size": [
+        320,
+        568
+      ]
+    },
+    "loading/reported": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        1280,
+        937
+      ]
+    },
+    "loading/tablet": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        768,
+        1024
+      ]
+    },
+    "loading/wide": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        1440,
+        900
+      ]
+    },
+    "long/breakpoint": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0,
+      "size": [
+        960,
+        768
+      ]
+    },
+    "long/breakpoint-above": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 0,
+      "size": [
+        961,
+        768
+      ]
+    },
+    "long/medium": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 0,
+      "size": [
+        1020,
+        768
+      ]
+    },
+    "long/mobile": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0,
+      "size": [
+        390,
+        844
+      ]
+    },
+    "long/narrow": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 9088.0,
+      "size": [
+        320,
+        568
+      ]
+    },
+    "long/reported": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": true,
+        "targetPassed": false
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        1280,
+        937
+      ]
+    },
+    "long/tablet": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0,
+      "size": [
+        768,
+        1024
+      ]
+    },
+    "long/wide": {
+      "flags": {
+        "clipped": false,
+        "hitsPassed": true,
+        "overlap": false,
+        "targetPassed": true
+      },
+      "hudIntersection": 0.0,
+      "size": [
+        1440,
+        900
+      ]
+    }
+  },
+  "oldEmptyTerminalGaps": 2,
+  "oldFallback": [
+    {
+      "announcements": 0,
+      "case": "empty-error",
+      "expiryMs": null,
+      "nativeBeforeAfterExact": true,
+      "targetPassed": false
+    },
+    {
+      "announcements": 0,
+      "case": "empty-string",
+      "expiryMs": null,
+      "nativeBeforeAfterExact": true,
+      "targetPassed": false
+    },
+    {
+      "announcements": 1,
+      "case": "short",
+      "expiryMs": 4500.399999999965,
+      "nativeBeforeAfterExact": true,
+      "targetPassed": true
+    },
+    {
+      "announcements": 1,
+      "case": "long",
+      "expiryMs": null,
+      "nativeBeforeAfterExact": true,
+      "targetPassed": true
+    }
+  ],
+  "oldLayoutGaps": 8,
+  "playwright": "1.62.1",
+  "provider": {
+    "artifactId": 17897727140,
+    "bytes": 10994270,
+    "jobId": 160494371844,
+    "manifestSha256": "463887506eae2d21fecd5a7a02c74ba0b0529bf2d1241aa5b2f3cbd40ae58cfe",
+    "runId": 51910477125,
+    "sha256": "16df92298208a58e5a71c90f7af25e8b46701f7822240679ef3924ef9c7b20c1"
+  },
+  "rawSha256": "388bc6237d6d10f4f909a35973b71fa00c2f16b411876299df0246c327da4def",
+  "receiptSha256": "1632b63670c16a91a2be96a9cbeae8918efbe6f5c05117377644c10deffc5ba1",
+  "schema": "tria-r65-notice-actual-old-map-v1",
+  "source": {
+    "bindingSha256": "cab9b6c1d0f54854e0265fa79651f9289d07965581b58453f8df48c3e58b6f30",
+    "commit": "22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b",
+    "htmlBytes": 3297532,
+    "htmlSha256": "428fc37041096b53c11691f5efecb0287e79b7bf9a01ab7b878211fdbb98183f",
+    "inputCount": 215,
+    "inputSha256": "bb2b425029d943ba6ef5c2e71c3871794b13f2780c7da50b9743128d485dc22e",
+    "templateSha256": "9c0de6bf75005602086768fc8b7fd4347271686d263a77344dd22b72e7e8de1a",
+    "tree": "932a4155d861d4b64e1c8369b5b5869dfced3be6",
+    "wasmBytes": 6207065,
+    "wasmSha256": "2ea5a7aa3d983c1eaf2a21279702da4d617441da1287c682119adbca4794990d"
+  }
+}

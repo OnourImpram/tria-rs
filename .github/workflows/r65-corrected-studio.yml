@@ -1,0 +1,158 @@
+name: R65 exact corrected Studio notice and skip evidence
+on:
+  push:
+    branches: ['work/r65-corrected-studio']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  corrected-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      R65_SOURCE: 'f838a72364d3079189c68566e091468168ef8786'
+      R65_TREE: 'b018588f853f7c96f7aff1fc511d6acbdbb1068a'
+      R65_INPUT_SHA256: 'd3a42add898fbd7dc481caf3e6a37ad543ebaf1b81f83414e10cb0dd5db18f2e'
+      R65_INPUT_COUNT: '215'
+      R65_SKIP_SUPPLEMENT_RUNNER_SHA256: '90f5b9279095c596e30357ed33ab2d8f083f59b63a0a93c1071a2d71f04e5391'
+      R65_SKIP_SUPPLEMENT_GUARD_SHA256: '33969293a563958a3b6c9198f4b5f94dd9db5071c8058857f4f7e83cb4ff2b7c'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Reject unresolved pins and verify exact helper-only source
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r65-corrected-studio-evidence"; mkdir -p "$E"
+          [[ "$R65_SOURCE" =~ ^[0-9a-f]{40}$ && "$R65_TREE" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$R65_INPUT_SHA256" =~ ^[0-9a-f]{64}$ && "$R65_INPUT_COUNT" =~ ^[1-9][0-9]*$ ]]
+          [[ "$R65_SKIP_SUPPLEMENT_RUNNER_SHA256" =~ ^[0-9a-f]{64}$ && "$R65_SKIP_SUPPLEMENT_GUARD_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$(git rev-parse HEAD)" = "$GITHUB_SHA" && "$(git rev-parse HEAD^)" = "$R65_SOURCE" ]]
+          [[ "$(git rev-parse "$R65_SOURCE^{tree}")" = "$R65_TREE" ]]
+          [[ "$R65_SOURCE" != 22c2d1e88d75e8ddbb6477cce8add9b3a9d62b3b && -z "$(git status --porcelain --untracked-files=no)" ]]
+          python3 -B - "$E/helper-pin.json" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          G=lambda *a:subprocess.check_output(['git',*a]);H=lambda b:hashlib.sha256(b).hexdigest()
+          P='scripts/r65-studio-skip/';N='scripts/r65-studio-notice/';D='scripts/r65-corrected-studio-helper/'
+          files={
+              N+'notice-browser.cjs':'b3c8dbc6d8c21be6a96a27da66f77fafcb5a0fe0fdcd2e052392a7aa5aa3d184',
+              N+'verify-notice.py':'3d7b36e1cacddad376c0b927ea95209cb3ef5e5b35ce13f30ba496748f2b85b2',
+              D+'run-r65-studio-notice-corrected.sh':'ca5185af9a218259bb9d805475fcd6fca3c70dbe7cb8c908a16eec2688aba3f7',
+              D+'verify-r65-notice-transition.py':'7c5f676f07887ae2cfe86b139ba2da54030fc2548abd6b0551cb7046f36a0554',
+              D+'old-notice-map.json':'e8c2c366a9d357a629a7dd1ca2b146fed47b5578f5bccb1bb855616afc217f7c',
+              P+'skip-browser.cjs':'92222a342b589910ef91248daeb857caf706709cc9ca96e703f492ecf7458c4f',
+              P+'verify-skip.py':'a1780b21a19d2e86a2c2f8ceef1ba23085b5b4550c25d6dd2341906f24ce0a6d',
+              P+'old-tab-trace.json':'0af0bb40d7c0b9212a1daa6601946bbe8e4919544faf81427a20f51398b365a2',
+              P+'skip-desired-browser.cjs':os.environ['R65_SKIP_SUPPLEMENT_RUNNER_SHA256'],
+              P+'verify-skip-desired.py':os.environ['R65_SKIP_SUPPLEMENT_GUARD_SHA256'],
+          }
+          for p,h in files.items():assert H(G('show','HEAD:'+p))==H(Path(p).read_bytes())==h,p
+          changed=set(G('diff','--name-only','HEAD^','HEAD').decode().splitlines());assert changed<=(set(files)|{'.github/workflows/ci.yml','.github/workflows/r65-corrected-studio.yml'}) and '.github/workflows/r65-corrected-studio.yml' in changed,changed
+          out={'schema':'tria-r65-corrected-studio-helper-pin-v1','helper':G('rev-parse','HEAD').decode().strip(),'helperTree':G('rev-parse','HEAD^{tree}').decode().strip(),'product':os.environ['R65_SOURCE'],'productTree':os.environ['R65_TREE'],'fixtureSha256':files,'helperOnlyChanges':sorted(changed),'host':{'runId':int(os.environ['GITHUB_RUN_ID']),'attempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'job':os.environ['GITHUB_JOB']}}
+          Path(sys.argv[1]).write_text(json.dumps(out,sort_keys=True,indent=2)+'\n')
+          PY
+          node --check scripts/r65-studio-notice/notice-browser.cjs
+          node --check scripts/r65-studio-skip/skip-browser.cjs
+          node --check scripts/r65-studio-skip/skip-desired-browser.cjs
+          bash -n scripts/r65-corrected-studio-helper/run-r65-studio-notice-corrected.sh
+          python3 -B scripts/r65-studio-skip/verify-skip.py --self-test | tee "$E/skip-formal-pure.log"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.R65_SOURCE }}
+          path: integrated-source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact separate integrated product and Studio source closure
+        run: |
+          set -euo pipefail
+          BASE="$PWD/integrated-source"; E="$RUNNER_TEMP/r65-corrected-studio-evidence"
+          [[ "$(git -C "$BASE" rev-parse HEAD)" = "$R65_SOURCE" && "$(git -C "$BASE" rev-parse HEAD^{tree})" = "$R65_TREE" ]]
+          [[ -z "$(git -C "$BASE" status --porcelain --untracked-files=no)" ]]
+          python3 -B - "$BASE" "$E/studio-inputs.json" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          base,out=map(Path,sys.argv[1:]);sys.path.insert(0,str(base/'scripts'))
+          from artifact_inputs import input_snapshot
+          G=lambda *a:subprocess.check_output(['git','-C',str(base),*a]);H=lambda b:hashlib.sha256(b).hexdigest()
+          names=set(G('ls-files','-z').decode().split('\0')[:-1]);snap=input_snapshot(base,names,'studio')
+          assert snap['sha256']==os.environ['R65_INPUT_SHA256'] and len(snap['files'])==int(os.environ['R65_INPUT_COUNT'])
+          for p,h in snap['files'].items():assert H(G('show','HEAD:'+p))==H((base/p).read_bytes())==h,p
+          out.write_text(json.dumps(snap,sort_keys=True,indent=2)+'\n')
+          PY
+      - name: Fresh exact integrated Studio build (one producer)
+        working-directory: integrated-source
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r65-corrected-studio-evidence"
+          rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          { rustc -Vv; cargo -V; wasm-bindgen --version; node --version; python3 --version; } | tee "$E/toolchain.txt"
+          python3 -B scripts/build_pages.py --output "$RUNNER_TEMP/r65-corrected-pages" --report "$E/studio-pages.build.json" | tee "$E/build-pages.log"
+          cp "$RUNNER_TEMP/r65-corrected-pages/studio/index.html" "$E/studio.html"
+          [[ -z "$(git status --porcelain --untracked-files=no)" ]]
+      - name: Pinned real browser tooling
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Actual corrected notice, formal skip, and supplemental singleton keyboard routes
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r65-corrected-studio-evidence"; TEST="$PWD"; BASE="$PWD/integrated-source"
+          PAGES="$RUNNER_TEMP/r65-corrected-pages"; B="$E/studio-pages.build.json"
+          mkdir -p "$E/skip" "$E/supplemental"
+          python3 -B - "$BASE" "$E/expected-host.json" <<'PY'
+          import json,os,subprocess,sys
+          from pathlib import Path
+          base,out=sys.argv[1:];g=lambda p,*a:subprocess.check_output(['git','-C',p,*a],text=True).strip()
+          v={'commit':g('.','rev-parse','HEAD'),'tree':g('.','rev-parse','HEAD^{tree}'),'buildCommit':g(base,'rev-parse','HEAD'),'buildTree':g(base,'rev-parse','HEAD^{tree}'),'buildRunId':int(os.environ['GITHUB_RUN_ID']),'buildAttempt':int(os.environ['GITHUB_RUN_ATTEMPT']),'buildJob':os.environ['GITHUB_JOB']}
+          assert v['commit']==os.environ['GITHUB_SHA'] and v['buildCommit']==os.environ['R65_SOURCE'] and v['buildTree']==os.environ['R65_TREE']
+          Path(out).write_text(json.dumps(v,sort_keys=True)+'\n')
+          PY
+          # Notice and formal skip always run independently against the one
+          # immutable build, even if the other result fails. Supplemental
+          # requires a valid actual formal desired result and is explicitly
+          # recorded as not run (125) if that dependency is not met.
+          set +e
+          bash scripts/r65-corrected-studio-helper/run-r65-studio-notice-corrected.sh "$TEST" "$BASE" "$PAGES/studio/index.html" "$B" "$E/notice" "$R65_SOURCE" "$R65_TREE" "$R65_INPUT_SHA256" "$R65_INPUT_COUNT"
+          n=$?; printf '%s\n' "$n" > "$E/notice.aggregate.exit"
+          node scripts/r65-studio-skip/skip-browser.cjs "$TEST" "$BASE" "$PAGES" "$B" > "$E/skip/actual.json" 2> "$E/skip/actual.stderr"
+          s=$?; printf '%s\n' "$s" > "$E/skip/actual.exit"
+          python3 -B scripts/r65-studio-skip/verify-skip.py --raw "$E/skip/actual.json" --runner-exit "$E/skip/actual.exit" --test-source "$TEST" --build-source "$BASE" --pages "$PAGES" --binding "$B" --expected-host "$E/expected-host.json" --expect desired > "$E/skip/receipt.json" 2> "$E/skip/guard.stderr"
+          sg=$?; printf '%s\n' "$sg" > "$E/skip/guard.exit"
+          d=125; dg=125
+          if [[ "$s" = 0 && "$sg" = 0 ]]; then
+            node scripts/r65-studio-skip/skip-desired-browser.cjs "$TEST" "$BASE" "$PAGES" "$B" "$E/skip/actual.json" > "$E/supplemental/desired.actual.json" 2> "$E/supplemental/desired.stderr"
+            d=$?; printf '%s\n' "$d" > "$E/supplemental/desired.exit"
+            python3 -B scripts/r65-studio-skip/verify-skip-desired.py --raw "$E/supplemental/desired.actual.json" --runner-exit "$E/supplemental/desired.exit" --base-raw "$E/skip/actual.json" --base-runner-exit "$E/skip/actual.exit" --test-source "$TEST" --build-source "$BASE" --pages "$PAGES" --binding "$B" --expected-host "$E/expected-host.json" > "$E/supplemental/desired.receipt.json" 2> "$E/supplemental/desired.guard.stderr"
+            dg=$?
+          fi
+          printf '%s\n' "$d" > "$E/supplemental/desired.exit"
+          printf '%s\n' "$dg" > "$E/supplemental/desired.guard.exit"
+          set -e
+          printf 'notice aggregate=%s; skip runner=%s guard=%s; supplemental runner=%s guard=%s\n' "$n" "$s" "$sg" "$d" "$dg" | tee "$E/aggregate.log"
+          [[ "$n" = 0 && "$s" = 0 && "$sg" = 0 && "$d" = 0 && "$dg" = 0 ]]
+      - name: Complete immutable evidence manifest
+        if: always()
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/r65-corrected-studio-evidence"; mkdir -p "$E"; cd "$E"
+          find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-corrected-studio
+          path: ${{ runner.temp }}/r65-corrected-studio-evidence/
+          if-no-files-found: error
