@@ -32,6 +32,11 @@ UNIQUE_GEOMETRY_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "make-geometry-unique.mjs"
 UNIQUE_GEOMETRY_BYTES = 9521
 UNIQUE_GEOMETRY_SHA256 = "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6"
 
+TEXTURE_INSPECTION_SOURCE = "scripts/pages-tasks/texture/inspect-and-edit-texture.mjs"
+TEXTURE_INSPECTION_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "inspect-and-edit-texture.mjs"
+TEXTURE_INSPECTION_BYTES = 8571
+TEXTURE_INSPECTION_SHA256 = "472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e"
+
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
     "batch-node-transforms", "share-and-release", "sample-a-model-clip",
@@ -77,6 +82,16 @@ def render_section(root=ROOT):
           <a id="animation-export-download" class="sdk-task-export-download" href="{ANIMATION_EXPORT_DOWNLOAD}" download="export-model-clip.mjs">Download export verifier .mjs</a>
           <p>The verifier reopens the generated GLB in a second CPU engine, checks the two animation channels and three matching poses (0, 0.5, 1 seconds), and does not overwrite existing files. This is a local fixture exercise, not a lossless converter or a Studio GLB export.</p>
         </section>''' if has_fixture else "")
+        if slug == "render-and-pick":
+            follow_on = f'''
+        <details id="texture-inspection-lesson" class="texture-inspection-disclosure">
+          <summary id="texture-inspection-title">Next: inspect and edit a stored texture</summary>
+          <p><code>textures.readPixels</code> copies stored decoded top-row-first RGBA8 bytes and current sampler/color settings. An owned snapshot is not a live view or a filtered, mip or GPU readback.</p>
+          <p>Download the asset-free Node CPU lesson. Four textured tiles use two materials sharing one texture; a fifth tile has an unrelated texture. Inspect the stored 2×2 image, edit a caller-owned copy, then explicitly call <code>textures.update</code> to change the shared texture.</p>
+          <p class="sdk-task-command" id="texture-inspection-command"><code>node inspect-and-edit-texture.mjs</code></p>
+          <a id="texture-inspection-download" class="sdk-task-export-download" href="{TEXTURE_INSPECTION_DOWNLOAD}" download="inspect-and-edit-texture.mjs">Download texture inspector .mjs</a>
+          <p>The lesson checks a 16-byte read budget and 15-byte denial, unchanged pixels before update, both shared materials after update, the unchanged unrelated tile, UV picks and independent untextured full-frame CPU references. Retained snapshots survive resource release and engine disposal. No compressed decoding, color conversion, external assets, network or output files.</p>
+        </details>'''
         if slug == "derive-mesh-edges":
             follow_on = f'''
         <section id="mesh-snapshot-lesson" aria-labelledby="mesh-snapshot-title">

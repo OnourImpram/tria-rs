@@ -178,8 +178,8 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
 }
 
 // Same represented affine linear-block test and cofactor inverse transpose
-// as the CPU renderer. Keep the old weighted forward vector for similarities,
-// reflections and degenerate/unsafe inputs; no vertex or draw layout change.
+// as the CPU renderer. Keep the old weighted forward vector for similarities
+// (including reflected similarities) and degenerate/unsafe inputs; no layout change.
 fn skin_affine_source(m: mat4x4<f32>) -> bool {
     return m[0].w == 0.0 && m[1].w == 0.0 && m[2].w == 0.0 && m[3].w == 1.0;
 }
@@ -207,7 +207,8 @@ fn skin_inverse_transpose(m: mat3x3<f32>, normal: vec3<f32>, legacy: vec3<f32>) 
     let cofactor_c = cross(a, b);
     let det = dot(a, cofactor_a);
     let volume = sqrt(aa * bb * cc);
-    if (!(volume > 0.0 && det > relative * volume)) {
+    // Either orientation uses the same threshold; division retains the sign.
+    if (!(volume > 0.0 && abs(det) > relative * volume)) {
         return legacy;
     }
     let candidate = ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z) / det) / scale;
