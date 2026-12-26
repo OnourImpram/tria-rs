@@ -1,0 +1,74 @@
+name: R65 exact retained SSAO same-run pair
+on:
+  push:
+    branches: ['work/r65-ssao-retained-pair']
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  ssao-retained-pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact source and genuine native software Vulkan environment
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = a413028575a6746786b2f58a7a7b0e30997cc143
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 150c20bfe1cd77ff850ffa0acf218b825c47d3b3
+          test -z "$(git status --porcelain --untracked-files=no)"
+          python3 - <<'PY'
+          import subprocess
+          a=set(subprocess.check_output(['git','diff','--name-status','HEAD^','HEAD']).decode().splitlines())
+          assert a=={'M\t.github/workflows/ci.yml','A\t.github/workflows/r65-ssao-retained-pair.yml','A\tscripts/run-r65-ssao-retained-pair.sh','A\tscripts/r65-ssao-pair/source.sha256','A\tscripts/r65-ssao-pair/exact-accepted-and-observed-anchors.json','A\tscripts/r65-ssao-pair/verify-pair.py'},a
+          PY
+          sha256sum -c <<'PIN'
+          08648eb6b4ddc858eeae74441fa65f45d1b3fa9aaccd41d31915f3446f871f6f  scripts/r65-ssao-pair/exact-accepted-and-observed-anchors.json
+          64073bed39acb7bf3c8d0b1f549a600a944a7f7d0bf41597384fe920729cc688  scripts/r65-ssao-pair/source.sha256
+          6496563c0d1c41c817eee7e48e6edca1aa26e7440534ed5f5af1db9a5526adbd  scripts/r65-ssao-pair/verify-pair.py
+          f5dcee0d13cc73c50df20c74111053acde6eed56b1c0d944012274a2bf496563  scripts/run-r65-ssao-retained-pair.sh
+          PIN
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          rustup default 1.101.0
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+      - name: Actual same-run two independent source arms
+        run: bash scripts/run-r65-ssao-retained-pair.sh dist/r65-ssao-retained-pair
+      - name: Preserve complete or partial actual evidence
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r65-ssao-retained-pair
+          git status --porcelain --untracked-files=no > dist/r65-ssao-retained-pair/helper-checkout-status-after.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('dist/r65-ssao-retained-pair');out=root/'manifest.json'
+          assert not out.exists()
+          rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes()
+                  rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':rows,'scope':'complete or partial actual retained SSAO same-run source pair'},indent=2,sort_keys=True)+'\n')
+          print('R65_SSAO_PAIR_FILES',len(rows)+1)
+          PY
+          test ! -s dist/r65-ssao-retained-pair/helper-checkout-status-after.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-ssao-retained-pair
+          path: dist/r65-ssao-retained-pair/
+          if-no-files-found: error
