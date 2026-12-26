@@ -140,7 +140,7 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .tree-item[aria-selected=true]{background:#dca17b22;border-color:#dca17b75;color:var(--amber-hi)}
 .tree-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);flex:none}
 .tree-item[aria-selected=true] .tree-dot{background:var(--amber-hi)}
-#wgsl-code{margin:0;padding:11px;max-height:240px;overflow:auto;background:#111315;border:1px solid var(--line);border-radius:7px;font:11.5px/1.55 var(--mono);color:#e6e1da;white-space:pre;min-width:0}
+#wgsl-code{margin:0;padding:11px;max-height:240px;max-height:min(240px,calc(100dvh - 24px));scroll-margin-block:8px;overflow:auto;background:#111315;border:1px solid var(--line);border-radius:7px;font:11.5px/1.55 var(--mono);color:#e6e1da;white-space:pre;min-width:0}
 #wgsl-code:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
 #shader-copy-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #node-editor-mount{min-width:0;max-width:100%}
