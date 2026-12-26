@@ -1,0 +1,93 @@
+name: R65 exact cumulative strict host and WASM evidence
+on:
+  push:
+    branches: ['work/r65-strict-corrected']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  strict-wasm-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r65-strict
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = a413028575a6746786b2f58a7a7b0e30997cc143
+          test "$(git rev-parse 'HEAD~1^{tree}')" = 150c20bfe1cd77ff850ffa0acf218b825c47d3b3
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git diff --name-only HEAD^ HEAD | wc -l)" = 3
+          git diff --name-status HEAD^ HEAD > dist/r65-strict/source-pin.txt
+          printf '%s  %s\n' 9dfc2d1828e7abaec903755b5553d59d3de47e96a5ce0e7b9b8626a8b761830c scripts/verify-r65-strict-host.py | sha256sum -c -
+          git rev-parse HEAD HEAD^{tree} > dist/r65-strict/checkout.txt
+      - name: Exact strict toolchain and required system packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv | tee dist/r65-strict/rustc.txt
+          cargo -V | tee dist/r65-strict/cargo.txt
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Combined strict host and WASM profiles
+        shell: bash
+        run: |
+          set +e
+          set -uo pipefail
+          result=0
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r65-strict/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r65-strict/exit.tsv
+            if ((rc != 0)); then result=1; tail -60 "dist/r65-strict/$name.log"; fi
+          }
+          record studio-host cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features
+          record core-wasm cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-wasm cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-webgl cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-all cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record studio-wasm cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-base cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-assets cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets --lib --target wasm32-unknown-unknown -- -D warnings
+          record core-native cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings
+          record core-fmt cargo fmt --all --check
+          record wasm-host-assets cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets -- --nocapture --test-threads=1
+          record wasm-host-base cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features -- --nocapture --test-threads=1
+          record wasm-native-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --all-features --all-targets -- -D warnings
+          record wasm-native-base-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --all-targets -- -D warnings
+          record wasm-fmt cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all --check
+          test "$(wc -l < dist/r65-strict/exit.tsv)" -eq 15 || result=1
+          exit "$result"
+      - name: Strict15 actual host counts, historical identity and R65 texture-clone markers
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-r65-strict-host.py dist/r65-strict > dist/r65-strict/guard.json
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r65-strict
+          (cd dist/r65-strict && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r65-strict/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r65-strict-combined
+          path: dist/r65-strict/
+          if-no-files-found: error
