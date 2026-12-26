@@ -1,0 +1,52 @@
+{
+  "classification": "confirmed_guarded_red",
+  "exit": 101,
+  "failed": 3,
+  "lane": "facade",
+  "marker_sha_no_lf": "ffd8739c530d4a7e49057741ae6f169b727d05de4ea8feeaf4c62515e2dd25e3",
+  "markers": 13,
+  "passed": 2,
+  "raw_bytes": 5819,
+  "raw_sha256": "4073aa64bb071f739082bc838432b373e47aa50a20f51e997699e0e6750f88bb",
+  "rows": {
+    "r62_desired_indexed_line_obj_cpu_and_glb_roundtrip": {
+      "markers": [
+        "R62 desired CPU OBJ lines: prior coverage=(62, 38, 0)",
+        "R62 facade probe OBJ lines: Err(InvalidIndexCount)"
+      ],
+      "status": "FAILED"
+    },
+    "r62_desired_indexed_point_obj_cpu_and_glb_roundtrip": {
+      "markers": [
+        "R62 desired CPU OBJ points: prior coverage=(2, 2, 0)",
+        "R62 facade probe OBJ points: Err(InvalidIndexCount)"
+      ],
+      "status": "FAILED"
+    },
+    "r62_desired_official_points_and_lines_obj_roundtrip": {
+      "markers": [
+        "R62 facade probe official-points: Err(InvalidIndexCount)",
+        "R62 facade probe official-lines: Err(InvalidIndexCount)"
+      ],
+      "status": "FAILED"
+    },
+    "r62_prior_direct_raw_cpu_and_ordinary_glb_controls": {
+      "markers": [
+        "R62 prior CPU direct points: coverage=(2, 2, 0)",
+        "R62 CPU direct points GLB reimport: coverage=(2, 2, 0) color_diff=0 depth_diff=0",
+        "R62 GLB direct points: bytes=1472 topology=PointList indices=5 supported attributes exact",
+        "R62 prior CPU direct lines: coverage=(62, 38, 0)",
+        "R62 CPU direct lines GLB reimport: coverage=(62, 38, 0) color_diff=0 depth_diff=0",
+        "R62 GLB direct lines: bytes=1512 topology=LineList indices=8 supported attributes exact"
+      ],
+      "status": "ok"
+    },
+    "r62_prior_official_cc0_topology_and_source_attributes": {
+      "markers": [
+        "R62 prior CC0 modes=7 vertices=76 indices=93 POINTS=7 LINES=6 exact source bytes"
+      ],
+      "status": "ok"
+    }
+  },
+  "tests": 5
+}
