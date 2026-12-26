@@ -443,7 +443,6 @@ fn shadow_only_decoded_maps_do_not_consume_color_resources() {
             force_fallback_adapter: true,
             sample_count: samples,
             shadow_size: 0,
-            ..Default::default()
         }))
         .unwrap();
         assert_eq!(gpu.tier(), tier);
