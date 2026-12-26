@@ -254,6 +254,38 @@ fn frames(c: Case, k: Kind, d: &Draw) -> [Frame; 4] {
     [dark, reference, all, clustered]
 }
 
+// The CPU renderer intentionally uses the unjittered VP (R8).  Compare
+// identical effective authored projections, not temporal-jitter metadata:
+// for the two shifted-view controls bake the already shifted projection as
+// the ordinary separate-camera projection, leaving the GPU fixture untouched.
+fn cpu_frames(c: Case, k: Kind, d: &Draw) -> [Frame; 4] {
+    let mut f = frames(c, k, d);
+    if c.jitter {
+        let mut baked = Frame::new_with_camera(Mat4::IDENTITY, f[3].projection, Vec3::ZERO);
+        baked.prev_view_projection = f[3].prev_view_projection;
+        fill(&mut baked, c, k, d, c.range);
+        assert_eq!(baked.jitter_offset, [0.0; 2]);
+        f[3] = baked;
+    }
+    let bits = |frame: &Frame| frame.unjittered_view_projection().elements.map(f32::to_bits);
+    let expected = bits(&f[2]);
+    assert!(f.iter().all(|frame| bits(frame) == expected));
+    let encode = |frame: &Frame| {
+        bits(frame).map(|word| format!("{word:08x}")).join(",")
+    };
+    println!(
+        "R66_RANGE_CPU_EFFECTIVE_VP kind={} case={} jitter_baked={} dark={} reference={} all={} clustered={}",
+        k.name(),
+        c.name,
+        u8::from(c.jitter),
+        encode(&f[0]),
+        encode(&f[1]),
+        encode(&f[2]),
+        encode(&f[3]),
+    );
+    f
+}
+
 const ROLES: [&str; 6] = ["dark", "reference", "all", "all-repeat", "clustered", "clustered-repeat"];
 fn corresponding_frames(f: &[Frame; 4]) -> [&Frame; 6] {
     [&f[0], &f[1], &f[2], &f[2], &f[3], &f[3]]
@@ -310,7 +342,7 @@ fn r66_cpu_finite_punctual_range() {
     let mut rows = 0;
     for k in [Kind::Point, Kind::Spot] {
         for c in CASES {
-            let f = frames(c, k, &d);
+            let f = cpu_frames(c, k, &d);
             let mut image = SoftwareFramebuffer::new(SIZE as u32, SIZE as u32).unwrap();
             let mut im = Vec::new();
             for (role, frame) in ROLES.into_iter().zip(corresponding_frames(&f)) {
