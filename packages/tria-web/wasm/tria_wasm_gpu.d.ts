@@ -327,6 +327,14 @@ export class TriaEngine {
    */
   geometry_mesh_snapshot(id: number, max_bytes: number): Uint8Array;
   /**
+   * Recomputes the stored indexed triangle mesh's base normals in place.
+   *
+   * Retains the geometry ID, other vertex streams and normal update policy.
+   * Non-triangles, tangent attributes and nonempty normal/tangent morph
+   * deltas are rejected before replacing the mesh or retiring its cache entry.
+   */
+  recompute_geometry_smooth_normals(id: number): void;
+  /**
    * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
    * camera ray through NDC (positive Y is up), starting on the near plane.
    */
@@ -910,6 +918,7 @@ export interface InitOutput {
   readonly triaengine_project_point: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_project_splats_batch: (a: number, b: number) => void;
   readonly triaengine_raycast_physics: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_recompute_geometry_smooth_normals: (a: number, b: number, c: number) => void;
   readonly triaengine_remove_geometry: (a: number, b: number, c: number) => void;
   readonly triaengine_remove_light: (a: number, b: number, c: number) => void;
   readonly triaengine_remove_material: (a: number, b: number, c: number) => void;
@@ -972,13 +981,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1811: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1697: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2172: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2084: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3083: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3074: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8627: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3085: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3076: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2174: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2086: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1813: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1699: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8629: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
