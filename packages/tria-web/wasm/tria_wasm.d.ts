@@ -291,6 +291,12 @@ export class TriaEngine {
    */
   geometry_mesh_snapshot(id: number, max_bytes: number): Uint8Array;
   /**
+   * Merges compatible stored static meshes into a new independent geometry.
+   * The explicit limits count stored vertices and indices, and the 64 MiB
+   * cap covers stored mesh payload (temporary transport memory is additional).
+   */
+  merge_compatible_geometries(ids: Uint32Array, max_vertices: number, max_indices: number): number;
+  /**
    * Recomputes the stored indexed triangle mesh's base normals in place.
    *
    * Retains the geometry ID, other vertex streams and normal update policy.
@@ -760,6 +766,7 @@ export interface InitOutput {
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number) => [number, number, number];
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+  readonly triaengine_merge_compatible_geometries: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];

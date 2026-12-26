@@ -1022,6 +1022,24 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Merges compatible stored static meshes into a new independent geometry.
+     * The explicit limits count stored vertices and indices, and the 64 MiB
+     * cap covers stored mesh payload (temporary transport memory is additional).
+     * @param {Uint32Array} ids
+     * @param {number} max_vertices
+     * @param {number} max_indices
+     * @returns {number}
+     */
+    merge_compatible_geometries(ids, max_vertices, max_indices) {
+        const ptr0 = passArray32ToWasm0(ids, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_merge_compatible_geometries(this.__wbg_ptr, ptr0, len0, max_vertices, max_indices);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Recomputes the stored indexed triangle mesh's base normals in place.
      *
      * Retains the geometry ID, other vertex streams and normal update policy.
