@@ -1,0 +1,13 @@
+65bd24d6e7aaf62fa76b3ace3d7bfbb0951ff20f2c04586b7a233b0fd35ade52  crates/tria-physics/tests/r69_mesh_surface_desired.rs
+2c80b14757e4c9b5f9cbec6c532e82565a28e3b7d081b70c9ad130328aff3c32  crates/tria-physics/tests/r69_mesh_surface_legacy.rs
+f18b2052a8c69b799a6ccbbf47e3e3aa3c58ac077c23d41ac3768c2edf142683  crates/tria-physics/tests/r69_mesh_surface_scaled_pose.rs
+9b0d0520dff8e18171505a1d7dbc244c3c807994a673b5cc6711bdd042936c58  crates/tria-physics/tests/r69_mesh_surface_support/mod.rs
+a88d44f030ba01c00c0b0c859c525ade37f89a0e5b07c1fbe81c355f28628a55  scripts/r69-mesh-surface-old/fraction-receipt.json
+7458c17c91d01790a47fec8998d44d8d85f55f93b3212c265cd1d894582e619f  scripts/r69-mesh-surface-old/run-lane.sh
+a15d872016b05d36da84bf34b5e55cf41d5a458d306f788d21c1e90678b18d00  scripts/r69-mesh-surface-old/run-r69-mesh-scaled-pose.sh
+bcdae0a2c290181bd65b91f4a542731686e11ea9e3c9ac95d0fbd98ddb511081  scripts/r69-mesh-surface-old/run-r69-mesh-surface.sh
+6d8c2ef70a5a4ac57de02f71914f1319af7ac0d550aeab0f5a868245f5cc97e8  scripts/r69-mesh-surface-old/source-pin.sh
+f210ef9ab52555645e6f829fb59a3ee81507330ee33e06ef8889c3309cd2ac3d  scripts/r69-mesh-surface-old/verify-r69-mesh-fraction.py
+d0ff2475a85fc2584aba42aabc2928a84adcc2708badd45ac36aedb35e430d62  scripts/r69-mesh-surface-old/verify-r69-mesh-scaled-pose.py
+2bf5efc47b9d1f318c76a2868d5153aec1dd50163f0e2fe21c741c45682ee17d  scripts/r69-mesh-surface-old/verify-r69-mesh-surface-joined.py
+467095d96c360f3a5fd3a45ff732fc46f67b734a26975d7acd3913970704d3ed  scripts/r69-mesh-surface-old/verify-r69-mesh-surface.py

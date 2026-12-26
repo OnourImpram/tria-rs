@@ -1,0 +1,4 @@
+b49b7bd3b11c9e9d565284cb18d99788b5ae1c4abb8c370852e8e783788366e6  ./fixture-pins.sha256
+9e8fa9972c33ca65770d47c9ff8013ad0353a2ffda8fc72227aa69800900bbe0  ./run-r69-opacity-mask-old.sh
+5a105ea0434278ce3aa06ee780bbd5a9a76b06df1175035274681cf2f5732263  ./verify-r69-opacity-mask-old-joined.py
+efe286e4f12d2c234b58472f8440c2079adb072bba7508b043adbb7c1d1adcf2  ./verify-r69-opacity-mask-old.py

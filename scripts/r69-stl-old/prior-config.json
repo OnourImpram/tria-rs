@@ -1,0 +1,31 @@
+{
+  "accepted_commit": "2e1ed9d94cb332fd13cd716834d83d666f5c91c7",
+  "accepted_tree": "ddafa1d9310260f87e5eea7fc68a7759bba71a6e",
+  "artifact_bytes": 5431264,
+  "artifact_sha256": "8bb8e7254beafccd00b5e53aeef23099051d84d8fa21fcf0f7fb3fe0f6083230",
+  "binding_inputs": 255,
+  "binding_outputs": 11,
+  "classification": "actual_accepted_r68_prior_sdk",
+  "inventory_sha256": "bc923ceaaea779f55b024261a0fcb3c2ae2324442336edd2649ffe6a30e035c9",
+  "member_count": 70,
+  "members": {
+    "emission": {
+      "bytes": 3846,
+      "path": "dist/r68-combined-fresh-web/sdk-emission.json",
+      "sha256": "cb05738adf8ad705ecc99f01ad4fd9e2105fd118af79c121bef48b9a3cbe41a3"
+    },
+    "report": {
+      "bytes": 253026,
+      "path": "dist/r68-combined-fresh-web/npm/web-package-report.json",
+      "sha256": "123c3954307cea442e78607434c65405f7ef5bf8b298d0c85ea2f0d0768f9f3d"
+    },
+    "tar": {
+      "bytes": 2743814,
+      "path": "dist/r68-combined-fresh-web/npm/tria-rs-web-1.0.0.tgz",
+      "sha256": "768f3d31044629d85e2b6f6dac9c8b1b70812d25f7d141ffe37ff911e2c3d815"
+    }
+  },
+  "producer_artifact": 17911717197,
+  "producer_run": 51946341829,
+  "unpacked_bytes": 8476402
+}
