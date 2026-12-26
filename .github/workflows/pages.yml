@@ -31,6 +31,7 @@ on:
       - 'scripts/pages-migration-browser.cjs'
       - 'scripts/pages_tasks.py'
       - 'scripts/pages-tasks/**'
+      - 'scripts/r64-studio-hierarchy/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -77,6 +78,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Actual built Pages desktop and mobile CPU browser checks
         run: node scripts/test_pages_browser.cjs pages "$RUNNER_TEMP/pages-browser-evidence"
+      - name: Independently verify actual Studio hierarchy keyboard observations
+        run: python3 -B scripts/r64-studio-hierarchy/verify-pages-hierarchy.py pages "$RUNNER_TEMP/pages-browser-evidence" "$RUNNER_TEMP/studio-pages.build.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

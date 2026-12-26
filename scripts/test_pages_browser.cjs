@@ -21,6 +21,7 @@ const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
 const {verifyStudioPreset,verifyStudioSource} = require('./pages-studio-preset-browser.cjs');
 const {verifyMaterialLab} = require('./pages-material-lab-browser.cjs');
 const {verifyMigration} = require('./pages-migration-browser.cjs');
+const {view:hierarchyView,target:hierarchyTarget} = require('./r64-studio-hierarchy/hierarchy-keyboard-browser.cjs');
 
 const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
 const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
@@ -72,6 +73,39 @@ function captureSignals(page, origin, label) {
     if(r.failure()?.errorText==='net::ERR_ABORTED') return; // documented navigation cancellation, not an HTTP 4xx
     report.httpFailures.push({label,url:r.url(),error:r.failure()?.errorText});
   });
+}
+
+// R64: use the exact old/red and corrected/green browser oracle unchanged.
+// The raw view record stays outside published Pages; a second, independent
+// Python gate replays every keyboard/control observation against the build.
+async function verifyHierarchyKeyboard(browser,base,origin) {
+  const folder=path.join(__dirname,'r64-studio-hierarchy');
+  const studio=fs.readFileSync(path.join(root,'studio/index.html'));
+  const raw={schema:'tria-pages-studio-hierarchy-v1',
+    scope:'Actual built Studio CPU WASM hierarchy keyboard and focus only',
+    studio:{bytes:studio.length,sha256:sha(studio)},
+    fixtures:{browser:sha(fs.readFileSync(path.join(folder,'hierarchy-keyboard-browser.cjs'))),
+      guard:sha(fs.readFileSync(path.join(folder,'verify-hierarchy-keyboard.py')))},
+    playwright:require('playwright/package.json').version,browser:browser.version(),
+    views:[],signals:{errors:[],external:[],http:[]},targetPassed:false};
+  assert.equal(raw.playwright,'1.62.1');
+  try {
+    for(const [label,w,h] of [['desktop',1440,900],['mobile',390,844]])
+      raw.views.push(await hierarchyView(browser,base,origin,label,w,h,raw.signals));
+    raw.targetPassed=raw.views.every(hierarchyTarget);
+  } finally {
+    // Preserve complete/partial actual observations even on a genuine failure;
+    // never overwrite an earlier evidence file.
+    const bytes=Buffer.from(JSON.stringify(raw,null,2)+'\n');
+    const name='studio-hierarchy-report.json';
+    fs.writeFileSync(path.join(evidence,name),bytes,{flag:'wx'});
+    report.hierarchyKeyboard={name,bytes:bytes.length,sha256:sha(bytes),studioSha256:raw.studio.sha256,
+      views:raw.views.map(v=>v.label),keyboardDirections:raw.views.reduce((n,v)=>n+v.navigation.length,0),
+      nativeHealthyControls:raw.views.length*4,targetPassed:raw.targetPassed};
+  }
+  assert.deepEqual(raw.signals,{errors:[],external:[],http:[]},'Hierarchy browser fixture is not healthy');
+  assert.equal(raw.views.length,2);
+  assert(raw.targetPassed,'Hierarchy keyboard/focus regression');
 }
 
 async function screenshot(page,label,options={}) {
@@ -442,6 +476,7 @@ async function landing(page,base,width,label) {
     report.studioSource = await verifyStudioSource({browser,base,origin,captureSignals,root});
     report.materialLab = await verifyMaterialLab({browser,base,origin,captureSignals,screenshot,evidence});
     report.migration = await verifyMigration({browser,base,origin,captureSignals});
+    await verifyHierarchyKeyboard(browser,base,origin);
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);
