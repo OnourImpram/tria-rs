@@ -82,6 +82,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Input | What is preserved | Boundary |
 |---|---|---|
 | Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
+| Binary and ASCII STL | Native `parse_stl` keeps positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention, material blending, color STL export or Web STL loader. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
@@ -223,6 +224,34 @@ face corner and topology index limits still apply. Ordinary lines are borrowed;
 only joined statements use a reusable scratch string. Comment text does not
 consume the next physical statement. MTL parsing, path interpretation, the
 browser loader and unsupported free-form geometry remain unchanged.
+
+### Native binary STL facet colors
+
+The native raw mesh reader `tria_geometry::parse_stl` recognizes the
+Magics-style binary STL facet-color convention only when the 80-byte header
+contains a complete, case-sensitive `COLOR=` followed by four raw RGBA
+bytes. The last complete marker provides the default color and global alpha.
+A facet's little-endian attribute word with bit 15 set uses that default RGB;
+with bit 15 clear, its low, middle and high five bits select red, green and
+blue. Both the default and the facet override are interpreted as sRGB and
+converted to linear RGB; the header alpha is retained as a linear vertex
+alpha, including zero.
+
+Colors are attached before the existing exact weld, so a shared position
+and normal with different facet colors retain separate vertices. Equal
+complete attributes may share vertices. Existing flat normals, degenerate
+facet normal fallback, triangle order, binary admission and trailing-byte
+policy are unchanged. Color stream allocation is restricted to admitted
+facet records; unmarked or incomplete headers, zero-facet binary meshes
+and ASCII STL remain colorless. The other incompatible VisCAM/SolidView color convention
+is not inferred from attribute words.
+
+A colored raw mesh can be used with an ordinary material and exported as
+ordinary GLB through the native scene writer. A header alpha does not
+automatically set a material to blend. The native `to_stl` writer remains
+colorless. STL has no standardized color representation; this bounded
+convention does not imply lossless STL conversion, material support, Web
+STL import or complete compatibility with other color conventions.
 
 ### Native mesh PLY face-corner UVs
 

@@ -1232,6 +1232,18 @@ export const NODE_KEYS: Keys<NodeOptions> = {
 
 const NODE_SHADOW_KEYS: Keys<NodeShadowOptions> = { cast: true, receive: true };
 
+const NODE_TRANSFORM_KEYS: Keys<NodeTransform> = { position: true, rotation: true, scale: true };
+
+/** One declared local TRS tuple, materialized before consulting another caller property. */
+function snapshotTransformTuple(name: string, value: ArrayLike<number>, length: number): number[] {
+  if (typeof value !== "object" || value === null || value.length !== length) {
+    throw new TypeError(`\`${name}\` must contain ${length} numbers`);
+  }
+  const checked: number[] = [];
+  for (let i = 0; i < length; i++) checked.push(checkNumber(`${name}[${i}]`, value[i]));
+  return checked;
+}
+
 function scales(scale: number | Vec3Tuple): ArrayLike<number> {
   return typeof scale === "number" ? [scale, scale, scale] : checkTuple("scale", scale, 3);
 }
@@ -1399,15 +1411,40 @@ export class Scene {
     return this.raw.remove_node(checkId("nodeId", nodeId));
   }
 
-  /** Sets position, rotation and scale within the parent in one call. */
+  /** Sets position, rotation and scale within the parent in one call. Omitted rotation and scale reset to the defaults. */
+  setTransform(nodeId: NodeId, position: Vec3Tuple, rotation?: QuatTuple, scale?: Vec3Tuple): this;
+  /**
+   * Restores a complete authored local transform, for example from getTransform()
+   * or get(id).transform, without changing the parent, mesh or other node state.
+   * Each declared numeric value is copied once, then the native setter validates
+   * and commits the whole transform. Invalid input leaves the node unchanged.
+   */
+  setTransform(nodeId: NodeId, transform: Readonly<NodeTransform>): this;
   setTransform(
     nodeId: NodeId,
-    position: Vec3Tuple,
+    position: Vec3Tuple | Readonly<NodeTransform>,
     rotation: QuatTuple = [0, 0, 0, 1],
     scale: Vec3Tuple = [1, 1, 1],
   ): this {
     const id = checkId("nodeId", nodeId);
-    const p = checkTuple("position", position, 3);
+    assertEngineLive(this.raw);
+    // Preserve the positional array-like route, including cross-realm arrays.
+    if (typeof position === "object" && position !== null && !("length" in position)) {
+      assertEngineLive(this.raw);
+      if (arguments.length !== 2) {
+        throw new TypeError("pass a local transform snapshot without positional rotation or scale arguments");
+      }
+      checkOptions("node transform", position, NODE_TRANSFORM_KEYS);
+      // Snapshot each tuple before reading the next declared property: a
+      // structural getter can return or modify the same caller-owned array.
+      const p = snapshotTransformTuple("position", position.position, 3);
+      const q = snapshotTransformTuple("rotation", position.rotation, 4);
+      const s = snapshotTransformTuple("scale", position.scale, 3);
+      assertEngineLive(this.raw);
+      this.raw.set_node_transform(id, p[0], p[1], p[2], q[0], q[1], q[2], q[3], s[0], s[1], s[2]);
+      return this;
+    }
+    const p = checkTuple("position", position as Vec3Tuple, 3);
     const q = checkTuple("rotation", rotation, 4);
     const s = checkTuple("scale", scale, 3);
     this.raw.set_node_transform(id,

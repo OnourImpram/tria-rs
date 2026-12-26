@@ -117,8 +117,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .stat span{display:block;font:600 10px/1.4 var(--mono);color:var(--muted);text-transform:uppercase}
 .stat strong{display:block;margin-top:4px;font:600 13px/1.35 var(--mono);color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #picked{color:var(--amber-hi)}
+.tree-keyboard-help{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
 #tree{display:flex;flex-direction:column;gap:4px;max-height:360px;overflow:auto;background:#131517;border:1px solid var(--line);border-radius:7px;padding:6px;min-width:0}
-.tree-item{display:flex;align-items:center;gap:7px;width:100%;text-align:left;border:1px solid transparent;border-radius:5px;background:transparent;padding:7px 8px;min-height:36px;font:500 12px/1.45 var(--mono);color:var(--text);overflow-wrap:anywhere;min-width:0}
+.tree-item{display:flex;align-items:center;gap:7px;width:100%;text-align:left;border:1px solid transparent;border-radius:5px;background:transparent;padding:7px 8px;min-height:44px;font:500 12px/1.45 var(--mono);color:var(--text);overflow-wrap:anywhere;min-width:0}
+.tree-item:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
 .tree-item:hover{background:#25282d}
 .tree-item[aria-selected=true]{background:#dca17b22;border-color:#dca17b75;color:var(--amber-hi)}
 .tree-dot{width:6px;height:6px;border-radius:50%;background:var(--dim);flex:none}
@@ -467,7 +469,8 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     <div class="pane" id="pane-tree" role="tabpanel" aria-labelledby="tab-tree" hidden>
       <div class="card">
         <div class="card-title"><span>Scene Hierarchy</span><button id="clear-pick" class="btn-sm">Clear Selection</button></div>
-        <div id="tree" role="tree" aria-label="Scene graph nodes"></div>
+        <p id="tree-keyboard-help" class="tree-keyboard-help">Up / Down: move focus. Home / End: first / last node. Enter or Space: select the focused node.</p>
+        <div id="tree" role="tree" aria-label="Scene graph nodes" aria-describedby="tree-keyboard-help"></div>
       </div>
     </div>
 
@@ -736,17 +739,61 @@ function refreshLodPanel() {
   } catch {}
 }
 
+// The visible hierarchy is always expanded, in native scene preorder. Keep
+// keyboard focus separate from the selected/picked native node.
+let treeFocusId = null;
+function setTreeTabStop(row, focus = false) {
+  const container = $('tree');
+  if (row.parentElement !== container) return;
+  treeFocusId = row.dataset.nodeId;
+  for (const item of container.children) item.tabIndex = item === row ? 0 : -1;
+  if (focus) {
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+$('tree').addEventListener('keydown', e => {
+  const row = e.target.closest('button[role="treeitem"]');
+  const container = $('tree');
+  if (!row || row.parentElement !== container || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const items = Array.from(container.children);
+  const index = items.indexOf(row);
+  const next = {
+    ArrowUp: Math.max(0, index - 1),
+    ArrowDown: Math.min(items.length - 1, index + 1),
+    Home: 0,
+    End: items.length - 1
+  };
+  if (!Object.hasOwn(next, e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  setTreeTabStop(items[next[e.key]], true);
+});
+
 function refreshTree() {
   if (!studio) return;
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
+  // Rebuilding replaces buttons; only restore actual focus when a tree row
+  // owned it before. External controls and viewport picking keep their focus.
+  const focused = document.activeElement;
+  const restoreFocus = focused?.parentElement === container;
+  const priorId = restoreFocus ? focused.dataset.nodeId : treeFocusId;
+  const target = nodes.find(n => String(n.id) === priorId) || nodes[0];
+  treeFocusId = target ? String(target.id) : null;
   container.replaceChildren();
   const frag = document.createDocumentFragment();
+  let tabStop = null;
   for (const n of nodes) {
     const btn = document.createElement('button');
     btn.className = 'tree-item';
+    btn.dataset.nodeId = String(n.id);
+    btn.tabIndex = btn.dataset.nodeId === treeFocusId ? 0 : -1;
+    if (btn.tabIndex === 0) tabStop = btn;
     btn.setAttribute('role', 'treeitem');
+    btn.setAttribute('aria-level', String(n.depth + 1));
     btn.setAttribute('aria-selected', String(!!n.selected));
     btn.style.paddingLeft = (6 + Math.min(n.depth, 6) * 12) + 'px';
     const dot = document.createElement('span');
@@ -754,8 +801,10 @@ function refreshTree() {
     const text = document.createElement('span');
     text.textContent = n.name + (n.visible ? '' : ' (culled)');
     btn.append(dot, text);
+    btn.addEventListener('focus', () => setTreeTabStop(btn));
     btn.onclick = () => {
       if (!studio) return;
+      setTreeTabStop(btn);
       const pickedName = studio.select_node(n.id);
       $('picked').textContent = pickedName || '—';
       dirty = true;
@@ -764,6 +813,7 @@ function refreshTree() {
     frag.appendChild(btn);
   }
   container.appendChild(frag);
+  if (restoreFocus && tabStop) setTreeTabStop(tabStop, true);
 }
 
 function syncPostProcess() {
@@ -828,6 +878,7 @@ function resetCamera() {
 
 function syncSceneHeader(i) {
   mode = i;
+  treeFocusId = null; // Newly authored/imported scene, never reuse an old row cursor.
   resetCamera();
   $('picked').textContent = '—';
   $('no').textContent = i === 10 ? 'LOCAL ASSET' : `SCENE ${String(i + 1).padStart(2, '0')} / 10`;

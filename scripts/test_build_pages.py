@@ -34,10 +34,35 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         required.update({"apps/site/index.html", "scripts/pages-tasks/catalog.json",
                          "packages/tria-web/src/engine.ts", "packages/tria-web/package.json",
                          "scripts/build_pages.py", "scripts/test_pages_browser.cjs",
+                         "scripts/r64-studio-hierarchy/hierarchy-keyboard-browser.cjs",
+                         "scripts/r64-studio-hierarchy/verify-hierarchy-keyboard.py",
+                         "scripts/r64-studio-hierarchy/verify-pages-hierarchy.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
         self.assertEqual(missing, [], "Fresh Pages preview would not run for changed inputs")
+
+
+    def test_permanent_studio_hierarchy_gate(self):
+        import subprocess
+        import sys
+        from package import ROOT
+
+        # Keep both the actual browser invocation and independent raw parser
+        # before preview upload. Pure mutation tests do not replace the browser.
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        runner = (ROOT / "scripts/test_pages_browser.cjs").read_text(encoding="utf8")
+        command = ('python3 -B scripts/r64-studio-hierarchy/verify-pages-hierarchy.py pages '
+                   '"$RUNNER_TEMP/pages-browser-evidence" "$RUNNER_TEMP/studio-pages.build.json"')
+        browser = 'node scripts/test_pages_browser.cjs pages "$RUNNER_TEMP/pages-browser-evidence"'
+        self.assertEqual(workflow.count(command), 1)
+        self.assertLess(workflow.index(browser), workflow.index(command))
+        self.assertLess(workflow.index(command), workflow.index("actions/upload-artifact@v4"))
+        self.assertEqual(runner.count("await verifyHierarchyKeyboard(browser,base,origin);"), 1)
+        proof = subprocess.check_output([sys.executable, "-B",
+            str(ROOT / "scripts/r64-studio-hierarchy/verify-pages-hierarchy.py"), "--self-test"], text=True)
+        self.assertIn("3 valid classifications (including hosted mode); 23 malformed/mixed receipts rejected", proof)
+        self.assertIn("1 valid desired, 15 malformed/old/mixed rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

@@ -8,11 +8,11 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuBakedLightmap, CpuBakedLightmapError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
-    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CpuBakedLightmap, CpuBakedLightmapError, CpuDrawClipPlane, CpuWorldClipError, CsmSettings,
+    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
+    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
@@ -25,6 +25,7 @@ use crate::{
     post::{self, Layer, Selection, ambient_occlusion, bloom},
     refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
+    world_clip,
 };
 
 #[derive(Clone, Copy, Default)]
@@ -1636,7 +1637,27 @@ impl SoftwareFramebuffer {
     ) -> Result<(), CpuBakedLightmapError> {
         frame.validate()?;
         let prepared = baked_lightmap::prepare(frame, requests)?;
-        self.render_frame::<true, true, false>(frame, workers, None, None, &prepared)?;
+        self.render_frame::<true, true, false>(frame, workers, None, None, &prepared, &[])?;
+        Ok(())
+    }
+
+    /// Render explicit world-space halfspaces on original CPU triangle draw ordinals.
+    ///
+    /// Every binding and the ordinary frame are validated before writing the target.
+    /// A sample survives when its represented perspective-correct plane value is
+    /// nonnegative. Retained samples use the ordinary color and depth arithmetic.
+    /// Empty bindings use the ordinary render path. Selected-object masks follow
+    /// the halfspace; shadow casters, geometric queries and other primitives do not.
+    /// This standalone option does not compose panorama, refraction or baked lightmaps.
+    pub fn render_with_world_clipping(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuDrawClipPlane],
+        workers: usize,
+    ) -> Result<(), CpuWorldClipError> {
+        frame.validate()?;
+        let planes = world_clip::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(frame, workers, None, None, &[], &planes)?;
         Ok(())
     }
 
@@ -1706,7 +1727,7 @@ impl SoftwareFramebuffer {
             },
             None => (None, None),
         };
-        self.render_frame::<true, true, false>(frame, workers, screen, background, &[])?;
+        self.render_frame::<true, true, false>(frame, workers, screen, background, &[], &[])?;
         Ok(NativeRenderProfileStatus {
             environment_background: background_status,
             screen_refraction: screen_status,
@@ -1739,6 +1760,7 @@ impl SoftwareFramebuffer {
             None,
             None,
             &[],
+            &[],
         )
     }
 
@@ -1753,6 +1775,7 @@ impl SoftwareFramebuffer {
         mut screen: Option<OpaqueSnapshot>,
         background: Option<BackgroundAdmission<'_>>,
         baked: &[PreparedLightmap<'_>],
+        clip_planes: &[CpuDrawClipPlane],
     ) -> Result<(), FrameError> {
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -1847,11 +1870,12 @@ impl SoftwareFramebuffer {
                     .binary_search_by_key(&draw_index, |b| b.draw_index)
                     .ok()
                     .map(|i| baked[i]);
-                batch.push((draw, binding, Ok(ScreenMesh::default())));
+                let plane = world_clip::for_draw(clip_planes, draw_index);
+                batch.push((draw, binding, plane, Ok(ScreenMesh::default())));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, mesh) in chunk {
+                for (draw, binding, _, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
@@ -1863,18 +1887,25 @@ impl SoftwareFramebuffer {
             });
             let mut batch = batch
                 .into_iter()
-                .map(|(draw, binding, mesh)| mesh.map(|mesh| (draw, binding, mesh)))
+                .map(|(draw, binding, plane, mesh)| mesh.map(|mesh| (draw, binding, plane, mesh)))
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, mesh) in &mut batch {
+            for (draw, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, binding, mesh) in &batch {
+                for (draw, binding, plane, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
-                            &light, draw, mesh, None, *binding,
+                            &light,
+                            draw,
+                            mesh,
+                            TriangleContext {
+                                baked: *binding,
+                                clip_plane: *plane,
+                                ..Default::default()
+                            },
                         );
                     }
                 }
@@ -1899,8 +1930,10 @@ impl SoftwareFramebuffer {
                         &light,
                         draw,
                         &mesh,
-                        Some(snapshot),
-                        None,
+                        TriangleContext {
+                            screen: Some(snapshot),
+                            ..Default::default()
+                        },
                     );
                 }
             });
@@ -1922,8 +1955,14 @@ impl SoftwareFramebuffer {
         }
 
         let outline = frame.has_outline().then(|| {
-            let mask =
-                selection_mask::<OPT_LOCAL>(&light, cpu_vp, &self.depth, [width, height], workers)?;
+            let mask = selection_mask::<OPT_LOCAL>(
+                &light,
+                cpu_vp,
+                &self.depth,
+                [width, height],
+                workers,
+                clip_planes,
+            )?;
             let size = [width, height];
             Ok(post::outline(
                 &mask,
@@ -1977,6 +2016,7 @@ fn selection_mask<const OPT_LOCAL: bool>(
     depth: &[f32],
     [width, height]: [usize; 2],
     workers: usize,
+    clip_planes: &[CpuDrawClipPlane],
 ) -> Result<Vec<Selection>, FrameError> {
     let frame = light.frame;
     // An opaque material without light writes depth wherever the original one shows.
@@ -1990,23 +2030,36 @@ fn selection_mask<const OPT_LOCAL: bool>(
         }),
         ..draw.clone()
     };
-    let selected = frame.draws.iter().filter(|d| frame.outlines(d)).map(solid);
+    let selected = frame
+        .draws
+        .iter()
+        .enumerate()
+        .filter(|(_, draw)| frame.outlines(draw));
     let mut meshes = Vec::new();
-    for draw in selected {
+    for (draw_index, draw) in selected {
+        let draw = solid(draw);
         let mesh = ScreenMesh::new(frame, &draw, vp, [width, height])?;
-        meshes.push((draw, mesh));
+        meshes.push((draw, world_clip::for_draw(clip_planes, draw_index), mesh));
     }
     let mut index_budget = BandIndexBudget::new();
-    for (draw, mesh) in &mut meshes {
+    for (draw, _, mesh) in &mut meshes {
         mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
     }
     let mut nearest = vec![1.0; depth.len()];
     let mut hdr = vec![[0.0; 4]; depth.len()];
     let bands = split(width, height, workers, &mut nearest, &mut hdr);
     for_each(bands, workers, |mut band| {
-        for (draw, mesh) in &meshes {
+        for (draw, plane, mesh) in &meshes {
             if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                band.draw_mesh::<false, OPT_LOCAL, false, false>(light, draw, mesh, None, None);
+                band.draw_mesh::<false, OPT_LOCAL, false, false>(
+                    light,
+                    draw,
+                    mesh,
+                    TriangleContext {
+                        clip_plane: *plane,
+                        ..Default::default()
+                    },
+                );
             }
         }
     });
@@ -3149,6 +3202,13 @@ fn plain_unlit_triangle(draw: &Draw) -> bool {
         && m.matcap_texture.is_none()
 }
 
+#[derive(Clone, Copy, Default)]
+struct TriangleContext<'a> {
+    screen: Option<&'a OpaqueSnapshot>,
+    baked: Option<PreparedLightmap<'a>>,
+    clip_plane: Option<&'a CpuDrawClipPlane>,
+}
+
 impl Band<'_> {
     fn draw_mesh<
         const SPECIALIZE_UNLIT: bool,
@@ -3160,8 +3220,7 @@ impl Band<'_> {
         light: &Lighting<'_>,
         draw: &Draw,
         mesh: &ScreenMesh,
-        screen: Option<&OpaqueSnapshot>,
-        baked: Option<PreparedLightmap<'_>>,
+        context: TriangleContext<'_>,
     ) {
         let corners = &mesh.corners;
         let top = self.top;
@@ -3170,24 +3229,37 @@ impl Band<'_> {
         let mip_sampling = draw.mesh.topology() == Topology::TriangleList
             && needs_surface_mip_sampling(&draw.material);
         let specialize = SPECIALIZE_UNLIT && plain_unlit_triangle(draw);
-        let mut triangle = |tri| {
-            visit_clipped_triangle(tri, |t| {
-                if specialize {
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false>(
-                        light, draw, t, false, None, None,
-                    );
-                } else {
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION>(
-                        light,
-                        draw,
-                        t,
-                        mip_sampling,
-                        screen,
-                        baked,
-                    );
-                }
-            })
+        let clipped = context.clip_plane.is_some();
+        let plain_context = TriangleContext {
+            clip_plane: context.clip_plane,
+            ..Default::default()
         };
+        let mut triangle =
+            |tri| {
+                visit_clipped_triangle(tri, |t| {
+                    // Separate ordinary and opted-in sample loops so unbound
+                    // triangles (including the plain unlit path) do not pay
+                    // a per-pixel plane test.
+                    match (specialize, clipped) {
+                    (true, false) => self
+                        .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false>(
+                            light, draw, t, false, plain_context,
+                        ),
+                    (true, true) => self
+                        .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true>(
+                            light, draw, t, false, plain_context,
+                        ),
+                    (false, false) => self
+                        .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false>(
+                            light, draw, t, mip_sampling, context,
+                        ),
+                    (false, true) => self
+                        .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true>(
+                            light, draw, t, mip_sampling, context,
+                        ),
+                }
+                })
+            };
         if let Some(index) = &mesh.band_triangles {
             index.visit(top, |id| triangle(mesh.triangle(draw, id)));
             return;
@@ -3294,15 +3366,20 @@ impl Band<'_> {
         const OPT_LOCAL: bool,
         const TRACK_LOCAL: bool,
         const SCREEN_REFRACTION: bool,
+        const WORLD_CLIP: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
         draw: &Draw,
         tri: [Corner; 3],
         mip_sampling: bool,
-        screen: Option<&OpaqueSnapshot>,
-        baked: Option<PreparedLightmap<'_>>,
+        context: TriangleContext<'_>,
     ) {
+        let TriangleContext {
+            screen,
+            baked,
+            clip_plane,
+        } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
         let surface_secondary = draw.material.uses_secondary_pbr_uv();
@@ -3322,6 +3399,17 @@ impl Band<'_> {
         if rows.is_empty() || columns.is_empty() {
             return;
         }
+        let plane_distances = if WORLD_CLIP {
+            let Some(distances) = clip_plane
+                .expect("world-clipped triangle has a plane")
+                .distances(tri.map(|v| v.world))
+            else {
+                return;
+            };
+            distances
+        } else {
+            [0.0; 3]
+        };
         let slope = (!PLAIN_UNLIT).then(|| {
             let e1 = tri[1].world - tri[0].world;
             let e2 = tri[2].world - tri[0].world;
@@ -3394,6 +3482,9 @@ impl Band<'_> {
                 let w = [e[0] * iw[0], e[1] * iw[1], e[2] * iw[2]];
                 let sum = w.iter().sum::<f32>();
                 if !sum.is_finite() || sum <= 0.0 {
+                    continue;
+                }
+                if WORLD_CLIP && !world_clip::keeps(plane_distances, w) {
                     continue;
                 }
                 let [a, b, c] = w.map(|v| v / sum);

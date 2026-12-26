@@ -140,6 +140,11 @@ pub(crate) fn ambient_occlusion(
             let r = ((i as f32 + 0.5) / TAPS as f32).sqrt() * spread;
             let (sin, cos) = (i as f32 * 2.399_963_2 + turn).sin_cos();
             let at = [cos * r, sin * r].map(|v| v.round_ties_even() as i32);
+            // Clear depth represents no surface, so it cannot occlude this point.
+            let (qx, qy) = clamped(x + at[0], y + at[1]);
+            if depth[qy * width + qx] >= 0.99999 {
+                continue;
+            }
             let v = point(x + at[0], y + at[1]) - p;
             let vv = v.length_squared();
             let near = (1.0 - vv / (radius * radius)).max(0.0);

@@ -40,6 +40,8 @@ mod raster;
 mod raw_ray;
 pub use raster::FramePixelPicker;
 pub use raw_ray::{RawRayPick, RawRayPickSettings, RawRayPrimitive};
+mod world_clip;
+pub use world_clip::{CpuDrawClipPlane, CpuWorldClipError};
 mod baked_lightmap;
 pub use baked_lightmap::{CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv};
 mod background;
