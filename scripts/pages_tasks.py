@@ -27,6 +27,11 @@ ATOMIC_GROUPING_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "group-selection-atomically.
 ATOMIC_GROUPING_BYTES = 9316
 ATOMIC_GROUPING_SHA256 = "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123"
 
+UNIQUE_GEOMETRY_SOURCE = "scripts/pages-tasks/ownership/make-geometry-unique.mjs"
+UNIQUE_GEOMETRY_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "make-geometry-unique.mjs"
+UNIQUE_GEOMETRY_BYTES = 9521
+UNIQUE_GEOMETRY_SHA256 = "4e7c9569e83452ace1f8aa23ce14266dcc6ec252612fa32687442f413f6632a6"
+
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
     "batch-node-transforms", "share-and-release", "sample-a-model-clip",
@@ -92,6 +97,16 @@ def render_section(root=ROOT):
           <a id="atomic-grouping-download" class="sdk-task-export-download" href="{ATOMIC_GROUPING_DOWNLOAD}" download="group-selection-atomically.mjs">Download atomic grouping .mjs</a>
           <p>A deliberate nonuniform destination makes one selected transform unrepresentable as TRS: a sequential scalar loop partially edits the hierarchy, while the atomic batch rejects every move. Duplicate or overlapping selections also fail without edits. This is not an undo stack or a Studio selection tool. No assets or output files.</p>
         </section>'''
+        if slug == "share-and-release":
+            follow_on = f'''
+        <details id="unique-geometry-lesson" class="unique-geometry-disclosure">
+          <summary id="unique-geometry-title">Next: make one mesh unique before editing</summary>
+          <p>Editing a shared geometry changes all its users. <code>geometries.clone</code> creates an independent static geometry, preserving its stored mesh attributes. A <code>readMesh</code> snapshot only includes positions, indices and topology; rebuilding from that alone can lose attributes.</p>
+          <p>Download this asset-free Node CPU lesson. Two original textured tiles share one mesh. Clone it, use <code>scene.setMesh</code> on just the right node, then widen only the clone. Color, UVs, picks, source bounds and independent full-frame CPU references verify what changes and what stays.</p>
+          <p class="sdk-task-command" id="unique-geometry-command"><code>node make-geometry-unique.mjs</code></p>
+          <a id="unique-geometry-download" class="sdk-task-export-download" href="{UNIQUE_GEOMETRY_DOWNLOAD}" download="make-geometry-unique.mjs">Download unique geometry .mjs</a>
+          <p>Release each geometry only after its last user. Materials stay shared; this does not clone nodes, materials, skin or morph bindings, or currently posed geometry. No models, network, output files or GPU required.</p>
+        </details>'''
         tags = "".join(f"<li><code>{e(method)}</code></li>" for method in card["methods"])
         fixture = (
             f'<a href="{SOURCE}{RIBBON_FIXTURE_SOURCE}">Repository fixture <span aria-hidden="true">→</span></a>'

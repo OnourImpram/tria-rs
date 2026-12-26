@@ -139,7 +139,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
-| `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `setSampling`, `remove` |
+| `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
@@ -641,6 +641,29 @@ internal imported UV selection stay unchanged. Distinct texture IDs retain
 their own samplers, even when an imported asset shares the underlying image.
 This API describes Tria's existing wrapping and single filter choices, not
 independent minification/magnification settings or a GPU allocation guarantee.
+
+To inspect the actual decoded texture and edit its stored pixels without
+retaining the original input, use `textures.readPixels(id)`:
+
+```ts
+const inspectableTexture = engine.textures.create(
+  { width: 1, height: 1, data: new Uint8Array([255, 0, 0, 255]) },
+  { filter: "nearest" }
+);
+const pixels = engine.textures.readPixels(inspectableTexture);
+pixels.data[2] = 255;
+engine.textures.update(inspectableTexture, pixels);
+```
+
+The snapshot includes independent top-row-first RGBA8 bytes, width, height,
+color space, both wraps, filter and the explicit imported linear-level-zero
+sampler flag. Mutating the snapshot cannot edit the engine; update explicitly
+to change a texture that every referencing material still shares. It is
+also usable for decoded imported model textures. It does not decode compressed
+GPU textures, perform color conversion or read filtered, mip or render-target
+pixels. The optional second argument is a payload budget of 0–64 MiB
+(default 64 MiB), checked before the native copy. Other internal metadata
+(e.g. imported UV selection) is not part of a texture recreation contract.
 
 ### Model playback clocks and failed samples
 

@@ -53,3 +53,6 @@ Existing `Frame::pick_pixel` and `FramePixelPicker` behavior is unchanged.
 Three.js r188's `Raycaster.params.Points.threshold` is a world-unit ray
 threshold; this native API solves a narrower, different pixel-geometry
 selection task. It is not a claim of general Raycaster parity.
+
+For a separate native world-unit radius query of raw indexed lines and points,
+see [Raw world radius picking](RAW_WORLD_RADIUS_PICKING.md).
