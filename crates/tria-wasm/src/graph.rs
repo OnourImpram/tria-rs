@@ -894,3 +894,8 @@ mod r72_local_world_tests;
 mod r74_draw_hits_controls;
 #[cfg(test)]
 mod r74_draw_hits_tests;
+
+#[cfg(test)]
+mod r75_geometry_at_controls;
+#[cfg(test)]
+mod r75_geometry_at_tests;

@@ -689,6 +689,12 @@ mod r69_stl_controls;
 mod r69_stl_import_tests;
 
 #[cfg(test)]
+mod r75_ply_controls;
+
+#[cfg(test)]
+mod r75_ply_import_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

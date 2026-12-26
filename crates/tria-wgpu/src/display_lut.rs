@@ -13,6 +13,10 @@ const TABLE_PREFIX: u64 = 512;
 const PARAM_BYTES: u64 = 32;
 const SHADER: &str = include_str!("../shaders/display_lut.wgsl");
 
+#[cfg(test)]
+#[path = "r75_display_lut_pipeline_tests.rs"]
+mod r75_pipeline_tests;
+
 /// Errors for explicit native GPU display-referred color grading.
 #[derive(Debug)]
 #[non_exhaustive]
@@ -323,6 +327,8 @@ impl Renderer {
             compilation_options: Default::default(),
             cache: None,
         });
+        #[cfg(test)]
+        r75_pipeline_tests::record_creation();
         self.check_errors().map_err(E::Backend)?;
 
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
