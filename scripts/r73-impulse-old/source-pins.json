@@ -1,0 +1,33 @@
+{
+  "accepted": "35883656d2d52ea254f0543942811adbe2f772d0",
+  "accepted_dependency_closure_entries": 152,
+  "accepted_dependency_closure_sha256": "8dbbc6eb0bf460c463cde4075350176d3cb120b91430c96eedab58749a65dbf1",
+  "accepted_tree": "d7e97a46b1fe3a4027ec49dd830ad59256a9b29a",
+  "added_exact_test_paths_in_closure": [
+    "crates/tria-geometry/tests/r73_ply_vertex_aliases.rs",
+    "crates/tria-physics/tests/r73_impulse_support/mod.rs",
+    "crates/tria-physics/tests/r73_offcenter_impulse_desired.rs",
+    "crates/tria-physics/tests/r73_offcenter_impulse_legacy.rs"
+  ],
+  "fixtures": {
+    "crates/tria-physics/tests/r73_impulse_support/mod.rs": {
+      "blob": "2b0556fa0c53decf3685f03a81fc42aaff64d73a",
+      "bytes": 2032,
+      "sha256": "446d9378c223bfe8e287bd10144b6f4ae1bd7bd993664ba7371eac9c22992492"
+    },
+    "crates/tria-physics/tests/r73_offcenter_impulse_desired.rs": {
+      "blob": "3dba81a42c3acf746c1a922cecdae238ab631e6c",
+      "bytes": 4392,
+      "sha256": "de782cbcc3c84943646bcc796a34bcc3aba77a82f1a1887e6b376a259edd4ad7"
+    },
+    "crates/tria-physics/tests/r73_offcenter_impulse_legacy.rs": {
+      "blob": "9581319605bc8a2abef702041fd4eee5de3132a9",
+      "bytes": 4056,
+      "sha256": "3fcb8adafba97a5bae3eedfd090e0177d034e71209cf98d79dd77a79aa26396b"
+    }
+  },
+  "test_dependency_closure_entries": 156,
+  "test_dependency_closure_sha256": "77f1db003f229976e50780fef3b0dc2f2c553f2dc0b3c66937aadfb4ad12420f",
+  "test_only": "3c2da034bcfe6bc2ac4752ecb0ccb05f0ad1e360",
+  "test_only_tree": "99541e6edfc2f82621150884c1874a64f652520c"
+}

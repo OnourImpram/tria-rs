@@ -1,0 +1,21 @@
+{
+  "base": "35883656d2d52ea254f0543942811adbe2f772d0",
+  "baseTree": "d7e97a46b1fe3a4027ec49dd830ad59256a9b29a",
+  "candidateReferences": {
+    "crates/tria-render/tests/r71_authored_tangent_backface.rs": "0bacebb7b65f1df94ebf597c160a3a5582358fe48ca2f43a84f05a5ee70fa2b1",
+    "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl": "08d5f9b0e316851c1dd1d7d9bc60c1b01af5ac37c9880a64d0d8f5c3cd1b6570",
+    "crates/tria-wgpu/src/pipeline.rs": "865e65dc751f56bace106afa550537eeba953da2bbeb3c4309045f99f474a714",
+    "crates/tria-wgpu/src/scene.rs": "849e4d4cfb13bbdbcbb04ddc02817497c10664dad4a41601197aae8d5a125842",
+    "docs/CPU_AUTHORED_TANGENT_BACKFACE.md": "0668ef89735c7a4e60e5c3c74208ea6eb3bf8b92e6aa0e3d4086283dc7df7dcc"
+  },
+  "fixtureSha256": "268adb696a1cd30d03c31857c707b2e87b5b50a0dfb0ce2daf98e33a9f1ea188",
+  "officialThreeR188": {
+    "normalFragmentBeginSha256": "528bc133122cd63341c01e568b69a12034bfd6efb8ff031bb3d13e4bb09cbe2b",
+    "normalFragmentMapsSha256": "7e23407015f8f3dcda7ff6371cb0ab700c586aaeec48273eed5bb0e8c53ec050",
+    "packageBytes": 4490394,
+    "packageSha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+    "qualification": "Previously directly inspected immutable official source, no provider fetch on this host; arithmetic convention only."
+  },
+  "test": "3c2da034bcfe6bc2ac4752ecb0ccb05f0ad1e360",
+  "testTree": "99541e6edfc2f82621150884c1874a64f652520c"
+}
