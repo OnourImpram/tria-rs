@@ -1,0 +1,14 @@
+33f10bb1abe9344429accf29cca02a871c28f7a517895646bbe9edbaf01d862f  scripts/r76-fresh-host/old-installed.receipt.json
+6bf3e402d61b2f3461ad2fbeb28d82b2cbc6ff3721a1fd5e27da68eb49a52b80  scripts/r76-fresh-host/old-source.receipt.json
+048a6d00090d70a1cf507c43474549c1c339f4d0630604c9b4fd16c9224dc7aa  scripts/r76-fresh-host/strict.py
+a5082e59b8b1b36c0deb682c3cc77e53d9c4bb7e90c0bb1eb638e39050d05477  scripts/r76-root-fresh/paths.txt
+250e92661956299b7d1482c7c5736caf9c85f1b4541e40603dfeee9120fae90d  scripts/r76-sdk-position-range-corrected/r76-position-range-corrected-proof.py
+2f671d480b5d12097838aafafa64842469495a8d7466af74831ceaec3a7500e4  scripts/r76-spz-v3-corrected/helper-pins.sha256
+6dbbb871e7b984fd0cda9f1bb3dfcc6e9023db756f3d232bb3a518507cb2abf9  scripts/r76-spz-v3-corrected/old-map.json
+e6070825ef7f816d34dfefe4adbfd78c2403c270e815f1e14b68e130d70c8d2d  scripts/r76-spz-v3-corrected/run-r76-spz-corrected.py
+0b7063585c73b37225212628d94d8e27bee808dd928a00eda7ae75e8ad264630  scripts/r76-spz-v3-corrected/source-pins.json
+d0eb994f21e5d5a46c958193392f1a5ad4e93f63bde67109ba2dbcf905973726  scripts/r76-spz-v3-corrected/verify-r76-spz.py
+79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da  scripts/r76-spz-v3-corrected/wire-oracle.json
+5a242f48e893f183218a2b89ad13d4aa16e245a690e0d8a5fed4d4742e698c6b  scripts/r76-spz-v3-corrected/wire-oracle.py
+e5bd34735f60d48819e85cc6abc4603476b29f1ba5b93a0da0931ad97d2581fd  scripts/r76-studio-clip-timeline-corrected/old-controls.json
+f718fcf4d366f4af13ce056535e3487bfd2272584ee5b8f3f2d2a7c81a119aea  scripts/r76-studio-clip-timeline-corrected/run-corrected-studio.sh

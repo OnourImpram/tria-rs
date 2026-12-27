@@ -1,0 +1,17 @@
+M	.github/workflows/ci.yml
+A	scripts/r76-fresh-host/old-installed.receipt.json
+A	scripts/r76-fresh-host/old-source.receipt.json
+A	scripts/r76-fresh-host/strict.py
+A	scripts/r76-root-fresh/helper-pins.sha256
+A	scripts/r76-root-fresh/paths.txt
+A	scripts/r76-sdk-position-range-corrected/r76-position-range-corrected-proof.py
+A	scripts/r76-spz-v3-corrected/helper-pins.sha256
+A	scripts/r76-spz-v3-corrected/old-map.json
+A	scripts/r76-spz-v3-corrected/run-r76-spz-corrected.py
+A	scripts/r76-spz-v3-corrected/source-pins.json
+A	scripts/r76-spz-v3-corrected/verify-r76-spz.py
+A	scripts/r76-spz-v3-corrected/wire-oracle.json
+A	scripts/r76-spz-v3-corrected/wire-oracle.py
+A	scripts/r76-studio-clip-timeline-corrected/old-controls.json
+A	scripts/r76-studio-clip-timeline-corrected/run-corrected-studio.sh
+A	scripts/verify-r76-product-tree.sh

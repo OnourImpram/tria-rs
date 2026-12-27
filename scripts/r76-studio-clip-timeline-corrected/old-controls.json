@@ -1,0 +1,358 @@
+{
+  "actualOldStaleViews": 2,
+  "healthySingleNoClip": 4,
+  "independent": {
+    "bytes": 21533,
+    "sha256": "d410e038ac72de0eb148fac6504cc6ecc5196226834c2bdc11864426d1931024"
+  },
+  "noJsControls": 2,
+  "oldActual": {
+    "bytes": 65680,
+    "sha256": "565a15d09a983f52f924ad1bfecbbb8a601576118a0c0d206789655b9272cd98"
+  },
+  "oldBrowserRetained": {
+    "raw/desktop-initial.json": {
+      "bytes": 2546,
+      "sha256": "fea92684cb80a26cd2d2e996e9010754eea1644ffef0909b10bcdbfd937136d5"
+    },
+    "raw/desktop-initial.rgba": {
+      "bytes": 1696320,
+      "sha256": "84eab93f4b0e9378d1f25e59de3e4f469e758315995f3f93594efcc7603fe35c"
+    },
+    "raw/desktop-long-home.json": {
+      "bytes": 2546,
+      "sha256": "fea92684cb80a26cd2d2e996e9010754eea1644ffef0909b10bcdbfd937136d5"
+    },
+    "raw/desktop-long-home.rgba": {
+      "bytes": 1696320,
+      "sha256": "84eab93f4b0e9378d1f25e59de3e4f469e758315995f3f93594efcc7603fe35c"
+    },
+    "raw/desktop-long.json": {
+      "bytes": 2546,
+      "sha256": "fea92684cb80a26cd2d2e996e9010754eea1644ffef0909b10bcdbfd937136d5"
+    },
+    "raw/desktop-long.rgba": {
+      "bytes": 1696320,
+      "sha256": "84eab93f4b0e9378d1f25e59de3e4f469e758315995f3f93594efcc7603fe35c"
+    },
+    "raw/desktop-none.json": {
+      "bytes": 2546,
+      "sha256": "fea92684cb80a26cd2d2e996e9010754eea1644ffef0909b10bcdbfd937136d5"
+    },
+    "raw/desktop-none.rgba": {
+      "bytes": 1696320,
+      "sha256": "84eab93f4b0e9378d1f25e59de3e4f469e758315995f3f93594efcc7603fe35c"
+    },
+    "raw/desktop-single.json": {
+      "bytes": 2546,
+      "sha256": "fea92684cb80a26cd2d2e996e9010754eea1644ffef0909b10bcdbfd937136d5"
+    },
+    "raw/desktop-single.rgba": {
+      "bytes": 1696320,
+      "sha256": "84eab93f4b0e9378d1f25e59de3e4f469e758315995f3f93594efcc7603fe35c"
+    },
+    "raw/mobile-initial.json": {
+      "bytes": 2547,
+      "sha256": "07415049e6e6b33efb1a09e32213f829306ec82f6f0a019b569555db5780bf78"
+    },
+    "raw/mobile-initial.rgba": {
+      "bytes": 678528,
+      "sha256": "385ec52f7c7c4147ae54c3cb6eb80fe2c56c1cc3a7fe495d826294a2a9744c95"
+    },
+    "raw/mobile-long-home.json": {
+      "bytes": 2547,
+      "sha256": "07415049e6e6b33efb1a09e32213f829306ec82f6f0a019b569555db5780bf78"
+    },
+    "raw/mobile-long-home.rgba": {
+      "bytes": 678528,
+      "sha256": "385ec52f7c7c4147ae54c3cb6eb80fe2c56c1cc3a7fe495d826294a2a9744c95"
+    },
+    "raw/mobile-long.json": {
+      "bytes": 2547,
+      "sha256": "07415049e6e6b33efb1a09e32213f829306ec82f6f0a019b569555db5780bf78"
+    },
+    "raw/mobile-long.rgba": {
+      "bytes": 678528,
+      "sha256": "385ec52f7c7c4147ae54c3cb6eb80fe2c56c1cc3a7fe495d826294a2a9744c95"
+    },
+    "raw/mobile-none.json": {
+      "bytes": 2547,
+      "sha256": "07415049e6e6b33efb1a09e32213f829306ec82f6f0a019b569555db5780bf78"
+    },
+    "raw/mobile-none.rgba": {
+      "bytes": 678528,
+      "sha256": "385ec52f7c7c4147ae54c3cb6eb80fe2c56c1cc3a7fe495d826294a2a9744c95"
+    },
+    "raw/mobile-single.json": {
+      "bytes": 2547,
+      "sha256": "07415049e6e6b33efb1a09e32213f829306ec82f6f0a019b569555db5780bf78"
+    },
+    "raw/mobile-single.rgba": {
+      "bytes": 678528,
+      "sha256": "385ec52f7c7c4147ae54c3cb6eb80fe2c56c1cc3a7fe495d826294a2a9744c95"
+    }
+  },
+  "oldBrowserTarget": {
+    "raw/desktop-long-end-repeat.json": {
+      "bytes": 2545,
+      "sha256": "0224e6ff29312829c1f54c9256bfacfbff8a6f7e41802771e6cf6bafe14c617e"
+    },
+    "raw/desktop-long-end-repeat.rgba": {
+      "bytes": 1696320,
+      "sha256": "40699569f4bb29f3f53b4d41e42ec37c26517b4a3dde10b4d2ef87793ef34e15"
+    },
+    "raw/desktop-long-end.json": {
+      "bytes": 2545,
+      "sha256": "0224e6ff29312829c1f54c9256bfacfbff8a6f7e41802771e6cf6bafe14c617e"
+    },
+    "raw/desktop-long-end.rgba": {
+      "bytes": 1696320,
+      "sha256": "40699569f4bb29f3f53b4d41e42ec37c26517b4a3dde10b4d2ef87793ef34e15"
+    },
+    "raw/desktop-short-return.json": {
+      "bytes": 2546,
+      "sha256": "8a1ba5598f4f088d2eec9cc99595ee134f6229f54cd280992b5f80260a217f62"
+    },
+    "raw/desktop-short-return.rgba": {
+      "bytes": 1696320,
+      "sha256": "1ec9fd8b55e541f4d72e9d18554be67b801596b4f9ae681bb8a999d06e2206aa"
+    },
+    "raw/mobile-long-end-repeat.json": {
+      "bytes": 2547,
+      "sha256": "f871c77af850fc48990ca7ff794bbe6f2cbb957a1d0bb1f9f3c53562ea9301fe"
+    },
+    "raw/mobile-long-end-repeat.rgba": {
+      "bytes": 678528,
+      "sha256": "09b78deb614382861c788e9f8964111bf5c7c3c6ae2e654f17d905f541a54cb4"
+    },
+    "raw/mobile-long-end.json": {
+      "bytes": 2547,
+      "sha256": "f871c77af850fc48990ca7ff794bbe6f2cbb957a1d0bb1f9f3c53562ea9301fe"
+    },
+    "raw/mobile-long-end.rgba": {
+      "bytes": 678528,
+      "sha256": "09b78deb614382861c788e9f8964111bf5c7c3c6ae2e654f17d905f541a54cb4"
+    },
+    "raw/mobile-short-return.json": {
+      "bytes": 2548,
+      "sha256": "682400d9d7dd41a2ab4674aa81963db785a9de6c76dff50212256afaeeadeaed"
+    },
+    "raw/mobile-short-return.rgba": {
+      "bytes": 678528,
+      "sha256": "447f9e2e0007d61baadae1b8868b9b776e8e3c2bb2d3a302589dca48703b56d8"
+    }
+  },
+  "oldNative": {
+    "native/native-long-old-reachable.rgba": {
+      "bytes": 27648,
+      "sha256": "6d6aebc029b3f03afc92cffb25293fc0c3b494912f3c63f4d414056970f45e51"
+    },
+    "native/native-long-return.rgba": {
+      "bytes": 27648,
+      "sha256": "920a45ccbd7c52cd636af1e6b9f70d8fc0f83bdf95f97b9c27e979dd83994565"
+    },
+    "native/native-long-reverse.rgba": {
+      "bytes": 27648,
+      "sha256": "6d6aebc029b3f03afc92cffb25293fc0c3b494912f3c63f4d414056970f45e51"
+    },
+    "native/native-long-turn.rgba": {
+      "bytes": 27648,
+      "sha256": "a9c4b4b7f883c56fcc8572b52ee5d2914c20eb222396bf6a88975d82e320322f"
+    },
+    "native/native-long-zero.rgba": {
+      "bytes": 27648,
+      "sha256": "920a45ccbd7c52cd636af1e6b9f70d8fc0f83bdf95f97b9c27e979dd83994565"
+    },
+    "native/native-none.rgba": {
+      "bytes": 27648,
+      "sha256": "920a45ccbd7c52cd636af1e6b9f70d8fc0f83bdf95f97b9c27e979dd83994565"
+    },
+    "native/native-one.rgba": {
+      "bytes": 27648,
+      "sha256": "6d6aebc029b3f03afc92cffb25293fc0c3b494912f3c63f4d414056970f45e51"
+    },
+    "native/native-short-again.rgba": {
+      "bytes": 27648,
+      "sha256": "6d6aebc029b3f03afc92cffb25293fc0c3b494912f3c63f4d414056970f45e51"
+    },
+    "native/native-short-return.rgba": {
+      "bytes": 27648,
+      "sha256": "920a45ccbd7c52cd636af1e6b9f70d8fc0f83bdf95f97b9c27e979dd83994565"
+    },
+    "native/native-short-turn.rgba": {
+      "bytes": 27648,
+      "sha256": "6d6aebc029b3f03afc92cffb25293fc0c3b494912f3c63f4d414056970f45e51"
+    },
+    "native/native-short-zero.rgba": {
+      "bytes": 27648,
+      "sha256": "920a45ccbd7c52cd636af1e6b9f70d8fc0f83bdf95f97b9c27e979dd83994565"
+    },
+    "native/oracle.json": {
+      "bytes": 1164,
+      "sha256": "3c8a44b8d6343ded0109833b2a32e188f1fe00af68962f74d5ca44da4c225972"
+    },
+    "native/r76-no-clips.glb": {
+      "bytes": 1788,
+      "sha256": "bf895c0835b5c84183f32a9ba0a12ff8ed57b0aa8fdd8a07a5b0629f90bbdad6"
+    },
+    "native/r76-one-clip.glb": {
+      "bytes": 1952,
+      "sha256": "ecebd3347f1fef4b83928b016022d0b108ab0efcabc6f8da77ee03e47a71c20f"
+    },
+    "native/r76-two-clips.glb": {
+      "bytes": 2100,
+      "sha256": "617fbc24c88b3340d0822122d7facc7697f17762fbf851d7ea16275e8f828e6b"
+    }
+  },
+  "oldProvider": {
+    "artifact": 17947282103,
+    "decodedLog": {
+      "bytes": 99987,
+      "sha256": "0600dec4d2a816b010fe679abca0768eb78b6c1fba86b2dcd9f8eb419ed25de3"
+    },
+    "job": 160898814054,
+    "original": {
+      "bytes": 2473797,
+      "sha256": "d480231935cf8e5bc130c362cbb32d8a3cac9632a75c94af404b32dca137110e"
+    },
+    "run": 52037667928
+  },
+  "oldReceipt": {
+    "bytes": 5113,
+    "sha256": "5a102765962a6ad684f9c0ae4917ef7aad625ee4e8d7b9e3b64c539b7d7b2d6c"
+  },
+  "retainedContract": "Same native sample fixtures and each browser initial, selected-long at t0, long-home t0, single and no clip full raw bytes. End and repeat now t6 vs old t2; short-return keeps new global t6 vs old2; no cross-clock camera frame equality claim.",
+  "schema": "tria-r76-admitted-old-clip-controls-v1",
+  "views": [
+    {
+      "cameraSelectionHistoryNoMutation": true,
+      "nativeEndRepeatExact": true,
+      "observedRailClockPose": [
+        [
+          "initial",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "long",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "end",
+          2,
+          2,
+          2,
+          0.125
+        ],
+        [
+          "home",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "revisit",
+          2,
+          2,
+          2,
+          0.125
+        ],
+        [
+          "short",
+          2,
+          2,
+          2,
+          -0.375
+        ],
+        [
+          "single",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "none",
+          10,
+          0,
+          0,
+          -0.375
+        ]
+      ],
+      "retainedCompleteRgba": 8,
+      "retainedSceneDocuments": 8,
+      "view": "desktop"
+    },
+    {
+      "cameraSelectionHistoryNoMutation": true,
+      "nativeEndRepeatExact": true,
+      "observedRailClockPose": [
+        [
+          "initial",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "long",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "end",
+          2,
+          2,
+          2,
+          0.125
+        ],
+        [
+          "home",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "revisit",
+          2,
+          2,
+          2,
+          0.125
+        ],
+        [
+          "short",
+          2,
+          2,
+          2,
+          -0.375
+        ],
+        [
+          "single",
+          2,
+          0,
+          0,
+          -0.375
+        ],
+        [
+          "none",
+          10,
+          0,
+          0,
+          -0.375
+        ]
+      ],
+      "retainedCompleteRgba": 8,
+      "retainedSceneDocuments": 8,
+      "view": "mobile"
+    }
+  ]
+}
