@@ -61,7 +61,9 @@ pub use opacity_mask::{CpuDrawOpacityMask, CpuOpacityMaskError, CpuOpacityMaskUv
 mod bump_map;
 pub use bump_map::{CpuBumpMapError, CpuBumpMapUv, CpuDrawBumpMap};
 mod object_normal_map;
-pub use object_normal_map::{CpuDrawObjectNormalMap, CpuObjectNormalMapError, CpuObjectNormalMapUv};
+pub use object_normal_map::{
+    CpuDrawObjectNormalMap, CpuObjectNormalMapError, CpuObjectNormalMapUv,
+};
 mod background;
 #[doc(hidden)]
 pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};

@@ -21,7 +21,11 @@ pub(super) fn unit(v: [f32; 3]) -> [f32; 3] {
     let [x, y, z] = v.map(f64::from);
     let length = (x * x + y * y + z * z).sqrt();
     assert!(length > 0. && length.is_finite());
-    [(x / length) as f32, (y / length) as f32, (z / length) as f32]
+    [
+        (x / length) as f32,
+        (y / length) as f32,
+        (z / length) as f32,
+    ]
 }
 pub(super) fn shear_world() -> [f32; 3] {
     unit([-34., 31., 75.])
@@ -62,20 +66,72 @@ pub(super) fn fixture() -> Fixture {
     e.set_post_process("toneMap", &[5.]).unwrap();
     let g = e
         .create_geometry(
-            vec![0.; 3], Some(vec![0]), None, None, None, None, None, Some("points".into()),
+            vec![0.; 3],
+            Some(vec![0]),
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("points".into()),
         )
         .unwrap();
     let m = e
         .set_material(None, "unlit,baseColor", &[1., 0., 1., 0., 1.])
         .unwrap();
     let marker = e
-        .add_node("one green raw point", None, Some(g), Some(m), &trs([0.; 3], IDENTITY, [1.; 3]), true)
+        .add_node(
+            "one green raw point",
+            None,
+            Some(g),
+            Some(m),
+            &trs([0.; 3], IDENTITY, [1.; 3]),
+            true,
+        )
         .unwrap();
-    let mirror_parent = group(&mut e, "reflected parent", None, [5., -2., 9.], IDENTITY, [2., 3., -4.], true);
-    let mirror = group(&mut e, "hidden cyclic child", Some(mirror_parent), [-1., 2., 3.], [0.5; 4], [1., 2., 0.5], false);
-    let shear_parent = group(&mut e, "nonuniform parent", None, [3., -2., 1.], IDENTITY, [2., 4., 8.], true);
-    let shear = group(&mut e, "rotated child", Some(shear_parent), [1., 2., 3.], [0., 0., 0.6, 0.8], [1., 2., 0.5], true);
-    Fixture { engine: e, marker, mirror, shear_parent, shear }
+    let mirror_parent = group(
+        &mut e,
+        "reflected parent",
+        None,
+        [5., -2., 9.],
+        IDENTITY,
+        [2., 3., -4.],
+        true,
+    );
+    let mirror = group(
+        &mut e,
+        "hidden cyclic child",
+        Some(mirror_parent),
+        [-1., 2., 3.],
+        [0.5; 4],
+        [1., 2., 0.5],
+        false,
+    );
+    let shear_parent = group(
+        &mut e,
+        "nonuniform parent",
+        None,
+        [3., -2., 1.],
+        IDENTITY,
+        [2., 4., 8.],
+        true,
+    );
+    let shear = group(
+        &mut e,
+        "rotated child",
+        Some(shear_parent),
+        [1., 2., 3.],
+        [0., 0., 0.6, 0.8],
+        [1., 2., 0.5],
+        true,
+    );
+    Fixture {
+        engine: e,
+        marker,
+        mirror,
+        shear_parent,
+        shear,
+    }
 }
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct State {
@@ -101,7 +157,10 @@ pub(super) fn literal() -> Vec<u8> {
 pub(super) fn frame(f: &mut Fixture) -> Vec<u8> {
     let b = f.engine.render_cpu().unwrap();
     assert_eq!(b, literal());
-    assert_eq!(f.engine.pick_raw_point_pixel(W / 2, H / 2).unwrap()[0], f64::from(f.marker));
+    assert_eq!(
+        f.engine.pick_raw_point_pixel(W / 2, H / 2).unwrap()[0],
+        f64::from(f.marker)
+    );
     b
 }
 pub(super) fn old_controls(f: &Fixture) {
@@ -109,8 +168,20 @@ pub(super) fn old_controls(f: &Fixture) {
     assert_eq!(e.find_nodes(None, None).unwrap().len(), 5);
     assert!(!e.node_visible(f.mirror).unwrap());
     for (id, matrix, point, n, reference) in [
-        (f.mirror, MIRROR_MATRIX, MIRROR_POINT, MIRROR_NORMAL, MIRROR_WORLD),
-        (f.shear, SHEAR_MATRIX, SHEAR_POINT, SHEAR_NORMAL, shear_world()),
+        (
+            f.mirror,
+            MIRROR_MATRIX,
+            MIRROR_POINT,
+            MIRROR_NORMAL,
+            MIRROR_WORLD,
+        ),
+        (
+            f.shear,
+            SHEAR_MATRIX,
+            SHEAR_POINT,
+            SHEAR_NORMAL,
+            shear_world(),
+        ),
     ] {
         let m = e.node_world(id).unwrap();
         near(&m, &matrix);
@@ -119,8 +190,18 @@ pub(super) fn old_controls(f: &Fixture) {
         // Existing native math, independently judged against analytic rational
         // normal rows rather than the desired node bridge.
         let m = Mat4::from_cols(<[f32; 16]>::try_from(m).unwrap());
-        near(&m.transform_normal(Vec3::from_array(n)).unwrap().to_array(), &reference);
-        near(&m.inverse().unwrap().transform_normal(Vec3::from_array(reference)).unwrap().to_array(), &unit(n));
+        near(
+            &m.transform_normal(Vec3::from_array(n)).unwrap().to_array(),
+            &reference,
+        );
+        near(
+            &m.inverse()
+                .unwrap()
+                .transform_normal(Vec3::from_array(reference))
+                .unwrap()
+                .to_array(),
+            &unit(n),
+        );
     }
     let m = Mat4::from_cols(MIRROR_MATRIX);
     let n = Vec3::from_array(MIRROR_WORLD);
@@ -135,14 +216,28 @@ fn r82_normal_world_native_existing_controls() {
     let before = state(&f.engine);
     old_controls(&f);
     assert_eq!(state(&f.engine), before);
-    f.engine.set_node_position(f.shear_parent, -10., 5., 7.).unwrap();
-    near(&f.engine.node_local_to_world(f.shear, &INPUT_POINT).unwrap(), &EDIT_POINT);
+    f.engine
+        .set_node_position(f.shear_parent, -10., 5., 7.)
+        .unwrap();
+    near(
+        &f.engine.node_local_to_world(f.shear, &INPUT_POINT).unwrap(),
+        &EDIT_POINT,
+    );
     let m = Mat4::from_cols(<[f32; 16]>::try_from(f.engine.node_world(f.shear).unwrap()).unwrap());
-    near(&m.transform_normal(Vec3::from_array(SHEAR_NORMAL)).unwrap().to_array(), &shear_world());
-    f.engine.set_node_position(f.shear_parent, 3., -2., 1.).unwrap();
+    near(
+        &m.transform_normal(Vec3::from_array(SHEAR_NORMAL))
+            .unwrap()
+            .to_array(),
+        &shear_world(),
+    );
+    f.engine
+        .set_node_position(f.shear_parent, 3., -2., 1.)
+        .unwrap();
     assert_eq!(f.engine.export_scene_json().unwrap(), before.json);
     assert_eq!(f.engine.export_scene_glb(false).unwrap(), before.glb);
     assert_eq!(f.engine.find_nodes(None, None).unwrap(), before.ids);
     assert_eq!(frame(&mut f), initial);
-    println!("R82_NORMAL_WORLD_NATIVE legacy_points=5 native_normal_reference=5 hidden_group=true tangent_dots=2 translation_edit=true raw_point_pick=true complete_rgba=true glb_json_exact=true no_render_query=true");
+    println!(
+        "R82_NORMAL_WORLD_NATIVE legacy_points=5 native_normal_reference=5 hidden_group=true tangent_dots=2 translation_edit=true raw_point_pick=true complete_rgba=true glb_json_exact=true no_render_query=true"
+    );
 }

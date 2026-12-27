@@ -310,9 +310,8 @@ fn check_packed(bytes: &[u8], case: Case, shape: Shape) {
     assert!(rem.is_empty());
     assert_eq!(rows.len(), case.rows);
     for (row, rgb) in rows.iter().zip(expected_colors(case)) {
-        let v: [f32; 12] = std::array::from_fn(|k| {
-            f32::from_ne_bytes(row[k * 4..k * 4 + 4].try_into().unwrap())
-        });
+        let v: [f32; 12] =
+            std::array::from_fn(|k| f32::from_ne_bytes(row[k * 4..k * 4 + 4].try_into().unwrap()));
         assert!(v.iter().all(|x| x.is_finite()));
         assert_eq!([v[0], v[1]], [0.0; 2]);
         let depth = if shape == OrthoCircle {
@@ -412,10 +411,8 @@ fn check_image(rgba: &[u8], case: Case, shape: Shape) -> (usize, usize, usize) {
             let near_y = (ay - 0.5).max(0.0);
             let far_x = ax + 0.5;
             let far_y = ay + 0.5;
-            let max_alpha =
-                opacity * (-0.5 * (near_x * near_x / vx + near_y * near_y / vy)).exp();
-            let min_alpha =
-                opacity * (-0.5 * (far_x * far_x / vx + far_y * far_y / vy)).exp();
+            let max_alpha = opacity * (-0.5 * (near_x * near_x / vx + near_y * near_y / vy)).exp();
+            let min_alpha = opacity * (-0.5 * (far_x * far_x / vx + far_y * far_y / vy)).exp();
             let p = pixels[(y * SIZE + x) as usize];
             if max_alpha < 0.002 || near_x > radius + 2.0 || near_y > radius + 2.0 {
                 assert_eq!(p, BLACK, "{} exterior ({x},{y})", case.name);
@@ -529,8 +526,16 @@ fn r82_actual_raw_splat_xyzw_quaternion() {
             captures.push(capture(&mut r, mode, case, old));
         }
         exact(&captures[0], &captures[3], "raw direct / global fallback");
-        exact(&captures[9], &captures[10], "orthographic ignores rotation as before");
-        exact(&captures[15], &captures[16], "equal-depth raw single / split");
+        exact(
+            &captures[9],
+            &captures[10],
+            "orthographic ignores rotation as before",
+        );
+        exact(
+            &captures[15],
+            &captures[16],
+            "equal-depth raw single / split",
+        );
         assert_ne!(captures[15].rgba, captures[17].rgba, "tie order matters");
         exact(&captures[5], &captures[18], "typed denial recovery");
         // Full images of the two authored independent projected orientations

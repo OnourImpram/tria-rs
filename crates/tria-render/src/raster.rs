@@ -10,12 +10,13 @@ use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
     CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawDepthOffset, CpuDrawOpacityMask, CpuEnvironmentYaw, CpuEnvironmentYawError,
-    CpuDrawObjectNormalMap, CpuObjectNormalMapError, CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight,
-    Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
-    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuEnvironmentYaw,
+    CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuWorldClipError,
+    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
+    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
+    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
+    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
@@ -2508,7 +2509,8 @@ impl SoftwareFramebuffer {
                         binding.is_some_and(PreparedLightmap::needs_complementary)
                             || opacity.is_some_and(PreparedOpacityMask::needs_complementary)
                             || bump.is_some_and(PreparedBumpMap::needs_complementary)
-                            || object_normal.is_some_and(PreparedObjectNormalMap::needs_complementary),
+                            || object_normal
+                                .is_some_and(PreparedObjectNormalMap::needs_complementary),
                     );
                 }
             });
@@ -4255,7 +4257,8 @@ impl Band<'_> {
         let secondary = surface_secondary
             || baked.is_some_and(PreparedLightmap::needs_complementary)
             || opacity.is_some_and(PreparedOpacityMask::needs_complementary)
-            || (OBJECT_NORMAL_MAP && object_normal_map.is_some_and(PreparedObjectNormalMap::needs_complementary));
+            || (OBJECT_NORMAL_MAP
+                && object_normal_map.is_some_and(PreparedObjectNormalMap::needs_complementary));
         let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,

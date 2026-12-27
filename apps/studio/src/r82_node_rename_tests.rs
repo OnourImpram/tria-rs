@@ -6,7 +6,13 @@ const ROOT: &str = "R82Root";
 const SAME: &str = "R82Duplicate";
 const RENAMED: &str = "  Gövde \"R82\" <mesh> \\ 🧿  ";
 const NATIVE_ROWS: [&str; 7] = [
-    "left", "right", "before", "reference-renamed", "reference-undo", "reference-redo", "fresh",
+    "left",
+    "right",
+    "before",
+    "reference-renamed",
+    "reference-undo",
+    "reference-redo",
+    "fresh",
 ];
 
 fn fixture(animated: bool) -> Vec<u8> {
@@ -113,7 +119,10 @@ fn snapshot(
     assert!(!f.draws.iter().any(|d| d.node == root));
     for (node, x) in [(left, -0.75), (right, 0.75)] {
         let draw = f.draws.iter().find(|d| d.node == node).unwrap();
-        assert_eq!(draw.model.transform_point(Vec3::ZERO).unwrap(), Vec3::new(x, 0.0, 0.0));
+        assert_eq!(
+            draw.model.transform_point(Vec3::ZERO).unwrap(),
+            Vec3::new(x, 0.0, 0.0)
+        );
     }
     let mut fb = SoftwareFramebuffer::new(128, 96).unwrap();
     fb.render(&f).unwrap();
@@ -171,10 +180,16 @@ fn r82_native_duplicate_names_existing_history_reference() {
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (0, 0));
 
     // Existing EditHistory is the independent oracle, not the proposed browser UI.
-    e.history.execute(
-        &mut e.stage,
-        EditCommand::SetName { node: left, before: SAME.to_string(), after: RENAMED.to_string() },
-    ).unwrap();
+    e.history
+        .execute(
+            &mut e.stage,
+            EditCommand::SetName {
+                node: left,
+                before: SAME.to_string(),
+                after: RENAMED.to_string(),
+            },
+        )
+        .unwrap();
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (1, 0));
     assert_eq!(e.selected_name(), RENAMED);
     let renamed = snapshot(&mut e, &out, NATIVE_ROWS[3], RENAMED, left);
@@ -186,16 +201,27 @@ fn r82_native_duplicate_names_existing_history_reference() {
     assert_eq!(snapshot(&mut e, &out, NATIVE_ROWS[4], SAME, left), prior);
     assert!(e.redo().unwrap());
     assert_eq!((e.history.undo_len(), e.history.redo_len()), (1, 0));
-    assert_eq!(snapshot(&mut e, &out, NATIVE_ROWS[5], RENAMED, left), renamed);
+    assert_eq!(
+        snapshot(&mut e, &out, NATIVE_ROWS[5], RENAMED, left),
+        renamed
+    );
     let mut fresh = Exhibit::load(&glb).unwrap();
     let fresh_ids = ids(&fresh);
     assert!(right.get() < fresh_ids[0].get());
     assert_eq!(fresh.select_hierarchy_node_raw(fresh_ids[1].get()), SAME);
     assert!(!fresh.can_undo() && !fresh.can_redo());
-    assert_eq!(snapshot(&mut fresh, &out, NATIVE_ROWS[6], SAME, fresh_ids[1]), prior);
+    assert_eq!(
+        snapshot(&mut fresh, &out, NATIVE_ROWS[6], SAME, fresh_ids[1]),
+        prior
+    );
     let oracle = format!(
         r#"{{"schema":"tria-r82-native-rename-reference-v1","viewport":[128,96],"ids":[{},{},{}],"freshIds":[{},{},{}],"nativeReferenceOnly":true,"duplicateNamesDistinctIds":true,"oneExistingHistoryCommand":true,"completeUndoRedoExact":true,"nameOnly":true,"animatedStaticExportDenied":true,"rows":["left","right","before","reference-renamed","reference-undo","reference-redo","fresh"]}}"#,
-        root.get(), left.get(), right.get(), fresh_ids[0].get(), fresh_ids[1].get(), fresh_ids[2].get()
+        root.get(),
+        left.get(),
+        right.get(),
+        fresh_ids[0].get(),
+        fresh_ids[1].get(),
+        fresh_ids[2].get()
     );
     save(&out, "oracle.json", oracle.as_bytes());
     println!("R82_RENAME_CONTROL {oracle}");

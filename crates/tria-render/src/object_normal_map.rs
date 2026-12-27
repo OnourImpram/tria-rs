@@ -138,7 +138,9 @@ impl PreparedObjectNormalMap<'_> {
         // Alpha and the original material's tangent basis are immaterial.
         let [r, g, b, _] = self.request.source.sample(uv);
         let [x, y, z] = [r, g, b].map(|v| 2.0 * f64::from(v) - 1.0);
-        let world = self.normal_rows.map(|row| row[0] * x + row[1] * y + row[2] * z);
+        let world = self
+            .normal_rows
+            .map(|row| row[0] * x + row[1] * y + row[2] * z);
         // Preserve the represented inverse-transpose direction even for
         // finite but highly anisotropic admitted model scales. Normalize
         // in widened, scale-relative space rather than an f32 squared norm.
@@ -158,7 +160,9 @@ pub(crate) fn prepare<'a>(
 ) -> Result<Vec<PreparedObjectNormalMap<'a>>, CpuObjectNormalMapError> {
     use CpuObjectNormalMapError as Error;
     if requests.len() > 256 {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     // The scalar-height and object-normal routes share exactly the same
     // bounded static surface and camera/profile admission. Neither calls
@@ -167,10 +171,15 @@ pub(crate) fn prepare<'a>(
         return Err(Error::UnsupportedFrame);
     }
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     for &request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if !bump_map::supported_surface(draw) {
             return Err(Error::UnsupportedSurface { draw_index });
         }
@@ -189,7 +198,10 @@ pub(crate) fn prepare<'a>(
                 bounded_uv_domain(request.transform, draw.mesh.vertices().iter().map(|v| v.uv))
             }
             CpuObjectNormalMapUv::Complementary => {
-                let uv = draw.mesh.secondary_sampling_uv().ok_or(Error::MissingSecondaryUv { draw_index })?;
+                let uv = draw
+                    .mesh
+                    .secondary_sampling_uv()
+                    .ok_or(Error::MissingSecondaryUv { draw_index })?;
                 bounded_uv_domain(request.transform, uv.iter().copied())
             }
         };
@@ -199,11 +211,19 @@ pub(crate) fn prepare<'a>(
         let normal_rows = std::array::from_fn(|row| {
             [row, row + 4, row + 8].map(|i| f64::from(draw.normal.elements[i]))
         });
-        prepared.push(PreparedObjectNormalMap { request, normal_rows });
+        prepared.push(PreparedObjectNormalMap {
+            request,
+            normal_rows,
+        });
     }
     prepared.sort_unstable_by_key(PreparedObjectNormalMap::draw_index);
-    if let Some(pair) = prepared.windows(2).find(|pair| pair[0].draw_index() == pair[1].draw_index()) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0].draw_index() });
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|pair| pair[0].draw_index() == pair[1].draw_index())
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].draw_index(),
+        });
     }
     Ok(prepared)
 }
@@ -212,6 +232,8 @@ pub(crate) fn for_draw<'a>(
     prepared: &'a [PreparedObjectNormalMap<'a>],
     draw_index: usize,
 ) -> Option<&'a PreparedObjectNormalMap<'a>> {
-    prepared.binary_search_by_key(&draw_index, PreparedObjectNormalMap::draw_index)
-        .ok().map(|i| &prepared[i])
+    prepared
+        .binary_search_by_key(&draw_index, PreparedObjectNormalMap::draw_index)
+        .ok()
+        .map(|i| &prepared[i])
 }

@@ -17,12 +17,19 @@ fn r82_legacy_object_normal_authoring_and_ordinary_controls() {
             if case == Case::Identity {
                 assert_eq!(chart.requests[0].index, 1);
                 assert_eq!(
-                    chart.frame.pick_pixel([20, 20], s::SIZE).unwrap().map(|h| (h.draw, h.depth)),
+                    chart
+                        .frame
+                        .pick_pixel([20, 20], s::SIZE)
+                        .unwrap()
+                        .map(|h| (h.draw, h.depth)),
                     Some((1, 0.5))
                 );
             }
             if case == Case::PairReversed {
-                assert_eq!(chart.requests.iter().map(|r| r.index).collect::<Vec<_>>(), [2, 1]);
+                assert_eq!(
+                    chart.requests.iter().map(|r| r.index).collect::<Vec<_>>(),
+                    [2, 1]
+                );
             }
             let label = format!("legacy-{}", s::name(case));
             s::record(&label, worker, &old);
@@ -38,7 +45,10 @@ fn r82_legacy_object_normal_authoring_and_ordinary_controls() {
         let mut bad = s::chart(Case::Identity).frame;
         bad.eye.x = f32::NAN;
         let mut target = s::sentinel();
-        assert_eq!(target.render_with_workers(&bad, worker).unwrap_err(), FrameError::InvalidCamera);
+        assert_eq!(
+            target.render_with_workers(&bad, worker).unwrap_err(),
+            FrameError::InvalidCamera
+        );
         s::unchanged(&target);
         s::record("legacy-invalid-camera", worker, &target);
         println!("R82_OBJECT_LEGACY case=legacy-invalid-camera workers={worker} attachments=exact");
