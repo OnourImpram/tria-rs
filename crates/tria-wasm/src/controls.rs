@@ -208,9 +208,14 @@ impl TriaEngine {
         if !self.stage.splat_batches.is_empty() {
             return Err("projected Gaussian splat batches require a perspective camera".into());
         }
-        finite("orthographic bounds", &[left, right, bottom, top, near, far])?;
+        finite(
+            "orthographic bounds",
+            &[left, right, bottom, top, near, far],
+        )?;
         if left >= right || bottom >= top || near < 0.0 || far <= near {
-            return Err("orthographic bounds require left < right, bottom < top and 0 <= near < far".into());
+            return Err(
+                "orthographic bounds require left < right, bottom < top and 0 <= near < far".into(),
+            );
         }
         let vector = |name: &str, v: &[f32]| -> Result<Vec3> {
             let &[x, y, z] = v else {
@@ -233,7 +238,13 @@ impl TriaEngine {
         // A finite matrix alone can still have an unrepresentable inverse or
         // world-space ray. Check the authored viewport before committing.
         let view = camera.snapshot()?;
-        for (x, y) in [(0.0, 0.0), (-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)] {
+        for (x, y) in [
+            (0.0, 0.0),
+            (-1.0, -1.0),
+            (-1.0, 1.0),
+            (1.0, -1.0),
+            (1.0, 1.0),
+        ] {
             view.ray_from_ndc(x, y)?;
         }
         let switched = self.orthographic_camera.replace(camera).is_none();

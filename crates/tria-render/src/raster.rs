@@ -8,12 +8,12 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError,
-    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
-    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError, CpuDrawClipPlane,
+    CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError,
+    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
+    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
+    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
+    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
@@ -2153,9 +2153,11 @@ impl SoftwareFramebuffer {
             });
             let mut batch = batch
                 .into_iter()
-                .map(|(draw, binding, plane, volume, opacity, depth_only, mesh)| {
-                    mesh.map(|mesh| (draw, binding, plane, volume, opacity, depth_only, mesh))
-                })
+                .map(
+                    |(draw, binding, plane, volume, opacity, depth_only, mesh)| {
+                        mesh.map(|mesh| (draw, binding, plane, volume, opacity, depth_only, mesh))
+                    },
+                )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
             for (draw, _, _, _, _, _, mesh) in &mut batch {

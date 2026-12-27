@@ -999,8 +999,17 @@ impl Prepared {
         opacity: &mut crate::opacity_map::RecordMap<'_>,
     ) -> Result<Self, GpuError> {
         Self::new_with_sort_and_baked(
-            frame, default_shadow_size, width, height, output_is_srgb,
-            full_tier, hdr_is_ldr, None, None, None, Some(opacity),
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            None,
+            None,
+            None,
+            Some(opacity),
         )
     }
 

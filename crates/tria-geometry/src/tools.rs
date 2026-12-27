@@ -217,7 +217,12 @@ impl MeshData {
         // already admitted this matrix. The f32 triple product can lose its
         // sign through underflow or overflow despite a usable inverse.
         let column = |i: usize| {
-            [matrix.elements[i], matrix.elements[i + 1], matrix.elements[i + 2]].map(f64::from)
+            [
+                matrix.elements[i],
+                matrix.elements[i + 1],
+                matrix.elements[i + 2],
+            ]
+            .map(f64::from)
         };
         let [x, y, z] = [0, 4, 8].map(column);
         let yz = [

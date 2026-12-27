@@ -5,6 +5,6 @@ mod r77_gpu_opacity_support;
 #[ignore = "requires native software Vulkan Full1/Full4/Tier1"]
 fn r77_gpu_opacity_map_legacy() {
     r77_gpu_opacity_support::run(true, |renderer, frame, target, _| {
-        Ok(renderer.render(frame,target).unwrap())
+        Ok(renderer.render(frame, target).unwrap())
     });
 }

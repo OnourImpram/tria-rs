@@ -93,10 +93,7 @@ fn supported_frame(frame: &Frame) -> bool {
         && frame.splat_batches.is_empty()
 }
 
-pub(crate) fn prepare(
-    frame: &Frame,
-    requests: &[usize],
-) -> Result<Vec<usize>, CpuDepthOnlyError> {
+pub(crate) fn prepare(frame: &Frame, requests: &[usize]) -> Result<Vec<usize>, CpuDepthOnlyError> {
     use CpuDepthOnlyError as Error;
     if requests.len() > 256 {
         return Err(Error::TooManyDraws {
@@ -107,14 +104,22 @@ pub(crate) fn prepare(
         return Err(Error::UnsupportedFrame);
     }
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     for &draw_index in requests {
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         // Use the exact ordinary plain-unlit coverage admission. Also reject
         // authored nonstandard models even if the legacy unlit bit overrides
         // them, and any posed/selected/caster target.
         if !plain_unlit_triangle(draw)
-            || !matches!(draw.material.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
+            || !matches!(
+                draw.material.shading_model,
+                ShadingModel::Standard | ShadingModel::Unlit
+            )
             || draw.selected
             || draw.shadows.cast
             || draw.skin_index.is_some()
@@ -130,7 +135,9 @@ pub(crate) fn prepare(
     // Sorting only the sidecar does not reorder the original frame draws.
     prepared.sort_unstable();
     if let Some(pair) = prepared.windows(2).find(|pair| pair[0] == pair[1]) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0] });
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0],
+        });
     }
     Ok(prepared)
 }

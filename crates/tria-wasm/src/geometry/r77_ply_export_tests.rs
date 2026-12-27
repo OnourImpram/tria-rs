@@ -68,7 +68,17 @@ fn r77_ply_export_native_owned_exact_local_and_range() {
     assert_eq!(first, triangle);
     e.remove_geometry(copy).unwrap();
     assert_eq!(first, triangle);
-    println!("R77_PLY_EXPORT_NATIVE corrected=owned tri={} point={} edited={} colors={} other={} rgba={:016x} depth={} glb={} local=true immutable=true", fnv(&triangle), fnv(&point), fnv(&literal_file(false, true)), fnv(&colored), fnv(&nonendpoint), fnv(&rendered.0), rendered.1.iter().filter(|&&z| z < 1.).count(), glb.len());
+    println!(
+        "R77_PLY_EXPORT_NATIVE corrected=owned tri={} point={} edited={} colors={} other={} rgba={:016x} depth={} glb={} local=true immutable=true",
+        fnv(&triangle),
+        fnv(&point),
+        fnv(&literal_file(false, true)),
+        fnv(&colored),
+        fnv(&nonendpoint),
+        fnv(&rendered.0),
+        rendered.1.iter().filter(|&&z| z < 1.).count(),
+        glb.len()
+    );
 }
 
 #[test]
@@ -87,7 +97,10 @@ fn r77_ply_export_native_loss_and_domain_denials_are_atomic() {
     ] {
         ids.push(create(&mut e, mode, indices, None));
     }
-    ids.push(install(&mut e, MeshData::from_vertices(Vec::new(), Vec::new()).unwrap()));
+    ids.push(install(
+        &mut e,
+        MeshData::from_vertices(Vec::new(), Vec::new()).unwrap(),
+    ));
     let mut m = original.as_ref().clone();
     m.set_tangents(Some(vec![[1., 0., 0., 1.]; 3])).unwrap();
     ids.push(install(&mut e, m));
@@ -104,9 +117,18 @@ fn r77_ply_export_native_loss_and_domain_denials_are_atomic() {
     m.set_weights(Some(vec![[1., 0., 0., 0.]; 3])).unwrap();
     ids.push(install(&mut e, m));
     let mut m = original.as_ref().clone();
-    m.set_morph_targets(vec![MorphTarget { position_deltas: vec![[0.125, 0., 0.]; 3], ..Default::default() }]).unwrap();
+    m.set_morph_targets(vec![MorphTarget {
+        position_deltas: vec![[0.125, 0., 0.]; 3],
+        ..Default::default()
+    }])
+    .unwrap();
     ids.push(install(&mut e, m));
-    for value in [[1.01, 0., 0., 1.], [-0.125, 0., 0., 1.], [0., 0., 0., 1.01], [0., 0., 0., -0.125]] {
+    for value in [
+        [1.01, 0., 0., 1.],
+        [-0.125, 0., 0., 1.],
+        [0., 0., 0., 1.01],
+        [0., 0., 0., -0.125],
+    ] {
         ids.push(create(&mut e, "triangles", &TRI, Some([value; 3])));
     }
     // Retain the exact stored allocations even for intentionally unsupported data.
@@ -124,7 +146,13 @@ fn r77_ply_export_native_loss_and_domain_denials_are_atomic() {
     for (id, expected) in ids.iter().zip(&allocations) {
         assert!(Arc::ptr_eq(expected, &allocation(&e, *id)));
     }
-    for (id, cap) in [(g, 0), (g, 382), (g, CAP + 1), (stale, CAP), (u32::MAX, CAP)] {
+    for (id, cap) in [
+        (g, 0),
+        (g, 382),
+        (g, CAP + 1),
+        (stale, CAP),
+        (u32::MAX, CAP),
+    ] {
         assert!(export(&e, id, cap).is_err());
         assert_eq!(state(&e), before);
     }
@@ -134,7 +162,10 @@ fn r77_ply_export_native_loss_and_domain_denials_are_atomic() {
     assert_eq!(frame(&mut e), rendered);
     let next = create(&mut e, "triangles", &TRI, None);
     assert_eq!(next, stale + 1);
-    println!("R77_PLY_EXPORT_NATIVE corrected=denials loss={} domain=5 unchanged=true all_streams=true no_id_consumed=true", ids.len());
+    println!(
+        "R77_PLY_EXPORT_NATIVE corrected=denials loss={} domain=5 unchanged=true all_streams=true no_id_consumed=true",
+        ids.len()
+    );
 }
 
 #[test]
@@ -146,11 +177,16 @@ fn r77_ply_export_native_bounded_record_counts_precede_output() {
     // They are nevertheless outside the ordinary bounded import record domain.
     let excessive_vertices = MeshData::from_vertices(vec![v; 250_001], TRI.to_vec()).unwrap();
     let a = install(&mut e, excessive_vertices);
-    let excessive_indices = MeshData::from_vertices(allocation(&e, g).vertices().to_vec(), TRI.repeat(250_001)).unwrap();
+    let excessive_indices =
+        MeshData::from_vertices(allocation(&e, g).vertices().to_vec(), TRI.repeat(250_001))
+            .unwrap();
     let b = install(&mut e, excessive_indices);
     let first = allocation(&e, a);
     let second = allocation(&e, b);
-    assert_eq!((first.vertices().len(), second.indices().len()), (250_001, 750_003));
+    assert_eq!(
+        (first.vertices().len(), second.indices().len()),
+        (250_001, 750_003)
+    );
     let before = state(&e);
     assert!(export(&e, a, CAP).is_err());
     assert!(export(&e, b, CAP).is_err());
@@ -158,5 +194,7 @@ fn r77_ply_export_native_bounded_record_counts_precede_output() {
     assert!(Arc::ptr_eq(&first, &allocation(&e, a)));
     assert!(Arc::ptr_eq(&second, &allocation(&e, b)));
     assert_eq!(export(&e, g, 383).unwrap(), literal_file(false, false));
-    println!("R77_PLY_EXPORT_NATIVE corrected=records vertex_count=250001 index_count=750003 unchanged=true");
+    println!(
+        "R77_PLY_EXPORT_NATIVE corrected=records vertex_count=250001 index_count=750003 unchanged=true"
+    );
 }

@@ -1,6 +1,9 @@
 //! Bounded explicit native independent green coverage. The ordinary shader,
 //! material rows, shadow passes and texture contracts are left intact.
-use std::{collections::{HashMap, HashSet}, sync::Arc};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
 
 #[cfg(not(target_arch = "wasm32"))]
 use tria_geometry::Topology;
@@ -10,8 +13,11 @@ use tria_render::{CpuOpacityMaskUv, Draw, Texture, TextureTransform};
 use wgpu::{Device, Queue};
 
 use crate::{
-    GpuError, Stats, baked_lightmap, cache::Cache, pipeline::Pipelines,
-    scene::MaterialTexKey, shader_compose::{RenderTier, compose_pbr_wgsl},
+    GpuError, Stats, baked_lightmap,
+    cache::Cache,
+    pipeline::Pipelines,
+    scene::MaterialTexKey,
+    shader_compose::{RenderTier, compose_pbr_wgsl},
 };
 
 /// Independent decoded green opacity for the original native GPU frame draw.
@@ -65,9 +71,15 @@ impl std::fmt::Display for GpuOpacityMaskError {
             Self::ResourceBudget => f.write_str("native opacity mask resource budget exceeded"),
             Self::InvalidDraw(i) => write!(f, "absent or filtered opacity mask draw {i}"),
             Self::DuplicateDraw(i) => write!(f, "duplicate opacity mask for draw {i}"),
-            Self::MissingSecondaryUv(i) => write!(f, "opacity mask draw {i} has no complementary UV"),
-            Self::UnsupportedSource(i) => write!(f, "unsupported opacity mask texture for draw {i}"),
-            Self::UnsupportedSurface(i) => write!(f, "unsupported opacity mask surface for draw {i}"),
+            Self::MissingSecondaryUv(i) => {
+                write!(f, "opacity mask draw {i} has no complementary UV")
+            }
+            Self::UnsupportedSource(i) => {
+                write!(f, "unsupported opacity mask texture for draw {i}")
+            }
+            Self::UnsupportedSurface(i) => {
+                write!(f, "unsupported opacity mask surface for draw {i}")
+            }
             Self::InvalidTransform(i) => write!(f, "invalid opacity mask transform for draw {i}"),
             Self::Gpu(e) => write!(f, "native opacity mask rendering: {e}"),
         }
@@ -111,7 +123,9 @@ fn bounded_uv(request: GpuDrawOpacityMask<'_>, draw: &Draw) -> bool {
     match request.uv {
         CpuOpacityMaskUv::Primary => draw.mesh.vertices().iter().for_each(|v| observe(v.uv)),
         CpuOpacityMaskUv::Complementary => {
-            let Some(uvs) = draw.mesh.secondary_sampling_uv() else { return false; };
+            let Some(uvs) = draw.mesh.secondary_sampling_uv() else {
+                return false;
+            };
             uvs.iter().copied().for_each(observe);
         }
     }
@@ -154,20 +168,34 @@ impl<'a> RecordMap<'a> {
         let mut bytes = 0_u64;
         for (i, request) in requests.iter().enumerate() {
             let index = request.draw_index;
-            let draw = frame.draws.get(index)
-                .filter(|d| d.layer_mask & frame.layer_mask != 0
-                    && !d.mesh.indices().is_empty() && !d.material.fully_masked())
+            let draw = frame
+                .draws
+                .get(index)
+                .filter(|d| {
+                    d.layer_mask & frame.layer_mask != 0
+                        && !d.mesh.indices().is_empty()
+                        && !d.material.fully_masked()
+                })
                 .ok_or(E::InvalidDraw(index))?;
             if by_draw.insert(draw as *const Draw as usize, i).is_some() {
                 return Err(E::DuplicateDraw(index));
             }
             let m = &draw.material;
             if draw.mesh.topology() != Topology::TriangleList
-                || !matches!(m.effective_shading_model(), ShadingModel::Standard | ShadingModel::Unlit)
-                || m.alpha_cutoff.is_none() || m.blend || m.transmission != 0.0
-                || draw.selected || draw.shadows.cast || draw.skin_index.is_some()
-                || draw.mesh.joints().is_some() || draw.mesh.weights().is_some()
-                || !draw.morph_weights.is_empty() || !draw.mesh.morph_targets().is_empty()
+                || !matches!(
+                    m.effective_shading_model(),
+                    ShadingModel::Standard | ShadingModel::Unlit
+                )
+                || m.alpha_cutoff.is_none()
+                || m.blend
+                || m.transmission != 0.0
+                || draw.selected
+                || draw.shadows.cast
+                || draw.skin_index.is_some()
+                || draw.mesh.joints().is_some()
+                || draw.mesh.weights().is_some()
+                || !draw.morph_weights.is_empty()
+                || !draw.mesh.morph_targets().is_empty()
             {
                 return Err(E::UnsupportedSurface(index));
             }
@@ -178,7 +206,9 @@ impl<'a> RecordMap<'a> {
             {
                 return Err(E::UnsupportedSource(index));
             }
-            if request.uv == CpuOpacityMaskUv::Complementary && draw.mesh.secondary_sampling_uv().is_none() {
+            if request.uv == CpuOpacityMaskUv::Complementary
+                && draw.mesh.secondary_sampling_uv().is_none()
+            {
                 return Err(E::MissingSecondaryUv(index));
             }
             if !bounded_uv(*request, draw) {
@@ -196,36 +226,72 @@ impl<'a> RecordMap<'a> {
                 }
             }
         }
-        Ok(Self { requests: requests.to_vec(), by_draw, records: Vec::with_capacity(requests.len()) })
+        Ok(Self {
+            requests: requests.to_vec(),
+            by_draw,
+            records: Vec::with_capacity(requests.len()),
+        })
     }
 
     pub(crate) fn observe(&mut self, draw: &Draw, index: u32, textures: MaterialTexKey) {
         if let Some(&request) = self.by_draw.get(&(draw as *const Draw as usize)) {
-            self.records.push(Record { index, request, textures });
+            self.records.push(Record {
+                index,
+                request,
+                textures,
+            });
         }
     }
 
     pub(crate) fn complete(&self) -> bool {
         self.records.len() == self.requests.len()
             && self.records.windows(2).all(|w| w[0].index < w[1].index)
-            && self.records.iter().map(|r| self.requests[r.request].draw_index)
-                .collect::<HashSet<_>>().len() == self.requests.len()
+            && self
+                .records
+                .iter()
+                .map(|r| self.requests[r.request].draw_index)
+                .collect::<HashSet<_>>()
+                .len()
+                == self.requests.len()
     }
 
     pub(crate) fn bindings(
-        &self, device: &Device, queue: &Queue, pipeline: &baked_lightmap::Pipeline,
-        cache: &mut Cache, stats: &mut Stats,
+        &self,
+        device: &Device,
+        queue: &Queue,
+        pipeline: &baked_lightmap::Pipeline,
+        cache: &mut Cache,
+        stats: &mut Stats,
     ) -> Result<baked_lightmap::FrameBindings, GpuError> {
         baked_lightmap::FrameBindings::from_chart_records(
-            device, queue, pipeline, cache, stats,
+            device,
+            queue,
+            pipeline,
+            cache,
+            stats,
             self.records.iter().map(|r| {
                 let binding = self.requests[r.request];
                 let (sin, cos) = binding.transform.rotation.sin_cos();
                 let t = binding.transform;
-                (r.index, r.textures, binding.source, [
-                    t.offset[0], t.offset[1], t.scale[0], t.scale[1], sin, cos, 0.0,
-                    if binding.uv == CpuOpacityMaskUv::Complementary { 1.0 } else { 0.0 },
-                ])
+                (
+                    r.index,
+                    r.textures,
+                    binding.source,
+                    [
+                        t.offset[0],
+                        t.offset[1],
+                        t.scale[0],
+                        t.scale[1],
+                        sin,
+                        cos,
+                        0.0,
+                        if binding.uv == CpuOpacityMaskUv::Complementary {
+                            1.0
+                        } else {
+                            0.0
+                        },
+                    ],
+                )
             }),
         )
     }
@@ -235,20 +301,45 @@ fn compose() -> String {
     let mut source = compose_pbr_wgsl(RenderTier::WebGpuFull).into_owned();
     let signature = "fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool)";
     let cutoff = "        if (mask_alpha < cutoff) {";
-    assert_eq!(source.matches(signature).count(), 1, "opacity shader entry seam changed");
-    assert_eq!(source.matches(cutoff).count(), 1, "opacity shader cutoff seam changed");
-    source = source.replacen(signature, "fn fs_opacity_mask(p: VertexOut, @builtin(front_facing) front_facing: bool)", 1);
+    assert_eq!(
+        source.matches(signature).count(),
+        1,
+        "opacity shader entry seam changed"
+    );
+    assert_eq!(
+        source.matches(cutoff).count(),
+        1,
+        "opacity shader cutoff seam changed"
+    );
+    source = source.replacen(
+        signature,
+        "fn fs_opacity_mask(p: VertexOut, @builtin(front_facing) front_facing: bool)",
+        1,
+    );
     source = source.replacen(cutoff,
         "        let green = independent_opacity_green(p.uv);\n        if (green < 0.0 || mask_alpha * green < cutoff) {", 1);
     source.push_str(include_str!("../shaders/opacity_map.wgsl"));
     source
 }
 
-pub(crate) fn pipeline(device: &Device, pipe: &Pipelines, samples: u32) -> baked_lightmap::Pipeline {
-    baked_lightmap::Pipeline::new_variant(device, pipe, samples, compose(), "fs_opacity_mask", [
-        "Tria independent opacity textures", "Tria native opacity pipeline layout",
-        "Tria native opacity shader", "Tria opaque independent opacity mask",
-    ])
+pub(crate) fn pipeline(
+    device: &Device,
+    pipe: &Pipelines,
+    samples: u32,
+) -> baked_lightmap::Pipeline {
+    baked_lightmap::Pipeline::new_variant(
+        device,
+        pipe,
+        samples,
+        compose(),
+        "fs_opacity_mask",
+        [
+            "Tria independent opacity textures",
+            "Tria native opacity pipeline layout",
+            "Tria native opacity shader",
+            "Tria opaque independent opacity mask",
+        ],
+    )
 }
 
 #[cfg(test)]
@@ -260,18 +351,28 @@ mod tests {
         let source = compose();
         let module = naga::front::wgsl::parse_str(&source).unwrap();
         let info = naga::valid::Validator::new(
-            naga::valid::ValidationFlags::all(), naga::valid::Capabilities::all(),
-        ).validate(&module).unwrap();
-        let private: Vec<_> = module.global_variables.iter().filter_map(|(h, v)| {
-            let b = v.binding.as_ref()?;
-            (b.group == 2 && b.binding >= 10).then_some((h, b.binding))
-        }).collect();
+            naga::valid::ValidationFlags::all(),
+            naga::valid::Capabilities::all(),
+        )
+        .validate(&module)
+        .unwrap();
+        let private: Vec<_> = module
+            .global_variables
+            .iter()
+            .filter_map(|(h, v)| {
+                let b = v.binding.as_ref()?;
+                (b.group == 2 && b.binding >= 10).then_some((h, b.binding))
+            })
+            .collect();
         let mut ids: Vec<_> = private.iter().map(|(_, id)| *id).collect();
         ids.sort_unstable();
         assert_eq!(ids, [10, 11, 12]);
         for (i, ep) in module.entry_points.iter().enumerate() {
             for &(h, _) in &private {
-                assert_eq!(!info.get_entry_point(i)[h].is_empty(), ep.name == "fs_opacity_mask");
+                assert_eq!(
+                    !info.get_entry_point(i)[h].is_empty(),
+                    ep.name == "fs_opacity_mask"
+                );
             }
         }
         assert!(source.contains("mask_alpha * green < cutoff"));

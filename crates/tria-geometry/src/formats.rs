@@ -1732,15 +1732,23 @@ pub fn to_ply_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
         .and_then(|n| faces.len().checked_mul(13).and_then(|f| n.checked_add(f)))
         .and_then(|n| out.len().checked_add(n))
         .filter(|&n| n <= max_bytes)
-        .ok_or_else(|| MeshFileError::Format(format!("PLY export exceeds maxBytes ({max_bytes})")))?;
+        .ok_or_else(|| {
+            MeshFileError::Format(format!("PLY export exceeds maxBytes ({max_bytes})"))
+        })?;
     if mesh.topology() == Topology::PointList
-        && indices.iter().enumerate().any(|(i, &index)| i != index as usize)
+        && indices
+            .iter()
+            .enumerate()
+            .any(|(i, &index)| i != index as usize)
     {
-        return bad("PLY export point indices must enumerate stored vertices exactly once in order");
+        return bad(
+            "PLY export point indices must enumerate stored vertices exactly once in order",
+        );
     }
-    if mesh.colors().is_some_and(|colors| {
-        colors.iter().flatten().any(|c| !(0.0..=1.0).contains(c))
-    }) {
+    if mesh
+        .colors()
+        .is_some_and(|colors| colors.iter().flatten().any(|c| !(0.0..=1.0).contains(c)))
+    {
         return bad("PLY export requires linear RGBA in [0, 1]");
     }
     mesh.validate()?;

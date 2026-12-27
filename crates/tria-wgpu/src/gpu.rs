@@ -1119,7 +1119,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -1127,8 +1129,16 @@ impl Renderer {
         check_extent(&self.device, target.width(), target.height())?;
         let plan = opacity_map::RecordMap::admit(frame, requests, &self.device)?;
         self.render_inner_options(
-            frame, target, NativeRenderProfile::default(), &[], None, None, Some(plan),
-        ).map(|(stats, _, _)| stats).map_err(E::Gpu)
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+        )
+        .map(|(stats, _, _)| stats)
+        .map_err(E::Gpu)
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1245,7 +1255,9 @@ impl Renderer {
         let strict_opacity = opacity_plan.is_some();
         let trustworthy = self.check_frame_errors()?;
         if strict_opacity && !trustworthy {
-            return Err(GpuError::Backend("unreliable opacity mask frame boundary".to_owned()));
+            return Err(GpuError::Backend(
+                "unreliable opacity mask frame boundary".to_owned(),
+            ));
         }
         if (strict_display || strict_viewport) && !trustworthy {
             return Err(GpuError::Backend(
@@ -1282,8 +1294,14 @@ impl Renderer {
         )?;
         let mut data = if let Some(map) = &mut opacity_plan {
             Prepared::new_with_opacity_masks(
-                frame, self.options.shadow_size, width, height, self.format.is_srgb(),
-                full_tier, hdr_is_ldr, map,
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+                map,
             )?
         } else if let Some(map) = &mut display_plan {
             Prepared::new_with_display_maps(
@@ -1333,7 +1351,9 @@ impl Renderer {
             map.verify().map_err(GpuError::DisplayCapture)?;
         }
         if opacity_plan.as_ref().is_some_and(|map| !map.complete()) {
-            return Err(GpuError::InvalidFrame("opacity mask prepared record mismatch"));
+            return Err(GpuError::InvalidFrame(
+                "opacity mask prepared record mismatch",
+            ));
         }
         if baked_plan.as_ref().is_some_and(|map| !map.complete()) {
             baked_plan = None;
@@ -1454,11 +1474,19 @@ impl Renderer {
                 opacity_map::pipeline(&self.device, &self.pipelines, self.effective_samples)
             });
             let bindings = map.bindings(
-                &self.device, &self.queue, pipeline, &mut self.cache, &mut data.stats,
+                &self.device,
+                &self.queue,
+                pipeline,
+                &mut self.cache,
+                &mut data.stats,
             )?;
-            data.stats.color_draws = data.stats.color_draws
+            data.stats.color_draws = data
+                .stats
+                .color_draws
                 .checked_add(bindings.extra_color_draws(&data))
-                .ok_or(GpuError::InvalidFrame("opacity mask color draw count overflow"))?;
+                .ok_or(GpuError::InvalidFrame(
+                    "opacity mask color draw count overflow",
+                ))?;
             Some(bindings)
         } else {
             None
@@ -2044,7 +2072,11 @@ impl Renderer {
                 let chart_bindings = baked_bindings
                     .as_ref()
                     .zip(self.baked_lightmap_pipeline.as_ref())
-                    .or_else(|| opacity_bindings.as_ref().zip(self.opacity_mask_pipeline.as_ref()));
+                    .or_else(|| {
+                        opacity_bindings
+                            .as_ref()
+                            .zip(self.opacity_mask_pipeline.as_ref())
+                    });
                 let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
@@ -3111,7 +3143,9 @@ impl Renderer {
                 "unreliable baked-lightmap submission".to_owned(),
             ));
         } else if strict_opacity {
-            return Err(GpuError::Backend("unreliable opacity mask submission".to_owned()));
+            return Err(GpuError::Backend(
+                "unreliable opacity mask submission".to_owned(),
+            ));
         } else if background_active {
             // The same observed asynchronous fault that invalidated the
             // optional resources must not certify the profile as Applied.

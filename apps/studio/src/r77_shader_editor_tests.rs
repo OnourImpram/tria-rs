@@ -12,9 +12,7 @@ fn save(out: &Option<std::path::PathBuf>, name: &str, bytes: &[u8]) {
 }
 
 fn pixels(e: &mut Exhibit) -> Vec<u8> {
-    let (frame, _) = e
-        .frame_sized(96, 72, 0.0, 0.45, 0.28, 1.0, -0.28)
-        .unwrap();
+    let (frame, _) = e.frame_sized(96, 72, 0.0, 0.45, 0.28, 1.0, -0.28).unwrap();
     assert!(!frame.custom_shaders.is_empty());
     assert!(e.selected_name().is_empty() && !e.can_undo() && !e.can_redo());
     let mut fb = SoftwareFramebuffer::new(96, 72).unwrap();

@@ -293,9 +293,17 @@ pub(crate) struct Pipeline {
 impl Pipeline {
     pub(crate) fn new(device: &Device, pipe: &Pipelines, samples: u32) -> Self {
         Self::new_variant(
-            device, pipe, samples, compose(), "fs_baked_lightmap",
-            ["Tria baked lightmap textures", "Tria native baked lightmap pipeline layout",
-             "Tria native baked lightmap shader", "Tria opaque baked lightmap"],
+            device,
+            pipe,
+            samples,
+            compose(),
+            "fs_baked_lightmap",
+            [
+                "Tria baked lightmap textures",
+                "Tria native baked lightmap pipeline layout",
+                "Tria native baked lightmap shader",
+                "Tria opaque baked lightmap",
+            ],
         )
     }
 
@@ -520,7 +528,11 @@ impl FrameBindings {
         stats: &mut Stats,
     ) -> Result<Self, GpuError> {
         Self::from_chart_records(
-            device, queue, pipeline, cache, stats,
+            device,
+            queue,
+            pipeline,
+            cache,
+            stats,
             map.records.iter().map(|r| {
                 let binding = map.requests[r.request];
                 (r.index, r.textures, binding.source, uniform(binding))
