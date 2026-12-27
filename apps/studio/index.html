@@ -613,7 +613,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="node-name-status" role="status" aria-live="polite" aria-atomic="true">Select a visible node in a supported local static GLB.</p>
         <label for="node-name">Node name</label>
         <input id="node-name" type="text" aria-describedby="node-name-status" autocomplete="off" disabled>
-        <button id="apply-node-name" type="button" aria-disabled="true" aria-describedby="node-name-status">Apply name</button>
+        <button id="apply-node-name" type="button" tabindex="-1" aria-disabled="true" aria-describedby="node-name-status">Apply name</button>
       </section>
     </div>
 
@@ -1190,6 +1190,7 @@ function syncLocalNameControls(resetDraft = false) {
   nodeNameDraftSource = next;
   const available = !!next && !busy && !gizmoDragging;
   field.disabled = !available;
+  button.tabIndex = available ? 0 : -1;
   const disabled = String(!available);
   if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
   setLocalNameStatus(busy ? 'Wait for the local asset to finish loading.' :
