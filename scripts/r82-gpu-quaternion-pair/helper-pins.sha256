@@ -1,0 +1,9 @@
+fd91873f4eff207401644e1530f54139e26f7bb55cf349375f06e918eeaebd1d  scripts/r82-gpu-quaternion-pair/failed-members.json
+0bc50cff1272c2a882ce60e196cc26b9e8ade7257755e3db232a38901691aa9a  scripts/r82-gpu-quaternion-pair/historical-r80.json
+c1f9ef82f3c7385761720903d301568c23061417c2a81be79f7d2c08699be8ea  scripts/r82-gpu-quaternion-pair/old-members.json
+b70cfaa0bc409d4aac955d5eae4f5be94d87da48b383f05c8fb07c9eaf8c1a1f  scripts/r82-gpu-quaternion-pair/prior-actual.json
+caec97da22d2aede5770c92dec124fec8c91b85e7410b25887f83d99fd03b17c  scripts/r82-gpu-quaternion-pair/run-pair.sh
+c7d62d1802ca187c0e0b14d9907dfc63185fecc20f2d472aad998dafcac9a5ef  scripts/r82-gpu-quaternion-pair/source-current.sha256
+07e3f240d792528fc324f5d1313afccd196e951d2a386391131548abd98705c3  scripts/r82-gpu-quaternion-pair/source-old.sha256
+fcbbdfa17d34810364ed6c7089d8ff550d265e41927dda6b1c10ea1081b64bd6  scripts/r82-gpu-quaternion-pair/verify-pair.py
+f0f6a2bf05c192f1dc4caf7c46d699472d6e46c38eedc65d3e5fc4cf9d8be991  scripts/r82-gpu-quaternion-pair/verify.py
