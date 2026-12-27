@@ -46,6 +46,17 @@ struct FsIn {
     @location(0) uv: vec2<f32>,
 };
 
+// The framebuffer of a WebGL canvas counts its rows from the bottom.
+override upside_down: bool = false;
+
+// Where the fragment is in the picture, whichever way up the target is.
+fn pixel_of(in: FsIn) -> vec2<f32> {
+    if (upside_down) {
+        return vec2<f32>(in.pos.x, 1.0 / u_post.texel_y - in.pos.y);
+    }
+    return in.pos.xy;
+}
+
 @vertex
 fn vs_fullscreen(@builtin(vertex_index) idx: u32) -> FsIn {
     var positions = array<vec2<f32>, 3>(
@@ -55,7 +66,7 @@ fn vs_fullscreen(@builtin(vertex_index) idx: u32) -> FsIn {
     );
     let p = positions[idx];
     var out: FsIn;
-    out.pos = vec4<f32>(p, 0.0, 1.0);
+    out.pos = vec4<f32>(p.x, select(p.y, -p.y, upside_down), 0.0, 1.0);
     out.uv = vec2<f32>(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
     return out;
 }
@@ -321,19 +332,18 @@ fn film_grain(color: vec3<f32>, at: vec2<u32>) -> vec3<f32> {
 @fragment
 fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
     let center = in.uv - vec2<f32>(0.5, 0.5);
-    let ca = center * u_post.chromatic_aberration * 0.012;
     let base_sample = textureSample(t_color, s_linear, in.uv);
-    let r = textureSample(t_color, s_linear, in.uv + ca).r;
-    let g = base_sample.g;
-    let b = textureSample(t_color, s_linear, in.uv - ca).b;
-    let bloom = textureSample(t_bloom, s_linear, in.uv).rgb;
-    let ao = textureSample(t_ao, s_linear, in.uv).r;
-
-    var col = vec3<f32>(r, g, b);
+    var col = base_sample.rgb;
+    if (u_post.chromatic_aberration != 0.0) {
+        let ca = center * u_post.chromatic_aberration * 0.012;
+        col.r = textureSample(t_color, s_linear, in.uv + ca).r;
+        col.b = textureSample(t_color, s_linear, in.uv - ca).b;
+    }
     if ((u_post.flags & 4u) != 0u) {
-        col = col * ao;
+        col = col * textureSample(t_ao, s_linear, in.uv).r;
     }
     if ((u_post.flags & 2u) != 0u) {
+        let bloom = textureSample(t_bloom, s_linear, in.uv).rgb;
         col = col + bloom * max(u_post.bloom_intensity, 0.0);
     }
     col = col * max(u_post.exposure, 0.0);
@@ -357,11 +367,11 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
     col = col * vig;
 
     if (u_post.film_grain > 0.0) {
-        col = film_grain(col, vec2<u32>(in.pos.xy));
+        col = film_grain(col, vec2<u32>(pixel_of(in)));
     }
     var alpha = base_sample.a;
     if ((u_post.flags & 16u) != 0u) {
-        let cover = textureLoad(t_outline, vec2<i32>(in.pos.xy), 0).rg
+        let cover = textureLoad(t_outline, vec2<i32>(pixel_of(in)), 0).rg
             * vec2<f32>(u_post.outline_color.a, u_post.outline_hidden_color.a);
         col = mix(col, u_post.outline_color.rgb, cover.x);
         col = mix(col, u_post.outline_hidden_color.rgb, cover.y);

@@ -16,19 +16,21 @@ const flag = name => args.includes('--' + name);
 const value = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const list = (name, fallback) => value(name, fallback).split(',');
 const engines = list('engine', 'tria,three,babylon,playcanvas'), backends = list('backend', 'webgl2,webgpu');
-const scenes = list('scene', 'still,moving,instanced-still,instanced-moving,orbit'), sizes = value('count') && list('count').map(Number);
+const scenes = list('scene', 'empty,still,frozen,moving,instanced-still,instanced-moving,orbit,dense,shadows,points,splats,model,skinned'), sizes = value('count') && list('count').map(Number);
 const rounds = Number(value('rounds', 3)), warm = value('warm', '20'), frames = value('frames', '60');
 const out = resolve(value('out', 'results')), models = resolve(value('models', 'models'));
 mkdirSync(resolve(out, 'pictures'), { recursive: true });
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' };
+// Only an isolated page gets a clock of 5 microseconds. Any other has to do with 100.
+const isolated = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cross-Origin-Resource-Policy': 'same-origin' };
 const server = http.createServer((request, response) => {
   const path = new URL(request.url, 'http://x').pathname;
   // A browser with a window refuses to stay on a page that is not there.
   if (path === '/none') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>');
   try {
     const body = readFileSync(path.startsWith('/models/') ? resolve(models, path.slice(8)) : resolve(here, 'dist', '.' + (path === '/' ? '/index.html' : path)));
-    response.writeHead(200, { 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
+    response.writeHead(200, { ...isolated, 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
   } catch { response.writeHead(404).end(); }
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
@@ -58,6 +60,11 @@ async function measure(query) {
     await page.goto(`${origin}/?${new URLSearchParams(query)}`);
     await page.waitForFunction(() => window.result, null, { timeout: Number(value('timeout', 240000)), polling: 100 });
     const result = await page.evaluate(() => window.result);
+    if (!result.error && !result.counts) {
+      const session = await page.context().newCDPSession(page);
+      await session.send('HeapProfiler.collectGarbage');
+      result.memory = await page.evaluate(() => window.memory());
+    }
     if (errors.length) result.console = errors.slice(0, 5);
     return result;
   } catch (error) {
@@ -85,7 +92,7 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
     delete counted.picture;
     raw.push({ round: 'counts', ...counted });
     const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));
-    const row = { backend, scene, count, engine, runs: good.length, status: good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
+    const row = { backend, scene, count, engine, runs: good.length, status: good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
     rows.push(row);
     console.log(JSON.stringify(row));
   }

@@ -107,8 +107,11 @@ export class GpuRenderer {
    *
    * Returns `[instances, triangles, draw calls, shadow draw calls, meshes, textures]`,
    * or an empty vector if the frame was skipped.
+   *
+   * `upside_down` draws the first row at the bottom. The page asks for it when it puts the
+   * WebGL canvas itself in the place of the texture that the frame is drawn to.
    */
-  render(engine: TriaEngine): Float64Array;
+  render(engine: TriaEngine, upside_down?: boolean | null): Float64Array;
   /**
    * Resizes the canvas in physical pixels. A zero side pauses drawing.
    */
@@ -855,7 +858,7 @@ export class TriaEngine {
    */
   set_camera(eye_x: number, eye_y: number, eye_z: number, target_x: number, target_y: number, target_z: number, fov_y: number, near: number, far: number): void;
   /**
-   * Stops showing the cloud. It stays loaded.
+   * Takes the cloud out of the picture, shown or projected. It stays loaded.
    */
   hide_splats(): void;
   /**
@@ -1051,7 +1054,7 @@ export interface InitOutput {
   readonly bezier3d_scratch: (a: number) => void;
   readonly gpurenderer_create: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly gpurenderer_label: (a: number, b: number) => void;
-  readonly gpurenderer_render: (a: number, b: number, c: number) => void;
+  readonly gpurenderer_render: (a: number, b: number, c: number, d: number) => void;
   readonly gpurenderer_resize: (a: number, b: number, c: number, d: number) => void;
   readonly report_panics: () => void;
   readonly reset_particles_100k: () => void;
@@ -1242,13 +1245,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2636: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2546: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2145: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2008: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3552: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3543: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9171: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3594: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3585: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2163: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2013: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2678: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2588: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9213: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -34,6 +34,13 @@ pub(crate) fn resident(frame: &Frame) -> Option<&SplatCloudBatch> {
     }
 }
 
+/// Whether the textures of this cloud fit a device. If not, it is projected on the CPU.
+pub(crate) fn fits(cloud: &SplatCloudBatch, side: u32) -> bool {
+    let row = ROW.min(side) as usize;
+    let texels = (2 * cloud.splats.len()).max(cloud.splats.harmonics().len());
+    texels.div_ceil(row) <= side as usize
+}
+
 /// Pipeline and data of the resident cloud, made with the first one.
 pub(crate) struct CloudRenderer {
     pipeline: wgpu::RenderPipeline,
@@ -161,6 +168,7 @@ impl CloudRenderer {
         frame: &Frame,
         cloud: &SplatCloudBatch,
         viewport: [u32; 2],
+        one_shot: bool,
     ) -> Result<(), GpuError> {
         let view = cloud
             .view(frame.view_projection, frame.eye)
@@ -179,7 +187,12 @@ impl CloudRenderer {
                 self.upload(device, queue, cloud, revisions)?
             }
         };
-        if data.sorter.update(splats, view.axis) {
+        let sorted = if one_shot {
+            data.sorter.sort_now(splats, view.axis)
+        } else {
+            data.sorter.update(splats, view.axis)
+        };
+        if sorted {
             queue.write_buffer(&data.order, 0, bytemuck::cast_slice(data.sorter.order()));
             #[cfg(test)]
             {

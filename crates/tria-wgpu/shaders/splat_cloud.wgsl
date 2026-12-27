@@ -125,7 +125,8 @@ fn vs_cloud(@location(0) corner: vec2<f32>, @location(1) index: u32) -> SplatOut
     let reach = sqrt(max(0.0, 2.0 * log(opacity / MIN_ALPHA)));
     let sigma = sqrt(vec2<f32>(largest, smallest));
     // A splat of less than a pixel still covers the center of one.
-    let extent = clamp(reach * sigma, vec2<f32>(1.0), vec2<f32>(max(cloud.viewport.x, cloud.viewport.y)));
+    // Beyond this length there is no pixel, from the farthest center that is drawn at all.
+    let extent = clamp(reach * sigma, vec2<f32>(1.0), vec2<f32>(1.15 * length(cloud.viewport)));
     let along = corner * extent;
     let offset = axis * along.x + vec2<f32>(-axis.y, axis.x) * along.y;
 

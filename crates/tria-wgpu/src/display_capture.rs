@@ -131,6 +131,7 @@ fn admitted_frame(frame: &Frame) -> bool {
         && frame.lights.point_shadows.is_empty()
         && frame.lights.fog == Fog::None
         && frame.shadow_casters.is_empty()
+        && frame.instance_batches.is_empty()
         && frame.skin_palettes.is_empty()
         && frame.custom_shaders.is_empty()
         && frame.particle_batches.is_empty()

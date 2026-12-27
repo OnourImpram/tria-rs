@@ -9,7 +9,7 @@
 use std::{
     collections::HashMap,
     ops::Deref,
-    sync::{Arc, Mutex, OnceLock},
+    sync::{Arc, Mutex, OnceLock, PoisonError},
 };
 
 use tria_render::Draw;
@@ -86,6 +86,53 @@ macro_rules! lazy {
     }};
 }
 pub(crate) use lazy;
+
+/// The shader modules behind pipelines that differ in the constants they are given.
+///
+/// OpenGL links programs, and wgpu 24 finds them again by module and entry point alone: of two
+/// pipelines that differ in constants, the second draws with the program of the first. There each
+/// variant gets a module of its own.
+#[derive(Clone)]
+pub(crate) struct Variants<K> {
+    device: wgpu::Device,
+    label: &'static str,
+    source: Arc<str>,
+    apart: bool,
+    modules: Arc<Mutex<Vec<(K, wgpu::ShaderModule)>>>,
+}
+
+impl<K: Copy + PartialEq> Variants<K> {
+    pub fn new(
+        device: &wgpu::Device,
+        tier: crate::RenderTier,
+        label: &'static str,
+        source: impl Into<Arc<str>>,
+    ) -> Self {
+        Self {
+            device: device.clone(),
+            label,
+            source: source.into(),
+            apart: tier == crate::RenderTier::WebGl2Downlevel,
+            modules: Arc::default(),
+        }
+    }
+
+    pub fn module(&self, variant: K) -> wgpu::ShaderModule {
+        let mut modules = self.modules.lock().unwrap_or_else(PoisonError::into_inner);
+        let known = modules.iter().find(|(k, _)| !self.apart || *k == variant);
+        if let Some((_, module)) = known {
+            return module.clone();
+        }
+        let module = self
+            .device
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some(self.label),
+                source: wgpu::ShaderSource::Wgsl(self.source.as_ref().into()),
+            });
+        modules.push((variant, module.clone()));
+        module
+    }
+}
 
 /// Parts of the lit shader, one bit for each `override` of `clustered_pbr_v5.wgsl`.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]

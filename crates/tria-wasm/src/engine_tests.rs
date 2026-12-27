@@ -3664,23 +3664,71 @@ fn a_shown_cloud_follows_every_camera_and_the_loads_after_it() {
         .unwrap();
     let moved = e.render_cpu().unwrap();
     assert!(at(&moved, 9, 32) > 150 && at(&moved, 32, 32) < 100);
-    e.set_orthographic_camera(&[0.0, 0.0, 4.0], &[0.0; 3], &[0.0, 1.0, 0.0], 2.0, 2.0, 0.1, 9.0)
-        .unwrap();
+    e.set_orthographic_camera(
+        &[0.0, 0.0, 4.0],
+        &[0.0; 3],
+        &[0.0, 1.0, 0.0],
+        2.0,
+        2.0,
+        0.1,
+        9.0,
+    )
+    .unwrap();
     assert!(at(&e.render_cpu().unwrap(), 32, 32) > 150);
     // Another place, another cloud, the same place.
-    e.show_splats(&[1.0, 0.0, 0.0], &turn, &still[1], true).unwrap();
+    e.show_splats(&[1.0, 0.0, 0.0], &turn, &still[1], true)
+        .unwrap();
     assert!(at(&e.render_cpu().unwrap(), 48, 32) > 150);
     e.load_splats_packed(&splat(-1.0, 0.9)).unwrap();
     let other = e.render_cpu().unwrap();
     assert!(at(&other, 32, 32) > 120 && at(&other, 48, 32) < 100);
     // Errors change nothing, hiding keeps the cloud.
-    assert!(e.show_splats(&[f32::NAN; 3], &turn, &still[1], true).is_err());
-    assert!(e.show_splats(&still[0], &[0.0; 4], &still[1], true).is_err());
-    assert!(e.show_splats(&still[0], &turn, &[1.0, 0.0, 1.0], true).is_err());
-    assert!(e.show_splats(&still[0], &turn[..3], &still[1], true).is_err());
+    assert!(
+        e.show_splats(&[f32::NAN; 3], &turn, &still[1], true)
+            .is_err()
+    );
+    assert!(
+        e.show_splats(&still[0], &[0.0; 4], &still[1], true)
+            .is_err()
+    );
+    assert!(
+        e.show_splats(&still[0], &turn, &[1.0, 0.0, 1.0], true)
+            .is_err()
+    );
+    assert!(
+        e.show_splats(&still[0], &turn[..3], &still[1], true)
+            .is_err()
+    );
     assert_eq!(e.render_cpu().unwrap(), other);
     e.hide_splats();
     assert_eq!(at(&e.render_cpu().unwrap(), 32, 32), at(&blank, 32, 32));
     e.show_splats(&still[0], &turn, &still[1], false).unwrap();
     assert!(at(&e.render_cpu().unwrap(), 16, 32) > 150);
+}
+
+#[test]
+fn a_cloud_that_is_too_large_to_show_changes_nothing() {
+    let mut e = TriaEngine::new(32, 32).unwrap();
+    e.set_camera(0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.8, 0.1, 20.0)
+        .unwrap();
+    let splat = [
+        0.0, 0.0, 0.0, 0.3, 0.3, 0.3, 0.0, 0.0, 0.0, 1.0, 1.0, 0.4, 0.1, 1.0,
+    ];
+    let still = [[0.0; 3], [1.0; 3]];
+    let turn = [0.0, 0.0, 0.0, 1.0];
+    let blank = e.render_cpu().unwrap();
+    e.load_splats_packed(&splat).unwrap();
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    let shown = e.render_cpu().unwrap();
+    let large = splat.repeat(PackedSplats::MAX_SPLATS + 1);
+    assert!(e.load_splats_packed(&large).is_err());
+    assert_eq!(e.render_cpu().unwrap(), shown);
+    // Loaded while nothing is shown it stays, and showing it is the error.
+    e.hide_splats();
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    e.load_splats_packed(&large).unwrap();
+    assert!(e.show_splats(&still[0], &turn, &still[1], false).is_err());
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    e.load_splats_packed(&splat).unwrap();
+    assert_eq!(e.render_cpu().unwrap(), blank, "nothing asked for it");
 }

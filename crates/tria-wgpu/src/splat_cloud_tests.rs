@@ -311,3 +311,79 @@ fn a_raw_splat_turns_like_the_same_splat_in_a_cloud() {
     assert!(apart(&raw, &cloud).unwrap() <= 10);
     assert!(apart(&raw, &still).unwrap() > 60);
 }
+
+/// The recorded commands of still unlit meshes stand for a whole pass, and the cloud belongs in it.
+#[test]
+fn a_cloud_stays_beside_many_still_unlit_meshes() {
+    let mut frame = look(Vec3::new(0.0, 0.0, 5.0), false);
+    let node = Scene::new().add_root(Node::new("cube")).unwrap();
+    let material = Arc::new(Material {
+        unlit: true,
+        base_color: [0.0, 0.0, 1.0, 1.0],
+        ..Material::default()
+    });
+    for i in 0..130 {
+        let mesh = Arc::new(MeshData::cuboid(0.05, 0.05, 0.05).unwrap());
+        let at = Vec3::new(
+            (i % 13) as f32 * 0.2 - 1.2,
+            (i / 13) as f32 * 0.2 - 1.0,
+            -1.5,
+        );
+        let draw = Draw::new(node, mesh, material.clone(), Mat4::from_translation(at)).unwrap();
+        let still = tria_render::NodeShadows {
+            cast: false,
+            receive: false,
+        };
+        frame.draws.push(draw.with_shadows(still));
+    }
+    frame.splat_clouds.push(cloud(200, 0));
+    let mut gpu = renderer(false, 1);
+    let first = gpu.render_to_rgba(&frame, SIZE.0, SIZE.1).unwrap().rgba;
+    for _ in 0..3 {
+        let next = gpu.render_to_rgba(&frame, SIZE.0, SIZE.1).unwrap().rgba;
+        assert_eq!(first, next);
+    }
+    frame.splat_clouds.clear();
+    let bare = gpu.render_to_rgba(&frame, SIZE.0, SIZE.1).unwrap().rgba;
+    let changed = first.iter().zip(&bare).filter(|(a, b)| a != b).count();
+    assert!(changed > 2000, "the cloud covers much of the picture");
+}
+
+/// A splat that is larger than the picture reaches its far corner from a center outside of it.
+#[test]
+fn a_splat_larger_than_the_picture_is_not_cut() {
+    let record = SplatRecord {
+        position: [2.3, 1.6, 0.0],
+        opacity: 1.0,
+        scale_or_conic: [3.0, 2.5, 3.0],
+        radius_px: 0.0,
+        rotation: [0.0, 0.0, 0.38, 0.92],
+        color: [1.0, 0.6, 0.2, 1.0],
+    };
+    let splats = PackedSplats::pack([record], None, 0).unwrap();
+    let mut frame = look(Vec3::new(0.0, 0.0, 5.0), false);
+    frame.splat_clouds.push(SplatCloudBatch {
+        splats,
+        ..Default::default()
+    });
+    let mut gpu = renderer(false, 1);
+    let image = gpu.render_to_rgba(&frame, SIZE.0, SIZE.1).unwrap().rgba;
+    // The bell falls smoothly: no two neighbours are far apart, so there is no edge.
+    let row = 4 * SIZE.0 as usize;
+    for i in (0..image.len()).step_by(4) {
+        if (i + 4) % row != 0 {
+            assert!(image[i].abs_diff(image[i + 4]) < 12, "texel {}", i / 4);
+        }
+        if i + row < image.len() {
+            assert!(image[i].abs_diff(image[i + row]) < 12, "texel {}", i / 4);
+        }
+    }
+    assert!(image[0] < 250 && *image.iter().step_by(4).max().unwrap() > 150);
+}
+
+#[test]
+fn a_cloud_beyond_the_texture_size_of_a_device_is_projected() {
+    let cloud = cloud(3000, 3);
+    assert!(super::fits(&cloud, 2048));
+    assert!(!super::fits(&cloud, 64));
+}

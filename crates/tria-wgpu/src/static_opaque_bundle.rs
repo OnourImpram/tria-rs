@@ -45,6 +45,7 @@ pub(super) fn eligible(
         && data.flat_batches.is_empty()
         && data.custom_draws.is_empty()
         && data.splat_instances.is_empty()
+        && frame.splat_clouds.is_empty()
         && data.particle_batches.is_empty()
         && data.debug_line_batches.is_empty()
         && data.caster_batches.is_empty()

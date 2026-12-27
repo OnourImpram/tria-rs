@@ -76,9 +76,11 @@ impl<'window> Presenter<'window> {
             .ok_or(GpuError::UnsupportedSurface)?;
         let caps = surface.get_capabilities(&adapter);
         config.present_mode = wgpu::PresentMode::Fifo;
-        // Prefer a native sRGB target. Plain unorm uses an explicit transfer pass.
-        if let Some(&srgb) = caps.formats.iter().find(|f| f.is_srgb()) {
-            config.format = srgb;
+        // Prefer a native sRGB target. A WebGL canvas has none: for an sRGB surface wgpu draws the
+        // whole picture once more to encode it, which the last pass of the renderer can do itself.
+        let native = !cfg!(target_arch = "wasm32");
+        if let Some(&format) = caps.formats.iter().find(|f| f.is_srgb() == native) {
+            config.format = format;
         }
         if !matches!(
             config.format.remove_srgb_suffix(),
@@ -180,6 +182,12 @@ impl<'window> Presenter<'window> {
     /// Underlying renderer for device information and submission diagnostics.
     pub fn renderer(&self) -> &Renderer {
         &self.renderer
+    }
+
+    /// Draw the next frames with their first row at the bottom, for a target that counts its rows
+    /// that way, such as the framebuffer of a WebGL canvas.
+    pub fn set_upside_down(&mut self, upside_down: bool) {
+        self.renderer.target_upside_down = upside_down;
     }
 
     /// Acquire, submit and present. A timeout or minimized window skips the frame.

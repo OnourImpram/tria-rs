@@ -349,7 +349,8 @@ fn a_changed_copy_shows_like_in_a_renderer_that_never_saw_the_old_one() {
                 [place[0], place[1], 0.0, 0.0, 0.0, 0.0, 1.0, 0.8, 0.8, 0.8]
             })
             .collect();
-        let steps: [(&str, fn(&mut Vec<[f32; 10]>)); 7] = [
+        type Change = fn(&mut Vec<[f32; 10]>);
+        let steps: [(&str, Change); 7] = [
             ("first", |_| {}),
             ("the same", |_| {}),
             ("one in the middle", |p| p[430][2] = 1.0),
@@ -599,7 +600,7 @@ fn a_large_cloud_draws_like_its_pieces_and_keeps_its_full_vertices_for_other_use
         frame
     };
     let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
-    let whole = draws(&[0..10_000]);
+    let whole = draws(std::slice::from_ref(&(0..10_000)));
     let pieces = draws(&[0..3_000, 3_000..6_000, 6_000..9_000, 9_000..10_000]);
     let expected = gpu.render_to_rgba(&pieces, SIZE, SIZE).unwrap();
     let image = gpu.render_to_rgba(&whole, SIZE, SIZE).unwrap();

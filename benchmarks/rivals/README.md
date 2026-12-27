@@ -1,0 +1,45 @@
+# The same scenes in four engines
+
+Tria.rs from this workspace, three.js, Babylon.js and PlayCanvas draw the same data with the same
+camera, size and light. The rivals come from npm at the versions in `package.json`, unchanged, and
+nothing of them is copied into Tria.rs.
+
+```sh
+npm install --ignore-scripts && npx playwright install chromium
+npx tsc -p ../../packages/tria-web
+node build.mjs
+node run.mjs --rounds 3 --out results                       # everything
+node run.mjs --backend webgl2 --scene still,points --rounds 1
+```
+
+On a Colab GPU runtime, or another NVIDIA server without a screen, `source colab.sh` first and run
+under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--use-angle=vulkan
+--arg=--enable-features=Vulkan --arg=--enable-unsafe-webgpu --arg=--ignore-gpu-blocklist`.
+
+## What is measured
+
+| Number | Meaning |
+|---|---|
+| `load.import`, `start`, `firstFrame`, `total` | from the start of the module to the first finished picture |
+| `early` | the first frames, kept apart from the warm ones |
+| `cpu` p50, p95 | time inside the update and draw call of the engine |
+| `complete` p50, p95 | the same, until the GPU has finished: `readPixels` of one pixel on WebGL2, `onSubmittedWorkDone` on WebGPU |
+| `counts` | draw calls, passes and bytes sent a frame, from a second run that is not timed |
+| `jsHeapMB`, `wasmMB` | after a garbage collection |
+
+Every measurement gets a browser of its own, the engines take turns, and `results.json` has every
+single time, a hash of the data and of the picture, and the machine. `pictures/` has what each engine
+drew at the same moment: look at them before you compare times. Video memory is not measured, because
+a page cannot ask for it. WebGL2 and WebGPU numbers are never compared with each other.
+
+## What to know before comparing
+
+- `still` and `moving` have a node for each object, `frozen` and the `instanced` scenes use the
+  fastest way each engine has for them: instances, static batches or frozen matrices.
+- Splats: Babylon.js and PlayCanvas read the colors of a file as sRGB, three.js and Tria.rs here as
+  linear numbers, so their pictures are lighter or darker. Tria.rs sorts on the main thread, the
+  others in a worker, so their order is some frames old while the camera turns.
+- None of the four has physics built in on the web except Tria.rs, so there is no physics scene:
+  a comparison would be one with Rapier, Havok or Ammo.
+- A software renderer (SwiftShader, llvmpipe) says something about pictures and about the cost of a
+  pixel, not about a graphics card. `machine` in the results names the device that drew.

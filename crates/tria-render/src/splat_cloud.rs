@@ -64,7 +64,10 @@ impl PackedSplats {
                 .iter()
                 .chain(&s.scale_or_conic)
                 .chain(&s.rotation);
-            if !numbers.chain(&s.color).all(|v| v.is_finite()) || !(s.opacity >= MIN_ALPHA) {
+            if !numbers.chain(&s.color).all(|v| v.is_finite())
+                || s.opacity.is_nan()
+                || s.opacity < MIN_ALPHA
+            {
                 continue;
             }
             let rest = harmonics.map(|all| all.get(i).ok_or("fewer coefficients than splats"));
@@ -247,7 +250,7 @@ impl SplatCloudBatch {
                 let s = unpack_splat(words);
                 let p = Vec3::from_array(s.position);
                 let d = row(w, p);
-                if !(d > 0.05) {
+                if d.is_nan() || d <= 0.05 {
                     return None;
                 }
                 let ndc = [row(x, p) / d, row(y, p) / d, row(z, p) / d];
@@ -277,7 +280,7 @@ impl SplatCloudBatch {
                     ndc,
                     sort_depth: if view.camera[3] > 0.0 { d } else { ndc[2] },
                     conic: [yy / det, -xy / det, xx / det],
-                    radius_px: (reach * largest.sqrt()).clamp(1.0, size[0].max(size[1])),
+                    radius_px: (reach * largest.sqrt()).clamp(1.0, 1.15 * size[0].hypot(size[1])),
                     rgba: [rgb[0], rgb[1], rgb[2], s.opacity],
                 })
             })
@@ -462,12 +465,13 @@ const JUMP: f32 = 0.978;
 ///
 /// Moving the camera without turning it does not change the order. A large cloud is sorted in
 /// parts over a few frames while the camera turns, and always to the end after a cut, for the
-/// first picture and for a camera that rests.
+/// first picture, for a camera that rests and for cameras that take turns.
 #[derive(Clone, Debug, Default)]
 pub struct SplatSorter {
     revision: u64,
     sorted: Option<Vec3>,
-    last: Option<Vec3>,
+    /// The directions of the last two calls, the newest first.
+    last: [Option<Vec3>; 2],
     running: Option<(Vec3, usize)>,
     keys: Vec<u32>,
     half_sorted: Vec<u32>,
@@ -488,13 +492,21 @@ impl SplatSorter {
                 ..Self::default()
             };
         }
-        let resting = self.last.replace(axis) == Some(axis);
+        let [last, before] = self.last;
+        self.last = [Some(axis), last];
+        let resting = self.last[1] == Some(axis);
+        // One turning camera is always closest to where it was last. Two that take turns are
+        // not, and sorting in parts for both of them would never finish for either.
+        let turns = match (last, before) {
+            (Some(last), Some(before)) => before.dot(axis) > last.dot(axis),
+            _ => false,
+        };
         if self.sorted == Some(axis) {
             self.running = None;
             return false;
         }
         let near = self.sorted.map_or(-1.0, |s| s.dot(axis));
-        let at_once = resting || near < JUMP;
+        let at_once = resting || turns || near < JUMP;
         if at_once || self.running.is_none() {
             if !at_once && n > ALWAYS && near > LAG {
                 return false;
@@ -525,6 +537,12 @@ impl SplatSorter {
         }
         (self.running, self.sorted) = (None, Some(axis));
         true
+    }
+
+    /// Brings the order up to date like [`Self::update`], in one go: for a single picture.
+    pub fn sort_now(&mut self, splats: &PackedSplats, axis: Vec3) -> bool {
+        self.last = [Some(axis); 2];
+        self.update(splats, axis)
     }
 
     /// Numbers of the splats, the farthest first. Read it when [`Self::update`] returned `true`:

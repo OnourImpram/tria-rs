@@ -701,7 +701,7 @@ export class TriaEngine {
    */
   set_camera(eye_x: number, eye_y: number, eye_z: number, target_x: number, target_y: number, target_z: number, fov_y: number, near: number, far: number): void;
   /**
-   * Stops showing the cloud. It stays loaded.
+   * Takes the cloud out of the picture, shown or projected. It stays loaded.
    */
   hide_splats(): void;
   /**

@@ -1749,6 +1749,7 @@ impl SoftwareFramebuffer {
         requests: &[CpuBakedLightmap<'_>],
         workers: usize,
     ) -> Result<(), CpuBakedLightmapError> {
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let prepared = baked_lightmap::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -1778,6 +1779,7 @@ impl SoftwareFramebuffer {
         requests: &[CpuDrawClipPlane],
         workers: usize,
     ) -> Result<(), CpuWorldClipError> {
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let planes = world_clip::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -1815,6 +1817,7 @@ impl SoftwareFramebuffer {
             self.render_with_workers(frame, workers)?;
             return Ok(());
         }
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let volumes = world_clip::prepare_volumes(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -1847,6 +1850,7 @@ impl SoftwareFramebuffer {
         requests: &[CpuDrawOpacityMask<'_>],
         workers: usize,
     ) -> Result<(), CpuOpacityMaskError> {
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let masks = opacity_mask::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -1889,6 +1893,7 @@ impl SoftwareFramebuffer {
             self.render_with_workers(frame, workers)?;
             return Ok(());
         }
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
         frame.validate()?;
         let prepared = depth_only::prepare(frame, requests)?;
         self.render_frame::<true, true, false>(
@@ -1938,6 +1943,7 @@ impl SoftwareFramebuffer {
         profile: NativeRenderProfile<'_>,
         workers: usize,
     ) -> Result<NativeRenderProfileStatus, FrameError> {
+        let frame = &*frame.expanded()?;
         frame.validate()?;
         let (background, background_status) = match profile.environment_background {
             Some(request) => match background_admission(frame, request, None) {
@@ -2002,13 +2008,7 @@ impl SoftwareFramebuffer {
         frame: &Frame,
         workers: usize,
     ) -> Result<(), FrameError> {
-        if !frame.instance_batches.is_empty() {
-            let mut frame = frame.clone();
-            frame.expand_instances()?;
-            return self.render_with_local_lights::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
-                &frame, workers,
-            );
-        }
+        let frame = &*frame.expanded()?;
         frame.validate()?;
         self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
             frame,
@@ -2927,6 +2927,9 @@ impl PickTriangle {
 fn validate_pixel_query(frame: &Frame, [width, height]: [u32; 2]) -> Result<Mat4, FrameError> {
     if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_777_216 {
         return Err(FrameError::Size);
+    }
+    if !frame.instance_batches.is_empty() {
+        return Err(FrameError::InvalidBatch);
     }
     frame.validate()?;
     let vp = frame.unjittered_view_projection();

@@ -33,9 +33,9 @@ use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
-    Fog, Frame, Handle, IblData, InstanceSet, Material, ParticleBatch, ParticleInstance,
-    PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer, PackedSplats, SplatBatch, SplatCloudBatch, SplatRecord,
-    Stage, Sun, Texture,
+    Fog, Frame, Handle, IblData, InstanceSet, Material, PackedSplats, ParticleBatch,
+    ParticleInstance, PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer,
+    SplatBatch, SplatCloudBatch, SplatRecord, Stage, Sun, Texture,
 };
 #[cfg(feature = "assets")]
 use tria::scene::SceneRevision;
@@ -223,6 +223,24 @@ pub struct TriaEngine {
     frame_count: u64,
     last_draw_count: u32,
     last_triangle_count: u32,
+}
+
+/// The loaded cloud as the renderers keep it.
+fn packed_cloud(cloud: &SplatCloud, model: Mat4, srgb: bool) -> Result<SplatCloudBatch> {
+    let records = cloud.splats().iter().map(|s| SplatRecord {
+        position: s.position.to_array(),
+        opacity: s.opacity,
+        scale_or_conic: s.scale.to_array(),
+        radius_px: 0.0,
+        rotation: [s.rotation.x, s.rotation.y, s.rotation.z, s.rotation.w],
+        color: [s.color[0], s.color[1], s.color[2], s.opacity],
+    });
+    let splats = PackedSplats::pack(records, cloud.sh_rest(), cloud.sh_degree())?;
+    Ok(SplatCloudBatch {
+        splats,
+        model,
+        srgb,
+    })
 }
 
 #[wasm_bindgen]
@@ -691,8 +709,7 @@ impl TriaEngine {
         }
         let cloud = SplatCloud::from_splats(splats);
         let count = cloud.len() as u32;
-        self.splat_cloud = Some(cloud);
-        self.place_splats()?;
+        self.replace_splats(cloud)?;
         Ok(count)
     }
 
@@ -702,9 +719,8 @@ impl TriaEngine {
     pub fn load_splats_ply(&mut self, bytes: &[u8], max_splats: u32) -> Result<u32> {
         let cloud = SplatCloud::parse_3dgs_ply(bytes, max_splats as usize)?;
         let count = cloud.len() as u32;
-        self.splat_cloud = Some(cloud);
+        self.replace_splats(cloud)?;
         self.stage.splat_batches.clear();
-        self.place_splats()?;
         Ok(count)
     }
 
@@ -719,9 +735,8 @@ impl TriaEngine {
             decoded.version(),
             u32::from(decoded.antialiased()),
         ];
-        self.splat_cloud = Some(decoded.into_cloud());
+        self.replace_splats(decoded.into_cloud())?;
         self.stage.splat_batches.clear();
-        self.place_splats()?;
         Ok(metadata)
     }
 
@@ -748,39 +763,31 @@ impl TriaEngine {
         let placed = node_transform(Vec3::new(x, y, z), rotation, scale)?;
         let model = placed.matrix().filter(|m| m.inverse().is_some());
         let model = model.ok_or("the scale of a splat cloud cannot be zero")?;
+        match (&mut self.stage.splat_clouds[..], &self.splat_cloud) {
+            ([shown], _) => (shown.model, shown.srgb) = (model, srgb),
+            (_, Some(cloud)) => {
+                self.stage.splat_clouds = vec![packed_cloud(cloud, model, srgb)?];
+            }
+            (_, None) => {}
+        }
         self.splat_view = Some((model, srgb));
         self.stage.splat_batches.clear();
-        match &mut self.stage.splat_clouds[..] {
-            [cloud] => (cloud.model, cloud.srgb) = (model, srgb),
-            _ => self.place_splats()?,
-        }
         Ok(())
     }
 
-    /// Stops showing the cloud. It stays loaded.
+    /// Takes the cloud out of the picture, shown or projected. It stays loaded.
     pub fn hide_splats(&mut self) {
         self.splat_view = None;
         self.stage.splat_clouds.clear();
+        self.stage.splat_batches.clear();
     }
 
-    fn place_splats(&mut self) -> Result<()> {
-        self.stage.splat_clouds.clear();
-        if let (Some(cloud), Some((model, srgb))) = (&self.splat_cloud, self.splat_view) {
-            let records = cloud.splats().iter().map(|s| SplatRecord {
-                position: s.position.to_array(),
-                opacity: s.opacity,
-                scale_or_conic: s.scale.to_array(),
-                radius_px: 0.0,
-                rotation: [s.rotation.x, s.rotation.y, s.rotation.z, s.rotation.w],
-                color: [s.color[0], s.color[1], s.color[2], s.opacity],
-            });
-            let splats = PackedSplats::pack(records, cloud.sh_rest(), cloud.sh_degree())?;
-            self.stage.splat_clouds.push(SplatCloudBatch {
-                splats,
-                model,
-                srgb,
-            });
+    /// The new cloud takes the place of the old one, and of its picture while that is shown.
+    fn replace_splats(&mut self, cloud: SplatCloud) -> Result<()> {
+        if let Some((model, srgb)) = self.splat_view {
+            self.stage.splat_clouds = vec![packed_cloud(&cloud, model, srgb)?];
         }
+        self.splat_cloud = Some(cloud);
         Ok(())
     }
 
@@ -810,7 +817,6 @@ impl TriaEngine {
             })
             .collect();
         self.hide_splats();
-        self.stage.splat_batches.clear();
         self.stage.splat_batches.push(SplatBatch {
             splats: records,
             projected: true,

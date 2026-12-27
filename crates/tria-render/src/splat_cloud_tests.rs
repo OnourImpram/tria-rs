@@ -321,3 +321,41 @@ fn a_large_cloud_is_sorted_over_frames_while_turning_and_at_once_at_rest() {
     );
     assert_sorted(&splats, sorter.order(), turn(90.0));
 }
+
+#[test]
+fn cameras_that_take_turns_each_get_a_finished_order() {
+    let splats = PackedSplats::pack(scattered(600_000), None, 0).unwrap();
+    let turn =
+        |degrees: f32| Vec3::new(degrees.to_radians().cos(), 0.0, degrees.to_radians().sin());
+    for apart in [2.0, 8.0] {
+        let mut sorter = SplatSorter::default();
+        let [a, b] = [turn(0.0), turn(apart)];
+        for _ in 0..2 {
+            sorter.update(&splats, a);
+            sorter.update(&splats, b);
+        }
+        for axis in [a, b, a, b] {
+            assert!(sorter.update(&splats, axis));
+            assert_sorted(&splats, sorter.order(), axis);
+        }
+        // Both move, and neither ever rests.
+        for step in 1..5 {
+            for (start, i) in [(0.0, 0), (apart, 1)] {
+                let axis = turn(start + step as f32 * 0.7 + i as f32 * 0.01);
+                assert!(sorter.update(&splats, axis));
+                assert_sorted(&splats, sorter.order(), axis);
+            }
+        }
+    }
+}
+
+#[test]
+fn one_picture_is_sorted_to_the_end() {
+    let splats = PackedSplats::pack(scattered(600_000), None, 0).unwrap();
+    let mut sorter = SplatSorter::default();
+    sorter.update(&splats, Vec3::X);
+    let axis = Vec3::new(0.998, 0.0, 0.063_214).try_normalize().unwrap();
+    assert!(sorter.sort_now(&splats, axis));
+    assert_sorted(&splats, sorter.order(), axis);
+    assert!(!sorter.sort_now(&splats, axis));
+}

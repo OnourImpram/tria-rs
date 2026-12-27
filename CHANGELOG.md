@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Duet round 3 (branch `duet/r3-rivals`, from R77): the same scenes in four engines, and what they showed
+
+- Add `benchmarks/rivals`: thirteen scenes in Tria.rs, three.js r188, Babylon.js 9.40 and PlayCanvas 2.25 with the same data, size, camera and picture, on WebGL2 and WebGPU, with raw time series, pictures and a machine description. [How it measures](benchmarks/rivals/README.md).
+- Compile lighter variants of the lit shader for what a batch uses, and pipelines on first use.
+- `InstanceSet` in Rust, `scene.addInstances()` and `setInstances()` on the web: thousands of copies of a mesh in one draw call and one node. Large lists that do not change stay on the GPU. Rays, bounds, shadows, GLB and JSON know them, and the CPU renderer draws them.
+- `model.clone()`: copies of a loaded model that share geometry, materials, textures and clips, with bones and playback of their own.
+- `splats.show()`: Gaussian clouds that live on the GPU, 32 bytes a splat, sorted only when the camera turns.
+- WebGL2: send only the rows of a table that changed, keep large vertex buffers in the memory of the card, points of 28 bytes, mips by exact integer averages.
+- WebGL2: the last pass draws to the canvas itself. Before, wgpu drew every picture once more to encode it and turn it over.
+- A regression test for the browser, `scripts/webgl-materials-browser.mjs`, compares nine kinds of material with the CPU renderer. wgpu 24 finds OpenGL programs again without looking at the constants of a pipeline, so the variants of a shader get modules of their own there.
+
 ### Round 77: depth-only occlusion, reflected affine baking, native GPU opacity, PLY export, camera bounds and Studio shader graph editing
 
 - Render invisible native CPU occluders by original draw ordinal, preserving ordinary draw order and contributing depth without changing the HDR color/alpha lanes. [Scope](docs/CPU_DEPTH_ONLY_DRAWS.md).

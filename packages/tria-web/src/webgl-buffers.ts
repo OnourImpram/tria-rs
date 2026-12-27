@@ -8,9 +8,10 @@ const placed = new WeakSet<WebGL2RenderingContext>();
  *
  * wgpu asks for every buffer with the hint `DYNAMIC_DRAW`. Browsers may take that as a reason
  * to leave the buffer in the memory of the CPU, and then each frame reads all of it again over
- * the bus: one million points took 9 ms a frame on an NVIDIA L4, with an idle CPU. An index
- * buffer or a large buffer here is written once or seldom and read every frame, so it gets the
- * hint `STATIC_DRAW`. A hint changes speed only: such a buffer can still be written.
+ * the bus: one million points took 9 ms a frame on an NVIDIA L4, with an idle CPU. Index
+ * buffers and large buffers here are mostly written once and read every frame, so they get the
+ * hint `STATIC_DRAW`. A few, such as the order of a splat cloud, are also written while the
+ * camera turns. A hint changes speed only: every buffer can still be written at any time.
  */
 export function placeLargeBuffers(gl: WebGL2RenderingContext | null): void {
   if (!gl || placed.has(gl)) return;

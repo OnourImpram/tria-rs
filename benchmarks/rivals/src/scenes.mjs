@@ -83,6 +83,8 @@ export function lift(object, time) { return object.position[1] + Math.sin(time *
 export const SCENES = {
   empty: { title: 'Nothing but the background', counts: [0] },
   still: { title: 'Still, one node per object', moving: false },
+  // The engines with a switch for scenes that never change get it here, the others stay as they are.
+  frozen: { title: 'Still and told so, one node per object', moving: false, frozen: true },
   moving: { title: 'All move, one node per object', moving: true },
   'instanced-still': { title: 'Still, instancing API', moving: false, instanced: true },
   'instanced-moving': { title: 'All move, instancing API', moving: true, instanced: true },
@@ -96,8 +98,7 @@ export const SCENES = {
 };
 
 /** Why an engine has no result for a scene, apart from a run that failed. */
-export function unsupported(engine, backend, scene) {
-  if (scene === 'splats' && engine === 'three' && backend === 'webgl2') return 'GaussianSplat of three.js needs WebGPURenderer, its WebGLRenderer has none';
+export function unsupported(/* engine, backend, scene */) {
   return null;
 }
 

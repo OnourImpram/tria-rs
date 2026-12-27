@@ -17,6 +17,7 @@ import { registerRendererOwner, stopRendererLoops } from "./controls.ts";
 import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
 import { placeLargeBuffers } from "./webgl-buffers.ts";
+import { drawToCanvas, type CanvasTarget } from "./webgl-canvas.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
 
 export { FrameLoop, OrbitControls } from "./controls.ts";
@@ -155,6 +156,7 @@ export class GpuRenderer {
   /** Why WebGPU was not used in the `"auto"` mode, or `null`. */
   readonly fallbackReason: TriaGpuError | null;
 
+  readonly #target: CanvasTarget | null = null;
   #raw: RawRenderer | null;
   #claim: object;
   #label: string;
@@ -184,6 +186,8 @@ export class GpuRenderer {
     this.#options = options;
     this.#size = size;
     if (backend === "webgl2") {
+      const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
+      if (gl) this.#target = drawToCanvas(gl);
       canvas.addEventListener("webglcontextlost", this.#onContextLost);
       canvas.addEventListener("webglcontextrestored", this.#onContextRestored);
     }
@@ -333,7 +337,7 @@ export class GpuRenderer {
     if (!this.#raw) return this.#skipOrThrow();
     let stats: Float64Array;
     try {
-      stats = this.#raw.render(raw);
+      stats = this.#raw.render(raw, this.#target?.begin());
     } catch (error) {
       const known = toGpuError(error);
       if (known.code !== "device_lost") throw known;

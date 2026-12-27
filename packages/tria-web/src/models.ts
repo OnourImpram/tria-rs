@@ -316,14 +316,16 @@ export class Model {
     const { parent, position, rotation, euler, scale, visible, name, lights = true } = options;
     assertEngineLive(raw);
     if (name !== undefined && typeof name !== "string") throw new TypeError("`name` must be a string");
+    if (rotation === null) throw new TypeError("`rotation` must be a quaternion [x, y, z, w]");
+    if (visible !== undefined && typeof visible !== "boolean") throw new TypeError("`visible` must be true or false");
     const root = this.root, now = raw.node_values(root);
     const place = placement(raw, {
       parent: parent === undefined ? raw.node_parent(root) : parent,
-      position: position ?? [now[0], now[1], now[2]],
-      rotation: euler === undefined ? rotation ?? [now[3], now[4], now[5], now[6]] : rotation,
+      position: position === undefined ? [now[0], now[1], now[2]] : position,
+      rotation: euler === undefined && rotation === undefined ? [now[3], now[4], now[5], now[6]] : rotation,
       euler,
-      scale: scale ?? [now[7], now[8], now[9]],
-      visible: visible ?? raw.node_visible(root),
+      scale: scale === undefined ? [now[7], now[8], now[9]] : scale,
+      visible: visible === undefined ? raw.node_visible(root) : visible,
     });
     // Tuple getters of the caller can dispose the engine.
     assertEngineLive(raw);

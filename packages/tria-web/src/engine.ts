@@ -1805,6 +1805,7 @@ export class Scene {
   addInstances(name: string, geometryId: GeometryId, materialId: MaterialId,
     copies: InstanceOptions, options: NodeOptions = {}): NodeId {
     const checked = checkInstances(copies);
+    if (!checked.values) throw new TypeError("instances need `transforms` or `matrices`");
     const node = this.addMesh(name, geometryId, materialId, options);
     try {
       this.applyInstances(node, checked);
@@ -1832,6 +1833,10 @@ export class Scene {
   }
 
   private applyInstances(node: NodeId, { values, stride, colors }: CheckedInstances): void {
+    if (!values && colors?.length === 0) {
+      const count = this.raw.node_instance_count(node) ?? 0;
+      if (count !== 0) throw new RangeError(`0 colors for ${count} instances, use null to take them away`);
+    }
     if (values) this.raw.set_node_instances(node, values, stride);
     if (colors !== undefined) this.raw.set_node_instance_colors(node, colors ?? new Float32Array());
   }
@@ -2447,16 +2452,17 @@ export class Splats {
   show(options: SplatShowOptions = {}): this {
     assertEngineLive(this.raw);
     checkOptions("splats", options, SPLAT_SHOW_KEYS);
-    const { colorSpace = "linear", ...place } = options;
+    // By name, so that inherited choices count as they do for every other option.
+    const { colorSpace = "linear", position, rotation, euler, scale } = options;
     if (colorSpace !== "linear" && colorSpace !== "srgb") {
       throw new TypeError('`colorSpace` must be "linear" or "srgb"');
     }
-    const { trs } = placement(this.raw, place);
+    const { trs } = placement(this.raw, { position, rotation, euler, scale });
     this.raw.show_splats(trs.subarray(0, 3), trs.subarray(3, 7), trs.subarray(7), colorSpace === "srgb");
     return this;
   }
 
-  /** Stops showing the cloud, which stays loaded. */
+  /** Takes the cloud out of the picture, after {@link show} or {@link project}. It stays loaded. */
   hide(): this {
     assertEngineLive(this.raw);
     this.raw.hide_splats();
@@ -2790,7 +2796,8 @@ export abstract class EngineBase {
    * draws and distinct attachments of the same node. Ordered by ray distance,
    * then original draw ordinal. The explicit integer limit 1..4096 counts
    * every retained draw, not just hits, and excess rejects rather than
-   * truncating. Visible active layers, current pose and off-camera retained
+   * truncating. Each copy of a node with instances is a draw of its own;
+   * {@link pick} tells which copy it hit. Visible active layers, current pose and off-camera retained
    * geometry participate. Ignores alpha, sidedness and custom displacement.
    * Does not render or advance frame history; results and tuples are owned.
    */

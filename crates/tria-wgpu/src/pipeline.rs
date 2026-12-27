@@ -13,7 +13,7 @@ use crate::{
         SplatViewportV5,
     },
     gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
-    pbr_variants::{Lazy, LitPipelines, Parts, lazy},
+    pbr_variants::{Lazy, LitPipelines, Parts, Variants, lazy},
     scene::{
         CustomInstance, DebugLineVertexGpu, FlatVertexGpu, OpaqueFaceCull, ParticleInstanceGpu,
         SplatInstanceGpu,
@@ -184,10 +184,12 @@ pub(crate) struct Pipelines {
     pub ssao_blur: Lazy<wgpu::RenderPipeline>,
     pub bloom_down: Lazy<wgpu::RenderPipeline>,
     pub bloom_up: Lazy<wgpu::RenderPipeline>,
-    pub post_to_target: Lazy<wgpu::RenderPipeline>,
-    pub plain_post_to_target: Lazy<wgpu::RenderPipeline>,
+    /// Each of the three that draw to the target, for a target that is the right way up and for one
+    /// that counts its rows from the bottom.
+    pub post_to_target: [Lazy<wgpu::RenderPipeline>; 2],
+    pub plain_post_to_target: [Lazy<wgpu::RenderPipeline>; 2],
     pub post_to_hdr: Lazy<wgpu::RenderPipeline>,
-    pub fxaa_to_target: Lazy<wgpu::RenderPipeline>,
+    pub fxaa_to_target: [Lazy<wgpu::RenderPipeline>; 2],
     pub advanced: Option<AdvancedPipelines>,
 }
 
@@ -658,10 +660,12 @@ impl Pipelines {
             label: Some("Tria CSM shadow shader"),
             source: wgpu::ShaderSource::Wgsl(csm_wgsl),
         });
-        let pbr_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria Clustered Physical PBR shader"),
-            source: wgpu::ShaderSource::Wgsl(pbr_wgsl),
-        });
+        let pbr_modules = Variants::new(
+            &device,
+            tier,
+            "Tria Clustered Physical PBR shader",
+            pbr_wgsl,
+        );
         let primitives_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria primitives & custom VS shader"),
             source: wgpu::ShaderSource::Wgsl(PRIMITIVES_V5_WGSL.into()),
@@ -674,10 +678,7 @@ impl Pipelines {
             label: Some("Tria billboard particle shader"),
             source: wgpu::ShaderSource::Wgsl(PARTICLES_V4_WGSL.into()),
         });
-        let post_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria HDR post-process shader"),
-            source: wgpu::ShaderSource::Wgsl(post_wgsl),
-        });
+        let post_modules = Variants::new(&device, tier, "Tria HDR post-process shader", post_wgsl);
 
         let gpu_vertex_buffers = [
             wgpu::VertexBufferLayout {
@@ -747,7 +748,7 @@ impl Pipelines {
             push_constant_ranges: &[],
         });
         let make_pbr_entries = {
-            let (device, module) = (device.clone(), pbr_module.clone());
+            let (device, modules) = (device.clone(), pbr_modules.clone());
             let buffers = gpu_vertex_buffers.clone();
             let still_point_buffers = [
                 wgpu::VertexBufferLayout {
@@ -765,6 +766,7 @@ impl Pipelines {
                   [vs_entry, fs_entry]: [&str; 2],
                   parts: Parts| {
                 let constants = parts.constants();
+                let module = modules.module(parts);
                 let still_points = topology == wgpu::PrimitiveTopology::PointList
                     && vs_entry == "vs_primitive_static";
                 let compilation_options = wgpu::PipelineCompilationOptions {
@@ -1189,18 +1191,26 @@ impl Pipelines {
             push_constant_ranges: &[],
         });
 
-        let make_fullscreen = |label: &'static str,
-                               layout: &wgpu::PipelineLayout,
-                               entry: &'static str,
-                               target_fmt: TextureFormat,
-                               blend: Option<wgpu::BlendState>| {
-            lazy!((device, layout, post_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        let make_fullscreen_as = |label: &'static str,
+                                  layout: &wgpu::PipelineLayout,
+                                  entry: &'static str,
+                                  target_fmt: TextureFormat,
+                                  blend: Option<wgpu::BlendState>,
+                                  upside_down: bool| {
+            lazy!((device, layout, post_modules) {
+                let post_module = post_modules.module(upside_down);
+                let constants = [("upside_down".to_owned(), 1.0)].into_iter().filter(|_| upside_down).collect();
+                let compilation_options = wgpu::PipelineCompilationOptions {
+                    constants: &constants,
+                    ..Default::default()
+                };
+                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(&layout),
                 vertex: wgpu::VertexState {
                     module: &post_module,
                     entry_point: Some("vs_fullscreen"),
-                    compilation_options: Default::default(),
+                    compilation_options: compilation_options.clone(),
                     buffers: &[],
                 },
                 primitive: wgpu::PrimitiveState::default(),
@@ -1209,7 +1219,7 @@ impl Pipelines {
                 fragment: Some(wgpu::FragmentState {
                     module: &post_module,
                     entry_point: Some(entry),
-                    compilation_options: Default::default(),
+                    compilation_options: compilation_options.clone(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: target_fmt,
                         blend,
@@ -1218,7 +1228,16 @@ impl Pipelines {
                 }),
                 multiview: None,
                 cache: None,
-            }))
+            })})
+        };
+
+        let make_fullscreen = |label, layout: &wgpu::PipelineLayout, entry, target_fmt, blend| {
+            make_fullscreen_as(label, layout, entry, target_fmt, blend, false)
+        };
+        let make_last = |label, entry| {
+            [false, true].map(|upside_down| {
+                make_fullscreen_as(label, &post_layout, entry, output_format, None, upside_down)
+            })
         };
 
         let make_ssao = |layout: &BindGroupLayout, entry| {
@@ -1261,23 +1280,14 @@ impl Pipelines {
                 alpha: wgpu::BlendComponent::REPLACE,
             }),
         );
-        let post_to_target = make_fullscreen(
-            "Tria Post -> target",
-            &post_layout,
-            "fs_main",
-            output_format,
-            None,
-        );
-        let plain_post_to_target = make_fullscreen(
+        let post_to_target = make_last("Tria Post -> target", "fs_main");
+        let plain_post_to_target = make_last(
             "Tria Post plain linear -> target",
-            &post_layout,
             if output_format.is_srgb() {
                 "fs_post_linear_plain"
             } else {
                 "fs_post_linear_plain_encode"
             },
-            output_format,
-            None,
         );
         let post_to_hdr = make_fullscreen(
             "Tria Post -> LDR pre-FXAA",
@@ -1286,13 +1296,7 @@ impl Pipelines {
             hdr_format,
             None,
         );
-        let fxaa_to_target = make_fullscreen(
-            "Tria FXAA -> target",
-            &post_layout,
-            "fs_fxaa",
-            output_format,
-            None,
-        );
+        let fxaa_to_target = make_last("Tria FXAA -> target", "fs_fxaa");
 
         let advanced = if tier == RenderTier::WebGpuFull && hdr_format == HDR_FORMAT {
             let adv_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {

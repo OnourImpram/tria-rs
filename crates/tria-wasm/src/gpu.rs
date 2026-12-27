@@ -125,7 +125,16 @@ impl GpuRenderer {
     ///
     /// Returns `[instances, triangles, draw calls, shadow draw calls, meshes, textures]`,
     /// or an empty vector if the frame was skipped.
-    pub fn render(&mut self, engine: &mut TriaEngine) -> Result<Vec<f64>, JsValue> {
+    ///
+    /// `upside_down` draws the first row at the bottom. The page asks for it when it puts the
+    /// WebGL canvas itself in the place of the texture that the frame is drawn to.
+    pub fn render(
+        &mut self,
+        engine: &mut TriaEngine,
+        upside_down: Option<bool>,
+    ) -> Result<Vec<f64>, JsValue> {
+        self.presenter
+            .set_upside_down(upside_down.unwrap_or_default());
         if self.webgl.as_ref().is_some_and(|gl| gl.is_context_lost()) {
             return Err(coded("device_lost", "the browser took the WebGL2 context"));
         }

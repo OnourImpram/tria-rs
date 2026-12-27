@@ -6,6 +6,7 @@
 //! [`Stage::extract_instanced`] hands the list to the GPU renderer as it is. Every other way
 //! into a frame writes the copies out as ordinary draws, so the CPU renderer, picking and
 //! exports see what a node for each copy would give.
+use std::borrow::Cow;
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicU64, Ordering},
@@ -476,6 +477,29 @@ pub(crate) fn tinted(source: &Arc<Material>, set: &InstanceSet) -> Option<Vec<Ar
 }
 
 impl Frame {
+    /// This frame without [`Self::instance_batches`]: each copy is a draw of its own. For
+    /// everything that knows draws only by itself.
+    pub(crate) fn expanded(&self) -> Result<Cow<'_, Self>, FrameError> {
+        if self.instance_batches.is_empty() {
+            return Ok(Cow::Borrowed(self));
+        }
+        let mut frame = self.clone();
+        frame.expand_instances()?;
+        Ok(Cow::Owned(frame))
+    }
+
+    /// The same for a call that names draws by their number. The copies would shift the numbers
+    /// behind them, so such a call takes no batches unless it names no draw at all.
+    pub(crate) fn expanded_unless_numbered(
+        &self,
+        numbered: bool,
+    ) -> Result<Cow<'_, Self>, FrameError> {
+        if numbered && !self.instance_batches.is_empty() {
+            return Err(FrameError::InvalidBatch);
+        }
+        self.expanded()
+    }
+
     /// Turns [`Self::instance_batches`] into ordinary [`Self::draws`], behind the other opaque
     /// ones. The picture stays the same.
     pub fn expand_instances(&mut self) -> Result<(), FrameError> {

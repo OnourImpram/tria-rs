@@ -9,6 +9,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   device.maxPixelRatio = 1;
   const options = new pc.AppOptions();
   options.graphicsDevice = device;
+  if (kind.frozen) options.batchManager = pc.BatchManager;
   options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, ...(kind.skinned ? [pc.AnimComponentSystem] : []), ...(splats?.systems ?? [])];
   options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, ...(kind.skinned ? [pc.AnimClipHandler, pc.AnimStateGraphHandler] : []), ...(splats?.handlers ?? [])];
   const app = new pc.AppBase(canvas);
@@ -16,6 +17,8 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   app.setCanvasFillMode(pc.FILLMODE_NONE);
   app.setCanvasResolution(pc.RESOLUTION_FIXED, width, height);
   app.autoRender = false;
+  // One sun needs no clusters. With WebGPU this version cannot do without them.
+  if (!device.isWebGPU) app.scene.clusteredLightingEnabled = false;
   app.start();
   pc.AppBase.cancelTick(app); // The page draws the frames. The own loop of the app would update a second time in between, by the clock on the wall.
   app.scene.ambientLight = srgb([0.6 / Math.PI, 0.6 / Math.PI, 0.6 / Math.PI]);
@@ -113,7 +116,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
         for (let i = 0; i < group.length; i += 1) {
           const o = group[i];
           p.set(o.position[0], time === null ? o.position[1] : lift(o, time), o.position[2]);
-          matrix.setTRS(p, q.set(...o.rotation), s.set(o.scale, o.scale, o.scale));
+          matrix.setTRS(p, q.set(o.rotation[0], o.rotation[1], o.rotation[2], o.rotation[3]), s.set(o.scale, o.scale, o.scale));
           buffers[m].set(matrix.data, 16 * i);
         }
       });
@@ -131,10 +134,11 @@ export async function start({ canvas, backend, scene: name, count, model, width,
       });
       if (kind.moving) update = time => { write(time); vertexBuffers.forEach((buffer, m) => buffer.setData(buffers[m])); };
     } else {
-      variant = 'Entity';
+      variant = kind.frozen ? 'Entity, static batches' : 'Entity';
+      const group = kind.frozen ? app.batcher.addGroup('still', false, 1000).id : -1;
       const entities = data.objects.map(o => {
         const entity = new pc.Entity();
-        entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, materials[o.material])], castShadows: !!kind.shadows, receiveShadows: !!kind.shadows });
+        entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, materials[o.material])], castShadows: !!kind.shadows, receiveShadows: !!kind.shadows, batchGroupId: group });
         entity.setLocalPosition(...o.position);
         entity.setLocalRotation(...o.rotation);
         entity.setLocalScale(o.scale, o.scale, o.scale);

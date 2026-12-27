@@ -46,9 +46,9 @@ impl Encoder {
     /// The same value as [`srgb_encode`].
     #[inline]
     fn encode(&self, linear: f32) -> u8 {
-        // `max` and `min` in this order turn a NaN into 0, as the formula does. The product with
+        // A NaN ends as 0, as in the formula. The product with
         // a power of two is exact.
-        let linear = linear.max(0.0).min(1.0);
+        let linear = linear.clamp(0.0, 1.0);
         let guess = self.guess[(linear * BUCKETS as f32) as usize & (2 * BUCKETS - 1)];
         guess + u8::from(linear >= self.steps[usize::from(guess)])
     }

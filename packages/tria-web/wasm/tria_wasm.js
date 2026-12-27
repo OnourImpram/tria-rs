@@ -2191,7 +2191,7 @@ export class TriaEngine {
         }
     }
     /**
-     * Stops showing the cloud. It stays loaded.
+     * Takes the cloud out of the picture, shown or projected. It stays loaded.
      */
     hide_splats() {
         wasm.triaengine_hide_splats(this.__wbg_ptr);

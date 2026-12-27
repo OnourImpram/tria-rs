@@ -34,7 +34,7 @@ async function main() {
   const file = new URL(`./${splats ? engine + '-splats' : engine === 'three' ? `three-${backend === 'webgpu' ? 'webgpu' : 'webgl'}` : engine}.js`, location.href).href;
   const adapter = await import(file);
   const t1 = performance.now();
-  const app = await adapter.start({ canvas, backend, scene, count, model, width: WIDTH, height: HEIGHT, instancedNodes: get('variant') === 'instanced-nodes' });
+  const app = await adapter.start({ canvas, backend, scene, count, model, width: WIDTH, height: HEIGHT });
   const t2 = performance.now();
   app.frame(0);
   await finished();
@@ -54,8 +54,9 @@ async function main() {
     cpu.push(b - a);
     total.push(performance.now() - b + (b - a));
   }
-  const memory = performance.memory?.usedJSHeapSize ?? null;
-  const wasm = seen.memory.reduce((sum, m) => sum + m.buffer.byteLength, 0);
+  // Called from outside after a collection, so that waste which only waits for one does not count.
+  window.memory = () => ({ jsHeap: performance.memory?.usedJSHeapSize ?? null, wasm: seen.memory.reduce((sum, m) => sum + m.buffer.byteLength, 0) });
+  window.app = app;
   const counted = { ...counts };
   // The picture is always the one of time 1.
   await settle(app, 1);
@@ -67,7 +68,7 @@ async function main() {
     cpu: { p50: round(percentile(cpu, 0.5)), p95: round(percentile(cpu, 0.95)) },
     complete: { p50: round(percentile(total, 0.5)), p95: round(percentile(total, 0.95)) },
     series: { early: early.map(round), cpu: cpu.map(round), complete: total.map(round) },
-    ...(counting ? { counts: { draws: counted.draws / frames, submits: counted.submits / frames, passes: counted.passes / frames, uploadBytes: Math.round(counted.uploadBytes / frames), uploadCalls: counted.uploadCalls / frames, bufferBytes: counted.bufferBytes, textureTexels: counted.textureTexels } } : { memory: { jsHeap: memory, wasm } }),
+    ...(counting ? { counts: { draws: counted.draws / frames, submits: counted.submits / frames, passes: counted.passes / frames, uploadBytes: Math.round(counted.uploadBytes / frames), uploadCalls: counted.uploadCalls / frames, bufferBytes: counted.bufferBytes, textureTexels: counted.textureTexels } } : {}),
     picture,
   };
 }
@@ -119,7 +120,10 @@ function spy() {
   wrap(GL, 'bufferSubData', (target, offset, data, start, length) => upload(size(data, start, length)));
   for (const name of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) wrap(GL, name, (...a) => { const data = a.find(x => ArrayBuffer.isView(x)); if (data) upload(data.byteLength); });
   wrap(GL, 'texStorage2D', (t, levels, f, w, h) => { counts.textureTexels += w * h; });
-  for (let i = 0; i < 1; i += 1) wrap(GL, 'uniformMatrix4fv', (l, t, v) => upload(64));
+  for (const name of Object.getOwnPropertyNames(GL)) {
+    if (/^uniform(Matrix)?\d(x\d)?u?[fi]v$/.test(name)) wrap(GL, name, (...a) => upload(4 * (a.find(x => x?.length) ?? []).length));
+    else if (/^uniform\d(u?i|f)$/.test(name)) wrap(GL, name, (...a) => upload(4 * (a.length - 1)));
+  }
 }
 
 /** The canvas as a PNG, WebGPU through a copy of its texture where the page has the offscreen stand-in. */

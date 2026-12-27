@@ -100,3 +100,18 @@ test("wrong copies throw, add nothing and change nothing", () => {
     engine.dispose();
   }
 });
+
+test("an empty list of colors is an error, and copies need places", () => {
+  const { engine, geometry, material } = scene();
+  try {
+    const node = engine.scene.addInstances("two", geometry, material, { transforms: places, colors });
+    const seen = engine.renderCpu().slice();
+    assert.throws(() => engine.scene.setInstances(node, { colors: [] }), /0 colors for 2 instances/);
+    assert.deepEqual(engine.renderCpu(), seen);
+    engine.scene.setInstances(node, { colors: null });
+    assert.notDeepEqual(engine.renderCpu(), seen);
+    assert.throws(() => engine.scene.addInstances("none", geometry, material, { colors }), /need `transforms`/);
+  } finally {
+    engine.dispose();
+  }
+});

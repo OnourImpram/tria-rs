@@ -136,3 +136,11 @@ test("a bad copy throws and changes nothing", (t) => {
   assert.throws(() => orphan.clone(trap), /disposed/);
   assert.throws(() => orphan.clone(), /disposed/);
 });
+
+test("null is no choice for the place of a copy", (t) => {
+  const engine = make(t);
+  const first = engine.models.loadGlb(ribbon);
+  for (const key of ["position", "rotation", "scale", "visible", "euler"]) {
+    assert.throws(() => first.clone({ [key]: null }), undefined, key);
+  }
+});

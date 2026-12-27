@@ -25,7 +25,7 @@ export const version = Engine.Version;
 // The glTF loader gets this class through bone.js, which package.json calls free of side effects. esbuild then drops
 // the call that sets the class up ("Bone is not a constructor"), so somebody has to use the module itself.
 export { Bone };
-export async function start({ canvas, backend, scene: name, count, model, instancedNodes }, makeSplats) {
+export async function start({ canvas, backend, scene: name, count, model }, makeSplats) {
   const kind = SCENES[name];
   let engine;
   if (backend === 'webgpu') {
@@ -50,7 +50,7 @@ export async function start({ canvas, backend, scene: name, count, model, instan
   ambient.groundColor = new Color3(1, 1, 1);
   ambient.specular = Color3.Black();
   let update = () => {}, view = MODEL_CAMERA, variant = '';
-  let shadow = null;
+  let shadow = null, freeze = null;
   if (kind.skinned) {
     const { places, camera: from } = crowd(count);
     view = from;
@@ -140,7 +140,7 @@ export async function start({ canvas, backend, scene: name, count, model, instan
         for (let i = 0; i < group.length; i += 1) {
           const o = group[i];
           p.set(o.position[0], time === null ? o.position[1] : lift(o, time), o.position[2]);
-          Matrix.ComposeToRef(s.setAll(o.scale), q.set(...o.rotation), p, matrix);
+          Matrix.ComposeToRef(s.setAll(o.scale), q.set(o.rotation[0], o.rotation[1], o.rotation[2], o.rotation[3]), p, matrix);
           matrix.copyToArray(buffers[m], 16 * i);
         }
       });
@@ -153,22 +153,25 @@ export async function start({ canvas, backend, scene: name, count, model, instan
       });
       if (kind.moving) update = time => { write(time); for (const mesh of meshes) mesh.thinInstanceBufferUpdated('matrix'); };
     } else {
-      variant = instancedNodes ? 'createInstance' : 'clone';
+      // One node per object that shares its mesh: several times faster here than `clone`.
+      variant = 'createInstance';
       const sources = PALETTE.map((_, m) => source(m));
-      for (const mesh of sources) mesh.setEnabled(false);
+      for (const mesh of sources) { mesh.isVisible = false; mesh.receiveShadows = !!shadow; }
       const meshes = data.objects.map((o, i) => {
-        const mesh = instancedNodes ? sources[o.material].createInstance('n' + i) : sources[o.material].clone('n' + i);
-        mesh.setEnabled(true);
+        const mesh = sources[o.material].createInstance('n' + i);
         mesh.position.set(...o.position);
         mesh.rotationQuaternion = new Quaternion(...o.rotation);
         mesh.scaling.setAll(o.scale);
-        if (shadow) { shadow.addShadowCaster(mesh); mesh.receiveShadows = true; }
+        if (shadow) shadow.addShadowCaster(mesh);
+        if (kind.frozen) mesh.freezeWorldMatrix();
         return mesh;
       });
+      if (kind.frozen) { variant += ', frozen'; for (const material of materials) material.freeze(); freeze = () => scene.freezeActiveMeshes(); }
       if (kind.moving) update = time => { for (let i = 0; i < meshes.length; i += 1) meshes[i].position.y = lift(data.objects[i], time); };
     }
   }
-  await scene.whenReadyAsync();
+  // `whenReadyAsync` asks only every 100 ms.
+  while (!scene.isReady()) await new Promise(done => setTimeout(done));
   const target = new Vector3(...view.target);
   return {
     variant,
@@ -179,6 +182,7 @@ export async function start({ canvas, backend, scene: name, count, model, instan
       engine.beginFrame();
       scene.render();
       engine.endFrame();
+      if (freeze) { freeze(); freeze = null; }
     },
   };
 }

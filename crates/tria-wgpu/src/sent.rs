@@ -77,21 +77,21 @@ mod tests {
         };
         let (first, second) = (buffer(), buffer());
         let mut sent = Sent::default();
-        assert!(sent.write(&queue, "a", &first, &[1; 16]));
-        assert!(!sent.write(&queue, "a", &first, &[1; 16]));
+        assert!(sent.write(queue, "a", &first, &[1; 16]));
+        assert!(!sent.write(queue, "a", &first, &[1; 16]));
         // The start of what is there is there as well.
-        assert!(!sent.write(&queue, "a", &first, &[1; 8]));
-        assert!(sent.write(&queue, "a", &first, &[1; 20]));
-        assert!(sent.write(&queue, "b", &second, &[1; 20]));
-        assert!(sent.write(&queue, "a", &second, &[1; 20]));
-        assert!(sent.write(&queue, "a", &second, &[2; 20]));
-        assert!(!sent.write(&queue, "a", &second, &[2; 20]));
+        assert!(!sent.write(queue, "a", &first, &[1; 8]));
+        assert!(sent.write(queue, "a", &first, &[1; 20]));
+        assert!(sent.write(queue, "b", &second, &[1; 20]));
+        assert!(sent.write(queue, "a", &second, &[1; 20]));
+        assert!(sent.write(queue, "a", &second, &[2; 20]));
+        assert!(!sent.write(queue, "a", &second, &[2; 20]));
         // A large write is not kept, and what was known before it is out of date.
         let large = vec![2; LARGEST + 4];
-        assert!(sent.write(&queue, "a", &second, &large));
-        assert!(sent.write(&queue, "a", &second, &large));
-        assert!(sent.write(&queue, "a", &second, &[2; 20]));
+        assert!(sent.write(queue, "a", &second, &large));
+        assert!(sent.write(queue, "a", &second, &large));
+        assert!(sent.write(queue, "a", &second, &[2; 20]));
         sent.clear();
-        assert!(sent.write(&queue, "a", &second, &[2; 20]));
+        assert!(sent.write(queue, "a", &second, &[2; 20]));
     }
 }

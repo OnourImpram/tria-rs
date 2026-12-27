@@ -320,6 +320,10 @@ pub struct Renderer {
     // production renderer state. The baseline has no specialized pipeline.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     force_full_lit: bool,
+    /// This frame is read back, so nothing of it may be left for the next one.
+    pub(crate) one_shot: bool,
+    /// The last pass draws the first row at the bottom of the target.
+    pub(crate) target_upside_down: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r44_force_general_unlit: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -594,6 +598,8 @@ impl Renderer {
             r44_force_general_unlit: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             force_full_lit: false,
+            one_shot: false,
+            target_upside_down: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_unlit_draws: 0,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -774,6 +780,7 @@ impl Renderer {
             self.display_lut_pipeline = None;
         }
         self.cache.clear();
+        self.splat_cloud = None;
         self.post_groups.clear();
         self.pool = None;
         self.taa_history = None;
@@ -825,7 +832,8 @@ impl Renderer {
         if !trustworthy {
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
-            self.cache.sent.clear();
+            self.cache.forget_frame_data();
+            self.splat_cloud = None;
             // A fault can also invalidate a newly created lazy optical pipeline
             // or active snapshot allocation. Release only the opt-in pool here,
             // together with groups that could keep its invalid resources alive.
@@ -1260,6 +1268,17 @@ impl Renderer {
         mut opacity_plan: Option<opacity_map::RecordMap<'_>>,
         strict_viewport: bool,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
+        let mut projected = None;
+        let side = self.device.limits().max_texture_dimension_2d;
+        let frame = match splat_cloud::resident(frame) {
+            Some(cloud) if !splat_cloud::fits(cloud, side) => {
+                // A batch beside the cloud, even an empty one, sends it the other way.
+                let projected = projected.insert(frame.clone());
+                projected.splat_batches.push(Default::default());
+                projected
+            }
+            _ => frame,
+        };
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
         let trustworthy = self.check_frame_errors()?;
@@ -1457,7 +1476,7 @@ impl Renderer {
             self.invalidate_frame_bind_groups();
         }
         if uploaded.is_err() {
-            self.cache.sent.clear();
+            self.cache.forget_frame_data();
         }
         uploaded?;
         let baked_bindings = if let Some(map) = &baked_plan {
@@ -1585,7 +1604,14 @@ impl Renderer {
                 .get_or_insert_with(|| {
                     CloudRenderer::new(&self.device, self.hdr_format, self.effective_samples)
                 })
-                .prepare(&self.device, &self.queue, frame, cloud, [width, height])?;
+                .prepare(
+                    &self.device,
+                    &self.queue,
+                    frame,
+                    cloud,
+                    [width, height],
+                    self.one_shot,
+                )?;
         }
         if force_optional_uniforms || plain_particles {
             self.queue.write_buffer(
@@ -3143,9 +3169,15 @@ impl Renderer {
                 let (dst_view, pipeline) = if let Some(ldr_res) = plan.res_ldr_pre_fxaa {
                     (pool.view(ldr_res), &pipe.post_to_hdr)
                 } else if plain {
-                    (target, &pipe.plain_post_to_target)
+                    (
+                        target,
+                        &pipe.plain_post_to_target[usize::from(self.target_upside_down)],
+                    )
                 } else {
-                    (target, &pipe.post_to_target)
+                    (
+                        target,
+                        &pipe.post_to_target[usize::from(self.target_upside_down)],
+                    )
                 };
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7c: HDR Post Composite"),
@@ -3187,7 +3219,7 @@ impl Renderer {
                     })],
                     ..Default::default()
                 });
-                pass.set_pipeline(&pipe.fxaa_to_target);
+                pass.set_pipeline(&pipe.fxaa_to_target[usize::from(self.target_upside_down)]);
                 pass.set_bind_group(0, &bg, &[fxaa_offset.unwrap()]);
                 pass.draw(0..3, 0..1);
             }
@@ -5544,6 +5576,10 @@ mod r42_hiz_tests {
         );
     }
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "target_rows_tests.rs"]
+mod target_rows_tests;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "pbr_variants_tests.rs"]

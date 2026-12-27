@@ -4,6 +4,7 @@ import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, shapeOf, obje
 export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats }, { canvas, scene: name, count, model, width, height }) {
   const kind = SCENES[name];
   const renderer = await makeRenderer(canvas);
+  if (renderer.debug) renderer.debug.checkShaderErrors = false; // as three.js advises for production
   renderer.setPixelRatio(1);
   renderer.setSize(width, height, false);
   renderer.toneMapping = T.NoToneMapping;
@@ -17,7 +18,7 @@ export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats },
   if (kind.skinned) {
     const { places, camera: from } = crowd(count);
     view = from;
-    const gltf = await new GLTFLoader().parseAsync(model.slice(0), '');
+    const gltf = await new GLTFLoader().parseAsync(model, '');
     const mixers = places.map(place => {
       const copy = clone(gltf.scene), mixer = new T.AnimationMixer(copy);
       copy.position.set(...place);
@@ -38,7 +39,7 @@ export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats },
     view = from;
     scene.add(makeSplats(file));
   } else if (kind.model) {
-    const gltf = await new GLTFLoader().parseAsync(model.slice(0), '');
+    const gltf = await new GLTFLoader().parseAsync(model, '');
     scene.add(gltf.scene);
   } else {
     const data = objectsOf(kind, count), shape = shapeOf(kind, count);
@@ -78,7 +79,7 @@ export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats },
         for (let i = 0; i < group.length; i += 1) {
           const o = group[i];
           p.set(o.position[0], time === null ? o.position[1] : lift(o, time), o.position[2]);
-          matrix.compose(p, q.set(...o.rotation), s.setScalar(o.scale));
+          matrix.compose(p, q.set(o.rotation[0], o.rotation[1], o.rotation[2], o.rotation[3]), s.setScalar(o.scale));
           meshes[m].setMatrixAt(i, matrix);
         }
         meshes[m].instanceMatrix.needsUpdate = true;
@@ -94,8 +95,10 @@ export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats },
         mesh.scale.setScalar(o.scale);
         mesh.castShadow = mesh.receiveShadow = !!kind.shadows;
         scene.add(mesh);
+        if (kind.frozen) { mesh.updateMatrixWorld(); mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false; }
         return mesh;
       });
+      if (kind.frozen) variant += ', no matrix updates';
       if (kind.moving) update = time => { for (let i = 0; i < meshes.length; i += 1) meshes[i].position.y = lift(data.objects[i], time); };
     }
   }

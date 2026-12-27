@@ -277,7 +277,7 @@ fn buffer_of<T: bytemuck::Pod>(
 ) -> wgpu::Buffer {
     const ITEMS: usize = 4096;
     // Copies and maps go by 4 bytes, and WebGPU also wants offsets of maps that 8 divides.
-    const { assert!(size_of::<T>() * ITEMS % 8 == 0 && size_of::<T>() % 4 == 0) };
+    const { assert!((size_of::<T>() * ITEMS).is_multiple_of(8) && size_of::<T>().is_multiple_of(4)) };
     let size = size_of::<T>() as u64;
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some(label),
@@ -864,8 +864,27 @@ impl Cache {
         self.custom_pipelines.clear();
         self.custom_pipeline_pending = false;
         self.draw_id_prefix.invalidate();
+        self.forget_frame_data();
+    }
+
+    /// Sends the data of the next frame in full: what of this one arrived is not known.
+    pub fn forget_frame_data(&mut self) {
+        self.sent.clear();
         self.draw_record_mirror.invalidate();
         self.resident_rows.clear();
+        if let FrameDataStore::DataTextures(t) = &mut self.frame_data {
+            for texture in [
+                &mut t.draw_records,
+                &mut t.materials,
+                &mut t.skin_matrices,
+                &mut t.morph_weights,
+                &mut t.lights,
+                &mut t.cluster_cells,
+                &mut t.cluster_indices,
+            ] {
+                texture.mirror.invalidate();
+            }
+        }
     }
 
     /// Discard only groups that reference a retired texture. A video/canvas update

@@ -65,3 +65,23 @@ test("wrong options change nothing", () => {
   assert.throws(() => engine.splats.show());
   assert.throws(() => engine.splats.hide());
 });
+
+test("hide clears a projected cloud as well", () => withEngine((engine, red) => {
+  const blank = red(32);
+  engine.splats.loadPacked(splat(0, 1));
+  assert.equal(engine.splats.project(), 1);
+  assert.ok(red(32) > blank + 50);
+  engine.splats.hide();
+  assert.equal(red(32), blank);
+}));
+
+test("show reads inherited options and one factor for the scale", () => withEngine((engine, red) => {
+  engine.splats.loadPacked(splat(0, 1));
+  const blank = red(4);
+  assert.throws(() => engine.splats.show(Object.create({ position: [Number.NaN, 0, 0] })));
+  assert.equal(red(32), blank);
+  engine.splats.show(Object.create({ position: [50, 0, 0], colorSpace: "srgb" }));
+  assert.equal(red(32), blank, "moved out of the picture");
+  engine.splats.show({ scale: 3 });
+  assert.ok(red(14) > blank + 10, "three times as large");
+}));

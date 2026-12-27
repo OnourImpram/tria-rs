@@ -137,7 +137,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addInstances`, `setInstances`, `instanceCount`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -526,6 +526,37 @@ without a clip, in the pose that `stop()` returns to. It has the lights that
 follow nodes of the model, unless you pass `lights: false`. Another material
 variant needs another load. Remove the models in any order: what they share
 goes with the last one.
+
+### Draw thousands of copies of one mesh
+
+A forest, a crowd of props or a chart of cubes needs no node for each copy.
+`addInstances` adds one node that shows a mesh at many places:
+
+```ts
+const count = 5000, transforms = new Float32Array(10 * count); // position, quaternion xyzw, scale
+const colors = new Float32Array(4 * count).fill(1);            // optional, linear RGBA
+for (let i = 0; i < count; i += 1) transforms.set([i % 100, 0, -Math.floor(i / 100), 0, 0, 0, 1, 1, 1, 1], 10 * i);
+const trees = engine.scene.addInstances("trees", tree, bark, { transforms, colors });
+
+transforms[1] = 2;                                 // move one tree
+engine.scene.setInstances(trees, { transforms });  // send the list again
+engine.scene.instanceCount(trees);                 // 5000
+engine.scene.setInstances(trees, null);            // one mesh at the place of the node
+```
+
+`matrices` takes 16 column-major numbers a copy instead of `transforms`, as an
+`InstancedMesh` of three.js holds them. The places count from the node, so the node moves,
+hides and shades all copies. A pick tells which copy it met in `PickResult.instance`.
+
+- Copies of an opaque mesh are one draw call. From 256 copies on, a list that did not change
+  stays on the GPU and costs nothing in the next frames.
+- Copies that are see-through, mirrored, skinned or morphed, or have a custom shader, look right
+  too, but each is drawn on its own.
+- Colors stay as long as the number of copies does. A list with another number of copies has
+  no colors until you give them again.
+- Copies cast and receive shadows. All of them are drawn when one of them can be seen.
+- `exportGlb()` writes the list with `EXT_mesh_gpu_instancing`. `exportSceneJson()` writes each
+  copy as a node of its own, so a scene that was saved and opened again has nodes instead.
 
 ### Edit one shared mesh independently
 

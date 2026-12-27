@@ -2997,6 +2997,14 @@ impl Frame {
     /// extraction, or filter individual triangles by hit distance.
     #[must_use]
     pub fn pick_filtered(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
+        // The indices are those of a frame after `expand_instances`.
+        let Ok(frame) = self.expanded() else {
+            return None;
+        };
+        frame.pick_draws(ray, include)
+    }
+
+    fn pick_draws(&self, ray: Ray, include: impl Fn(usize, &Draw) -> bool) -> Option<Pick> {
         let mut best: Option<Pick> = None;
         for (index, draw) in self.draws.iter().enumerate() {
             if !include(index, draw) {
@@ -3186,7 +3194,12 @@ pub struct FramePicker<'a> {
 impl<'a> FramePicker<'a> {
     /// Checks the frame, builds shared triangle trees and indexes world bounds.
     /// Rejects models whose transformed bounds overflow.
+    /// A frame with [`Frame::instance_batches`] has to be
+    /// [expanded](Frame::expand_instances) first.
     pub fn new(frame: &'a Frame) -> Result<Self, FrameError> {
+        if !frame.instance_batches.is_empty() {
+            return Err(FrameError::InvalidBatch);
+        }
         frame.validate()?;
         let mut shared = HashMap::<_, PickTrees>::new();
         let mut meshes = Vec::new();
@@ -3810,6 +3823,10 @@ impl Stage {
     /// [many copies](Self::set_node_instances) come as [`Frame::instance_batches`] where the
     /// picture allows it, instead of one draw for each copy. A batch leaves the frame as a
     /// whole when the camera sees nothing of it and no shadow of it can matter.
+    ///
+    /// The software renderer draws the copies as well. Calls that name draws by their number,
+    /// and the pickers, want [`Frame::expand_instances`] first and return
+    /// [`FrameError::InvalidBatch`] without it.
     pub fn extract_instanced(
         &self,
         view: Mat4,
