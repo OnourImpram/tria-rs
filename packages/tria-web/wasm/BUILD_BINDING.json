@@ -348,10 +348,10 @@
     "packages/tria-web/wasm/tria_wasm.js": "8e99fc173aaec8f92bf40c5d1ab27c5d56efed05a3959422a59b7b1cf61d490f",
     "packages/tria-web/wasm/tria_wasm_bg.wasm": "446cf859bec2524352d1cf3eca1f34a2f8984710026cacc7abd3c45f1c0b716d",
     "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": "0616fcd464bec2f2dd2c65b727d6d5eba09130263c0a5b9ddf5980d45d3d9156",
-    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": "07a103aecfd4142095e167070c1afd7f20b03aa514a0655f074ce5230966a074",
-    "packages/tria-web/wasm/tria_wasm_gpu.js": "7b60bd4b65e8c38dfa8d537219a427f5a22c96d13c09effb10370cd0242aaa3d",
-    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": "f55297bdaa013b29002b597217db0ab95689ef09f174e47b07a3671b828dca22",
-    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": "11563c91cf88db58816e43eb59b43abf89bd339625a4fccb97b0293c18ca0423"
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": "b578681220cf46cd4d5cb71404274a843fd744c4bab323b289c9232f059a5c58",
+    "packages/tria-web/wasm/tria_wasm_gpu.js": "f98855b6646a7508878947d8eea5f142c491c828cbbd9c6b5c8eb42811aebecf",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": "d059cda286b217c5ca40a2956191ff8f45f57defe0b35ddd0fb5a6ca37b1e7f3",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": "b8b515730110bad0e75053d036d037faa97b62da1ed27544c43fd1716876541a"
   },
   "tools": {
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",

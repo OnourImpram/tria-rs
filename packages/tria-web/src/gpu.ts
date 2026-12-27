@@ -198,8 +198,7 @@ export class GpuRenderer {
 
   /**
    * Opens the GPU for `canvas` at its current `width` and `height` in physical pixels.
-   * Call `initTria()` first. Without waiting for it the page starts sooner: the browser opens
-   * the GPU while the module is on its way. Rejects with a {@link TriaGpuError}.
+   * Call `initTria()` first. This waits for it. Rejects with a {@link TriaGpuError}.
    * The canvas has one live owner; free the first renderer before reopening it.
    */
   static async create(
@@ -251,10 +250,9 @@ export class GpuRenderer {
         onSplatsSorted: options.onSplatsSorted,
       };
       let reason: TriaGpuError | null = null;
-      if (initializing) {
-        wake(canvas, backend);
-        await initializing;
-      }
+      // The browser is not asked for the GPU any earlier: on a real card that gained nothing for
+      // WebGPU, and WebGL2 started up to 44 ms later, as its context stops the page while it opens.
+      if (initializing) await initializing;
       if (backend !== "webgl2") {
         try {
           const raw = await open(canvas, "webgpu", size, creationOptions);
@@ -527,18 +525,6 @@ function freedError(): TriaGpuError {
 function contextIsLost(canvas: HTMLCanvasElement | OffscreenCanvas): boolean {
   const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
   return gl?.isContextLost() ?? false;
-}
-
-interface Gpus {
-  gpu?: { requestAdapter(options: { powerPreference: string }): Promise<unknown> };
-}
-
-/** Lets the browser start the GPU, which takes it longer than all the rest. */
-function wake(canvas: HTMLCanvasElement | OffscreenCanvas, backend: "auto" | GpuBackend): void {
-  const gpu = (globalThis.navigator as Gpus | undefined)?.gpu;
-  if (gpu && backend !== "webgl2") gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => undefined);
-  // With the attributes that the engine asks for: the first call decides.
-  else if (backend !== "webgpu") (canvas as HTMLCanvasElement).getContext("webgl2", { antialias: false });
 }
 
 async function open(

@@ -5,7 +5,7 @@ import { GpuRenderer, TriaGpuError, initTria } from "../dist/gpu.js";
 
 const wasm = readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url));
 
-test("create() while the module is on its way lets the browser open the GPU at once", async (t) => {
+test("create() while the module is on its way waits for it and has the canvas already", async (t) => {
   const order = [], had = Object.getOwnPropertyDescriptor(globalThis, "navigator");
   const gpu = { requestAdapter: async (options) => { order.push(["adapter", options]); throw new Error("none"); } };
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { gpu } });
@@ -26,8 +26,7 @@ test("create() while the module is on its way lets the browser open the GPU at o
   const gl = GpuRenderer.create(waiting, { backend: "webgl2" });
   const card = GpuRenderer.create(canvas(), { backend: "webgpu" });
   await assert.rejects(GpuRenderer.create(waiting), code("canvas_in_use"));
-  const early = order.splice(0);
-  assert.deepEqual(early, [["webgl2", { antialias: false }], ["adapter", { powerPreference: "high-performance" }]]);
   await Promise.all([ready, assert.rejects(gl, code("canvas_unavailable")), assert.rejects(card, TriaGpuError)]);
-  assert.equal(order[0], "ready", "the engine asks when it is there");
+  assert.equal(order[0], "ready", "the browser is asked when the engine is there");
+  assert.ok(order.some(([what]) => what === "webgl2"));
 });

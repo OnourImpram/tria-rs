@@ -74,7 +74,7 @@ const early = async (name, gpu, backend) => {
   catch (error) { return [name, error.code, null, canvas]; }
 };
 const run = async () => {
-  // The way that applications start. Each looks for its card before the engine is there.
+  // Asked for before the engine is there.
   const loading = initTria();
   const never = { requestAdapter: () => Promise.reject(new Error('no')), getPreferredCanvasFormat: () => 'bgra8unorm' };
   const none = { ...never, requestAdapter: () => Promise.resolve(null) };
