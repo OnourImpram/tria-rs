@@ -1,0 +1,9 @@
+.github/workflows/ci.yml
+scripts/r83-root-old/helper-paths.txt
+scripts/r83-root-old/helper-pins.sha256
+scripts/r83-root-old/source-paths.txt
+scripts/r83-root-old/source-pins.sha256
+scripts/r83-root-old/verify.sh
+scripts/r83-sdk-part-layer-old/run-r83-part-layer-old.py
+scripts/r83-studio-authored-roughness-host/origin.json
+scripts/r83-studio-authored-roughness-host/verify-old-inputs.py

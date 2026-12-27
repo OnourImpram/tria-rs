@@ -1,0 +1,8 @@
+517df3e541862619fe676aa83f199123a02c4d25313c5fefdfe23d8a4e4ba16d  .github/workflows/ci.yml
+27501a4d9ef515d6360dfc5f0af509ad716aa8210f4fbb61431ed6e421f2110c  scripts/r83-root-old/helper-paths.txt
+4a3685e560d097e965ca5a9b46941ba49a60472d1b61961b98c58e6125f1474c  scripts/r83-root-old/source-paths.txt
+ff7211f0736e07f5fa5abf7731e433d8c579b5f3e9cee193d9ea0bdcdd67709e  scripts/r83-root-old/source-pins.sha256
+1788e76bfe68f8a911933016b5fe604f7c54bb040796c88a38a75a8700ad667d  scripts/r83-root-old/verify.sh
+a4ec8e2e29fbb086c605e3b5dd79fb8e411728d0a825861bb4da64ff031c36c3  scripts/r83-sdk-part-layer-old/run-r83-part-layer-old.py
+0e4a82ca402ca016ccbbc0dbc60d34efd4ae4339561225ba5e79081948842f13  scripts/r83-studio-authored-roughness-host/origin.json
+fb777503b0b1f7cac39e6ec12f8efe37d146419a35f7f32c786e94f697416f3d  scripts/r83-studio-authored-roughness-host/verify-old-inputs.py
