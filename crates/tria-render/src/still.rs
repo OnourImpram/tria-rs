@@ -21,7 +21,7 @@ use crate::instances::{InstanceBatch, InstancePose, InstanceSet};
 /// Frames without an edit before the work of making groups is worth it.
 pub(crate) const AFTER: u32 = 8;
 /// Fewer nodes with the same parts stay draws of their own.
-pub(crate) const LEAST: usize = 256;
+pub(crate) const LEAST: usize = 64;
 /// A mesh with more triangles is better culled one by one.
 const TRIANGLES: usize = 512;
 /// A renderer gives each group so many rows of its table, or a multiple.
