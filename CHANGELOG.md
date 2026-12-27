@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-### Duet round 3 (branch `duet/r3-rivals`, on R80): the same scenes in four engines, and what they showed
+### Duet rounds 3 and 4 (branch `duet/r3-rivals`, on R81): the same scenes in four engines, and what they showed
 
 - Add `benchmarks/rivals`: fourteen scenes in Tria.rs, three.js r188, Babylon.js 9.40 and PlayCanvas 2.25 with the same data, size, camera and picture, on WebGL2 and WebGPU, with raw time series, pictures and a machine description. [How it measures](benchmarks/rivals/README.md).
 - Compile lighter variants of the lit shader for what a batch uses, and pipelines on first use.
@@ -15,6 +15,12 @@
 - The last pass reads its own pixel of the picture with `textureLoad`. A linear sampler left it to the driver to round the weights of the neighbours to nothing, and on Google's VROOOM the pixel beside a very bright one was not black.
 - WebGL2: the last pass draws to the canvas itself. Before, wgpu drew every picture once more to encode it and turn it over.
 - A regression test for the browser, `scripts/webgl-materials-browser.mjs`, compares nine kinds of material with the CPU renderer. wgpu 24 finds OpenGL programs again without looking at the constants of a pipeline, so the variants of a shader get modules of their own there. The test also counts copies of whole frames to the canvas and tries the context after `free()`.
+- Copies travel in 64 bytes, not 160: three rows of the transform, and color, material and flags in the fourth. The normal comes from the transform in the shader.
+- The lit shader leaves out what a frame does not use: the sun, the sky light, the probe, fog, a parallel camera and the cascades of the shadow map. The pixels are those of the whole shader, and a test draws ten light setups both ways.
+- Shadow maps of plain opaque meshes read positions alone and have no fragment shader.
+- `splatSorting: 'worker'` sorts Gaussian clouds beside the main thread. The frame draws with the last order until the new one is there, and `onSplatsSorted` says when that is. The default sorts within the frame, as before.
+- A raw `SplatBatch` beside one packed cloud made the cloud disappear on native. Both are drawn now, in one order.
+- `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all.
 
 ### Round 81: environment yaw, precise world ray points, point-shadow face batches, screen inverse, STL export and Studio frame selected
 

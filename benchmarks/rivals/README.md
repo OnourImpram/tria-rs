@@ -17,6 +17,9 @@ On a Colab GPU runtime, or another NVIDIA server without a screen, `source colab
 under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--use-angle=vulkan
 --arg=--enable-features=Vulkan --arg=--enable-unsafe-webgpu --arg=--ignore-gpu-blocklist`.
 
+`frame-latency.mjs` and `points-latency.mjs` have no engine in them. They take the same browser flags and
+time one step of a WebGPU frame done in different ways, to find out where the time of an engine goes.
+
 ## What is measured
 
 | Number | Meaning |
