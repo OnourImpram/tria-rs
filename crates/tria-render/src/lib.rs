@@ -22,6 +22,7 @@ mod mip_box;
 mod png;
 mod shared;
 mod splat_cloud;
+mod still;
 mod store;
 pub use compare::ImageDiff;
 pub use error::{FieldIssue, FrameError, SubtreeCloneError};

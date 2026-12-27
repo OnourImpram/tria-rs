@@ -20,6 +20,7 @@ use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::instances::{InstanceBatch, InstanceSet, tinted};
 use crate::raster::extract_perspective;
 use crate::splat_cloud::SplatCloudBatch;
+use crate::still::{self, Still, StillGroup};
 
 /// UV edge handling per texture axis. Filtering addresses each texel separately.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
@@ -2784,9 +2785,11 @@ impl Frame {
                 Aabb::new(low, high)
             })
             .chain(self.caster_bounds)
+            // Nodes that stand still are among the caster bounds already.
             .chain(self.instance_batches.iter().filter_map(|batch| {
                 let d = &batch.draw;
                 let casts = d.layer_mask & self.layer_mask != 0
+                    && !batch.is_still()
                     && d.shadows.cast
                     && casts_shadow(&d.mesh, &d.material);
                 casts.then(|| batch.bounds()).flatten()
@@ -3349,7 +3352,7 @@ impl<'a> FramePicker<'a> {
 }
 
 /// Primitive attachment linking a scene node to mesh, material, skin, and render layers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct NodeBinding {
     /// Attached geometry handle.
     pub mesh: Handle<MeshData>,
@@ -3713,6 +3716,7 @@ impl Stage {
         node: NodeId,
         shadows: NodeShadows,
     ) -> Result<(), FrameError> {
+        self.edits += 1;
         if shadows == NodeShadows::default() {
             // Allowed for a node that is gone, to forget its setting.
             self.shadows.remove(&node);
@@ -3824,6 +3828,11 @@ impl Stage {
     /// picture allows it, instead of one draw for each copy. A batch leaves the frame as a
     /// whole when the camera sees nothing of it and no shadow of it can matter.
     ///
+    /// Nodes that share a mesh and a material come as batches too, once at least 256 of them
+    /// have stood still for eight frames, whatever the camera does. One of those that the
+    /// camera does not see stays in the list and [says so](InstanceBatch::is_hidden), so that
+    /// a renderer can leave its data where it is.
+    ///
     /// The software renderer draws the copies as well. Calls that name draws by their number,
     /// and the pickers, want [`Frame::expand_instances`] first and return
     /// [`FrameError::InvalidBatch`] without it.
@@ -3899,19 +3908,25 @@ impl Stage {
         if !self.instances.is_empty() {
             let copies = self.copies(&mut frame, cull, batched)?;
             if !copies.is_empty() {
-                return self.collect(frame, cull, perspective_requested, |place| {
+                return self.collect(frame, cull, perspective_requested, &[], |place| {
                     self.visit_bindings(place)?;
                     copies.iter().try_for_each(|copy| copy.visit(self, place))
                 });
             }
         }
         let Some(settled) = self.settled() else {
-            return self.collect(frame, cull, perspective_requested, |place| {
+            return self.collect(frame, cull, perspective_requested, &[], |place| {
                 self.visit_bindings(place)
             });
         };
-        self.collect(frame, cull, perspective_requested, |place| {
-            settled.iter().try_for_each(|placed| {
+        // An outline needs its nodes one by one.
+        let still = (batched && self.selected.is_empty()).then(|| self.still(&settled));
+        let still = still.flatten();
+        let groups = still.as_ref().map_or(&[][..], |still| &still.groups);
+        let rest = still.as_ref().map(|still| &still.rest);
+        self.collect(frame, cull, perspective_requested, groups, |place| {
+            (0..rest.map_or(settled.len(), Vec::len)).try_for_each(|i| {
+                let placed = &settled[rest.map_or(i, |rest| rest[i] as usize)];
                 let binding = &placed.binding;
                 let resources = self.meshes.get(binding.mesh);
                 let resources = resources.zip(self.materials.get(binding.material));
@@ -3924,6 +3939,26 @@ impl Stage {
                 })
             })
         })
+    }
+
+    /// The groups among a list of settled nodes, once these have been still for a while.
+    fn still(&self, list: &Arc<Vec<Placed>>) -> Option<Arc<Still>> {
+        let mut settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+        if !settled.list.as_ref().is_some_and(|l| Arc::ptr_eq(l, list)) {
+            return None;
+        }
+        settled.frames = settled.frames.saturating_add(1);
+        if settled.frames < still::AFTER {
+            return None;
+        }
+        let made = settled.still.get_or_insert_with(|| {
+            Arc::new(Still::new(
+                list,
+                |b| self.meshes.get(b.mesh).zip(self.materials.get(b.material)),
+                |node| self.node_shadows(node),
+            ))
+        });
+        (!made.groups.is_empty()).then(|| made.clone())
     }
 
     /// Fills `frame` with the batches of nodes with many copies, and returns the primitives
@@ -3980,10 +4015,7 @@ impl Stage {
                         instance: None,
                     };
                     if InstanceBatch::fits(&draw, set) {
-                        let batch = InstanceBatch {
-                            draw,
-                            instances: set.clone(),
-                        };
+                        let batch = InstanceBatch::new(draw, set.clone());
                         let casts =
                             shadowed && batch.draw.shadows.cast && casts_shadow(mesh, material);
                         let seen = view.as_ref().zip(batch.world_bounds());
@@ -4118,6 +4150,7 @@ impl Stage {
         mut frame: Frame,
         cull: bool,
         perspective_requested: bool,
+        still: &[StillGroup],
         visit: impl FnOnce(&mut dyn FnMut(T) -> Result<(), FrameError>) -> Result<(), FrameError>,
     ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
         use PerspectiveTransparencySortFallback as Fallback;
@@ -4189,6 +4222,36 @@ impl Stage {
                     casts_from[1].max(bounds.max()),
                 ];
             }
+        }
+        // Each with the distance by which its shadow misses the view, if it is outside.
+        let mut groups = Vec::with_capacity(still.len());
+        for group in still {
+            let parts = self.meshes.get(group.binding.mesh);
+            let parts = parts.zip(self.materials.get(group.binding.material));
+            let batch = |(mesh, material)| group.batch(mesh, material);
+            let mut batch = parts
+                .map(batch)
+                .ok_or(FrameError::StaleResource(group.node()))?;
+            let (mesh, material) = (&batch.draw.mesh, &batch.draw.material);
+            let shown = group.binding.layer_mask & self.layer_mask != 0;
+            let casts = shown && group.shadows.cast && casts_shadow(mesh, material);
+            if casts {
+                let [low, high] = group.corners;
+                casts_from = [casts_from[0].min(low), casts_from[1].max(high)];
+            }
+            let bounds = group.bounds();
+            let seen = shown && view.as_ref().is_none_or(|view| view.may_contain(&bounds));
+            let gap = if seen || lamps.iter().any(|lamp| lamp.may_contain(&bounds)) {
+                0.0
+            } else {
+                casters.as_ref().map_or(f32::INFINITY, |c| c.gap(&bounds))
+            };
+            if seen || casts {
+                checked.check(material)?;
+                material.validate_secondary_uv(mesh)?;
+            }
+            batch.set_hidden(!seen && !casts);
+            groups.push((batch, gap));
         }
         // Local skin bounds depend on a shared mesh and the exact palette,
         // not its instance world matrix. Reuse only adjacent eligible poses
@@ -4360,6 +4423,14 @@ impl Stage {
             checked.check(item.resources().1)?;
             self.push_draw(item, &selected, &frame, &mut shaders, &mut shadow_casters)?;
         }
+        // Their order stays, so that their rows on the card do as well.
+        frame.instance_batches.splice(
+            0..0,
+            groups.into_iter().map(|(mut batch, gap)| {
+                batch.set_hidden(batch.is_hidden() || gap > slack);
+                batch
+            }),
+        );
         frame.draws = draws;
         frame.shadow_casters = shadow_casters;
         frame.caster_bounds = caster_bounds;
@@ -4628,20 +4699,23 @@ struct Settled {
     // Whether the list was made for this state. It stays empty if that failed.
     tried: bool,
     list: Option<Arc<Vec<Placed>>>,
+    /// Frames that asked for [`Stage::still`].
+    frames: u32,
+    still: Option<Arc<Still>>,
 }
 
 /// One binding with everything that a frame needs from its node. It holds no resource, so
 /// that a mesh or material leaves memory as soon as it is removed.
-struct Placed {
-    node: NodeId,
-    world: Mat4,
-    prev_model: Mat4,
+pub(crate) struct Placed {
+    pub node: NodeId,
+    pub world: Mat4,
+    pub prev_model: Mat4,
     /// `None` for an object that is scaled to nothing.
-    normal: Option<Mat4>,
-    binding: NodeBinding,
+    pub normal: Option<Mat4>,
+    pub binding: NodeBinding,
     /// Not used with a skin.
-    bounds: Option<WorldBounds>,
-    morph_weights: Vec<f32>,
+    pub bounds: Option<WorldBounds>,
+    pub morph_weights: Vec<f32>,
 }
 
 #[cfg(test)]
@@ -5303,7 +5377,9 @@ mod tests {
                 let known = stage.settled().is_some();
                 let frame = stage.snapshot(camera.clone(), cull).unwrap();
                 let (fresh, _) = stage
-                    .collect(camera, cull, false, |place| stage.visit_bindings(place))
+                    .collect(camera, cull, false, &[], |place| {
+                        stage.visit_bindings(place)
+                    })
                     .unwrap();
                 assert_eq!(contents(&frame), contents(&fresh), "round {round}");
                 settled += usize::from(known);

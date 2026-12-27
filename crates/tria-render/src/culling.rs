@@ -52,6 +52,17 @@ impl WorldBounds {
         }
     }
 
+    /// World-aligned box between two corners, not smaller for rounding.
+    pub(crate) fn from_corners([low, high]: [Vec3; 2]) -> Self {
+        let far = (low * -1.0).max(low).max(high * -1.0).max(high);
+        let reach = (high - low) * 0.5 + far * (4.0 * f32::EPSILON);
+        Self {
+            center: (low + high) * 0.5,
+            axes: [Vec3::X * reach.x, Vec3::Y * reach.y, Vec3::Z * reach.z],
+            reach,
+        }
+    }
+
     /// Center of the transformed object (before any styling expansion).
     pub(crate) const fn center(&self) -> Vec3 {
         self.center

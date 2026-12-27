@@ -286,10 +286,10 @@ fn copies_draw_like_a_draw_for_each_in_one_call() {
         let material = Arc::new(Material::default());
         let mut batched = frame();
         batched.csm = Some(CsmSettings::default());
-        batched.instance_batches.push(InstanceBatch {
-            draw: Draw::new(node(), mesh.clone(), material, model).unwrap(),
-            instances: Arc::new(set),
-        });
+        batched.instance_batches.push(InstanceBatch::new(
+            Draw::new(node(), mesh.clone(), material, model).unwrap(),
+            Arc::new(set),
+        ));
         let mut single = batched.clone();
         single.expand_instances().unwrap();
         assert_eq!((single.draws.len(), single.instance_batches.len()), (40, 0));
@@ -378,10 +378,10 @@ fn a_changed_copy_shows_like_in_a_renderer_that_never_saw_the_old_one() {
         for (name, change) in steps {
             change(&mut places);
             let mut frame = frame();
-            frame.instance_batches.push(InstanceBatch {
-                draw: Draw::new(node(), mesh.clone(), Arc::default(), Mat4::IDENTITY).unwrap(),
-                instances: Arc::new(InstanceSet::from_transforms(&places.concat()).unwrap()),
-            });
+            frame.instance_batches.push(InstanceBatch::new(
+                Draw::new(node(), mesh.clone(), Arc::default(), Mat4::IDENTITY).unwrap(),
+                Arc::new(InstanceSet::from_transforms(&places.concat()).unwrap()),
+            ));
             let after = kept.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
             let fresh = open().render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
             assert!(after == fresh, "{name}, tier 1 {force_tier1}");
@@ -488,15 +488,17 @@ fn large_sets_stay_on_the_gpu_and_look_like_a_draw_each() {
             ..Material::default()
         })
     };
-    let batch = |set: &Arc<InstanceSet>, color, at: f32| InstanceBatch {
-        draw: Draw::new(
-            node(),
-            mesh.clone(),
-            paint(color),
-            Mat4::from_translation(Vec3::new(at, 0.0, -at)),
+    let batch = |set: &Arc<InstanceSet>, color, at: f32| {
+        InstanceBatch::new(
+            Draw::new(
+                node(),
+                mesh.clone(),
+                paint(color),
+                Mat4::from_translation(Vec3::new(at, 0.0, -at)),
+            )
+            .unwrap(),
+            set.clone(),
         )
-        .unwrap(),
-        instances: set.clone(),
     };
     for force_tier1 in [false, true] {
         let mut gpu = pollster::block_on(Renderer::headless(Options {
@@ -555,6 +557,99 @@ fn large_sets_stay_on_the_gpu_and_look_like_a_draw_each() {
         assert_eq!(check(&[(&moved, 0.4)], 3, "moved copies"), 1);
         assert_eq!(check(&[(&set(3000, 0.0), 0.0)], 0, "a larger table"), 1);
         assert_eq!(check(&[(&set(100, 0.0), 0.0)], 0, "a small set"), 0);
+    }
+}
+
+/// Hundreds of nodes that stand still turn into copies after a few frames. A renderer that sees
+/// this happen draws the same picture as one that gets a draw for each, with every light and
+/// shadow, while the camera turns and after an edit, and sends the rows of the copies once.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn nodes_that_stand_still_change_no_picture_when_they_become_copies() {
+    let mut stage = tria_render::Stage::default();
+    stage.lights = frame().lights;
+    stage.lights.sun = Some(frame().sun);
+    stage.csm = Some(CsmSettings::default());
+    let mesh = stage.meshes.insert(MeshData::uv_sphere(1.0, 8, 6).unwrap());
+    let kinds = materials();
+    let kinds = kinds.iter().filter(|(name, _)| {
+        matches!(
+            *name,
+            "plain" | "double sided" | "surface maps" | "unlit map" | "clearcoat" | "mask"
+        )
+    });
+    let kinds: Vec<_> = kinds
+        .map(|(_, m)| stage.materials.insert(m.clone()))
+        .collect();
+    assert_eq!(kinds.len(), 6);
+    let mut nodes = Vec::new();
+    for i in 0..1800_usize {
+        let place = [i % 45, i / 45].map(|v| v as f32);
+        let mut node = Node::new("ball");
+        *node.transform_mut() = tria_scene::Transform::new(
+            Vec3::new(
+                place[0] * 0.3 - 6.6,
+                (i % 11) as f32 * 0.02,
+                place[1] * 0.3 - 6.0,
+            ),
+            tria_math::Quat::from_axis_angle(Vec3::X, i as f32).unwrap(),
+            Vec3::new(0.1, 0.13, 0.08),
+        );
+        let node = stage.scene.add_root(node).unwrap();
+        stage.attach(node, mesh, kinds[i % 6]).unwrap();
+        nodes.push(node);
+    }
+    let view = |turn: f32| {
+        let eye = Vec3::new(5.0 * turn.sin(), 2.5, 5.0 * turn.cos());
+        let look = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.7, 1.0, 0.1, 60.0).unwrap();
+        (look, projection, eye)
+    };
+    for force_tier1 in [false, true] {
+        let new = || {
+            pollster::block_on(Renderer::headless(Options {
+                sample_count: 1,
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap()
+        };
+        let (mut kept, mut single) = (new(), new());
+        let (mut copied, mut sent) = (0, Vec::new());
+        for step in 0..34 {
+            if step == 20 {
+                let mut node = stage.scene.node_mut(nodes[900]).unwrap();
+                node.transform_mut()
+                    .set_translation(Vec3::new(0.0, 0.8, 0.0));
+            }
+            let (look, projection, eye) = view(step as f32 * 0.21);
+            let batched = stage
+                .extract_instanced(look, projection, eye, true)
+                .unwrap();
+            let singles = stage
+                .extract_with_camera(look, projection, eye, true)
+                .unwrap();
+            let copies = !batched.instance_batches.is_empty();
+            copied += usize::from(copies);
+            let a = kept.render_to_rgba(&batched, SIZE, SIZE).unwrap().rgba;
+            let b = single.render_to_rgba(&singles, SIZE, SIZE).unwrap().rgba;
+            let differ = a.iter().zip(&b).filter(|(a, b)| a != b).count();
+            // Two balls that touch can have one depth in a pixel, where the order decides.
+            assert!(
+                differ <= 8,
+                "tier 1 {force_tier1}, step {step}, {copies}: {differ} differ"
+            );
+            sent.push(kept.cache.resident_rows.sent);
+        }
+        // Five kinds, the one with a cutoff stays as it is, and once more after the edit.
+        assert!((16..=26).contains(&copied), "{copied} frames had copies");
+        assert_eq!(sent.last(), Some(&10), "{sent:?}");
+        stage
+            .scene
+            .node_mut(nodes[900])
+            .unwrap()
+            .transform_mut()
+            .set_translation(Vec3::ZERO);
     }
 }
 

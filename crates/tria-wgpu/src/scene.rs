@@ -1581,6 +1581,14 @@ impl Prepared {
             }
             let key = BatchKey::from_draw(draw);
             let row = material_rows.intern(pack_draw_material(draw), key.textures);
+            if batch.is_hidden() {
+                // Only so that the rows of the others stay where they are.
+                if set.len() >= LARGE {
+                    unplaced.push(None);
+                    instance_rows.push(InstanceRows::new(batch, row));
+                }
+                continue;
+            }
             let mut parts = Parts::of_draw(draw, &key, &material_rows.rows[row as usize], false);
             if set.colors().is_some() {
                 parts = parts.with(Parts::TINT);
@@ -1590,7 +1598,7 @@ impl Prepared {
                 pack_instances(batch, row, &mut draw_records);
             } else {
                 start = 0;
-                unplaced.push(batches.len());
+                unplaced.push(Some(batches.len()));
                 instance_rows.push(InstanceRows::new(batch, row));
             }
             let end = start
@@ -1754,6 +1762,7 @@ impl Prepared {
         let record_count = InstanceRows::place(&mut instance_rows, draw_records.len())
             .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
         for (batch, rows) in unplaced.into_iter().zip(&instance_rows) {
+            let Some(batch) = batch else { continue };
             batches[batch].range = rows.start..rows.start + rows.len();
         }
 

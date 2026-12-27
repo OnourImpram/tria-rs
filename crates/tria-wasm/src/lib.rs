@@ -864,7 +864,7 @@ impl TriaEngine {
             frame.ambient = ambient;
         }
         let singles = frame.draws.iter().map(|draw| (draw, 1));
-        let copies = frame.instance_batches.iter();
+        let copies = frame.instance_batches.iter().filter(|b| !b.is_hidden());
         let copies = copies.map(|batch| (&batch.draw, batch.instances.len() as u32));
         (self.last_draw_count, self.last_triangle_count) =
             singles

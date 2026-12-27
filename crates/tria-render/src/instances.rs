@@ -12,12 +12,13 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
 };
 
-use tria_geometry::{Aabb, Topology};
+use tria_geometry::{Aabb, MeshData, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_scene::Transform;
 
 #[cfg(doc)]
 use crate::Stage;
+use crate::still::StillNodes;
 use crate::{Draw, Frame, FrameError, Material, ShadingModel, culling::WorldBounds};
 
 /// Largest value of a placement, so that no product of two of them overflows.
@@ -153,7 +154,7 @@ impl InstancePose {
         e[..12].iter().zip(&back).all(close).then_some(transform)
     }
 
-    fn mirrored(&self) -> bool {
+    pub(crate) fn mirrored(&self) -> bool {
         determinant(&self.model) < 0.0
     }
 }
@@ -206,6 +207,16 @@ impl InstanceSet {
         let mut set = Self::default();
         set.set_matrices(values)?;
         Ok(set)
+    }
+
+    /// Copies whose placements are known to be sound.
+    pub(crate) fn from_poses(poses: Vec<InstancePose>) -> Self {
+        Self {
+            mirrored: poses.iter().any(InstancePose::mirrored),
+            poses,
+            revision: next_revision(),
+            ..Self::default()
+        }
     }
 
     /// Moves the copies, see [`Self::from_transforms`], without new memory while their number
@@ -350,9 +361,49 @@ pub struct InstanceBatch {
     pub draw: Draw,
     /// Placements in the space of the node.
     pub instances: Arc<InstanceSet>,
+    /// Set where the copies are nodes of their own.
+    pub(crate) still: Option<StillNodes>,
 }
 
 impl InstanceBatch {
+    /// Copies of one draw.
+    #[must_use]
+    pub const fn new(draw: Draw, instances: Arc<InstanceSet>) -> Self {
+        Self {
+            draw,
+            instances,
+            still: None,
+        }
+    }
+
+    /// Whether the batch is only here so that a renderer keeps the place of its rows: the camera
+    /// sees nothing of it in this frame, and it casts no shadow into view.
+    #[must_use]
+    pub fn is_hidden(&self) -> bool {
+        self.still.as_ref().is_some_and(|still| still.hidden)
+    }
+
+    pub(crate) const fn set_hidden(&mut self, hidden: bool) {
+        if let Some(still) = &mut self.still {
+            still.hidden = hidden;
+        }
+    }
+
+    /// Whether the copies are nodes that stand still, of which the frame knows the bounds.
+    pub(crate) const fn is_still(&self) -> bool {
+        self.still.is_some()
+    }
+
+    /// Whether copies of these parts need no order.
+    pub(crate) fn kind_fits(mesh: &MeshData, material: &Material) -> bool {
+        mesh.topology() == Topology::TriangleList
+            && !material.transparent()
+            && !matches!(
+                material.effective_shading_model(),
+                ShadingModel::CustomShader(_)
+            )
+    }
+
     /// Ten vectors for each copy: the columns of its matrix, the three columns that carry
     /// normals with its color behind them, and `tail`. The color ends in 2, and in 1 without one.
     ///
@@ -408,12 +459,7 @@ impl InstanceBatch {
 
     /// Whether the copies of this primitive can be drawn without an order among them.
     pub(crate) fn fits(draw: &Draw, instances: &InstanceSet) -> bool {
-        draw.mesh.topology() == Topology::TriangleList
-            && !draw.material.transparent()
-            && !matches!(
-                draw.material.effective_shading_model(),
-                ShadingModel::CustomShader(_)
-            )
+        Self::kind_fits(&draw.mesh, &draw.material)
             && draw.skin_index.is_none()
             && draw.morph_weights.is_empty()
             && !draw.selected
@@ -437,9 +483,12 @@ impl InstanceBatch {
     /// The copies one by one, without those scaled to nothing.
     pub fn draws(&self) -> impl Iterator<Item = Draw> + '_ {
         let materials = tinted(&self.draw.material, &self.instances);
+        let nodes = self.still.as_ref().map(|still| &still.nodes);
+        let count = if self.is_hidden() { 0 } else { usize::MAX };
         self.instances
             .poses
             .iter()
+            .take(count)
             .enumerate()
             .filter_map(move |(i, pose)| {
                 let mut draw = self.draw.clone();
@@ -448,7 +497,10 @@ impl InstanceBatch {
                 if let Some(materials) = &materials {
                     draw.material = materials[i].clone();
                 }
-                draw.instance = Some(i as u32);
+                match nodes {
+                    Some(nodes) => draw.node = nodes[i],
+                    None => draw.instance = Some(i as u32),
+                }
                 Some(draw)
             })
     }
