@@ -1,0 +1,33 @@
+{
+  "artifact": 17958661700,
+  "classification": "independent_actual_old_healthy_native_ordinary_mesh_blend_and_sole_missing_additive_API",
+  "independentReceipt": {
+    "bytes": 41763,
+    "sha256": "1a7cd2bbd459f5a87171ed00cc6010e705554f5dac0d84f41935dc8ac59ed57f"
+  },
+  "job": 160991764972,
+  "oldBytes": 2883584,
+  "oldCompleteRaw": 176,
+  "oldJoined": {
+    "bytes": 32546,
+    "sha256": "5050b33dfb493598e8d507483ef12871a5a00d93c9ad97fa43eda588e122d1bb"
+  },
+  "original": {
+    "bytes": 61632,
+    "sha256": "d91d5eb34326cb13c589f5d3951974fb1ef1b009a5a1d2782065a7738f73fcbf"
+  },
+  "run": 52066671758,
+  "source": {
+    "accepted": "860977d59977eb43b973dde5b2b6e5995aa0b95c",
+    "acceptedTree": "fd949c44a2362553485cae86de718d832626a163",
+    "canonical": "a7a4923eb165f427b27b9c55055a26b60f91ec64",
+    "canonicalTree": "2afcc2ff2b523959bb059eafebf3351a3fc7ac91",
+    "cleanIdenticalLocalCheckout": "762a50300d36a0ade9ecdb97bb703f16ab417284",
+    "frozenFixture": 4,
+    "globalHelperPaths": 31,
+    "helper": "852510dd2fe567d0c9301e93a5dcdfc63bafdf33",
+    "sourceAnchors": 10,
+    "sourceClosure": 81,
+    "tree": "ee6ca9b2df41a226f304a5490faf7f735e453f6d"
+  }
+}

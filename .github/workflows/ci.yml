@@ -1,351 +1,608 @@
-name: Tria quality and distribution
-on:
+name: R78 exact corrected independent proof
+'on':
   push:
-  pull_request:
-  workflow_dispatch:
+    branches:
+    - work/r78-corrected-proof
 permissions:
   contents: read
+  actions: read
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: rustup target add wasm32-unknown-unknown
-      - run: python scripts/test_release_quality.py
-      - run: python scripts/test_package_inventory.py
-      - run: python scripts/test_web_sources.py
-      - run: python scripts/test_dependency_inventory.py
-      - run: python scripts/test_native_readback_evidence.py
-      - if: runner.os == 'Linux'
-        run: python scripts/test_offline_gate.py
-      - run: python scripts/verify_bundle.py --checkout
-      - run: python scripts/check.py --group core
-      - run: python scripts/check.py --group wasm
-      - run: python scripts/check.py --group game
-      - run: python scripts/consumer.py
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
-
-  msrv-linux-wasm:
+  r188-shared-source:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
-          rustc +1.88.0 -Vv
-          cargo +1.88.0 -V
-      - run: cargo +1.88.0 check --locked -p tria --no-default-features
-      - run: cargo +1.88.0 check --locked --workspace --all-features --all-targets
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets
-
-  offline-vendor:
-    # Full vendoring fetches every cross-platform locked source. Keep this explicitly
-    # requested job distinct from the ordinary faster cached build lanes.
-    if: github.event_name == 'workflow_dispatch'
+    - &id001
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - &id002
+      name: Verify exact combined R78 normalized source and immutable helper paths
+      shell: bash
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' 'e5ebf84deb4ddb06a04ee6b6db9211a81ec9e64e741929149b716e149e67c402' scripts/verify-r78-product-tree.sh | sha256sum -c -
+        printf '%s  %s\n' 'f56588793b755313c9913b39ba34e61fde6cfa2f51407af3b27d82aaff9fc1af' scripts/r78-root-corrected/helper-pins.sha256 | sha256sum -c -
+        bash scripts/verify-r78-product-tree.sh
+    - name: Download one pinned official release tarball
+      shell: bash
+      run: |
+        set -euo pipefail
+        curl --fail --show-error --silent --location https://registry.npmjs.org/three/-/three-0.188.0.tgz -o "$RUNNER_TEMP/three-0.188.0.tgz"
+        printf '%s  %s\n' '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9' "$RUNNER_TEMP/three-0.188.0.tgz" | sha256sum -c -
+        test "$(wc -c < "$RUNNER_TEMP/three-0.188.0.tgz")" = 4490394
+    - uses: actions/upload-artifact@v4
+      with:
+        name: r78-official-three-188-corrected
+        path: ${{ runner.temp }}/three-0.188.0.tgz
+        if-no-files-found: error
+  additive-mesh-corrected:
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          mkdir -p .cargo
-          cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml
-          python3 scripts/verify_offline.py --report dist/offline.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-offline-report
-          path: dist/offline.json
-
-  graphics-linux:
-    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
     env:
+      R78_BASE: 860977d59977eb43b973dde5b2b6e5995aa0b95c
+      R78_BASE_TREE: fd949c44a2362553485cae86de718d832626a163
+      R78_TEST: 23be97ba7bf73a95b1c237712fbca968f81b9129
+      R78_TEST_TREE: 3fcac4697ad0be97afe9bbaa6ceca51f7786c8fa
+      R78_PREFORMAT: e403ee71bb84074e0be9cdc7a53a1937520e26aa
+      R78_PREFORMAT_TREE: 174b9c3d692a9625befd116214b84792417cc4e0
+      R78_NORMALIZED: ca01ede01161b7949b21c2042e667687a916ae67
+      R78_NORMALIZED_TREE: 9a8198cc405fcd0783657d3a115e530511329fdd
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+    - *id001
+    - *id002
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact native compiler
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        rustc -Vv
+        cargo -Vv
+    - name: Actual retained ordinary source-over and admitted additive mesh draws
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r78-additive-mesh-corrected-target
+      shell: bash
+      run: |
+        set -euo pipefail
+        H="$PWD/scripts/r78-additive-mesh"
+        E="$RUNNER_TEMP/r78-additive-mesh-corrected"
+        test ! -e "$E"
+        mkdir -p "$E"
+        finish() {
+          local rc=$?
+          trap - EXIT
+          if ! (cd "$E" && find . -type f ! -path ./SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+          exit "$rc"
+        }
+        trap finish EXIT
+        bind_source() {
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $R78_NORMALIZED"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$R78_NORMALIZED_TREE"
+          test "$(git rev-parse "$R78_NORMALIZED^{tree}")" = "$R78_NORMALIZED_TREE"
+          test "$(git rev-list --parents -n 1 "$R78_NORMALIZED")" = "$R78_NORMALIZED $R78_PREFORMAT"
+          test "$(git rev-parse "$R78_PREFORMAT^{tree}")" = "$R78_PREFORMAT_TREE"
+          test "$(git rev-list --parents -n 1 "$R78_PREFORMAT")" = "$R78_PREFORMAT $R78_TEST"
+          test "$(git rev-list --parents -n 1 "$R78_TEST")" = "$R78_TEST $R78_BASE"
+          test "$(git rev-parse "$R78_TEST^{tree}")" = "$R78_TEST_TREE"
+          test "$(git rev-parse "$R78_BASE^{tree}")" = "$R78_BASE_TREE"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git rev-parse HEAD 'HEAD^{tree}' HEAD^ 'HEAD^^{tree}'
+          git show -s --format='%H %T %P' "$R78_NORMALIZED" "$R78_PREFORMAT" "$R78_TEST" "$R78_BASE"
+          printf '%s  %s\n' 'd9ab58bf11b3eae81cf9e1bf1c6c2ffd7242c0ee03be433064f18f05a6c3d753' "$H/bound-pins.sha256" | sha256sum -c -
+          (cd "$H" && sha256sum -c bound-pins.sha256)
+          sha256sum -c "$H/source-closure.sha256"
+          sha256sum -c "$H/source-pins-current.sha256"
+          sha256sum -c "$H/fixture-pins.sha256"
+          while IFS= read -r path; do
+            target="${path#*  }"
+            git diff --quiet "$R78_NORMALIZED" HEAD -- "$target"
+          done < "$H/source-closure.sha256"
+          while IFS= read -r path; do
+            git diff --quiet "$R78_NORMALIZED" HEAD -- "${path#*  }"
+          done < "$H/fixture-pins.sha256"
+          printf '%s  %s\n' '5050b33dfb493598e8d507483ef12871a5a00d93c9ad97fa43eda588e122d1bb' "$H/old-actual-joined.json" | sha256sum -c -
+        }
+        bind_source > "$E/source-before.log"
+        cargo fetch --locked > "$E/locked-fetch.log" 2>&1
+        rc=0
+        bash "$H/run-r78-additive-mesh.sh" corrected "$E/proof" "$H" "$H/old-actual-joined.json" > "$E/runner.log" 2>&1 || rc=$?
+        printf '%s\n' "$rc" > "$E/runner.exit"
+        bind_source > "$E/source-after.log"
+        test "$rc" = 0
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r78-additive-mesh-corrected-proof
+        path: ${{ runner.temp }}/r78-additive-mesh-corrected/
+        include-hidden-files: true
+        if-no-files-found: error
+  gpu-depth-only-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
       WGPU_BACKEND: vulkan
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      MESA_SHADER_CACHE_DISABLE: 'true'
+      TRIA_R78_NORMALIZED: ca01ede01161b7949b21c2042e667687a916ae67
+      TRIA_R78_NORMALIZED_TREE: 9a8198cc405fcd0783657d3a115e530511329fdd
+      TRIA_R78_PREFORMAT: e403ee71bb84074e0be9cdc7a53a1937520e26aa
+      TRIA_R78_PREFORMAT_TREE: 174b9c3d692a9625befd116214b84792417cc4e0
+      TRIA_R78_CORRECTED_TEST: 23be97ba7bf73a95b1c237712fbca968f81b9129
+      TRIA_R78_CORRECTED_TEST_TREE: 3fcac4697ad0be97afe9bbaa6ceca51f7786c8fa
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Preflight all tracked shared crate inputs before builds
-        run: python3 scripts/crate_bundle.py --preflight
-      - run: |
-          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
-          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
-          npx playwright install --with-deps chromium firefox
-      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
-      - run: python3 scripts/check.py --group studio --report dist/studio.json
-      - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
-      - run: python3 scripts/studio.py
-      - name: Studio fresh-frame synchronization and launch profile controls
-        run: |
-          node --test scripts/test_browser_launch.cjs
-          node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, headful Xvfb software Vulkan)
-        env:
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          # The hosted headless shell produced persistent black screenshots
-          # despite completed GPU fences. Use Playwright's full Chromium, X11
-          # under Xvfb and normal Vulkan surface presentation explicitly.
-          # All 10 composited scene and backend gates remain unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          # Run the independent raw canvas diagnostic and the real Studio gate
-          # under the same headed profile, even if the first one fails.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            raw=0; node scripts/verify-webgpu-compositor.cjs dist/raw-webgpu-compositor || raw=$?
-            smoke=0; node scripts/browser-smoke.cjs dist/test-linux-chromium || smoke=$?
-            printf "{\"raw_exit\":%d,\"studio_exit\":%d}\n" "$raw" "$smoke" > dist/headful-webgpu-status.json
-            echo "Raw WebGPU diagnostic exit=$raw; strict Studio gate exit=$smoke"
-            if ((raw != 0 || smoke != 0)); then exit 1; fi
-          '
-      - name: Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
-      - name: Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)
-        env:
-          TRIA_BROWSER: firefox
-          TRIA_EXPECT_BACKEND: WebGL2
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
-      - name: Web package is current, typechecks and passes its tests
-        run: |
-          python3 scripts/web_sources.py
-          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
-          python3 scripts/notices.py --web --check
-          npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
-          python3 scripts/npm_consumer.py
-          node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
-      - name: Clean-room first local GLB preview from the canonical Web package
-        run: |
-          set -euo pipefail
-          # Reuse the package and report from npm_consumer.py; no new build or pack.
-          archive=dist/npm/tria-rs-web-1.0.0.tgz
-          report=dist/npm/web-package-report.json
-          test -z "$(git status --porcelain --untracked-files=no)"
-          source_commit="$(git rev-parse HEAD)"
-          source_tree="$(git rev-parse HEAD^{tree})"
-          archive_sha="$(sha256sum "$archive" | cut -d ' ' -f 1)"
-          report_sha="$(sha256sum "$report" | cut -d ' ' -f 1)"
-          python3 -B scripts/r72-first-local-glb/cleanroom.py --expect desired \
-            --repo "$PWD" --source-commit "$source_commit" --source-tree "$source_tree" \
-            --archive "$archive" --report "$report" \
-            --archive-sha "$archive_sha" --report-sha "$report_sha" \
-            --out dist/r72-first-local-glb 2>&1 | tee dist/r72-first-local-glb.log
-          test "$archive_sha" = "$(sha256sum "$archive" | cut -d ' ' -f 1)"
-          test "$report_sha" = "$(sha256sum "$report" | cut -d ' ' -f 1)"
-          test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2
-        run: |
-          set -o pipefail
-          # Discover the actual Mesa software Vulkan driver installed on this runner.
-          # Scope driver overrides to this step; the ordinary browser jobs stay unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -n "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Software Vulkan ICD: $icd"
-          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
-          # The existing lifecycle/contract probes passed headless. The WebGPU
-          # feature probe tests exact composited pixels and must use the same
-          # full headed profile as the now-proven Studio presentation gate.
-          gpu=0
-          (
-            export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful
-            export TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"
-            export TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels
-            unset CHROME_BIN
-            xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-web-sdk-features.cjs
-          ) 2>&1 | tee dist/web-sdk-features-webgpu.log || gpu=$?
-          # Preserve the previously successful WebGL2 path (outer shell's
-          # existing Chromium binary/flags). Both feature invocations are required.
-          gl=0
-          TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features-webgl2.log || gl=$?
-          cat dist/web-sdk-features-webgpu.log dist/web-sdk-features-webgl2.log > dist/web-sdk-features.log
-          printf '{"webgpu_exit":%d,"webgl2_exit":%d}\n' "$gpu" "$gl" > dist/web-sdk-feature-status.json
-          if ((gpu != 0 || gl != 0)); then exit 1; fi
-      - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
-        env:
-          TRIA_WEB_BACKEND: webgpu
-          TRIA_PAGE: web
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
-      - name: Web package draws on a canvas with WebGL2
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
-      - name: Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-          TRIA_FLAT_CONTROL: '1'
-        run: |
-          if node scripts/browser-smoke.cjs dist/flat-control > dist/flat-control.log 2>&1; then
-            echo 'Invisible canvas unexpectedly passed'; exit 1
-          fi
-          grep -F 'Empty or localized canvas:' dist/flat-control.log
-      - run: python3 scripts/crate_bundle.py
-      - run: python3 scripts/package.py dist/tria-rs-source.zip
-      - id: verify_source_zip
-        run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
-      - uses: actions/upload-artifact@v4
-        if: ${{ success() && steps.verify_source_zip.outcome == 'success' }}
-        with:
-          name: tria-distribution-linux
-          path: dist/tria-rs-source.zip
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-linux-diagnostics
-          path: |
-            dist/
-            !dist/tria-rs-source.zip
-
-  graphics-windows:
-    runs-on: windows-latest
+    - *id001
+    - *id002
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact corrected GPU source and helper
+      shell: bash
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' '5c8a89ad6f0403b9bc66879f1f46f2deae1a6376889f4680ab04178e80c52481' scripts/r78-gpu-depth-corrected/source-and-helper.sha256 | sha256sum -c -
+        sha256sum -c scripts/r78-gpu-depth-corrected/source-and-helper.sha256
+    - uses: actions/download-artifact@v4
+      with:
+        name: r78-old-gpu-depth-proof
+        run-id: '52066671758'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r78-gpu-depth-old-input
+    - name: Exact pinned Rust and software Vulkan setup
+      shell: bash
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        cargo +1.101.0 fetch --locked --manifest-path crates/tria-wgpu/Cargo.toml
+        icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+        test -f "$icd"
+        mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg-r78-depth"
+        printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\nCARGO_NET_OFFLINE=true\n' "$icd" "$icd" "$RUNNER_TEMP/tria-xdg-r78-depth" >> "$GITHUB_ENV"
+    - name: Actual corrected native depth-only and strict adjacent controls
+      shell: bash
+      run: bash scripts/r78-gpu-depth-corrected/run.sh "$RUNNER_TEMP/r78-corrected-gpu-depth" "$RUNNER_TEMP/r78-gpu-depth-old-input"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r78-gpu-depth-only-corrected-proof
+        path: ${{ runner.temp }}/r78-corrected-gpu-depth
+        include-hidden-files: true
+        if-no-files-found: error
+  native-full:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - *id001
+    - *id002
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - &id003
+      name: Exact pinned native Rust and locked dependency preflight
+      shell: bash
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+        rustc -Vv
+        cargo -Vv
+        cargo fetch --locked
+    - name: Exact full native helper pins
+      run: |
+        echo "af62a272be1f9f7a4110b8b5cc48c07e260b41a70d6b13b0e90e5512d5f1486f  scripts/r78-full-native/helper-pins.sha256" | sha256sum -c -
+        (cd scripts/r78-full-native; sha256sum -c helper-pins.sha256)
+    - uses: actions/download-artifact@v4
+      with:
+        name: r77-full-native-corrected-proof
+        run-id: 52057971884
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r77-full-native-prior
+    - name: Actual all-feature root workspace format Clippy and tests
+      run: bash scripts/r78-full-native/run-workspace.sh "$RUNNER_TEMP/r78-full-native" scripts/r78-full-native "$RUNNER_TEMP/r77-full-native-prior"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r78-full-native-corrected-proof
+        path: ${{ runner.temp }}/r78-full-native
+        if-no-files-found: error
+        include-hidden-files: true
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      RUSTUP_TOOLCHAIN: 1.101.0
+    timeout-minutes: 55
+  tangents-corrected:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install chromium
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests
-      - shell: pwsh
-        env:
-          WGPU_BACKEND: dx12
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/native_readback_evidence.py --backend Dx12 --report dist/win-dx12-status.json dist/win-dx12-readback.log
-          exit $LASTEXITCODE
-      - run: python scripts/studio.py
-      - name: Windows Chromium auto-cascade smoke (10 scenes)
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium
-      - name: Windows Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium-webgl2
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-windows-graphics
-          path: dist/
-
-  graphics-macos-ios:
-    runs-on: macos-latest
+    - *id001
+    - *id002
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - *id003
+    - uses: actions/download-artifact@v4
+      with:
+        name: r78-official-three-188-corrected
+        path: ${{ runner.temp }}
+    - name: Verify shared official source
+      shell: bash
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9' "$RUNNER_TEMP/three-0.188.0.tgz" | sha256sum -c -
+        test "$(wc -c < "$RUNNER_TEMP/three-0.188.0.tgz")" = 4490394
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Exact corrected tangent helper pins
+      run: |
+        echo "6b3c66026c2ac8846cd9be9b545a7ab1bba06de88e0fd61732abae4e8b13d257  scripts/r78-tangent-corrected/helper-pins.sha256" | sha256sum -c -
+        (cd scripts/r78-tangent-corrected; sha256sum -c helper-pins.sha256)
+    - uses: actions/download-artifact@v4
+      with:
+        name: r78-tangent-old-proof
+        run-id: 52066671758
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r78-tangent-old-actual
+    - name: Fetch locked native closure
+      run: |
+        rustup show
+        cargo fetch --locked
+    - name: Actual corrected UV-chart tangent and retained controls
+      run: bash scripts/r78-tangent-corrected/run.sh "$RUNNER_TEMP/r78-tangent-corrected" "$RUNNER_TEMP/three-0.188.0.tgz" "$RUNNER_TEMP/r78-tangent-old-actual"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r78-tangent-corrected-proof
+        path: ${{ runner.temp }}/r78-tangent-corrected
+        if-no-files-found: error
+        include-hidden-files: true
     env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      RUSTUP_TOOLCHAIN: 1.101.0
+    timeout-minutes: 55
+    needs: r188-shared-source
+  sdk-raw-point-pixel-corrected-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      R78_SOURCE: ca01ede01161b7949b21c2042e667687a916ae67
+      R78_SOURCE_TREE: 9a8198cc405fcd0783657d3a115e530511329fdd
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install webkit
-      - name: Cross-compile libraries for iOS device and simulator
-        run: |
-          cargo check --locked --workspace --lib --target aarch64-apple-ios
-          cargo check --manifest-path crates/tria-wgpu/Cargo.toml --locked --lib --target aarch64-apple-ios
-          cargo check --locked --workspace --lib --target aarch64-apple-ios-sim
-      - name: macOS Metal unit/spike and adapter probe
-        env:
-          WGPU_BACKEND: metal
-        run: |
-          mkdir -p dist
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
-          probe="$(cargo run --quiet --locked --manifest-path crates/tria-wgpu/Cargo.toml --example adapter_probe)"
-          case "$probe" in
-            TRIA_ADAPTER_UNAVAILABLE)
-              echo "METAL_ADAPTER=NOT_RUN (preflight: no compatible adapter)" | tee dist/macos-metal-status.txt ;;
-            TRIA_ADAPTER_AVAILABLE)
-              set -o pipefail
-              cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | tee dist/macos-metal-readback.log
-              if grep -Fq 'NOT RUN:' dist/macos-metal-readback.log; then exit 1; fi
-              echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt ;;
-            *) echo "Unexpected adapter probe output: $probe"; exit 1 ;;
-          esac
-      - run: python3 scripts/studio.py
-      - name: Desktop Apple WebKit smoke
-        env:
-          TRIA_BROWSER: webkit
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit
-      - name: Desktop Apple WebKit Tier1 WebGL2 smoke
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
-      - name: Desktop WebKit mobile-viewport CPU emulation (not physical iOS)
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_MOBILE: '1'
-          TRIA_EXPECT_BACKEND: CPU
-        run: node scripts/browser-smoke.cjs dist/test-ios-webkit
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-macos-ios-graphics
-          path: dist/
+    - *id001
+    - *id002
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact normalized product lineage and SDK corrected helper bytes
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD^)" = "$R78_SOURCE"
+        test "$(git rev-parse HEAD^^{tree})" = "$R78_SOURCE_TREE"
+        test -z "$(git status --porcelain --untracked-files=all)"
+        printf '%s  %s\n' '57ddfdff682f89527aea2b891214708c3263222ee6dde324645a786dd477898f' scripts/r78-sdk-raw-point-pixel-corrected/r78-raw-point-pixel-corrected-proof.py | sha256sum -c -
+    - name: Install pinned native Rust
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        rustc +1.101.0 -vV
+        cargo +1.101.0 --version
+    - uses: actions/download-artifact@v4
+      with:
+        name: r78-sdk-raw-point-pixel-old-native
+        run-id: '52066671758'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r78-sdk-raw-point-pixel-native-old
+    - name: Actual corrected native SDK raw point pixel, all four features/profiles
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r78-sdk-raw-point-pixel-corrected-target
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: |
+        set -euo pipefail
+        python3 -B scripts/r78-sdk-raw-point-pixel-corrected/r78-raw-point-pixel-corrected-proof.py --repo "$PWD" --source "$R78_SOURCE" --source-tree "$R78_SOURCE_TREE" --lane native --old-proof "$RUNNER_TEMP/r78-sdk-raw-point-pixel-native-old" --out "$RUNNER_TEMP/r78-sdk-raw-point-pixel-native-corrected"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r78-sdk-raw-point-pixel-native-corrected-proof
+        path: ${{ runner.temp }}/r78-sdk-raw-point-pixel-native-corrected/
+        if-no-files-found: error
+        include-hidden-files: true
+  pcd-corrected-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+    - *id001
+    - *id002
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - *id003
+    - name: Actual R78 corrected bounded ordinary native PCD and retained controls
+      id: r78_pcd_corrected
+      continue-on-error: true
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r78-pcd-corrected-cargo
+        CARGO_BUILD_JOBS: '2'
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: |
+        set -euo pipefail
+        H="$PWD/scripts/r78-pcd-corrected"
+        (cd "$H" && sha256sum --check helper-pins.sha256)
+        python3 -B "$H/run-r78-pcd-corrected.py" --repo "$PWD" --out "$RUNNER_TEMP/r78-pcd-corrected"
+    - uses: actions/upload-artifact@v4
+      id: r78_pcd_corrected_upload
+      if: always()
+      with:
+        name: r78-pcd-corrected-native-proof
+        path: ${{ runner.temp }}/r78-pcd-corrected
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Hard R78 corrected PCD native join
+      if: always()
+      env:
+        PROOF: ${{ steps.r78_pcd_corrected.outcome }}
+        UPLOAD: ${{ steps.r78_pcd_corrected_upload.outcome }}
+      run: |
+        set -euo pipefail
+        test "$PROOF" = success
+        test "$UPLOAD" = success
+        python3 -B - "$RUNNER_TEMP/r78-pcd-corrected" <<'PY'
+        import hashlib,json,sys
+        from pathlib import Path
+        d=Path(sys.argv[1]);m=json.loads((d/'manifest.json').read_bytes())
+        assert json.loads((d/'summary.json').read_bytes())=={'classification':'no_gap_observed','priorHealthyExact':True,'actualCorrectedTests':6}
+        j=json.loads((d/'join.json').read_bytes())
+        assert j['allExact'] is True and j['priorHealthyExact'] is True and j['priorMissingApiOnly'] is True and j['priorOfficialRows']==6
+        assert j['actualCorrectedTests']==6 and j['correctedValidRows']==12 and j['correctedDenials']==78
+        assert set(j['profiles'])=={'debug','release'} and j['profiles']['debug']['desired']['markers']==j['profiles']['release']['desired']['markers']
+        assert all(not p.is_symlink() for p in d.rglob('*'))
+        actual={p.relative_to(d).as_posix():{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in d.rglob('*') if p.is_file() and p.name!='manifest.json'}
+        assert actual==m['files'] and m['scope']=='R78 corrected actual bounded native PCD proof complete or inconclusive'
+        PY
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      R78_EXPECTED_PRODUCT_SOURCE: ca01ede01161b7949b21c2042e667687a916ae67
+      R78_EXPECTED_PRODUCT_TREE: 9a8198cc405fcd0783657d3a115e530511329fdd
+      R78_EXPECTED_WEB_INPUT_SHA256: 4b84e19a46aeab4cd04269c95411e00978516b84895c31d61d1e884b92384900
+      R78_EXPECTED_WEB_INPUT_COUNT: '302'
+      R78_EXPECTED_WEB_INPUT_NAMES_SHA256: e3d82b17dfaf9ce1e1940cdec267c02f1be81eed83b7f1d4db86b3e25daeff71
+      R78_EXPECTED_WEB_INPUT_DELTA_JSON: '{"added":["crates/tria-geometry/src/pcd.rs","crates/tria-render/src/additive_blend.rs","crates/tria-wasm/src/graph/r78_raw_point_pixel_controls.rs","crates/tria-wasm/src/graph/r78_raw_point_pixel_tests.rs","crates/tria-wgpu/src/depth_only.rs"],"removed":[],"changed":["crates/tria-geometry/src/lib.rs","crates/tria-geometry/src/tangent.rs","crates/tria-render/src/lib.rs","crates/tria-render/src/raster.rs","crates/tria-wasm/src/graph.rs","crates/tria-wgpu/src/gpu.rs","crates/tria-wgpu/src/lib.rs","crates/tria-wgpu/src/scene.rs","crates/tria/src/lib.rs"]}'
+      R78_GROUPING_SCRIPT_PATH: scripts/pages-tasks/hierarchy/group-selection-atomically.mjs
+      R78_GROUPING_SCRIPT_SHA256: 9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123
+      R78_GROUPING_SCRIPT_BYTES: '9316'
+      R78_TEXTURE_LESSON_SHA256: 472c9789593c899cf48da66e20dc6495b36e0fd3e2df9509dd7f7fd65125ac7e
+      R78_TEXTURE_LESSON_BYTES: '8571'
+      R78_EXPECTED_STUDIO_INPUT_COUNT: '239'
+      R78_EXPECTED_STUDIO_INPUT_SHA256: 2a3f91fa508828e9684e10d0de589dc1a9cc462dc62c36dbaa6524711cc2135a
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        persist-credentials: false
+        fetch-depth: 0
+    - name: Exact normalized R78 product and immutable helper paths
+      shell: bash
+      run: |
+        set -euo pipefail
+        printf '%s  %s\n' 'e5ebf84deb4ddb06a04ee6b6db9211a81ec9e64e741929149b716e149e67c402' scripts/verify-r78-product-tree.sh | sha256sum -c -
+        printf '%s  %s\n' 'f56588793b755313c9913b39ba34e61fde6cfa2f51407af3b27d82aaff9fc1af' scripts/r78-root-corrected/helper-pins.sha256 | sha256sum -c -
+        bash scripts/verify-r78-product-tree.sh
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Exact product tree and immutable source
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p dist/r78-combined-fresh-web
+        bash scripts/verify-r78-product-tree.sh | tee dist/r78-combined-fresh-web/source-pin.txt
+    - name: Actual exact shared fixture preflight
+      run: |
+        set -euo pipefail
+        python3 -B scripts/crate_bundle.py --preflight
+        python3 -B scripts/test_release_quality.py
+    - name: Install locked build tools
+      run: |
+        rustup toolchain install 1.101.0 --profile minimal --target wasm32-unknown-unknown
+        rustup default 1.101.0
+        rustc -Vv
+        cargo install wasm-bindgen-cli --version 0.2.105 --locked
+        wasm-bindgen --version
+    - name: Exact GPU all-targets Clippy prerequisite (previous final Linux R68 fixture lint)
+      shell: bash
+      run: |
+        set -euo pipefail
+        rustup component add clippy --toolchain 1.101.0
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        E=dist/r78-combined-fresh-web
+        printf '%s\n' 'cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings' > "$E/gpu-clippy.command.txt"
+        set +e
+        cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings 2>&1 | tee "$E/gpu-clippy.log"
+        exits=("${PIPESTATUS[@]}")
+        set -e
+        printf '%s\n' "${exits[0]}" > "$E/gpu-clippy.exit"
+        printf '%s\n' "${exits[1]}" > "$E/gpu-clippy-tee.exit"
+        test "${exits[0]}" = 0
+        test "${exits[1]}" = 0
+    - name: Hydrate exact locked CPU/GPU dependency source graphs before offline Web build and notice verification
+      shell: bash
+      run: |
+        set -euo pipefail
+        E=dist/r78-combined-fresh-web
+        printf '%s\n' 'cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml' 'cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges normal,no-proc-macro --format {p}' 'cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges normal,no-proc-macro --format {p} --features gpu,assets' > "$E/dependency-commands.txt"
+        capture_dep() {
+          local name="$1"; shift
+          set +e
+          "$@" 2>&1 | tee "$E/$name.log"
+          local exits=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${exits[0]}" > "$E/$name.exit"
+          printf '%s\n' "${exits[1]}" > "$E/$name-tee.exit"
+          test "${exits[0]}" = 0
+          test "${exits[1]}" = 0
+        }
+        capture_dep dependency-fetch cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
+        capture_dep dependency-cpu-tree cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges normal,no-proc-macro --format '{p}'
+        capture_dep dependency-gpu-tree cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges normal,no-proc-macro --format '{p}' --features gpu,assets
+    - name: Strict direct Git source provenance preflight
+      run: |
+        set -euo pipefail
+        python3 scripts/r78-fresh-host/strict.py pre
+    - name: Actual corrected Studio native transform gizmo and retained controls
+      id: studio_gizmo
+      continue-on-error: true
+      shell: bash
+      run: |
+        set -euo pipefail
+        bash scripts/r78-studio-gizmo-corrected/run-corrected-studio.sh "$RUNNER_TEMP/r78-studio-gizmo-corrected" ca01ede01161b7949b21c2042e667687a916ae67 9a8198cc405fcd0783657d3a115e530511329fdd 239 2a3f91fa508828e9684e10d0de589dc1a9cc462dc62c36dbaa6524711cc2135a 820f76f0b0e6c3b30294907084c9d4be764bc07404e3db520effdd8d034085c5 e403ee71bb84074e0be9cdc7a53a1937520e26aa 174b9c3d692a9625befd116214b84792417cc4e0
+    - name: Preserve exact corrected Studio actual or honest partial
+      id: upload_studio_gizmo
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r78-studio-gizmo-corrected
+        path: ${{ runner.temp }}/r78-studio-gizmo-corrected/
+        if-no-files-found: error
+        include-hidden-files: true
+    - name: Reverify tracked source clean before canonical Web build
+      run: |
+        set -euo pipefail
+        test -z "$(git status --porcelain --untracked-files=no)"
+    - name: Reconfirm full exact product tree before Web emission
+      run: bash scripts/verify-r78-product-tree.sh
+    - name: Fresh source-bound CPU and GPU WASM
+      run: |
+        set -euo pipefail
+        mkdir -p dist/r78-combined-fresh-web
+        git rev-parse HEAD > dist/r78-combined-fresh-web/checkout.txt
+        python3 scripts/web_sources.py --build | tee dist/r78-combined-fresh-web/build.log
+        python3 scripts/web_sources.py | tee dist/r78-combined-fresh-web/verify.log
+        node packages/tria-web/check-wasm-binding.mjs
+        E=dist/r78-combined-fresh-web
+        set +e
+        python3 scripts/notices.py --web --check 2>&1 | tee "$E/notices.log"
+        exits=("${PIPESTATUS[@]}")
+        set -e
+        printf '%s\n' "${exits[0]}" > "$E/notices.exit"
+        printf '%s\n' "${exits[1]}" > "$E/notices-tee.exit"
+        test "${exits[0]}" = 0
+        test "${exits[1]}" = 0
+        git diff --name-only > dist/r78-combined-fresh-web/changed.txt
+        (cd packages/tria-web/wasm && sha256sum * > ../../../dist/r78-combined-fresh-web/wasm.sha256)
+    - name: Strict SDK and installed package tests
+      run: |
+        set -euo pipefail
+        npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
+        packages/tria-web/node_modules/.bin/tsc -p packages/tria-web
+        python3 scripts/r78-fresh-host/strict.py emission
+        E=dist/r78-combined-fresh-web
+        set +e
+        node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee "$E/sdk.log"
+        exits=("${PIPESTATUS[@]}")
+        set -e
+        printf '%s\n' "${exits[0]}" > "$E/sdk.exit"
+        printf '%s\n' "${exits[1]}" > "$E/sdk-tee.exit"
+        sdk_rc="${exits[0]}"
+        sdk_tee_rc="${exits[1]}"
+        set +e
+        python3 scripts/npm_consumer.py --out "$E/npm" 2>&1 | tee "$E/npm-consumer.log"
+        exits=("${PIPESTATUS[@]}")
+        set -e
+        printf '%s\n' "${exits[0]}" > "$E/npm-consumer.exit"
+        printf '%s\n' "${exits[1]}" > "$E/npm-consumer-tee.exit"
+        test "$sdk_rc" = 0
+        test "$sdk_tee_rc" = 0
+        test "${exits[0]}" = 0
+        test "${exits[1]}" = 0
+    - name: Actual independent focused affine source TAP
+      run: |
+        set -euo pipefail
+        E=dist/r78-combined-fresh-web
+        rc=0
+        node --test --test-reporter=tap packages/tria-web/test/r67-geometry-affine.test.mjs > "$E/affine-source.tap" 2> "$E/affine-source.stderr" || rc=$?
+        printf '%s\n' "$rc" > "$E/affine-source.exit"
+        test "$rc" = 0
+    - name: Download exact admitted R78 old SDK raw-point-pixel Node proof
+      uses: actions/download-artifact@v4
+      with:
+        name: r78-sdk-raw-point-pixel-old-node
+        run-id: '52066671758'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r78-sdk-raw-point-pixel-node-old
+    - name: Actual corrected raw point pixel focused source and canonical installed SDK join
+      id: r78_raw_point_pixel_corrected
+      continue-on-error: true
+      run: |
+        set -euo pipefail
+        E="$PWD/dist/r78-combined-fresh-web"
+        printf '%s  %s\n' '57ddfdff682f89527aea2b891214708c3263222ee6dde324645a786dd477898f' scripts/r78-sdk-raw-point-pixel-corrected/r78-raw-point-pixel-corrected-proof.py | sha256sum -c -
+        python3 -B scripts/r78-sdk-raw-point-pixel-corrected/r78-raw-point-pixel-corrected-proof.py --repo "$PWD" --source "$R78_EXPECTED_PRODUCT_SOURCE" --source-tree "$R78_EXPECTED_PRODUCT_TREE" --lane web --old-proof "$RUNNER_TEMP/r78-sdk-raw-point-pixel-node-old" --out "$E/raw-point-pixel" --sdk-log "$E/sdk.log" --sdk-exit "$E/sdk.exit" --consumer-log "$E/npm-consumer.log" --consumer-exit "$E/npm-consumer.exit" --archive "$E/npm/tria-rs-web-1.0.0.tgz" --report "$E/npm/web-package-report.json" --emission "$E/sdk-emission.json"
+    - name: Strict actual SDK, installed package and learning lesson join
+      run: python3 scripts/r78-fresh-host/strict.py post
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r78-combined-fresh-web
+        path: |
+          packages/tria-web/wasm/
+          dist/r78-combined-fresh-web/
+        if-no-files-found: error
+        include-hidden-files: true
+      id: upload_canonical_r78
+    - name: Require exact corrected Studio actual receipt and upload
+      if: always()
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "${{ steps.studio_gizmo.outcome }}" = success
+        test "${{ steps.upload_studio_gizmo.outcome }}" = success
+        test "$(cat "$RUNNER_TEMP/r78-studio-gizmo-corrected/wrapper.exit")" = 0
+        test -s "$RUNNER_TEMP/r78-studio-gizmo-corrected/corrected-joined.json"
+    - name: Require actual R78 corrected scoped raw point pixel proof
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r78_raw_point_pixel_corrected.outcome }}" = success
+        python3 -B -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d=={"classification":"no_gap_observed","lane":"web"}; j=json.load(open(sys.argv[2])); assert j["allExact"] is True and j["allEightCases"] is True and j["priorExactControls"] is True' "$PWD/dist/r78-combined-fresh-web/raw-point-pixel/summary.json" "$PWD/dist/r78-combined-fresh-web/raw-point-pixel/raw-point-pixel-join.json"
+    - name: Require successful canonical Web proof artifact upload
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.upload_canonical_r78.outcome }}" = success
+        test -s "$PWD/dist/r78-combined-fresh-web/strict-receipt.json"
+    permissions:
+      contents: read
+      actions: read

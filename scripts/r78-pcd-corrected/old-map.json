@@ -1,0 +1,433 @@
+{
+  "artifact": 17959295028,
+  "canonical": "a7a4923eb165f427b27b9c55055a26b60f91ec64",
+  "canonicalTree": "2afcc2ff2b523959bb059eafebf3351a3fc7ac91",
+  "decodedLog": {
+    "bytes": 87294,
+    "sha256": "e390c627ed8fe6a2eb1db3190c8aedd12a68615531b906981aca271c29fc84de"
+  },
+  "helper": "852510dd2fe567d0c9301e93a5dcdfc63bafdf33",
+  "helperTree": "ee6ca9b2df41a226f304a5490faf7f735e453f6d",
+  "independentReceiptSha256": "5dc168cfd5840e8da586795300b587df72e39821c9acce17f68141c3a7c6663c",
+  "job": 160991843118,
+  "join": {
+    "bytes": 9787,
+    "sha256": "599a1ff1df09471590d033bc85a9c4c8864df6340996bae3b1fc6f6ca5580dde"
+  },
+  "officialArtifact": 17958602760,
+  "officialDecodedLog": {
+    "bytes": 81189,
+    "sha256": "c81467fe3491ddec30a9e0a29cf0c3975edf70cb796290be6b94ad4d9e3aac07"
+  },
+  "officialOriginal": {
+    "bytes": 4489862,
+    "sha256": "2cab9c0237af1fb81146da8abfd84c1f2e6bea05e734fb27d2526dc4a0f6c3e4"
+  },
+  "officialTar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "original": {
+    "bytes": 37350,
+    "sha256": "c46ece5086059eafc5e336eebc8a7af50f7ac8a1f0f6ae8cb6d0a1e91085a38f"
+  },
+  "receipts": {
+    "healthy-debug": {
+      "data": {
+        "classification": "old_healthy_control",
+        "controls": {
+          "plain": [
+            12976498171329479881,
+            10374871726926205339,
+            3,
+            6555402620059227700,
+            1320,
+            3886715898219411099
+          ],
+          "rgb": [
+            17758610747411763134,
+            10374871726926205339,
+            3,
+            15402723818419561843,
+            1700,
+            8486341478105022252
+          ]
+        },
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R78_PCD_LEGACY case=plain rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 old_formats=true exact_workers=true",
+          "R78_PCD_LEGACY case=rgb rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 old_formats=true exact_workers=true",
+          "R78_PCD_LEGACY wire_fixtures=6 manual_points=true duplicate_order=true pcd_not_ply=true"
+        ],
+        "oracleSha256": "c1117c6e5cd3a574b3016ff8f5162aa7f2b35c083e0dee7a63abc7e0ef67afdb",
+        "passed": 1,
+        "rawBytes": 787,
+        "rawSha256": "c31aaf6e1681a6581061dadf72927b9d0297909c4a464cfba8c6a97299cc6241",
+        "rc": 0,
+        "stderrBytes": 3791,
+        "stderrSha256": "df48872dd2a1f989f3d9d81dd2b48ab7ab758f6ed59563e5d9066a9bd8f4bbd8"
+      },
+      "file": {
+        "bytes": 1279,
+        "sha256": "378ea5eef8411144344b49dd122197481c3d6045a4ecbdb3d2e8673562f821a4"
+      }
+    },
+    "healthy-release": {
+      "data": {
+        "classification": "old_healthy_control",
+        "controls": {
+          "plain": [
+            12976498171329479881,
+            10374871726926205339,
+            3,
+            6555402620059227700,
+            1320,
+            3886715898219411099
+          ],
+          "rgb": [
+            17758610747411763134,
+            10374871726926205339,
+            3,
+            15402723818419561843,
+            1700,
+            8486341478105022252
+          ]
+        },
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "markers": [
+          "R78_PCD_LEGACY case=plain rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 old_formats=true exact_workers=true",
+          "R78_PCD_LEGACY case=rgb rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 old_formats=true exact_workers=true",
+          "R78_PCD_LEGACY wire_fixtures=6 manual_points=true duplicate_order=true pcd_not_ply=true"
+        ],
+        "oracleSha256": "c1117c6e5cd3a574b3016ff8f5162aa7f2b35c083e0dee7a63abc7e0ef67afdb",
+        "passed": 1,
+        "rawBytes": 787,
+        "rawSha256": "2bd1c49b25d4b8dd63d44826e0f45b4b4288821f60508d6220e78b005cb0ebb2",
+        "rc": 0,
+        "stderrBytes": 3782,
+        "stderrSha256": "00be6df4872aa08b044402f9828e12058ffabec7916d672a65be2b11b453f328"
+      },
+      "file": {
+        "bytes": 1279,
+        "sha256": "c32a9fd7d670b94fe1faa6f55c6968e5d143236868e76c24c94fda87c5f4a898"
+      }
+    },
+    "missing-debug": {
+      "data": {
+        "classification": "confirmed_guarded_missing_api",
+        "diagnostics": [
+          {
+            "code": "E0432",
+            "file": "crates/tria/tests/r78_pcd_desired.rs",
+            "line": 5,
+            "message": "unresolved import `tria::geometry::parse_pcd`"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "oracleSha256": "c1117c6e5cd3a574b3016ff8f5162aa7f2b35c083e0dee7a63abc7e0ef67afdb",
+        "rawBytes": 79959,
+        "rawSha256": "76b4e1951fb38f99ffeae3d81065f3e0339ef1386f18b9acb42a83ef03022629",
+        "rc": 101,
+        "runtimeExecuted": false,
+        "stderrBytes": 486,
+        "stderrSha256": "1630d6342e1dab933119e8c59ba29bd56a84503da9cf2b07953a07344efa1ae4"
+      },
+      "file": {
+        "bytes": 674,
+        "sha256": "c4d30802bdcbd3cc14a407584c3c852badaceca7637549576f751d7e2c502ee0"
+      }
+    },
+    "missing-release": {
+      "data": {
+        "classification": "confirmed_guarded_missing_api",
+        "diagnostics": [
+          {
+            "code": "E0432",
+            "file": "crates/tria/tests/r78_pcd_desired.rs",
+            "line": 5,
+            "message": "unresolved import `tria::geometry::parse_pcd`"
+          }
+        ],
+        "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+        "oracleSha256": "c1117c6e5cd3a574b3016ff8f5162aa7f2b35c083e0dee7a63abc7e0ef67afdb",
+        "rawBytes": 81663,
+        "rawSha256": "f72cf5a42542864e3cec04eabe5b947afd7242a776d3dce0b0cfd947ec81396f",
+        "rc": 101,
+        "runtimeExecuted": false,
+        "stderrBytes": 486,
+        "stderrSha256": "1630d6342e1dab933119e8c59ba29bd56a84503da9cf2b07953a07344efa1ae4"
+      },
+      "file": {
+        "bytes": 674,
+        "sha256": "80fc09c1b953d1f85af92a7f3cb9eeed12fff55a828b49396a1d42b1cd431adc"
+      }
+    },
+    "official": {
+      "data": {
+        "classification": "official_reference_exact",
+        "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "oracleSha256": "c1117c6e5cd3a574b3016ff8f5162aa7f2b35c083e0dee7a63abc7e0ef67afdb",
+        "rawBytes": 2107,
+        "rawSha256": "08a604841d20d2ece281632e11ece40bba7c3c4ad359c79404390f67345f756a",
+        "rc": 0,
+        "rows": [
+          {
+            "bytes": 176,
+            "name": "plain-ascii",
+            "nonindexed": true,
+            "normals": [],
+            "points": true,
+            "positions": [
+              -0.75,
+              -0.5,
+              0,
+              0.75,
+              -0.5,
+              0.25,
+              -0.75,
+              -0.5,
+              0,
+              0.25,
+              0.75,
+              -0.125
+            ],
+            "rgb": [],
+            "sha256": "555460fd0372a8ec315b81e4ad78c9baaf68f382ca6bcb965cf219e6d4dd9ed5",
+            "uvAbsent": true
+          },
+          {
+            "bytes": 167,
+            "name": "plain-binary",
+            "nonindexed": true,
+            "normals": [],
+            "points": true,
+            "positions": [
+              -0.75,
+              -0.5,
+              0,
+              0.75,
+              -0.5,
+              0.25,
+              -0.75,
+              -0.5,
+              0,
+              0.25,
+              0.75,
+              -0.125
+            ],
+            "rgb": [],
+            "sha256": "34d4073bd2d7c0d6526f2523cac474b3402fa7ac1b7ecd8d038b300f6c3d54f9",
+            "uvAbsent": true
+          },
+          {
+            "bytes": 325,
+            "name": "rgb-u-ascii",
+            "nonindexed": true,
+            "normals": [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ],
+            "points": true,
+            "positions": [
+              -0.75,
+              -0.5,
+              0,
+              0.75,
+              -0.5,
+              0.25,
+              -0.75,
+              -0.5,
+              0,
+              0.25,
+              0.75,
+              -0.125
+            ],
+            "rgb": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.2158605009317398,
+              0.05126945674419403,
+              0.014443843625485897
+            ],
+            "sha256": "0f9b1d79239e41fae924f5d81102e8f48bce93c03a6837f0a7e3f1f329e38dcf",
+            "uvAbsent": true
+          },
+          {
+            "bytes": 328,
+            "name": "rgb-u-binary",
+            "nonindexed": true,
+            "normals": [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ],
+            "points": true,
+            "positions": [
+              -0.75,
+              -0.5,
+              0,
+              0.75,
+              -0.5,
+              0.25,
+              -0.75,
+              -0.5,
+              0,
+              0.25,
+              0.75,
+              -0.125
+            ],
+            "rgb": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.2158605009317398,
+              0.05126945674419403,
+              0.014443843625485897
+            ],
+            "sha256": "b95329e1c1ad259156e173507c0324a81223a2b6e32e76f1dae778621f2a8f89",
+            "uvAbsent": true
+          },
+          {
+            "bytes": 358,
+            "name": "rgb-f-ascii",
+            "nonindexed": true,
+            "normals": [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ],
+            "points": true,
+            "positions": [
+              -0.75,
+              -0.5,
+              0,
+              0.75,
+              -0.5,
+              0.25,
+              -0.75,
+              -0.5,
+              0,
+              0.25,
+              0.75,
+              -0.125
+            ],
+            "rgb": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.2158605009317398,
+              0.05126945674419403,
+              0.014443843625485897
+            ],
+            "sha256": "cbc2bd839ddd5a2dd2d845a1c7d9597d8070f92bd5fbb2d1fdd3c6e37d152665",
+            "uvAbsent": true
+          },
+          {
+            "bytes": 328,
+            "name": "rgb-f-binary",
+            "nonindexed": true,
+            "normals": [
+              0,
+              0,
+              1,
+              0,
+              1,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              -1
+            ],
+            "points": true,
+            "positions": [
+              -0.75,
+              -0.5,
+              0,
+              0.75,
+              -0.5,
+              0.25,
+              -0.75,
+              -0.5,
+              0,
+              0.25,
+              0.75,
+              -0.125
+            ],
+            "rgb": [
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0.2158605009317398,
+              0.05126945674419403,
+              0.014443843625485897
+            ],
+            "sha256": "b47ddeb1755c83e73f80188e17febbca5c627773fc8ac4da218fb4c2d6ed10bb",
+            "uvAbsent": true
+          }
+        ],
+        "stderrBytes": 0,
+        "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "file": {
+        "bytes": 4484,
+        "sha256": "51454c34f898d593c11d41ef80781917cb20d1723a73425d1935d7ac4fd94229"
+      }
+    }
+  },
+  "run": 52066671758
+}
