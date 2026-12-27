@@ -1,0 +1,917 @@
+{
+  "cases": {
+    "anisotropic-uv": {
+      "case": "anisotropic-uv",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "1/1024",
+            "0"
+          ],
+          "exactDeterminant": "1/1073741824",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "30800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "1099511627776",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,2b800000,00000000,00000000,44800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "atlas-mirrored": {
+      "case": "atlas-mirrored",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "-16384",
+            "0"
+          ],
+          "exactDeterminant": "-1/268435456",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "b1800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "16384",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,38800000,00000000,00000000,b8800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "atlas-positive": {
+      "case": "atlas-positive",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "16384",
+            "0"
+          ],
+          "exactDeterminant": "1/268435456",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "31800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "16384",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,38800000,00000000,00000000,38800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "atlas-swapped": {
+      "case": "atlas-swapped",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "16384",
+            "0",
+            "0"
+          ],
+          "exactDeterminant": "-1/268435456",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "b1800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "0",
+            "16384",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,00000000,38800000,38800000,00000000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "00000000,3f800000,00000000,bf800000",
+        "00000000,3f800000,00000000,bf800000",
+        "00000000,3f800000,00000000,bf800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "empty": {
+      "case": "empty",
+      "faces": [],
+      "input": {
+        "indices": "-",
+        "normals": "-",
+        "positions": "-",
+        "uv": "-"
+      },
+      "officialUsedVertices": [],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [],
+      "phase": "prior",
+      "target": [],
+      "triangles": 0,
+      "vertices": 0
+    },
+    "large-uv-mirrored": {
+      "case": "large-uv-mirrored",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "-1/1180591620717411303424",
+            "0"
+          ],
+          "exactDeterminant": "-1393796574908163946345982392040522594123776",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "ff800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "1/1180591620717411303424",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,62800000,00000000,00000000,e2800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "large-uv-positive": {
+      "case": "large-uv-positive",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "1/1180591620717411303424",
+            "0"
+          ],
+          "exactDeterminant": "1393796574908163946345982392040522594123776",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "7f800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "1/1180591620717411303424",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,62800000,00000000,00000000,62800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "mixed-incident-charts": {
+      "case": "mixed-incident-charts",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "1",
+            "0"
+          ],
+          "exactDeterminant": "1",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "3f800000",
+          "oldGateOmitted": false,
+          "tangentDerivative": [
+            "3",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "bitangentDerivative": [
+            "-1",
+            "0",
+            "0"
+          ],
+          "exactDeterminant": "1/268435456",
+          "indices": [
+            0,
+            3,
+            4
+          ],
+          "oldF32DeterminantWord": "31800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "0",
+            "4",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002,00000000,00000003,00000004",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,40400000,00000000,00000000,00000000,3f800000,00000000,00000000,39800000,00000000,b8800000,80000000,80000000",
+        "uv": "00000000,00000000,3f800000,00000000,00000000,3f800000,38800000,00000000,00000000,38800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        3,
+        4
+      ],
+      "oldPredictedRaw": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f19999a,3f4ccccd,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "00000000,3f800000,00000000,3f800000",
+        "00000000,3f800000,00000000,3f800000"
+      ],
+      "triangles": 2,
+      "vertices": 5
+    },
+    "no-triangles": {
+      "case": "no-triangles",
+      "faces": [],
+      "input": {
+        "indices": "-",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,3f800000,00000000,00000000,3f800000"
+      },
+      "officialUsedVertices": [],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "prior",
+      "target": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 0,
+      "vertices": 3
+    },
+    "offset-atlas-mirrored": {
+      "case": "offset-atlas-mirrored",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "-16384",
+            "0"
+          ],
+          "exactDeterminant": "-1/268435456",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "b1800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "16384",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "3f000000,3f200000,3f000400,3f200000,3f000000,3f1ffc00"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "ordinary": {
+      "case": "ordinary",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "1",
+            "0"
+          ],
+          "exactDeterminant": "1",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "3f800000",
+          "oldGateOmitted": false,
+          "tangentDerivative": [
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,3f800000,00000000,00000000,3f800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "phase": "prior",
+      "target": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "ordinary-mirrored": {
+      "case": "ordinary-mirrored",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "-1",
+            "0"
+          ],
+          "exactDeterminant": "-1",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "bf800000",
+          "oldGateOmitted": false,
+          "tangentDerivative": [
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,3f800000,00000000,00000000,bf800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000"
+      ],
+      "phase": "prior",
+      "target": [
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000",
+        "3f800000,00000000,00000000,bf800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "ordinary-quad": {
+      "case": "ordinary-quad",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "1",
+            "0"
+          ],
+          "exactDeterminant": "1",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "3f800000",
+          "oldGateOmitted": false,
+          "tangentDerivative": [
+            "1",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "bitangentDerivative": [
+            "0",
+            "1",
+            "0"
+          ],
+          "exactDeterminant": "1",
+          "indices": [
+            0,
+            2,
+            3
+          ],
+          "oldF32DeterminantWord": "3f800000",
+          "oldGateOmitted": false,
+          "tangentDerivative": [
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002,00000000,00000002,00000003",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,3f800000,3f800000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,3f800000,00000000,3f800000,3f800000,00000000,3f800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "phase": "prior",
+      "target": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 2,
+      "vertices": 4
+    },
+    "ordinary-swapped": {
+      "case": "ordinary-swapped",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "1",
+            "0",
+            "0"
+          ],
+          "exactDeterminant": "-1",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "bf800000",
+          "oldGateOmitted": false,
+          "tangentDerivative": [
+            "0",
+            "1",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,00000000,3f800000,3f800000,00000000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [
+        "00000000,3f800000,00000000,bf800000",
+        "00000000,3f800000,00000000,bf800000",
+        "00000000,3f800000,00000000,bf800000"
+      ],
+      "phase": "prior",
+      "target": [
+        "00000000,3f800000,00000000,bf800000",
+        "00000000,3f800000,00000000,bf800000",
+        "00000000,3f800000,00000000,bf800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    },
+    "shared-atlas-quad": {
+      "case": "shared-atlas-quad",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "16384",
+            "0"
+          ],
+          "exactDeterminant": "1/268435456",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "31800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "16384",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "bitangentDerivative": [
+            "0",
+            "16384",
+            "0"
+          ],
+          "exactDeterminant": "1/268435456",
+          "indices": [
+            0,
+            2,
+            3
+          ],
+          "oldF32DeterminantWord": "31800000",
+          "oldGateOmitted": true,
+          "tangentDerivative": [
+            "16384",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002,00000000,00000002,00000003",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,3f800000,3f800000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,38800000,00000000,38800000,38800000,00000000,38800000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "oldPredictedMismatchVertices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "desired",
+      "target": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 2,
+      "vertices": 4
+    },
+    "unused-vertex": {
+      "case": "unused-vertex",
+      "faces": [
+        {
+          "bitangentDerivative": [
+            "0",
+            "1",
+            "0"
+          ],
+          "exactDeterminant": "1",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "3f800000",
+          "oldGateOmitted": false,
+          "tangentDerivative": [
+            "1",
+            "0",
+            "0"
+          ]
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000,41000000,41000000,41000000",
+        "uv": "00000000,00000000,3f800000,00000000,00000000,3f800000,3f000000,3f000000"
+      },
+      "officialUsedVertices": [
+        0,
+        1,
+        2
+      ],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "prior",
+      "target": [
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "3f800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 1,
+      "vertices": 4
+    },
+    "zero-uv": {
+      "case": "zero-uv",
+      "faces": [
+        {
+          "exactDeterminant": "0",
+          "indices": [
+            0,
+            1,
+            2
+          ],
+          "oldF32DeterminantWord": "00000000",
+          "oldGateOmitted": true
+        }
+      ],
+      "input": {
+        "indices": "00000000,00000001,00000002",
+        "normals": "00000000,00000000,3f800000,00000000,00000000,3f800000,00000000,00000000,3f800000",
+        "positions": "00000000,00000000,00000000,3f800000,00000000,00000000,00000000,3f800000,00000000",
+        "uv": "00000000,00000000,00000000,00000000,00000000,00000000"
+      },
+      "officialUsedVertices": [],
+      "oldPredictedMismatchVertices": [],
+      "oldPredictedRaw": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "phase": "prior",
+      "target": [
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000",
+        "bf800000,00000000,00000000,3f800000"
+      ],
+      "triangles": 1,
+      "vertices": 3
+    }
+  },
+  "counts": {
+    "desired": {
+      "cases": 9,
+      "rows": 48,
+      "vertices": 30
+    },
+    "prior": {
+      "cases": 8,
+      "rows": 39,
+      "vertices": 23
+    }
+  },
+  "denials": {
+    "index-count": "NonTriangularIndexCount",
+    "index-range": "IndexOutOfBounds",
+    "nonfinite-normal": "NonFiniteVertex",
+    "nonfinite-position": "NonFiniteVertex",
+    "nonfinite-unused-uv": "NonFiniteVertex",
+    "nonfinite-uv": "NonFiniteVertex"
+  },
+  "oldPredictedMismatchingVertices": 28,
+  "qualification": "Independent Fraction expected exact geometry, source-gate f32 prediction only; no native runtime claim. Official only defined used vertices, no degenerate/unused/pose/group/MikkTSpace guarantee.",
+  "totalMarkerRows": 93,
+  "totalVertices": 53
+}
