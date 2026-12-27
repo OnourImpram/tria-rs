@@ -93,6 +93,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "requires WebGPU adapter"]
     fn a_buffer_is_written_when_its_numbers_or_the_buffer_change() {
         let gpu = pollster::block_on(crate::Renderer::headless(Default::default())).unwrap();
         let (device, queue) = (gpu.device(), gpu.queue());

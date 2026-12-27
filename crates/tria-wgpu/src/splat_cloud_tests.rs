@@ -276,6 +276,7 @@ fn the_shader_is_valid_and_can_become_glsl_for_webgl2() {
 
 /// The turn of a raw splat has its scalar last. Read as the first number it stood still.
 #[test]
+#[ignore = "requires WebGPU adapter"]
 fn a_raw_splat_turns_like_the_same_splat_in_a_cloud() {
     let record = |rotation| SplatRecord {
         position: [0.0; 3],
@@ -326,6 +327,7 @@ fn a_raw_splat_turns_like_the_same_splat_in_a_cloud() {
 
 /// The recorded commands of still unlit meshes stand for a whole pass, and the cloud belongs in it.
 #[test]
+#[ignore = "requires WebGPU adapter"]
 fn a_cloud_stays_beside_many_still_unlit_meshes() {
     let mut frame = look(Vec3::new(0.0, 0.0, 5.0), false);
     let node = Scene::new().add_root(Node::new("cube")).unwrap();
@@ -363,6 +365,7 @@ fn a_cloud_stays_beside_many_still_unlit_meshes() {
 
 /// A splat that is larger than the picture reaches its far corner from a center outside of it.
 #[test]
+#[ignore = "requires WebGPU adapter"]
 fn a_splat_larger_than_the_picture_is_not_cut() {
     let record = SplatRecord {
         position: [2.3, 1.6, 0.0],

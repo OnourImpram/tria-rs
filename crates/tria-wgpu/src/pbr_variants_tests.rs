@@ -799,6 +799,7 @@ fn a_turn_of_the_camera_sends_no_rows_of_still_nodes() {
 /// More vertices than one part of an upload holds, some shared by points and by triangles of a
 /// custom kind of use: the same mesh drawn as raw points in one frame and selected in the next.
 #[test]
+#[ignore = "requires WebGPU adapter"]
 fn a_large_cloud_draws_like_its_pieces_and_keeps_its_full_vertices_for_other_uses() {
     let cloud = |range: std::ops::Range<u32>| {
         let vertices = range.clone().map(|i| tria_geometry::Vertex {
