@@ -1,0 +1,351 @@
+//! Pipelines that compile on first use, and lighter variants of the lit pipeline.
+//!
+//! The lit shader can do everything a material may ask for, and a fragment pays for all of it:
+//! fifteen material rows, five texture reads and every lobe, also for a plain colored box. The
+//! `override` constants at the top of `clustered_pbr_v5.wgsl` switch whole parts off. Here every
+//! batch gets the set of parts its draws need, and its pipeline is compiled without the rest. A
+//! part is only left out where the full shader would have skipped it or read a neutral value, so
+//! the picture stays the same.
+use std::{
+    collections::HashMap,
+    ops::Deref,
+    sync::{Arc, Mutex, OnceLock},
+};
+
+use tria_render::Draw;
+
+use crate::{
+    gpu_types_v5::PhysicalMaterialUniformV5,
+    scene::{BatchKey, OpaqueFaceCull, Prepared},
+};
+
+#[cfg(not(target_arch = "wasm32"))]
+type Build<T> = Box<dyn Fn() -> T + Send + Sync>;
+#[cfg(target_arch = "wasm32")]
+type Build<T> = Box<dyn Fn() -> T>;
+
+struct Unbuilt<T> {
+    ready: OnceLock<T>,
+    build: Build<T>,
+}
+
+/// A pipeline that is compiled when it is first used. Most programs use a few of the many the
+/// renderer knows, and compiling all of them is most of its start time in a browser.
+pub(crate) struct Lazy<T>(Arc<Unbuilt<T>>);
+
+impl<T> Lazy<T> {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn new(build: impl Fn() -> T + Send + Sync + 'static) -> Self {
+        Self::from_box(Box::new(build))
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn new(build: impl Fn() -> T + 'static) -> Self {
+        Self::from_box(Box::new(build))
+    }
+
+    fn from_box(build: Build<T>) -> Self {
+        Self(Arc::new(Unbuilt {
+            ready: OnceLock::new(),
+            build,
+        }))
+    }
+
+    #[cfg(test)]
+    pub fn is_built(&self) -> bool {
+        self.0.ready.get().is_some()
+    }
+}
+
+impl<T> Deref for Lazy<T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        self.0.ready.get_or_init(|| (self.0.build)())
+    }
+}
+
+impl<T> Clone for Lazy<T> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+/// The same pipeline, compiled or not.
+impl<T> PartialEq for Lazy<T> {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+/// Moves clones of the named values into a [`Lazy`] pipeline.
+macro_rules! lazy {
+    (($($value:ident),*) $build:expr) => {{
+        $(let $value = $value.clone();)*
+        $crate::pbr_variants::Lazy::new(move || $build)
+    }};
+}
+pub(crate) use lazy;
+
+/// Parts of the lit shader, one bit for each `override` of `clustered_pbr_v5.wgsl`.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
+pub(crate) struct Parts(u16);
+
+impl Parts {
+    pub const LIT: Self = Self(1);
+    pub const UNLIT: Self = Self(1 << 1);
+    pub const BASE_MAP: Self = Self(1 << 2);
+    pub const NORMAL_MAP: Self = Self(1 << 3);
+    pub const SURFACE_MAPS: Self = Self(1 << 4);
+    pub const EMISSIVE_MAP: Self = Self(1 << 5);
+    pub const MASK: Self = Self(1 << 6);
+    pub const LAYERS: Self = Self(1 << 7);
+    pub const POSE: Self = Self(1 << 8);
+    pub const ENVIRONMENT: Self = Self(1 << 9);
+    pub const SHADOWS: Self = Self(1 << 10);
+    pub const LIGHTS: Self = Self(1 << 11);
+    pub const ALL: Self = Self((1 << 12) - 1);
+
+    const NAMES: [&'static str; 12] = [
+        "tria_lit",
+        "tria_unlit",
+        "tria_base_map",
+        "tria_normal_map",
+        "tria_surface_maps",
+        "tria_emissive_map",
+        "tria_mask",
+        "tria_layers",
+        "tria_pose",
+        "tria_environment",
+        "tria_shadows",
+        "tria_lights",
+    ];
+    /// What only light reads.
+    const OF_LIGHT: Self = Self(
+        Self::NORMAL_MAP.0
+            | Self::SURFACE_MAPS.0
+            | Self::EMISSIVE_MAP.0
+            | Self::LAYERS.0
+            | Self::ENVIRONMENT.0
+            | Self::SHADOWS.0
+            | Self::LIGHTS.0,
+    );
+
+    pub const fn has(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    #[must_use]
+    pub const fn with(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    fn when(self, needed: bool) -> Self {
+        if needed { self } else { Self(0) }
+    }
+
+    /// What a draw asks of the shader, from the packed rows the shader is going to read.
+    pub fn of_draw(
+        draw: &Draw,
+        key: &BatchKey,
+        mat: &PhysicalMaterialUniformV5,
+        posed: bool,
+    ) -> Self {
+        // An opaque draw ends a fragment only below alpha zero, which its mesh can still ask for.
+        let mask = draw.material.alpha_cutoff.is_some()
+            || draw.mesh.colors().is_some_and(|colors| {
+                !draw.mesh.has_constant_vertex_alpha()
+                    || !colors.first().is_some_and(|color| color[3] >= 0.0)
+            });
+        let unlit = mat.flags[0] & 1 != 0;
+        let parts = Self::LIT
+            .when(!unlit)
+            .with(Self::UNLIT.when(unlit))
+            .with(Self::BASE_MAP.when(key.textures[0] != 0))
+            .with(Self::NORMAL_MAP.when(key.textures[1] != 0))
+            .with(Self::SURFACE_MAPS.when(key.textures[2] != 0 || key.textures[3] != 0))
+            .with(Self::EMISSIVE_MAP.when(key.textures[4] != 0))
+            .with(Self::MASK.when(mask))
+            .with(Self::LAYERS.when(has_layers(mat)))
+            .with(Self::POSE.when(posed));
+        parts.settled()
+    }
+
+    /// What the lights of a frame add.
+    pub fn of_frame(data: &Prepared) -> Self {
+        let lights = data.globals.light_counts;
+        Self::ENVIRONMENT
+            .when(data.ibl.flags[0] != 0)
+            .with(Self::SHADOWS.when(data.csm.bias_params[3] >= 0.5))
+            .with(Self::LIGHTS.when(lights[0] | lights[1] | lights[2] != 0))
+    }
+
+    /// Without the parts that no draw of the pipeline can reach.
+    #[must_use]
+    pub fn settled(self) -> Self {
+        if self.has(Self::LIT) {
+            self
+        } else {
+            Self(self.0 & !Self::OF_LIGHT.0)
+        }
+    }
+
+    pub fn constants(self) -> HashMap<String, f64> {
+        // The defaults are the full shader, so it needs no constants.
+        Self::NAMES
+            .iter()
+            .enumerate()
+            .filter(|&(bit, _)| self.0 & (1 << bit) == 0)
+            .map(|(_, name)| ((*name).to_owned(), 0.0))
+            .collect()
+    }
+}
+
+/// Anything that `plain_material()` of the shader does not say.
+fn has_layers(mat: &PhysicalMaterialUniformV5) -> bool {
+    const MODELS: u32 = 2 | 8 | 32 | 64 | 128 | 256;
+    mat.flags[0] & MODELS != 0
+        || mat.flags[1] != 0
+        || mat.clearcoat_ior_trans[0] != 0.0
+        || mat.clearcoat_ior_trans[2] != 1.5
+        || mat.clearcoat_ior_trans[3] != 0.0
+        || mat.iridescence_params[0] != 0.0
+        || mat.iridescence_params[3] != 1.0
+        || mat.uv_rot1[1..] != [1.0; 3]
+        || mat.anisotropy[0] != 0.0
+}
+
+/// Which of the lit pipelines, apart from its parts.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub(crate) struct LitKind {
+    pub cull: OpaqueFaceCull,
+    pub transparent: bool,
+}
+
+/// Compiled variants beyond this many share the pipelines that are there, and at last the full one.
+const MOST_VARIANTS: usize = 48;
+
+/// The lit pipelines, compiled as scenes ask for them.
+pub(crate) struct LitPipelines {
+    #[cfg(not(target_arch = "wasm32"))]
+    build: Box<dyn Fn(LitKind, Parts) -> wgpu::RenderPipeline + Send + Sync>,
+    #[cfg(target_arch = "wasm32")]
+    build: Box<dyn Fn(LitKind, Parts) -> wgpu::RenderPipeline>,
+    ready: Mutex<HashMap<(LitKind, Parts), wgpu::RenderPipeline>>,
+}
+
+impl LitPipelines {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn new(
+        build: impl Fn(LitKind, Parts) -> wgpu::RenderPipeline + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            build: Box::new(build),
+            ready: Mutex::default(),
+        }
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn new(build: impl Fn(LitKind, Parts) -> wgpu::RenderPipeline + 'static) -> Self {
+        Self {
+            build: Box::new(build),
+            ready: Mutex::default(),
+        }
+    }
+
+    pub fn get(&self, kind: LitKind, parts: Parts) -> wgpu::RenderPipeline {
+        let mut ready = self
+            .ready
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let parts = choose(&ready, kind, parts);
+        ready
+            .entry((kind, parts))
+            .or_insert_with(|| (self.build)(kind, parts))
+            .clone()
+    }
+
+    #[cfg(test)]
+    pub fn built(&self) -> Vec<(LitKind, Parts)> {
+        self.ready.lock().unwrap().keys().copied().collect()
+    }
+}
+
+/// The parts of the pipeline to draw with: the wanted ones, or past the limit the fewest that
+/// are ready and cover them.
+fn choose<P>(ready: &HashMap<(LitKind, Parts), P>, kind: LitKind, wanted: Parts) -> Parts {
+    if ready.len() < MOST_VARIANTS || ready.contains_key(&(kind, wanted)) {
+        return wanted;
+    }
+    ready
+        .keys()
+        .filter(|(k, parts)| *k == kind && parts.has(wanted))
+        .map(|&(_, parts)| parts)
+        .min_by_key(|parts| (parts.0.count_ones(), parts.0))
+        .unwrap_or(Parts::ALL)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KIND: LitKind = LitKind {
+        cull: OpaqueFaceCull::Ccw,
+        transparent: false,
+    };
+
+    #[test]
+    fn full_parts_need_no_constants_and_names_match_the_shader() {
+        assert!(Parts::ALL.constants().is_empty());
+        let none = Parts::default().constants();
+        assert_eq!(none.len(), Parts::NAMES.len());
+        for name in none.keys() {
+            assert!(
+                crate::gpu_types_v5::CLUSTERED_PBR_V5_WGSL
+                    .contains(&format!("override {name}: bool = true;")),
+                "{name}"
+            );
+        }
+        let declared = crate::gpu_types_v5::CLUSTERED_PBR_V5_WGSL
+            .matches("\noverride ")
+            .count();
+        assert_eq!(declared, Parts::NAMES.len());
+    }
+
+    #[test]
+    fn unlit_batches_drop_everything_light_reads() {
+        let parts = Parts::UNLIT
+            .with(Parts::BASE_MAP)
+            .with(Parts::NORMAL_MAP)
+            .with(Parts::SHADOWS)
+            .with(Parts::MASK)
+            .settled();
+        assert_eq!(parts, Parts::UNLIT.with(Parts::BASE_MAP).with(Parts::MASK));
+        let mixed = Parts::UNLIT.with(Parts::LIT).with(Parts::SHADOWS);
+        assert_eq!(mixed.settled(), mixed);
+    }
+
+    #[test]
+    fn past_the_limit_the_smallest_ready_cover_is_used() {
+        let mut ready = HashMap::new();
+        let wanted = Parts::LIT.with(Parts::MASK);
+        assert_eq!(choose(&ready, KIND, wanted), wanted);
+        for bits in 0..MOST_VARIANTS as u16 {
+            // None of these has both LIT and MASK.
+            ready.insert((KIND, Parts(bits << 1)), ());
+        }
+        assert_eq!(choose(&ready, KIND, wanted), Parts::ALL);
+        let big = wanted.with(Parts::LAYERS).with(Parts::POSE);
+        let small = wanted.with(Parts::POSE);
+        ready.insert((KIND, big), ());
+        ready.insert((KIND, small), ());
+        assert_eq!(choose(&ready, KIND, wanted), small);
+        let other = LitKind {
+            transparent: true,
+            ..KIND
+        };
+        assert_eq!(choose(&ready, other, wanted), Parts::ALL);
+        ready.insert((KIND, wanted), ());
+        assert_eq!(choose(&ready, KIND, wanted), wanted);
+    }
+}

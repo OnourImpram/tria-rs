@@ -153,6 +153,30 @@ fn fetch_material(idx: u32) -> PhysicalMaterial {
     );
 }
 
+fn fetch_plain_material(idx: u32) -> PhysicalMaterial {
+    let b = idx * 15u;
+    var m = plain_material();
+    m.base_color = textureLoad(t_materials, tria_texel_coord(b + 0u), 0);
+    m.emissive_cutoff = textureLoad(t_materials, tria_texel_coord(b + 1u), 0);
+    m.pbr_params = textureLoad(t_materials, tria_texel_coord(b + 2u), 0);
+    m.flags = vec4<u32>(textureLoad(t_materials, tria_texel_coord(b + 6u), 0) + vec4<f32>(0.5));
+    if (tria_base_map) { m.uv_base = textureLoad(t_materials, tria_texel_coord(b + 7u), 0); }
+    if (tria_normal_map) { m.uv_normal = textureLoad(t_materials, tria_texel_coord(b + 8u), 0); }
+    if (tria_surface_maps) {
+        m.uv_mr = textureLoad(t_materials, tria_texel_coord(b + 9u), 0);
+        m.uv_ao = textureLoad(t_materials, tria_texel_coord(b + 10u), 0);
+    }
+    if (tria_emissive_map) {
+        m.uv_emissive = textureLoad(t_materials, tria_texel_coord(b + 11u), 0);
+        m.uv_rot1.x = textureLoad(t_materials, tria_texel_coord(b + 13u), 0).x;
+    }
+    if (tria_base_map || tria_normal_map || tria_surface_maps) {
+        m.uv_rot0 = textureLoad(t_materials, tria_texel_coord(b + 12u), 0);
+    }
+    if (tria_mask) { m.anisotropy.w = textureLoad(t_materials, tria_texel_coord(b + 14u), 0).w; }
+    return m;
+}
+
 fn fetch_skin_matrix(idx: u32) -> mat4x4<f32> {
     let b = idx * 4u;
     return mat4x4<f32>(

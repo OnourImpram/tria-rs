@@ -1,0 +1,99 @@
+// node run.mjs [--backend webgl2,webgpu] [--engine a,b] [--scene a,b] [--count 1000,10000] [--rounds 3]
+//   [--out dir] [--chromium path] [--offscreen] [--headed] [--arg=--flag] [--model file.glb]
+// Every measurement gets its own browser, the engines take turns, and a second untimed run counts the calls.
+import { chromium } from 'playwright';
+import http from 'node:http';
+import os from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { extname, resolve, dirname } from 'node:path';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { SCENES } from './src/scenes.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
+const flag = name => args.includes('--' + name);
+const value = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
+const list = (name, fallback) => value(name, fallback).split(',');
+const engines = list('engine', 'tria,three,babylon,playcanvas'), backends = list('backend', 'webgl2,webgpu');
+const scenes = list('scene', 'still,moving,instanced-still,instanced-moving,orbit'), sizes = list('count', '1000,10000').map(Number);
+const rounds = Number(value('rounds', 3)), warm = value('warm', '20'), frames = value('frames', '60');
+const out = resolve(value('out', 'results')), model = value('model', '');
+mkdirSync(resolve(out, 'pictures'), { recursive: true });
+
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' };
+const server = http.createServer((request, response) => {
+  const path = new URL(request.url, 'http://x').pathname;
+  try {
+    const body = readFileSync(path === '/model.glb' ? model : resolve(here, 'dist', '.' + (path === '/' ? '/index.html' : path)));
+    response.writeHead(200, { 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise(done => server.listen(0, '127.0.0.1', done));
+const origin = `http://127.0.0.1:${server.address().port}`;
+
+const options = {
+  headless: !flag('headed'),
+  ...(value('chromium') ? { executablePath: value('chromium') } : {}),
+  args: ['--enable-precise-memory-info', '--disable-frame-rate-limit', '--disable-gpu-vsync', ...args.filter(a => a.startsWith('--arg=')).map(a => a.slice(6))],
+};
+let machine = null;
+async function measure(query) {
+  const browser = await chromium.launch(options), errors = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 820, height: 620 } });
+    if (flag('offscreen')) await page.addInitScript(readFileSync(resolve(here, 'offscreen-webgpu.js'), 'utf8'));
+    page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 500)); });
+    page.on('pageerror', e => errors.push(e.message.slice(0, 500)));
+    if (!machine) {
+      await page.goto(origin + '/none');
+      machine = { browser: browser.version(), ...await page.evaluate(async () => {
+        const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+        const adapter = await navigator.gpu?.requestAdapter(), a = adapter?.info;
+        return { userAgent: navigator.userAgent, webgl2: gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : null, webgpu: a ? { vendor: a.vendor, architecture: a.architecture, device: a.device, description: a.description } : null };
+      }) };
+    }
+    await page.goto(`${origin}/?${new URLSearchParams(query)}`);
+    await page.waitForFunction(() => window.result, null, { timeout: Number(value('timeout', 240000)), polling: 100 });
+    const result = await page.evaluate(() => window.result);
+    if (errors.length) result.console = errors.slice(0, 5);
+    return result;
+  } catch (error) {
+    return { ...query, error: String(error).slice(0, 500), console: errors.slice(0, 5) };
+  } finally { await browser.close(); }
+}
+
+const raw = [], rows = [];
+const median = values => { const v = values.filter(Number.isFinite).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+for (const backend of backends) for (const scene of scenes) for (const count of SCENES[scene].model ? [0] : sizes) {
+  const runs = Object.fromEntries(engines.map(e => [e, []]));
+  const base = engine => ({ engine, backend, scene, count, warm, frames, ...(SCENES[scene].model ? { model: '/model.glb' } : {}) });
+  for (let r = 0; r < rounds; r += 1) for (let i = 0; i < engines.length; i += 1) {
+    const engine = engines[(i + r) % engines.length], result = await measure(base(engine));
+    if (result.picture) { if (r === 0) writeFileSync(resolve(out, 'pictures', `${backend}-${scene}-${count}-${engine}.png`), Buffer.from(result.picture.split(',')[1], 'base64')); result.picture = createHash('sha256').update(result.picture).digest('hex'); }
+    raw.push({ round: r, ...result });
+    runs[engine].push(result);
+  }
+  for (const engine of engines) {
+    const counted = flag('no-counts') ? {} : await measure({ ...base(engine), warm: '3', frames: '3', counting: '1' });
+    delete counted.picture;
+    raw.push({ round: 'counts', ...counted });
+    const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));
+    const row = { backend, scene, count, engine, runs: good.length, load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
+    rows.push(row);
+    console.log(JSON.stringify(row));
+  }
+  save();
+}
+server.close();
+
+function save() {
+  let commit = null;
+  try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: here, encoding: 'utf8' }).trim(); } catch { /* no git */ }
+  const json = {
+    schema: 1, commit, machine, host: { platform: os.platform(), release: os.release(), cpu: os.cpus()[0]?.model, cores: os.cpus().length, memoryGB: Math.round(os.totalmem() / 1e9) },
+    versions: Object.fromEntries(['three', '@babylonjs/core', 'playcanvas'].map(name => [name, JSON.parse(readFileSync(resolve(here, 'node_modules', name, 'package.json'))).version])),
+    options: { args: options.args, offscreen: flag('offscreen'), rounds, warm, frames }, sizes: JSON.parse(readFileSync(resolve(here, 'dist/sizes.json'))), rows, raw,
+  };
+  writeFileSync(resolve(out, 'results.json'), JSON.stringify(json, null, 1) + '\n');
+}

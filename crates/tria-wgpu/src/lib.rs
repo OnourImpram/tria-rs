@@ -14,6 +14,7 @@ mod gpu;
 mod ibl;
 mod material_groups;
 mod opacity_map;
+mod pbr_variants;
 mod pipeline;
 mod post_groups;
 mod presenter;

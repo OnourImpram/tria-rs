@@ -1,0 +1,120 @@
+// Runs one scene in one engine and leaves the result in `window.result`.
+import { WIDTH, HEIGHT } from './scenes.mjs';
+
+const query = new URLSearchParams(location.search);
+const get = (name, fallback) => query.get(name) ?? fallback;
+const engine = get('engine'), backend = get('backend'), scene = get('scene'), count = Number(get('count', 0));
+const warm = Number(get('warm', 20)), frames = Number(get('frames', 60)), counting = get('counting', '0') === '1';
+const canvas = document.querySelector('canvas');
+canvas.width = WIDTH;
+canvas.height = HEIGHT;
+
+const seen = { gl: null, device: null, memory: [] };
+const counts = { draws: 0, submits: 0, uploadBytes: 0, uploadCalls: 0, bufferBytes: 0, textureTexels: 0, passes: 0 };
+spy();
+
+const percentile = (values, p) => { const v = [...values].sort((a, b) => a - b); return v[Math.min(v.length - 1, Math.ceil(p * v.length) - 1)]; };
+const round = v => Math.round(v * 1000) / 1000;
+
+async function finished() {
+  if (seen.device) return seen.device.queue.onSubmittedWorkDone();
+  seen.gl.readPixels(0, 0, 1, 1, seen.gl.RGBA, seen.gl.UNSIGNED_BYTE, new Uint8Array(4));
+}
+
+async function main() {
+  const model = scene === 'model' ? await (await fetch(get('model'))).arrayBuffer() : undefined;
+  const t0 = performance.now();
+  const file = new URL(`./${engine === 'three' ? `three-${backend === 'webgpu' ? 'webgpu' : 'webgl'}` : engine}.js`, location.href).href;
+  const adapter = await import(file);
+  const t1 = performance.now();
+  const app = await adapter.start({ canvas, backend, scene, count, model, width: WIDTH, height: HEIGHT, instancedNodes: get('variant') === 'instanced-nodes' });
+  const t2 = performance.now();
+  app.frame(0);
+  await finished();
+  const t3 = performance.now();
+  const step = 1 / 60;
+  let n = 1;
+  const cpu = [], total = [];
+  for (let i = 0; i < warm; i += 1, n += 1) { app.frame(n * step); await finished(); }
+  if (counting) for (const key of ['draws', 'submits', 'uploadBytes', 'uploadCalls', 'passes']) counts[key] = 0;
+  for (let i = 0; i < frames; i += 1, n += 1) {
+    const a = performance.now();
+    app.frame(n * step);
+    const b = performance.now();
+    await finished();
+    cpu.push(b - a);
+    total.push(performance.now() - b + (b - a));
+  }
+  const memory = performance.memory?.usedJSHeapSize ?? null;
+  const wasm = seen.memory.reduce((sum, m) => sum + m.buffer.byteLength, 0);
+  const counted = { ...counts };
+  // The picture is always the one of time 1.
+  app.frame(1);
+  const picture = await grab();
+  return {
+    engine, version: adapter.version, backend, scene, count, variant: app.variant,
+    load: { import: round(t1 - t0), start: round(t2 - t1), firstFrame: round(t3 - t2), total: round(t3 - t0) },
+    cpu: { p50: round(percentile(cpu, 0.5)), p95: round(percentile(cpu, 0.95)) },
+    complete: { p50: round(percentile(total, 0.5)), p95: round(percentile(total, 0.95)) },
+    ...(counting ? { counts: { draws: counted.draws / frames, submits: counted.submits / frames, passes: counted.passes / frames, uploadBytes: Math.round(counted.uploadBytes / frames), uploadCalls: counted.uploadCalls / frames, bufferBytes: counted.bufferBytes, textureTexels: counted.textureTexels } } : { memory: { jsHeap: memory, wasm } }),
+    picture,
+  };
+}
+
+/** Finds the device or context of the engine, and in a counting run also what it sends. */
+function spy() {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+    const context = getContext.call(this, kind, ...rest);
+    if (this === canvas && kind === 'webgl2') seen.gl = context;
+    return context;
+  };
+  for (const name of ['instantiate', 'instantiateStreaming']) {
+    const real = WebAssembly[name];
+    WebAssembly[name] = async function (...a) {
+      const out = await real.apply(this, a);
+      for (const item of Object.values((out.instance ?? out).exports)) if (item instanceof WebAssembly.Memory) seen.memory.push(item);
+      return out;
+    };
+  }
+  const wrap = (proto, name, before) => { const real = proto[name]; if (real) proto[name] = function (...a) { before.apply(this, a); return real.apply(this, a); }; };
+  if (globalThis.GPUAdapter) {
+    const request = GPUAdapter.prototype.requestDevice;
+    GPUAdapter.prototype.requestDevice = async function (...a) {
+      const device = await request.apply(this, a);
+      seen.device = device;
+      device.addEventListener('uncapturederror', e => console.error('GPU error: ' + e.error.message));
+      return device;
+    };
+  }
+  if (!counting) return;
+  const size = (data, start, length) => { if (data == null) return 0; if (typeof data === 'number') return 0; const unit = data.BYTES_PER_ELEMENT ?? 1; return length ? length * unit : data.byteLength - (start ?? 0) * unit; };
+  const upload = bytes => { counts.uploadCalls += 1; counts.uploadBytes += bytes; };
+  if (globalThis.GPUQueue) {
+    const draw = () => { counts.draws += 1; };
+    for (const proto of [GPURenderPassEncoder.prototype, GPURenderBundleEncoder.prototype]) for (const name of ['draw', 'drawIndexed', 'drawIndirect', 'drawIndexedIndirect']) wrap(proto, name, draw);
+    wrap(GPUQueue.prototype, 'submit', () => { counts.submits += 1; });
+    wrap(GPUQueue.prototype, 'writeBuffer', (buffer, offset, data, start, length) => upload(size(data, start, length)));
+    wrap(GPUQueue.prototype, 'writeTexture', (to, data) => upload(data.byteLength));
+    const range = GPUBuffer.prototype.getMappedRange;
+    GPUBuffer.prototype.getMappedRange = function (...a) { const out = range.apply(this, a); if (!(this.usage & GPUBufferUsage.MAP_READ)) upload(out.byteLength); return out; };
+    wrap(GPUDevice.prototype, 'createBuffer', d => { counts.bufferBytes += d.size; });
+    wrap(GPUDevice.prototype, 'createTexture', d => { const s = d.size, [w, h = 1, l = 1] = Array.isArray(s) ? s : [s.width, s.height, s.depthOrArrayLayers]; counts.textureTexels += w * h * l * (d.sampleCount ?? 1); });
+    wrap(GPUCommandEncoder.prototype, 'beginRenderPass', () => { counts.passes += 1; });
+  }
+  const GL = WebGL2RenderingContext.prototype;
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) wrap(GL, name, () => { counts.draws += 1; });
+  wrap(GL, 'bufferData', (target, data, usage, start, length) => { const bytes = typeof data === 'number' ? data : size(data, start, length); counts.bufferBytes += bytes; if (typeof data !== 'number') upload(bytes); });
+  wrap(GL, 'bufferSubData', (target, offset, data, start, length) => upload(size(data, start, length)));
+  for (const name of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) wrap(GL, name, (...a) => { const data = a.find(x => ArrayBuffer.isView(x)); if (data) upload(data.byteLength); });
+  wrap(GL, 'texStorage2D', (t, levels, f, w, h) => { counts.textureTexels += w * h; });
+  for (let i = 0; i < 1; i += 1) wrap(GL, 'uniformMatrix4fv', (l, t, v) => upload(64));
+}
+
+/** The canvas as a PNG, WebGPU through a copy of its texture where the page has the offscreen stand-in. */
+async function grab() {
+  if (globalThis.__grab && seen.device) return globalThis.__grab(canvas);
+  return canvas.toDataURL('image/png');
+}
+
+main().then(result => { window.result = result; }, error => { window.result = { engine, backend, scene, count, error: String(error?.stack ?? error).slice(0, 1500) }; });

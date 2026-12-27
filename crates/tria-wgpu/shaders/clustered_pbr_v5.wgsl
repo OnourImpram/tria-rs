@@ -4,6 +4,22 @@
 const PI: f32 = 3.14159265359;
 const TAU: f32 = 6.28318530718;
 
+// What the draws of one pipeline can need. All of it by default. A pipeline made with `false`
+// compiles the lighter shader without that work, and may only get draws that never ask for it:
+// the picture is the same (see src/pbr_variants.rs).
+override tria_lit: bool = true;         // a material that light reaches
+override tria_unlit: bool = true;       // an unlit material
+override tria_base_map: bool = true;
+override tria_normal_map: bool = true;
+override tria_surface_maps: bool = true; // metallic-roughness or occlusion
+override tria_emissive_map: bool = true;
+override tria_mask: bool = true;        // alpha that can end a fragment
+override tria_layers: bool = true;      // any model or lobe beyond metallic-roughness
+override tria_pose: bool = true;        // morph targets, skin or raw mask lines
+override tria_environment: bool = true; // image based light
+override tria_shadows: bool = true;     // shadow of the sun
+override tria_lights: bool = true;      // point, spot, rect and further directional lights
+
 struct Globals {
     view_proj: mat4x4<f32>,
     view: mat4x4<f32>,
@@ -71,6 +87,17 @@ struct PhysicalMaterial {
     anisotropy: vec4<f32>, // strength, cos and sin of the rotation, exact mask texture alpha
 };
 
+// The rows of a material without layers: `Material::default()` packed by src/scene.rs.
+fn plain_material() -> PhysicalMaterial {
+    let same_uv = vec4<f32>(0.0, 0.0, 1.0, 1.0);
+    return PhysicalMaterial(
+        vec4<f32>(1.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0, 0.0, 1.5, 0.0),
+        vec4<f32>(0.0), vec4<f32>(0.0, 0.0, 0.0, 1.0), vec4<u32>(0u),
+        same_uv, same_uv, same_uv, same_uv, same_uv,
+        vec4<f32>(0.0), vec4<f32>(0.0, 1.0, 1.0, 1.0), vec4<f32>(0.0, 1.0, 0.0, 0.0),
+    );
+}
+
 struct StaticDrawRecord {
     model: mat4x4<f32>,
     mat_index: u32,
@@ -113,6 +140,26 @@ fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
 }
 fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
 fn fetch_material_base_color(idx: u32) -> vec4<f32> { return materials[idx].base_color; }
+fn fetch_plain_material(idx: u32) -> PhysicalMaterial {
+    var m = plain_material();
+    m.base_color = materials[idx].base_color;
+    m.emissive_cutoff = materials[idx].emissive_cutoff;
+    m.pbr_params = materials[idx].pbr_params;
+    m.flags = materials[idx].flags;
+    if (tria_base_map) { m.uv_base = materials[idx].uv_base; }
+    if (tria_normal_map) { m.uv_normal = materials[idx].uv_normal; }
+    if (tria_surface_maps) {
+        m.uv_mr = materials[idx].uv_mr;
+        m.uv_ao = materials[idx].uv_ao;
+    }
+    if (tria_emissive_map) {
+        m.uv_emissive = materials[idx].uv_emissive;
+        m.uv_rot1.x = materials[idx].uv_rot1.x;
+    }
+    if (tria_base_map || tria_normal_map || tria_surface_maps) { m.uv_rot0 = materials[idx].uv_rot0; }
+    if (tria_mask) { m.anisotropy.w = materials[idx].anisotropy.w; }
+    return m;
+}
 fn fetch_skin_matrix(idx: u32) -> mat4x4<f32> { return skin_matrices[idx]; }
 fn fetch_morph_weight(idx: u32) -> f32 { return morph_weights[idx]; }
 fn fetch_morph_delta(idx: u32) -> vec4<f32> { return morph_deltas[idx]; }
@@ -252,7 +299,7 @@ fn skin_reverses_orientation(m: mat3x3<f32>) -> bool {
 fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let rec = fetch_draw_record(v.draw_id);
     var source_vid = vid;
-    if (rec.morph_meta.w != 0u) {
+    if (tria_pose && rec.morph_meta.w != 0u) {
         // The unindexed raw MASK line buffer uses two exact 16-bit halves,
         // rather than converting a full u32 vertex ID to f32.
         source_vid = u32(v.uv1.x) | (u32(v.uv1.y) << 16u);
@@ -262,10 +309,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     var tang = v.tangent;
 
     // GPU morph target blending (zero CPU re-upload per frame)
-    let morph_count = rec.morph_meta.x;
+    let morph_count = select(0u, rec.morph_meta.x, tria_pose);
     let vert_count = rec.morph_meta.y;
     let mw_offset = rec.draw_info.w;
-    for (var t: u32 = 0u; t < morph_count; t = t + 1u) {
+    if (tria_pose) { for (var t: u32 = 0u; t < morph_count; t = t + 1u) {
         let w = fetch_morph_weight(mw_offset + t);
         // Culling includes every nonzero weight; the delta scale is unbounded.
         if (w != 0.0) {
@@ -274,12 +321,12 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
             norm = norm + fetch_morph_delta(idx + 1u).xyz * w;
             tang = vec4<f32>(tang.xyz + fetch_morph_delta(idx + 2u).xyz * w, tang.w);
         }
-    }
+    } }
 
     // GPU linear blend skeletal skinning
     let skin_offset = rec.draw_info.y;
     let skin_count = rec.draw_info.z;
-    if (skin_count > 0u) {
+    if (tria_pose && skin_count > 0u) {
         let w = v.weights;
         let w_sum = w.x + w.y + w.z + w.w;
         if (w_sum > 1e-5) {
@@ -616,7 +663,7 @@ fn eval_direct_brdf(
     var f = f0 + (vec3<f32>(grazing_reflectance(mat, metallic)) - f0) * f_pow;
 
     let irid = clamp(mat.iridescence_params.x, 0.0, 1.0);
-    if (irid > 0.0) {
+    if (tria_layers && irid > 0.0) {
         let opd = 2.0 * max(mat.iridescence_params.y, 1.0) * mat.iridescence_params.z * vh;
         let irid_rgb = vec3<f32>(
             0.5 + 0.5 * cos(opd * 0.0098),
@@ -627,11 +674,11 @@ fn eval_direct_brdf(
     }
 
     var spec = (d * g * f) / max(4.0 * nl * nv, 0.0001);
-    if (aniso_alpha.x > 0.0) {
+    if (tria_layers && aniso_alpha.x > 0.0) {
         spec = f * anisotropic_lobe(nl, nv, nh, l, v, h);
     }
     let transmission = clamp(mat.clearcoat_ior_trans.w, 0.0, 1.0);
-    let use_eon = (mat.flags.x & 2u) != 0u;
+    let use_eon = tria_layers && (mat.flags.x & 2u) != 0u;
     var diff: vec3<f32>;
     if (use_eon) {
         diff = eon_diffuse(albedo, roughness, n, l, v) * (1.0 - metallic) * (1.0 - transmission);
@@ -640,7 +687,7 @@ fn eval_direct_brdf(
     }
 
     var sheen = vec3<f32>(0.0);
-    if ((mat.flags.x & 8u) != 0u) {
+    if (tria_layers && (mat.flags.x & 8u) != 0u) {
         let sheen_inv_r = 1.0 / clamp(mat.sheen_color_rough.w, 0.04, 1.0);
         let sin2h = max(1.0 - nh * nh, 1e-4);
         let d_sheen = (2.0 + sheen_inv_r) * pow(sin2h, sheen_inv_r * 0.5) / TAU;
@@ -650,7 +697,7 @@ fn eval_direct_brdf(
     let cc = clamp(mat.clearcoat_ior_trans.x, 0.0, 1.0);
     var cc_spec = vec3<f32>(0.0);
     var coat_atten = 1.0;
-    if (cc > 0.0) {
+    if (tria_layers && cc > 0.0) {
         let cr = clamp(mat.clearcoat_ior_trans.y, 0.045, 1.0);
         let ca2 = cr * cr * cr * cr;
         let cd = nh * nh * (ca2 - 1.0) + 1.0;
@@ -661,7 +708,7 @@ fn eval_direct_brdf(
     }
 
     var received = nl;
-    if (mat.flags.y > 0u) {
+    if (tria_layers && mat.flags.y > 0u) {
         let steps = f32(mat.flags.y);
         received = floor(nl * steps + 0.5) / steps;
     }
@@ -817,53 +864,72 @@ fn constant_uv(uv: vec2<f32>) -> bool {
 
 @fragment
 fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location(0) vec4<f32> {
-    let mat = fetch_material(p.mat_index);
+    var mat: PhysicalMaterial;
+    if (tria_layers) {
+        mat = fetch_material(p.mat_index);
+    } else {
+        mat = fetch_plain_material(p.mat_index);
+    }
 
     // Evaluate derivatives & texture samples BEFORE any non-uniform discard
     let dp1 = dpdx(p.world_pos);
     let dp2 = dpdy(p.world_pos);
     let fallback_n = cross(dp2, dp1);
 
-    let uv_base = apply_uv_xform(p.uv.xy, mat.uv_base, mat.uv_rot0.x);
-    // Both the normal sample and its derivative tangent frame use this domain.
-    let norm_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 8192u) != 0u);
-    let uv_norm = apply_uv_xform(norm_coord, mat.uv_normal, mat.uv_rot0.y);
-    let mr_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 4096u) != 0u);
-    let uv_mr = apply_uv_xform(mr_coord, mat.uv_mr, mat.uv_rot0.z);
-    let ao_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 1024u) != 0u);
-    let em_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 2048u) != 0u);
-    let uv_ao = apply_uv_xform(ao_coord, mat.uv_ao, mat.uv_rot0.w);
-    let uv_em = apply_uv_xform(em_coord, mat.uv_emissive, mat.uv_rot1.x);
-
-    let duv1 = dpdx(uv_norm);
-    let duv2 = dpdy(uv_norm);
-
-    var tex_base = textureSample(t_base_color, s_base_color, uv_base);
-    var tex_norm = textureSample(t_normal, s_normal, uv_norm);
-    var tex_mr = textureSample(t_mr, s_mr, uv_mr);
-    var tex_ao = textureSample(t_occlusion, s_occlusion, uv_ao);
-    var tex_em = textureSample(t_emissive, s_emissive, uv_em);
+    // A missing map is white, and the normal map is then never read.
+    var tex_base = vec4<f32>(1.0);
+    var tex_norm = vec4<f32>(1.0);
+    var tex_mr = vec4<f32>(1.0);
+    var tex_ao = vec4<f32>(1.0);
+    var tex_em = vec4<f32>(1.0);
+    var duv1 = vec2<f32>(0.0);
+    var duv2 = vec2<f32>(0.0);
     // Each material slot has an independent UV transform; for example a
     // zero normal-map scale must not disable the base-map mip filtering.
-    if (constant_uv(uv_base)) {
-        tex_base = textureSampleLevel(t_base_color, s_base_color, uv_base, 0.0);
+    if (tria_base_map) {
+        let uv_base = apply_uv_xform(p.uv.xy, mat.uv_base, mat.uv_rot0.x);
+        tex_base = textureSample(t_base_color, s_base_color, uv_base);
+        if (constant_uv(uv_base)) {
+            tex_base = textureSampleLevel(t_base_color, s_base_color, uv_base, 0.0);
+        }
     }
-    if (constant_uv(uv_norm)) {
-        tex_norm = textureSampleLevel(t_normal, s_normal, uv_norm, 0.0);
+    if (tria_normal_map || tria_layers) {
+        // Both the normal sample and its derivative tangent frame use this domain.
+        let norm_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 8192u) != 0u);
+        let uv_norm = apply_uv_xform(norm_coord, mat.uv_normal, mat.uv_rot0.y);
+        duv1 = dpdx(uv_norm);
+        duv2 = dpdy(uv_norm);
+        tex_norm = textureSample(t_normal, s_normal, uv_norm);
+        if (constant_uv(uv_norm)) {
+            tex_norm = textureSampleLevel(t_normal, s_normal, uv_norm, 0.0);
+        }
     }
-    if (constant_uv(uv_mr)) {
-        tex_mr = textureSampleLevel(t_mr, s_mr, uv_mr, 0.0);
+    if (tria_surface_maps) {
+        let mr_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 4096u) != 0u);
+        let uv_mr = apply_uv_xform(mr_coord, mat.uv_mr, mat.uv_rot0.z);
+        let ao_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 1024u) != 0u);
+        let uv_ao = apply_uv_xform(ao_coord, mat.uv_ao, mat.uv_rot0.w);
+        tex_mr = textureSample(t_mr, s_mr, uv_mr);
+        tex_ao = textureSample(t_occlusion, s_occlusion, uv_ao);
+        if (constant_uv(uv_mr)) {
+            tex_mr = textureSampleLevel(t_mr, s_mr, uv_mr, 0.0);
+        }
+        if (constant_uv(uv_ao)) {
+            tex_ao = textureSampleLevel(t_occlusion, s_occlusion, uv_ao, 0.0);
+        }
     }
-    if (constant_uv(uv_ao)) {
-        tex_ao = textureSampleLevel(t_occlusion, s_occlusion, uv_ao, 0.0);
-    }
-    if (constant_uv(uv_em)) {
-        tex_em = textureSampleLevel(t_emissive, s_emissive, uv_em, 0.0);
+    if (tria_emissive_map) {
+        let em_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 2048u) != 0u);
+        let uv_em = apply_uv_xform(em_coord, mat.uv_emissive, mat.uv_rot1.x);
+        tex_em = textureSample(t_emissive, s_emissive, uv_em);
+        if (constant_uv(uv_em)) {
+            tex_em = textureSampleLevel(t_emissive, s_emissive, uv_em, 0.0);
+        }
     }
 
     let base = tex_base * mat.base_color * p.vertex_color;
     let cutoff = mat.emissive_cutoff.w;
-    if (cutoff >= 0.0) {
+    if (tria_mask && cutoff >= 0.0) {
         var mask_alpha = base.a;
         // Both perspective interpolation and normalized hardware texture
         // filtering can perturb a mathematically uniform alpha by one ULP.
@@ -892,7 +958,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     let final_alpha = select(base.a, 1.0, cutoff != -1.0);
 
     // Unlit fast path bypasses lighting, fog, and tone mapping
-    if ((mat.flags.x & 1u) != 0u) {
+    if (!tria_lit || (tria_unlit && (mat.flags.x & 1u) != 0u)) {
         return vec4<f32>(base.rgb, final_alpha);
     }
 
@@ -904,7 +970,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     // normal alone cannot tell: at the rim of a round shape it points away from the eye.
     var reverse_authored_x = false;
     if (dot(n, fallback_n) * dot(v, fallback_n) < 0.0) {
-        if (!front_facing && (mat.flags.x & 32768u) != 0u) {
+        if (tria_normal_map && !front_facing && (mat.flags.x & 32768u) != 0u) {
             let normal_side = dot(n, fallback_n);
             let view_side = dot(v, fallback_n);
             // The actual rear face and old normal-reversal decision
@@ -922,7 +988,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     }
 
     // Tangent-space normal map (vertex tangent or derivative cotangent frame fallback)
-    if ((mat.flags.x & 4u) != 0u && mat.pbr_params.z != 0.0) {
+    if (tria_normal_map && (mat.flags.x & 4u) != 0u && mat.pbr_params.z != 0.0) {
         let map_n = vec3<f32>(
             (tex_norm.x * 2.0 - 1.0) * mat.pbr_params.z,
             (tex_norm.y * 2.0 - 1.0) * mat.pbr_params.z,
@@ -932,7 +998,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         n = safe_unit(axes * map_n.xy + n * map_n.z);
     }
 
-    if ((mat.flags.x & 224u) != 0u) {
+    if (tria_layers && (mat.flags.x & 224u) != 0u) {
         return vec4<f32>(view_shading(mat, base.rgb, p.clip_pos.z, n, v), final_alpha);
     }
 
@@ -951,7 +1017,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     // Normal that mirrors the environment, bent towards the eye across a stretched highlight.
     var mirror_n = n;
     let stretch = mat.anisotropy.x;
-    if (stretch > 0.0) {
+    if (tria_layers && stretch > 0.0) {
         let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2, false);
         let turn = mat.anisotropy.yz;
         aniso_along = safe_unit(safe_unit(axes[0]) * turn.x + safe_unit(axes[1]) * turn.y);
@@ -965,7 +1031,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     var linear = emissive;
 
     // Ambient / Split-Sum IBL (SH9 diffuse irradiance + 6-face GGX specular cubemap)
-    if (u_ibl.flags.x != 0u) {
+    if (tria_environment && u_ibl.flags.x != 0u) {
         let ibl_intensity = u_ibl.hemi_ground.w;
         let irr = evaluate_sh9(n) * ibl_intensity;
         let refl = reflect(-v, n);
@@ -977,7 +1043,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         let spec_ibl = prefiltered * (f_rough * brdf.x + vec3<f32>(f90 * brdf.y));
         var cc_ibl = vec3<f32>(0.0);
         let cc = clamp(mat.clearcoat_ior_trans.x, 0.0, 1.0);
-        if (cc > 0.0) {
+        if (tria_layers && cc > 0.0) {
             let cr = clamp(mat.clearcoat_ior_trans.y, 0.045, 1.0);
             let cc_env = textureSampleLevel(t_env, s_ibl, refl, cr * u_globals.fog_params.w).rgb * ibl_intensity;
             let cc_brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, cr), 0.0).rg;
@@ -985,7 +1051,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
             cc_ibl = cc_env * (cc * (f_cc * cc_brdf.x + cc_brdf.y));
         }
         var trans_ibl = vec3<f32>(0.0);
-        if (transmission > 0.0) {
+        if (tria_layers && transmission > 0.0) {
             let refr = refract(-v, n, 1.0 / ior);
             let refr_dir = select(refl, refr, dot(refr, refr) > 1e-4);
             let refr_env = textureSampleLevel(t_env, s_ibl, refr_dir, roughness * u_globals.fog_params.w).rgb * ibl_intensity;
@@ -1010,7 +1076,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         let sun_l = u_globals.sun_dir.xyz;
         let nl = saturate(dot(n, sun_l));
         var vis = 1.0;
-        if ((mat.flags.x & 512u) == 0u) {
+        if (tria_shadows && (mat.flags.x & 512u) == 0u) {
             vis = csm_visibility(p.world_pos, n, p.view_depth, nl);
         }
         if (vis > 0.0) {
@@ -1020,7 +1086,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
 
     // Clustered Forward+ dynamic point & spot lights (128+ lights)
     let total_lights = u_globals.light_counts.x;
-    if (total_lights > 0u) {
+    if (tria_lights && total_lights > 0u) {
         var clustered = u_globals.cluster_params.w != 0u;
         if (clustered) {
             let tiles_x = u_globals.cluster_params.x;
@@ -1064,16 +1130,16 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
     }
 
     // Rectangular area lights follow the point and spot lights in the buffer
-    for (var ri: u32 = 0u; ri < u_globals.light_counts.y; ri = ri + 1u) {
+    if (tria_lights) { for (var ri: u32 = 0u; ri < u_globals.light_counts.y; ri = ri + 1u) {
         linear = linear + eval_rect_light(fetch_light(total_lights + ri), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
-    }
+    } }
 
     // Directional lights without shadows come last in the buffer
     let first_directional = total_lights + u_globals.light_counts.y;
-    for (var di: u32 = 0u; di < u_globals.light_counts.z; di = di + 1u) {
+    if (tria_lights) { for (var di: u32 = 0u; di < u_globals.light_counts.z; di = di + 1u) {
         let light = fetch_light(first_directional + di);
         linear = linear + eval_direct_brdf(mat, albedo, metallic, roughness, f0, n, v, light.position_or_dir.xyz, light.color_intensity.rgb);
-    }
+    } }
 
     // Atmospheric fog
     linear = apply_fog(linear, cam_dist);

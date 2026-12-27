@@ -30,6 +30,7 @@ use crate::{
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
     opacity_map,
+    pbr_variants::{LitKind, Parts},
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
     post_groups::PostBindGroups,
     scene::{CustomInstance, OpaqueFaceCull, ParticleInstanceGpu, Prepared},
@@ -316,6 +317,8 @@ pub struct Renderer {
     // Native test-only observer/selector: never part of the public SDK or
     // production renderer state. The baseline has no specialized pipeline.
     #[cfg(all(test, not(target_arch = "wasm32")))]
+    force_full_lit: bool,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
     r44_force_general_unlit: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r44_unlit_draws: u32,
@@ -586,6 +589,8 @@ impl Renderer {
             faults,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_force_general_unlit: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            force_full_lit: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_unlit_draws: 0,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -2077,7 +2082,14 @@ impl Renderer {
                             .as_ref()
                             .zip(self.opacity_mask_pipeline.as_ref())
                     });
-                let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
+                let frame_parts = Parts::of_frame(&data);
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                let frame_parts = if self.force_full_lit {
+                    Parts::ALL
+                } else {
+                    frame_parts
+                };
+                let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull, Parts)> = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
                     if batch.transparent {
@@ -2096,6 +2108,7 @@ impl Renderer {
                     } else {
                         OpaqueLane::General
                     };
+                    let parts = batch.parts.with(frame_parts).settled();
                     // Preserve the old group and packed record order, but
                     // draw each contiguous color-cull run with its own winding.
                     for (range, cull) in batch.color_runs() {
@@ -2117,11 +2130,13 @@ impl Renderer {
                                 let (selected, material) = match group {
                                     Some(group) => (pipeline.pipeline(cull), bindings.group(group)),
                                     None => (
-                                        match cull {
-                                            OpaqueFaceCull::Ccw => &pipe.pbr_opaque_cull,
-                                            OpaqueFaceCull::Cw => &pipe.pbr_opaque_reflected_cull,
-                                            OpaqueFaceCull::Both => &pipe.pbr_opaque_double,
-                                        },
+                                        &pipe.lit.get(
+                                            LitKind {
+                                                cull,
+                                                transparent: false,
+                                            },
+                                            parts,
+                                        ),
                                         self.cache.material_group(batch.key.textures),
                                     ),
                                 };
@@ -2169,17 +2184,24 @@ impl Renderer {
                                     u32::from(specialized && display_group.is_none());
                                 self.r46_static_unlit_draws += u32::from(static_unlit);
                             }
-                            let state = (lane, cull);
+                            // A captured picture replaces the base map of any material.
+                            let parts = match (lane, display_group) {
+                                (OpaqueLane::General, None) => parts,
+                                _ => Parts::ALL,
+                            };
+                            let state = (lane, cull, parts);
                             if cur_pbr_state != Some(state) {
-                                pass.set_pipeline(match state {
-                                    (OpaqueLane::General, OpaqueFaceCull::Ccw) => {
-                                        &pipe.pbr_opaque_cull
-                                    }
-                                    (OpaqueLane::General, OpaqueFaceCull::Cw) => {
-                                        &pipe.pbr_opaque_reflected_cull
-                                    }
-                                    (OpaqueLane::General, OpaqueFaceCull::Both) => {
-                                        &pipe.pbr_opaque_double
+                                let lit;
+                                pass.set_pipeline(match (lane, cull) {
+                                    (OpaqueLane::General, _) => {
+                                        lit = pipe.lit.get(
+                                            LitKind {
+                                                cull,
+                                                transparent: false,
+                                            },
+                                            parts,
+                                        );
+                                        &lit
                                     }
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
                                         &pipe.untextured_unlit_opaque_cull
@@ -2371,7 +2393,7 @@ impl Renderer {
                     if self.supports_first_instance {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
-                    let mut cur_t_pipeline: Option<(Topology, bool)> = None;
+                    let mut cur_t_pipeline: Option<(Topology, bool, Parts)> = None;
                     for batch in data.batches.iter().filter(|b| b.transparent) {
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
@@ -2389,13 +2411,28 @@ impl Renderer {
                         let state = (
                             batch.key.topology,
                             batch.key.topology != Topology::TriangleList || batch.key.double_sided,
+                            batch.parts.with(frame_parts).settled(),
                         );
                         if cur_t_pipeline != Some(state) {
+                            let lit;
                             pass.set_pipeline(match state {
-                                (Topology::TriangleList, false) => &pipe.pbr_transparent_cull,
-                                (Topology::TriangleList, true) => &pipe.pbr_transparent_double,
-                                (Topology::LineList, _) => &pipe.pbr_lines_transparent,
-                                (Topology::PointList, _) => &pipe.pbr_points_transparent,
+                                (Topology::TriangleList, double_sided, parts) => {
+                                    let cull = if double_sided {
+                                        OpaqueFaceCull::Both
+                                    } else {
+                                        OpaqueFaceCull::Ccw
+                                    };
+                                    lit = pipe.lit.get(
+                                        LitKind {
+                                            cull,
+                                            transparent: true,
+                                        },
+                                        parts,
+                                    );
+                                    &lit
+                                }
+                                (Topology::LineList, ..) => &pipe.pbr_lines_transparent,
+                                (Topology::PointList, ..) => &pipe.pbr_points_transparent,
                             });
                             cur_t_pipeline = Some(state);
                         }

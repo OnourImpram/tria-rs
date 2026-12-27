@@ -22,6 +22,7 @@ use crate::{
     },
     gpu_types_v6::{AdvancedPassUniformV6, FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::ENV_MIP_COUNT,
+    pbr_variants::Parts,
 };
 
 pub(crate) const CLUSTER_TILES_X: u32 = 16;
@@ -63,7 +64,7 @@ impl BatchKey {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) enum OpaqueFaceCull {
     Ccw,
     Cw,
@@ -90,6 +91,8 @@ pub(crate) struct Batch {
     /// The same R44-proven group, with every packed record also proving no
     /// active skin, morph or expanded raw vertex stream. Never a grouping key.
     pub static_unlit_opaque: bool,
+    /// Parts of the lit shader that some draw of the batch needs.
+    pub parts: Parts,
     /// The range counts vertices of [`Prepared::flat_vertices`], not instances of a mesh.
     pub flat: bool,
 }
@@ -205,6 +208,7 @@ struct Blended {
     key: BatchKey,
     record: DrawRecordV5,
     material: PhysicalMaterialUniformV5,
+    parts: Parts,
     /// Range in [`Prepared::flat_vertices`] when it is no mesh.
     flat: Option<Range<u32>>,
 }
@@ -1234,6 +1238,8 @@ impl Prepared {
 
             let rec = pack_draw_record(draw, meta, morph_meta);
             let mut mat_gpu = pack_draw_material(draw);
+            let posed = skin_count != 0 || active_morphs != 0;
+            let parts = Parts::of_draw(draw, &key, &mat_gpu, posed);
             if caster_only {
                 if !draw.shadows.cast {
                     continue;
@@ -1290,6 +1296,7 @@ impl Prepared {
                         sort_depth,
                         key,
                         record: rec,
+                        parts,
                         material: mat_gpu,
                         flat: Some(range),
                     });
@@ -1309,6 +1316,7 @@ impl Prepared {
                         transparent: false,
                         untextured_unlit_opaque: false,
                         static_unlit_opaque: false,
+                        parts: Parts::ALL,
                         flat: true,
                     }),
                 }
@@ -1328,6 +1336,7 @@ impl Prepared {
                         sort_depth,
                         key,
                         record: rec,
+                        parts,
                         material: mat_gpu,
                         flat: None,
                     });
@@ -1340,6 +1349,7 @@ impl Prepared {
                         sort_depth,
                         key,
                         record: rec,
+                        parts,
                         material: mat_gpu,
                         flat: None,
                     });
@@ -1408,6 +1418,7 @@ impl Prepared {
             let start = draw_records.len() as u32;
             let mut untextured_unlit_opaque = true;
             let mut static_pose = true;
+            let mut parts = Parts::default();
             let mut color_runs = Vec::new();
             let mut run_start = start;
             let mut previous_cull = None;
@@ -1468,8 +1479,14 @@ impl Prepared {
                 // pipeline eligibility; the authored MASK(0) check remains.
                 untextured_unlit_opaque = untextured_unlit_opaque
                     && untextured_opaque_unlit(draw, key, &material_rows.rows[row as usize]);
-                static_pose =
-                    static_pose && meta[2] == 0 && morph_meta[0] == 0 && morph_meta[3] == 0;
+                let posed = meta[2] != 0 || morph_meta[0] != 0 || morph_meta[3] != 0;
+                static_pose = static_pose && !posed;
+                parts = parts.with(Parts::of_draw(
+                    draw,
+                    &key,
+                    &material_rows.rows[row as usize],
+                    posed,
+                ));
                 let mut record = selected_index.map_or_else(
                     || pack_draw_record(draw, meta, morph_meta),
                     |i| selected[i].1,
@@ -1504,6 +1521,7 @@ impl Prepared {
                 transparent: false,
                 untextured_unlit_opaque,
                 static_unlit_opaque: untextured_unlit_opaque && static_pose,
+                parts,
                 flat: false,
             });
         }
@@ -1530,6 +1548,7 @@ impl Prepared {
                 transparent: true,
                 untextured_unlit_opaque: false,
                 static_unlit_opaque: false,
+                parts: item.parts,
                 flat,
             });
         }
@@ -1552,6 +1571,7 @@ impl Prepared {
                         transparent: false,
                         untextured_unlit_opaque: false,
                         static_unlit_opaque: false,
+                        parts: Parts::ALL,
                         flat: false,
                     });
                     start = end;
@@ -1568,6 +1588,7 @@ impl Prepared {
                     transparent: false,
                     untextured_unlit_opaque: false,
                     static_unlit_opaque: false,
+                    parts: Parts::ALL,
                     flat: false,
                 });
             }
@@ -1586,6 +1607,7 @@ impl Prepared {
                 transparent: false,
                 untextured_unlit_opaque: false,
                 static_unlit_opaque: false,
+                parts: Parts::ALL,
                 flat: false,
             });
         }
@@ -1603,6 +1625,7 @@ impl Prepared {
                 transparent: false,
                 untextured_unlit_opaque: false,
                 static_unlit_opaque: false,
+                parts: Parts::ALL,
                 flat: false,
             });
         }
@@ -1619,6 +1642,7 @@ impl Prepared {
                     transparent: false,
                     untextured_unlit_opaque: false,
                     static_unlit_opaque: false,
+                    parts: Parts::ALL,
                     flat: false,
                 }
             })

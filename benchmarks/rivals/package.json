@@ -1,0 +1,14 @@
+{
+  "name": "tria-rivals-benchmark",
+  "private": true,
+  "type": "module",
+  "description": "The same scenes in Tria.rs, three.js, Babylon.js and PlayCanvas",
+  "scripts": { "build": "node build.mjs", "bench": "node run.mjs" },
+  "dependencies": {
+    "@babylonjs/core": "9.40.0",
+    "@babylonjs/loaders": "9.40.0",
+    "playcanvas": "2.25.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": { "esbuild": "0.28.0", "playwright": "1.62.1", "typescript": "6.0.2" }
+}

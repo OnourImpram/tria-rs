@@ -8,6 +8,7 @@ use wgpu::{BindGroup, Buffer, Device, RenderBundle, RenderPipeline};
 use crate::{
     cache::Cache,
     effects::EffectKey,
+    pbr_variants::Lazy,
     pipeline::{DEPTH_FORMAT, Pipelines},
     scene::{Batch, OpaqueFaceCull, Prepared},
     shader_compose::RenderTier,
@@ -79,9 +80,9 @@ pub(super) struct Signature {
     draws: BindGroup,
     // A vertex allocation may change without recreating frame bind groups.
     draw_ids: Buffer,
-    cull: RenderPipeline,
-    reflected_cull: RenderPipeline,
-    double: RenderPipeline,
+    cull: Lazy<RenderPipeline>,
+    reflected_cull: Lazy<RenderPipeline>,
+    double: Lazy<RenderPipeline>,
     commands: Vec<Command>,
 }
 
