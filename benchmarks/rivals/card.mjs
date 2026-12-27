@@ -10,7 +10,15 @@ export function cardMiB() {
   try { return Number(execFileSync('nvidia-smi', ['--query-gpu=memory.used', '--format=csv,noheader,nounits', '--id=0'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return null; }
 }
 
-/** The same once it stands still: a browser that was closed gives its memory back a little later. */
+/** Which card it is and how fast it runs at this moment, or null without one. */
+export function cardState() {
+  try {
+    const [name, driver, clock, temperature] = execFileSync('nvidia-smi', ['--query-gpu=name,driver_version,clocks.gr,temperature.gpu', '--format=csv,noheader,nounits', '--id=0'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(', ');
+    return { name, driver, clockMHz: Number(clock), celsius: Number(temperature) };
+  } catch { return null; }
+}
+
+/** `cardMiB` once it stands still: a browser that was closed gives its memory back a little later. */
 export async function settledCardMiB() {
   let last = cardMiB(), same = 0;
   for (let i = 0; last !== null && same < 3 && i < 40; i += 1) { await wait(100); const now = cardMiB(); same = now === last ? same + 1 : 0; last = now; }

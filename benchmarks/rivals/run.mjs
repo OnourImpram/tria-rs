@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SCENES, unsupported } from './src/scenes.mjs';
-import { cardMiB, settledCardMiB } from './card.mjs';
+import { cardMiB, cardState, settledCardMiB } from './card.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
 const flag = name => args.includes('--' + name);
@@ -45,7 +45,7 @@ const options = {
 };
 let machine = null;
 async function measure(query) {
-  const idle = await settledCardMiB();
+  const idle = await settledCardMiB(), startedAt = new Date().toISOString();
   const browser = await chromium.launch(options), errors = [];
   try {
     const page = await browser.newPage({ viewport: { width: 820, height: 620 } });
@@ -68,7 +68,8 @@ async function measure(query) {
       await session.send('HeapProfiler.collectGarbage');
       result.memory = await page.evaluate(() => window.memory());
     }
-    if (idle !== null) result.card = { idleMiB: idle, loadedMiB: cardMiB() };
+    if (idle !== null) result.card = { idleMiB: idle, loadedMiB: cardMiB(), ...cardState() };
+    result.startedAt = startedAt;
     if (errors.length) result.console = errors.slice(0, 5);
     return result;
   } catch (error) {
@@ -76,7 +77,7 @@ async function measure(query) {
   } finally { await browser.close(); }
 }
 
-const raw = [], rows = [];
+const raw = [], rows = [], kept = new Map();
 const median = values => { const v = values.filter(Number.isFinite).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
 for (const backend of backends) for (const scene of scenes) for (const count of sizes || SCENES[scene].counts || [1000, 10000]) {
   const runs = Object.fromEntries(engines.map(e => [e, []]));
@@ -85,7 +86,7 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
     const engine = engines[(i + r) % engines.length];
     if (unsupported(engine, backend, scene)) continue;
     const result = await measure(base(engine));
-    if (result.picture) { if (r === 0) writeFileSync(resolve(out, 'pictures', `${backend}-${scene}-${count}-${engine}.png`), Buffer.from(result.picture.split(',')[1], 'base64')); result.picture = createHash('sha256').update(result.picture).digest('hex'); }
+    if (result.picture) keepPicture(result, `${backend}-${scene}-${count}-${engine}`, r);
     raw.push({ round: r, ...result });
     runs[engine].push(result);
   }
@@ -103,6 +104,14 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
   save();
 }
 server.close();
+
+/** The first round's picture has the plain name. A later one is a file of its own only where it differs. */
+function keepPicture(result, name, round) {
+  const png = Buffer.from(result.picture.split(',')[1], 'base64'), sha = createHash('sha256').update(png).digest('hex');
+  const same = kept.get(name + sha), file = same ?? `${name}${round ? '-round' + round : ''}.png`;
+  if (!same) { writeFileSync(resolve(out, 'pictures', file), png); kept.set(name + sha, file); }
+  result.picture = { file, sha256: sha };
+}
 
 function digest(file) { try { return createHash('sha256').update(readFileSync(file)).digest('hex'); } catch { return null; } }
 
