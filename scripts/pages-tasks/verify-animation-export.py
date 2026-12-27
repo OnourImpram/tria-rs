@@ -27,8 +27,8 @@ def inventory(consumer, report):
         data = p.read_bytes()
         actual[p.relative_to(package).as_posix()] = (len(data), H(data))
     rows = report["files"]
-    assert report["name"] == "@tria-rs/web" and len(rows) == len(actual) == 70
-    assert len({r["path"] for r in rows}) == 70
+    assert report["name"] == "@tria-rs/web" and len(rows) == len(actual) == 78
+    assert len({r["path"] for r in rows}) == 78
     assert actual == {r["path"]: (r["bytes"], r["sha256"]) for r in rows}
     return H(json.dumps([[n, actual[n][1]] for n in sorted(actual)],
                         separators=(",", ":")).encode())
@@ -131,7 +131,7 @@ def run(consumer, report):
     after = inventory(consumer,report)
     assert after == before
     return {"scope":"One separate actual installed Node CPU retained-animation export/reopen lesson",
-            "archiveSha256":report["archiveSha256"],"packageMembers":70,
+            "archiveSha256":report["archiveSha256"],"packageMembers":78,
             "inventoryBefore":before,"inventoryAfter":after,
             "scriptBytes":len(script),"scriptSha256":H(script),
             "nativeNodeVersion":subprocess.check_output(["node","--version"],text=True).strip(),
