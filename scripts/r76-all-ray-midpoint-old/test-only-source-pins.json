@@ -1,0 +1,50 @@
+{
+  "fixture_delta": [
+    "A\tcrates/tria-geometry/tests/r76_all_ray_midpoint_desired.rs",
+    "A\tcrates/tria-geometry/tests/r76_all_ray_midpoint_legacy.rs",
+    "A\tcrates/tria-geometry/tests/r76_all_ray_midpoint_support/mod.rs"
+  ],
+  "fixtures": {
+    "crates/tria-geometry/tests/r76_all_ray_midpoint_desired.rs": {
+      "blob": "268461752a0acaddea968a72d7d24e2a70c3c66c",
+      "bytes": 1350,
+      "sha256": "3f2b084df0cc1fcc0e16a5d0106c93410587ad9f633d8487d55a76fc8364e2c3"
+    },
+    "crates/tria-geometry/tests/r76_all_ray_midpoint_legacy.rs": {
+      "blob": "bf7a7bbfb04b86ec9313be316a0f09e0573042a8",
+      "bytes": 432,
+      "sha256": "40db9ac837711f68247aada33283666b36d7f0f01089e2b235e6b2f06f4a525a"
+    },
+    "crates/tria-geometry/tests/r76_all_ray_midpoint_support/mod.rs": {
+      "blob": "0bea8263e6d26167cdd1237d77e7e29857cf327a",
+      "bytes": 2683,
+      "sha256": "4b13450887ed62cec1cc42ebec8a2a143321ff3e2a3e35550c6c3e662fd4d11e"
+    }
+  },
+  "source_chain": [
+    {
+      "commit": "bc8082719da9b2deb2783336d0fc2f43494197af",
+      "geometry_closure_entries": 69,
+      "geometry_closure_sha256": "b261e12b02eb760a526f03a09851296e32695fd52fd5c9c27b778355e12eb6ed",
+      "tree": "da3490daade4c8552a3a8308cceedd94adedd483"
+    },
+    {
+      "commit": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+      "geometry_closure_entries": 72,
+      "geometry_closure_sha256": "b444cd1104c1000baa24b8b520b2f8b2b09bc701a29e9b7de028808d131033f1",
+      "tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a"
+    },
+    {
+      "commit": "a27fc36b393c02395fa652003d565f4d43f61a22",
+      "geometry_closure_entries": 75,
+      "geometry_closure_sha256": "11ff5dc414aab61e0f72f2fe098d9ab9863b3467eabf60f49896475663e93964",
+      "tree": "3abb613992eb50de430a0fd84c2bb97e220b6509"
+    },
+    {
+      "commit": "ebee6bd35da863a3934c46448e7513d8cd860882",
+      "geometry_closure_entries": 78,
+      "geometry_closure_sha256": "8c9713367bc85993fa343634cda388c898b30b8ae1b2e1ffa42cae94abc03209",
+      "tree": "3a1a97f45e9cb8a38019ab1c23db727bf7a0e4e9"
+    }
+  ]
+}

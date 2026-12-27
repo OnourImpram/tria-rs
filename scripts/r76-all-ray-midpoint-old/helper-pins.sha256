@@ -1,0 +1,6 @@
+c8731ee471c26ee94b7910537380850428d02c803dd9431bb144cebeaac45fef  scripts/r76-all-ray-midpoint-old/analytic.json
+cf0b89ffea951db1a701281dc098881c9b22eb2235d28a2590d83a8fa05c5407  scripts/r76-all-ray-midpoint-old/midpoint-oracle.py
+83441b94f2fc83a9a341d735f2efe61e95d3dc8ba6e0c199b212b90927db743c  scripts/r76-all-ray-midpoint-old/run-midpoint.sh
+a0ae4d7029bf59a5fb7e0ab6965630c6f05fe0a65e1295d841b45b7a97f0cc62  scripts/r76-all-ray-midpoint-old/test-only-source-pins.json
+1856a0811f084c86412358e8a2f169f99be6f4e334aa93ffa0d8aa52b0ce2dca  scripts/r76-all-ray-midpoint-old/verify-midpoint-source.py
+41f74be8b67f0677e902453e6faccc04a5dbf6651bfa1bf4d859cdaede9ae3cd  scripts/r76-all-ray-midpoint-old/verify-midpoint.py
