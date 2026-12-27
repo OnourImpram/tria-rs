@@ -99,6 +99,11 @@ pub struct Exhibit {
     mode: u32,
     // Only admitted local binary glTF triangle meshes may use the static GLB route.
     static_local_glb: bool,
+    // Original imported attachment ownership survives undoable detachments.
+    // None marks a shared material, even if one binding is later tombstoned.
+    #[cfg(target_arch = "wasm32")]
+    authored_roughness_owners:
+        std::collections::HashMap<tria::render::Handle<Material>, Option<NodeId>>,
     stage: Stage,
     motion: Motion,
     active_clip: usize,
@@ -142,6 +147,8 @@ impl Exhibit {
         Ok(Self {
             mode,
             static_local_glb: false,
+            #[cfg(target_arch = "wasm32")]
+            authored_roughness_owners: Default::default(),
             stage: built.stage,
             motion: built.motion,
             active_clip: 0,
@@ -317,9 +324,26 @@ impl Exhibit {
         if !distance.is_finite() || distance < 1e-8 {
             return Err("Degenerate model dimensions".into());
         }
+        #[cfg(target_arch = "wasm32")]
+        let authored_roughness_owners = {
+            let mut owners = std::collections::HashMap::new();
+            if static_local_glb {
+                for node in model.stage.scene.world_nodes()? {
+                    for binding in model.stage.node_bindings(node.id) {
+                        owners
+                            .entry(binding.material)
+                            .and_modify(|owner| *owner = None)
+                            .or_insert(Some(node.id));
+                    }
+                }
+            }
+            owners
+        };
         Ok(Self {
             mode: SCENE_COUNT,
             static_local_glb,
+            #[cfg(target_arch = "wasm32")]
+            authored_roughness_owners,
             stage: model.stage,
             motion: model.motion,
             active_clip: 0,
@@ -363,6 +387,8 @@ impl Exhibit {
         Ok(Self {
             mode: SCENE_COUNT,
             static_local_glb: false,
+            #[cfg(target_arch = "wasm32")]
+            authored_roughness_owners: Default::default(),
             stage: built.stage,
             motion: Motion::default(),
             active_clip: 0,
@@ -439,6 +465,8 @@ impl Exhibit {
         Ok(Self {
             mode: SCENE_COUNT,
             static_local_glb: false,
+            #[cfg(target_arch = "wasm32")]
+            authored_roughness_owners: Default::default(),
             stage,
             motion: Motion::default(),
             active_clip: 0,
@@ -1374,6 +1402,129 @@ impl Exhibit {
         Ok(true)
     }
 
+    /// A deliberately narrow authored material edit: a visible selected static
+    /// local triangle node with one ordinary opaque, untextured Standard
+    /// material binding, uniquely owned at import and still unique now.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_authored_roughness(
+        &self,
+    ) -> Option<(NodeId, tria::render::Handle<Material>, &Material)> {
+        let id = self.chosen?;
+        if id.get() > 9_007_199_254_740_991
+            || self.history.is_tombstoned(id)
+            || self.settings.material.active
+            || self.gizmo.is_dragging()
+            || !self.can_export_static_glb()
+        {
+            return None;
+        }
+        let nodes = self.stage.scene.world_nodes().ok()?;
+        let node = nodes.iter().find(|node| node.id == id && node.visible)?;
+        node.world.inverse_transpose_affine()?;
+        let [binding] = self.stage.node_bindings(id) else {
+            return None;
+        };
+        if binding.layer_mask & self.stage.layer_mask == 0
+            || binding.skin_index.is_some()
+            || self
+                .authored_roughness_owners
+                .get(&binding.material)
+                .copied()
+                .flatten()
+                != Some(id)
+            || nodes.iter().any(|node| {
+                node.id != id
+                    && self
+                        .stage
+                        .node_bindings(node.id)
+                        .iter()
+                        .any(|other| other.material == binding.material)
+            })
+        {
+            return None;
+        }
+        let mesh = self.stage.meshes.get(binding.mesh)?;
+        if mesh.topology() != Topology::TriangleList
+            || mesh.indices().is_empty()
+            || mesh.joints().is_some()
+            || mesh.weights().is_some()
+            || !mesh.morph_targets().is_empty()
+        {
+            return None;
+        }
+        let material = self.stage.materials.get(binding.material)?;
+        if material.effective_shading_model() != ShadingModel::Standard
+            || material.base_color[3] != 1.0
+            || material.blend
+            || material.alpha_cutoff.is_some()
+            || material.double_sided
+            || material.transmission != 0.0
+            || material.line.is_some()
+            || material.point.is_some()
+            || [
+                &material.texture,
+                &material.normal_texture,
+                &material.metallic_roughness_texture,
+                &material.occlusion_texture,
+                &material.emissive_texture,
+                &material.matcap_texture,
+            ]
+            .into_iter()
+            .any(Option::is_some)
+        {
+            return None;
+        }
+        material.validate().ok()?;
+        Some((id, binding.material, material.as_ref()))
+    }
+
+    /// Exact native draft source; null when the selected material is unavailable.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_authored_roughness_json(&self) -> String {
+        let Some((id, _, material)) = self.selected_authored_roughness() else {
+            return "null".to_string();
+        };
+        let roughness = if material.roughness == 0.0 {
+            0.0
+        } else {
+            material.roughness
+        };
+        format!(r#"{{"nodeId":"{}","roughness":{roughness}}}"#, id.get())
+    }
+
+    /// One existing undoable material command, not an Inspector preview.
+    /// Every stale or invalid request leaves the material and both histories intact.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_authored_roughness(
+        &mut self,
+        raw_id: u64,
+        expected: f32,
+        roughness: f32,
+    ) -> Result<bool> {
+        if !(0.0..=1.0).contains(&expected) || !(0.0..=1.0).contains(&roughness) {
+            return Ok(false);
+        }
+        let Some((id, handle, material)) = self.selected_authored_roughness() else {
+            return Ok(false);
+        };
+        if id.get() != raw_id || material.roughness != expected || material.roughness == roughness {
+            return Ok(false);
+        }
+        let before = material.clone();
+        let mut after = before.clone();
+        after.roughness = if roughness == 0.0 { 0.0 } else { roughness };
+        after.validate()?;
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetMaterial {
+                handle,
+                before: Box::new(before),
+                after: Box::new(after),
+            },
+        )?;
+        Ok(true)
+    }
+
     /// Sets the active [`TransformGizmo`] mode (`Translate`, `Rotate`, or `Scale`).
     pub fn set_gizmo_mode(&mut self, mode: GizmoMode) {
         self.gizmo.mode = mode;
@@ -2079,3 +2230,6 @@ mod r81_frame_selected_tests;
 
 #[cfg(test)]
 mod r82_node_rename_tests;
+
+#[cfg(test)]
+mod r83_authored_roughness_tests;

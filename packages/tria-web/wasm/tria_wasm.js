@@ -1027,6 +1027,22 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Sets the layer mask of one zero-based draw attachment on a live mesh
+     * node. Preserves the order and all other fields of every attachment,
+     * including skin and morph bindings, as well as authored visibility.
+     * Invalid indices or stale mesh/material handles anywhere on this node
+     * fail atomically, including when the selected mask is unchanged.
+     * @param {number} id
+     * @param {number} part_index
+     * @param {number} mask
+     */
+    set_node_draw_layer_mask_at(id, part_index, mask) {
+        const ret = wasm.triaengine_set_node_draw_layer_mask_at(this.__wbg_ptr, id, part_index, mask);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Atomically moves disjoint selected subtrees beneath one existing parent
      * (or to roots), preserving their current world transforms within the
      * native represented-matrix tolerance. Empty selections are no-ops.

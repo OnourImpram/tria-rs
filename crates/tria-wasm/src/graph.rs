@@ -418,6 +418,45 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Sets the layer mask of one zero-based draw attachment on a live mesh
+    /// node. Preserves the order and all other fields of every attachment,
+    /// including skin and morph bindings, as well as authored visibility.
+    /// Invalid indices or stale mesh/material handles anywhere on this node
+    /// fail atomically, including when the selected mask is unchanged.
+    pub fn set_node_draw_layer_mask_at(
+        &mut self,
+        id: u32,
+        part_index: u32,
+        mask: u32,
+    ) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        self.stage.scene.node(node).ok_or("missing node")?;
+        let parts = self.stage.node_bindings(node);
+        let index = part_index as usize;
+        let part = parts.get(index).ok_or_else(|| {
+            Failure(format!(
+                "`partIndex` is {part_index}, node {id} has {} mesh parts",
+                parts.len()
+            ))
+        })?;
+        // Validate the complete binding list before the no-op or the edit.
+        for binding in parts {
+            self.stage.meshes.get(binding.mesh).ok_or("missing mesh")?;
+            self.stage
+                .materials
+                .get(binding.material)
+                .ok_or("missing material")?;
+        }
+        if part.layer_mask == mask {
+            return Ok(());
+        }
+
+        let mut replacement = parts.to_vec();
+        replacement[index].layer_mask = mask;
+        self.stage.restore_node_bindings(node, replacement)?;
+        Ok(())
+    }
+
     /// Owned draw-layer masks in attachment order. A live group has no masks.
     pub fn node_draw_layer_masks(&self, id: u32) -> Result<Vec<u32>> {
         let node = *self.nodes.get(id)?;
@@ -1114,3 +1153,8 @@ mod r81_screen_world_tests;
 mod r82_normal_world_controls;
 #[cfg(test)]
 mod r82_normal_world_tests;
+
+#[cfg(test)]
+mod r83_part_layer_controls;
+#[cfg(test)]
+mod r83_part_layer_tests;

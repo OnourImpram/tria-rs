@@ -152,6 +152,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #wgsl-code:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
 #shader-copy-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #mat-override-scope{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#authored-roughness,#apply-authored-roughness{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#authored-roughness{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+#authored-roughness:disabled,#apply-authored-roughness[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#authored-roughness-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #gizmo-controls select,#gizmo-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #gizmo-visible[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #gizmo-effective{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
@@ -557,6 +561,12 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div class="row"><label for="mat-irid">Iridescence</label><output id="mat-irid-val">0.00</output></div>
         <input type="range" id="mat-irid" min="0" max="1" step="0.02" value="0">
       </div>
+      <section class="card" id="authored-roughness-controls" role="group" aria-label="Authored roughness" hidden>
+        <div class="card-title"><span>Authored roughness</span></div>
+        <p id="authored-roughness-status" role="status" aria-live="polite" aria-atomic="true">Select one supported, uniquely owned material in a local static GLB. Turn off the temporary Material Inspector override to edit.</p>
+        <div class="row"><label for="authored-roughness">Authored roughness</label><input id="authored-roughness" type="number" min="0" max="1" step="any" inputmode="decimal" aria-describedby="authored-roughness-status" disabled></div>
+        <button id="apply-authored-roughness" type="button" tabindex="-1" aria-disabled="true" aria-describedby="authored-roughness-status">Apply roughness</button>
+      </section>
       <section class="card" id="gizmo-controls" role="group" aria-label="Transform gizmo" hidden>
         <div class="card-title"><span>Transform gizmo</span></div>
         <div class="row">
@@ -1238,6 +1248,75 @@ $('apply-node-name').onclick = () => {
   }
 };
 
+// Drafts belong to the exact native selected material and represented prior
+// value. Unlike the preview sliders, only explicit Apply edits scene history.
+let authoredRoughnessDraftSource = null;
+
+function readAuthoredRoughness() {
+  return JSON.parse(studio.selected_authored_roughness_json());
+}
+
+function sameAuthoredRoughness(a, b) {
+  return a === null || b === null ? a === b : a.nodeId === b.nodeId && a.roughness === b.roughness;
+}
+
+function setAuthoredRoughnessStatus(text) {
+  const status = $('authored-roughness-status');
+  if (status.textContent !== text) status.textContent = text;
+}
+
+function syncAuthoredRoughnessControls(resetDraft = false) {
+  if (!studio) return;
+  const next = readAuthoredRoughness(), field = $('authored-roughness'), button = $('apply-authored-roughness');
+  if (resetDraft || !sameAuthoredRoughness(next, authoredRoughnessDraftSource)) field.value = next ? String(next.roughness) : '';
+  authoredRoughnessDraftSource = next;
+  const available = !!next && !busy && !gizmoDragging;
+  field.disabled = !available;
+  button.tabIndex = available ? 0 : -1;
+  const disabled = String(!available);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  setAuthoredRoughnessStatus(busy ? 'Wait for the local asset to finish loading.' :
+    gizmoDragging ? 'Finish the pointer gizmo edit before applying roughness.' :
+    $('mat-enable').checked ? 'Turn off the temporary Material Inspector override to edit authored roughness.' :
+    next ? 'Enter a roughness from 0 to 1, then Apply once. Undo restores it; scene exports include the authored edit.' :
+    'Select one visible static local GLB mesh with a unique, opaque, untextured Standard material.');
+  $('authored-roughness-controls').hidden = !studio.can_export_static_glb();
+}
+
+$('apply-authored-roughness').onclick = () => {
+  const button = $('apply-authored-roughness'), field = $('authored-roughness');
+  if (!studio || busy || gizmoDragging || button.getAttribute('aria-disabled') === 'true') return;
+  const current = readAuthoredRoughness();
+  if (!current || !sameAuthoredRoughness(current, authoredRoughnessDraftSource)) {
+    syncAuthoredRoughnessControls(true);
+    setAuthoredRoughnessStatus('Selection or roughness changed. Review the current value before applying.');
+    return;
+  }
+  const value = field.valueAsNumber;
+  if (field.value === '' || !Number.isFinite(value) || value < 0 || value > 1) {
+    setAuthoredRoughnessStatus('Enter a finite roughness from 0 to 1.');
+    return;
+  }
+  const nodeId = Number(current.nodeId);
+  if (!Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== current.nodeId) {
+    setAuthoredRoughnessStatus('Invalid material edit target. Reselect a supported node.');
+    return;
+  }
+  try {
+    if (!studio.apply_selected_authored_roughness(nodeId, current.roughness, value)) {
+      syncAuthoredRoughnessControls(true);
+      setAuthoredRoughnessStatus('Roughness unchanged or unavailable; no edit was recorded.');
+      return;
+    }
+    syncSceneEditActions();
+    syncAuthoredRoughnessControls(true);
+    dirty = true;
+    setAuthoredRoughnessStatus('Applied authored roughness. One Undo restores the previous material value.');
+  } catch (e) {
+    setAuthoredRoughnessStatus('Roughness was not applied: ' + fmtErr(e));
+  }
+};
+
 function refreshTree() {
   if (!studio) return;
   syncStaticGlbExport();
@@ -1245,6 +1324,7 @@ function refreshTree() {
   syncLocalTranslationControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
+  syncAuthoredRoughnessControls();
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
@@ -1372,6 +1452,7 @@ function syncMaterial() {
   $('mat-irid-val').value = irid.toFixed(2);
   if (studio) {
     studio.set_material_override(on, rough, metal, coat, sheen, irid);
+    syncAuthoredRoughnessControls();
   }
   dirty = true;
 }
@@ -1678,6 +1759,7 @@ vp.onpointerdown = e => {
         syncLocalTranslationControls();
         syncFrameSelectionControls();
         syncLocalNameControls();
+        syncAuthoredRoughnessControls();
         moved = true;
         dirty = true;
       }
@@ -1717,6 +1799,7 @@ vp.onpointercancel = vp.onlostpointercapture = e => {
     syncLocalTranslationControls();
     syncFrameSelectionControls();
     syncLocalNameControls();
+    syncAuthoredRoughnessControls();
     dirty = true;
   }
 };
@@ -1729,6 +1812,7 @@ vp.onpointerup = e => {
     syncLocalTranslationControls();
     syncFrameSelectionControls();
     syncLocalNameControls();
+    syncAuthoredRoughnessControls();
     dirty = true;
     return;
   }
@@ -2152,6 +2236,7 @@ async function loadAssetFiles(files) {
   syncLocalTranslationControls();
   syncFrameSelectionControls();
   syncLocalNameControls();
+  syncAuthoredRoughnessControls();
   try {
     if (files.some(f => f.webkitRelativePath)) throw new Error('Folders are not supported.');
     if (files.length === 1) {
@@ -2191,6 +2276,7 @@ async function loadAssetFiles(files) {
     syncLocalTranslationControls();
     syncFrameSelectionControls();
     syncLocalNameControls();
+    syncAuthoredRoughnessControls();
   }
 }
 

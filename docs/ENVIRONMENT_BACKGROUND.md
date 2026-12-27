@@ -79,8 +79,9 @@ R54/R55 screen-refraction methods retain their previous behavior.
   (represented |exposure - 1| <= 1e-6) returns UnsupportedPost because the
   old renderer's approximate inline threshold is intentionally unchanged.
   Ordinary mesh, MASK, BLEND, particles/splats and debug geometry retain
-  their existing order and tests. This profile does not add authored
+  their existing order and tests. The original profile does not add authored
   panorama rotation, blur, cube faces, image formats or serialization fields.
+  A separate native GPU method below adds only visible panorama yaw.
 - The sky ray uses the current camera view basis, independent of translation.
   CPU and Full1 use pixel centers; Full4 retains the native fragment location
   and ordinary multisample resolve, not an explicit per-sample sky shader.
@@ -120,6 +121,45 @@ R54/R55 screen-refraction methods retain their previous behavior.
   UnsupportedSamples fallback even when the panorama is applied. An
   admitted non-linear or nonunit-exposure sky can coexist with an optical
   request that explicitly returns its old UnsupportedPost fallback.
+
+## Explicit native GPU visible panorama yaw
+
+Call `Renderer::render_with_environment_background_yaw(&frame, &target,
+request, yaw)`, where `request` is the existing borrowed
+`EnvironmentBackground { source, intensity }` and the finite yaw is a
+radian angle in `[-PI, PI]`. A positive world +Y authored yaw samples
+through its inverse: +PI/2 moves a +Z lookup to -X. Longitude wraps;
+latitude and the exact-pole zero-longitude convention remain unchanged.
+Both signed zeros retain the existing unrotated lookup. The same admitted
+native Full1/Full4 HDR16 profile, intensity, canonical camera and post
+bounds apply. The ordinary renderer and legacy profile API retain their
+old clear/fallback behavior.
+
+The explicit call returns `GpuEnvironmentBackgroundYawError` for invalid
+yaw, the existing typed background admission/staging fallback, or a
+target, frame or graphics error. A denied portable target, angle or
+background request is not drawn to the caller's target. The admitted
+native call completes submission and checks observed backend faults;
+failure after submission is not a rollback. The target must belong to
+the renderer's device, as for the existing texture-target API.
+The existing background texture identity, sampler, pass, material and
+geometry handling are unchanged; yaw only writes the private background
+uniform and shifts the visible longitude lookup. A warm yaw-only change
+does not replace or upload a panorama texture. No IBL orientation,
+direct light, depth, picking, persistent/GLB property, Web/Studio API,
+general Euler rotation or physical performance claim is added.
+
+The independent native regression covers complete fixed-source and
+authored shifted-reference images, signed cardinal/general angles in
+scoped swatches, seam/pole/off-axis, spatially varying wide backgrounds,
+foreground depth and fixed authored IBL/direct light, source replacement,
+recovery, real source upload/pass observation and typed denials.
+
+```sh
+WGPU_BACKEND=vulkan cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml \
+  --lib gpu::r83_background_yaw_tests::r83_actual_environment_background_yaw \
+  -- --ignored --exact --nocapture --test-threads=1
+```
 
 ## Reproducible native validation
 
