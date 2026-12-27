@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1602,6 +1602,85 @@ def check_packed_spz_v3(stage, consumer):
             "retainedOldReferenceExact":True}
 
 
+def check_packed_asymmetric_orthographic_bounds(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r77-orthographic-bounds.test.mjs", 8, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R77_ORTHO_BOUNDS ")) for line in lines
+            if line.startswith("# R77_ORTHO_BOUNDS ")]
+    # Exact analytic full RGBA references independently observed with the old
+    # native asymmetric camera and equivalent shifted-eye Web control.
+    gold = {
+        "symmetric":{"bytes":27648,"sha256":"03511637ea2499c5b563d4d8f81dad54eb717247cae627524f41e99477ac656e","counts":[144,36,72]},
+        "asymmetric":{"bytes":27648,"sha256":"fbc127d1205c3e25a46e2de0a97444df03308ca8f974da06c0112a11c7ba0f98","counts":[144,144,0]},
+        "resized":{"bytes":36864,"sha256":"7c152b36802eae14e883ecb382e55e83ae30cc309952fcb02438ec1e87b55798","counts":[192,192,0]},
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","oldSymmetric":True,"shiftedPoseDistinct":True,
+             "analyticFullRgba":True,"legacyGlb":True,"perspectiveRestored":True},
+            {**common,"case":"active","fixedEye":True,"ownedSnapshot":True,"parallelRays":True,
+             "projectPick":True,"resizeFixed":True,"oldGetterDenied":True,"cameraFalseExact":True,
+             "cameraTrueDenied":True,"symmetricRestored":True,"perspectiveRestored":True,"noRender":True},
+            {**common,"case":"denials","malformed":9,"invalidJsRawCalls":0,"invalidGeometry":6,
+             "readOnce":12,"reentrantDisposedRawCalls":0,"disposedRawCalls":0,"atomic":True,
+             "orbitAtomic":True,"fitDenied":True,"jsonDenied":True,"cameraTrueDenied":True,
+             "rawPacket":True,"sceneRestore":True},
+            {**common,"case":"splat","projectedAdoptionDenied":True,"emptyControl":True,
+             "loadedProjectionDenied":True,"atomic":True,"perspectiveRestored":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"fixedEyeAsymmetricBounds":True,"ownedFullSnapshot":True,
+            "legacySymmetricRetained":True,"resizePreservesBounds":True,"noRender":True,
+            "invalidJsRawCalls":0,"disposedRawCalls":0,"cameraTrueAsymmetricDenied":True}
+
+
+
+def check_packed_ply_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r77-ply-export.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R77_PLY_EXPORT_WEB ")) for line in lines
+            if line.startswith("# R77_PLY_EXPORT_WEB ")]
+    # The old source and canonical installed reference was actually rendered on both
+    # CPU-capable entries. These original wire and complete image/GLB hashes are fixed.
+    gold = {
+        "triangle":"840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+        "point":"0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+        "edited":"f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+        "triangleBytes":383,"pointBytes":315,"coloredBytes":512,
+        "rgba":"21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+        "rgbaBytes":30720,
+        "glb":"6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+        "glbBytes":1508,
+    }
+    updated = "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+    assert len(rows) == 8
+    expected = []
+    for i, entry in enumerate(("CPU", "GPU-capable CPU")):
+        color, other = rows[4*i+2]["color"], rows[4*i+2]["other"]
+        # Float sRGB encoding is checked against independent semantics and the
+        # complete raw output within each entry; don't guess a powf wire hash.
+        assert all(isinstance(h, str) and re.fullmatch(r"[0-9a-f]{64}", h) for h in (color, other))
+        assert color != other
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"legacy-control","updatedGlb":updated,"priorReadImport":True,
+             "rangeExact":True,"cloneIndependent":True},
+            {**common,"case":"owned","exactWire":True,"local":True,"independent":True,
+             "rangeExact":True,"retiredCopy":True,"noRender":True},
+            {**common,"case":"wire","color":color,"other":other,"rawExact":True,
+             "exactCaps":True,"reimport":True,"noMutation":True},
+            {**common,"case":"denials","invalidJs":12,"disposalRawCalls":0,
+             "nativeDenials":14,"unchanged":True,"noIdConsumed":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"ownedLocalBinaryPly":True,"completeFileCap":8388608,
+            "storedVertexCap":250000,"indexItemCap":750000,"noMutation":True,
+            "invalidJsAndDisposedRawCalls":0,"retainedOldReferenceExact":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1720,6 +1799,10 @@ def main():
         package_report["positionRangeWitness"]["types"]=packed_types["r76-position-range.types.ts"]
         package_report["spzV3Witness"]=check_packed_spz_v3(stage,consumer)
         package_report["spzV3Witness"]["types"]=packed_types["r76-spz-v3.types.ts"]
+        package_report["plyExportWitness"]=check_packed_ply_export(stage,consumer)
+        package_report["plyExportWitness"]["types"]=packed_types["r77-ply-export.types.ts"]
+        package_report["asymmetricOrthographicBoundsWitness"]=check_packed_asymmetric_orthographic_bounds(stage,consumer)
+        package_report["asymmetricOrthographicBoundsWitness"]["types"]=packed_types["r77-orthographic-bounds.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

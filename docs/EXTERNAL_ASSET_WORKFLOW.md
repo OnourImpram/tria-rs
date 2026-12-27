@@ -7,6 +7,7 @@ representation you actually have:
 |---|---|---|
 | Polygon mesh, materials, hierarchy or animation in binary glTF 2.0 (GLB) | `engine.models.loadGlb(bytes)` from `@tria-rs/web/gpu` | Ordinary scene nodes; inspect warnings, bounds, material and clips. The same module can render on the CPU. |
 | Split JSON `.gltf` with sidecars | `engine.models.loadGltf(json,resolver)` or `engine.models.load(url)` | Same model API, with explicit file/URL resolution. |
+| Ordinary mesh PLY (not Gaussian splats) | `engine.geometries.fromPly(bytes)` from either CPU-capable entry | Bounded independent geometry, explicitly bind a node/material. For eligible ordinary nonempty triangle or identity-indexed point geometry, `engine.geometries.exportPly(id)` returns an owned bounded local binary LE PLY snapshot; no implicit file download, scene or pose export. |
 | Standard vertex-only 3D Gaussian splat PLY, SH degree 0–3 | `engine.splats.loadPly(bytes, maxSplats)` from either Web entry point | One resident splat cloud; explicitly project with the active camera. |
 | Small programmatic degree-zero preview | `engine.splats.loadPacked(Float32Array)` | Already activated position, scale, rotation, color and opacity; no higher SH. |
 | Standalone gzip SPZ v3 (bounded profile) | `engine.splats.loadSpzV3(bytes,maxSplats)` from either Web entry, or native `tria::splats::SplatCloud::parse_spz_v3(bytes,max_splats)` | One resident cloud (Web) or decoded data (native), plus version and original antialias-source metadata; explicitly project in Web. No new renderer mode. |

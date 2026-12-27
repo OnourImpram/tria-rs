@@ -13,7 +13,11 @@ morph weight does not translate the mesh a second time.
 
 The method shares the existing base attribute handling of `MeshData::transformed`:
 normal inverse transpose and normalization, tangent transformation and
-normalization, reflected triangle winding and tangent handedness. Vertex
+normalization, reflected triangle winding and tangent handedness. Both bake
+methods determine reflection from the represented affine basis in widened
+`f64`, using the same determinant arithmetic as inverse admission. This
+avoids losing the sign of an admitted tiny, anisotropic or large basis to
+`f32` determinant underflow or overflow. Vertex
 order, raw line/point indices, UV streams (including retained source UV0),
 colors, target order and names, and present empty optional streams survive.
 Bounds and conservative morph extents are reconstructed from the resulting
@@ -46,3 +50,11 @@ Three.js r188 reference is limited to ordinary represented base
 `Matrix4` and explicit linear position-delta `Matrix3` arithmetic; it does
 not assert that Three.js applies its geometry matrix utility to morph
 attributes, or that the two engines have general morph/renderer parity.
+
+The R77 native regression covers reflected and positive ordinary, tiny,
+anisotropic and large orthogonal bases, for both bake methods and triangle,
+line and point topology. Independent represented-coordinate checks verify
+outward triangle winding and tangent handedness; other attributes, bounds,
+atomic rejection and earlier R61 behavior are retained. The R77 Three.js
+r188 reference checks the determinant and static position/normal/tangent
+direction only. It does not compare Tria's winding/hand or morph policy.

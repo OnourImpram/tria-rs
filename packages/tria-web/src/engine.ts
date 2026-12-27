@@ -28,6 +28,8 @@ import type {
   CameraState,
   OrthographicCameraOptions,
   OrthographicCameraState,
+  OrthographicBoundsOptions,
+  OrthographicBoundsState,
   DirectionalLightOptions,
   EngineTelemetry,
   FileData,
@@ -147,6 +149,9 @@ const RAW_RAY_PICK_KEYS: Keys<RawRayPickOptions> = { radius: true, near: true, f
 const ORTHOGRAPHIC_CAMERA_KEYS: Keys<OrthographicCameraOptions> = {
   eye: true, target: true, up: true, xMag: true, yMag: true, near: true, far: true,
 };
+const ORTHOGRAPHIC_BOUNDS_KEYS: Keys<OrthographicBoundsOptions> = {
+  eye: true, target: true, up: true, left: true, right: true, bottom: true, top: true, near: true, far: true,
+};
 
 /** The camera of an engine, `engine.camera`. */
 export class Camera {
@@ -215,23 +220,73 @@ export class Camera {
     return this;
   }
 
-  /** Owned active orthographic setup, or null while the camera is perspective. */
-  getOrthographic(): OrthographicCameraState | null {
+  /**
+   * Activates explicitly ordered, possibly asymmetric orthographic bounds in
+   * view-space units, without moving the authored eye. Resize preserves every
+   * bound. End orbit first; the same perspective-only restrictions as
+   * setOrthographic apply. Rejected input leaves the active camera unchanged.
+   */
+  setOrthographicBounds(options: OrthographicBoundsOptions): this {
     assertEngineLive(this.raw);
-    const v = this.raw.orthographic_camera_values();
+    checkOptions("orthographic bounds", options, ORTHOGRAPHIC_BOUNDS_KEYS);
+    // Snapshot the caller's declared values and each component once, before
+    // touching the raw engine. Reject nonfinite and nonzero-underflow inputs.
+    const { eye, target, up, left, right, bottom, top, near, far } = options;
+    const scalar = (name: string, value: number): number => {
+      const n = checkNumber(name, value), narrowed = Math.fround(n);
+      if (!Number.isFinite(n) || !Number.isFinite(narrowed) || (n !== 0 && narrowed === 0)) {
+        throw new TypeError(`\`${name}\` must be a finite, representable Float32 number`);
+      }
+      return narrowed;
+    };
+    const vector = (name: string, value: Vec3Tuple): Float32Array => {
+      if (typeof value !== "object" || value === null || value.length !== 3) {
+        throw new TypeError(`\`${name}\` must contain three finite numbers`);
+      }
+      const packed = new Float32Array(3);
+      for (let i = 0; i < 3; i += 1) packed[i] = scalar(`${name}[${i}]`, value[i]);
+      return packed;
+    };
+    const e = vector("eye", eye), t = vector("target", target), u = vector("up", up);
+    const l = scalar("left", left), r = scalar("right", right);
+    const b = scalar("bottom", bottom), h = scalar("top", top);
+    const n = scalar("near", near), f = scalar("far", far);
+    assertEngineLive(this.raw);
+    this.raw.set_orthographic_camera_bounds(e, t, u, l, r, b, h, n, f);
+    return this;
+  }
+
+  /** Owned exact active orthographic bounds, or null while perspective is active. */
+  getOrthographicBounds(): OrthographicBoundsState | null {
+    assertEngineLive(this.raw);
+    const v = this.raw.orthographic_camera_bounds_values();
     if (v.length === 0) return null;
-    if (v.length !== 13 || !v.every(Number.isFinite)) {
-      throw new Error("invalid orthographic camera snapshot");
+    if (v.length !== 15 || !v.every(Number.isFinite)) {
+      throw new Error("invalid orthographic camera bounds snapshot");
     }
     return { eye: vec3(v), target: vec3(v, 3), up: vec3(v, 6),
-      xMag: v[9], yMag: v[10], near: v[11], far: v[12] };
+      left: v[9], right: v[10], bottom: v[11], top: v[12], near: v[13], far: v[14] };
+  }
+
+  /**
+   * Owned symmetric orthographic setup, or null while perspective is active.
+   * Throws for asymmetric bounds; use getOrthographicBounds to retain their offsets.
+   */
+  getOrthographic(): OrthographicCameraState | null {
+    const v = this.getOrthographicBounds();
+    if (v === null) return null;
+    if (v.left !== -v.right || v.bottom !== -v.top) {
+      throw new Error("asymmetric orthographic camera; use getOrthographicBounds()");
+    }
+    return { eye: v.eye, target: v.target, up: v.up,
+      xMag: v.right, yMag: v.top, near: v.near, far: v.far };
   }
 
   /** Active perspective pose and projection; throws while orthographic is active. */
   get(): CameraState {
     assertEngineLive(this.raw);
     if (this.raw.orthographic_camera_values().length !== 0) {
-      throw new Error("the active camera is orthographic; use getOrthographic()");
+      throw new Error("the active camera is orthographic; use getOrthographicBounds()");
     }
     const v = this.raw.camera_values();
     return { eye: vec3(v), target: vec3(v, 3), fovY: v[6], near: v[7], far: v[8] };
@@ -579,6 +634,22 @@ export class Geometries {
       throw new RangeError("`angleRadians` must be a finite number from 0 to Math.PI");
     }
     return this.raw.geometry_edges(geometryId, angleRadians);
+  }
+
+  /**
+   * Copies one stored ordinary static local mesh to an owned binary little-endian PLY.
+   * The complete file budget is an integer from 0 to 8 MiB (default 8 MiB).
+   * Retains nonempty triangles or identity-indexed points, normals, primary UVs
+   * and optional RGBA. Extra streams, lossy topology and out-of-range colors
+   * are rejected. No scene transforms, materials, render or download.
+   */
+  exportPly(id: GeometryId, maxBytes = 8 * 1024 * 1024): Uint8Array {
+    assertEngineLive(this.raw);
+    const geometryId = checkId("geometryId", id);
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 8 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
+    }
+    return this.raw.export_geometry_ply(geometryId, maxBytes);
   }
 
   /**

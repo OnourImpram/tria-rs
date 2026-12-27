@@ -78,7 +78,7 @@ pub enum GpuBakedLightmapStatus {
 use GpuBakedLightmapFallback as Fallback;
 use GpuBakedLightmapStatus as Status;
 
-fn limits_eligible(limits: &Limits) -> bool {
+pub(crate) fn limits_eligible(limits: &Limits) -> bool {
     limits.max_bind_groups >= 4
         && limits.max_bindings_per_bind_group >= 13
         && limits.max_sampled_textures_per_shader_stage >= 9
@@ -292,6 +292,31 @@ pub(crate) struct Pipeline {
 
 impl Pipeline {
     pub(crate) fn new(device: &Device, pipe: &Pipelines, samples: u32) -> Self {
+        Self::new_variant(
+            device,
+            pipe,
+            samples,
+            compose(),
+            "fs_baked_lightmap",
+            [
+                "Tria baked lightmap textures",
+                "Tria native baked lightmap pipeline layout",
+                "Tria native baked lightmap shader",
+                "Tria opaque baked lightmap",
+            ],
+        )
+    }
+
+    // Identical private six-slot chart layout and general opaque state for
+    // the separate native profiles; their composed fragment code is distinct.
+    pub(crate) fn new_variant(
+        device: &Device,
+        pipe: &Pipelines,
+        samples: u32,
+        source: String,
+        fragment_entry: &str,
+        labels: [&str; 4],
+    ) -> Self {
         let f = wgpu::ShaderStages::FRAGMENT;
         let mut entries = Vec::with_capacity(13);
         for slot in 0..6 {
@@ -309,11 +334,11 @@ impl Pipeline {
             count: None,
         });
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Tria baked lightmap textures"),
+            label: Some(labels[0]),
             entries: &entries,
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria native baked lightmap pipeline layout"),
+            label: Some(labels[1]),
             bind_group_layouts: &[
                 &pipe.pbr_global_layout,
                 &pipe.pbr_draw_layout,
@@ -323,8 +348,8 @@ impl Pipeline {
             push_constant_ranges: &[],
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria native baked lightmap shader"),
-            source: wgpu::ShaderSource::Wgsl(compose().into()),
+            label: Some(labels[2]),
+            source: wgpu::ShaderSource::Wgsl(source.into()),
         });
         let pipelines = [
             OpaqueFaceCull::Ccw,
@@ -333,7 +358,7 @@ impl Pipeline {
         ]
         .map(|cull| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some("Tria opaque baked lightmap"),
+                label: Some(labels[3]),
                 layout: Some(&pipeline_layout),
                 vertex: wgpu::VertexState {
                     module: &shader,
@@ -375,7 +400,7 @@ impl Pipeline {
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
-                    entry_point: Some("fs_baked_lightmap"),
+                    entry_point: Some(fragment_entry),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: HDR_FORMAT,
@@ -502,24 +527,43 @@ impl FrameBindings {
         map: &RecordMap<'_>,
         stats: &mut Stats,
     ) -> Result<Self, GpuError> {
+        Self::from_chart_records(
+            device,
+            queue,
+            pipeline,
+            cache,
+            stats,
+            map.records.iter().map(|r| {
+                let binding = map.requests[r.request];
+                (r.index, r.textures, binding.source, uniform(binding))
+            }),
+        )
+    }
+
+    pub(crate) fn from_chart_records<'a>(
+        device: &Device,
+        queue: &Queue,
+        pipeline: &Pipeline,
+        cache: &mut Cache,
+        stats: &mut Stats,
+        chart_records: impl ExactSizeIterator<Item = (u32, MaterialTexKey, &'a Arc<Texture>, [f32; 8])>,
+    ) -> Result<Self, GpuError> {
         let mut groups = Vec::new();
-        let mut records = Vec::with_capacity(map.records.len());
+        let mut records = Vec::with_capacity(chart_records.len());
         let mut keys = HashMap::new();
-        for r in &map.records {
-            let binding = map.requests[r.request];
-            cache.ensure_baked_texture(device, queue, binding.source, stats)?;
-            let u = uniform(binding);
+        for (record, textures, source, u) in chart_records {
+            cache.ensure_baked_texture(device, queue, source, stats)?;
             let key = GroupKey {
-                textures: r.textures,
-                source: Arc::as_ptr(binding.source) as usize,
+                textures,
+                source: Arc::as_ptr(source) as usize,
                 uniform: u.map(f32::to_bits),
             };
             let index = *keys.entry(key).or_insert_with(|| {
                 let index = groups.len();
-                groups.push(pipeline.bind_group(device, cache, key.textures, binding.source, u));
+                groups.push(pipeline.bind_group(device, cache, key.textures, source, u));
                 index
             });
-            records.push((r.index, index));
+            records.push((record, index));
         }
         Ok(Self { groups, records })
     }

@@ -399,6 +399,13 @@ export class TriaEngine {
    */
   primitive_geometry(kind: string): number;
   /**
+   * Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
+   * The whole file is limited to max_bytes, at most 8 MiB, and the regular
+   * import vertex/index limits. Unsupported topology or streams are rejected.
+   * No scene, transform, material, rendering or geometry allocation changes.
+   */
+  export_geometry_ply(id: number, max_bytes: number): Uint8Array;
+  /**
    * Bakes a finite, invertible column-major affine matrix into a new static
    * local geometry. Preserves represented streams and the source's normal
    * update policy. The stored payload (including hidden UV0) must fit the
@@ -451,7 +458,7 @@ export class TriaEngine {
   pan_controls(dx: number, dy: number, height: number): void;
   /**
    * `[eye, target, fov y, near, far]` of the retained perspective camera, 9 numbers.
-   * Use `orthographic_camera_values` to query the active orthographic setup.
+   * Use `orthographic_camera_bounds_values` to query the active orthographic setup.
    */
   camera_values(): Float32Array;
   /**
@@ -483,9 +490,23 @@ export class TriaEngine {
   set_orthographic_camera(eye: Float32Array, target: Float32Array, up: Float32Array, x_mag: number, y_mag: number, near: number, far: number): void;
   /**
    * Owned `[eye3, target3, up3, xMag, yMag, near, far]` of the active
-   * symmetric orthographic camera, or an empty list for perspective.
+   * orthographic camera, or an empty list for perspective. Magnifications
+   * are half-extents only; use `orthographic_camera_bounds_values` to
+   * distinguish asymmetric bounds without losing their authored offsets.
    */
   orthographic_camera_values(): Float32Array;
+  /**
+   * Activates an explicitly authored orthographic camera at its fixed eye.
+   * Ordered finite view-space bounds may be asymmetric and survive resize.
+   * End orbit first; projected Gaussian splat batches require perspective.
+   * An invalid pose, projection or viewport ray leaves the previous camera intact.
+   */
+  set_orthographic_camera_bounds(eye: Float32Array, target: Float32Array, up: Float32Array, left: number, right: number, bottom: number, top: number, near: number, far: number): void;
+  /**
+   * Owned `[eye3, target3, up3, left, right, bottom, top, near, far]`
+   * of the active orthographic camera (symmetric or not), empty for perspective.
+   */
+  orthographic_camera_bounds_values(): Float32Array;
   /**
    * Advances animations and camera controls. Returns whether anything still moves.
    */
@@ -1026,6 +1047,7 @@ export interface InitOutput {
   readonly triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_enable_studio_ibl: (a: number, b: number, c: number) => void;
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_export_geometry_ply: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_export_png: (a: number, b: number) => void;
   readonly triaengine_export_scene_glb: (a: number, b: number, c: number) => void;
   readonly triaengine_export_scene_glb_with_animations: (a: number, b: number, c: number) => void;
@@ -1084,6 +1106,7 @@ export interface InitOutput {
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_orthographic_camera_bounds_values: (a: number, b: number) => void;
   readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
@@ -1139,6 +1162,7 @@ export interface InitOutput {
   readonly triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => void;
   readonly triaengine_set_node_visible: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_orthographic_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
+  readonly triaengine_set_orthographic_camera_bounds: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
   readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -1168,13 +1192,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2339: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2251: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3250: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3241: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1949: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1827: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8795: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2356: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2268: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3267: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3258: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1962: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1839: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8812: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

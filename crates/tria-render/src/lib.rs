@@ -50,6 +50,8 @@ mod baked_lightmap;
 #[doc(hidden)]
 pub use baked_lightmap::validate_baked_lightmaps;
 pub use baked_lightmap::{CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv};
+mod depth_only;
+pub use depth_only::CpuDepthOnlyError;
 mod opacity_mask;
 pub use opacity_mask::{CpuDrawOpacityMask, CpuOpacityMaskError, CpuOpacityMaskUv};
 mod background;
