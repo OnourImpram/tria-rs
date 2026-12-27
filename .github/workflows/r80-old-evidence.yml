@@ -1,0 +1,583 @@
+name: R80 actual old independent baseline
+'on':
+  push:
+    branches:
+    - work/r80-old-proof
+permissions:
+  contents: read
+jobs:
+  r188-shared-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Obtain one exact official Three.js r188 reference archive
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        npm pack three@0.188.0 --ignore-scripts --pack-destination "$RUNNER_TEMP"
+        test "$(wc -c < "$RUNNER_TEMP/three-0.188.0.tgz")" = 4490394
+        printf '%s  %s\n' '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9' "$RUNNER_TEMP/three-0.188.0.tgz" | sha256sum -c -
+        node --version
+        npm --version
+    - uses: actions/upload-artifact@v4
+      with:
+        name: r80-official-three-188
+        path: ${{ runner.temp }}/three-0.188.0.tgz
+        if-no-files-found: error
+    - name: Actual official r188 DataTexture per-row RGBA source reference, no GPU upload
+      id: r80_sdk_texture_region_official
+      continue-on-error: true
+      run: |
+        set -euo pipefail
+        E="$RUNNER_TEMP/r80-sdk-texture-region-official"
+        P="$RUNNER_TEMP/r80-sdk-r188-texture-package"
+        A="$RUNNER_TEMP/three-0.188.0.tgz"
+        mkdir "$E" "$P"
+        printf '%s  %s\n' 25262cca305c6072e162b8597ba75955d4a438dc17fd2a172ddc5ea9f12c9b4e scripts/r80-sdk-texture-region-old/official-r188-texture-region.mjs | sha256sum -c -
+        python3 -B - "$A" "$P" "$E" <<'PY'
+        import hashlib,json,sys,tarfile
+        from pathlib import Path
+        a,p,e=map(Path,sys.argv[1:]);m=lambda b:dict(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())
+        raw=a.read_bytes();assert m(raw)==dict(bytes=4490394,sha256="6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9")
+        rows={}
+        with tarfile.open(a,"r:gz") as t:
+            for n in ("package.json","build/three.module.js","build/three.core.js","src/textures/DataTexture.js","src/textures/Texture.js","src/renderers/webgl/WebGLTextures.js"):
+                i=t.getmember("package/"+n);assert i.isfile();b=t.extractfile(i).read();assert len(b)==i.size;rows[n]=m(b)
+                if n in ("package.json","build/three.module.js","build/three.core.js"):
+                    q=p/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(b)
+        assert json.loads((p/"package.json").read_bytes())["version"]=="0.188.0"
+        assert rows["src/textures/DataTexture.js"]["sha256"]=="a10fbc023df1dc0f797911c04b44930d56ced0007f996b3b7528aa7adc2a3dcc"
+        assert rows["src/textures/Texture.js"]["sha256"]=="d179d325016508ce769aec2eadfa3d125950b9bf64659221cfcd8c5d7372e7a3"
+        assert rows["src/renderers/webgl/WebGLTextures.js"]["sha256"]=="756a7467bfeed63216c44775d3b94e738ee87196eee7d349cb5e68739046c73c"
+        (e/"reference-source.json").write_text(json.dumps({"tar":m(raw),"version":"0.188.0","members":rows,"sameSharedTar":True},indent=2,sort_keys=True)+"\n")
+        PY
+        node --version > "$E/node-version.txt"
+        test "$(cat "$E/node-version.txt")" = v24.22.3
+        rc=0
+        node scripts/r80-sdk-texture-region-old/official-r188-texture-region.mjs "$P/build/three.module.js" > "$E/oracle.stdout" 2> "$E/oracle.stderr" || rc=$?
+        printf '%s\n' "$rc" > "$E/oracle.exit"
+        python3 -B scripts/verify-r80-texture-region.py --kind official --mode red --log "$E/oracle.stdout" --stderr "$E/oracle.stderr" --exit "$E/oracle.exit" --receipt "$E/receipt.json"
+        (cd "$E" && sha256sum node-version.txt oracle.exit oracle.stderr oracle.stdout receipt.json reference-source.json > SHA256SUMS)
+    - name: Preserve exact R80 official texture-region reference
+      id: r80_sdk_texture_region_official_upload
+      uses: actions/upload-artifact@v4
+      if: always()
+      continue-on-error: true
+      with:
+        name: r80-sdk-texture-region-official-reference
+        path: ${{ runner.temp }}/r80-sdk-texture-region-official/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require exact R80 official data region reference
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r80_sdk_texture_region_official.outcome }}" = success
+        test "${{ steps.r80_sdk_texture_region_official_upload.outcome }}" = success
+        E="$RUNNER_TEMP/r80-sdk-texture-region-official"
+        (cd "$E" && sha256sum --check SHA256SUMS)
+        test "$(cat "$E/oracle.exit")" = 0
+  depth-offset-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      R80_BASE: aee7c37ea6ec578dee799097fe0ab5b569d3ded1
+      R80_BASE_TREE: d8b9a8181076afda566c9b29bdca7289424b5d82
+      R80_TEST: 945b3df848d97765d74be01420bf1ff7710e8a65
+      R80_TEST_TREE: 97136e91257989af5ece48be139bc3da79e54884
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact native compiler
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        rustc -Vv
+        cargo -Vv
+    - name: Actual old ordinary coplanar depth and sole missing additive offset API
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r80-depth-offset-old-target
+      shell: bash
+      run: |
+        set -euo pipefail
+        H="$PWD/scripts/r80-depth-offset"
+        E="$RUNNER_TEMP/r80-depth-offset-old"
+        test ! -e "$E"
+        mkdir -p "$E"
+        finish() {
+          local rc=$?
+          trap - EXIT
+          if ! (cd "$E" && find . -type f ! -path ./SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+          exit "$rc"
+        }
+        trap finish EXIT
+        bind_source() {
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-list --parents -n 1 HEAD)" = "$GITHUB_SHA $R80_TEST"
+          test "$(git rev-parse 'HEAD^^{tree}')" = "$R80_TEST_TREE"
+          test "$(git rev-parse "$R80_TEST^{tree}")" = "$R80_TEST_TREE"
+          test "$(git rev-list --parents -n 1 "$R80_TEST")" = "$R80_TEST $R80_BASE"
+          test "$(git rev-parse "$R80_BASE^{tree}")" = "$R80_BASE_TREE"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git rev-parse HEAD 'HEAD^{tree}' HEAD^ 'HEAD^^{tree}' "$R80_BASE" "$R80_BASE^{tree}"
+          git show -s --format='%H %T %P' "$R80_TEST" "$R80_BASE"
+          printf '%s  %s\n' 'b934118564398133b71778a225a8da6464d0524bf10aa1eb025aec73bb17e0ac' "$H/bound-pins.sha256" | sha256sum -c -
+          (cd "$H" && sha256sum -c bound-pins.sha256)
+          sha256sum -c "$H/source-closure.sha256"
+          sha256sum -c "$H/source-pins-old.sha256"
+          sha256sum -c "$H/fixture-pins.sha256"
+          while IFS= read -r line; do
+            path="${line#*  }"
+            git diff --quiet "$R80_BASE" "$R80_TEST" -- "$path"
+            git diff --quiet "$R80_TEST" HEAD -- "$path"
+          done < "$H/source-closure.sha256"
+          while IFS= read -r line; do
+            path="${line#*  }"
+            git diff --quiet "$R80_TEST" HEAD -- "$path"
+          done < "$H/fixture-pins.sha256"
+        }
+        bind_source > "$E/source-before.log"
+        cargo fetch --locked > "$E/locked-fetch.log" 2>&1
+        rc=0
+        bash "$H/run-r80-depth-offset.sh" old "$E/proof" "$H" > "$E/runner.log" 2>&1 || rc=$?
+        printf '%s\n' "$rc" > "$E/runner.exit"
+        bind_source > "$E/source-after.log"
+        test "$rc" = 0
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r80-depth-offset-old-proof
+        path: ${{ runner.temp }}/r80-depth-offset-old/
+        include-hidden-files: true
+        if-no-files-found: error
+  pcd-lzf-old-native:
+    runs-on: ubuntu-latest
+    needs: r188-shared-source
+    timeout-minutes: 35
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - name: Set pinned Rust toolchain and validate helper pins
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        rustup override set 1.101.0
+        rustc --version
+        sha256sum -c scripts/r80-pcd-lzf-old/helper-pins.sha256
+    - name: Acquire the existing shared official r188 archive (no repeat npm pack)
+      uses: actions/download-artifact@v4
+      with:
+        name: r80-official-three-188
+        path: ${{ runner.temp }}/r80-pcd-official
+    - name: Run R80 old guarded PCD native and official reference
+      id: scope
+      run: |
+        set -euo pipefail
+        python3 -B scripts/r80-pcd-lzf-old/run-r80-pcd-lzf.py --mode old --source "$PWD" --helper "$PWD/scripts/r80-pcd-lzf-old" --output "$RUNNER_TEMP/r80-pcd-lzf-old-proof" --official-tar "$RUNNER_TEMP/r80-pcd-official/three-0.188.0.tgz"
+    - name: Retain exact actual raw old PCD proof
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r80-pcd-lzf-old-native-proof
+        path: ${{ runner.temp }}/r80-pcd-lzf-old-proof
+        if-no-files-found: error
+        include-hidden-files: true
+  tube-transport-old:
+    needs: r188-shared-source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: 1.101.0
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - uses: actions/download-artifact@v4
+      with:
+        name: r80-official-three-188
+        path: ${{ runner.temp }}
+    - name: Pin exact test-only scoped helper
+      run: |
+        echo 'c38060f6b734ffb0990fb7cc40160ef9f8cefd511b7e70fcdb56f0232d562871  scripts/r80-tube-transport-old/helper-pins.sha256' | sha256sum -c -
+        sha256sum -c scripts/r80-tube-transport-old/helper-pins.sha256
+    - run: cargo fetch --locked
+    - name: Actual old tube geometry and retained controls in both profiles
+      run: bash scripts/r80-tube-transport-old/run.sh "$RUNNER_TEMP/r80-tube-transport-old" "$RUNNER_TEMP/three-0.188.0.tgz"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r80-tube-transport-old-proof
+        path: ${{ runner.temp }}/r80-tube-transport-old
+        if-no-files-found: error
+  sdk-texture-region-old-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      R80_BASE: aee7c37ea6ec578dee799097fe0ab5b569d3ded1
+      R80_BASE_TREE: d8b9a8181076afda566c9b29bdca7289424b5d82
+      R80_TEST: 945b3df848d97765d74be01420bf1ff7710e8a65
+      R80_TEST_TREE: 97136e91257989af5ece48be139bc3da79e54884
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact pinned native compiler
+      run: |
+        set -euo pipefail
+        rustup toolchain install 1.101.0 --profile minimal
+        rustc +1.101.0 -vV
+        cargo +1.101.0 --version
+    - name: R80 actual old missing raw texture-region and healthy controls
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r80-sdk-texture-region-native-target
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: |
+        set -euo pipefail
+        python3 -B scripts/r80-sdk-texture-region-old/run-r80-texture-region-old.py --repo "$PWD" --base "$R80_BASE" --base-tree "$R80_BASE_TREE" --test "$R80_TEST" --test-tree "$R80_TEST_TREE" --lane native --work "$RUNNER_TEMP/r80-sdk-texture-region-native-work" --out "$RUNNER_TEMP/r80-sdk-texture-region-native-old"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r80-sdk-texture-region-old-native
+        path: ${{ runner.temp }}/r80-sdk-texture-region-native-old/
+        include-hidden-files: true
+        if-no-files-found: error
+  sdk-shared-old-node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+    env:
+      R80_BASE: aee7c37ea6ec578dee799097fe0ab5b569d3ded1
+      R80_BASE_TREE: d8b9a8181076afda566c9b29bdca7289424b5d82
+      R80_TEST: 945b3df848d97765d74be01420bf1ff7710e8a65
+      R80_TEST_TREE: 97136e91257989af5ece48be139bc3da79e54884
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: One exact prior R79 canonical artifact (no new pack)
+      uses: actions/download-artifact@v4
+      with:
+        name: r79-combined-fresh-web
+        run-id: '52089286661'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r80-prior-web-original
+    - name: Exact accepted source, one locked compiler and admitted prior package
+      id: r80_shared_old_setup
+      run: |
+        set -euo pipefail
+        E="$RUNNER_TEMP/r80-old-shared-setup"
+        C="$RUNNER_TEMP/r80-old-ts"
+        P="$RUNNER_TEMP/r80-prior-web-original/dist/r79-combined-fresh-web"
+        mkdir "$E" "$C"
+        test "$(git rev-parse HEAD^)" = "$R80_TEST"
+        test "$(git rev-parse HEAD^^{tree})" = "$R80_TEST_TREE"
+        test "$(git rev-parse HEAD~2)" = "$R80_BASE"
+        test "$(git rev-parse HEAD~2^{tree})" = "$R80_BASE_TREE"
+        test -z "$(git status --porcelain --untracked-files=all)"
+        printf 'helper=%s\nhelper_tree=%s\ntest=%s\ntest_tree=%s\nbase=%s\nbase_tree=%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$R80_TEST" "$R80_TEST_TREE" "$R80_BASE" "$R80_BASE_TREE" > "$E/source-pin.txt"
+        printf 'prior_name=%s\nprior_run=%s\nprior_artifact=%s\nprior_original_bytes=%s\nprior_original_sha=%s\naccepted_main_quality_run=%s\nstrict_hosted_receipt_sha=%s\n' 'r79-combined-fresh-web' '52089286661' '17968905098' '6020977' '39f7146a597f90631f34e776ae74e3e32d5d7472c14b1cfa5814a3834a355d74' '52096064244' '054fe87453c89a5c379bd0ee40fb8a03df6a0cbea3bae57812d849db3d4506fe' > "$E/prior-origin.txt"
+        for f in package.json package-lock.json; do
+          git show "$R80_BASE:packages/tria-web/$f" > "$C/$f"
+          cmp "packages/tria-web/$f" "$C/$f"
+        done
+        (cd "$C"; sha256sum -c <<'PIN'
+        ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840  package.json
+        c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037  package-lock.json
+        PIN
+        ) | tee "$E/compiler-inputs.log"
+        (cd "$P"; sha256sum -c <<'PIN'
+        eb152e9ed1e3e7cb34a8d714541c573f327eb9920666832973ca87eafdf79a20  npm/tria-rs-web-1.0.0.tgz
+        9f85017ad5a6c54505ef42b22c211e20ba01228e52da1aaed0e94c134dd81cbc  npm/web-package-report.json
+        ba44747fc0866ec4717eeeebeaea4a8863086030fe56b76bf2b303c40ac51763  sdk-emission.json
+        054fe87453c89a5c379bd0ee40fb8a03df6a0cbea3bae57812d849db3d4506fe  strict-receipt.json
+        PIN
+        ) | tee "$E/prior-package-inputs.log"
+        test "$(wc -c < "$P/npm/tria-rs-web-1.0.0.tgz")" = '3039619'
+        test "$(wc -c < "$P/npm/web-package-report.json")" = '391809'
+        test "$(wc -c < "$P/sdk-emission.json")" = '3846'
+        test "$(wc -c < "$P/strict-receipt.json")" = '5561'
+        set +e
+        npm ci --prefix "$C" --ignore-scripts --no-audit --no-fund 2>&1 | tee "$E/npm-ci.log"
+        exits=("${PIPESTATUS[@]}")
+        set -e
+        printf '%s\n' "${exits[0]}" > "$E/npm-ci.exit"
+        printf '%s\n' "${exits[1]}" > "$E/npm-ci-tee.exit"
+        test "${exits[0]}" = 0
+        test "${exits[1]}" = 0
+        node --version | tee "$E/node-version.txt"
+        npm --version | tee "$E/npm-version.txt"
+        node "$C/node_modules/typescript/bin/tsc" --version | tee "$E/typescript-version.txt"
+        test "$(cat "$E/node-version.txt")" = v24.22.3
+        test "$(cat "$E/npm-version.txt")" = 11.19.1
+        test "$(cat "$E/typescript-version.txt")" = 'Version 6.0.2'
+        test -z "$(git status --porcelain --untracked-files=all)"
+    - name: Preserve one exact shared setup
+      id: r80_shared_old_setup_upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: r80-sdk-old-shared-setup
+        path: ${{ runner.temp }}/r80-old-shared-setup/
+        if-no-files-found: error
+        include-hidden-files: true
+    - name: R80 actual old source/installed texture-region API and strict types
+      id: r80_texture_region_old
+      continue-on-error: true
+      run: |
+        set -euo pipefail
+        python3 -B scripts/r80-sdk-texture-region-old/run-r80-texture-region-old.py --repo "$PWD" --base "$R80_BASE" --base-tree "$R80_BASE_TREE" --test "$R80_TEST" --test-tree "$R80_TEST_TREE" --lane node --prior-dir "$RUNNER_TEMP/r80-prior-web-original" --compiler-dir "$RUNNER_TEMP/r80-old-ts" --work "$RUNNER_TEMP/r80-sdk-texture-region-installed" --out "$RUNNER_TEMP/r80-sdk-texture-region-node-old"
+    - name: Preserve exact actual R79 old SDK Web proof
+      id: r80_texture_region_old_upload
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r80-sdk-texture-region-old-node
+        path: ${{ runner.temp }}/r80-sdk-texture-region-node-old/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require R80 texture-region ordinary exact guarded red
+      if: always()
+      run: |
+        set -euo pipefail
+        test "${{ steps.r80_shared_old_setup.outcome }}" = success
+        test "${{ steps.r80_shared_old_setup_upload.outcome }}" = success
+        test "${{ steps.r80_texture_region_old.outcome }}" = success
+        test "${{ steps.r80_texture_region_old_upload.outcome }}" = success
+        python3 -B -c 'import json,sys; assert json.load(open(sys.argv[1]))=={"classification":"confirmed_guarded_red","lane":"node","failedGuards":[]}' "$RUNNER_TEMP/r80-sdk-texture-region-node-old/summary.json"
+  gpu-splat-global-sort-old:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      R80_GPU_CANONICAL: 945b3df848d97765d74be01420bf1ff7710e8a65
+      R80_GPU_CANONICAL_TREE: 97136e91257989af5ece48be139bc3da79e54884
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Prepare bounded native software Vulkan environment
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libvulkan1 mesa-vulkan-drivers vulkan-tools libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        rustup toolchain install 1.101.0 --profile minimal
+    - name: Exact raw single-batch splat legacy red and healthy controls
+      run: bash scripts/r80-splat-global-sort-old/run.sh
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r80-old-gpu-splat-sort-proof
+        path: ${{ runner.temp }}/r80-old-gpu-splat-sort-proof/
+        if-no-files-found: error
+        include-hidden-files: true
+  studio-old:
+    name: R80 old Studio selected local numeric translation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact canonical parent and complete helper-only source
+      shell: bash
+      run: bash scripts/r80-hosted/verify.sh "$GITHUB_WORKSPACE" "74f57e68fab95e91b929952d5df266d1c936cb464e2be701fba09f4b82b276b2"
+    - uses: actions/checkout@v4
+      with:
+        ref: aee7c37ea6ec578dee799097fe0ab5b569d3ded1
+        path: accepted-r79
+        fetch-depth: 1
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+    - name: Retrieve exact prior accepted main deployment artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: github-pages
+        run-id: 52096064224
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/r80-prior-pages
+    - name: Retrieve exact prior accepted main browser binding artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: tria-pages-browser-evidence
+        run-id: 52096064224
+        github-token: ${{ github.token }}
+        path: ${{ runner.temp }}/r80-prior-browser
+    - name: Install existing pinned browser tooling (no Studio WASM build)
+      run: |
+        set -euo pipefail
+        npm install --no-save --no-package-lock playwright@1.62.1
+        npx playwright install --with-deps chromium
+    - name: Actual old Studio native history, keyboard and touch controls
+      run: |
+        set -euo pipefail
+        ROOT="$GITHUB_WORKSPACE"; BASE="$ROOT/accepted-r79"
+        E="$RUNNER_TEMP/r80-studio-translation-old"; P="$RUNNER_TEMP/r80-prior-pages-verified"
+        B="$RUNNER_TEMP/r80-prior-studio.binding.json"
+        O="$ROOT/scripts/r80-studio-local-translation-host/origin.json"
+        D="$RUNNER_TEMP/r80-prior-pages"; F="$RUNNER_TEMP/r80-prior-browser"
+        mkdir -p "$E"
+        finish() {
+          local rc=$?
+          trap - EXIT
+          if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+          exit "$rc"
+        }
+        trap finish EXIT
+        capture() {
+          local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+          "$@" > "$stdout" 2> "$stderr" || rc=$?
+          printf '%s\n' "$rc" > "$exitfile"
+        }
+        verify_prior() {
+          python3 -B scripts/r80-studio-local-translation-host/verify-old-inputs.py --phase "$1" --test-source "$ROOT" --build-source "$BASE" --pages "$P" --binding "$B" --origin "$O" --evidence "$E" --deploy-download "$D" --browser-download "$F"
+        }
+        verify_prior pre | tee "$E/source-preflight.json"
+        cp "$O" "$E/origin.json"; cp "$B" "$E/studio-pages.build.json"
+        rustc -Vv > "$E/rustc.txt"; cargo -V > "$E/cargo.txt"
+        node --version > "$E/node.txt"; npm --version > "$E/npm.txt"
+        test ! -e "$E/native"
+        capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R80_TRANSLATION_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r80_local_translation_tests::r80_native_local_translation_existing_edit_history -- --exact --nocapture --test-threads=1
+        cat "$E/native.stdout" "$E/native.stderr"
+        test "$(cat "$E/native.exit")" = 0
+        python3 -B - "$ROOT" "$E" <<'PY'
+        import hashlib,json,subprocess,sys,os
+        from pathlib import Path
+        root,e=map(Path,sys.argv[1:]);host=json.loads((e/'expected-host.json').read_bytes())
+        git=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+        c,t=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+        assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+        pair=lambda b:{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+        n=e/'native';rows=('before','applied','undo','redo','restore','clear','fresh')
+        expected={f'{k}.{x}' for k in rows for x in ('rgba','json','glb')}|{'oracle.json','r80-local-translation.glb'}
+        assert len(expected)==23 and {p.name for p in n.iterdir()}==expected and all(p.is_file() and not p.is_symlink() for p in n.iterdir())
+        oracle=json.loads((n/'oracle.json').read_bytes());ls=(e/'native.stdout').read_text().splitlines()
+        assert [x.split('R80_TRANSLATION_NATIVE ',1)[1] for x in ls if 'R80_TRANSLATION_NATIVE ' in x]==list(rows)
+        assert [json.loads(x.split('R80_TRANSLATION_CONTROL ',1)[1]) for x in ls if 'R80_TRANSLATION_CONTROL ' in x]==[oracle]
+        assert any('test result: ok. 1 passed; 0 failed; 0 ignored;' in x for x in ls)
+        files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}
+        assert files['r80-local-translation.glb']=={'bytes':1400,'sha256':'aa0c611eaf7d63bc7a8e1e8d1eda29a4365f4801119a3e68ce419f7883cf14dc'}
+        origin={'schema':'tria-r80-native-local-translation-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},'nativeExit':0,'oracle':files['oracle.json'],'files':files,'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}
+        (e/'native-origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+        PY
+        node --check scripts/r80-studio-local-translation/translation-browser.cjs
+        python3 -B scripts/r80-studio-local-translation/verify-translation.py --self-test | tee "$E/pure.log"
+        test ! -e "$E/raw"
+        capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r80-studio-local-translation/translation-browser.cjs "$ROOT" "$BASE" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"
+        capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r80-studio-local-translation/verify-translation.py --expect old --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$BASE" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$O" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
+        cat "$E/actual.stderr" "$E/guard.stderr" "$E/receipt.json"
+        [[ "$(cat "$E/actual.exit")" = 1 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+        verify_prior post | tee "$E/source-postflight.json"
+        python3 -B - "$E" <<'PY'
+        import hashlib,json,sys
+        from pathlib import Path
+        e=Path(sys.argv[1]);r=json.loads((e/'receipt.json').read_bytes());raw=(e/'actual.json').read_bytes();a=json.loads(raw)
+        assert r['classification']=='observed_missing_numeric_local_translation' and r['allExact'] and r['actualTargetLanes']==2
+        assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()} and a['targetPassed'] is False
+        assert a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2
+        n=r['native'];assert n['files']==23 and n['completeCpuRgba']==7 and n['historyOneCommand'] and n['fullUndoRedoExact'] and n['localPositionOnly']
+        assert len(n['freshNodeIds'])==4 and n['freshNodeIds']==sorted(set(n['freshNodeIds']))
+        assert len(r['views'])==2 and all(v['actualTarget'] is False and v['retainedHealthy'] and not v['oneExplicitApply'] and v['actualTypedDenials']==0 and v['builtinSelectedUnsupported'] and v['rawFiles']==28 for v in r['views'])
+        names={p.name for p in (e/'raw').iterdir()};assert len(names)==r['browserEvidenceFiles']==56
+        assert len([n for n in names if n.endswith('.rgba')])==20 and len([n for n in names if n.endswith('.json')])==20 and len([n for n in names if n.endswith('.glb')])==16
+        assert (e/'origin.json').read_bytes() and len(list((e/'native').iterdir()))==23
+        pre=json.loads((e/'source-preflight.json').read_bytes());post=json.loads((e/'source-postflight.json').read_bytes())
+        assert pre.pop('observationPhase')=='pre' and post.pop('observationPhase')=='post' and pre==post and pre['allExact'] and pre['newStudioWasmBuild'] is False
+        out={'allExact':True,'actualOldTargetsAbsent':2,'nativeFiles':23,'nativeCpuRgba':7,'fullBrowserRawFiles':56,'cpuRgba':20,'nativeSceneDocuments':20,'nativeGlb':16,'noJS':2,'retainedNativeControls':True,'builtinSelectedUnsupported':True,'browserExit':1,'guardExit':0,'newStudioWasmBuild':False,'priorProvider':pre['priorProvider'],'source':pre['source']}
+        (e/'old-joined.json').write_text(json.dumps(out,sort_keys=True,indent=2)+'\n');print(json.dumps(out,sort_keys=True,indent=2))
+        PY
+        test -z "$(git status --porcelain --untracked-files=no)"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r80-old-studio-local-translation
+        path: ${{ runner.temp }}/r80-studio-translation-old/
+        if-no-files-found: warn

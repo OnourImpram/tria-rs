@@ -1,0 +1,7 @@
+4881c98cfe4375995d4175c90815fb514f5064a665bc32076306c7df3463eafc  scripts/r80-pcd-lzf-old/expected.json
+468ab47fbe4cc8242012e10f2e457081ec159b8c43e6d3d458be7644131944d2  scripts/r80-pcd-lzf-old/prior-r78.json
+81e732ca81ea23a1d0a26f0df6dea114482b53195f823004c720f831cc09bb93  scripts/r80-pcd-lzf-old/r80-official-r188-pcd-lzf.mjs
+cb55479f4d918d71f90fa60bdc014181e291dbcd324f363ea1ee99687dbd82ab  scripts/r80-pcd-lzf-old/run-r80-pcd-lzf.py
+86bf2d0b9203f74ba894615f9fed634fcc2cc19d460d3fcce7c539c00ecee3cf  scripts/r80-pcd-lzf-old/source-pins.json
+f33bf653c1db0746bde64040c711f25e29df9a896e8d3803bd35e859dd81af0d  scripts/r80-pcd-lzf-old/verify-r80-pcd-lzf.py
+3af60a7fac3dae4884427b3acb45f57fbb1c19f7ca9c89f8571ceebeb57bbc1e  scripts/r80-pcd-lzf-old/wire-oracle.py

@@ -1,0 +1,22 @@
+// Only the stored-data/range semantics of genuine Three.js r188. No GPU observation.
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {pathToFileURL} from "node:url";
+import {resolve} from "node:path";
+assert.equal(process.argv.length,3);
+const {DataTexture,RGBAFormat,UnsignedByteType,REVISION}=await import(pathToFileURL(resolve(process.argv[2])).href);
+assert.equal(REVISION,"188");
+const old=Buffer.from("101112ff202122ff303132ff404142ff505152ff606162ff707172ff808182ff909192ffa0a1a2ffb0b1b2ffc0c1c2ff","hex");
+const patch=Buffer.from("01020380040506ff070809000a0b0cff","hex");
+const expected=Buffer.from("101112ff202122ff303132ff404142ff505152ff01020380040506ff808182ff909192ff070809000a0b0cffc0c1c2ff","hex");
+const data=Uint8Array.from(old),texture=new DataTexture(data,4,3,RGBAFormat,UnsignedByteType),id=texture.id,version=texture.version;
+const pair=b=>({bytes:b.length,sha256:createHash("sha256").update(b).digest("hex")});
+assert.equal(texture.image.data,data);assert.equal(texture.image.width,4);assert.equal(texture.image.height,3);assert.equal(texture.generateMipmaps,false);assert.equal(texture.flipY,false);
+data.set(patch.subarray(0,8),20);texture.addUpdateRange(20,8);
+data.set(patch.subarray(8),36);texture.addUpdateRange(36,8);
+texture.needsUpdate=true;
+assert.deepEqual(Buffer.from(texture.image.data),expected);assert.equal(texture.id,id);assert.equal(texture.version,version+1);
+const ranges=structuredClone(texture.updateRanges);assert.deepEqual(ranges,[{start:20,count:8},{start:36,count:8}]);
+texture.clearUpdateRanges();assert.deepEqual(texture.updateRanges,[]);assert.deepEqual(Buffer.from(data),expected);
+console.log(JSON.stringify({scope:"Pinned r188 DataTexture caller data and per-row RGBA ranges only; no GPU upload observation",revision:REVISION,width:4,height:3,old:pair(old),patch:pair(patch),updated:pair(expected),ranges,cleared:true,sameTexture:true,callerDataLive:true,versionIncrement:true}));
+texture.dispose();

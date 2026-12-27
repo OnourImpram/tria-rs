@@ -1,0 +1,7 @@
+1c5d28174dcbc76287ec998032bcf07f9b9be83e67b07d7921c61a4a16f32670  scripts/r80-tube-transport-old/official-r188-tube.mjs
+46d5236d1ba97b3b32bb7712e1cee7a6cc8947679acfe39b1a6b510300af2978  scripts/r80-tube-transport-old/oracle.expected.json
+17a022f1f03f142af0b0c57de3a95470b8d620db767a1aa78e35e1edf69ae668  scripts/r80-tube-transport-old/parser-selftest.py
+3f4bd28648e2c2507ef11c707a0dc9a2c7861b9caefc122ad6da6ea0a2047356  scripts/r80-tube-transport-old/run.sh
+bed6fd619fb28fc022f5c549008621a4ce33d7b3ea82655a1c22368f72129cea  scripts/r80-tube-transport-old/tube-oracle.py
+7bb57f1bd2730fbd17cf0bbf80c00c8a19fa0bf9f4e66662911b0743ced7cb24  scripts/r80-tube-transport-old/verify-r80-tube.py
+bedc7caddc3148ead104f4e21d1cfe024a1b9733f7ca58256fb9597475efe77b  scripts/r80-tube-transport-old/verify-source.py
