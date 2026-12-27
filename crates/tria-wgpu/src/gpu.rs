@@ -5654,3 +5654,7 @@ mod r70_baked_level_zero_residency_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r71_shared_texture_view_tests.rs"]
 mod r71_shared_texture_view_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r79_material_upload_tests.rs"]
+mod r79_material_upload_tests;

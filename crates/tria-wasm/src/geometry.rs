@@ -982,3 +982,8 @@ mod r76_position_range_tests;
 mod r77_ply_export_controls;
 #[cfg(test)]
 mod r77_ply_export_tests;
+
+#[cfg(test)]
+mod r79_geometry_attributes_controls;
+#[cfg(test)]
+mod r79_geometry_attributes_tests;
