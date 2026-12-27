@@ -2094,6 +2094,13 @@ impl Renderer {
                                     0..(batch.range.end - batch.range.start),
                                 );
                             }
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r81_point_shadow_face_tests::submitted(
+                                c as u32,
+                                &batch.range,
+                                mesh.count,
+                                self.supports_first_instance,
+                            );
                         }
                     }
                 }
@@ -5638,6 +5645,10 @@ mod r48_uniform_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r51_empty_shadow_tests.rs"]
 mod r51_empty_shadow_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r81_point_shadow_face_tests.rs"]
+mod r81_point_shadow_face_tests;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r54_static_bundle_tests.rs"]
