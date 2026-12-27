@@ -1772,3 +1772,6 @@ mod r76_clip_timeline_tests;
 
 #[cfg(test)]
 mod r77_shader_editor_tests;
+
+#[cfg(test)]
+mod r78_gizmo_controls_tests;
