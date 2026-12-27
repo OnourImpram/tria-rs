@@ -54,6 +54,173 @@ class OptionalCompressionEvidenceTests(unittest.TestCase):
         self.assertEqual((result['sampled_exact'],result['fallback_exact']),(0,6))
 
 
+class WindowsFormatCoverageTests(unittest.TestCase):
+    """Pure coverage and fail-closed tests; no Rust runtime claim."""
+    def fixture(self, root):
+        # Initial workspace has two actual members; a path dependency belongs
+        # to a separate workspace containing another member. Cargo fmt --all
+        # recursively includes every member of each reached local workspace.
+        def file(name):
+            path=root/name
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text("",encoding="utf8")
+            return str(path)
+        file("Cargo.toml")
+        file("dep-root/Cargo.toml")
+        def package(name, folder, targets, dependencies=()):
+            return {"id":name,"name":name,"source":None,"manifest_path":file(folder+"/Cargo.toml"),
+                    "targets":[{"name":str(i),"kind":["test" if i else "lib"],"edition":"2024","src_path":file(folder+"/"+target)}
+                               for i,target in enumerate(targets)],
+                    "dependencies":[{"name":target,"path":str(root/folder2),"source":None,"kind":kind,"optional":optional,"target":cfg}
+                                    for target,folder2,kind,optional,cfg in dependencies]+[{"name":"registry","source":"registry+https://example.invalid","path":None}]}
+        app=package("app","app",["src/lib.rs","tests/one.rs","examples/show.rs","benches/bench.rs","build.rs"],
+                    [("dep","dep-root/dep",None,True,"cfg(windows)"),("devdep","dep-root/dep","dev",False,None)])
+        helper=package("helper","helper",["src/main.rs"],[("dep","dep-root/dep","build",False,None)])
+        dep=package("dep","dep-root/dep",["src/lib.rs","src/bin/tool.rs","tests/nested/main.rs"],[("helper","helper","dev",False,None)])
+        sibling=package("unrelated","dep-root/unrelated",["src/lib.rs"])
+        def metadata(*packages, workspace):
+            return {"packages":list(packages),"workspace_members":[p["id"] for p in packages],"workspace_root":str(root/workspace),"resolve":None,"version":1}
+        return metadata(app,helper,workspace="."),metadata(dep,sibling,workspace="dep-root")
+
+    def test_exact_workspace_path_dependency_coverage_and_argument_bound(self):
+        import check
+        import subprocess
+        with tempfile.TemporaryDirectory(prefix="fmt with spaces ") as folder:
+            root=Path(folder).resolve()
+            first,second=self.fixture(root)
+            calls=[]
+            def metadata(cmd, **kwargs):
+                self.assertEqual(cmd[:5],["cargo","metadata","--format-version","1","--no-deps"])
+                self.assertIn("--locked",cmd)
+                self.assertEqual(kwargs["cwd"],root)
+                manifest=Path(cmd[cmd.index("--manifest-path")+1]).resolve()
+                calls.append(manifest)
+                return json.dumps(first if manifest==root/"Cargo.toml" else second).encode()
+            with mock.patch.object(check.subprocess,"check_output",side_effect=metadata):
+                plan=check.windows_format_plan(root,root/"Cargo.toml")
+            self.assertEqual(calls,[root/"Cargo.toml",root/"dep-root/dep/Cargo.toml"])
+            self.assertEqual([p["package"] for p in plan],["app","dep","helper","unrelated"])
+            self.assertEqual(sum(len(p["targets"]) for p in plan),10)
+            for pkg in plan:
+                self.assertEqual(pkg["command"], ["cargo","fmt","--manifest-path",str(root/pkg["manifest"]),"--package",pkg["package"],"--","--check"])
+                self.assertNotIn("--all",pkg["command"])
+                self.assertLessEqual(pkg["estimated_utf16_upper_bound"],32767)
+            arguments=["rustfmt",r"C:\with space\😀.rs","C:\\end\\"]
+            self.assertEqual(check.windows_command_units(arguments),len(subprocess.list2cmdline(arguments).encode("utf-16-le"))//2+1)
+
+    def test_missing_metadata_outside_dependency_and_overlong_package_fail_closed(self):
+        import check
+        import copy
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder).resolve();first,second=self.fixture(root)
+            cases=[]
+            x=copy.deepcopy(first);x["workspace_members"].append("not-present");cases.append(x)
+            x=copy.deepcopy(first);x["packages"][0]["targets"]=[];cases.append(x)
+            x=copy.deepcopy(first);x["packages"][0]["dependencies"][0]["path"]=str(root.parent/"outside");cases.append(x)
+            x=copy.deepcopy(first);x["packages"][0]["targets"][0]["src_path"]=str(root/"missing.rs");cases.append(x)
+            for bad in cases:
+                with self.subTest(bad=bad),mock.patch.object(check.subprocess,"check_output",return_value=json.dumps(bad).encode()):
+                    with self.assertRaises(ValueError):check.windows_format_plan(root,root/"Cargo.toml")
+            with mock.patch.object(check.subprocess,"check_output",side_effect=[json.dumps(first).encode(),json.dumps(second).encode()]),mock.patch.object(check,"windows_command_units",return_value=32768):
+                with self.assertRaises(ValueError):check.windows_format_plan(root,root/"Cargo.toml")
+
+    def test_checked_in_target_roots_model_and_individual_bounds(self):
+        import check
+        import tomllib
+        from pathlib import PureWindowsPath
+        # Independent source model for the present workspace's conventional
+        # Cargo target roots, including examples, integration tests and benches.
+        # Actual hosted metadata is still the source of the executed plan.
+        groups={}
+        host=PureWindowsPath(r"D:\a\tria-rs\tria-rs")
+        for manifest in sorted((ROOT/"crates").glob("*/Cargo.toml")):
+            folder=manifest.parent
+            data=tomllib.loads(manifest.read_text(encoding="utf8"))
+            roots={x for x in (folder/"src/lib.rs",folder/"src/main.rs",folder/"build.rs") if x.is_file()}
+            for section in ("src/bin","examples","tests","benches"):
+                roots.update((folder/section).glob("*.rs"))
+                roots.update((folder/section).glob("*/main.rs"))
+            for key in ("lib","bin","example","test","bench"):
+                entries=data.get(key,[])
+                if isinstance(entries,dict):entries=[entries]
+                for entry in entries:
+                    if "path" in entry:roots.add(folder/entry["path"])
+            self.assertTrue(roots)
+            labels=[str(host/PureWindowsPath(x.relative_to(ROOT).as_posix())) for x in sorted(roots)]
+            groups[data["package"]["name"]]=labels
+        # The currently checked-in WASM --all closure reaches all CPU crates
+        # and the optional target-specific GPU workspace. Check the actual
+        # source-derived roots, not a synthetic list of truncated file names.
+        self.assertIn("tria-wasm",groups);self.assertIn("tria-wgpu",groups)
+        paths=[path for group in groups.values() for path in group]
+        self.assertGreater(len(paths),len(groups))
+        # The historical actual Windows overflow is recorded separately. Do
+        # not require the repository to remain oversized forever: keep the
+        # current per-package model dynamic and the aggregate stress synthetic.
+        self.assertTrue(all(check.windows_command_units(["rustfmt","--edition","2024","--check",*group])+8*len(group)+2048<=32767 for group in groups.values()))
+        synthetic=[str(host/"crates"/("package-"+str(i%8))/"tests"/("synthetic-format-target-"+str(i)+".rs")) for i in range(800)]
+        prefix=["rustfmt","--edition","2024","--check"]
+        self.assertGreater(check.windows_command_units([*prefix,*synthetic]),32767)
+        self.assertTrue(all(check.windows_command_units([*prefix,*synthetic[i:i+100]])+8*len(synthetic[i:i+100])+2048<=32767 for i in range(0,len(synthetic),100)))
+
+    def test_real_main_dispatch_and_single_aggregate_report(self):
+        import check
+        import subprocess
+        import sys
+        plan=[{"package":p,"command":["cargo","fmt","--manifest-path",p+"/Cargo.toml","--package",p,"--","--check"],
+               "manifest":p+"/Cargo.toml","targets":[p+"/src/lib.rs"],"estimated_utf16_upper_bound":100} for p in ("one","two","three")]
+        original=["cargo","fmt","--manifest-path","crates/tria-wasm/Cargo.toml","--all","--","--check"]
+        for platform,failed in (("Linux",False),("Windows",False),("Windows",True)):
+            with self.subTest(platform=platform,failed=failed),tempfile.TemporaryDirectory() as folder:
+                root=Path(folder);report=root/"quality.json";calls=[]
+                def fake_run(cmd, **kwargs):
+                    calls.append(cmd)
+                    if failed and cmd==plan[1]["command"]:
+                        return subprocess.CompletedProcess(cmd,101,stdout="genuine format difference\n")
+                    return subprocess.CompletedProcess(cmd,0,stdout="test result: ok. 1 passed; 0 failed; 0 ignored;\n")
+                with mock.patch.object(check,"ROOT",root),mock.patch.object(check.platform,"system",return_value=platform), \
+                     mock.patch.object(check,"windows_format_plan",return_value=plan,create=True) as planner, \
+                     mock.patch.object(check.subprocess,"check_output",return_value="rustc synthetic"), \
+                     mock.patch.object(check.subprocess,"run",side_effect=fake_run), \
+                     mock.patch.object(sys,"argv",["check.py","--group","wasm","--report",str(report)]),mock.patch("builtins.print"):
+                    if failed:
+                        with self.assertRaises(SystemExit) as error:check.main()
+                        self.assertEqual(error.exception.code,101)
+                    else:check.main()
+                rows=json.loads(report.read_text())["checks"]
+                self.assertEqual([x["name"] for x in rows].count("wasm-format"),1)
+                row=rows[0]
+                if platform=="Windows":
+                    planner.assert_called_once_with(root,root/"crates/tria-wasm/Cargo.toml")
+                    self.assertEqual(row["format_plan"],plan)
+                    expected=plan[:2] if failed else plan
+                    self.assertEqual(calls[:len(expected)],[p["command"] for p in expected])
+                    self.assertEqual([p["command"] for p in row["format_steps"]],[p["command"] for p in expected])
+                    self.assertEqual([p["exit"] for p in row["format_steps"]],[0,101] if failed else [0,0,0])
+                    self.assertNotIn(original,calls)
+                else:
+                    planner.assert_not_called()
+                    self.assertEqual(calls[0],original)
+                    self.assertEqual(row["command"]," ".join(original))
+                    self.assertNotIn("format_steps",row)
+                self.assertEqual(row["exit"],101 if failed else 0)
+                self.assertEqual(len(rows),1 if failed else 5)
+                if failed:self.assertEqual(len(calls),2)
+
+    def test_batch_execution_stops_and_preserves_genuine_rustfmt_failure(self):
+        import check
+        import subprocess
+        commands=[{"package":p,"command":["cargo","fmt","--package",p],"manifest":p+"/Cargo.toml","targets":[],"estimated_utf16_upper_bound":100} for p in ("one","two","three")]
+        outputs=[subprocess.CompletedProcess(commands[0]["command"],0,stdout="one\n"),subprocess.CompletedProcess(commands[1]["command"],101,stdout="format difference\n")]
+        with mock.patch.object(check.subprocess,"run",side_effect=outputs) as runner:
+            result,steps=check.run_windows_format_plan(commands,cwd=ROOT,env={})
+        self.assertEqual(result.returncode,101)
+        self.assertIn("format difference",result.stdout)
+        self.assertEqual(runner.call_count,2)
+        self.assertEqual([x["exit"] for x in steps],[0,101])
+        self.assertEqual([x["package"] for x in steps],["one","two"])
+
+
 class R74CaptureQualityRegistrationTests(unittest.TestCase):
     def test_frozen_capture_inputs_and_parser_negatives(self):
         import subprocess
@@ -94,6 +261,7 @@ class R74CaptureQualityRegistrationTests(unittest.TestCase):
                     return subprocess.CompletedProcess(cmd, 0, stdout=summary + compression + "\n")
                 # Registration-only synthetic process receipts; not native/GPU evidence.
                 with mock.patch.object(check, "ROOT", Path(directory)), \
+                     mock.patch.object(check.platform, "system", return_value="Linux"), \
                      mock.patch.object(sys, "argv", args), \
                      mock.patch.object(check.subprocess, "check_output", return_value="rustc synthetic"), \
                      mock.patch.object(check.subprocess, "run", side_effect=fake_run), \
