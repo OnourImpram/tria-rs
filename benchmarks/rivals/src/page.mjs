@@ -9,7 +9,7 @@ const canvas = document.querySelector('canvas');
 canvas.width = WIDTH;
 canvas.height = HEIGHT;
 
-const seen = { gl: null, device: null, memory: [] };
+const seen = { gl: null, device: null, adapter: null, memory: [] };
 const counts = { draws: 0, submits: 0, uploadBytes: 0, uploadCalls: 0, bufferBytes: 0, textureTexels: 0, passes: 0 };
 spy();
 
@@ -19,6 +19,13 @@ const round = v => Math.round(v * 1000) / 1000;
 async function finished() {
   if (seen.device) return seen.device.queue.onSubmittedWorkDone();
   seen.gl.readPixels(0, 0, 1, 1, seen.gl.RGBA, seen.gl.UNSIGNED_BYTE, new Uint8Array(4));
+}
+
+/** The device of the context that this engine drew with, not of another page before it. */
+function drawnBy() {
+  if (seen.device) return { api: 'webgpu', ...seen.adapter };
+  const info = seen.gl.getExtension('WEBGL_debug_renderer_info');
+  return { api: 'webgl2', renderer: seen.gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : seen.gl.RENDERER) };
 }
 
 /** One turn of the event loop. The wait for WebGL2 is not one, and without it the answers of the workers that sort splats never arrive. */
@@ -63,7 +70,7 @@ async function main() {
   app.frame(1);
   const picture = await grab();
   return {
-    engine, version: adapter.version, backend, scene, count, variant: app.variant,
+    engine, version: adapter.version, backend, scene, count, variant: app.variant, drawnBy: drawnBy(),
     load: { import: round(t1 - t0), start: round(t2 - t1), firstFrame: round(t3 - t2), total: round(t3 - t0) },
     cpu: { p50: round(percentile(cpu, 0.5)), p95: round(percentile(cpu, 0.95)) },
     complete: { p50: round(percentile(total, 0.5)), p95: round(percentile(total, 0.95)) },
@@ -95,6 +102,8 @@ function spy() {
     GPUAdapter.prototype.requestDevice = async function (...a) {
       const device = await request.apply(this, a);
       seen.device = device;
+      const { vendor, architecture, device: name, description, isFallbackAdapter = null } = this.info ?? {};
+      seen.adapter = { vendor, architecture, device: name, description, isFallbackAdapter };
       device.addEventListener('uncapturederror', e => console.error('GPU error: ' + e.error.message));
       return device;
     };

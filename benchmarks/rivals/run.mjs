@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SCENES, unsupported } from './src/scenes.mjs';
+import { cardMiB, settledCardMiB } from './card.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
 const flag = name => args.includes('--' + name);
@@ -43,6 +44,7 @@ const options = {
 };
 let machine = null;
 async function measure(query) {
+  const idle = await settledCardMiB();
   const browser = await chromium.launch(options), errors = [];
   try {
     const page = await browser.newPage({ viewport: { width: 820, height: 620 } });
@@ -65,6 +67,7 @@ async function measure(query) {
       await session.send('HeapProfiler.collectGarbage');
       result.memory = await page.evaluate(() => window.memory());
     }
+    if (idle !== null) result.card = { idleMiB: idle, loadedMiB: cardMiB() };
     if (errors.length) result.console = errors.slice(0, 5);
     return result;
   } catch (error) {
@@ -92,7 +95,7 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
     delete counted.picture;
     raw.push({ round: 'counts', ...counted });
     const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));
-    const row = { backend, scene, count, engine, runs: good.length, status: good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
+    const row = { backend, scene, count, engine, runs: good.length, status: good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, cardMiB: good.length && good.every(r => r.card) ? pick(r => r.card.loadedMiB - r.card.idleMiB) : null, drawnBy: [...new Set(good.map(r => r.drawnBy.renderer ?? [r.drawnBy.vendor, r.drawnBy.architecture, r.drawnBy.isFallbackAdapter ? 'fallback' : ''].filter(Boolean).join(' ')))].join(' | '), draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
     rows.push(row);
     console.log(JSON.stringify(row));
   }
@@ -103,12 +106,12 @@ server.close();
 function digest(file) { try { return createHash('sha256').update(readFileSync(file)).digest('hex'); } catch { return null; } }
 
 function save() {
-  let commit = null;
-  try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: here, encoding: 'utf8' }).trim(); } catch { /* no git */ }
+  const git = (...a) => { try { return execFileSync('git', a, { cwd: here, encoding: 'utf8' }).trim(); } catch { return null; } };
   const json = {
-    schema: 1, commit, machine, host: { platform: os.platform(), release: os.release(), cpu: os.cpus()[0]?.model, cores: os.cpus().length, memoryGB: Math.round(os.totalmem() / 1e9) },
+    schema: 2, commit: git('rev-parse', 'HEAD'), machine, host: { platform: os.platform(), release: os.release(), cpu: os.cpus()[0]?.model, cores: os.cpus().length, memoryGB: Math.round(os.totalmem() / 1e9) },
     versions: Object.fromEntries(['three', '@babylonjs/core', 'playcanvas'].map(name => [name, JSON.parse(readFileSync(resolve(here, 'node_modules', name, 'package.json'))).version])),
     // What was drawn: the scene code and the model files.
+    code: { tree: git('rev-parse', 'HEAD^{tree}'), changed: git('status', '--porcelain', '--untracked-files=no'), lock: digest(resolve(here, 'package-lock.json')), wasm: digest(resolve(here, 'dist/tria_wasm_gpu_bg.wasm')), tria: digest(resolve(here, 'dist/tria.js')) },
     data: { scenes: digest(resolve(here, 'src/scenes.mjs')), ...Object.fromEntries(scenes.map(s => SCENES[s].model).filter(Boolean).map(m => [m, digest(resolve(models, m))])) },
     options: { args: options.args, offscreen: flag('offscreen'), rounds, warm, frames }, sizes: JSON.parse(readFileSync(resolve(here, 'dist/sizes.json'))), rows, raw,
   };

@@ -1,11 +1,12 @@
 /** Realm-independent, plain views at the JavaScript/WASM boundary. */
 
 const constructors = {
-  Float32Array, Uint32Array, Uint16Array, Uint8Array, Uint8ClampedArray,
+  Float32Array, Float64Array, Uint32Array, Uint16Array, Uint8Array, Uint8ClampedArray,
 } as const;
-type ViewKind = "Float32Array" | "Uint32Array" | "Uint16Array" | "Uint8Array" | "Uint8ClampedArray";
+type ViewKind = "Float32Array" | "Float64Array" | "Uint32Array" | "Uint16Array" | "Uint8Array" | "Uint8ClampedArray";
 type LocalView<K extends ViewKind> =
   K extends "Float32Array" ? Float32Array :
+  K extends "Float64Array" ? Float64Array :
   K extends "Uint32Array" ? Uint32Array :
   K extends "Uint16Array" ? Uint16Array :
   K extends "Uint8Array" ? Uint8Array : Uint8ClampedArray;

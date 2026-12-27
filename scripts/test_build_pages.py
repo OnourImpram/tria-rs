@@ -71,6 +71,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r77-studio-shader-editor/shader-editor-browser.cjs",
                          "scripts/r77-studio-shader-editor/verify-shader-editor.py",
                          "apps/studio/src/r77_shader_editor_tests.rs",
+                         "scripts/r78-studio-gizmo/gizmo-browser.cjs",
+                         "scripts/r78-studio-gizmo/verify-gizmo.py",
+                         "apps/studio/src/r78_gizmo_controls_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -897,6 +900,90 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "shader-editor-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-shader-editor.py"), "--self-test"], text=True)
         self.assertIn("seven malformed graphs rejected", proof)
+
+    def test_permanent_studio_native_gizmo_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio canonical shader graph editor and native controls\n'
+        start = '      - name: Actual Studio native transform gizmo and retained effective axes\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Native transform gizmo gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R78_GIZMO_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r78_gizmo_controls_tests::r78_native_transform_gizmo_requested_and_effective_axes '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r78-studio-gizmo/gizmo-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r78-studio-gizmo/verify-gizmo.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-gizmo"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'schema':'tria-r78-studio-build-origin-v1'", step)
+        self.assertIn("'schema':'tria-r78-native-gizmo-origin-v1'", step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertIn("if 'R78_GIZMO_NATIVE ' in x]==[f'{k} {count}' for k,count in rows]", step)
+        self.assertIn("if 'R78_GIZMO_DENIAL ' in x]==list(denied)", step)
+        self.assertIn("if 'R78_GIZMO_CONTROL ' in x]==[oracle]", step)
+        self.assertIn("0<oracle['node']<oracle['freshNode']<2**64-1", step)
+        self.assertIn("files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}", step)
+        self.assertIn("'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}", step)
+        self.assertIn('test "$(cat "$E/native.exit")" = 0', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertIn("r['classification']=='observed_native_gizmo_controls' and r['allExact']", step)
+        self.assertIn("r['targets'],r['nativeFiles'],r['browserRawFiles'],r['noJsControls'])==(2,23,72,2)", step)
+        self.assertIn("r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}", step)
+        self.assertIn("a['targetPassed'] and a['signals']=={'errors':[],'external':[],'http':[]}", step)
+        self.assertIn("r['nativeDenials']==['hidden','no-target','invalid-target']", step)
+        self.assertIn("view['guiChanges']==6 and view['retainedNativeKeyboardModes']==7", step)
+        self.assertIn("lane['sw']['state']['native']['requestedSpace']=='World' and lane['sw']['state']['native']['effectiveSpace']=='Local'", step)
+        self.assertIn("lane['ft']['state']['native']['requestedSpace']==lane['ft']['state']['native']['effectiveSpace']=='World'", step)
+        self.assertIn("assert (e/f'raw/{v}-scale-world.{ext}').read_bytes()==(e/f'raw/{v}-scale-local.{ext}').read_bytes()", step)
+        self.assertIn("assert (e/f'raw/{v}-translate-world.rgba').read_bytes()!=(e/f'raw/{v}-translate-local.rgba').read_bytes()", step)
+        self.assertIn('test "$(find "$E/native" -type f | wc -l)" -eq 23', step)
+        self.assertIn('test "$(find "$E/raw" -type f | wc -l)" -eq 72', step)
+        for ext, count in (("rgba", 36), ("json", 36)):
+            self.assertIn(f"test \"$(find \"$E/raw\" -type f -name '*.{ext}' | wc -l)\" -eq {count}", step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 112', step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('sha256sum > SHA256SUMS', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate must use actual same-host native values")
+        self.assertIn("- 'scripts/r78-studio-gizmo/**'", workflow)
+        folder = ROOT / "scripts/r78-studio-gizmo"
+        pins = {
+            "gizmo-browser.cjs": "f6c626e90cf4df0e46e5cbf8b2c04943b9737a44a0c44e519169246d36f4aea4",
+            "verify-gizmo.py": "3899a9f29504114cb83da7c536ae74377cbfb97e944b3bdda28720af0b7ad324",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "gizmo-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-gizmo.py"), "--self-test"], text=True)
+        self.assertIn("seven malformed typed gizmo states, three malformed line streams, uniform framebuffer and four malformed process-local IDs rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

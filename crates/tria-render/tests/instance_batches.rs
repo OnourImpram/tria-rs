@@ -59,6 +59,10 @@ fn every_way_to_render_draws_the_copies() {
     check("depth only", &mut |i| {
         i.render_with_depth_only_draws(&frame, &[], 1).unwrap();
     });
+    check("additive", &mut |i| {
+        i.render_with_additive_blended_draws(&frame, &[], 1)
+            .unwrap();
+    });
 }
 
 #[test]
@@ -66,6 +70,11 @@ fn what_names_draws_by_number_wants_an_expanded_frame() {
     let mut frame = frame();
     let mut image = SoftwareFramebuffer::new(64, 64).unwrap();
     assert!(image.render_with_depth_only_draws(&frame, &[0], 1).is_err());
+    assert!(
+        image
+            .render_with_additive_blended_draws(&frame, &[0], 1)
+            .is_err()
+    );
     let invalid = |e: Option<FrameError>| matches!(e, Some(FrameError::InvalidBatch));
     assert!(invalid(FramePicker::new(&frame).err()));
     assert!(invalid(frame.pick_pixel([44, 32], [64, 64]).err()));

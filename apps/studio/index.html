@@ -149,6 +149,9 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #wgsl-code:focus-visible{outline:2px solid var(--amber-hi);outline-offset:-2px}
 #shader-copy-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #mat-override-scope{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#gizmo-controls select,#gizmo-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#gizmo-visible[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#gizmo-effective{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #export-glb{min-width:44px}
 #export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
 #scene-glb-export-scope,#local-pair-import-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
@@ -534,6 +537,26 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div class="row"><label for="mat-irid">Iridescence</label><output id="mat-irid-val">0.00</output></div>
         <input type="range" id="mat-irid" min="0" max="1" step="0.02" value="0">
       </div>
+      <section class="card" id="gizmo-controls" role="group" aria-label="Transform gizmo" hidden>
+        <div class="card-title"><span>Transform gizmo</span></div>
+        <div class="row">
+          <label for="gizmo-mode">Transform mode</label>
+          <select id="gizmo-mode" aria-describedby="gizmo-effective">
+            <option value="0">Translate</option>
+            <option value="1">Rotate</option>
+            <option value="2">Scale</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="gizmo-space">Requested axes</label>
+          <select id="gizmo-space" aria-describedby="gizmo-effective">
+            <option value="0">World</option>
+            <option value="1">Local</option>
+          </select>
+        </div>
+        <button id="gizmo-visible" type="button" aria-pressed="false" aria-disabled="true" aria-describedby="gizmo-effective">Show gizmo</button>
+        <p id="gizmo-effective" role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
     </div>
 
     <div class="pane" id="pane-tree" role="tabpanel" aria-labelledby="tab-tree" hidden>
@@ -926,9 +949,61 @@ function runSceneEdit(kind) {
   } catch (err) { signal(fmtErr(err)); }
 }
 
+// The native gizmo owns effective axes and per-Exhibit state. The browser
+// never carries a requested-space shadow across scene or asset replacement.
+function readGizmoState() {
+  return JSON.parse(studio.gizmo_state_json());
+}
+
+function syncGizmoControls() {
+  if (!studio) return null;
+  const state = readGizmoState();
+  $('gizmo-mode').value = { Translate: '0', Rotate: '1', Scale: '2' }[state.mode];
+  $('gizmo-space').value = state.requestedSpace === 'Local' ? '1' : '0';
+  const toggle = $('gizmo-visible');
+  const pressed = String(state.visible), disabled = String(!state.hasTarget);
+  if (toggle.getAttribute('aria-pressed') !== pressed) toggle.setAttribute('aria-pressed', pressed);
+  if (toggle.getAttribute('aria-disabled') !== disabled) toggle.setAttribute('aria-disabled', disabled);
+  const label = state.visible ? 'Hide gizmo' : 'Show gizmo';
+  if (toggle.textContent !== label) toggle.textContent = label;
+  let explanation = `Effective axes: ${state.effectiveSpace}.`;
+  if (state.mode === 'Scale') {
+    explanation += ` Scale always uses Local axes. Requested ${state.requestedSpace} applies to Translate and Rotate.`;
+  }
+  if (!state.hasTarget) explanation += ' Select a node in Hierarchy or the viewport to show the gizmo.';
+  const status = $('gizmo-effective');
+  if (status.textContent !== explanation) status.textContent = explanation;
+  $('gizmo-controls').hidden = false;
+  return state;
+}
+
+function changeGizmoMode(value, show = false) {
+  if (!studio || ![0, 1, 2].includes(value)) return;
+  studio.set_gizmo_mode(value);
+  if (show) studio.set_gizmo_visible(true);
+  dirty = true;
+  const state = syncGizmoControls();
+  signal(`Gizmo: ${state.mode} (${state.effectiveSpace})`);
+}
+
+function changeGizmoSpace(value) {
+  if (!studio || ![0, 1].includes(value)) return;
+  studio.set_gizmo_space(value);
+  dirty = true;
+  const state = syncGizmoControls();
+  const requested = state.requestedSpace !== state.effectiveSpace ? ` (requested ${state.requestedSpace}; Scale uses Local axes)` : '';
+  signal(`Gizmo space: ${state.effectiveSpace}${requested}`);
+}
+
+function toggleGizmoSpace() {
+  if (!studio) return;
+  changeGizmoSpace(readGizmoState().requestedSpace === 'World' ? 1 : 0);
+}
+
 function refreshTree() {
   if (!studio) return;
   syncStaticGlbExport();
+  syncGizmoControls();
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
@@ -1304,7 +1379,6 @@ function tick(now) {
 const pointers = new Map();
 let moved = false;
 let gizmoDragging = false;
-let gizmoSpace = 0; // 0=World, 1=Local
 const pointerNdc = e => {
   const b = vp.getBoundingClientRect();
   return [(e.x - b.left) * 2 / b.width - 1, 1 - (e.y - b.top) * 2 / b.height];
@@ -1433,6 +1507,23 @@ for (const [id, kind] of [['hide-selected', 'hide'], ['undo-edit', 'undo'], ['re
     runSceneEdit(kind);
   };
 }
+$('gizmo-mode').onchange = () => {
+  const value = $('gizmo-mode').value;
+  if (['0', '1', '2'].includes(value)) changeGizmoMode(Number(value));
+};
+$('gizmo-space').onchange = () => {
+  const value = $('gizmo-space').value;
+  if (['0', '1'].includes(value)) changeGizmoSpace(Number(value));
+};
+$('gizmo-visible').onclick = () => {
+  if (!studio) return;
+  const state = readGizmoState();
+  if (!state.hasTarget) return;
+  studio.set_gizmo_visible(!state.visible);
+  dirty = true;
+  const next = syncGizmoControls();
+  signal(next.visible ? `Gizmo shown: ${next.mode} (${next.effectiveSpace})` : 'Gizmo hidden.');
+};
 $('clear-pick').onclick = () => {
   if (!studio) return;
   studio.clear_selection();
@@ -1858,21 +1949,13 @@ addEventListener('keydown', e => {
   if (e.target !== vp) return;
   if (e.key >= '1' && e.key <= '9') { e.preventDefault(); selectScene(Number(e.key) - 1); return; }
   if (e.key === '0') { e.preventDefault(); selectScene(9); return; }
-  const setGizmo = (m, label) => {
-    if (!studio) return;
-    studio.set_gizmo_mode(m);
-    studio.set_gizmo_visible(true);
-    dirty = true;
-    signal(`Gizmo: ${label} (${gizmoSpace ? 'Local' : 'World'})`);
-  };
   const actions = {
     ' ': () => $('play').click(),
     r: resetCamera, R: resetCamera,
-    g: () => setGizmo(0, 'Translate'), G: () => setGizmo(0, 'Translate'),
-    e: () => setGizmo(1, 'Rotate'), E: () => setGizmo(1, 'Rotate'),
-    s: () => setGizmo(2, 'Scale'), S: () => setGizmo(2, 'Scale'),
-    x: () => { if (!studio) return; gizmoSpace = gizmoSpace ? 0 : 1; studio.set_gizmo_space(gizmoSpace); dirty = true; signal(`Gizmo space: ${gizmoSpace ? 'Local' : 'World'}`); },
-    X: () => { if (!studio) return; gizmoSpace = gizmoSpace ? 0 : 1; studio.set_gizmo_space(gizmoSpace); dirty = true; signal(`Gizmo space: ${gizmoSpace ? 'Local' : 'World'}`); },
+    g: () => changeGizmoMode(0, true), G: () => changeGizmoMode(0, true),
+    e: () => changeGizmoMode(1, true), E: () => changeGizmoMode(1, true),
+    s: () => changeGizmoMode(2, true), S: () => changeGizmoMode(2, true),
+    x: toggleGizmoSpace, X: toggleGizmoSpace,
     Delete: () => runSceneEdit('hide'),
     '+': () => scaleZoom(0.85), '=': () => scaleZoom(0.85),
     '-': () => scaleZoom(1.18),

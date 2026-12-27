@@ -14,6 +14,8 @@ use tria_render::{
 use wgpu::{Device, Queue, TextureFormat};
 
 #[cfg(not(target_arch = "wasm32"))]
+use crate::depth_only::GpuDepthOnlyError;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_viewport::{self, GpuDisplayViewportError};
@@ -25,6 +27,7 @@ use crate::{
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
     baked_lightmap::{self, GpuBakedLightmap, GpuBakedLightmapStatus},
     cache::{Cache, CustomPipelineState, FrameDataStore},
+    depth_only,
     display_capture::{self, GpuDisplayCaptureError},
     effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
@@ -306,6 +309,7 @@ pub struct Renderer {
     background_pipeline: Option<background::Pipeline>,
     baked_lightmap_pipeline: Option<baked_lightmap::Pipeline>,
     opacity_mask_pipeline: Option<baked_lightmap::Pipeline>,
+    depth_only_pipeline: Option<depth_only::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) display_lut_pipeline: Option<crate::display_lut::Pipeline>,
     // Unique per native renderer, not a device/cache address or reused ID.
@@ -585,6 +589,7 @@ impl Renderer {
             background_pipeline: None,
             baked_lightmap_pipeline: None,
             opacity_mask_pipeline: None,
+            depth_only_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             display_lut_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -775,6 +780,7 @@ impl Renderer {
         self.background_pipeline = None;
         self.baked_lightmap_pipeline = None;
         self.opacity_mask_pipeline = None;
+        self.depth_only_pipeline = None;
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.display_lut_pipeline = None;
@@ -841,6 +847,7 @@ impl Renderer {
             self.background_pipeline = None;
             self.baked_lightmap_pipeline = None;
             self.opacity_mask_pipeline = None;
+            self.depth_only_pipeline = None;
             if self
                 .pool
                 .as_ref()
@@ -921,6 +928,7 @@ impl Renderer {
             None,
             None,
             None,
+            None,
         )
         .map(|(stats, _, status)| (stats, status))
     }
@@ -942,6 +950,7 @@ impl Renderer {
             NativeRenderProfile::default(),
             &[],
             view_z,
+            None,
             None,
             None,
         )
@@ -987,6 +996,7 @@ impl Renderer {
             &[],
             None,
             Some(plan),
+            None,
             None,
             false,
         )?;
@@ -1046,6 +1056,7 @@ impl Renderer {
             None,
             None,
             None,
+            None,
             true,
         )?;
         let mut encoder = self
@@ -1100,6 +1111,7 @@ impl Renderer {
             None,
             Some(plan),
             None,
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -1153,9 +1165,67 @@ impl Renderer {
             None,
             None,
             Some(plan),
+            None,
         )
         .map(|(stats, _, _)| stats)
         .map_err(E::Gpu)
+    }
+
+    /// Render selected original static unlit draws without writing any HDR
+    /// color or alpha. Accepted samples still use ordinary strict nearer
+    /// depth testing and depth writes in existing packed opaque order.
+    /// Empty requests delegate to ordinary rendering. Portable denials are
+    /// pre-submission; backend failure after submission is not a rollback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_depth_only_draws(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[usize],
+    ) -> Result<Stats, GpuDepthOnlyError> {
+        use GpuDepthOnlyError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || (self.tier == RenderTier::WebGl2Downlevel && self.effective_samples != 1)
+            || !depth_only::supported_frame(frame)
+        {
+            return Err(E::UnsupportedFrame);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
+        check_extent(&self.device, target.width(), target.height())?;
+        let mut plan = depth_only::RecordMap::admit(frame, requests)?;
+        if plan.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        let result = self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            None,
+            Some(&mut plan),
+        );
+        if let Some(draw_index) = plan.rejected_draw() {
+            return Err(E::UnsupportedDraw { draw_index });
+        }
+        result.map(|(stats, _, _)| stats).map_err(E::Gpu)
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1185,7 +1255,7 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_inner_options(frame, target, profile, &[], None, None, None)
+        self.render_inner_options(frame, target, profile, &[], None, None, None, None)
             .map(|(stats, status, _)| (stats, status))
     }
 
@@ -1199,6 +1269,7 @@ impl Renderer {
         perspective_view_z: Option<[f32; 4]>,
         display_plan: Option<display_capture::RecordMap<'_>>,
         opacity_plan: Option<opacity_map::RecordMap<'_>>,
+        depth_only_plan: Option<&mut depth_only::RecordMap>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
@@ -1225,6 +1296,7 @@ impl Renderer {
             perspective_view_z,
             display_plan,
             opacity_plan,
+            depth_only_plan,
             false,
         )
     }
@@ -1248,6 +1320,7 @@ impl Renderer {
             None,
             None,
             None,
+            None,
             false,
         )
         .map(|(stats, _, _)| stats)
@@ -1266,6 +1339,7 @@ impl Renderer {
         perspective_view_z: Option<[f32; 4]>,
         mut display_plan: Option<display_capture::RecordMap<'_>>,
         mut opacity_plan: Option<opacity_map::RecordMap<'_>>,
+        mut depth_only_plan: Option<&mut depth_only::RecordMap>,
         strict_viewport: bool,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let mut projected = None;
@@ -1281,7 +1355,13 @@ impl Renderer {
         };
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
+        let strict_depth_only = depth_only_plan.is_some();
         let trustworthy = self.check_frame_errors()?;
+        if strict_depth_only && !trustworthy {
+            return Err(GpuError::Backend(
+                "unreliable depth-only frame boundary".to_owned(),
+            ));
+        }
         if strict_opacity && !trustworthy {
             return Err(GpuError::Backend(
                 "unreliable opacity mask frame boundary".to_owned(),
@@ -1320,7 +1400,18 @@ impl Renderer {
             self.effective_samples,
             self.hdr_format,
         )?;
-        let mut data = if let Some(map) = &mut opacity_plan {
+        let mut data = if let Some(map) = depth_only_plan.as_deref_mut() {
+            Prepared::new_with_depth_only(
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+                map,
+            )?
+        } else if let Some(map) = &mut opacity_plan {
             Prepared::new_with_opacity_masks(
                 frame,
                 self.options.shadow_size,
@@ -1375,6 +1466,18 @@ impl Renderer {
                 hdr_is_ldr,
             )?
         };
+        if let Some(map) = depth_only_plan.as_deref_mut() {
+            map.verify(&data)?;
+            let extra = u32::try_from(map.extra_color_draws(&data))
+                .map_err(|_| GpuError::InvalidFrame("depth-only color draw count overflow"))?;
+            data.stats.color_draws =
+                data.stats
+                    .color_draws
+                    .checked_add(extra)
+                    .ok_or(GpuError::InvalidFrame(
+                        "depth-only color draw count overflow",
+                    ))?;
+        }
         if let Some(map) = &display_plan {
             map.verify().map_err(GpuError::DisplayCapture)?;
         }
@@ -1479,6 +1582,10 @@ impl Renderer {
             self.cache.forget_frame_data();
         }
         uploaded?;
+        if strict_depth_only && self.depth_only_pipeline.is_none() {
+            self.depth_only_pipeline =
+                Some(depth_only::Pipeline::new(&self.device, &self.pipelines));
+        }
         let baked_bindings = if let Some(map) = &baked_plan {
             let pipeline = self.baked_lightmap_pipeline.get_or_insert_with(|| {
                 baked_lightmap::Pipeline::new(&self.device, &self.pipelines, self.effective_samples)
@@ -1829,6 +1936,7 @@ impl Renderer {
             && baked_bindings.is_none()
             && opacity_bindings.is_none()
             && display_bindings.is_none()
+            && !strict_depth_only
             && static_opaque_bundle::eligible(
                 frame,
                 &data,
@@ -2164,6 +2272,50 @@ impl Renderer {
                     // Preserve the old group and packed record order, but
                     // draw each contiguous color-cull run with its own winding.
                     for (range, cull) in batch.color_runs() {
+                        if let Some(runs) = depth_only_plan
+                            .as_ref()
+                            .and_then(|map| map.runs(range.clone()))
+                        {
+                            debug_assert!(static_unlit);
+                            let mesh = self.cache.mesh(batch.key.mesh);
+                            let depth_pipeline = self.depth_only_pipeline.as_ref().unwrap();
+                            let ordinary_pipeline = match cull {
+                                OpaqueFaceCull::Ccw => &pipe.static_unlit_opaque_cull,
+                                OpaqueFaceCull::Cw => &pipe.static_unlit_opaque_reflected_cull,
+                                OpaqueFaceCull::Both => &pipe.static_unlit_opaque_double,
+                            };
+                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
+                            pass.set_index_buffer(
+                                mesh.indices.slice(..),
+                                wgpu::IndexFormat::Uint32,
+                            );
+                            for (span, depth_only) in runs {
+                                pass.set_pipeline(if depth_only {
+                                    depth_pipeline.pipeline(cull)
+                                } else {
+                                    ordinary_pipeline
+                                });
+                                pass.set_bind_group(1, static_unlit_draw_group, &[]);
+                                if self.supports_first_instance {
+                                    pass.draw_indexed(0..mesh.count, 0, span);
+                                } else {
+                                    let off = u64::from(span.start) * 4;
+                                    pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                                    pass.draw_indexed(0..mesh.count, 0, 0..(span.end - span.start));
+                                }
+                                #[cfg(all(test, not(target_arch = "wasm32")))]
+                                {
+                                    self.r44_unlit_draws += 1;
+                                    self.r46_static_unlit_draws += 1;
+                                    self.r54_trace.direct += 1;
+                                }
+                            }
+                            // Restore the ordinary lane/pipeline on the next
+                            // span. The current group 1 is the static layout.
+                            cur_pbr_state = None;
+                            static_group_bound = true;
+                            continue;
+                        }
                         // The separate baked and opacity profiles both use
                         // the General opaque lane. They cannot compose.
                         // Split only active contiguous spans, preserving
@@ -3230,7 +3382,7 @@ impl Renderer {
         // contract, not just an observed submission. Poll before the final
         // sticky/one-shot check.
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_display || strict_viewport || strict_opacity {
+        if strict_display || strict_viewport || strict_opacity || strict_depth_only {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         // A rejected command buffer did not produce reliable writes to the
@@ -3263,6 +3415,10 @@ impl Renderer {
         } else if strict_opacity {
             return Err(GpuError::Backend(
                 "unreliable opacity mask submission".to_owned(),
+            ));
+        } else if strict_depth_only {
+            return Err(GpuError::Backend(
+                "unreliable depth-only submission".to_owned(),
             ));
         } else if background_active {
             // The same observed asynchronous fault that invalidated the
