@@ -1,7 +1,7 @@
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, lift, eyeAt, MODEL_CAMERA } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 /** One adapter for both renderers of three.js, `T` is `three` or `three/webgpu`. */
-export async function create(T, makeRenderer, GLTFLoader, { canvas, scene: name, count, model, width, height }) {
+export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats }, { canvas, scene: name, count, model, width, height }) {
   const kind = SCENES[name];
   const renderer = await makeRenderer(canvas);
   renderer.setPixelRatio(1);
@@ -14,11 +14,34 @@ export async function create(T, makeRenderer, GLTFLoader, { canvas, scene: name,
   sun.position.set(...SUN.direction);
   scene.add(sun, new T.AmbientLight(0xffffff, 0.6));
   let update = () => {}, view = MODEL_CAMERA, variant = '';
-  if (kind.model) {
+  if (kind.skinned) {
+    const { places, camera: from } = crowd(count);
+    view = from;
+    const gltf = await new GLTFLoader().parseAsync(model.slice(0), '');
+    const mixers = places.map(place => {
+      const copy = clone(gltf.scene), mixer = new T.AnimationMixer(copy);
+      copy.position.set(...place);
+      scene.add(copy);
+      mixer.clipAction(gltf.animations[0]).play();
+      return mixer;
+    });
+    update = time => { for (const mixer of mixers) mixer.setTime(time); };
+  } else if (kind.points) {
+    const { positions, colors, camera: from } = cloud(count);
+    view = from;
+    const geometry = new T.BufferGeometry();
+    geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
+    scene.add(new T.Points(geometry, new T.PointsMaterial({ size: 1, sizeAttenuation: false, vertexColors: true })));
+  } else if (kind.splats) {
+    const { file, camera: from } = splatPly(count);
+    view = from;
+    scene.add(makeSplats(file));
+  } else if (kind.model) {
     const gltf = await new GLTFLoader().parseAsync(model.slice(0), '');
     scene.add(gltf.scene);
   } else {
-    const data = field(count), shape = cube();
+    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
     view = data.camera;
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(shape.positions, 3));
@@ -26,6 +49,20 @@ export async function create(T, makeRenderer, GLTFLoader, { canvas, scene: name,
     geometry.setAttribute('uv', new T.Float32BufferAttribute(shape.uvs, 2));
     geometry.setIndex(shape.indices);
     const materials = PALETTE.map(rgb => new T.MeshStandardMaterial({ color: new T.Color().setRGB(...rgb), roughness: ROUGHNESS, metalness: 0 }));
+    if (kind.shadows) {
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = T.PCFShadowMap;
+      sun.castShadow = true;
+      sun.position.set(...SUN.direction.map(v => v * 60));
+      sun.shadow.mapSize.setScalar(SHADOW.resolution);
+      Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: SHADOW.far });
+      sun.shadow.normalBias = 0.05;
+      const ground = new T.Mesh(geometry, new T.MeshStandardMaterial({ color: new T.Color().setRGB(...GROUND.color), roughness: 1, metalness: 0 }));
+      ground.position.y = -0.5;
+      ground.scale.set(GROUND.size, 1, GROUND.size);
+      ground.receiveShadow = true;
+      scene.add(ground);
+    }
     if (kind.instanced) {
       variant = 'InstancedMesh';
       const groups = PALETTE.map((_, m) => data.objects.filter(o => o.material === m));
@@ -55,6 +92,7 @@ export async function create(T, makeRenderer, GLTFLoader, { canvas, scene: name,
         mesh.position.set(...o.position);
         mesh.quaternion.set(...o.rotation);
         mesh.scale.setScalar(o.scale);
+        mesh.castShadow = mesh.receiveShadow = !!kind.shadows;
         scene.add(mesh);
         return mesh;
       });

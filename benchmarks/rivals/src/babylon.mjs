@@ -12,12 +12,18 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import '@babylonjs/core/Meshes/instancedMesh.js';
 import '@babylonjs/core/Meshes/thinInstanceMesh.js';
 import '@babylonjs/core/Materials/Textures/Loaders/index.js';
+import '@babylonjs/core/Bones/bone.js';
+import '@babylonjs/core/Bones/skeleton.js';
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
+import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
+import { Material } from '@babylonjs/core/Materials/material.js';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
 import '@babylonjs/loaders/glTF/2.0/index.js';
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, lift, eyeAt, MODEL_CAMERA } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 export const version = Engine.Version;
-export async function start({ canvas, backend, scene: name, count, model, instancedNodes }) {
+export async function start({ canvas, backend, scene: name, count, model, instancedNodes }, makeSplats) {
   const kind = SCENES[name];
   let engine;
   if (backend === 'webgpu') {
@@ -42,13 +48,48 @@ export async function start({ canvas, backend, scene: name, count, model, instan
   ambient.groundColor = new Color3(1, 1, 1);
   ambient.specular = Color3.Black();
   let update = () => {}, view = MODEL_CAMERA, variant = '';
-  if (kind.model) {
+  let shadow = null;
+  if (kind.skinned) {
+    const { places, camera: from } = crowd(count);
+    view = from;
+    const url = URL.createObjectURL(new Blob([model]));
+    const asset = await LoadAssetContainerAsync(url, scene, { pluginExtension: '.glb' });
+    URL.revokeObjectURL(url);
+    const groups = places.map(place => {
+      const copy = asset.instantiateModelsToScene(name => name, false, { doNotInstantiate: true });
+      copy.rootNodes[0].position.set(...place);
+      const [group] = copy.animationGroups;
+      group.start(true);
+      group.pause();
+      return group;
+    });
+    update = time => { for (const group of groups) group.goToFrame(((time % (group.to / 60)) * 60)); };
+  } else if (kind.points) {
+    const { positions, colors, camera: from } = cloud(count);
+    view = from;
+    const mesh = new Mesh('points', scene), vertex = new VertexData();
+    vertex.positions = positions;
+    vertex.colors = new Float32Array(4 * count).map((_, i) => (i % 4 === 3 ? 1 : new Color3(colors[Math.floor(i / 4) * 3 + (i % 4)], 0, 0).toGammaSpace(true).r));
+    vertex.indices = Uint32Array.from({ length: count }, (_, i) => i);
+    vertex.applyToMesh(mesh);
+    const material = new StandardMaterial('points', scene);
+    material.disableLighting = true;
+    material.emissiveColor = new Color3(1, 1, 1);
+    material.fillMode = Material.PointFillMode;
+    material.pointSize = 1;
+    mesh.material = material;
+    mesh.hasVertexAlpha = false;
+  } else if (kind.splats) {
+    const { file, camera: from } = splatPly(count);
+    view = from;
+    await makeSplats(file, scene);
+  } else if (kind.model) {
     const url = URL.createObjectURL(new Blob([model]));
     const asset = await LoadAssetContainerAsync(url, scene, { pluginExtension: '.glb' });
     asset.addAllToScene();
     URL.revokeObjectURL(url);
   } else {
-    const data = field(count), shape = cube();
+    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
     view = data.camera;
     const materials = PALETTE.map((rgb, i) => {
       const material = new PBRMaterial('m' + i, scene);
@@ -67,6 +108,24 @@ export async function start({ canvas, backend, scene: name, count, model, instan
       mesh.material = materials[i];
       return mesh;
     };
+    if (kind.shadows) {
+      sun.position = new Vector3(...SUN.direction.map(v => v * 60));
+      sun.shadowFrustumSize = 90;
+      sun.shadowMinZ = 1;
+      sun.shadowMaxZ = SHADOW.far;
+      shadow = new ShadowGenerator(SHADOW.resolution, sun);
+      shadow.usePercentageCloserFiltering = true;
+      shadow.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+      shadow.normalBias = 0.05;
+      const ground = source(0), paint = new PBRMaterial('ground', scene);
+      paint.albedoColor = new Color3(...GROUND.color);
+      paint.roughness = 1;
+      paint.metallic = 0;
+      ground.material = paint;
+      ground.position.y = -0.5;
+      ground.scaling.set(GROUND.size, 1, GROUND.size);
+      ground.receiveShadows = true;
+    }
     if (kind.instanced) {
       variant = 'thin instances';
       const groups = PALETTE.map((_, m) => data.objects.filter(o => o.material === m));
@@ -98,6 +157,7 @@ export async function start({ canvas, backend, scene: name, count, model, instan
         mesh.position.set(...o.position);
         mesh.rotationQuaternion = new Quaternion(...o.rotation);
         mesh.scaling.setAll(o.scale);
+        if (shadow) { shadow.addShadowCaster(mesh); mesh.receiveShadows = true; }
         return mesh;
       });
       if (kind.moving) update = time => { for (let i = 0; i < meshes.length; i += 1) meshes[i].position.y = lift(data.objects[i], time); };

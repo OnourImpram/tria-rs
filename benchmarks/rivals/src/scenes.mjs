@@ -66,8 +66,66 @@ export const SCENES = {
   'instanced-still': { title: 'Still, instancing API', moving: false, instanced: true },
   'instanced-moving': { title: 'All move, instancing API', moving: true, instanced: true },
   orbit: { title: 'Still, camera moves', moving: false, orbit: true },
-  model: { title: 'glTF model with its textures', model: true },
+  shadows: { title: 'All move over a ground, sun with one 2048 shadow map', moving: true, shadows: true },
+  points: { title: 'Colored points, camera moves', points: true, orbit: true, counts: [100000, 1000000] },
+  splats: { title: '3D Gaussian splats from a PLY file, camera moves', splats: true, orbit: true, counts: [50000, 200000] },
+  model: { title: 'glTF model with its textures', model: 'WaterBottle.glb', counts: [1] },
+  skinned: { title: 'Animated characters from one glTF file', model: 'CesiumMan.glb', skinned: true, counts: [1, 25] },
 };
+
+/** Why an engine has no result for a scene, apart from a run that failed. */
+export function unsupported(engine, backend, scene) {
+  if (scene === 'splats' && engine === 'three' && backend === 'webgl2') return 'GaussianSplat of three.js needs WebGPURenderer, its WebGLRenderer has none';
+  return null;
+}
+
+/** The field pressed flat over a ground of 60 by 60, seen from above. */
+export function shadowField(count) {
+  const { objects } = field(count);
+  for (const o of objects) o.position[1] = 1.5 + (o.position[1] + 16) * 0.25;
+  return { objects, camera: { eye: [0, 34, 46], target: [0, 0, 0] } };
+}
+export const GROUND = { size: 60, color: [0.5, 0.5, 0.5] };
+export const SHADOW = { resolution: 2048, far: 120 };
+
+/** Points on nested spheres with a color each, linear from 0 to 1. */
+export function cloud(count) {
+  const next = random(11), positions = new Float32Array(3 * count), colors = new Float32Array(3 * count);
+  for (let i = 0; i < count; i += 1) {
+    const z = 2 * next() - 1, a = 2 * Math.PI * next(), shell = 1 + Math.floor(next() * 4), r = 4 * shell + Math.sin(6 * a) * z;
+    const s = Math.sqrt(1 - z * z), n = [Math.cos(a) * s, z, Math.sin(a) * s];
+    const tint = PALETTE[shell];
+    for (let k = 0; k < 3; k += 1) { positions[3 * i + k] = n[k] * r; colors[3 * i + k] = tint[k] * (0.6 + 0.4 * n[k]); }
+  }
+  return { positions, colors, camera: { eye: [0, 0, 46], target: [0, 0, 0] } };
+}
+
+/** The same shells as flat discs in the PLY layout of the Gaussian splatting paper, without view-dependent color. */
+export function splatPly(count) {
+  const { positions, colors, camera } = cloud(count);
+  const names = ['x', 'y', 'z', 'f_dc_0', 'f_dc_1', 'f_dc_2', 'opacity', 'scale_0', 'scale_1', 'scale_2', 'rot_0', 'rot_1', 'rot_2', 'rot_3'];
+  const head = new TextEncoder().encode(`ply\nformat binary_little_endian 1.0\nelement vertex ${count}\n${names.map(n => `property float ${n}\n`).join('')}end_header\n`);
+  const body = new Float32Array(names.length * count), size = Math.log(14 / Math.sqrt(count));
+  for (let i = 0, at = 0; i < count; i += 1) {
+    const p = positions.subarray(3 * i, 3 * i + 3), n = norm([...p]);
+    // Turns +z to the normal.
+    const q = norm(n[2] < -0.9999 ? [0, 1, 0, 0] : [1 + n[2], -n[1], n[0], 0]);
+    body.set(p, at);
+    for (let k = 0; k < 3; k += 1) body[at + 3 + k] = (colors[3 * i + k] - 0.5) / 0.28209479177387814;
+    body.set([2.2, size, size, size - 2.5, ...q], at + 6);
+    at += names.length;
+  }
+  const file = new Uint8Array(head.length + body.byteLength);
+  file.set(head);
+  file.set(new Uint8Array(body.buffer), head.length);
+  return { file: file.buffer, camera };
+}
+/** Places of characters of about 1.5 units, in rows around the middle. */
+export function crowd(count) {
+  const side = Math.ceil(Math.sqrt(count));
+  const places = Array.from({ length: count }, (_, i) => [((i % side) - (side - 1) / 2) * 1.2, 0, (Math.floor(i / side) - (side - 1) / 2) * 1.2]);
+  return { places, camera: { eye: [0, 1.2 + side * 0.6, 1.8 + side * 1.6], target: [0, 0.6, 0] } };
+}
 
 export function eyeAt(scene, camera, time) {
   if (!scene.orbit) return camera.eye;

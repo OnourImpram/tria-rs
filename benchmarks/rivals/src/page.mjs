@@ -22,9 +22,10 @@ async function finished() {
 }
 
 async function main() {
-  const model = scene === 'model' ? await (await fetch(get('model'))).arrayBuffer() : undefined;
+  const model = get('model') ? await (await fetch(get('model'))).arrayBuffer() : undefined;
   const t0 = performance.now();
-  const file = new URL(`./${engine === 'three' ? `three-${backend === 'webgpu' ? 'webgpu' : 'webgl'}` : engine}.js`, location.href).href;
+  const splats = scene === 'splats' && engine !== 'tria';
+  const file = new URL(`./${splats ? engine + '-splats' : engine === 'three' ? `three-${backend === 'webgpu' ? 'webgpu' : 'webgl'}` : engine}.js`, location.href).href;
   const adapter = await import(file);
   const t1 = performance.now();
   const app = await adapter.start({ canvas, backend, scene, count, model, width: WIDTH, height: HEIGHT, instancedNodes: get('variant') === 'instanced-nodes' });

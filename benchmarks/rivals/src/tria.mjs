@@ -1,5 +1,5 @@
 import { initTria, TriaEngine, GpuRenderer } from '../../../packages/tria-web/dist/gpu.js';
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, lift, eyeAt, MODEL_CAMERA } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 export const version = 'workspace';
 export async function start({ canvas, backend, scene: name, count, model, width, height }) {
@@ -12,10 +12,35 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   engine.lights.setSun(SUN.direction, SUN.color.map(c => c * SUN.irradiance));
   engine.lights.setAmbient([0.6 / Math.PI, 0.6 / Math.PI, 0.6 / Math.PI]);
   let update = () => {}, view = MODEL_CAMERA, variant = '';
-  if (kind.model) {
+  let after = () => {};
+  if (kind.skinned) {
+    const { places, camera } = crowd(count);
+    view = camera;
+    const file = new Uint8Array(model), models = places.map(position => engine.models.loadGlb(file, { position }));
+    for (const m of models) m.play(0);
+    let last = 0;
+    update = time => { engine.update(Math.max(0, time - last)); last = time; };
+  } else if (kind.model) {
     engine.models.loadGlb(new Uint8Array(model));
+  } else if (kind.points) {
+    const { positions, colors, camera } = cloud(count);
+    view = camera;
+    const rgba = new Float32Array(4 * count).fill(1);
+    for (let i = 0; i < count; i += 1) for (let k = 0; k < 3; k += 1) rgba[4 * i + k] = colors[3 * i + k];
+    const material = engine.materials.create({ unlit: true, baseColor: [1, 1, 1, 1] });
+    engine.scene.addMesh('points', engine.geometries.create({ positions, colors: rgba, topology: 'points' }), material);
+  } else if (kind.splats) {
+    const { file, camera } = splatPly(count);
+    view = camera;
+    engine.splats.loadPly(file);
+    after = () => engine.splats.project();
   } else {
-    const data = field(count), shape = cube();
+    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
+    if (kind.shadows) {
+      engine.lights.setSunShadow({ cascades: 1, resolution: SHADOW.resolution, maxDistance: SHADOW.far });
+      const paint = engine.materials.create({ baseColor: [...GROUND.color, 1], roughness: 1, metallic: 0 });
+      engine.scene.addMesh('ground', engine.geometries.create(shape), paint, { position: [0, -0.5, 0], scale: [GROUND.size, 1, GROUND.size] });
+    }
     view = data.camera;
     const mesh = engine.geometries.create(shape);
     const materials = PALETTE.map(rgb => engine.materials.create({ baseColor: [...rgb, 1], roughness: ROUGHNESS, metallic: 0 }));
@@ -52,6 +77,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     frame(time) {
       update(time);
       engine.camera.lookAt({ eye: eyeAt(kind, view, time), target: view.target, up: [0, 1, 0], fovY: FOV_Y, near: NEAR, far: FAR });
+      after();
       if (!renderer.render(engine)) throw new Error('Tria.rs drew nothing');
     },
   };

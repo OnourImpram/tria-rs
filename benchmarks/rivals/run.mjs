@@ -1,5 +1,5 @@
 // node run.mjs [--backend webgl2,webgpu] [--engine a,b] [--scene a,b] [--count 1000,10000] [--rounds 3]
-//   [--out dir] [--chromium path] [--offscreen] [--headed] [--arg=--flag] [--model file.glb]
+//   [--out dir] [--chromium path] [--offscreen] [--headed] [--arg=--flag] [--models dir]
 // Every measurement gets its own browser, the engines take turns, and a second untimed run counts the calls.
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -9,23 +9,23 @@ import { extname, resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { SCENES } from './src/scenes.mjs';
+import { SCENES, unsupported } from './src/scenes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
 const flag = name => args.includes('--' + name);
 const value = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const list = (name, fallback) => value(name, fallback).split(',');
 const engines = list('engine', 'tria,three,babylon,playcanvas'), backends = list('backend', 'webgl2,webgpu');
-const scenes = list('scene', 'still,moving,instanced-still,instanced-moving,orbit'), sizes = list('count', '1000,10000').map(Number);
+const scenes = list('scene', 'still,moving,instanced-still,instanced-moving,orbit'), sizes = value('count') && list('count').map(Number);
 const rounds = Number(value('rounds', 3)), warm = value('warm', '20'), frames = value('frames', '60');
-const out = resolve(value('out', 'results')), model = value('model', '');
+const out = resolve(value('out', 'results')), models = resolve(value('models', 'models'));
 mkdirSync(resolve(out, 'pictures'), { recursive: true });
 
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' };
 const server = http.createServer((request, response) => {
   const path = new URL(request.url, 'http://x').pathname;
   try {
-    const body = readFileSync(path === '/model.glb' ? model : resolve(here, 'dist', '.' + (path === '/' ? '/index.html' : path)));
+    const body = readFileSync(path.startsWith('/models/') ? resolve(models, path.slice(8)) : resolve(here, 'dist', '.' + (path === '/' ? '/index.html' : path)));
     response.writeHead(200, { 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
   } catch { response.writeHead(404).end(); }
 });
@@ -65,21 +65,25 @@ async function measure(query) {
 
 const raw = [], rows = [];
 const median = values => { const v = values.filter(Number.isFinite).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
-for (const backend of backends) for (const scene of scenes) for (const count of SCENES[scene].model ? [0] : sizes) {
+for (const backend of backends) for (const scene of scenes) for (const count of sizes || SCENES[scene].counts || [1000, 10000]) {
   const runs = Object.fromEntries(engines.map(e => [e, []]));
-  const base = engine => ({ engine, backend, scene, count, warm, frames, ...(SCENES[scene].model ? { model: '/model.glb' } : {}) });
+  const base = engine => ({ engine, backend, scene, count, warm, frames, ...(SCENES[scene].model ? { model: '/models/' + SCENES[scene].model } : {}) });
   for (let r = 0; r < rounds; r += 1) for (let i = 0; i < engines.length; i += 1) {
-    const engine = engines[(i + r) % engines.length], result = await measure(base(engine));
+    const engine = engines[(i + r) % engines.length];
+    if (unsupported(engine, backend, scene)) continue;
+    const result = await measure(base(engine));
     if (result.picture) { if (r === 0) writeFileSync(resolve(out, 'pictures', `${backend}-${scene}-${count}-${engine}.png`), Buffer.from(result.picture.split(',')[1], 'base64')); result.picture = createHash('sha256').update(result.picture).digest('hex'); }
     raw.push({ round: r, ...result });
     runs[engine].push(result);
   }
   for (const engine of engines) {
+    const missing = unsupported(engine, backend, scene);
+    if (missing) { rows.push({ backend, scene, count, engine, runs: 0, status: 'NOT_SUPPORTED', reason: missing }); console.log(JSON.stringify(rows.at(-1))); continue; }
     const counted = flag('no-counts') ? {} : await measure({ ...base(engine), warm: '3', frames: '3', counting: '1' });
     delete counted.picture;
     raw.push({ round: 'counts', ...counted });
     const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));
-    const row = { backend, scene, count, engine, runs: good.length, load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
+    const row = { backend, scene, count, engine, runs: good.length, status: good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
     rows.push(row);
     console.log(JSON.stringify(row));
   }

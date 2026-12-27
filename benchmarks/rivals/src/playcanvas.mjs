@@ -1,16 +1,16 @@
 import * as pc from 'playcanvas';
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, lift, eyeAt, MODEL_CAMERA } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 export const version = pc.version;
-export async function start({ canvas, backend, scene: name, count, model, width, height }) {
+export async function start({ canvas, backend, scene: name, count, model, width, height }, splats) {
   const kind = SCENES[name];
   const device = await pc.createGraphicsDevice(canvas, { deviceTypes: [backend === 'webgpu' ? pc.DEVICETYPE_WEBGPU : pc.DEVICETYPE_WEBGL2], antialias: false, stencil: false });
   if ((backend === 'webgpu') !== device.isWebGPU) throw new Error('PlayCanvas did not get ' + backend);
   device.maxPixelRatio = 1;
   const options = new pc.AppOptions();
   options.graphicsDevice = device;
-  options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem];
-  options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler];
+  options.componentSystems = [pc.RenderComponentSystem, pc.CameraComponentSystem, pc.LightComponentSystem, ...(kind.skinned ? [pc.AnimComponentSystem] : []), ...(splats?.systems ?? [])];
+  options.resourceHandlers = [pc.TextureHandler, pc.ContainerHandler, ...(kind.skinned ? [pc.AnimClipHandler, pc.AnimStateGraphHandler] : []), ...(splats?.handlers ?? [])];
   const app = new pc.AppBase(canvas);
   app.init(options);
   app.setCanvasFillMode(pc.FILLMODE_NONE);
@@ -27,13 +27,51 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   sun.setRotation(new pc.Quat().setFromDirections(new pc.Vec3(0, 1, 0), new pc.Vec3(...SUN.direction)));
   app.root.addChild(sun);
   let update = () => {}, view = MODEL_CAMERA, variant = '';
-  if (kind.model) {
+  const loadAsset = async (type, file, name) => {
+    const url = URL.createObjectURL(new Blob([file]));
+    const asset = new pc.Asset('model', type, { url, filename: name });
+    await new Promise((done, fail) => { asset.on('load', done); asset.on('error', fail); app.assets.add(asset); app.assets.load(asset); });
+    return asset;
+  };
+  if (kind.skinned) {
+    const { places, camera: from } = crowd(count);
+    view = from;
+    const { resource } = await loadAsset('container', model, 'model.glb');
+    const track = resource.animations[0].resource;
+    for (const place of places) {
+      const entity = resource.instantiateRenderEntity();
+      entity.setLocalPosition(...place);
+      app.root.addChild(entity);
+      entity.addComponent('anim', { activate: true });
+      entity.anim.assignAnimation('run', track);
+    }
+  } else if (kind.points) {
+    const { positions, colors, camera: from } = cloud(count);
+    view = from;
+    const mesh = new pc.Mesh(device), material = new pc.StandardMaterial();
+    mesh.setPositions(positions);
+    mesh.setColors(Float32Array.from({ length: 4 * count }, (_, i) => (i % 4 === 3 ? 1 : colors[Math.floor(i / 4) * 3 + (i % 4)])));
+    mesh.update(pc.PRIMITIVE_POINTS);
+    material.useLighting = false;
+    material.emissive = new pc.Color(1, 1, 1);
+    material.emissiveVertexColor = true;
+    material.update();
+    const entity = new pc.Entity();
+    entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, material)], castShadows: false });
+    app.root.addChild(entity);
+  } else if (kind.splats) {
+    const { file, camera: from } = splatPly(count);
+    view = from;
+    const asset = await loadAsset('gsplat', file, 'splats.ply'), entity = new pc.Entity();
+    entity.addComponent('gsplat', { asset });
+    app.root.addChild(entity);
+  } else if (kind.model) {
     const url = URL.createObjectURL(new Blob([model]));
     const asset = new pc.Asset('model', 'container', { url, filename: 'model.glb' });
     await new Promise((done, fail) => { asset.on('load', done); asset.on('error', fail); app.assets.add(asset); app.assets.load(asset); });
     app.root.addChild(asset.resource.instantiateRenderEntity());
   } else {
-    const data = field(count), shape = cube();
+    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
     view = data.camera;
     const mesh = new pc.Mesh(device);
     mesh.setPositions(shape.positions);
@@ -50,6 +88,20 @@ export async function start({ canvas, backend, scene: name, count, model, width,
       material.update();
       return material;
     });
+    if (kind.shadows) {
+      Object.assign(sun.light, { castShadows: true, shadowType: pc.SHADOW_PCF3_32F, shadowResolution: SHADOW.resolution, shadowDistance: SHADOW.far, numCascades: 1, shadowBias: 0.2, normalOffsetBias: 0.05 });
+      const paint = new pc.StandardMaterial();
+      paint.diffuse = srgb(GROUND.color);
+      paint.useMetalness = true;
+      paint.metalness = 0;
+      paint.gloss = 0;
+      paint.update();
+      const ground = new pc.Entity();
+      ground.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, paint)], castShadows: false, receiveShadows: true });
+      ground.setLocalPosition(0, -0.5, 0);
+      ground.setLocalScale(GROUND.size, 1, GROUND.size);
+      app.root.addChild(ground);
+    }
     if (kind.instanced) {
       variant = 'setInstancing';
       const groups = PALETTE.map((_, m) => data.objects.filter(o => o.material === m));
@@ -80,7 +132,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
       variant = 'Entity';
       const entities = data.objects.map(o => {
         const entity = new pc.Entity();
-        entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, materials[o.material])], castShadows: false });
+        entity.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, materials[o.material])], castShadows: !!kind.shadows, receiveShadows: !!kind.shadows });
         entity.setLocalPosition(...o.position);
         entity.setLocalRotation(...o.rotation);
         entity.setLocalScale(o.scale, o.scale, o.scale);
@@ -91,15 +143,16 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     }
   }
   const target = new pc.Vec3(...view.target);
+  let last = 0;
   return {
     variant,
     frame(time) {
       update(time);
       camera.setPosition(...eyeAt(kind, view, time));
       camera.lookAt(target);
-      device.frameStart?.();
+      app.update(Math.max(0, time - last));
+      last = time;
       app.render();
-      device.frameEnd?.();
     },
   };
 }
