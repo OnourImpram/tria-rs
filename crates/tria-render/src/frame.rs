@@ -2802,7 +2802,8 @@ impl Frame {
         self.validate_globals()?;
         // Instances share materials, so check each allocation once.
         let mut checked = CheckedMaterials::default();
-        let copied = self.instance_batches.iter().map(|batch| &batch.draw);
+        let copied = self.instance_batches.iter();
+        let copied = copied.filter(|b| !b.is_hidden()).map(|b| &b.draw);
         for d in self.draws.iter().chain(&self.shadow_casters).chain(copied) {
             checked.check(&d.material)?;
             if !d.prev_model.is_affine() || d.model.inverse_transpose_affine() != Some(d.normal) {
@@ -3957,7 +3958,7 @@ impl Stage {
         let (now, moved) = (settled.now, &mut settled.moved);
         let rested = |last: &u64| now - last >= u64::from(still::AFTER);
         if settled.still.is_none()
-            || now.is_multiple_of(64)
+            || settled.frames.is_multiple_of(64)
                 && moved.values().filter(|n| rested(n)).count() >= still::LEAST
         {
             moved.retain(|_, last| !rested(last));
@@ -4108,26 +4109,23 @@ impl Stage {
             }
             places
         });
-        let (mut seen, mut visits) = (NodeMap::default(), 0);
-        for &top in nodes {
-            // One that is gone would have been another edit.
-            if seen.contains_key(&top) || self.scene.node(top).is_none() {
-                continue;
+        let (mut moved, mut visits) = (Vec::new(), 0);
+        // One that is gone would have been another edit.
+        let followed = self.scene.visit_world_from(nodes, |node, _| {
+            visits += 1;
+            let place = places.get(&node.id).cloned().unwrap_or_default();
+            let changed = self.place_again(node, &mut list[place]);
+            if changed == Some(true) {
+                moved.push(node.id);
             }
-            let followed = self.scene.visit_world_from(top, |node, _| {
-                seen.insert(node.id, ());
-                visits += 1;
-                let place = places.get(&node.id).cloned().unwrap_or_default();
-                visits <= most && self.place_again(node, &mut list[place]).is_some()
-            });
-            if followed != Ok(true) {
-                return false;
-            }
+            visits <= most && changed.is_some()
+        });
+        if followed != Ok(true) {
+            return false;
         }
-        let now = settled.now;
         let mut ended = false;
-        for id in seen.into_keys().filter(|id| places.contains_key(id)) {
-            ended |= settled.moved.insert(id, now).is_none();
+        for id in moved {
+            ended |= settled.moved.insert(id, settled.now).is_none();
         }
         if ended {
             settled.end();
@@ -4135,9 +4133,9 @@ impl Stage {
         true
     }
 
-    /// Fills the places of a node in the list anew. `None` if it now has another number of
-    /// them or is broken.
-    fn place_again(&self, node: WorldNode, places: &mut [Placed]) -> Option<()> {
+    /// Fills the places of a node in the list anew and tells whether it moved. `None` if it now
+    /// has another number of them or is broken.
+    fn place_again(&self, node: WorldNode, places: &mut [Placed]) -> Option<bool> {
         // See [`Self::copies`].
         let listed = node.visible && !self.instances.contains_key(&node.id);
         let bindings = self.bindings.get(&node.id).filter(|_| listed);
@@ -4145,6 +4143,7 @@ impl Stage {
         if bindings.len() != places.len() {
             return None;
         }
+        let mut moved = false;
         for (placed, binding) in places.iter_mut().zip(bindings) {
             let item = DrawItem {
                 node: node.id,
@@ -4155,9 +4154,11 @@ impl Stage {
                 morph_weights: self.node_morph_weights(node.id).unwrap_or(&[]),
                 instance: None,
             };
-            *placed = item.placed(self).ok()?;
+            let new = item.placed(self).ok()?;
+            moved |= new.world != placed.world || new.prev_model != placed.prev_model;
+            *placed = new;
         }
-        Some(())
+        Some(moved)
     }
 
     /// Whether a node and everything above it is visible.
@@ -4336,10 +4337,6 @@ impl Stage {
             } else {
                 casters.as_ref().map_or(f32::INFINITY, |c| c.gap(&bounds))
             };
-            if seen || casts {
-                checked.check(material)?;
-                material.validate_secondary_uv(mesh)?;
-            }
             batch.set_hidden(!seen && !casts);
             groups.push((batch, gap));
         }
@@ -4513,14 +4510,20 @@ impl Stage {
             checked.check(item.resources().1)?;
             self.push_draw(item, &selected, &frame, &mut shaders, &mut shadow_casters)?;
         }
-        // Their order stays, so that their rows on the card do as well.
-        frame.instance_batches.splice(
-            0..0,
-            groups.into_iter().map(|(mut batch, gap)| {
-                batch.set_hidden(batch.is_hidden() || gap > slack);
+        for (batch, gap) in &mut groups {
+            batch.set_hidden(batch.is_hidden() || *gap > slack);
+            // Like a single draw, one that nobody sees may have a broken material.
+            if !batch.is_hidden() {
+                checked.check(&batch.draw.material)?;
                 batch
-            }),
-        );
+                    .draw
+                    .material
+                    .validate_secondary_uv(&batch.draw.mesh)?;
+            }
+        }
+        // Their order stays, so that their rows on the card do as well.
+        let groups = groups.into_iter().map(|(batch, _)| batch);
+        frame.instance_batches.splice(0..0, groups);
         frame.draws = draws;
         frame.shadow_casters = shadow_casters;
         frame.caster_bounds = caster_bounds;

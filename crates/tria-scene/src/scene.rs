@@ -629,23 +629,46 @@ impl Scene {
         .map(|_| ())
     }
 
-    /// [`Self::visit_world`] for one node and everything below it, until `visit` returns
-    /// `false`. Tells whether it never did.
+    /// [`Self::visit_world`] for some nodes and everything below them, until `visit` returns
+    /// `false`. Tells whether it never did. A node that is named after a visit does not get
+    /// another, and one below several named nodes may get some. Nodes that are gone get none.
+    /// What is above the nodes is worked out once.
     pub fn visit_world_from(
         &self,
-        id: NodeId,
-        visit: impl FnMut(WorldNode, &Node) -> bool,
+        nodes: &[NodeId],
+        mut visit: impl FnMut(WorldNode, &Node) -> bool,
     ) -> Result<bool, SceneError> {
-        let parent = self.node(id).ok_or(SceneError::MissingNode)?.parent();
-        let (world, visible) = match parent {
-            Some(parent) => (
-                self.world_matrix(parent)?,
-                std::iter::successors(self.node(parent), |node| self.node(node.parent()?))
-                    .all(Node::is_visible),
-            ),
-            None => (Mat4::IDENTITY, true),
-        };
-        self.walk(&[id], world, visible, visit)
+        let mut known = NodeMap::<(Mat4, bool)>::default();
+        let mut visited = NodeMap::<()>::default();
+        let mut above = Vec::new();
+        for &top in nodes {
+            let Some(node) = self.node(top).filter(|_| !visited.contains_key(&top)) else {
+                continue;
+            };
+            let mut state = (Mat4::IDENTITY, true);
+            let mut cursor = node.parent();
+            while let Some(id) = cursor {
+                if let Some(&found) = known.get(&id) {
+                    state = found;
+                    break;
+                }
+                let node = self.node(id).ok_or(SceneError::MissingNode)?;
+                above.push((id, node));
+                cursor = node.parent();
+            }
+            while let Some((id, node)) = above.pop() {
+                state = (compose(state.0, node)?, state.1 && node.is_visible());
+                known.insert(id, state);
+            }
+            let whole = self.walk(&[top], state.0, state.1, |world, node| {
+                visited.insert(world.id, ());
+                visit(world, node)
+            })?;
+            if !whole {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     fn walk(
@@ -840,7 +863,7 @@ mod tests {
 
     #[test]
     fn a_visit_from_one_node_sees_the_same_as_the_whole_one() {
-        use crate::{NodeId, Transform};
+        use crate::{NodeId, NodeMap, Transform, WorldNode};
         use tria_math::{Quat, Vec3};
         let mut scene = Scene::new();
         let mut nodes: Vec<NodeId> = Vec::new();
@@ -861,7 +884,7 @@ mod tests {
         let all = scene.world_nodes().unwrap();
         for &id in &nodes {
             let mut below = Vec::new();
-            let whole = scene.visit_world_from(id, |node, _| {
+            let whole = scene.visit_world_from(&[id], |node, _| {
                 below.push(node);
                 true
             });
@@ -870,11 +893,30 @@ mod tests {
             assert_eq!(below, all[start..start + below.len()]);
             let next = all.get(start + below.len()).and_then(|node| node.parent);
             assert!(next.is_none_or(|parent| below.iter().all(|node| node.id != parent)));
-            assert_eq!(scene.visit_world_from(id, |_, _| false), Ok(false));
+            assert_eq!(scene.visit_world_from(&[id], |_, _| false), Ok(false));
         }
-        let gone = scene.remove_subtree(nodes[0]).unwrap()[0];
-        let missing = scene.visit_world_from(gone, |_, _| true);
-        assert_eq!(missing, Err(SceneError::MissingNode));
+        // In any order every node gets what the whole visit says.
+        nodes.reverse();
+        for some in [&nodes[..], &nodes[7..19]] {
+            let mut seen = NodeMap::<WorldNode>::default();
+            let whole = scene.visit_world_from(some, |node, _| {
+                seen.insert(node.id, node);
+                true
+            });
+            assert_eq!(whole, Ok(true));
+            assert!(some.iter().all(|id| seen.contains_key(id)));
+            assert!(
+                all.iter()
+                    .all(|node| seen.get(&node.id).is_none_or(|seen| seen == node))
+            );
+        }
+        let gone = scene.remove_subtree(*nodes.last().unwrap()).unwrap()[0];
+        let mut visits = 0;
+        let whole = scene.visit_world_from(&[gone], |_, _| {
+            visits += 1;
+            true
+        });
+        assert_eq!((whole, visits), (Ok(true), 0));
     }
 
     #[test]

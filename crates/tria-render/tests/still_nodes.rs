@@ -286,3 +286,124 @@ fn a_large_field_leaves_the_view_in_parts_and_keeps_their_order() {
     }
     assert!(fewest < 6, "{fewest} parts are always there");
 }
+
+/// A table with 1024 rows or a multiple for each batch, behind one for each other draw.
+fn rows(frame: &Frame) -> usize {
+    let copies = frame.instance_batches.iter().map(|b| b.instances.len());
+    let beside = frame.instance_batches.iter().map(|b| b.draws_beside());
+    let singles = beside.chain([frame.draws.len()]).max().unwrap();
+    singles.next_multiple_of(1024) + copies.map(|n| n.next_multiple_of(1024)).sum::<usize>()
+}
+
+#[test]
+fn many_small_groups_do_not_ask_for_more_rows_than_a_card_has() {
+    let mut stage = Stage::default();
+    let mesh = stage
+        .meshes
+        .insert(MeshData::cuboid(0.1, 0.1, 0.1).unwrap());
+    for _ in 0..500 {
+        let paint = stage.materials.insert(Material::default());
+        for _ in 0..256 {
+            let node = stage.scene.add_root(Node::new("box")).unwrap();
+            stage.attach(node, mesh, paint).unwrap();
+        }
+    }
+    let frame = settle(&stage);
+    let copies = frame.instance_batches.len();
+    assert!(copies > 300 && copies < 500, "{copies} batches");
+    assert_eq!(frame.draws.len(), (500 - copies) * 256);
+    assert_eq!(
+        frame.instance_batches[0].draws_beside(),
+        (500 - copies) * 256
+    );
+    // 2048 rows of a texture that is 2048 wide, with ten texels for each.
+    assert!(rows(&frame) <= 2048 * 2048 / 10, "{} rows", rows(&frame));
+}
+
+#[test]
+fn a_broken_material_that_nobody_sees_stays_without_effect() {
+    let Field { mut stage, nodes } = field(600);
+    let broken = Material {
+        roughness: f32::NAN,
+        ..Material::default()
+    };
+    let broken = stage.materials.insert(broken);
+    let mesh = stage
+        .meshes
+        .insert(MeshData::cuboid(0.1, 0.1, 0.1).unwrap());
+    for i in 0..300 {
+        let mut node = Node::new("far");
+        let at = Vec3::new(i as f32 * 0.01, 5.0, 500.0);
+        node.transform_mut().set_translation(at);
+        let node = stage.scene.add_root(node).unwrap();
+        stage.attach(node, mesh, broken).unwrap();
+    }
+    let frame = settle(&stage);
+    let hidden = frame.instance_batches.iter().filter(|b| b.is_hidden());
+    assert_eq!((hidden.count(), frame.instance_batches.len()), (1, 3));
+    // In view it is an error, for copies as for single draws.
+    let (view, projection, eye) = (
+        Mat4::look_at_rh(
+            Vec3::new(0.0, 5.0, 490.0),
+            Vec3::new(0.0, 5.0, 500.0),
+            Vec3::Y,
+        )
+        .unwrap(),
+        Mat4::perspective_rh_zo(0.8, 1.25, 0.1, 100.0).unwrap(),
+        Vec3::new(0.0, 5.0, 490.0),
+    );
+    let copies = stage.extract_instanced(view, projection, eye, true);
+    let single = stage.extract_with_camera(view, projection, eye, true);
+    assert_eq!(copies.unwrap_err(), single.unwrap_err());
+    assert!(!nodes.is_empty());
+}
+
+#[test]
+fn nodes_beside_copies_come_and_go() {
+    let Field { mut stage, nodes } = field(2000);
+    let counts = |stage: &Stage| {
+        let frame = batched(stage, 0.0);
+        let copies = frame.instance_batches.iter().map(|b| b.instances.len());
+        copies.sum::<usize>()
+    };
+    let walk = |stage: &mut Stage, some: &[NodeId], step: usize| {
+        for node in some {
+            let mut node = stage.scene.node_mut(*node).unwrap();
+            let [x, _, z] = node.transform().translation().to_array();
+            let at = Vec3::new(x, step as f32 * 0.1, z);
+            node.transform_mut().set_translation(at);
+        }
+    };
+    for step in 0..LONG {
+        walk(&mut stage, &nodes[..300], step);
+        counts(&stage);
+    }
+    assert_eq!(counts(&stage), 1700);
+    // An edit that leaves everything where it is, as of a body that sleeps, ends nothing.
+    walk(&mut stage, &nodes, LONG - 1);
+    for node in &nodes[1000..1100] {
+        stage.scene.node_mut(*node).unwrap().set_name("other");
+    }
+    // That were too many to follow, so the groups are made again, with all of them.
+    assert_eq!(counts(&stage), 0);
+    for _ in 0..LONG {
+        counts(&stage);
+    }
+    for node in &nodes[..100] {
+        stage.scene.node_mut(*node).unwrap().set_name("other");
+    }
+    let all = counts(&stage);
+    assert_eq!(all, 2000);
+    // Those that rest come back, also if there is another frame between, as for a picker.
+    for step in 0..LONG {
+        walk(&mut stage, &nodes[..300], step);
+        counts(&stage);
+        one_by_one(&stage, 0.0, true);
+    }
+    assert_eq!(counts(&stage), 1700);
+    for _ in 0..70 {
+        counts(&stage);
+        one_by_one(&stage, 0.0, true);
+    }
+    assert_eq!(counts(&stage), 2000);
+}

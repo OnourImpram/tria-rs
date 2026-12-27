@@ -730,6 +730,72 @@ fn nodes_that_stand_still_need_no_new_pipeline() {
     assert_eq!(changed, [], "compiled when the nodes turned into copies");
 }
 
+/// While only the camera turns, the rows of copies stay where they are, however many other draws
+/// come into view, and copies behind the camera ask for no mesh and no texture.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn a_turn_of_the_camera_sends_no_rows_of_still_nodes() {
+    let mut stage = tria_render::Stage::default();
+    let mesh = stage
+        .meshes
+        .insert(MeshData::cuboid(0.05, 0.05, 0.05).unwrap());
+    let paint = |material| stage.materials.insert(material);
+    let [still, single, behind] = [
+        Material::default(),
+        Material {
+            alpha_cutoff: Some(0.5),
+            ..Material::default()
+        },
+        Material {
+            texture: map(3),
+            ..Material::default()
+        },
+    ]
+    .map(paint);
+    let far = stage
+        .meshes
+        .insert(MeshData::cuboid(0.02, 0.02, 0.02).unwrap());
+    for i in 0..3300_usize {
+        let [x, y] = [i % 60, i / 60].map(|v| v as f32 * 0.1 - 2.7);
+        let (mesh, paint, z) = match i {
+            3000.. => (far, behind, 50.0),
+            _ if i % 2 == 0 => (mesh, still, 0.0),
+            _ => (mesh, single, 0.0),
+        };
+        let mut node = Node::new("box");
+        node.transform_mut().set_translation(Vec3::new(x, y, z));
+        let node = stage.scene.add_root(node).unwrap();
+        stage.attach(node, mesh, paint).unwrap();
+    }
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        let mut singles = Vec::new();
+        for step in 0..40 {
+            let look = Vec3::new((step as f32 * 0.3).sin() * 5.0, 0.0, 0.0);
+            let eye = Vec3::new(0.0, 0.0, 6.0);
+            let view = Mat4::look_at_rh(eye, look, Vec3::Y).unwrap();
+            let projection = Mat4::perspective_rh_zo(0.9, 1.0, 0.1, 100.0).unwrap();
+            let frame = stage
+                .extract_instanced(view, projection, eye, true)
+                .unwrap();
+            let stats = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().stats;
+            assert_eq!((stats.resident_meshes, stats.resident_textures), (1, 0));
+            if !frame.instance_batches.is_empty() {
+                singles.push(frame.draws.len());
+            }
+        }
+        let (few, many) = (singles.iter().min().unwrap(), singles.iter().max().unwrap());
+        assert!(*few < 1024 && *many > 1024, "{few} to {many}");
+        // The two groups, of which one is never seen.
+        assert_eq!(gpu.cache.resident_rows.sent, 2);
+    }
+}
+
 /// More vertices than one part of an upload holds, some shared by points and by triangles of a
 /// custom kind of use: the same mesh drawn as raw points in one frame and selected in the next.
 #[test]

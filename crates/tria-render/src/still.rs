@@ -24,8 +24,11 @@ pub(crate) const AFTER: u32 = 8;
 pub(crate) const LEAST: usize = 256;
 /// A mesh with more triangles is better culled one by one.
 const TRIANGLES: usize = 512;
-/// All groups together, so that their rows fit in any table.
-const MOST: usize = 1 << 18;
+/// A renderer gives each group so many rows of its table, or a multiple.
+const STEP: usize = 1024;
+/// So many rows fit in the table of any device, with a row for each node and those that groups
+/// leave empty.
+const ROOM: usize = 400_000;
 
 /// Neighbors of one mesh and one material. Holds no resource, like [`Placed`].
 pub(crate) struct StillGroup {
@@ -35,6 +38,7 @@ pub(crate) struct StillGroup {
     pub corners: [Vec3; 2],
     nodes: Arc<[NodeId]>,
     set: Arc<InstanceSet>,
+    beside: u32,
 }
 
 /// Which nodes the copies of a batch are.
@@ -43,6 +47,8 @@ pub(crate) struct StillNodes {
     pub nodes: Arc<[NodeId]>,
     /// The camera sees none of them in this frame. The batch only keeps the place of its rows.
     pub hidden: bool,
+    /// Bindings of nodes that are in no group.
+    pub beside: u32,
 }
 
 /// The groups of a list and the places in it that are in none.
@@ -77,7 +83,8 @@ impl Still {
             });
             members.push(i as u32);
         }
-        let mut room = MOST;
+        // A stage with more nodes than that has rows for all of them as it is.
+        let mut room = ROOM.saturating_sub(list.len()).max(list.len() / 16);
         for key in order {
             let mut members = found.remove(&key).unwrap_or_default();
             let (binding, shadows) = key;
@@ -95,17 +102,23 @@ impl Still {
                 }
                 fits
             });
-            if members.len() < LEAST || members.len() > room {
+            if members.len() < LEAST {
                 still.rest.append(&mut members);
                 continue;
             }
-            room -= members.len();
             // Neighbors leave the view together. Small meshes need no such care.
-            let most = (65_536 / triangles.max(1)).max(1024);
+            let most = (65_536 / triangles.max(1)).max(STEP);
+            let each = members.len().div_ceil(members.len().div_ceil(most));
+            let rows = members.chunks(each).map(|m| m.len().next_multiple_of(STEP));
+            let empty = rows.sum::<usize>() - members.len();
+            if empty > room {
+                still.rest.append(&mut members);
+                continue;
+            }
+            room -= empty;
             if members.len() > most {
                 along_curve(&mut members, list);
             }
-            let each = members.len().div_ceil(members.len().div_ceil(most));
             for members in members.chunks(each) {
                 let placed = || members.iter().map(|&i| &list[i as usize]);
                 still.groups.push(StillGroup {
@@ -114,10 +127,14 @@ impl Still {
                     corners: around(placed().filter_map(|p| p.bounds)),
                     nodes: placed().map(|p| p.node).collect(),
                     set: Arc::new(InstanceSet::from_poses(placed().filter_map(pose).collect())),
+                    beside: 0,
                 });
             }
         }
         still.rest.sort_unstable();
+        for group in &mut still.groups {
+            group.beside = u32::try_from(still.rest.len()).unwrap_or(u32::MAX);
+        }
         still
     }
 }
@@ -153,6 +170,7 @@ impl StillGroup {
             still: Some(StillNodes {
                 nodes: self.nodes.clone(),
                 hidden: false,
+                beside: self.beside,
             }),
         }
     }

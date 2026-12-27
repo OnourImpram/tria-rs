@@ -1769,7 +1769,11 @@ impl Prepared {
             draw_records.push(DrawRecordV5::zeroed());
             material_rows.rows.push(PhysicalMaterialUniformV5::zeroed());
         }
-        let record_count = InstanceRows::place(&mut instance_rows, draw_records.len())
+        let beside = frame.instance_batches.iter().map(|b| b.draws_beside());
+        // Past this the room is worth more than rows that stay where they are.
+        let beside = beside.max().unwrap_or(0).min(1 << 16);
+        let used = draw_records.len().max(beside);
+        let record_count = InstanceRows::place(&mut instance_rows, used)
             .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
         for (batch, rows) in unplaced.into_iter().zip(&instance_rows) {
             let Some(batch) = batch else { continue };

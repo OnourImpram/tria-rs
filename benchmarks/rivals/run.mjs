@@ -93,7 +93,8 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
   for (const engine of engines) {
     const missing = unsupported(engine, backend, scene);
     if (missing) { rows.push({ backend, scene, count, engine, runs: 0, status: 'NOT_SUPPORTED', reason: missing }); console.log(JSON.stringify(rows.at(-1))); continue; }
-    const counted = flag('no-counts') ? {} : await measure({ ...base(engine), warm: '3', frames: '3', counting: '1' });
+    // As warm as the timed runs, so that it counts what these do.
+    const counted = flag('no-counts') ? {} : await measure({ ...base(engine), frames: '3', counting: '1' });
     delete counted.picture;
     raw.push({ round: 'counts', ...counted });
     const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));

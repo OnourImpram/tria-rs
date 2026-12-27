@@ -396,6 +396,14 @@ impl InstanceBatch {
         self.still.is_some()
     }
 
+    /// For nodes that stand still, how many draws there can be beside their copies while these
+    /// last, whatever the camera sees. A renderer that leaves that much room in a table does not
+    /// have to move their rows when it turns.
+    #[must_use]
+    pub fn draws_beside(&self) -> usize {
+        self.still.as_ref().map_or(0, |still| still.beside as usize)
+    }
+
     /// Whether copies of these parts need no order.
     pub(crate) fn kind_fits(mesh: &MeshData, material: &Material) -> bool {
         mesh.topology() == Topology::TriangleList
