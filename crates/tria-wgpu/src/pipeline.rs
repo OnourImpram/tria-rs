@@ -1,5 +1,7 @@
 //! Multi-pass GPU pipeline construction (CSM shadows, Unified Clustered PBR, Line/Point/Debug,
 //! Custom Shader ABI compiler, 3D Gaussian Splats, Instanced Particles, and HDR Post-Processing).
+use std::sync::Arc;
+
 use tria_render::CustomShaderSource;
 use wgpu::{BindGroupLayout, Device, TextureFormat};
 
@@ -13,12 +15,12 @@ use crate::{
         SplatViewportV5,
     },
     gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
-    pbr_variants::{Late, Lazy, LitPipelines, Parts, Variants, lazy},
+    pbr_variants::{Late, Lazy, LitModules, LitPipelines, Parts, lazy},
     scene::{
         CustomInstance, DebugLineVertexGpu, FlatVertexGpu, OpaqueFaceCull, ParticleInstanceGpu,
         SplatInstanceGpu,
     },
-    shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl},
+    shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl, only_for},
 };
 
 pub(crate) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
@@ -657,22 +659,35 @@ impl Pipelines {
         // Compile all 6 live shader modules (composed for active RenderTier)
         let pbr_wgsl = compose_pbr_wgsl(tier);
         let post_wgsl = compose_post_wgsl(tier);
-        let csm_module = Late::new(device, "Tria CSM shadow shader", compose_csm_wgsl(tier));
-        let pbr_modules =
-            Variants::new(device, tier, "Tria Clustered Physical PBR shader", pbr_wgsl);
+        let [csm_module, csm_plain_module] =
+            [&["vs_csm_depth", "fs_csm_depth"][..], &["vs_csm_plain"]].map(|entries| {
+                Late::new(
+                    device,
+                    "Tria CSM shadow shader",
+                    compose_csm_wgsl(tier),
+                    entries,
+                )
+            });
+        let pbr_modules = LitModules::new(device, pbr_wgsl);
         let primitives_module = Late::new(
             device,
             "Tria primitives & custom VS shader",
             PRIMITIVES_V5_WGSL,
+            &[],
         );
         let splat_module = Late::new(
             device,
             "Tria 3D Gaussian Splatting shader",
             GAUSSIAN_SPLAT_V5_WGSL,
+            &[],
         );
-        let particle_module =
-            Late::new(device, "Tria billboard particle shader", PARTICLES_V4_WGSL);
-        let post_modules = Variants::new(device, tier, "Tria HDR post-process shader", post_wgsl);
+        let particle_module = Late::new(
+            device,
+            "Tria billboard particle shader",
+            PARTICLES_V4_WGSL,
+            &[],
+        );
+        let post_wgsl: Arc<str> = post_wgsl.into();
 
         let gpu_vertex_buffers = [
             wgpu::VertexBufferLayout {
@@ -730,11 +745,11 @@ impl Pipelines {
             bind_group_layouts: &[&csm_global_layout],
             push_constant_ranges: &[],
         });
-        let csm_plain = lazy!((device, csm_plain_layout, csm_module, shadow_depth) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        let csm_plain = lazy!((device, csm_plain_layout, csm_plain_module, shadow_depth) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Tria plain shadow pipeline"),
             layout: Some(&csm_plain_layout),
             vertex: wgpu::VertexState {
-                module: &csm_module,
+                module: &csm_plain_module,
                 entry_point: Some("vs_csm_plain"),
                 compilation_options: Default::default(),
                 buffers: &[
@@ -792,21 +807,16 @@ impl Pipelines {
                   layout: &wgpu::PipelineLayout,
                   [vs_entry, fs_entry]: [&str; 2],
                   parts: Parts| {
-                let constants = parts.constants();
-                let module = modules.module(parts);
+                let modules = [vs_entry, fs_entry].map(|entry| modules.module(parts, entry));
                 let still_points = topology == wgpu::PrimitiveTopology::PointList
                     && vs_entry == "vs_primitive_static";
-                let compilation_options = wgpu::PipelineCompilationOptions {
-                    constants: &constants,
-                    ..Default::default()
-                };
                 device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: Some(label),
                     layout: Some(layout),
                     vertex: wgpu::VertexState {
-                        module: &module,
+                        module: &modules[0],
                         entry_point: Some(vs_entry),
-                        compilation_options: compilation_options.clone(),
+                        compilation_options: Default::default(),
                         buffers: if still_points {
                             &still_point_buffers
                         } else {
@@ -841,9 +851,9 @@ impl Pipelines {
                         ..Default::default()
                     },
                     fragment: Some(wgpu::FragmentState {
-                        module: &module,
+                        module: &modules[1],
                         entry_point: Some(fs_entry),
-                        compilation_options: compilation_options.clone(),
+                        compilation_options: Default::default(),
                         targets: &[Some(wgpu::ColorTargetState {
                             format: hdr_format,
                             // Opaque and MASK raw primitives emit alpha 1; keep
@@ -982,7 +992,7 @@ impl Pipelines {
         );
 
         // Wide lines, sized points and sprites
-        let flat_module = Late::new(device, "Tria wide line and sprite shader", FLAT_WGSL);
+        let flat_module = Late::new(device, "Tria wide line and sprite shader", FLAT_WGSL, &[]);
         let flat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria wide line and sprite layout"),
             bind_group_layouts: &[&single_tex_layout],
@@ -1221,8 +1231,14 @@ impl Pipelines {
                                   target_fmt: TextureFormat,
                                   blend: Option<wgpu::BlendState>,
                                   upside_down: bool| {
-            lazy!((device, layout, post_modules) {
-                let post_module = post_modules.module(upside_down);
+            lazy!((device, layout, post_wgsl) {
+                // A module for each pipeline, which OpenGL needs for the two ways up anyway: there
+                // wgpu 24 does not look at the constants when it finds a program again.
+                let source = only_for(&post_wgsl, &["vs_fullscreen", entry]);
+                let post_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label: Some("Tria HDR post-process shader"),
+                    source: wgpu::ShaderSource::Wgsl(source.into()),
+                });
                 let constants = [("upside_down".to_owned(), 1.0)].into_iter().filter(|_| upside_down).collect();
                 let compilation_options = wgpu::PipelineCompilationOptions {
                     constants: &constants,
@@ -1327,6 +1343,7 @@ impl Pipelines {
                 device,
                 "Tria Advanced v6 (Hi-Z/SSR/Froxel/TAA)",
                 ADVANCED_V6_WGSL,
+                &[],
             );
             let uniform_buf = create_uniform(
                 device,

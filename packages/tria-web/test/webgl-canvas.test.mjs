@@ -45,17 +45,18 @@ function context() {
   return { gl, frame, blit };
 }
 
-const copied = ["bind 2 " + SCENE, "attach " + HALF, "buffers 10", "bind 2 " + SCENE, "attach " + SURFACE, "buffers 10", "bind 3 " + COPY, "bind 2 ", "blit 600 0"];
+const copied = ["bind 2 " + SCENE, "attach " + HALF, "buffers 10", "bind 2 " + SCENE, "attach " + SURFACE, "buffers 10", "bind 3 " + COPY, "bind 2 ", "blit 0 600"];
 const direct = ["bind 2 " + SCENE, "attach " + HALF, "buffers 10", "bind 2 " + SCENE, "bind 2 ", "buffers 30", "bind 3 " + COPY, "bind 2 "];
 
 test("after the first frame the last pass draws to the canvas and nothing is copied", () => {
   const { gl, frame } = context();
   const target = drawToCanvas(gl);
   assert.equal(drawToCanvas(gl), target);
-  assert.equal(target.begin(), false);
+  target.begin();
+  // Every frame is drawn upside down, so the first one is copied without a turn.
   assert.deepEqual(frame(), copied);
   for (let i = 0; i < 2; i += 1) {
-    assert.equal(target.begin(), true);
+    target.begin();
     assert.deepEqual(frame(), direct);
   }
 });
@@ -66,19 +67,20 @@ test("a new surface and a lost context start again with a copy", () => {
   target.begin();
   frame();
   gl.deleteTexture(SURFACE);
-  assert.equal(target.begin(), false);
+  target.begin();
   assert.deepEqual(frame("larger"), copied.map(call => call.replace(SURFACE, "larger")));
-  assert.equal(target.begin(), true);
   gl.lost = true;
-  assert.equal(target.begin(), false);
+  target.begin();
+  gl.lost = false;
+  assert.deepEqual(frame("larger"), copied.map(call => call.replace(SURFACE, "larger")));
 });
 
-test("a frame that was drawn upside down for the canvas and missed it is copied as it is", () => {
+test("a frame that missed the canvas is copied as it is", () => {
   const { gl, frame } = context();
   const target = drawToCanvas(gl);
   target.begin();
   frame();
-  assert.equal(target.begin(), true);
+  target.begin();
   assert.equal(frame("other").at(-1), "blit 0 600");
 });
 
@@ -87,13 +89,13 @@ test("a copy to the canvas that is not from a frame is left as it is", () => {
   const target = drawToCanvas(gl);
   // Before the first frame it does not teach a wrong texture.
   assert.equal(blit("of someone else"), "blit 0 40");
-  assert.equal(target.begin(), false);
+  target.begin();
   frame();
   target.end();
   // After a copied frame, after a direct one and after one that was begun and never drawn.
   for (const draw of [() => {}, frame, () => {}]) {
     assert.equal(blit("of someone else"), "blit 0 40");
-    assert.equal(target.begin(), true);
+    target.begin();
     draw();
     target.end();
     assert.equal(blit("of someone else"), "blit 0 40");

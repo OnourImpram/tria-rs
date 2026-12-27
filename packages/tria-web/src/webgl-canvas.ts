@@ -3,10 +3,10 @@ type Gl = WebGL2RenderingContext;
 /** What of a context is drawn to its canvas directly. */
 export interface CanvasTarget {
   /**
-   * Call before each frame. True when the frame is to be drawn upside down, because it goes to
-   * the canvas itself, which counts its rows from the bottom.
+   * Call before each frame, which is then to be drawn upside down: the canvas counts its rows from
+   * the bottom.
    */
-  begin(): boolean;
+  begin(): void;
   /** Call after each frame, also after one that failed. Then the context does what it is told again. */
   end(): void;
 }
@@ -18,7 +18,8 @@ const targets = new WeakMap<Gl, CanvasTarget>();
  *
  * wgpu draws a frame to a texture and then copies all of it to the canvas, turned over. On a
  * slow graphics card that copy costs more than an empty scene. From the copy of the first frame
- * this learns which texture it is, and puts the canvas in its place in the frames after it.
+ * this learns which texture it is, and puts the canvas in its place in the frames after it. The
+ * first frame is drawn upside down too and copied as it is, or a second program would be compiled.
  */
 export function drawToCanvas(gl: Gl): CanvasTarget {
   const known = targets.get(gl);
@@ -26,7 +27,6 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
   let drawn: WebGLFramebuffer | null = null, read: WebGLFramebuffer | null = null;
   let last: WebGLTexture | null = null;
   let open = false; // A frame is being drawn. Outside of one nothing here changes a call.
-  let turned = false; // The frame is drawn upside down.
   let direct = false; // The canvas is the target now.
   let done = false; // The frame is on the canvas.
   const own = {
@@ -40,7 +40,7 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
     own.bindFramebuffer.call(gl, target, framebuffer);
   };
   gl.framebufferTexture2D = function (target, attachment, kind, texture, level) {
-    if (turned && last !== null && texture === last && target === gl.DRAW_FRAMEBUFFER) {
+    if (open && last !== null && texture === last && target === gl.DRAW_FRAMEBUFFER) {
       own.bindFramebuffer.call(gl, target, null);
       drawn = null;
       direct = done = true;
@@ -57,8 +57,8 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
       last ??= gl.getFramebufferAttachmentParameter(
         gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
       ) as WebGLTexture | null;
-      // A frame that was drawn upside down and still went to the texture is not turned again.
-      if (turned) [y0, y1] = [y1, y0];
+      // This frame is upside down already.
+      [y0, y1] = [y1, y0];
     }
     own.blitFramebuffer.call(gl, x0, y0, x1, y1, toX0, toY0, toX1, toY1, mask, filter);
   };
@@ -70,11 +70,9 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
     begin() {
       if (gl.isContextLost()) last = null;
       done = false;
-      turned = last !== null;
       open = true;
-      return turned;
     },
-    end() { open = turned = direct = done = false; },
+    end() { open = direct = done = false; },
   };
   targets.set(gl, target);
   return target;

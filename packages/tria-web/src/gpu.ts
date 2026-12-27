@@ -348,7 +348,8 @@ export class GpuRenderer {
     if (!this.#raw) return this.#skipOrThrow();
     let stats: Float64Array;
     try {
-      stats = this.#raw.render(raw, this.#target?.begin());
+      this.#target?.begin();
+      stats = this.#raw.render(raw, this.#target !== null);
     } catch (error) {
       const known = toGpuError(error);
       if (known.code !== "device_lost") throw known;

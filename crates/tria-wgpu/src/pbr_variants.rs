@@ -3,7 +3,7 @@
 //! The lit shader can do everything a material may ask for, and a fragment pays for all of it:
 //! fifteen material rows, five texture reads and every lobe, also for a plain colored box. The
 //! `override` constants at the top of `clustered_pbr_v5.wgsl` switch whole parts off. Here every
-//! batch gets the set of parts its draws need, and its pipeline is compiled without the rest. A
+//! batch gets the set of parts its draws need, and its pipeline is compiled from a text without the rest. A
 //! part is only left out where the full shader would have skipped it or read a neutral value, so
 //! the picture stays the same.
 use std::{
@@ -18,6 +18,7 @@ use tria_render::Draw;
 use crate::{
     gpu_types_v5::PhysicalMaterialUniformV5,
     scene::{BatchKey, OpaqueFaceCull, Prepared},
+    shader_compose::{only_for, switched},
 };
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -98,13 +99,15 @@ macro_rules! lazy {
 }
 pub(crate) use lazy;
 
-/// A shader that is read and checked when its first pipeline is compiled. In a browser that takes
-/// longer than all the rest of the start.
+/// A shader that is read and checked when its first pipeline is compiled, as far as `entries` use
+/// it, or all of it when they are none. In a browser that takes longer than all the rest of the
+/// start.
 #[derive(Clone)]
 pub(crate) struct Late {
     device: wgpu::Device,
     label: &'static str,
     source: Cow<'static, str>,
+    entries: &'static [&'static str],
     module: Arc<OnceLock<wgpu::ShaderModule>>,
 }
 
@@ -113,11 +116,13 @@ impl Late {
         device: &wgpu::Device,
         label: &'static str,
         source: impl Into<Cow<'static, str>>,
+        entries: &'static [&'static str],
     ) -> Self {
         Self {
             device: device.clone(),
             label,
             source: source.into(),
+            entries,
             module: Arc::default(),
         }
     }
@@ -128,58 +133,53 @@ impl Deref for Late {
 
     fn deref(&self) -> &wgpu::ShaderModule {
         self.module.get_or_init(|| {
+            let source = match self.entries {
+                [] => self.source.to_string(),
+                entries => only_for(&self.source, entries),
+            };
             self.device
                 .create_shader_module(wgpu::ShaderModuleDescriptor {
                     label: Some(self.label),
-                    source: wgpu::ShaderSource::Wgsl(self.source.as_ref().into()),
+                    source: wgpu::ShaderSource::Wgsl(source.into()),
                 })
         })
     }
 }
 
-/// The shader modules behind pipelines that differ in the constants they are given.
+/// The modules of the lit shader, one for each entry point and what [`Parts`] leave of it.
 ///
-/// OpenGL links programs, and wgpu 24 finds them again by module and entry point alone: of two
-/// pipelines that differ in constants, the second draws with the program of the first. There each
-/// variant gets a module of its own.
+/// They could be one module and `override` constants. But then OpenGL gets the text of the whole
+/// file for each pipeline, 100 kB of it. And of two pipelines that differ in constants, wgpu 24
+/// draws the second there with the program of the first, which it finds by module and entry point.
 #[derive(Clone)]
-pub(crate) struct Variants<K> {
+pub(crate) struct LitModules {
     device: wgpu::Device,
-    label: &'static str,
     source: Arc<str>,
-    apart: bool,
-    modules: Arc<Mutex<Vec<(K, wgpu::ShaderModule)>>>,
+    made: Arc<Mutex<Vec<(String, wgpu::ShaderModule)>>>,
 }
 
-impl<K: Copy + PartialEq> Variants<K> {
-    pub fn new(
-        device: &wgpu::Device,
-        tier: crate::RenderTier,
-        label: &'static str,
-        source: impl Into<Arc<str>>,
-    ) -> Self {
+impl LitModules {
+    pub fn new(device: &wgpu::Device, source: impl Into<Arc<str>>) -> Self {
         Self {
             device: device.clone(),
-            label,
             source: source.into(),
-            apart: tier == crate::RenderTier::WebGl2Downlevel,
-            modules: Arc::default(),
+            made: Arc::default(),
         }
     }
 
-    pub fn module(&self, variant: K) -> wgpu::ShaderModule {
-        let mut modules = self.modules.lock().unwrap_or_else(PoisonError::into_inner);
-        let known = modules.iter().find(|(k, _)| !self.apart || *k == variant);
-        if let Some((_, module)) = known {
+    pub fn module(&self, parts: Parts, entry: &str) -> wgpu::ShaderModule {
+        let source = only_for(&switched(&self.source, &parts.switches()), &[entry]);
+        let mut made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((_, module)) = made.iter().find(|(known, _)| *known == source) {
             return module.clone();
         }
         let module = self
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some(self.label),
-                source: wgpu::ShaderSource::Wgsl(self.source.as_ref().into()),
+                label: Some("Tria Clustered Physical PBR shader"),
+                source: wgpu::ShaderSource::Wgsl(source.as_str().into()),
             });
-        modules.push((variant, module.clone()));
+        made.push((source, module.clone()));
         module
     }
 }
@@ -326,14 +326,9 @@ impl Parts {
         }
     }
 
-    pub fn constants(self) -> HashMap<String, f64> {
-        // The defaults are the full shader, so it needs no constants.
-        Self::NAMES
-            .iter()
-            .enumerate()
-            .filter(|&(bit, _)| self.0 & (1 << bit) == 0)
-            .map(|(_, name)| ((*name).to_owned(), 0.0))
-            .collect()
+    /// The switches of the shader, and whether each is on.
+    pub fn switches(self) -> [(&'static str, bool); 19] {
+        std::array::from_fn(|bit| (Self::NAMES[bit], self.0 & (1 << bit) != 0))
     }
 }
 
@@ -435,11 +430,10 @@ mod tests {
     };
 
     #[test]
-    fn full_parts_need_no_constants_and_names_match_the_shader() {
-        assert!(Parts::ALL.constants().is_empty());
-        let none = Parts::default().constants();
-        assert_eq!(none.len(), Parts::NAMES.len());
-        for name in none.keys() {
+    fn the_switches_are_those_of_the_shader() {
+        assert!(Parts::ALL.switches().iter().all(|(_, on)| *on));
+        assert!(!Parts::default().switches().iter().any(|(_, on)| *on));
+        for name in Parts::NAMES {
             assert!(
                 crate::gpu_types_v5::CLUSTERED_PBR_V5_WGSL
                     .contains(&format!("override {name}: bool = true;")),
@@ -450,6 +444,55 @@ mod tests {
             .matches("\noverride ")
             .count();
         assert_eq!(declared, Parts::NAMES.len());
+    }
+
+    #[test]
+    fn every_set_of_switches_is_a_sound_shader_and_shorter_for_it() {
+        use wgpu::naga;
+        let entries = [
+            "vs_main",
+            "fs_main",
+            "vs_primitive_static",
+            "fs_primitive",
+            "fs_primitive_static",
+            "vs_unlit_opaque_untextured_static",
+            "fs_unlit_opaque_untextured",
+            "fs_unlit_opaque_untextured_static",
+        ];
+        let single = (0..19).flat_map(|bit| [Parts(1 << bit), Parts(Parts::ALL.0 & !(1 << bit))]);
+        let mixed = (1..60_u32).map(|i| Parts(i.wrapping_mul(0x9e37_79b9) >> 13));
+        let sets: Vec<_> = [Parts::ALL, Parts::default()]
+            .into_iter()
+            .chain(single)
+            .chain(mixed)
+            .collect();
+        for tier in [
+            crate::RenderTier::WebGpuFull,
+            crate::RenderTier::WebGl2Downlevel,
+        ] {
+            let source = crate::compose_pbr_wgsl(tier);
+            let text =
+                |parts: Parts, entry| only_for(&switched(&source, &parts.switches()), &[entry]);
+            for (i, parts) in sets.iter().enumerate() {
+                for entry in &entries[..if i < 2 { entries.len() } else { 2 }] {
+                    let text = text(*parts, entry);
+                    assert!(!text.contains("override"));
+                    let module = naga::front::wgsl::parse_str(&text).unwrap_or_else(|e| {
+                        panic!("{parts:?} {entry}: {}", e.emit_to_string(&text))
+                    });
+                    let caps = naga::valid::Capabilities::all();
+                    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), caps)
+                        .validate(&module)
+                        .unwrap_or_else(|e| panic!("{parts:?} {entry}: {e:?}"));
+                    assert_eq!(module.entry_points.len(), 1);
+                }
+            }
+            // A plain lit box, and a texture without light.
+            let plain = text(Parts::LIT.with(Parts::SUN), "fs_main");
+            let unlit = text(Parts::UNLIT.with(Parts::BASE_MAP), "fs_main");
+            println!("{} of {}, {}", plain.len(), source.len(), unlit.len());
+            assert!(plain.len() * 3 < source.len() && unlit.len() * 5 < source.len());
+        }
     }
 
     #[test]

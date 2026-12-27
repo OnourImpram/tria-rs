@@ -26,6 +26,172 @@ pub enum RenderTier {
     WebGl2Downlevel,
 }
 
+/// Whether text between `if (` and `)` is always or never true, given some of the names in it.
+fn verdict(condition: &str, known: &[(&str, bool)]) -> Option<bool> {
+    // The parts between `operator` outside of parentheses.
+    let split = |operator: &str| {
+        let (mut parts, mut depth, mut from) = (Vec::new(), 0, 0);
+        for (at, byte) in condition.bytes().enumerate() {
+            depth += i32::from(byte == b'(') - i32::from(byte == b')');
+            if depth == 0 && condition[at..].starts_with(operator) {
+                parts.push(&condition[from..at]);
+                from = at + operator.len();
+            }
+        }
+        parts.push(&condition[from..]);
+        parts
+    };
+    for (operator, decides) in [("||", true), ("&&", false)] {
+        let parts = split(operator);
+        if parts.len() > 1 {
+            let parts: Vec<_> = parts.iter().map(|part| verdict(part, known)).collect();
+            return if parts.contains(&Some(decides)) {
+                Some(decides)
+            } else {
+                (!parts.contains(&None)).then_some(!decides)
+            };
+        }
+    }
+    let condition = condition.trim();
+    if let Some(rest) = condition.strip_prefix('!') {
+        return verdict(rest, known).map(|v| !v);
+    }
+    if condition.starts_with('(') && block_end(condition, b"()") == condition.len() {
+        return verdict(&condition[1..condition.len() - 1], known);
+    }
+    known
+        .iter()
+        .find(|(name, _)| *name == condition)
+        .map(|k| k.1)
+}
+
+/// Where the block ends that `text` opens with its first byte.
+fn block_end(text: &str, [open, close]: &[u8; 2]) -> usize {
+    let mut depth = 0;
+    for (at, byte) in text.bytes().enumerate() {
+        depth += i32::from(byte == *open) - i32::from(byte == *close);
+        if depth == 0 {
+            return at + 1;
+        }
+    }
+    text.len()
+}
+
+/// `source` with switches set for good. Of a branch that only depends on them one side is left.
+///
+/// A compiler does that too, but OpenGL gets the text of every function that is still named
+/// somewhere, and the lit shader is long.
+pub(crate) fn switched(source: &str, known: &[(&str, bool)]) -> String {
+    let mut text = without_comments(source);
+    for (name, value) in known {
+        let word = format!("override {name}: bool = true;");
+        text = text.replace(&word, &format!("const {name}: bool = {value};"));
+    }
+    let (mut out, mut rest) = (String::with_capacity(text.len()), text.as_str());
+    while let Some(at) = rest.find("if (") {
+        let whole = !rest[..at].ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_');
+        let condition = &rest[at + 3..];
+        let condition = &condition[..block_end(condition, b"()")];
+        let block = &rest[at + 3 + condition.len()..];
+        let start = block.len() - block.trim_start().len();
+        let other = rest[..at].trim_end().ends_with("else");
+        let sure = (whole && !other && block[start..].starts_with('{'))
+            .then(|| verdict(condition, known))
+            .flatten();
+        let Some(sure) = sure else {
+            out.push_str(&rest[..at + 4]);
+            rest = &rest[at + 4..];
+            continue;
+        };
+        out.push_str(&rest[..at]);
+        let block = &block[start..];
+        let (block, mut after) = block.split_at(block_end(block, b"{}"));
+        let mut left = if sure { block } else { "" };
+        while let Some(next) = after.trim_start().strip_prefix("else") {
+            let next = next.trim_start();
+            if !sure && next.starts_with("if (") {
+                after = next;
+                break;
+            }
+            let open = next.find('{').unwrap_or(0);
+            let end = open + block_end(&next[open..], b"{}");
+            if !sure {
+                left = &next[open..end];
+            }
+            after = &next[end..];
+        }
+        let left = switched(left, known);
+        let last = left.trim_end().strip_suffix('}').map(str::trim_end);
+        let last = last.and_then(|left| left.strip_suffix(';')?.rsplit([';', '{', '}']).next());
+        out.push_str(&left);
+        if sure && last.is_some_and(|line| line.trim_start().starts_with("return")) {
+            // Nothing below it in the same block is reached.
+            let mut depth = 0;
+            let end = after.bytes().position(|byte| {
+                depth += i32::from(byte == b'{') - i32::from(byte == b'}');
+                depth < 0
+            });
+            after = &after[end.unwrap_or(after.len())..];
+        }
+        rest = after;
+    }
+    out + rest
+}
+
+fn without_comments(source: &str) -> String {
+    let mut plain = String::with_capacity(source.len());
+    for line in source.lines() {
+        let line = line.split("//").next().unwrap_or_default().trim_end();
+        if !line.is_empty() {
+            plain.push_str(line);
+            plain.push('\n');
+        }
+    }
+    plain
+}
+
+/// `source` without what the shaders called `entries` do not use, and without comments. A browser
+/// reads, checks and translates each module when it starts, and most of them have more in them
+/// than one pipeline asks for.
+pub(crate) fn only_for(source: &str, entries: &[&str]) -> String {
+    fn words(text: &str) -> impl Iterator<Item = &str> {
+        text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+            .filter(|word| word.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_'))
+    }
+    let plain = without_comments(source);
+    // Everything up to a semicolon or a closing brace that is inside of nothing else.
+    let (mut items, mut depth, mut from) = (Vec::new(), 0_i32, 0);
+    for (at, byte) in plain.bytes().enumerate() {
+        depth += i32::from(byte == b'{') - i32::from(byte == b'}');
+        if depth == 0 && matches!(byte, b';' | b'}') {
+            items.push(plain[from..=at].trim());
+            from = at + 1;
+        }
+    }
+    let name = |item: &str| {
+        let declared = ["fn", "struct", "var", "const", "override", "alias"];
+        let after = words(item)
+            .skip_while(|word| !declared.contains(word))
+            .skip(1);
+        // `var<uniform> name` and `var<storage, read> name`.
+        let mut after = after.skip_while(|w| ["uniform", "storage", "read", "private"].contains(w));
+        after.next().map(str::to_owned)
+    };
+    let names: Vec<_> = items.iter().map(|item| name(item)).collect();
+    let mut used: Vec<bool> = names.iter().map(Option::is_none).collect();
+    let mut open: Vec<&str> = entries.to_vec();
+    while let Some(word) = open.pop() {
+        for (i, name) in names.iter().enumerate() {
+            if !used[i] && name.as_deref() == Some(word) {
+                used[i] = true;
+                open.extend(words(items[i]));
+            }
+        }
+    }
+    let kept = items.iter().zip(&used).filter(|(_, used)| **used);
+    kept.fold(String::new(), |out, (item, _)| out + item + "\n")
+}
+
 const BINDINGS_BEGIN: &str = "// === TRIA_BINDINGS_BEGIN ===";
 const BINDINGS_END: &str = "// === TRIA_BINDINGS_END ===";
 const MSAA_BINDINGS_BEGIN: &str = "// === TRIA_MSAA_BINDINGS_BEGIN ===";
@@ -390,6 +556,110 @@ pub fn compose_post_wgsl(tier: RenderTier) -> Cow<'static, str> {
                 MSAA_END,
                 "",
             ))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_shader_keeps_what_its_entries_use_and_nothing_else() {
+        let source = "enable f16;\n// fn told(x) of old();\nstruct Used { a: f32, };\nstruct Idle { b: Used, };
+            @group(0) @binding(0) var<uniform> u: Used; // fn idle\n@group(0) @binding(1) var<storage, read> s: array<u32>;
+            override flag: bool = false;\nconst N: i32 = 3;\nvar<private> p: f32;
+            fn idle() -> f32 { return p; }
+            fn deep(n: i32) -> f32 { if (flag) { return u.a; } return f32(n); }
+            fn near() -> f32 { return deep(N); }
+            @vertex fn vs() -> @builtin(position) vec4<f32> { return vec4<f32>(near()); }
+            @fragment fn fs() -> @location(0) vec4<f32> { return vec4<f32>(idle(), f32(s[0]), 0.0, 1.0); }";
+        let kept = only_for(source, &["vs"]);
+        for word in [
+            "enable f16",
+            "struct Used",
+            "> u:",
+            "override flag",
+            "const N",
+            "fn deep",
+            "fn near",
+            "fn vs",
+        ] {
+            assert!(kept.contains(word), "{word} in {kept}");
+        }
+        for word in ["//", "Idle", "> s:", "> p:", "fn idle", "fn fs"] {
+            assert!(!kept.contains(word), "{word} in {kept}");
+        }
+        assert_eq!(only_for(&kept, &["vs"]), kept);
+        assert!(only_for(source, &["fs"]).contains("fn idle"));
+    }
+
+    #[test]
+    fn the_last_pass_without_effects_reads_a_small_part_of_its_file() {
+        let whole = compose_post_wgsl(RenderTier::WebGl2Downlevel);
+        let plain = only_for(&whole, &["vs_fullscreen", "fs_post_linear_plain_encode"]);
+        assert!(
+            plain.len() * 6 < whole.len(),
+            "{} of {}",
+            plain.len(),
+            whole.len()
+        );
+        assert!(only_for(&whole, &["vs_fullscreen", "fs_main"]).contains("fn tonemap_agx"));
+    }
+
+    #[test]
+    fn a_switch_that_is_set_leaves_one_side_of_a_branch() {
+        let known = [("on", true), ("off", false)];
+        for (condition, expected) in [
+            ("on", Some(true)),
+            ("!on", Some(false)),
+            ("off && x > f(1u, 2u)", Some(false)),
+            ("x || on", Some(true)),
+            ("on && x", None),
+            ("!on || (off && (x & 1u) != 0u)", Some(false)),
+            ("!(off || !on)", Some(true)),
+            ("(x) || (off)", None),
+        ] {
+            assert_eq!(verdict(condition, &known), expected, "{condition}");
+        }
+        let fold = |text: &str| {
+            let folded = switched(text, &known);
+            folded.split_whitespace().collect::<Vec<_>>().join(" ")
+        };
+        for (text, expected) in [
+            ("a; if (off) { b; } c;", "a; c;"),
+            ("a; if (on) { b; } c;", "a; { b; } c;"),
+            ("if (off && x) { b; } else { c; } d;", "{ c; } d;"),
+            (
+                "if (on) { b; } else if (x) { c; } else { d; } e;",
+                "{ b; } e;",
+            ),
+            (
+                "if (off) { b; } else if (x) { c; } else { d; }",
+                "if (x) { c; } else { d; }",
+            ),
+            (
+                "if (off) { b; } else if (on) { c; } else { d; } e;",
+                "{ c; } e;",
+            ),
+            (
+                "if (x) { if (off) { b; } } else if (off) { c; }",
+                "if (x) { } else if (off) { c; }",
+            ),
+            (
+                "{ if (on) { a; return b; } c; { d; } } e;",
+                "{ { a; return b; } } e;",
+            ),
+            (
+                "if (on) { if (x) { return b; } } c;",
+                "{ if (x) { return b; } } c;",
+            ),
+            (
+                "override on: bool = true; override off: bool = true;",
+                "const on: bool = true; const off: bool = false;",
+            ),
+        ] {
+            assert_eq!(fold(text), expected, "{text}");
         }
     }
 }
