@@ -83,14 +83,14 @@ function controls(t,Engine){
   assert.deepEqual(pixel(buffer(m.e),W,48,36),GREEN);
   const gold={rgba:{bytes:b.length,sha256:hash(b),redPixels:3},resized:{bytes:b2.length,sha256:hash(b2),redPixels:3},
     mask:{bytes:mask.length,sha256:hash(mask),greenPixels:1},center:[...RED],mixedCenter:[...GREEN],storedIndices:indices};
-  return {...f,b,gold};
+  return {...f,baselineRgba:b,gold};
 }
 function requireApi(f,Raw,entry,kind){
-  const {e,b,gold}=f,types=[typeof e[API],typeof Raw.prototype[RAW]];
+  const {e,baselineRgba,gold}=f,types=[typeof e[API],typeof Raw.prototype[RAW]];
   if(types.every(v=>v==="function"))return;
   assert.deepEqual(types,["undefined","undefined"],"only the intended public/raw missing pair");
   const before=state(e);assert.throws(()=>e[API](48,36),{name:"TypeError",message:/is not a function/});
-  assert.deepEqual(state(e),before);assert.deepEqual(buffer(e),b);
+  assert.deepEqual(state(e),before);assert.deepEqual(buffer(e),baselineRgba);
   mark({entry,case:kind+"-absent",gold,types,unchanged:true,errorClass:"TypeError"});assert.fail("R78_RAW_POINT_PIXEL_REQUIRED");
 }
 function hit(h,id,occurrence,vertex,depth,position,uv){
@@ -113,7 +113,7 @@ for(const [entry,Engine,Raw] of [["CPU",Base,BaseRaw],["GPU-capable CPU",Asset,A
     hit(e[API](0,0),f.a,0,1,5.5/16,[-2,1.5,2],[.125,.875]);
     hit(e[API](72,48),f.a,5,4,0,[1,-.5,7.5],[.75,.25]);
     for(const p of [[W,36],[48,H],[24,48],[72,24],[95,36],[48,71],[49,36]])assert.equal(e[API](...p),null);
-    assert.deepEqual(state(e),before);assert.deepEqual(buffer(e),f.b);
+    assert.deepEqual(state(e),before);assert.deepEqual(buffer(e),f.baselineRgba);
     e.resize(W2,H);const resized=state(e);center(e,f);hit(e[API](96,48),f.a,5,4,0,[1,-.5,7.5],[.75,.25]);
     assert.deepEqual(state(e),resized);assert.deepEqual(buffer(e),redLiteral(W2));
     e.resize(W,H);e.camera.lookAt(perspective());const pstate=state(e),p=e[API](48,36);
@@ -121,7 +121,7 @@ for(const [entry,Engine,Raw] of [["CPU",Base,BaseRaw],["GPU-capable CPU",Asset,A
     assert.ok(p.depth>0&&p.depth<1);assert.deepEqual(p.uv,[.375,.625]);
     assert.deepEqual(state(e),pstate);e.camera.setOrthographic(ortho());
     h.position[0]=99;h.uv[0]=0;h.vertex=0;center(e,f);
-    assert.deepEqual(buffer(e),f.b);
+    assert.deepEqual(buffer(e),f.baselineRgba);
     mark({entry,case:"identity",gold:f.gold,sourceOccurrence:true,ownPointPosition:true,depthAndUv:true,clipEdges:true,nearFar:true,resize:true,bothProjections:true,owned:true,completeRgba:true,noRenderQuery:true});
   });
   test(entry+": R78 retained draw ties masks and legacy geometric exclusions",t=>{
@@ -160,7 +160,7 @@ for(const [entry,Engine,Raw] of [["CPU",Base,BaseRaw],["GPU-capable CPU",Asset,A
       Raw.prototype[RAW]=function(...args){calls++;return original.apply(this,args);};
       const dead=owner(t,Engine);dead.dispose();const previous=calls;
       assert.throws(()=>dead[API](0,0),/disposed/i);assert.equal(calls,previous);
-      assert.deepEqual(state(e),before);center(e,f);assert.deepEqual(buffer(e),f.b);
+      assert.deepEqual(state(e),before);center(e,f);assert.deepEqual(buffer(e),f.baselineRgba);
     }finally{Raw.prototype[RAW]=original;}
     mark({entry,case:"denials",gold:f.gold,malformedCoords:11,malformedPackets:14,invalidJsRawCalls:0,poisonCoercions:0,disposedRawCalls:0,rawPacket:true,outsideU32:true,atomic:true,completeRgba:true});
   });
