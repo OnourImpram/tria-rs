@@ -1,0 +1,5 @@
+3fb1350f621bbb08986ee86fc3346e13dc94277339f9ab35fc0c9cbef22c742a  crates/tria-wasm/src/geometry.rs
+7c104c98f4a8ab68fea3bc650e0816db13c97ef5371ebdb69bbd262cd0562ae5  crates/tria-wasm/src/geometry/r77_ply_export_controls.rs
+1483dbad51ab9600fdc4565f044e92360f7072cd7eb87127be064bfef214b416  crates/tria-wasm/src/geometry/r77_ply_export_tests.rs
+091642c7fbf68b0d03161d07e6e84fb43200970a92231098a8ced4c1ba103dd3  packages/tria-web/test/r77-ply-export.test.mjs
+c2c495f39624d99f85c7b8e222257773a5c2b437a68dbe6f1113ccc4875bd8cd  packages/tria-web/test/r77-ply-export.types.ts

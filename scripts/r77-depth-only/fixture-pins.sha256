@@ -1,0 +1,4 @@
+c200fec6e6861151a96700878738599c2cbe493b0d91a9b141310f5bd0feea16  crates/tria-render/tests/r77_depth_only_api.rs
+28857ac6b78d55722ab41fd0e4a79db56892713c1d133b28e2f0a57dbff51cde  crates/tria-render/tests/r77_depth_only_desired.rs
+52f801f41c12440a4d113b735a9b645364312941da2352e02b53aa8307ab9fd4  crates/tria-render/tests/r77_depth_only_legacy.rs
+8a75cb0a0120b0f76dc7d6da395306c8e25ca299d03b8d95581c5b8a1c00b188  crates/tria-render/tests/r77_depth_only_support/mod.rs

@@ -1,0 +1,41 @@
+{
+  "accepted": "e49421299acf045a49c0c4cb439e5ef04e20bbf7",
+  "accepted_closure_entries": 78,
+  "accepted_closure_sha256": "c719e503d08a0aa2d5bca9643e3f205d4e57544961abcb286f8adc3182330b9b",
+  "accepted_tree": "6c0ead82cf1b24d18a8de014d54bfc0d5c090bf6",
+  "fixture": {
+    "blob": "668d2244a3e6baf2197bdc912873614803719d99",
+    "bytes": 10978,
+    "path": "crates/tria-geometry/tests/r77_reflected_affine_bake.rs",
+    "sha256": "a29deffb3983d2e59ecdd7ea9fc69d5fba48bf87888f5791ad8f01c47ca74729"
+  },
+  "geometry_delta": [
+    "A\tcrates/tria-geometry/tests/r77_reflected_affine_bake.rs"
+  ],
+  "source_pins": {
+    "crates/tria-geometry/src/tools.rs": {
+      "blob": "b03ddcb6e2bcfce7a7efdace852bc4520e72d5a5",
+      "bytes": 32570,
+      "sha256": "6f6abead9b7cfed0f14f4b46236ed03c0aa9f47ff3ff2ef2900552f2645d08b5"
+    },
+    "crates/tria-math/src/mat4.rs": {
+      "blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+      "bytes": 17034,
+      "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296"
+    },
+    "crates/tria-math/src/vec3.rs": {
+      "blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23",
+      "bytes": 5879,
+      "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+    },
+    "docs/POSITION_MORPH_AFFINE_BAKE.md": {
+      "blob": "92704260b5c222d988c73abdb8a2cef4e7f1893f",
+      "bytes": 2910,
+      "sha256": "e48d3e79a82d3a71b9a7a4b7538aae0ab92732f4c5cfe73d2ac8355ed715c1a6"
+    }
+  },
+  "test_closure_entries": 79,
+  "test_closure_sha256": "813e063985771c14301d404fc6aa17505ee871c8b26de100cd78d78cae489969",
+  "test_only": "2e391e6c66dba52570a9d27afa7ab7ee95acef8a",
+  "test_only_tree": "b22202b6c3970cd533a9db6e6d639b03d819b934"
+}

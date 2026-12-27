@@ -1,0 +1,3 @@
+ba56325b0917d88f10c091c3b5312167f9c7c8f321cd7bd0d1e9dbf6e160eed1  fixture-pins.sha256
+5ac379bc7abdf5916e160ae3b13ec2d9f800cde3db1e0aae34e3f971debb7084  run-r77-depth-only.sh
+d627fbdbe5273eeba7205060cf73ba549fc7df54bc14f17380726a80e739270e  verify-r77-depth-only.py
