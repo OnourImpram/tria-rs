@@ -126,6 +126,9 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 .checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .chk{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);cursor:pointer;min-height:34px;line-height:1.45;overflow-wrap:anywhere}
 .chk input{flex:none;width:16px;height:16px}
+/* Report the last completed frame's advanced post capability without adding focus stops. */
+#advanced-post-status{display:grid;gap:4px;min-width:0;padding-top:9px;border-top:1px solid var(--line);color:var(--text);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+#advanced-post-status p{margin:0}
 .btn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .stat{background:#141619;border:1px solid var(--line);border-radius:7px;padding:10px 9px;min-width:0}
@@ -509,9 +512,9 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
           <label class="chk"><input id="pp-bloom" type="checkbox" checked> HDR Bloom</label>
           <label class="chk"><input id="pp-ssao" type="checkbox" checked> SSAO</label>
           <label class="chk"><input id="pp-fxaa" type="checkbox" checked> FXAA</label>
-          <label class="chk"><input id="pp-taa" type="checkbox"> TAA (Tier 0)</label>
-          <label class="chk"><input id="pp-ssr" type="checkbox"> Hi-Z SSR</label>
-          <label class="chk"><input id="pp-volfog" type="checkbox"> Vol. Froxel Fog</label>
+          <label class="chk"><input id="pp-taa" type="checkbox" aria-describedby="pp-taa-support"> TAA (Tier 0)</label>
+          <label class="chk"><input id="pp-ssr" type="checkbox" aria-describedby="pp-ssr-support"> Hi-Z SSR</label>
+          <label class="chk"><input id="pp-volfog" type="checkbox" aria-describedby="pp-volfog-support"> Vol. Froxel Fog</label>
         </div>
         <div class="row"><label for="pp-exp">Exposure</label><output id="pp-exp-val">1.05</output></div>
         <input type="range" id="pp-exp" min="0.2" max="3" step="0.05" value="1.05">
@@ -519,6 +522,11 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <input type="range" id="pp-bloom-int" min="0" max="1.5" step="0.02" value="0.28">
         <div class="row"><label for="pp-vig">Vignette</label><output id="pp-vig-val">0.16</output></div>
         <input type="range" id="pp-vig" min="0" max="0.8" step="0.02" value="0.16">
+        <div id="advanced-post-status" role="status" aria-live="polite" aria-atomic="true" aria-label="Advanced post-processing on the last completed frame" hidden>
+          <p id="pp-taa-support"></p>
+          <p id="pp-ssr-support"></p>
+          <p id="pp-volfog-support"></p>
+        </div>
       </div>
 
       <!-- PBR Material Override -->
@@ -1077,6 +1085,35 @@ function syncPostProcess() {
   dirty = true;
 }
 
+// The route comes from the last successful frame, not the requested engine
+// select or a still-building GPU. Keep all three native request flags editable.
+const advancedPostControls = [['pp-taa','TAA'], ['pp-ssr','SSR'], ['pp-volfog','Froxel fog']];
+function updateAdvancedPostStatus(hw) {
+  const group = $('advanced-post-status');
+  const route = hw ? gpu.tier() : 'cpu';
+  const backend = route === 'cpu' ? 'CPU' : route === 'webgl2' ? 'WebGL2' : route === 'webgpu' ? 'WebGPU' : 'GPU';
+  if (group.dataset.renderBackend !== route) group.dataset.renderBackend = route;
+  for (const [id, name] of advancedPostControls) {
+    const requested = $(id).checked;
+    const status = $(id + '-support');
+    // CPU does not run these advanced passes. Downlevel WebGL2 substitutes
+    // approximate fog (or keeps authored fog), and cannot run TAA or SSR.
+    // A WebGPU tier alone does not prove negotiated HDR/pass execution.
+    const capability = route === 'cpu' || (route === 'webgl2' && id !== 'pp-volfog') ? 'unavailable'
+      : route === 'webgl2' ? 'fallback' : 'conditional';
+    const effective = requested ? (capability === 'conditional' ? 'unverified' : capability) : 'off';
+    const scope = capability === 'unavailable' ? 'not rendered'
+      : capability === 'fallback' ? 'approximate fog fallback (authored fog retained when present)'
+      : 'advanced HDR/pass eligibility not verified here';
+    const copy = `${name} · ${backend}: ${requested ? 'requested' : 'off'}; ${scope}.`;
+    if (status.dataset.capability !== capability) status.dataset.capability = capability;
+    if (status.dataset.requested !== String(requested)) status.dataset.requested = String(requested);
+    if (status.dataset.effective !== effective) status.dataset.effective = effective;
+    if (status.textContent !== copy) status.textContent = copy;
+  }
+  if (group.hidden) group.hidden = false;
+}
+
 function syncLighting() {
   $('lit').value = $('light').value + '°';
   $('elev-val').value = $('elev').value + '°';
@@ -1324,6 +1361,7 @@ function renderFrame() {
   $('gpu').hidden = !hw;
   const renderedBackend = hw ? gpuLabel : 'CPU · Rust/WASM';
   if ($('backend').textContent !== renderedBackend) $('backend').textContent = renderedBackend;
+  updateAdvancedPostStatus(hw);
   $('bdot').className = hw ? 'dot' : 'dot cpu';
   $('res').textContent = `${w} × ${h}`;
   updateTelemetryUI();

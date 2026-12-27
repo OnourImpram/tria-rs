@@ -1796,3 +1796,6 @@ mod r77_shader_editor_tests;
 
 #[cfg(test)]
 mod r78_gizmo_controls_tests;
+
+#[cfg(test)]
+mod r79_post_capability_tests;

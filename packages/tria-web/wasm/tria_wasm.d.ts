@@ -404,6 +404,15 @@ export class TriaEngine {
    */
   merge_compatible_geometries(ids: Uint32Array, max_vertices: number, max_indices: number): number;
   /**
+   * Copies all represented static local geometry attributes in independent little-endian bytes.
+   * Header: version 1, topology, vertex count, index count, optional stream flags (u32).
+   * Flags 1/2/4/8 denote stored UV1, complementary source UV0, RGBA colors and tangents.
+   * Streams are positions, normals, primary sampling UVs, flagged streams in that order,
+   * and explicit indices. `max_bytes` caps their combined payload (not the 20-byte header)
+   * to 64 MiB. No pose sampling, rendering or geometry mutation.
+   */
+  geometry_attributes_snapshot(id: number, max_bytes: number): Uint8Array;
+  /**
    * Edits a contiguous range of stored local positions, retaining the ID,
    * handle, topology, other streams and existing normal update policy.
    * Static mesh payload (including hidden UV0) is bounded by max_bytes,
@@ -946,6 +955,7 @@ export interface InitOutput {
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];

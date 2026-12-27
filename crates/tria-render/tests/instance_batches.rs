@@ -2,7 +2,8 @@
 use tria_geometry::{MeshData, Ray};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    FrameError, FramePicker, InstanceSet, Material, NativeRenderProfile, SoftwareFramebuffer, Stage,
+    CpuBumpMapUv, CpuDrawBumpMap, FrameError, FramePicker, InstanceSet, Material,
+    NativeRenderProfile, SoftwareFramebuffer, Stage, Texture,
 };
 use tria_scene::Node;
 
@@ -59,6 +60,9 @@ fn every_way_to_render_draws_the_copies() {
     check("depth only", &mut |i| {
         i.render_with_depth_only_draws(&frame, &[], 1).unwrap();
     });
+    check("bump", &mut |i| {
+        i.render_with_bump_maps(&frame, &[], 1).unwrap();
+    });
     check("additive", &mut |i| {
         i.render_with_additive_blended_draws(&frame, &[], 1)
             .unwrap();
@@ -75,6 +79,15 @@ fn what_names_draws_by_number_wants_an_expanded_frame() {
             .render_with_additive_blended_draws(&frame, &[0], 1)
             .is_err()
     );
+    let height = Texture::new(1, 1, vec![9, 9, 9, 255]).unwrap();
+    let bump = CpuDrawBumpMap {
+        draw_index: 0,
+        source: &height,
+        uv: CpuBumpMapUv::Primary,
+        transform: Default::default(),
+        scale: 0.5,
+    };
+    assert!(image.render_with_bump_maps(&frame, &[bump], 1).is_err());
     let invalid = |e: Option<FrameError>| matches!(e, Some(FrameError::InvalidBatch));
     assert!(invalid(FramePicker::new(&frame).err()));
     assert!(invalid(frame.pick_pixel([44, 32], [64, 64]).err()));

@@ -269,6 +269,24 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   ```
   A modified cached primitive is no longer the built-in shape requested by later
   `addPrimitive` calls, as with other geometry updates.
+- `engine.geometries.readAttributes(id, maxBytes = 64 * 1024 * 1024)` reads
+  a complete owned `GeometryAttributeSnapshot` of the represented stored attributes
+  of one static local triangle, line or point geometry, including a valid empty mesh.
+  In addition to positions, explicit indices and topology (the unchanged `readMesh`
+  contract), it returns flat float32 normals, primary sampling UVs (`uvs`), and any
+  stored secondary UV1 (`uvs1`), complementary authored `sourceUv0`, linear RGBA
+  colors and xyzw tangents. Each absent optional stream is `null`, distinct from a
+  present empty array. On imported geometry that samples UV1, primary `uvs` can be
+  UV1 while `sourceUv0` retains the separate authored UV0. The stored numbers,
+  including signed zeros and non-unit normals/tangents, are copied rather than
+  normalized. Returned arrays stay valid if the geometry is edited, removed or the
+  engine disposed. Use explicit geometry updates to edit resources; this read does
+  not mutate the mesh, render, allocate a geometry ID, read GPU buffers or sample a
+  scene/world/animated pose. It rejects skin and morph streams, missing and retired
+  IDs, invalid packets or exceeded byte budgets. The complete represented stream
+  payload must fit an integer budget from zero to 64 MiB (header and temporary
+  transport memory are additional), in both Web entry points. This is not a live
+  Three.js buffer attribute object or arbitrary custom attribute interface.
 - In the asset-capable `@tria-rs/web/gpu` entry, `engine.models.loadObj(bytes, sidecars, options)`
   synchronously imports a static UTF-8 Wavefront OBJ with caller-owned MTL and image bytes.
 

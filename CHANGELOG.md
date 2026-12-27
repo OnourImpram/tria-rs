@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-### Duet round 3 (branch `duet/r3-rivals`, on R78): the same scenes in four engines, and what they showed
+### Duet round 3 (branch `duet/r3-rivals`, on R79): the same scenes in four engines, and what they showed
 
 - Add `benchmarks/rivals`: thirteen scenes in Tria.rs, three.js r188, Babylon.js 9.40 and PlayCanvas 2.25 with the same data, size, camera and picture, on WebGL2 and WebGPU, with raw time series, pictures and a machine description. [How it measures](benchmarks/rivals/README.md).
 - Compile lighter variants of the lit shader for what a batch uses, and pipelines on first use.
@@ -12,6 +12,22 @@
 - WebGL2: send only the rows of a table that changed, keep large vertex buffers in the memory of the card, points of 28 bytes, mips by exact integer averages.
 - WebGL2: the last pass draws to the canvas itself. Before, wgpu drew every picture once more to encode it and turn it over.
 - A regression test for the browser, `scripts/webgl-materials-browser.mjs`, compares nine kinds of material with the CPU renderer. wgpu 24 finds OpenGL programs again without looking at the constants of a pipeline, so the variants of a shader get modules of their own there.
+
+### Round 79: scoped scalar height bump maps, strict polygon crossings, native material uploads, DDS BC3, geometry attributes and Studio post-capabilities
+
+- Add explicit bounded native CPU scalar red-channel height-map shading for supported ordinary static surfaces. Geometry, coverage and depth remain unchanged; no GPU, persistent material or Web bump-map claim. [Scope](docs/CPU_BUMP_MAPS.md).
+- Reject proper crossings of represented finite planar contour/hole edges in public triangulation, shape and plain extrusion, preserving valid contours and the private PLY policy. [Scope](docs/POLYGON_BOUNDARY_VALIDATION.md).
+- Retain a bounded native full-tier packed material-table mirror and write only its contiguous dirty span after a trusted submission, with explicit invalidation and full-upload fallback. Downlevel and WebAssembly upload behavior remain unchanged. [Scope](docs/GPU_MATERIAL_TABLE.md).
+- Decode bounded native ordinary single-level DDS DXT5/BC3 to owned straight RGBA8, including cropped edge blocks and caller-owned native MTL image sidecars. No compressed GPU upload, Web decoder, DDS export or glTF DDS-extension claim. [Scope](docs/ASSETS.md).
+- Both Web entries expose an owned local stored-geometry attribute snapshot with typed optional streams and bounded payload, rejecting skin/morph data. The existing readMesh path is unchanged. [Scope](packages/tria-web/README.md).
+- Studio reports advanced post-effect requests separately from the backend of the last successful frame. CPU TAA, SSR and froxel are unavailable; WebGL2 froxel uses the existing approximate distance-fog fallback and preserves authored fog. WebGPU status is conditional rather than an assertion that a pass ran. Checkbox requests and native scene documents are retained.
+
+- The [first old baseline](https://github.com/OnourImpram/tria-rs/actions/runs/52083610760) preserves genuine historical negative and healthy controls. The Studio first browser run stopped on a keyboard navigation cycle and its partial actual raw is retained; the [isolated V2 old baseline](https://github.com/OnourImpram/tria-rs/actions/runs/52085761702) reran only the affected polygon and Studio lanes, including genuine absence of the requested/effective disclosure, without weakening their frozen policy checks.
+- The [corrected native and fresh Web/Studio proof](https://github.com/OnourImpram/tria-rs/actions/runs/52089286661) passed all seven jobs, including 1,643 native workspace tests in each debug and release profile, no failures, 13 intentional ignores, 352 groups, and all 1,627 prior named passing tests retained. Strict native formatting and Clippy passed. Scoped evidence verifies 712 complete CPU bump-map raw buffers (208 literal prior buffers, 152 desired denial images); 21 desired and 27 retained polygon markers per native profile, seven desired tests per profile and retained private PLY behavior; and 94 current native DDS raw files, including 76 literal old controls, ten valid cases and 54 invalid denials across both profiles. The related authentic Three.js r188 comparator establishes bounded reference cases, not renderer or invalid-input parity.
+- Native software Vulkan material uploads retain all 102 complete rendered RGBA buffers and 51 complete reference payloads; 18 changed payloads and 186 retained raw buffers are independently joined to the old originals. In the fixed native Full 1× and Full 4× candidate workload, logical material-write totals each fall from 10,383,600 to 6,205,920 bytes (40.23% fewer), and calls from 17 to 10; forced downlevel remains 10,486,000 bytes and 17 calls. This does not measure physical VRAM, bus traffic, timing, universal performance or engine superiority.
+- The same actual fresh run produced the exact ten promoted Web files from 306 bound inputs, 705 SDK tests, 337 installed-package tests, 45 TAP records, 38 declaration fixtures per canonical resolution mode, 47 witnesses (46 retained), 31 retained raw marker groups, nine retained learning scopes and all 70 package members. The canonical archive SHA-256 is `eb152e9ed1e3e7cb34a8d714541c573f327eb9920666832973ca87eafdf79a20`.
+- Studio verifies truthful capability disclosure in desktop/mobile CPU and native-fenced software WebGL2 with all 63 old native/browser raw files byte-identical (including the two complete fenced WebGL2 composited PNGs), 29 complete CPU RGBA buffers, 25 browser native documents, 75 request/route associations, actual keyboard/touch controls and two no-JavaScript controls. Exposure visibly changes the CPU output and restores it exactly. No actual WebGPU effect or physical-GPU claim. Permanent Pages verification retains the scoped regression using its single existing fresh Studio build. Distribution, cross-platform quality and live deployment remain separate release gates.
+
 ### Round 78: additive CPU meshes, recoverable UV tangents, native GPU occlusion, PCD, raw point picks and Studio transform controls
 
 - Add explicit bounded native CPU straight-alpha additive blending for eligible original draw ordinals, preserving ordinary draw order and depth tests without writing depth. [Scope](docs/CPU_ADDITIVE_MESH_BLENDING.md).

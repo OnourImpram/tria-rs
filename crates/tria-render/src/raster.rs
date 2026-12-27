@@ -8,15 +8,16 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError,
-    CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError,
-    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
+    CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask,
+    CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight,
+    Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
     HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
     PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
     SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
+    bump_map::{self, BumpStencil, PreparedBumpMap},
     clustered::evaluate_eon_diffuse,
     depth_only,
     effects::{apply_tone_map, luma},
@@ -956,6 +957,90 @@ impl SurfaceMipPlane {
     }
 }
 
+// An independent three-sample perspective plane for explicit scalar height.
+// Anchor world and UV offsets at corner zero. Shared large world coordinates
+// cancel before interpolation, and the normal stencil evaluates the actual
+// neighboring screen samples rather than an affine triangle-wide UV slope.
+// This plane is only constructed in the bound BUMP_MAP specialization.
+struct SurfaceBumpPlane<'a> {
+    binding: PreparedBumpMap<'a>,
+    inv_w: [f64; 3],
+    steps: [[f64; 3]; 2],
+    world_delta: [[f64; 3]; 2],
+    uv_anchor: [f64; 2],
+    uv_delta: [[f64; 2]; 2],
+}
+
+struct BumpPlaneSample {
+    relative_world: [f64; 3],
+    uv: [f64; 2],
+}
+
+impl<'a> SurfaceBumpPlane<'a> {
+    fn new(tri: [Corner; 3], pairs: [(Point, Point); 3], binding: PreparedBumpMap<'a>) -> Self {
+        let inv_w = tri.map(|v| 1.0 / f64::from(v.clip[3]));
+        let x = std::array::from_fn(|i| {
+            let (a, b) = pairs[i];
+            ((a[1] - b[1]) * SUBPIXEL) as f64 * inv_w[i]
+        });
+        let y = std::array::from_fn(|i| {
+            let (a, b) = pairs[i];
+            ((b[0] - a[0]) * SUBPIXEL) as f64 * inv_w[i]
+        });
+        let world = tri.map(|v| v.world.to_array().map(f64::from));
+        let uv = tri.map(|v| {
+            let uv = if binding.needs_complementary() {
+                v.secondary_uv
+            } else {
+                v.uv
+            };
+            uv.map(f64::from)
+        });
+        Self {
+            binding,
+            inv_w,
+            steps: [x, y],
+            world_delta: [1, 2].map(|i| std::array::from_fn(|k| world[i][k] - world[0][k])),
+            uv_anchor: uv[0],
+            uv_delta: [1, 2].map(|i| std::array::from_fn(|k| uv[i][k] - uv[0][k])),
+        }
+    }
+
+    fn sample(&self, weights: [f64; 3]) -> Option<BumpPlaneSample> {
+        let sum = weights.iter().sum::<f64>();
+        if !sum.is_finite() || sum <= 0.0 {
+            return None;
+        }
+        let [_, b, c] = weights.map(|w| w / sum);
+        let relative_world =
+            std::array::from_fn(|k| b * self.world_delta[0][k] + c * self.world_delta[1][k]);
+        let uv = std::array::from_fn(|k| {
+            self.uv_anchor[k] + b * self.uv_delta[0][k] + c * self.uv_delta[1][k]
+        });
+        if !relative_world.iter().chain(&uv).all(|v| v.is_finite()) {
+            return None;
+        }
+        Some(BumpPlaneSample { relative_world, uv })
+    }
+
+    fn at(&self, edges: [i64; 3]) -> Option<BumpStencil> {
+        let weights = std::array::from_fn(|i| edges[i] as f64 * self.inv_w[i]);
+        let here = self.sample(weights)?;
+        let right = self.sample(std::array::from_fn(|i| weights[i] + self.steps[0][i]))?;
+        let down = self.sample(std::array::from_fn(|i| weights[i] + self.steps[1][i]))?;
+        let center_height = self.binding.height(here.uv)?;
+        let height = [
+            (self.binding.height(right.uv)? - center_height) * self.binding.scale(),
+            (self.binding.height(down.uv)? - center_height) * self.binding.scale(),
+        ];
+        BumpStencil::new(
+            std::array::from_fn(|k| right.relative_world[k] - here.relative_world[k]),
+            std::array::from_fn(|k| down.relative_world[k] - here.relative_world[k]),
+            height,
+        )
+    }
+}
+
 fn needs_surface_mip_sampling(m: &Material) -> bool {
     let requested = |texture: Option<&Texture>| {
         texture.is_some_and(|t| t.cpu_mip_sampling() || t.cpu_nearest_mip_sampling())
@@ -1029,7 +1114,12 @@ fn count_local_light_work<const TRACK: bool>(slot: usize) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION: bool>(
+fn shade<
+    const OPT_LOCAL: bool,
+    const TRACK_LOCAL: bool,
+    const SCREEN_REFRACTION: bool,
+    const BUMP_MAP: bool,
+>(
     light: &Lighting<'_>,
     draw: &Draw,
     pos: Vec3,
@@ -1043,6 +1133,7 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
     screen: Option<(&OpaqueSnapshot, [usize; 2], f32)>,
     baked: Option<PreparedLightmap<'_>>,
     opacity: Option<PreparedOpacityMask<'_>>,
+    bump: Option<BumpStencil>,
     authored_backface: bool,
 ) -> Option<[f32; 4]> {
     let Lighting {
@@ -1140,6 +1231,14 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION
         {
             n = perturbed;
         }
+    }
+
+    // Standalone height bindings are admitted only without a normal map.
+    // Perturb the existing face-oriented normal before either Normal
+    // diagnostics or ordinary Standard lighting. Legacy instances compile
+    // this branch out completely.
+    if BUMP_MAP && let Some(stencil) = bump {
+        n = stencil.perturb(n);
     }
 
     let toon = match m.effective_shading_model() {
@@ -1668,6 +1767,7 @@ struct DrawBindings<'a> {
     opacity_masks: &'a [PreparedOpacityMask<'a>],
     depth_only: &'a [usize],
     additive_blend: &'a [usize],
+    bump_maps: &'a [PreparedBumpMap<'a>],
 }
 
 impl SoftwareFramebuffer {
@@ -1953,6 +2053,50 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render explicit scalar height maps on original CPU triangle draw ordinals.
+    ///
+    /// Up to 256 distinct static, positive-affine, single-sided opaque
+    /// Standard/Normal draws without material texture maps are admitted. The
+    /// decoded linear nearest single-level red height uses the chosen primary or
+    /// complementary chart, finite transform and signed scale in `[-1, 1]`.
+    /// Perspective-correct forward screen differences perturb only the ordinary
+    /// shading normal. Constant height, zero scale or an exceptional local
+    /// stencil keeps the original normal. Coverage, culling, depth, order,
+    /// geometry queries and shadow geometry are unchanged.
+    ///
+    /// Nonempty requests require a supported separate rigid unjittered camera
+    /// and neutral Linear post-processing, without active shadows, fog,
+    /// outlines or overlays. All binding and frame validation happens before
+    /// target writes. Later ordinary renderer failures retain ordinary behavior.
+    /// Empty requests use the ordinary renderer; workers are clamped to 1..=16.
+    /// This standalone per-call option does not compose other explicit profiles.
+    pub fn render_with_bump_maps(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuDrawBumpMap<'_>],
+        workers: usize,
+    ) -> Result<(), CpuBumpMapError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        let frame = &*frame.expanded_unless_numbered(!requests.is_empty())?;
+        frame.validate()?;
+        let prepared = bump_map::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                bump_maps: &prepared,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render using the explicitly opted CPU smooth screen-transmission profile.
     ///
     /// Supported frames sample one immutable opaque scene color/depth snapshot.
@@ -2082,6 +2226,7 @@ impl SoftwareFramebuffer {
             opacity_masks,
             depth_only,
             additive_blend,
+            bump_maps,
         } = bindings;
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -2181,6 +2326,7 @@ impl SoftwareFramebuffer {
                 let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
                 let depth_only = depth_only.binary_search(&draw_index).is_ok();
                 let additive_blend = additive_blend.binary_search(&draw_index).is_ok();
+                let bump = bump_map::for_draw(bump_maps, draw_index);
                 batch.push((
                     draw,
                     binding,
@@ -2189,26 +2335,38 @@ impl SoftwareFramebuffer {
                     opacity,
                     depth_only,
                     additive_blend,
+                    bump,
                     Ok(ScreenMesh::default()),
                 ));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, opacity, _, _, mesh) in chunk {
+                for (draw, binding, _, _, opacity, _, _, bump, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
                         cpu_vp,
                         [width, height],
                         binding.is_some_and(PreparedLightmap::needs_complementary)
-                            || opacity.is_some_and(PreparedOpacityMask::needs_complementary),
+                            || opacity.is_some_and(PreparedOpacityMask::needs_complementary)
+                            || bump.is_some_and(PreparedBumpMap::needs_complementary),
                     );
                 }
             });
             let mut batch = batch
                 .into_iter()
                 .map(
-                    |(draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh)| {
+                    |(
+                        draw,
+                        binding,
+                        plane,
+                        volume,
+                        opacity,
+                        depth_only,
+                        additive_blend,
+                        bump,
+                        mesh,
+                    )| {
                         mesh.map(|mesh| {
                             (
                                 draw,
@@ -2218,6 +2376,7 @@ impl SoftwareFramebuffer {
                                 opacity,
                                 depth_only,
                                 additive_blend,
+                                bump,
                                 mesh,
                             )
                         })
@@ -2225,13 +2384,22 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh) in
-                    &batch
+                for (
+                    draw,
+                    binding,
+                    plane,
+                    volume,
+                    opacity,
+                    depth_only,
+                    additive_blend,
+                    bump,
+                    mesh,
+                ) in &batch
                 {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
@@ -2245,6 +2413,7 @@ impl SoftwareFramebuffer {
                                 opacity: *opacity,
                                 depth_only: *depth_only,
                                 additive_blend: *additive_blend,
+                                bump_map: *bump,
                                 ..Default::default()
                             },
                         );
@@ -3598,6 +3767,7 @@ struct TriangleContext<'a> {
     opacity: Option<PreparedOpacityMask<'a>>,
     depth_only: bool,
     additive_blend: bool,
+    bump_map: Option<PreparedBumpMap<'a>>,
 }
 
 // The initial authored rear-normal-map correction is conservative. Admit
@@ -3706,7 +3876,7 @@ impl Band<'_> {
                 if context.depth_only {
                     // Only the new validated standalone binding can reach
                     // this sample loop; no ordinary per-pixel color mask.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false>(
                         light,
                         draw,
                         t,
@@ -3717,7 +3887,7 @@ impl Band<'_> {
                 } else if context.additive_blend {
                     // Standalone validated ordinary unlit blend, without
                     // changing any old specialized sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false>(
                         light,
                         draw,
                         t,
@@ -3725,9 +3895,15 @@ impl Band<'_> {
                         context,
                         false,
                     );
+                } else if context.bump_map.is_some() {
+                    // Only a separately admitted ordinary static surface can
+                    // enter the new scalar stencil specialization.
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true>(
+                        light, draw, t, false, context, false,
+                    );
                 } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false>(
                             light,
                             draw,
                             t,
@@ -3736,26 +3912,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -3872,6 +4048,7 @@ impl Band<'_> {
         const WORLD_VOLUME: bool,
         const DEPTH_ONLY: bool,
         const ADDITIVE_BLEND: bool,
+        const BUMP_MAP: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -3889,6 +4066,7 @@ impl Band<'_> {
             opacity,
             depth_only: _,
             additive_blend: _,
+            bump_map,
         } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
@@ -3981,6 +4159,13 @@ impl Band<'_> {
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
         let mip_plane = (!PLAIN_UNLIT && mip_sampling)
             .then(|| SurfaceMipPlane::new(tri, pairs, surface_secondary));
+        let bump_plane = BUMP_MAP.then(|| {
+            SurfaceBumpPlane::new(
+                tri,
+                pairs,
+                bump_map.expect("admitted bump triangle binding"),
+            )
+        });
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
         let iw = tri.map(|v| 1.0 / v.clip[3]);
@@ -4079,7 +4264,7 @@ impl Band<'_> {
                     flat_color(&draw.material, uv, vcol)
                 } else {
                     let authored_normal = n.try_normalize();
-                    shade::<OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION>(
+                    shade::<OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, BUMP_MAP>(
                         light,
                         draw,
                         pos,
@@ -4097,6 +4282,9 @@ impl Band<'_> {
                         screen.map(|snapshot| (snapshot, [x, y], depth)),
                         baked,
                         opacity,
+                        bump_plane.as_ref().and_then(|plane| {
+                            plane.at(std::array::from_fn(|i| here[i] + excluded[i]))
+                        }),
                         authored_backface && authored_normal.is_some(),
                     )
                 };

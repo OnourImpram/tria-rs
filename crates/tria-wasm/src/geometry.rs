@@ -727,6 +727,108 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// Copies all represented static local geometry attributes in independent little-endian bytes.
+    /// Header: version 1, topology, vertex count, index count, optional stream flags (u32).
+    /// Flags 1/2/4/8 denote stored UV1, complementary source UV0, RGBA colors and tangents.
+    /// Streams are positions, normals, primary sampling UVs, flagged streams in that order,
+    /// and explicit indices. `max_bytes` caps their combined payload (not the 20-byte header)
+    /// to 64 MiB. No pose sampling, rendering or geometry mutation.
+    pub fn geometry_attributes_snapshot(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        const HEADER: usize = 20;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("`maxBytes` must be at most 64 MiB".into()));
+        }
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        if mesh.joints().is_some() || mesh.weights().is_some() || !mesh.morph_targets().is_empty() {
+            return Err(Failure(
+                "cannot read static attributes of geometry with skin or morph streams".into(),
+            ));
+        }
+        let vertices = mesh.vertices();
+        let indices = mesh.indices();
+        let uv1 = mesh.uv1();
+        let source_uv0 = mesh.source_uv0();
+        let colors = mesh.colors();
+        let tangents = mesh.tangents();
+        let (flags, stride) = [
+            (uv1.is_some(), 1_u32, 8_usize),
+            (source_uv0.is_some(), 2, 8),
+            (colors.is_some(), 4, 16),
+            (tangents.is_some(), 8, 16),
+        ]
+        .into_iter()
+        .fold(
+            (0_u32, 32_usize),
+            |(flags, stride), (present, bit, bytes)| {
+                if present {
+                    (flags | bit, stride + bytes)
+                } else {
+                    (flags, stride)
+                }
+            },
+        );
+        let payload = vertices
+            .len()
+            .checked_mul(stride)
+            .and_then(|v| indices.len().checked_mul(4).and_then(|i| v.checked_add(i)))
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry attribute snapshot exceeds maxBytes")?;
+        // Validate all stored stream lengths, finite values and ordered indices before allocation.
+        mesh.validate()?;
+        let total = HEADER
+            .checked_add(payload)
+            .ok_or("geometry attribute snapshot length overflow")?;
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(total)?;
+        let topology: u32 = match mesh.topology() {
+            Topology::TriangleList => 0,
+            Topology::LineList => 1,
+            Topology::PointList => 2,
+        };
+        // The checked payload cap bounds both counts to u32, including empty topology.
+        for value in [
+            1,
+            topology,
+            vertices.len() as u32,
+            indices.len() as u32,
+            flags,
+        ] {
+            packet.extend_from_slice(&value.to_le_bytes());
+        }
+        for vertex in vertices {
+            for value in vertex.position.to_array() {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        for vertex in vertices {
+            for value in vertex.normal.to_array() {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        for vertex in vertices {
+            for value in vertex.uv {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        for stream in [uv1, source_uv0].into_iter().flatten() {
+            for value in stream.iter().flatten() {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        for stream in [colors, tangents].into_iter().flatten() {
+            for value in stream.iter().flatten() {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        for value in indices {
+            packet.extend_from_slice(&value.to_le_bytes());
+        }
+        debug_assert_eq!(packet.len(), total);
+        Ok(packet)
+    }
+
     /// `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
     /// has no vertices.
     pub fn geometry_info(&self, id: u32) -> Result<Vec<f64>> {
@@ -982,3 +1084,8 @@ mod r76_position_range_tests;
 mod r77_ply_export_controls;
 #[cfg(test)]
 mod r77_ply_export_tests;
+
+#[cfg(test)]
+mod r79_geometry_attributes_controls;
+#[cfg(test)]
+mod r79_geometry_attributes_tests;

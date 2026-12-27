@@ -836,6 +836,8 @@ impl Renderer {
         };
         let trustworthy = !backend_fault && result.is_ok();
         if !trustworthy {
+            #[cfg(not(target_arch = "wasm32"))]
+            self.cache.invalidate_material_upload();
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
             self.cache.forget_frame_data();
@@ -3390,6 +3392,8 @@ impl Renderer {
         // valid unless no backend error is observed. Later callbacks retain
         // their invalidation marker for the next frame boundary.
         if self.check_frame_errors()? {
+            #[cfg(not(target_arch = "wasm32"))]
+            self.cache.commit_material_upload();
             self.static_opaque_bundle = next_bundle;
             self.cache
                 .retain_submitted_custom_pipelines(&self.pipelines, &data);
@@ -5780,3 +5784,7 @@ mod r70_baked_level_zero_residency_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r71_shared_texture_view_tests.rs"]
 mod r71_shared_texture_view_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r79_material_upload_tests.rs"]
+mod r79_material_upload_tests;

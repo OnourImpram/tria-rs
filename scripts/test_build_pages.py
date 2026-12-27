@@ -74,6 +74,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r78-studio-gizmo/gizmo-browser.cjs",
                          "scripts/r78-studio-gizmo/verify-gizmo.py",
                          "apps/studio/src/r78_gizmo_controls_tests.rs",
+                         "scripts/r79-studio-post-capability/post-browser.cjs",
+                         "scripts/r79-studio-post-capability/verify-post.py",
+                         "apps/studio/src/r79_post_capability_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -984,6 +987,89 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "gizmo-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-gizmo.py"), "--self-test"], text=True)
         self.assertIn("seven malformed typed gizmo states, three malformed line streams, uniform framebuffer and four malformed process-local IDs rejected", proof)
+
+
+    def test_permanent_studio_post_capability_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio native transform gizmo and retained effective axes\n'
+        start = '      - name: Actual Studio requested and effective post-processing capability disclosure\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Post capability evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R79_POST_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r79_post_capability_tests::r79_native_cpu_advanced_requests_and_effective_exposure '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r79-studio-post-capability/post-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r79-studio-post-capability/verify-post.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-post-capability"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r79-studio-build-origin-v1'",
+            "'schema':'tria-r79-native-post-origin-v1'",
+            "if 'R79_POST_NATIVE ' in x]==['before false false false 1.05'",
+            "if 'R79_POST_CONTROL ' in x]==[oracle]",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_truthful_post_capabilities' and r['allExact']",
+            "r['actualTargetLanes']==3",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "r['native']=={'files':13,'completeCpuRgba':6",
+            "g['backend']=='genuine native-fenced software WebGL2'",
+            "g['noWebGpuOrPhysicalGpuClaim']",
+            "assert 0<=rejected<=4 and len(rawfiles)==50+rejected",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==23",
+            "sum(p.suffix=='.json' for p in rawfiles)==25",
+            "sum(p.suffix=='.png' for p in rawfiles)==2+rejected",
+            "sum(p.is_file() for p in e.rglob('*'))==80+rejected",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r79-studio-post-capability/**'", workflow)
+        folder = ROOT / "scripts/r79-studio-post-capability"
+        pins = {
+            "post-browser.cjs": "69732fc47024698ba85359e58b0acad638d79b620c9b3e6d0b2985e149ec1bb5",
+            "verify-post.py": "9154c3dc71e1d12a2d8f9c4b74b984f73af6ca5be64659c240ba17bd19238c6e",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "post-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-post.py"), "--self-test"], text=True)
+        self.assertIn("three invalid CPU buffers, three corrupt PNGs, three wrong typed native flags, seven false capability states and three malformed rejected capture records rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):
