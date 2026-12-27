@@ -1,0 +1,4 @@
+e6f4cf080d9afa77c094733647f2491ccbd7c2b6a2dbeaf4b1e20504e6cb9f9b  crates/tria-render/tests/r79_bump_map_api.rs
+51bd1560074455b50edb82e48bac337fea32a4fb0618942eb7f66bc7c9a5082f  crates/tria-render/tests/r79_bump_map_desired.rs
+e4a6a4ba3846b4d58c56b941c2b90d4453ffbba68097973b9e43bb362d36769e  crates/tria-render/tests/r79_bump_map_legacy.rs
+e2369165fe6f18bb256f0a33cbf647ce1018a45a4391c02bd6cf1c7d36a55e47  crates/tria-render/tests/r79_bump_map_support/mod.rs
