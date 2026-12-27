@@ -91,12 +91,15 @@ test("a message that cannot be sent or read ends the worker, once", (t) => {
   const cases = [
     (one, ask) => { one.postMessage = () => { throw new DOMException("no", "DataCloneError"); }; ask(); },
     (one, ask) => { ask(); one.onmessageerror({}); },
+    (one, ask) => { ask(); one.onmessage({ data: null }); },
+    (one, ask) => { ask(); one.onmessage({ data: { turn: 1, order: [0, 1] } }); },
+    (_, ask) => ask(() => { throw new RangeError("no room for the centers"); }),
   ];
   for (const spoil of cases) {
     let failures = 0;
     const worker = new SplatWorker(() => { failures += 1; });
     worker.work({ sort_splats_elsewhere() {} });
-    const ask = () => worker.sort(1, new Float32Array([1, 0, 0]), () => centers(10), () => assert.fail("it broke"));
+    const ask = (from = () => centers(10)) => worker.sort(1, new Float32Array([1, 0, 0]), from, () => assert.fail("it broke"));
     spoil(workers.at(-1), ask);
     deliver();
     ask();

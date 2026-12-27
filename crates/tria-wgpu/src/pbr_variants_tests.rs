@@ -690,8 +690,10 @@ fn copies_with_axes_of_very_different_sizes_keep_their_normals() {
         for vertex in &mut vertices {
             let (at, n) = (vertex.position, vertex.normal);
             vertex.position = Vec3::new(at.x / x, at.y / y, at.z / z);
-            let largest = (n.x * x).max((n.y * y).abs()).max((n.z * z).abs());
-            vertex.normal = Vec3::new(n.x * x, n.y * y, n.z * z) * largest.abs().recip();
+            let normal = [n.x * x, n.y * y, n.z * z];
+            let largest = normal.iter().fold(0.0_f32, |most, v| most.max(v.abs()));
+            let [nx, ny, nz] = normal.map(|v| v / largest);
+            vertex.normal = Vec3::new(nx, ny, nz);
         }
         let mesh = MeshData::from_vertices(vertices, round.indices().to_vec()).unwrap();
         let material = Arc::new(Material {
@@ -724,7 +726,10 @@ fn copies_with_axes_of_very_different_sizes_keep_their_normals() {
         let differ = copies.iter().zip(&draws);
         let differ = differ.filter(|(a, b)| a.abs_diff(**b) > 1).count();
         assert!(differ * 500 <= draws.len(), "{x} {y} {z}: {differ} differ");
-        shaded += usize::from(draws.iter().filter(|v| **v > 40).count() > 1000);
+        // The corner has none of the ball. Alpha is the same everywhere.
+        let pixels = draws.as_chunks::<4>().0;
+        let ball = pixels.iter().filter(|p| p[..3] != pixels[0][..3]).count();
+        shaded += usize::from(ball > 500);
     }
     assert!(shaded >= 5, "{shaded} pictures show the ball");
 }
@@ -1151,6 +1156,83 @@ fn the_maps_of_an_environment_come_back_after_a_fault() {
                 draw(&mut gpu, expected[1].0) == expected[1].1,
                 "{force_tier1}"
             );
+        }
+    }
+}
+
+/// Two axes of a matrix can be so close that their cross product is a few bits. Copies draw it as
+/// single nodes do, whose normals the program works out.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn copies_that_are_nearly_flat_keep_the_normals_of_nodes() {
+    let small = |v: f32| v * 2.0_f32.powi(-13);
+    for (name, [x, y, z]) in [
+        (
+            "turned",
+            [[0.6, 0.8, 0.0], [-0.8, 0.6, 0.0], [0.0, 0.0, 1.0]],
+        ),
+        (
+            "sheared",
+            [[1.0, 0.0, 0.0], [0.7, 0.4, 0.0], [0.2, 0.1, 0.9]],
+        ),
+        (
+            "mirrored",
+            [[-1.0, 0.1, 0.0], [0.3, 0.8, 0.0], [0.0, 0.2, 0.7]],
+        ),
+        (
+            "one of 23 million",
+            [
+                [4772.0, 4771.0, 0.0],
+                [4771.0, 4770.0, 0.0],
+                [0.0, 0.0, 1.0],
+            ],
+        ),
+        // The determinant of the whole numbers is -4, of 23 million.
+        (
+            "a few bits",
+            [
+                [small(4772.0), small(4770.0), 0.0],
+                [small(4770.0), small(4768.0), 0.0],
+                [0.0, 0.0, 1.0],
+            ],
+        ),
+    ] {
+        let row = [x, y, z, [0.0; 3]].map(|v| [v[0], v[1], v[2], 0.0]);
+        let mut place = row.concat();
+        place[15] = 1.0;
+        let mut set = InstanceSet::default();
+        set.set_matrices(&place.repeat(300)).unwrap();
+        // Its sides are still seen where the whole is flat.
+        let mesh = MeshData::cuboid(1.2, 1.2, 1.2).unwrap();
+        let material = Arc::new(Material {
+            roughness: 0.6,
+            double_sided: true,
+            ..Material::default()
+        });
+        let draw = Draw::new(node(), Arc::new(mesh), material, Mat4::IDENTITY).unwrap();
+        for force_tier1 in [false, true] {
+            let picture = |separate: bool| {
+                let mut frame = frame();
+                let batch = InstanceBatch::new(draw.clone(), Arc::new(set.clone()));
+                frame.instance_batches.push(batch);
+                if separate {
+                    frame.expand_instances().unwrap();
+                }
+                let options = Options {
+                    sample_count: 1,
+                    force_tier1,
+                    ..Default::default()
+                };
+                let mut gpu = pollster::block_on(Renderer::headless(options)).unwrap();
+                gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba
+            };
+            let (copies, draws) = (picture(false), picture(true));
+            let differ = copies.iter().zip(&draws);
+            let differ = differ.filter(|(a, b)| a.abs_diff(**b) > 1).count();
+            let pixels = draws.as_chunks::<4>().0;
+            let ball = pixels.iter().filter(|p| p[..3] != pixels[0][..3]).count();
+            assert!(ball > 100, "{name}: the box covers {ball}");
+            assert_eq!(differ, 0, "{name}, tier 1 {force_tier1}");
         }
     }
 }

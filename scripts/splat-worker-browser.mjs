@@ -61,8 +61,15 @@ async function play() {
   }
   const during = away.sorted();
   for (let i = 0; i < 12; i += 1) { last = away.draw(0.6); await turn(); tick(); }
-  const right = here.draw(0.6), lit = right.reduce((n, v, i) => n + (i % 4 < 3 && v > 8), 0);
-  const out = { during, after: away.sorted(), lit, differ: differ(last, right) };
+  const shown = pixels => pixels.reduce((n, v, i) => n + (i % 4 < 3 && v > 8), 0);
+  const wrong = away.sorted(), healed = spoil !== null, kept = shown(last) > 1000;
+  if (healed) {
+    // The right orders that follow are taken again.
+    spoil = null;
+    for (let i = 0; i < 24; i += 1) { last = away.draw(0.6 + 0.05 * Math.min(i, 10)); await turn(); tick(); }
+  }
+  const right = here.draw(healed ? 1.1 : 0.6), lit = shown(last);
+  const out = { during, wrong, kept, after: away.sorted(), lit, differ: differ(last, right) };
   here.free(); away.free();
   return out;
 }
@@ -103,5 +110,5 @@ try {
   console.log(JSON.stringify(result));
   if (result.error) throw new Error(result.error);
   const { held, nonsense, refused } = result, same = r => r.lit > 1000 && r.differ === 0;
-  if (!(held.during >= 8 && held.after > held.during && same(held) && nonsense.after === 0 && nonsense.lit > 1000 && same(refused))) process.exitCode = 1;
+  if (!(held.during >= 8 && held.after > held.during && same(held) && nonsense.wrong === 0 && nonsense.kept && nonsense.after > 0 && same(nonsense) && same(refused))) process.exitCode = 1;
 } finally { await browser.close(); server.close(); }

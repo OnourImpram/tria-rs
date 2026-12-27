@@ -379,6 +379,15 @@ fn depth_offsets_reject_clouds_and_copies_like_every_other_overlay() {
         .unwrap();
     frame.post_process.tone_map = crate::ToneMapMode::Linear;
     frame.draws[0].shadows.cast = false;
+    let map = crate::EnvironmentMap::EquirectangularHdr {
+        width: 8,
+        height: 4,
+        data: vec![0.5; 8 * 4 * 3].into(),
+    };
+    frame.environment = Some(crate::IblData {
+        map,
+        ..crate::IblData::procedural_studio(1.0)
+    });
     let draw = |frame: &Frame| {
         let offset = CpuDrawDepthOffset {
             draw_index: 0,
@@ -407,10 +416,7 @@ fn depth_offsets_reject_clouds_and_copies_like_every_other_overlay() {
         let mut target = SoftwareFramebuffer::new(30, 20).unwrap();
         target.render_with_environment_yaw(frame, options, 1)
     };
-    assert!(!matches!(
-        yawed(&frame),
-        Err(CpuEnvironmentYawError::UnsupportedFrame)
-    ));
+    assert!(yawed(&frame).is_ok(), "{:?}", yawed(&frame).err());
     for frame in [clouds, copies] {
         assert_eq!(draw(&frame), Err(CpuDepthOffsetError::UnsupportedFrame));
         assert!(matches!(

@@ -189,21 +189,27 @@ test("options that dispose the engine while they are read do no harm", async (t)
   }
 });
 
-test("a name that is no text leaves nothing behind", async (t) => {
+test("a name or a switch of another kind leaves nothing behind and runs no code", async (t) => {
   browser(t);
-  const engine = make(t);
-  for (const name of [7, {}]) {
-    await assert.rejects(engine.models.loadGlbAsync(model, { name }));
-    await assert.rejects(async () => engine.models.loadGlb(model, { name, copies: "list" }));
+  const engine = make(t), sly = { valueOf() { engine.dispose(); return 1; } };
+  for (const wrong of [{ name: 7 }, { name: {} }, { lights: 1n }, { lights: "no" }, { lights: sly }]) {
+    await assert.rejects(engine.models.loadGlbAsync(model, wrong), TypeError);
+    for (const copies of ["nodes", "list"]) {
+      await assert.rejects(async () => engine.models.loadGlb(model, { ...wrong, copies }), TypeError);
+    }
   }
   assert.equal(engine.scene.ids().length, 0);
   await engine.models.loadGlbAsync(model);
   assert.deepEqual(engine.exportGlb(), plain(t));
 });
 
-test("without a decoder nothing changes", async (t) => {
+test("without a decoder nothing changes, and each option is read once", async (t) => {
   assert.equal(globalThis.ImageDecoder, undefined);
-  const engine = make(t);
-  await engine.models.loadGlbAsync(model);
+  const engine = make(t), reads = {}, options = {};
+  for (const [key, value] of Object.entries({ name: "model", lights: true, copies: "nodes", materialVariant: undefined })) {
+    Object.defineProperty(options, key, { enumerable: true, get() { reads[key] = (reads[key] ?? 0) + 1; return value; } });
+  }
+  await engine.models.loadGlbAsync(model, options);
+  assert.deepEqual(reads, { name: 1, lights: 1, copies: 1, materialVariant: 1 });
   assert.deepEqual(engine.exportGlb(), plain(t));
 });

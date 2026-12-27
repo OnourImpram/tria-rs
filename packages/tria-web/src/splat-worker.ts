@@ -72,7 +72,8 @@ export class SplatWorker {
     } catch {
       return;
     }
-    this.#worker.onmessage = ({ data }: MessageEvent<{ turn: number; order: Uint32Array }>) => {
+    this.#worker.onmessage = ({ data }: MessageEvent<{ turn: number; order: Uint32Array } | null>) => {
+      if (!(data?.order instanceof Uint32Array)) return this.#break();
       // The answer to a renderer that was lost in the meantime.
       if (data.turn !== this.#turn) return;
       const answer = this.#answer;
@@ -104,10 +105,9 @@ export class SplatWorker {
     if (!this.#worker) return;
     this.#answer = answer;
     this.#turn += 1;
-    const known = this.#cloud === cloud;
-    this.#cloud = cloud;
-    const moved = known ? undefined : centers();
     try {
+      const moved = this.#cloud === cloud ? undefined : centers();
+      this.#cloud = cloud;
       this.#worker.postMessage({ turn: this.#turn, axis: [...axis], centers: moved }, moved ? [moved.buffer] : []);
     } catch {
       this.#break();

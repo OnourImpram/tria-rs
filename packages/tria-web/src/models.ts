@@ -1,5 +1,5 @@
 /** glTF/GLB models with their animations and caller-owned static Wavefront models. */
-import type { OpenGltf, TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
+import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
 import { AssetTransfer, fileBytes, sourceFileBytes } from "./asset-transport.ts";
 import { canDecodeImages, decodeImages } from "./decode-images.ts";
@@ -119,6 +119,15 @@ function variantOrdinal(value: number | undefined): number | undefined {
     throw new TypeError("`materialVariant` must be an integer from 0 to 4294967295");
   }
   return value;
+}
+
+/** What a model is called and whether its lights come along. Converting either on the way to the
+ * engine could run code of the caller, or fail when the engine has already taken the file. */
+function nameAndLights(options: { name?: unknown; lights?: unknown }): [string, boolean] {
+  const name = options.name ?? "model", lights = options.lights ?? true;
+  if (typeof name !== "string") throw new TypeError(`\`name\` is ${String(name)}, expected a string`);
+  if (typeof lights !== "boolean") throw new TypeError(`\`lights\` is ${String(lights)}, expected true or false`);
+  return [name, lights];
 }
 
 function asList(copies: ModelOptions["copies"]): boolean {
@@ -375,7 +384,7 @@ export class Models {
     check();
     const ordinal = variantOrdinal(selected);
     const { parent, trs, visible } = placement(this.raw, options);
-    const name = options.name ?? "model", lights = options.lights ?? true;
+    const [name, lights] = nameAndLights(options);
     check();
     // Reject retired parents before allocating/adopting the asset and its lights.
     if (parent !== undefined) this.raw.node_name(parent);
@@ -454,8 +463,10 @@ export class Models {
     const bytes = sourceFileBytes(data);
     assertEngineLive(this.raw);
     // The other call also says what is wrong with a file that is none.
-    if (!canDecodeImages() || !isGlb(bytes)) return this.loadGlb(bytes, options);
-    const kept: ModelOptions = structuredClone({ name, parent, position, rotation, euler, scale, visible, lights });
+    const read: ModelOptions = { name, parent, position, rotation, euler, scale, visible, lights };
+    if (!canDecodeImages() || !isGlb(bytes)) return this.loadGlb(bytes, { ...read, materialVariant: ordinal, copies });
+    nameAndLights(read);
+    const kept = structuredClone(read);
     return this.placeDecoded(bytes, new Map(), kept, ordinal, lists, () => assertEngineLive(this.raw));
   }
 
@@ -467,14 +478,7 @@ export class Models {
     lights: boolean,
     ordinal: number | undefined,
   ): number {
-    return this.finish(this.raw.open_gltf(bytes, files, ordinal, true), name, lights);
-  }
-
-  /** Adds an opened file to the scene, and gives its memory back if that does not even start. */
-  private finish(file: OpenGltf, name: string, lights: boolean): number {
-    if (typeof name === "string") return this.raw.load_open_gltf(name, lights, file);
-    file.free();
-    throw new TypeError(`name is ${String(name)}, expected a string`);
+    return this.raw.load_open_gltf(name, lights, this.raw.open_gltf(bytes, files, ordinal, true));
   }
 
   /** Reads a file, lets the browser decode its PNG images and adds the model to the scene. */
@@ -495,7 +499,7 @@ export class Models {
       await decodeImages(file, check, signal);
       return this.place(options, (name, lights) => {
         taken = true;
-        return this.finish(file, name, lights);
+        return this.raw.load_open_gltf(name, lights, file);
       }, check);
     } finally {
       if (!taken) file.free();

@@ -1,5 +1,6 @@
 // PNG images that few files have: turned, animated, cut off, with wrong sums or numbers. The value beside
-// each says how many of it the browser may decode: 0 is for those that readers do not agree about.
+// each says whether the file is a picture at all, and how many images of it the browser may decode: 0 is for
+// those that readers do not agree about.
 import { crc32, deflateSync } from 'node:zlib';
 
 const [W, H] = [300, 260], N = W * H;
@@ -49,4 +50,5 @@ const odd = {
   'palette in rgb': I(ihdr(2), chunk('PLTE', noise(30, 4)), chunk('IDAT', z), end),
 };
 const engineOnly = new Set(['apng, default apart', 'apng, default first', 'cut file', 'exif', 'long trns', 'no end', 'short palette', 'unknown beside', 'unknown critical']);
-export const ODD = Object.fromEntries(Object.entries(odd).map(([name, image]) => [name, { image, browser: engineOnly.has(name) ? 0 : 1 }]));
+const refused = new Set(['bad filter', 'cut data', 'cut file', 'no end', 'short data', 'unknown critical', 'wrong crc']);
+export const ODD = Object.fromEntries(Object.entries(odd).map(([name, image]) => [name, { image, opens: !refused.has(name), browser: engineOnly.has(name) ? 0 : 1 }]));

@@ -68,7 +68,8 @@ try {
   const expected = { 'sixteen bits': 0, small: 0, all: Object.keys(KINDS).length - 2 };
   for (const [name, row] of Object.entries(result)) {
     const images = expected[name] ?? ODD[name]?.browser ?? 1;
-    const right = row.plain ? name in { broken, ...ODD } && row.aside === row.plain && row.url === row.plain : row.same && row.images === images;
+    const broken = name === 'broken' || ODD[name]?.opens === false;
+    const right = broken ? row.plain && row.aside === row.plain && row.url === row.plain : row.same && row.images === images;
     if (right) continue;
     console.error(`${name} is not right`);
     process.exitCode = 1;

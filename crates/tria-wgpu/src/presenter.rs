@@ -220,32 +220,30 @@ impl<'window> Presenter<'window> {
         // for it. Another surface can say that there is no picture now, before anything is drawn.
         #[cfg(target_arch = "wasm32")]
         if self.renderer.adapter_info().backend == wgpu::Backend::BrowserWebGpu {
-            let (surface, format) = (&self.surface, self.renderer.format());
+            let (device, format) = (self.renderer.device().clone(), self.renderer.format());
             let mut image = None;
             let mut ask = || {
-                let next = surface.get_current_texture().map_err(GpuError::Acquire)?;
+                let next = next_image(&self.surface, &device, &self.config);
+                let next = next.map_err(GpuError::Acquire)?;
                 Ok(target_view(&image.insert(next).texture, format))
             };
-            let stats = self.renderer.draw_target(
+            let drawn = self.renderer.draw_target(
                 frame,
                 Target::Late(&mut ask),
                 self.config.width,
                 self.config.height,
                 reuse_previous_history,
-            )?;
+            );
+            let stats = match drawn {
+                Err(GpuError::Acquire(SurfaceError::Timeout)) => return Ok(None),
+                other => other?,
+            };
             if let Some(image) = image {
                 image.present();
             }
             return Ok(Some(stats));
         }
-        let next = match self.surface.get_current_texture() {
-            Err(SurfaceError::Outdated | SurfaceError::Lost) => {
-                self.surface.configure(self.renderer.device(), &self.config);
-                self.surface.get_current_texture()
-            }
-            other => other,
-        };
-        let image = match next {
+        let image = match next_image(&self.surface, self.renderer.device(), &self.config) {
             Ok(image) => image,
             Err(SurfaceError::Timeout) => return Ok(None),
             Err(other) => return Err(GpuError::Acquire(other)),
@@ -264,6 +262,21 @@ impl<'window> Presenter<'window> {
             self.surface.configure(self.renderer.device(), &self.config);
         }
         Ok(Some(stats))
+    }
+}
+
+/// A surface that is lost or has another size by now is configured again and asked once more.
+fn next_image(
+    surface: &wgpu::Surface<'_>,
+    device: &wgpu::Device,
+    config: &wgpu::SurfaceConfiguration,
+) -> Result<wgpu::SurfaceTexture, SurfaceError> {
+    match surface.get_current_texture() {
+        Err(SurfaceError::Outdated | SurfaceError::Lost) => {
+            surface.configure(device, config);
+            surface.get_current_texture()
+        }
+        other => other,
     }
 }
 

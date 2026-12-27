@@ -227,8 +227,9 @@ fn copy_model(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> mat4x4<f32> {
 // The inverse transpose of the matrix, and zero for a copy that is scaled to nothing.
 fn copy_record(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, d: vec4<f32>) -> DrawRecord {
     let model = copy_model(a, b, c);
-    // Each axis by its own size, so that no product is lost where they differ by a lot.
-    let size = max(max(abs(a.xyz), abs(b.xyz)), abs(c.xyz));
+    // Each axis by its own size, so that no product is lost where they differ by a lot. By a power
+    // of two, so that a matrix that is nearly flat keeps every bit it has.
+    let size = bitcast<vec3<f32>>(bitcast<vec3<u32>>(max(max(abs(a.xyz), abs(b.xyz)), abs(c.xyz))) & vec3<u32>(0x7f800000u));
     var normal = mat3x3<f32>();
     if (min(min(size.x, size.y), size.z) > 0.0) {
         let x = model[0].xyz / size.x;

@@ -367,12 +367,15 @@ impl CloudRenderer {
 
 /// Whether each number below `count` is there once.
 fn is_order(order: &[u32], count: usize) -> bool {
+    if order.len() != count {
+        return false;
+    }
     let mut seen = vec![false; count];
     let mut first = |i: &u32| {
         let seen = seen.get_mut(*i as usize);
         seen.is_some_and(|seen| !std::mem::replace(seen, true))
     };
-    order.len() == count && order.iter().all(&mut first)
+    order.iter().all(&mut first)
 }
 
 fn data_texture(
