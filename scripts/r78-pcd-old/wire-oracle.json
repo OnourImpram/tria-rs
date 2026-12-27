@@ -1,0 +1,95 @@
+{
+  "files": {
+    "plain-ascii": {
+      "body": 58,
+      "bytes": 176,
+      "colored": false,
+      "header": 118,
+      "sha256": "555460fd0372a8ec315b81e4ad78c9baaf68f382ca6bcb965cf219e6d4dd9ed5"
+    },
+    "plain-binary": {
+      "body": 48,
+      "bytes": 167,
+      "colored": false,
+      "header": 119,
+      "sha256": "34d4073bd2d7c0d6526f2523cac474b3402fa7ac1b7ecd8d038b300f6c3d54f9"
+    },
+    "rgb-f-ascii": {
+      "body": 143,
+      "bytes": 358,
+      "colored": true,
+      "header": 215,
+      "sha256": "cbc2bd839ddd5a2dd2d845a1c7d9597d8070f92bd5fbb2d1fdd3c6e37d152665"
+    },
+    "rgb-f-binary": {
+      "body": 112,
+      "bytes": 328,
+      "colored": true,
+      "header": 216,
+      "sha256": "b47ddeb1755c83e73f80188e17febbca5c627773fc8ac4da218fb4c2d6ed10bb"
+    },
+    "rgb-u-ascii": {
+      "body": 110,
+      "bytes": 325,
+      "colored": true,
+      "header": 215,
+      "sha256": "0f9b1d79239e41fae924f5d81102e8f48bce93c03a6837f0a7e3f1f329e38dcf"
+    },
+    "rgb-u-binary": {
+      "body": 112,
+      "bytes": 328,
+      "colored": true,
+      "header": 216,
+      "sha256": "b95329e1c1ad259156e173507c0324a81223a2b6e32e76f1dae778621f2a8f89"
+    }
+  },
+  "format": "original authored PCD v0.7 LF fixtures",
+  "identity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "normals": [
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -1.0
+  ],
+  "positions": [
+    -0.75,
+    -0.5,
+    0.0,
+    0.75,
+    -0.5,
+    0.25,
+    -0.75,
+    -0.5,
+    0.0,
+    0.25,
+    0.75,
+    -0.125
+  ],
+  "rgb": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0.21586050011389926,
+    0.05126945837404324,
+    0.014443843596092545
+  ]
+}

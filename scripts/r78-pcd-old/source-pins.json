@@ -1,0 +1,78 @@
+{
+  "base": "860977d59977eb43b973dde5b2b6e5995aa0b95c",
+  "baseTree": "fd949c44a2362553485cae86de718d832626a163",
+  "canonical": "a7a4923eb165f427b27b9c55055a26b60f91ec64",
+  "canonicalTree": "2afcc2ff2b523959bb059eafebf3351a3fc7ac91",
+  "files": {
+    "crates/tria/fixtures/r78-pcd/plain-ascii.pcd": {
+      "bytes": 176,
+      "sha256": "555460fd0372a8ec315b81e4ad78c9baaf68f382ca6bcb965cf219e6d4dd9ed5"
+    },
+    "crates/tria/fixtures/r78-pcd/plain-binary.pcd": {
+      "bytes": 167,
+      "sha256": "34d4073bd2d7c0d6526f2523cac474b3402fa7ac1b7ecd8d038b300f6c3d54f9"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-f-ascii.pcd": {
+      "bytes": 358,
+      "sha256": "cbc2bd839ddd5a2dd2d845a1c7d9597d8070f92bd5fbb2d1fdd3c6e37d152665"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-f-binary.pcd": {
+      "bytes": 328,
+      "sha256": "b47ddeb1755c83e73f80188e17febbca5c627773fc8ac4da218fb4c2d6ed10bb"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-u-ascii.pcd": {
+      "bytes": 325,
+      "sha256": "0f9b1d79239e41fae924f5d81102e8f48bce93c03a6837f0a7e3f1f329e38dcf"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-u-binary.pcd": {
+      "bytes": 328,
+      "sha256": "b95329e1c1ad259156e173507c0324a81223a2b6e32e76f1dae778621f2a8f89"
+    },
+    "crates/tria/tests/r78_pcd_desired.rs": {
+      "bytes": 6155,
+      "sha256": "23f6531f7403a452ab851bb705e0cc6216ec93024abb3d299510f0d8355086c3"
+    },
+    "crates/tria/tests/r78_pcd_legacy.rs": {
+      "bytes": 609,
+      "sha256": "08d0493f5e21da5198fe111a7b6833b64f7b9ddbbe30630843d7fc32d591ff03"
+    },
+    "crates/tria/tests/r78_pcd_support/mod.rs": {
+      "bytes": 7891,
+      "sha256": "d33d818236b5fac86f5c80729141a6e5fe9628edf3ca1a454552b121c6b8d917"
+    }
+  },
+  "unchanged": {
+    "crates/tria-geometry/Cargo.toml": {
+      "bytes": 281,
+      "sha256": "32fee19d4108b2d25345c154d7b0533d8ad7de89f771acda94acf8a3430054bf"
+    },
+    "crates/tria-geometry/src/formats.rs": {
+      "bytes": 81365,
+      "sha256": "383a5e7039ca6039736c76710191faeada33f517934ece1e21f0c336034178d1"
+    },
+    "crates/tria-geometry/src/lib.rs": {
+      "bytes": 1486,
+      "sha256": "81257150b35902f2ae05a97ccb0b88d817b52c809071fa2a77a68cb683b90f05"
+    },
+    "crates/tria-geometry/src/mesh.rs": {
+      "bytes": 30113,
+      "sha256": "c438b6dbc3b22a57106aa6fcebdbf0f676bef622bd2710702f9a4f47fc67b040"
+    },
+    "crates/tria-math/src/color.rs": {
+      "bytes": 9002,
+      "sha256": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6"
+    },
+    "crates/tria/Cargo.toml": {
+      "bytes": 1955,
+      "sha256": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3"
+    },
+    "crates/tria/src/export.rs": {
+      "bytes": 87661,
+      "sha256": "9af45b863a960a4640deaa90e57e0a214a7154fabfd9e1bf161faeefe36864e7"
+    },
+    "crates/tria/src/lib.rs": {
+      "bytes": 5567,
+      "sha256": "bab77ff1c74ebfb2c113b66e4dcf5a3a29ed8d61225cb39e71a20591c4c96093"
+    }
+  }
+}
