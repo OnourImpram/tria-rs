@@ -965,3 +965,8 @@ mod r74_draw_hits_tests;
 mod r75_geometry_at_controls;
 #[cfg(test)]
 mod r75_geometry_at_tests;
+
+#[cfg(test)]
+mod r78_raw_point_pixel_controls;
+#[cfg(test)]
+mod r78_raw_point_pixel_tests;
