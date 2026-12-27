@@ -621,6 +621,21 @@ mod tests {
         assert!(only_for(&whole, &["vs_fullscreen", "fs_main"]).contains("fn tonemap_agx"));
     }
 
+    /// `without_comments` knows only those that end with their line.
+    #[test]
+    fn no_shader_has_a_comment_of_the_other_kind() {
+        let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
+        let mut read = 0;
+        for file in std::fs::read_dir(folder).unwrap() {
+            let path = file.unwrap().path();
+            let text = std::fs::read_to_string(&path).unwrap();
+            assert!(!text.contains("/*"), "{}", path.display());
+            assert!(without_comments(&text).is_ascii(), "{}", path.display());
+            read += 1;
+        }
+        assert!(read > 10);
+    }
+
     #[test]
     fn a_storage_name_is_found_whatever_its_access() {
         let source = "@group(0) @binding(0) var<storage, read_write> kept: array<u32>;\n\

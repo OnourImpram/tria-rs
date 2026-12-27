@@ -28,6 +28,7 @@
 - WebGPU: the scene is submitted before the texture of the canvas is asked for. The card starts earlier.
 - A renderer starts sooner. Six shaders are read when their first pipeline is made, and the tables for environment light are made for the first frame that has an environment.
 - `GpuRenderer.create()` may be called while `initTria()` is on its way. The browser then opens the GPU beside the download and the compilation of the module. Before, that was the error `not_initialized`.
+- `scripts/webgl-first-frame-browser.mjs` compares every byte of the first and second frame after a start, a change of size and a lost context with the picture of wgpu's own way to the canvas, for ten sets of effects at odd sizes in a real browser, and starts renderers early where WebGPU has no card.
 - `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all. The benchmark now runs an animation loop beside every engine on WebGPU, as three.js does by itself: `--no-loop` leaves it out.
 
 - Fixes: `splatSorting: 'worker'` kept its first order for good when a frame was drawn before the worker had answered. An order that names a splat twice is refused, and a worker that cannot be asked or read is replaced by sorting within the frame.
