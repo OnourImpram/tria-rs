@@ -376,6 +376,37 @@ export class Camera {
     const y = element ? (v[1] / height) * element.clientHeight : v[1];
     return { x, y, depth: v[2], visible };
   }
+
+  /**
+   * Unprojects continuous top-left-origin physical engine pixels and explicit
+   * WebGPU clip depth in [0, 1] through the active unjittered camera, returning
+   * an owned world-space point. Depth is not linear distance; 0 and 1 are the
+   * near and far clip planes when representable. Finite offscreen coordinates
+   * are allowed. No CSS scaling, rendering, scene posing or history advance.
+   * Invalid inputs or an unrepresentable homogeneous inverse throw.
+   */
+  fromScreen(x: number, y: number, depth: number): Vec3Tuple {
+    assertEngineLive(this.raw);
+    const scalar = (name: string, value: number): number => {
+      if (!Number.isFinite(value)) {
+        throw new TypeError(`\`${name}\` must be a finite number`);
+      }
+      const narrowed = Math.fround(value);
+      if (!Number.isFinite(narrowed) || (value !== 0 && narrowed === 0)) {
+        throw new TypeError(`\`${name}\` must be a finite, representable Float32 number`);
+      }
+      return narrowed;
+    };
+    const px = scalar("x", x), py = scalar("y", y), z = scalar("depth", depth);
+    // Check the original depth, not only its rounded representation.
+    if (depth < 0 || depth > 1) throw new RangeError("clip depth must be between 0 and 1");
+    const point = localTypedView(this.raw.unproject_point(px, py, z), "Float32Array");
+    if (!point || point.length !== 3 || !arrayBufferBytes(point.buffer) ||
+        !point.every(Number.isFinite)) {
+      throw new Error("invalid screen-world point packet");
+    }
+    return [point[0], point[1], point[2]];
+  }
 }
 
 const GEOMETRY_KEYS: Keys<GeometryOptions> = {
@@ -653,6 +684,22 @@ export class Geometries {
       throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
     }
     return this.raw.export_geometry_ply(geometryId, maxBytes);
+  }
+
+  /**
+   * Copies one stored nonempty static local triangle mesh to owned binary STL.
+   * The complete file budget is an integer from 0 to 8 MiB (default 8 MiB).
+   * Stores ordered facet positions and geometric normals, not primary UVs or
+   * authored vertex normals. Colors, extra streams, lines and points are rejected.
+   * No scene transforms, materials, render or download.
+   */
+  exportStl(id: GeometryId, maxBytes = 8 * 1024 * 1024): Uint8Array {
+    assertEngineLive(this.raw);
+    const geometryId = checkId("geometryId", id);
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 8 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
+    }
+    return this.raw.export_geometry_stl(geometryId, maxBytes);
   }
 
   /**

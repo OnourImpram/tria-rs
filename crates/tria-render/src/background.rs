@@ -2,6 +2,7 @@
 //! environment is never implicitly used as a visible background.
 use tria_math::Vec3;
 
+use crate::environment_yaw::YawLookup;
 use crate::{EnvironmentMap, Frame, ScreenRefractionSettings, ScreenRefractionStatus, ToneMapMode};
 
 /// Maximum logical HDR16 RGBA source texture bytes for the bounded profile.
@@ -154,11 +155,28 @@ impl BackgroundAdmission<'_> {
     }
 
     pub(crate) fn sample(self, x: usize, y: usize, width: usize, height: usize) -> [f32; 4] {
+        self.sample_direction(self.ray(x, y, width, height))
+    }
+
+    pub(crate) fn sample_yawed(
+        self,
+        x: usize,
+        y: usize,
+        width: usize,
+        height: usize,
+        yaw: YawLookup,
+    ) -> [f32; 4] {
+        self.sample_direction(yaw.rotate(self.ray(x, y, width, height)))
+    }
+
+    fn ray(self, x: usize, y: usize, width: usize, height: usize) -> Vec3 {
         let nx = 2. * (x as f32 + 0.5) / width as f32 - 1.;
         let ny = 1. - 2. * (y as f32 + 0.5) / height as f32;
-        let direction = self.right * (nx * self.inv_projection[0])
-            + self.up * (ny * self.inv_projection[1])
-            - self.back;
+        self.right * (nx * self.inv_projection[0]) + self.up * (ny * self.inv_projection[1])
+            - self.back
+    }
+
+    fn sample_direction(self, direction: Vec3) -> [f32; 4] {
         // Longitude is arbitrary at an exact pole. Canonicalize both signed
         // horizontal zeros to the same u=0 convention as the GPU backdrop.
         // Do not change the shared EnvironmentMap/IBL sampling contract.
