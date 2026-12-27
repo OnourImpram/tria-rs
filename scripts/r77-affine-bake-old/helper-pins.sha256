@@ -1,0 +1,7 @@
+36fca93b9ad585022ca3a2d3f38c248a8b1cae4f7d7c1f1947a191a30bd14dbd  scripts/r77-affine-bake-old/affine-oracle.py
+20155307cb1aad5afd4f9988f0106ab6f5544e16f4452e44e53f66b97516593e  scripts/r77-affine-bake-old/analytic.json
+b53318351c392ae9682d91f0d85ededb37e0bccef916e455ae74197ae4c10cc6  scripts/r77-affine-bake-old/run-r77-affine.sh
+8f9c3100df8149688820b1c7740f8bbb07c096c6accc0336dc4e313508d23012  scripts/r77-affine-bake-old/test-only-source-pins.json
+babeb6cb8b06d92dbe5a18f14cb6675d5c90625ffb7a97ec86ce37622cc4e734  scripts/r77-affine-bake-old/verify-affine.py
+1448084374b122e7271e0cf9c0eee0e8483ae082f9470c5abe698f0266fbee58  scripts/r77-affine-bake-old/verify-r188-affine.mjs
+4fc7693071bbc093db62a7cca09c7e38198db3a67b4f75064a8742f0a11256dc  scripts/r77-affine-bake-old/verify-source.py

@@ -1,0 +1,2133 @@
+{
+  "bases": {
+    "anisotropic/false": {
+      "case": "anisotropic",
+      "columns": [
+        [
+          2.6469779601696886e-23,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          2.6469779601696886e-23,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "delta_words": "19800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+      "determinant": 7.006492321624085e-46,
+      "exact_determinant": "1/1427247692705959881058285969449495136382746624",
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "old_f32_sign": "00000000",
+      "old_reflected": false,
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.25
+        ],
+        [
+          2.6469779601696886e-23,
+          0.0,
+          0.25
+        ],
+        [
+          0.0,
+          2.6469779601696886e-23,
+          0.25
+        ]
+      ],
+      "positions_words": "00000000,00000000,3e800000,1a000000,00000000,3e800000,00000000,1a000000,3e800000",
+      "reflected": false,
+      "tangent": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.25
+      ]
+    },
+    "anisotropic/true": {
+      "case": "anisotropic",
+      "columns": [
+        [
+          -2.6469779601696886e-23,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          2.6469779601696886e-23,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "delta_words": "99800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+      "determinant": -7.006492321624085e-46,
+      "exact_determinant": "-1/1427247692705959881058285969449495136382746624",
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "old_f32_sign": "00000000",
+      "old_reflected": false,
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.25
+        ],
+        [
+          -2.6469779601696886e-23,
+          0.0,
+          0.25
+        ],
+        [
+          0.0,
+          2.6469779601696886e-23,
+          0.25
+        ]
+      ],
+      "positions_words": "00000000,00000000,3e800000,9a000000,00000000,3e800000,00000000,1a000000,3e800000",
+      "reflected": true,
+      "tangent": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.25
+      ]
+    },
+    "dense/false": {
+      "case": "dense",
+      "columns": [
+        [
+          3.6893488147419103e+19,
+          3.6893488147419103e+19,
+          3.6893488147419103e+19
+        ],
+        [
+          3.6893488147419103e+19,
+          3.6893488147419103e+19,
+          -7.378697629483821e+19
+        ],
+        [
+          -3.6893488147419103e+19,
+          3.6893488147419103e+19,
+          0.0
+        ]
+      ],
+      "delta_words": "5f800000,5f800000,5f800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+      "determinant": 3.0130088329856068e+59,
+      "exact_determinant": "301300883298560676664117892313967987972913061334273656619008",
+      "normal": [
+        -0.7071067811865475,
+        0.7071067811865475,
+        0.0
+      ],
+      "old_f32_sign": "nan",
+      "old_reflected": false,
+      "positions": [
+        [
+          -9.223372036854776e+18,
+          9.223372036854776e+18,
+          0.0
+        ],
+        [
+          2.7670116110564327e+19,
+          4.611686018427388e+19,
+          3.6893488147419103e+19
+        ],
+        [
+          2.7670116110564327e+19,
+          4.611686018427388e+19,
+          -7.378697629483821e+19
+        ]
+      ],
+      "positions_words": "df000000,5f000000,00000000,5fc00000,60200000,60000000,5fc00000,60200000,e0800000",
+      "reflected": false,
+      "tangent": [
+        0.5773502691896258,
+        0.5773502691896258,
+        0.5773502691896258
+      ],
+      "translation": [
+        -9.223372036854776e+18,
+        9.223372036854776e+18,
+        0.0
+      ]
+    },
+    "dense/true": {
+      "case": "dense",
+      "columns": [
+        [
+          -3.6893488147419103e+19,
+          -3.6893488147419103e+19,
+          -3.6893488147419103e+19
+        ],
+        [
+          3.6893488147419103e+19,
+          3.6893488147419103e+19,
+          -7.378697629483821e+19
+        ],
+        [
+          -3.6893488147419103e+19,
+          3.6893488147419103e+19,
+          0.0
+        ]
+      ],
+      "delta_words": "df800000,df800000,df800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+      "determinant": -3.0130088329856068e+59,
+      "exact_determinant": "-301300883298560676664117892313967987972913061334273656619008",
+      "normal": [
+        -0.7071067811865475,
+        0.7071067811865475,
+        0.0
+      ],
+      "old_f32_sign": "nan",
+      "old_reflected": false,
+      "positions": [
+        [
+          -9.223372036854776e+18,
+          9.223372036854776e+18,
+          0.0
+        ],
+        [
+          -4.611686018427388e+19,
+          -2.7670116110564327e+19,
+          -3.6893488147419103e+19
+        ],
+        [
+          2.7670116110564327e+19,
+          4.611686018427388e+19,
+          -7.378697629483821e+19
+        ]
+      ],
+      "positions_words": "df000000,5f000000,00000000,e0200000,dfc00000,e0000000,5fc00000,60200000,e0800000",
+      "reflected": true,
+      "tangent": [
+        -0.5773502691896258,
+        -0.5773502691896258,
+        -0.5773502691896258
+      ],
+      "translation": [
+        -9.223372036854776e+18,
+        9.223372036854776e+18,
+        0.0
+      ]
+    },
+    "ordinary/false": {
+      "case": "ordinary",
+      "columns": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "delta_words": "3f000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+      "determinant": 1.0,
+      "exact_determinant": "1",
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "old_f32_sign": "3f800000",
+      "old_reflected": false,
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.25
+        ],
+        [
+          1.0,
+          0.0,
+          0.25
+        ],
+        [
+          0.0,
+          1.0,
+          0.25
+        ]
+      ],
+      "positions_words": "00000000,00000000,3e800000,3f800000,00000000,3e800000,00000000,3f800000,3e800000",
+      "reflected": false,
+      "tangent": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.25
+      ]
+    },
+    "ordinary/true": {
+      "case": "ordinary",
+      "columns": [
+        [
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "delta_words": "bf000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+      "determinant": -1.0,
+      "exact_determinant": "-1",
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "old_f32_sign": "bf800000",
+      "old_reflected": true,
+      "positions": [
+        [
+          0.0,
+          0.0,
+          0.25
+        ],
+        [
+          -1.0,
+          0.0,
+          0.25
+        ],
+        [
+          0.0,
+          1.0,
+          0.25
+        ]
+      ],
+      "positions_words": "00000000,00000000,3e800000,bf800000,00000000,3e800000,00000000,3f800000,3e800000",
+      "reflected": true,
+      "tangent": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        0.25
+      ]
+    },
+    "tiny-uniform/false": {
+      "case": "tiny-uniform",
+      "columns": [
+        [
+          8.881784197001252e-16,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          8.881784197001252e-16,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          8.881784197001252e-16
+        ]
+      ],
+      "delta_words": "26000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+      "determinant": 7.006492321624085e-46,
+      "exact_determinant": "1/1427247692705959881058285969449495136382746624",
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "old_f32_sign": "00000000",
+      "old_reflected": false,
+      "positions": [
+        [
+          0.0,
+          0.0,
+          2.220446049250313e-16
+        ],
+        [
+          8.881784197001252e-16,
+          0.0,
+          2.220446049250313e-16
+        ],
+        [
+          0.0,
+          8.881784197001252e-16,
+          2.220446049250313e-16
+        ]
+      ],
+      "positions_words": "00000000,00000000,25800000,26800000,00000000,25800000,00000000,26800000,25800000",
+      "reflected": false,
+      "tangent": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        2.220446049250313e-16
+      ]
+    },
+    "tiny-uniform/true": {
+      "case": "tiny-uniform",
+      "columns": [
+        [
+          -8.881784197001252e-16,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          8.881784197001252e-16,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          8.881784197001252e-16
+        ]
+      ],
+      "delta_words": "a6000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+      "determinant": -7.006492321624085e-46,
+      "exact_determinant": "-1/1427247692705959881058285969449495136382746624",
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "old_f32_sign": "00000000",
+      "old_reflected": false,
+      "positions": [
+        [
+          0.0,
+          0.0,
+          2.220446049250313e-16
+        ],
+        [
+          -8.881784197001252e-16,
+          0.0,
+          2.220446049250313e-16
+        ],
+        [
+          0.0,
+          8.881784197001252e-16,
+          2.220446049250313e-16
+        ]
+      ],
+      "positions_words": "00000000,00000000,25800000,a6800000,00000000,25800000,00000000,26800000,25800000",
+      "reflected": true,
+      "tangent": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        2.220446049250313e-16
+      ]
+    }
+  },
+  "groups": {
+    "anisotropic": [
+      {
+        "common": {
+          "api": "base",
+          "case": "anisotropic",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,9a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "negative",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "anisotropic",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,9a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "anisotropic",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,9a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "anisotropic",
+          "delta": "99800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,9a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "negative",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "anisotropic",
+          "delta": "99800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,9a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "anisotropic",
+          "delta": "99800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,9a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "dense": [
+      {
+        "common": {
+          "api": "base",
+          "case": "dense",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,e0200000,dfc00000,e0000000,5fc00000,60200000,e0800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "negative",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -0.5773502691896258,
+          -0.5773502691896258,
+          -0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "dense",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,e0200000,dfc00000,e0000000,5fc00000,60200000,e0800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -0.5773502691896258,
+          -0.5773502691896258,
+          -0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "dense",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,e0200000,dfc00000,e0000000,5fc00000,60200000,e0800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "0"
+        },
+        "tangent": [
+          -0.5773502691896258,
+          -0.5773502691896258,
+          -0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "dense",
+          "delta": "df800000,df800000,df800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,e0200000,dfc00000,e0000000,5fc00000,60200000,e0800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "negative",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -0.5773502691896258,
+          -0.5773502691896258,
+          -0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "dense",
+          "delta": "df800000,df800000,df800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,e0200000,dfc00000,e0000000,5fc00000,60200000,e0800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -0.5773502691896258,
+          -0.5773502691896258,
+          -0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "dense",
+          "delta": "df800000,df800000,df800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,e0200000,dfc00000,e0000000,5fc00000,60200000,e0800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "0"
+        },
+        "tangent": [
+          -0.5773502691896258,
+          -0.5773502691896258,
+          -0.5773502691896258
+        ]
+      }
+    ],
+    "healthy": [
+      {
+        "common": {
+          "api": "base",
+          "case": "ordinary",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,bf800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "ordinary",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,bf800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "ordinary",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,bf800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "ordinary",
+          "delta": "bf000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,bf800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "ordinary",
+          "delta": "bf000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,bf800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "ordinary",
+          "delta": "bf000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,bf800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "ordinary",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,3f800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "ordinary",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,3f800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "ordinary",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,3f800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "ordinary",
+          "delta": "3f000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,3f800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "ordinary",
+          "delta": "3f000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,3f800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "ordinary",
+          "delta": "3f000000,00000000,00000000,00000000,3e800000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,3f800000,00000000,3e800000,00000000,3f800000,3e800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "tiny-uniform",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,26800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "tiny-uniform",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,26800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "tiny-uniform",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,26800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "tiny-uniform",
+          "delta": "26000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,26800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "tiny-uniform",
+          "delta": "26000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,26800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "tiny-uniform",
+          "delta": "26000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,26800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "anisotropic",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,1a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "anisotropic",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,1a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "anisotropic",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,1a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "anisotropic",
+          "delta": "19800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,1a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "anisotropic",
+          "delta": "19800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,1a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "anisotropic",
+          "delta": "19800000,00000000,00000000,00000000,19000000,00000000,00000000,00000000,3e000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,3e800000,1a000000,00000000,3e800000,00000000,1a000000,3e800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "dense",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,5fc00000,60200000,60000000,5fc00000,60200000,e0800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          0.5773502691896258,
+          0.5773502691896258,
+          0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "dense",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,5fc00000,60200000,60000000,5fc00000,60200000,e0800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          0.5773502691896258,
+          0.5773502691896258,
+          0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "dense",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,5fc00000,60200000,60000000,5fc00000,60200000,e0800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          0.5773502691896258,
+          0.5773502691896258,
+          0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "dense",
+          "delta": "5f800000,5f800000,5f800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,5fc00000,60200000,60000000,5fc00000,60200000,e0800000",
+          "reflected": "false",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "positive",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          0.5773502691896258,
+          0.5773502691896258,
+          0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "dense",
+          "delta": "5f800000,5f800000,5f800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,5fc00000,60200000,60000000,5fc00000,60200000,e0800000",
+          "reflected": "false",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "tangent": [
+          0.5773502691896258,
+          0.5773502691896258,
+          0.5773502691896258
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "dense",
+          "delta": "5f800000,5f800000,5f800000,5f000000,5f000000,df800000,de800000,5e800000,00000000",
+          "fields_exact": "1",
+          "pos": "df000000,5f000000,00000000,5fc00000,60200000,60000000,5fc00000,60200000,e0800000",
+          "reflected": "false",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          -0.7071067811865475,
+          0.7071067811865475,
+          0.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "tangent": [
+          0.5773502691896258,
+          0.5773502691896258,
+          0.5773502691896258
+        ]
+      }
+    ],
+    "tiny-uniform": [
+      {
+        "common": {
+          "api": "base",
+          "case": "tiny-uniform",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,a6800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "negative",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "tiny-uniform",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,a6800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "base",
+          "case": "tiny-uniform",
+          "delta": "none",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,a6800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "tiny-uniform",
+          "delta": "a6000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,a6800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "true",
+          "topology": "triangle"
+        },
+        "corrected": {
+          "facing": "positive",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "0,2,1",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "negative",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "tiny-uniform",
+          "delta": "a6000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,a6800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "true",
+          "topology": "line"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,2",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,2",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "common": {
+          "api": "morph",
+          "case": "tiny-uniform",
+          "delta": "a6000000,00000000,00000000,00000000,25800000,00000000,00000000,00000000,25000000",
+          "fields_exact": "1",
+          "pos": "00000000,00000000,25800000,a6800000,00000000,25800000,00000000,26800000,25800000",
+          "reflected": "true",
+          "topology": "point"
+        },
+        "corrected": {
+          "facing": "na",
+          "hands": "bf800000,3f800000,bf800000",
+          "indices": "2,0,1,0",
+          "orientation": "1"
+        },
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "old": {
+          "facing": "na",
+          "hands": "3f800000,bf800000,3f800000",
+          "indices": "2,0,1,0",
+          "orientation": "0"
+        },
+        "tangent": [
+          -1.0,
+          0.0,
+          0.0
+        ]
+      }
+    ]
+  },
+  "qualification": "Exact represented orthogonal basis, Fraction determinant/positions/deltas and independent normalized ideal direction. Old f32 emulation is predicted, not native evidence. Three.js comparator determinant and base attributes only; no winding/hand or morph parity.",
+  "rejects": [
+    "R77_AFFINE_REJECT case=singular api=base atomic=1",
+    "R77_AFFINE_REJECT case=projective api=base atomic=1",
+    "R77_AFFINE_REJECT case=nonfinite api=base atomic=1",
+    "R77_AFFINE_REJECT case=singular api=morph atomic=1",
+    "R77_AFFINE_REJECT case=projective api=morph atomic=1",
+    "R77_AFFINE_REJECT case=nonfinite api=morph atomic=1"
+  ],
+  "retained_r61": {
+    "desired": [
+      "R61_AFFINE_DESIRED rich=true old_base_exact=true source_exact=true",
+      "R61_AFFINE_EMPTY named_empty=true streams_exact=true",
+      "R61_AFFINE_POSE reflected=false state=0 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=false state=1 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=false state=2 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=false state=3 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=0 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=1 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=2 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=3 exact=true conservative=true",
+      "R61_AFFINE_RAW topology=LineList exact=true",
+      "R61_AFFINE_RAW topology=PointList exact=true",
+      "R61_AFFINE_REJECT base_overflow=true exact=true",
+      "R61_AFFINE_REJECT delta_overflow=true base_finite=true exact=true",
+      "R61_AFFINE_REJECT empty_skin_joints=false exact=true",
+      "R61_AFFINE_REJECT empty_skin_joints=true exact=true",
+      "R61_AFFINE_REJECT normal_delta=false zero_present=true exact=true",
+      "R61_AFFINE_REJECT normal_delta=true zero_present=true exact=true",
+      "R61_AFFINE_REJECT skin_joints=false skin_weights=true exact=true",
+      "R61_AFFINE_REJECT skin_joints=true skin_weights=false exact=true",
+      "R61_AFFINE_REJECT skin_joints=true skin_weights=true exact=true",
+      "R61_AFFINE_REJECT transform=nonfinite exact=true",
+      "R61_AFFINE_REJECT transform=projective exact=true",
+      "R61_AFFINE_REJECT transform=singular exact=true",
+      "R61_AFFINE_WORDS reflected=false base=be800000,bec00000,3e800000,3e800000,bec00000,3e800000,00000000,3e000000,3e800000 deltas=3d800000,00000000,3d800000,3d800000,00000000,3d800000,3d800000,00000000,3d800000,3d000000,3d800000,00000000,3d800000,00000000,00000000,bd000000,bd800000,3d800000",
+      "R61_AFFINE_WORDS reflected=true base=3e800000,bec00000,3e800000,be800000,bec00000,3e800000,3f000000,3e000000,3e800000 deltas=bd800000,00000000,3d800000,bd800000,00000000,3d800000,bd800000,00000000,3d800000,3d000000,3d800000,00000000,bd800000,00000000,00000000,bd000000,bd800000,3d800000"
+    ],
+    "legacy": [
+      "R61_AFFINE_LEGACY manual=true old_base_exact=true source_exact=true",
+      "R61_AFFINE_OLD_REJECT position=true named_empty=true unchanged=true",
+      "R61_AFFINE_POSE reflected=false state=0 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=false state=1 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=false state=2 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=false state=3 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=0 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=1 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=2 exact=true conservative=true",
+      "R61_AFFINE_POSE reflected=true state=3 exact=true conservative=true",
+      "R61_AFFINE_WORDS reflected=false base=be800000,bec00000,3e800000,3e800000,bec00000,3e800000,00000000,3e000000,3e800000 deltas=3d800000,00000000,3d800000,3d800000,00000000,3d800000,3d800000,00000000,3d800000,3d000000,3d800000,00000000,3d800000,00000000,00000000,bd000000,bd800000,3d800000",
+      "R61_AFFINE_WORDS reflected=true base=3e800000,bec00000,3e800000,be800000,bec00000,3e800000,3f000000,3e000000,3e800000 deltas=bd800000,00000000,3d800000,bd800000,00000000,3d800000,bd800000,00000000,3d800000,3d000000,3d800000,00000000,bd800000,00000000,00000000,bd000000,bd800000,3d800000"
+    ]
+  },
+  "retained_r61_sha256": {
+    "desired": "f012fc8d762bcea83edc8906cbb34a4ae3a3d3fa056e45910677a7a3365dbee3",
+    "legacy": "25846ffaf4adc2aa95df25aac579471c16d2b93ffe69ce00ee99770493f48540"
+  },
+  "targets": {
+    "anisotropic": "r77_anisotropic_reflection_preserves_outward_orientation",
+    "dense": "r77_dense_reflection_preserves_outward_orientation",
+    "healthy": "r77_healthy_ordinary_and_positive_extreme_bakes",
+    "tiny-uniform": "r77_tiny_uniform_reflection_preserves_outward_orientation"
+  }
+}
