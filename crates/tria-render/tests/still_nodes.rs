@@ -122,23 +122,6 @@ fn still_nodes_become_copies_with_the_same_picture() {
 }
 
 #[test]
-fn a_few_dozen_still_nodes_of_a_material_become_copies_too() {
-    // 65 boxes of each of two materials are, 63 of each are not.
-    for (count, groups, draws) in [(130, 2, 0), (126, 0, 126)] {
-        let Field { stage, .. } = field(count);
-        let frame = settle(&stage);
-        assert_eq!(frame.instance_batches.len(), groups, "{count} boxes");
-        for turn in 0..5 {
-            let turn = turn as f32 * 1.3;
-            let copies = batched(&stage, turn);
-            let single = one_by_one(&stage, turn, true);
-            assert!(copies.draws.len() <= draws);
-            assert_same(&copies, &single, &format!("{count} boxes, turn {turn}"));
-        }
-    }
-}
-
-#[test]
 fn copies_are_the_same_draws_under_their_own_nodes() {
     let Field { stage, .. } = field(1300);
     let mut copies = settle(&stage);

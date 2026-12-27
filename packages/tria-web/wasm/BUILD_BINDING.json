@@ -3,7 +3,7 @@
   "kind": "web",
   "mode": "fresh_build",
   "inputs": {
-    "sha256": "5361347ae5f2af775e6c0eccc6a09cedf529be8162be9f731d36e4a5f6906f43",
+    "sha256": "a072c8f02e229efc4e2ffe591b9d1efc5fba09f5db4c0117b0eecdb310b19166",
     "files": {
       ".gitattributes": "9dc9c2061a64d5a0a1ec17d213868a40d36905c3a541f736bb73812a570e8aa3",
       "AGENTS.md": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af",
@@ -110,7 +110,7 @@
       "crates/tria-render/src/clustered.rs": "03dae0119e7cf07620fa4b4bfaabfefb87cdd752090c63c329b3972216adb221",
       "crates/tria-render/src/compare.rs": "33dc350e1fee32d1c2880efc8f97b5eb5b6a96e28371c04252dfdc1dc3f1c913",
       "crates/tria-render/src/culling.rs": "eef07a98e47de85718c2b85dfa37ebd66f083b8d554fdffc879489c6ab8f5839",
-      "crates/tria-render/src/depth_offset.rs": "489baea7e28a06c9d653b4de11f4753425333abed192fc3b1be2483f5cc34eff",
+      "crates/tria-render/src/depth_offset.rs": "d101ecdd480c6bc08acd180cd1ffcb0933747f6728c4427ae0a9c738231cf3c1",
       "crates/tria-render/src/depth_only.rs": "0873c84b2739cfd9939991b7c45c9c4a62391c45b21e04780684d309b48ad51b",
       "crates/tria-render/src/display_lut.rs": "1da98bbe73a6b5841a506ae8b69b20827376052417a4c457a32e7cf9ed97c2dc",
       "crates/tria-render/src/effects.rs": "d4e3fa4e24f88b45e778e051dcb5e749cad1296e874ca165da543a4bebd157a8",
@@ -136,8 +136,8 @@
       "crates/tria-render/src/shared.rs": "6ef852859cac5c9d1001b62d28f7204a0a4b64e2067a14dea6a8be97cbca1a7c",
       "crates/tria-render/src/software.rs": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
       "crates/tria-render/src/splat_cloud.rs": "fadca22bae5e73d7f07cbf479e58226587cb19390a794bf0b8bdada4571ad55e",
-      "crates/tria-render/src/splat_cloud_tests.rs": "00f17a865b910cc8a649f4fc18cf07512f4fc121c59cdc2a8a93ec32db2d1ee8",
-      "crates/tria-render/src/still.rs": "9a58a0fc1dbd1dd839952c2e837c1c394a7b2caaf2d347a4633f37673aa68fe2",
+      "crates/tria-render/src/splat_cloud_tests.rs": "c11a3b3420010230fa4b59396e559e2567d4f0bb7698fcbdff92238bd75da642",
+      "crates/tria-render/src/still.rs": "2985c3e33ef3097c75c51d704ad58aa5a91fddb03283f63cff6d49832cf2776d",
       "crates/tria-render/src/store.rs": "4e4eecdf71cc4d47e3a41e9fb83285c68bb6ffd5558fe8de3a226d2876292e30",
       "crates/tria-render/src/surface.rs": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994",
       "crates/tria-render/src/world.rs": "0dd8530f03b51607352260fabc8c3967c030a4ac6adb7a2795462e8d24d0c3a7",
@@ -337,12 +337,12 @@
     "packages/tria-web/THIRD_PARTY.txt": "f6b1cfe05ceb238dbdc31511229b1920973f2735fee3603b6f6b616fc58790ff",
     "packages/tria-web/wasm/tria_wasm.d.ts": "3f62f978064fad45d799867a65a0157a36675451ca87ad0f02debe379f30ed78",
     "packages/tria-web/wasm/tria_wasm.js": "206a539c337aabf982385a858e9a31cbdb8009ef9d6181787d4356811b2d2b30",
-    "packages/tria-web/wasm/tria_wasm_bg.wasm": "1e3dbf0926fcb2dc2d947f8da0fbb036eadd0a248b3b4843a1deddb43b3f5a61",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": "ee422eb833f562ae497e5fcef265138ef697dcd388cfd3b41256849e3c30cdcf",
     "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts": "c82224e6509cba430ab3e06305799e7c38ae2e5af694aa7b8f3e98213348428d",
-    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": "c1c060c829664d1e421aa203b19e9c097168c401139366732120f3cd1bd8bb7f",
-    "packages/tria-web/wasm/tria_wasm_gpu.js": "19f32ae9100319bf4eb8278ad57571552a2e18a3b917dd3d7be58a27c39abeb6",
-    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": "6334036a9ab161c7216ad54c41b307e44e544bb4a858a9f784d194d9ed3b95c0",
-    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": "e9f1fff83ab33fce7e3201a8df964af7a4031521e7d2c6299aaf4efd80410371"
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts": "5d4db34d5c7af91f89a17cd539fa33ba12315eba1c9eaf19af284b88efb07315",
+    "packages/tria-web/wasm/tria_wasm_gpu.js": "25c366b780a00acf34d8be31b3965294bf78357290c93677c5b9f610fc657237",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm": "4091097e83806383b2ea9a7116f79cefe1a275cbc607f125bf82dc0c426faf97",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts": "a5ca39614c78cf4203a2cadd3510ca7537a43815e86950c48f5aa49e824d347e"
   },
   "tools": {
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",

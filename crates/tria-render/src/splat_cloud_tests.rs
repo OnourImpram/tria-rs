@@ -359,3 +359,47 @@ fn one_picture_is_sorted_to_the_end() {
     assert_sorted(&splats, sorter.order(), axis);
     assert!(!sorter.sort_now(&splats, axis));
 }
+
+#[test]
+fn depth_offsets_reject_clouds_and_copies_like_every_other_overlay() {
+    use crate::{CpuDepthOffsetError, CpuDrawDepthOffset, InstanceBatch, InstanceSet};
+    let eye = Vec3::new(0.0, 0.0, 4.0);
+    let mut stage = crate::Stage::default();
+    let mesh = (stage.meshes).insert(tria_geometry::MeshData::cuboid(1.0, 1.0, 1.0).unwrap());
+    let material = stage.materials.insert(crate::Material {
+        unlit: true,
+        ..Default::default()
+    });
+    let node = stage.scene.add_root(tria_scene::Node::new("box")).unwrap();
+    stage.attach(node, mesh, material).unwrap();
+    let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+    let projection = Mat4::perspective_rh_zo(0.8, 1.5, 0.1, 100.0).unwrap();
+    let mut frame = stage
+        .extract_with_camera(view, projection, eye, false)
+        .unwrap();
+    frame.post_process.tone_map = crate::ToneMapMode::Linear;
+    frame.draws[0].shadows.cast = false;
+    let draw = |frame: &Frame| {
+        let offset = CpuDrawDepthOffset {
+            draw_index: 0,
+            offset: 0.01,
+        };
+        let mut target = SoftwareFramebuffer::new(30, 20).unwrap();
+        target.render_with_depth_offsets(frame, &[offset], 1)
+    };
+    assert_eq!(draw(&frame), Ok(()));
+    let mut clouds = frame.clone();
+    clouds.splat_clouds = vec![SplatCloudBatch {
+        splats: PackedSplats::pack(scattered(3), None, 0).unwrap(),
+        ..Default::default()
+    }];
+    let set = InstanceSet::from_transforms(&[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]);
+    let mut copies = frame.clone();
+    copies.instance_batches = vec![InstanceBatch::new(
+        frame.draws[0].clone(),
+        std::sync::Arc::new(set.unwrap()),
+    )];
+    for frame in [clouds, copies] {
+        assert_eq!(draw(&frame), Err(CpuDepthOffsetError::UnsupportedFrame));
+    }
+}
