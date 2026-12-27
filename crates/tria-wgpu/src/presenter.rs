@@ -2,12 +2,12 @@
 use tria_render::Frame;
 use wgpu::{SurfaceError, TextureFormat};
 
+#[cfg(target_arch = "wasm32")]
+use crate::gpu::Target;
 use crate::{
     GpuError, Options, Renderer, Stats,
     gpu::{check_extent, request_adapter},
 };
-#[cfg(target_arch = "wasm32")]
-use crate::gpu::Target;
 
 /// A GPU renderer attached to a native window or browser canvas.
 ///

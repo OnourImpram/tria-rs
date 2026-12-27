@@ -1147,7 +1147,10 @@ fn the_maps_of_an_environment_come_back_after_a_fault() {
             gpu.ibl.blank(&gpu.queue);
             gpu.faults.lock().unwrap().temporal_backend_fault = true;
             assert!(gpu.check_errors().is_ok());
-            assert!(draw(&mut gpu, expected[1].0) == expected[1].1, "{force_tier1}");
+            assert!(
+                draw(&mut gpu, expected[1].0) == expected[1].1,
+                "{force_tier1}"
+            );
         }
     }
 }

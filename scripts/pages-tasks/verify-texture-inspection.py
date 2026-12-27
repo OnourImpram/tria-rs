@@ -66,8 +66,8 @@ def inventory(consumer, report):
         data = item.read_bytes()
         files[item.relative_to(package).as_posix()] = (len(data), H(data))
     rows = report["files"]
-    assert report["name"] == "@tria-rs/web" and len(rows) == len(files) == 78
-    assert len({r["path"] for r in rows}) == 78
+    assert report["name"] == "@tria-rs/web" and len(rows) == len(files) == 86
+    assert len({r["path"] for r in rows}) == 86
     assert files == {r["path"]: (r["bytes"], r["sha256"]) for r in rows}
     return H(json.dumps([[n,files[n][1]] for n in sorted(files)],separators=(",",":")).encode())
 
@@ -95,7 +95,7 @@ def run(consumer, report):
     after = inventory(consumer,report)
     assert after == before
     return {"scope":"One separate actual installed Node CPU stored texture inspection/edit lesson",
-            "archiveSha256":report["archiveSha256"],"packageMembers":78,
+            "archiveSha256":report["archiveSha256"],"packageMembers":86,
             "inventoryBefore":before,"inventoryAfter":after,"scriptBytes":len(script),"scriptSha256":H(script),
             "nativeNodeVersion":subprocess.check_output(["node","--version"],text=True).strip(),
             "witness":item,"repeatedOutputExact":True,"noOutputFiles":True}

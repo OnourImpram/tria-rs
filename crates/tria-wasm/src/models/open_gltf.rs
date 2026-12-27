@@ -215,7 +215,10 @@ mod tests {
         let (data, end) = ((b"IDAT", 9), (b"IEND", 0));
         let plain = png(8, 6, &[(b"gAMA", 4), data, data, end]);
         assert_eq!(png_size(&plain), Some([512, 256]));
-        assert_eq!(png_size(&png(8, 3, &[(b"PLTE", 768), data, end])), Some([512, 256]));
+        assert_eq!(
+            png_size(&png(8, 3, &[(b"PLTE", 768), data, end])),
+            Some([512, 256])
+        );
         for other in [
             png(16, 6, &[data, end]),
             png(8, 5, &[data, end]),
