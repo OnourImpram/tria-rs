@@ -15,10 +15,13 @@ const engine = value('engine', 'tria'), backend = value('backend', 'webgl2'), sc
 const count = value('count', '1'), runs = Number(value('runs', '5')), dist = resolve(value('dist', resolve(here, 'dist')));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
 const server = createServer((request, response) => {
-  const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
+  // A browser with a window refuses to stay on a page that is not there.
+  if (request.url === '/none') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>');
+  // Names alone: nothing beside the two folders is served.
+  const [, folder = '', name = 'index.html'] = /^\/(models\/)?([\w-][\w.-]*)?(?:\?.*)?$/.exec(request.url) ?? [, 'no'];
   let body;
-  try { body = readFileSync(path.startsWith('/models/') ? resolve(here, '.' + path) : resolve(dist, '.' + (path === '/' ? '/index.html' : path))); } catch { return response.writeHead(404).end(); }
-  response.writeHead(200, { 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }).end(body);
+  try { body = readFileSync(folder === 'no' ? '' : resolve(folder ? resolve(here, 'models') : dist, name)); } catch { return response.writeHead(404).end(); }
+  response.writeHead(200, { 'Content-Type': types[extname(name)] ?? 'application/octet-stream', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }).end(body);
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const home = `http://127.0.0.1:${server.address().port}`, median = list => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
@@ -30,7 +33,7 @@ for (let run = 0; run < runs; run += 1) {
   });
   try {
     const page = await browser.newPage({ viewport: { width: 820, height: 620 } }), profiler = await page.context().newCDPSession(page);
-    await page.goto(home + '/nothing');
+    await page.goto(home + '/none');
     await profiler.send('Profiler.enable');
     await profiler.send('Profiler.setSamplingInterval', { interval: 200 });
     await profiler.send('Profiler.start');

@@ -75,6 +75,17 @@ test("a new surface and a lost context start again with a copy", () => {
   assert.deepEqual(frame("larger"), copied.map(call => call.replace(SURFACE, "larger")));
 });
 
+test("a texture that came in place of the known one without a word is learned", () => {
+  const { gl, frame } = context();
+  const target = drawToCanvas(gl);
+  for (const surface of [SURFACE, "after the loss"]) {
+    target.begin();
+    assert.deepEqual(frame(surface), copied.map(call => call.replace(SURFACE, surface)));
+    target.begin();
+    assert.deepEqual(frame(surface), direct);
+  }
+});
+
 test("a frame that missed the canvas is copied as it is", () => {
   const { gl, frame } = context();
   const target = drawToCanvas(gl);

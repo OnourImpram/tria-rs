@@ -54,7 +54,8 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
   gl.blitFramebuffer = function (x0, y0, x1, y1, toX0, toY0, toX1, toY1, mask, filter) {
     if (open && drawn === null && read !== null) {
       if (done) return;
-      last ??= gl.getFramebufferAttachmentParameter(
+      // Learned anew each time: after a loss an old texture is no longer the one of the frame.
+      last = gl.getFramebufferAttachmentParameter(
         gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
       ) as WebGLTexture | null;
       // This frame is upside down already.

@@ -353,15 +353,12 @@ export class GpuRenderer {
     if (!this.#raw) return this.#skipOrThrow();
     let stats: Float64Array;
     try {
-      this.#target?.begin();
-      stats = this.#raw.render(raw, this.#target !== null);
+      stats = this.#draw(this.#raw, raw);
     } catch (error) {
       const known = toGpuError(error);
       if (known.code !== "device_lost") throw known;
       this.#lose(known);
       return this.#skipOrThrow();
-    } finally {
-      this.#target?.end();
     }
     if (stats.length === 0) return null;
     this.#sortSplats();
@@ -375,6 +372,16 @@ export class GpuRenderer {
       residentMeshes: stats[4],
       residentTextures: stats[5],
     };
+  }
+
+  /** The canvas is out of the way again when this returns or throws, before any callback runs. */
+  #draw(renderer: RawRenderer, engine: RawEngine): Float64Array {
+    this.#target?.begin();
+    try {
+      return renderer.render(engine, this.#target !== null);
+    } finally {
+      this.#target?.end();
+    }
   }
 
   /** Sorts for the next frames on another thread, where that was asked for. */

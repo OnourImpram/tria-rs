@@ -228,8 +228,8 @@ test("options that dispose the engine while they are read do no harm", async (t)
 
 test("a name or a switch of another kind leaves nothing behind and runs no code", async (t) => {
   browser(t);
-  const engine = make(t), sly = { valueOf() { engine.dispose(); return 1; } };
-  for (const wrong of [{ name: 7 }, { name: {} }, { lights: 1n }, { lights: "no" }, { lights: sly }]) {
+  const engine = make(t), sly = { valueOf() { engine.dispose(); return 1; }, toString() { engine.dispose(); return "x"; } };
+  for (const wrong of [{ name: 7 }, { name: sly }, { lights: 1n }, { lights: "no" }, { lights: sly }]) {
     await assert.rejects(engine.models.loadGlbAsync(model, wrong), TypeError);
     for (const copies of ["nodes", "list"]) {
       await assert.rejects(async () => engine.models.loadGlb(model, { ...wrong, copies }), TypeError);

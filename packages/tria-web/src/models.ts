@@ -125,8 +125,8 @@ function variantOrdinal(value: number | undefined): number | undefined {
  * engine could run code of the caller, or fail when the engine has already taken the file. */
 function nameAndLights(options: { name?: unknown; lights?: unknown }): [string, boolean] {
   const name = options.name ?? "model", lights = options.lights ?? true;
-  if (typeof name !== "string") throw new TypeError(`\`name\` is ${String(name)}, expected a string`);
-  if (typeof lights !== "boolean") throw new TypeError(`\`lights\` is ${String(lights)}, expected true or false`);
+  if (typeof name !== "string") throw new TypeError(`\`name\` is of type ${typeof name}, expected a string`);
+  if (typeof lights !== "boolean") throw new TypeError(`\`lights\` is of type ${typeof lights}, expected true or false`);
   return [name, lights];
 }
 
