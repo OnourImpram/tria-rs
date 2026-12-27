@@ -1,0 +1,32 @@
+{
+  "accepted": "bc8082719da9b2deb2783336d0fc2f43494197af",
+  "accepted_dependency_closure_entries": 69,
+  "accepted_dependency_closure_sha256": "b261e12b02eb760a526f03a09851296e32695fd52fd5c9c27b778355e12eb6ed",
+  "accepted_tree": "da3490daade4c8552a3a8308cceedd94adedd483",
+  "closure_delta": [
+    "A\tcrates/tria-geometry/tests/r76_all_ray_support/mod.rs",
+    "A\tcrates/tria-geometry/tests/r76_all_triangle_ray_desired.rs",
+    "A\tcrates/tria-geometry/tests/r76_all_triangle_ray_legacy.rs"
+  ],
+  "fixtures": {
+    "crates/tria-geometry/tests/r76_all_ray_support/mod.rs": {
+      "blob": "6026c4980ccdfaf25c7aebb6d1d3d30840028098",
+      "bytes": 8735,
+      "sha256": "8415dc062bdc515458090e22982081d46b0512baa48de847c2cca34e46c14c72"
+    },
+    "crates/tria-geometry/tests/r76_all_triangle_ray_desired.rs": {
+      "blob": "06af852150050e2a68b18b3f55b6fbc5cf495254",
+      "bytes": 1398,
+      "sha256": "eca47e2aaad78dd4f0658189de31e24dbbb137ea31e2af2c3bd2c3bf3314840c"
+    },
+    "crates/tria-geometry/tests/r76_all_triangle_ray_legacy.rs": {
+      "blob": "e39c76a2d307b7d04be22458c24aaa455b17f39f",
+      "bytes": 556,
+      "sha256": "ec141e9aea7e1f6abe57e67d443b6c9d8eb02e75d8d4197436b63b2c7452f0f7"
+    }
+  },
+  "test_dependency_closure_entries": 72,
+  "test_dependency_closure_sha256": "b444cd1104c1000baa24b8b520b2f8b2b09bc701a29e9b7de028808d131033f1",
+  "test_only": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+  "test_only_tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a"
+}

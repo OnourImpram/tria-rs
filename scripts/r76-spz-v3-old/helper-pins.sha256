@@ -1,0 +1,7 @@
+c5253276ca8dfc501e3ec3d2c150e4df1747ad1c40ac66a77fb55b928cad8109  scripts/r76-spz-v3-old/extract-r76-r188.py
+daa351db281b7fa3d14c34bac6083a1cd5b72c4093e9e52cf62ddb1715d75c20  scripts/r76-spz-v3-old/r76-official-spz.mjs
+ca41739ab102a33ca2314b536de40a9ac1325bf8b7cd764b5c879daae9668240  scripts/r76-spz-v3-old/run-r76-spz-old.py
+60f5e42fe34c0423dd89b87502e5896d8994d5d454fbab5ea8b4064d620ff7ea  scripts/r76-spz-v3-old/source-pins.sha256
+d0eb994f21e5d5a46c958193392f1a5ad4e93f63bde67109ba2dbcf905973726  scripts/r76-spz-v3-old/verify-r76-spz.py
+79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da  scripts/r76-spz-v3-old/wire-oracle.json
+5a242f48e893f183218a2b89ad13d4aa16e245a690e0d8a5fed4d4742e698c6b  scripts/r76-spz-v3-old/wire-oracle.py

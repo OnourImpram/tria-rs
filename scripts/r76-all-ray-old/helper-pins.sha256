@@ -1,0 +1,7 @@
+7c9bba7f83e44aa08d37f266dc3cc4a15d28bce85cdf0fa6d3748ceccd91af26  scripts/r76-all-ray-old/all-ray-oracle.py
+b0ddf8216e0e0dbd1ae3b59fbcc3dbbf79305ccb3669ff3bf52b297882fe2a0b  scripts/r76-all-ray-old/analytic.json
+a7e3b84b75065e440616b56dc7ad7a28aaf6c06f6e45196c04b4196173bff7bb  scripts/r76-all-ray-old/run-r76-all-ray.sh
+54dc4a863d5c2162697677dd0982ea972fa2cd9f84112741605b6d7346336372  scripts/r76-all-ray-old/test-only-source-pins.json
+3f0b0bbd3147a2a9bc668fcd98caac7f2fd71c5dbdcb0d1474397c9275ba3c5e  scripts/r76-all-ray-old/verify-all-ray.py
+ddc407ceab8e85266139dd6268149113dd7cc1c0681ce3f2fec8c0b5e5527908  scripts/r76-all-ray-old/verify-old-source.py
+aff08dc3a3ee99a897405d8782800c4baed8b54fe7b7eb75bd259ffc5d3e50f0  scripts/r76-all-ray-old/verify-r188-all-ray.mjs
