@@ -3,13 +3,13 @@
 // Every measurement gets its own browser, the engines take turns, and a second untimed run counts the calls.
 // `--engine tria,tria@old --build old=../../../old/benchmarks/rivals/dist` lets another build take its turns too.
 import { chromium } from 'playwright';
-import http from 'node:http';
 import os from 'node:os';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { extname, resolve, dirname } from 'node:path';
+import { resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { serve } from './serve.mjs';
 import { SCENES, unsupported } from './src/scenes.mjs';
 import { cardMiB, cardState, deviceName, settledCardMiB } from './card.mjs';
 
@@ -25,22 +25,11 @@ for (const e of engines) if (e.includes('@') && !builds[e.split('@')[1]]) throw 
 const out = resolve(value('out', 'results')), models = resolve(value('models', 'models'));
 mkdirSync(resolve(out, 'pictures'), { recursive: true });
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' };
-// Only an isolated page gets a clock of 5 microseconds. Any other has to do with 100.
-const isolated = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cross-Origin-Resource-Policy': 'same-origin' };
-const server = http.createServer((request, response) => {
-  const path = new URL(request.url, 'http://x').pathname;
-  if (path === '/favicon.ico') return response.writeHead(204).end();
-  // A browser with a window refuses to stay on a page that is not there.
-  if (path === '/none') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>');
-  try {
-    const [, build, rest] = /^\/build\/([^/]+)(\/.*)$/.exec(path) ?? [, null, path];
-    const body = readFileSync(path.startsWith('/models/') ? resolve(models, path.slice(8)) : resolve(build ? builds[build] : resolve(here, 'dist'), '.' + (rest === '/' ? '/index.html' : rest)));
-    response.writeHead(200, { ...isolated, 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
-  } catch { response.writeHead(404).end(); }
+const { home: origin, close } = await serve((path) => {
+  if (path.startsWith('/models/')) return [models, path.slice(8)];
+  const [, build, rest] = /^\/build\/([^/]+)(\/.*)$/.exec(path) ?? [, null, path];
+  return [build ? builds[build] : resolve(here, 'dist'), rest.slice(1) || 'index.html'];
 });
-await new Promise(done => server.listen(0, '127.0.0.1', done));
-const origin = `http://127.0.0.1:${server.address().port}`;
 
 const options = {
   headless: !flag('headed'), ...(value('channel') ? { channel: value('channel') } : {}),
@@ -117,7 +106,7 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
   }
   save();
 }
-server.close();
+close();
 
 /** A lost context draws nothing, does it fast and tells nobody: see it in the pictures. Only clouds sorted beside the frame may differ. */
 function wrongPictures(scene, good) {

@@ -118,7 +118,7 @@ test("what the browser changes, refuses or gets wrong the engine decodes itself"
 
 test("JPEG images go to the browser when asked for, and only then", async (t) => {
   // A head without a picture: the engine cannot read it, so the pixels below are the browser's.
-  const head = Buffer.from("ffd8ffc0001108010002000301110002110103110100ffd9", "hex"), [width, height] = [512, 256];
+  const head = Buffer.from("ffd8ffc00011080100020003011100021101031101ffda000c03010002110311003f00ffd9", "hex"), [width, height] = [512, 256];
   const jpeg = pngModel([head, KINDS.rgb]), rgba = Uint8Array.from({ length: 4 * width * height }, (_, i) => i % 4 === 3 ? 255 : i % 251);
   const seen = browser(t, { lossy: true }), Png = globalThis.ImageDecoder;
   let refuse = false, given = 0;
@@ -149,7 +149,7 @@ test("JPEG images go to the browser when asked for, and only then", async (t) =>
   refuse = true;
   await assert.rejects(engine.models.loadGlbAsync(jpeg, { jpeg: "browser" }), /decoding failed/);
   assert.throws(() => engine.models.loadGlb(jpeg, { jpeg: "browser" }), /loadGlbAsync/);
-  await assert.rejects(engine.models.loadGlbAsync(jpeg, { jpeg: true }), /`jpeg` is true, expected "engine" or "browser"/);
+  await assert.rejects(engine.models.loadGlbAsync(jpeg, { jpeg: true }), /`jpeg` is of type boolean, expected "engine" or "browser"/);
   assert.equal(given, 1);
 });
 

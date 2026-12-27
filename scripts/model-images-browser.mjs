@@ -69,6 +69,8 @@ window.threads = async (make, type) => {
     'not there': undefined,
     'forbidden at once': class { constructor() { throw new Error('no'); } },
     'forbidden later': other('throw new Error("no")'),
+    'that say nothing': other('onmessage = () => {};'),
+    'that take no image': class { constructor() { made += 1; } postMessage() { throw new Error('no'); } terminate() {} },
     'without an answer to give': other('onmessage = ({ data: { turn, frame } }) => { frame.close(); postMessage({ turn, pixels: null }); };'),
   };
   const engine = new TriaEngine(32, 32);
@@ -79,8 +81,11 @@ window.threads = async (make, type) => {
   for (const [name, way] of Object.entries(ways)) {
     globalThis.Worker = way;
     images = made = answers = 0;
+    const wait = setTimeout;
+    // Nobody waits ten seconds here.
+    globalThis.setTimeout = (f, ms, ...a) => wait(f, ms > 5000 ? 300 : ms, ...a);
     const engine = new TriaEngine(32, 32);
-    try { await engine.models.loadGlbAsync(glb, { jpeg: 'browser' }); first ??= engine.exportGlb(); out[name] = { plain: same(plain, engine.exportGlb()), first: same(first, engine.exportGlb()), made, answers, here: images }; } finally { engine.dispose(); }
+    try { await engine.models.loadGlbAsync(glb, { jpeg: 'browser' }); first ??= engine.exportGlb(); out[name] = { plain: same(plain, engine.exportGlb()), first: same(first, engine.exportGlb()), made, answers, here: images }; } finally { engine.dispose(); globalThis.setTimeout = wait; }
   }
   globalThis.Worker = Real;
   return out;
@@ -148,7 +153,7 @@ try {
     const rows = await tab.evaluate(type => window.threads('model', type), type);
     for (const [name, row] of Object.entries(rows)) {
       console.log(`${type}, threads ${name}`, JSON.stringify(row));
-      const [made, answers, here] = { 'as they are': [1, 1, 0], 'forbidden later': [1, 0, 1], 'without an answer to give': [1, 0, 0] }[name] ?? [0, 0, 1];
+      const [made, answers, here] = { 'as they are': [1, 1, 0], 'forbidden later': [1, 0, 1], 'that say nothing': [1, 0, 1], 'that take no image': [1, 0, 1], 'without an answer to give': [1, 0, 0] }[name] ?? [0, 0, 1];
       // Where the threads have no answer the engine decodes, and a JPEG image then differs a little.
       const right = type === 'image/png' ? row.plain && row.first : row.first || name === 'without an answer to give' && row.plain;
       if (!right || row.made !== made || row.answers !== answers || row.here !== here) process.exitCode = 1;

@@ -46,9 +46,10 @@ fn verdict(condition: &str, known: &[(&str, bool)]) -> Option<bool> {
         if parts.len() > 1 {
             let calls = |part: &str| {
                 let before = part.match_indices('(').map(|(at, _)| &part[..at]);
-                before
-                    .into_iter()
-                    .any(|text| text.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_'))
+                before.into_iter().any(|text| {
+                    text.trim_end()
+                        .ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
+                })
             };
             // What a function on the left does would be lost with it.
             let first = parts
@@ -663,6 +664,7 @@ mod tests {
             // The call on the left may write something.
             ("f(1u) || on", None),
             ("f(1u) && off", None),
+            ("x > f (1u) || on", None),
             ("on || f(1u)", Some(true)),
             ("(x > 1u) && off", Some(false)),
         ] {

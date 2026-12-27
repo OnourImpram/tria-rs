@@ -3403,7 +3403,14 @@ impl Renderer {
                     let scene = std::mem::replace(&mut encoder, next);
                     self.queue.submit([scene.finish()]);
                     if let Target::Late(ask) = &mut target {
-                        acquired = Some(ask()?);
+                        acquired = match ask() {
+                            Ok(view) => Some(view),
+                            Err(refused) => {
+                                // The scene was submitted, and what went wrong with it counts.
+                                self.check_frame_errors()?;
+                                return Err(refused);
+                            }
+                        };
                     }
                 }
                 let bloom_view = plan

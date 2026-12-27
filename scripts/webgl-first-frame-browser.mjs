@@ -25,6 +25,12 @@ WeakMap.prototype.set = function (key, held) {
 import { initTria, TriaEngine, GpuRenderer } from '/packages/tria-web/dist/gpu.js';
 import { GpuRenderer as Raw } from '/packages/tria-web/wasm/tria_wasm_gpu.js';
 const nothing = { bloomEnabled: false, ssaoEnabled: false, fxaaEnabled: false, vignette: 0, filmGrain: 0, chromaticAberration: 0, outlineWidth: 0 };
+let copies = 0;
+const { blitFramebuffer } = WebGL2RenderingContext.prototype;
+WebGL2RenderingContext.prototype.blitFramebuffer = function (...a) {
+  if (this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) === null) copies += 1;
+  blitFramebuffer.apply(this, a);
+};
 const looks = {
   plain: {}, fxaa: { fxaaEnabled: true }, vignette: { vignette: 0.8 }, grain: { filmGrain: 0.3 },
   colors: { chromaticAberration: 0.02 }, bloom: { bloomEnabled: true, bloomThreshold: 0.2, bloomIntensity: 0.6 },
@@ -105,10 +111,10 @@ const run = async () => {
     const row = { look };
     // The time of a frame moves the grain, so both draw the same number of frames.
     const step = (name) => {
-      renderer.render(engine);
-      const mine = read(canvas);
-      other.render(raw, false);
-      row[name] = compare(mine, read(plain));
+      copies = 0;
+      const { drawCalls, instances } = renderer.render(engine), copied = copies;
+      const mine = read(canvas), theirs = other.render(raw, false);
+      row[name] = { ...compare(mine, read(plain)), copied, alike: instances === theirs[0] && drawCalls === theirs[2] && instances === 3 };
       let left = 0, right = 0;
       for (let y = 0; y < canvas.height; y += 1) for (let x = 0; x < canvas.width; x += 1) {
         const value = mine[4 * (y * canvas.width + x)];
@@ -165,8 +171,10 @@ try {
   if (result.error) throw new Error(result.error);
   for (const row of [...result.starts, ...result.rows]) console.log(JSON.stringify(row));
   console.log(JSON.stringify({ errors }));
-  const started = result.starts.every(s => s.name === 'webgpu without a card' ? s.same === null : s.backend === 'webgl2' && s.same.wrong === 0);
+  const started = result.starts.every(s => s.name === 'webgpu without a card' ? s.backend === 'adapter_unavailable' && s.same === null : s.backend === 'webgl2' && s.same.wrong === 0);
+  // Only a first frame needs the copy of the whole picture.
+  const lost = result.rows.every(row => row.lost === 'lost'), copied = result.rows.map(row => ['first', 'second', 'resized', 'after it', 'restored', 'and on'].map(name => row[name].copied).join());
   // Upside down, a blur that reads between pixels may round one of them the other way.
   const steps = result.rows.flatMap(row => ['first', 'second', 'resized', 'after it', 'restored', 'and on'].map(name => row[name]));
-  if (errors.length || !started || !steps.every(s => s.worst <= 1 && s.wrong <= 5 && s.upright)) process.exitCode = 1;
+  if (errors.length || !started || !steps.every(s => s.worst <= 1 && s.wrong <= 5 && s.upright && s.alike) || !lost || copied.some(c => c !== '1,0,1,0,1,0')) process.exitCode = 1;
 } finally { await browser.close(); server.close(); }

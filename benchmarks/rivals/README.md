@@ -18,7 +18,11 @@ under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--
 --arg=--enable-features=Vulkan --arg=--enable-unsafe-webgpu --arg=--ignore-gpu-blocklist`.
 
 `start-profile.mjs` says where the start of a page goes, function by function, for any engine and scene here.
-`start-compare.mjs` measures the start of several builds and engines in turns, also with a module that arrives slowly.
+`start-compare.mjs` measures the start of several builds and engines in turns. `--net` lets the WebAssembly module
+of Tria.rs arrive slowly and nothing else, so it compares builds of Tria.rs, not engines over a network.
+
+Tria.rs is measured with `jpeg: 'browser'` where the build has it. Its JPEG images then have the pixels of the
+browser's decoder, as with the other engines, and not those of its own.
 
 `frame-latency.mjs` and `points-latency.mjs` have no engine in them. They take the same browser flags and
 time one step of a WebGPU frame done in different ways, to find out where the time of an engine goes.
@@ -29,7 +33,7 @@ the numbers that `frame-latency.mjs` writes to a buffer are read by no draw.
 
 | Number | Meaning |
 |---|---|
-| `load.import`, `start`, `firstFrame`, `total` | from the start of the module to the first finished picture |
+| `load.import`, `start`, `firstFrame`, `total` | from the request for the engine's script to the first finished frame. The file of a model is there before. The end is a pixel read back, or on WebGPU the word of the queue, not the moment when a screen shows it |
 | `early` | the first frames, kept apart from the warm ones |
 | `cpu` p50, p95 | time inside the update and draw call of the engine |
 | `complete` p50, p95 | the same, until the GPU has finished: `readPixels` of one pixel on WebGL2, `onSubmittedWorkDone` on WebGPU |

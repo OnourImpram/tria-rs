@@ -239,7 +239,11 @@ impl<'window> Presenter<'window> {
                 other => other?,
             };
             if let Some(image) = image {
+                let suboptimal = image.suboptimal;
                 image.present();
+                if suboptimal {
+                    self.surface.configure(self.renderer.device(), &self.config);
+                }
             }
             return Ok(Some(stats));
         }

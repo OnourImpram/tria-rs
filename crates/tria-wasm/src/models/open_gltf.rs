@@ -66,6 +66,8 @@ fn png_size(bytes: &[u8]) -> Option<[u32; 2]> {
 /// the engine.
 fn jpeg_size(bytes: &[u8]) -> Option<[u32; 2]> {
     let mut rest = bytes.strip_prefix(b"\xff\xd8")?;
+    let mut size = None;
+    // What says how to turn or color it may stand anywhere before the pixels.
     loop {
         let &[0xff, kind, high, low] = rest.first_chunk()? else {
             return None;
@@ -74,12 +76,16 @@ fn jpeg_size(bytes: &[u8]) -> Option<[u32; 2]> {
         let segment = rest.get(4..2 + length)?;
         match kind {
             0xc0..=0xc2 => {
-                let &[8, y1, y0, x1, x0, 1 | 3] = segment.first_chunk()? else {
+                let &[8, y1, y0, x1, x0, parts @ (1 | 3)] = segment.first_chunk()? else {
                     return None;
                 };
-                let size = [[x1, x0], [y1, y0]].map(|v| u32::from(u16::from_be_bytes(v)));
-                return (!size.contains(&0)).then_some(size);
+                let sides = [[x1, x0], [y1, y0]].map(|v| u32::from(u16::from_be_bytes(v)));
+                let whole = segment.len() == 6 + 3 * usize::from(parts);
+                if !whole || sides.contains(&0) || size.replace(sides).is_some() {
+                    return None;
+                }
             }
+            0xda => return size,
             0xe1 if segment.starts_with(b"Exif") => return None,
             0xee if segment.starts_with(b"Adobe") => return None,
             0xc4 | 0xdb | 0xdd | 0xe0..=0xef | 0xfe => {}
@@ -300,25 +306,51 @@ mod tests {
             [&[0xff, kind], &length[..], body].concat()
         };
         let file = |segments: &[Vec<u8>]| [b"\xff\xd8".to_vec(), segments.concat()].concat();
-        let frame = |depth, parts| segment(0xc2, &[depth, 1, 0, 2, 0, parts, 1, 0x11, 0]);
+        let frame = |depth, parts: u8| {
+            let each = [1, 0x11, 0].repeat(usize::from(parts));
+            segment(0xc2, &[&[depth, 1, 0, 2, 0, parts], &each[..]].concat())
+        };
+        let pixels = segment(0xda, &[0; 10]);
         let (start, tables) = (segment(0xe0, b"JFIF\0"), segment(0xdb, &[0; 65]));
-        let plain = file(&[start.clone(), tables.clone(), frame(8, 3)]);
+        let plain = file(&[start, frame(8, 3), tables.clone(), pixels.clone()]);
         assert_eq!(jpeg_size(&plain), Some([512, 256]));
-        assert_eq!(jpeg_size(&file(&[frame(8, 1)])), Some([512, 256]));
+        assert_eq!(
+            jpeg_size(&file(&[frame(8, 1), pixels.clone()])),
+            Some([512, 256])
+        );
+        let (turned, colored) = (
+            segment(0xe1, b"Exif\0\0"),
+            segment(0xee, b"Adobe\0d\0\0\0\0\0"),
+        );
+        let ending = |kind: u8, body: &[u8]| {
+            let each = [1, 0x11, 0].repeat(3);
+            file(&[segment(kind, &[body, &each].concat()), pixels.clone()])
+        };
+        assert!(jpeg_size(&ending(0xc2, &[8, 1, 0, 2, 0, 3])).is_some());
         for other in [
-            file(&[frame(12, 3)]),
-            file(&[frame(8, 4)]),
-            file(&[segment(0xc3, &[8, 1, 0, 2, 0, 3])]),
-            file(&[segment(0xc2, &[8, 0, 0, 2, 0, 3])]),
-            file(&[segment(0xe1, b"Exif\0\0"), frame(8, 3)]),
-            file(&[segment(0xee, b"Adobe\0d\0\0\0\0\0"), frame(8, 3)]),
-            file(&[tables, segment(0xda, &[0; 10]), frame(8, 3)]),
-            file(&[b"\xff\xe0\0\0".to_vec(), frame(8, 3)]),
+            file(&[frame(12, 3), pixels.clone()]),
+            file(&[frame(8, 4), pixels.clone()]),
+            ending(0xc3, &[8, 1, 0, 2, 0, 3]),
+            ending(0xc2, &[8, 0, 0, 2, 0, 3]),
+            // Three parts are said and one is there, and the other way around.
+            ending(0xc2, &[8, 1, 0, 2, 0, 1]),
+            file(&[
+                segment(0xc2, &[8, 1, 0, 2, 0, 3, 1, 0x11, 0]),
+                pixels.clone(),
+            ]),
+            file(&[turned.clone(), frame(8, 3), pixels.clone()]),
+            file(&[colored.clone(), frame(8, 3), pixels.clone()]),
+            file(&[frame(8, 3), turned, pixels.clone()]),
+            file(&[frame(8, 3), colored, pixels.clone()]),
+            file(&[frame(8, 3), frame(8, 3), pixels.clone()]),
+            file(&[frame(8, 3), tables.clone()]),
+            file(&[tables, pixels.clone(), frame(8, 3)]),
+            file(&[b"\xff\xe0\0\0".to_vec(), frame(8, 3), pixels.clone()]),
             b"\x89PNG\r\n\x1a\n".to_vec(),
         ] {
             assert_eq!(jpeg_size(&other), None, "{other:?}");
         }
-        for length in 0..plain.len() - 3 {
+        for length in 0..plain.len() {
             assert_eq!(jpeg_size(&plain[..length]), None);
         }
     }

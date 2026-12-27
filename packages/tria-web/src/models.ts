@@ -132,7 +132,9 @@ function nameAndLights(options: { name?: unknown; lights?: unknown }): [string, 
 
 function oneOf<T extends string>(name: string, value: T | undefined, first: T, second: T): boolean {
   if (value === undefined || value === first || value === second) return value === second;
-  throw new TypeError(`\`${name}\` is ${JSON.stringify(value)}, expected "${first}" or "${second}"`);
+  // Without a word of an object, which could run code of the caller.
+  const what = typeof value === "string" ? JSON.stringify(value) : `of type ${typeof value}`;
+  throw new TypeError(`\`${name}\` is ${what}, expected "${first}" or "${second}"`);
 }
 
 /** How a glTF file is read: a material variant, copies as lists, JPEG images by the browser. */

@@ -2098,6 +2098,9 @@ mod straight {
         [width, height]: [u32; 2],
         data: &[u8],
     ) -> bool {
+        // Room for what the calls below need, so that the memory has no reason to grow while the
+        // browser looks at it.
+        drop(std::hint::black_box(Vec::<u8>::with_capacity(1 << 20)));
         let pages = core::arch::wasm32::memory_size::<0>();
         // It looks at the memory of the module and holds no pixels of its own.
         let pixels = wasm_bindgen::Clamped(data);
@@ -2123,7 +2126,7 @@ mod straight {
         );
         // Now, while the pixels are where they are.
         queue.submit([]);
-        // Memory that has grown has moved, and the browser found nothing where it looked.
+        // Memory that has grown nevertheless has moved, and the browser found nothing where it looked.
         pages == core::arch::wasm32::memory_size::<0>()
     }
 }

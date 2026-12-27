@@ -1,13 +1,14 @@
 // node start-compare.mjs --dists name=dir,name=dir --backend webgl2 --scenes empty,model [--runs 10] [--net 0,250]
 //   [--engines tria,three] [--chromium path] [--channel chromium] [--headed] [--arg=--flag]
 // Start times of builds beside each other, each in a browser of its own and in turns, so that a machine
-// that gets slower meets all of them. `--net` is the time in which the module arrives, in milliseconds. The
-// engines other than Tria.rs are taken from the first folder.
-import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
-import { dirname, extname, resolve } from 'node:path';
+// that gets slower meets all of them. The engines other than Tria.rs are taken from the first folder.
+// The times are those of `load` in the README: the model is there before they begin, and the first frame ends
+// with a pixel read back, or on WebGPU with the word of the queue. `--net` holds back the WebAssembly module of
+// Tria.rs alone, so that it arrives within so many milliseconds. It is no comparison of engines over a network.
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { serve } from './serve.mjs';
 import { SCENES } from './src/scenes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
@@ -16,22 +17,17 @@ const dists = value('dists', 'dist=' + resolve(here, 'dist')).split(',').map(pai
 const backend = value('backend', 'webgl2'), runs = Number(value('runs', '10')), scenes = value('scenes', 'empty').split(',');
 const nets = value('net', '0').split(',').map(Number), engines = value('engines', 'tria').split(',');
 const ways = engines.flatMap(engine => (engine === 'tria' ? dists : dists.slice(0, 1)).map(([name, dir]) => ({ name: engine === 'tria' ? name : engine, engine, dir })));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' }, PARTS = 24;
-let dist = '', net = 0;
-const server = createServer((request, response) => {
-  if (request.url === '/none') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>');
-  const [, folder = '', name = 'index.html'] = /^\/(models\/)?([\w-][\w.-]*)?(?:\?.*)?$/.exec(request.url) ?? [, 'no'];
-  let body;
-  try { body = readFileSync(folder === 'no' ? '' : resolve(folder ? resolve(here, 'models') : dist, name)); } catch { return response.writeHead(404).end(); }
-  response.writeHead(200, { 'Content-Type': types[extname(name)] ?? 'application/octet-stream', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' });
-  if (!net || extname(name) !== '.wasm') return response.end(body);
+const PARTS = 24, models = resolve(here, 'models');
+let dist = '', net = 0, card = '';
+const { home, close } = await serve(path => (path.startsWith('/models/') ? [models, path.slice(8)] : [dist, path.slice(1) || 'index.html']), (file, body, response) => {
+  if (!net || !file.endsWith('.wasm')) return false;
   const part = Math.ceil(body.length / PARTS);
   for (let i = 0; i < PARTS; i += 1) {
     setTimeout(() => { response.write(body.subarray(i * part, (i + 1) * part)); if (i === PARTS - 1) response.end(); }, net * (i + 1) / PARTS);
   }
+  return true;
 });
-await new Promise(done => server.listen(0, '127.0.0.1', done));
-const home = `http://127.0.0.1:${server.address().port}`, all = new Map();
+const all = new Map();
 for (let run = 0; run < runs; run += 1) {
   for (const scene of scenes) for (const time of nets) for (let i = 0; i < ways.length; i += 1) {
     const { name, engine, dir } = ways[(i + run) % ways.length], model = SCENES[scene].model;
@@ -45,14 +41,16 @@ for (let run = 0; run < runs; run += 1) {
       await page.goto(home + '/none');
       await page.goto(`${home}/?${new URLSearchParams({ engine, backend, scene, count: SCENES[scene].counts?.[0] ?? '1', warm: '1', frames: '1', ...(model ? { model: '/models/' + model } : {}) })}`);
       await page.waitForFunction(() => window.result, null, { timeout: 60000 });
-      const { load, error } = await page.evaluate(() => ({ load: window.result.load, error: window.result.error }));
+      const { load, error, drawnBy } = await page.evaluate(() => ({ load: window.result.load, error: window.result.error, drawnBy: window.result.drawnBy }));
       if (!load) throw new Error(`${name} ${scene}: ${error}`);
+      card = JSON.stringify(drawnBy);
       const key = [scene, time, name].join(' ');
       all.set(key, [...(all.get(key) ?? []), load]);
     } finally { await browser.close(); }
   }
 }
-server.close();
+close();
+console.log('drawn by', card);
 const median = list => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];
 for (const [key, loads] of all) {
   const of = part => loads.map(load => load[part]);

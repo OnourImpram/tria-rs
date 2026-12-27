@@ -41,6 +41,8 @@ onmessage = async ({ data: { turn, frame, length, how } }) => {
 /** Fewer pixels are read sooner than a thread starts. */
 const WORTH_A_THREAD = 1 << 19;
 const READERS = 2;
+/** Milliseconds. Such an image takes some thirty. */
+const LATEST = 10_000;
 
 /** Threads that read the pixels of decoded images, which takes as long as to decode them. */
 class Copiers {
@@ -82,8 +84,14 @@ class Copiers {
     const turn = this.#turn++, worker = this.#workers[turn % this.#workers.length];
     if (!worker) return Promise.resolve(null);
     return new Promise((done) => {
-      this.#waiting.set(turn, done);
-      worker.postMessage({ turn, frame, length, how }, [frame]);
+      // A thread that says nothing for so long never will.
+      const late = setTimeout(() => this.end(), LATEST);
+      this.#waiting.set(turn, (pixels) => { clearTimeout(late); done(pixels); });
+      try {
+        worker.postMessage({ turn, frame, length, how }, [frame]);
+      } catch {
+        this.end();
+      }
     });
   }
 

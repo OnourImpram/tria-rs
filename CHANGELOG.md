@@ -28,7 +28,7 @@
 - WebGPU: the scene is submitted before the texture of the canvas is asked for. The card starts earlier.
 - A renderer starts sooner. Six shaders are read when their first pipeline is made, and the tables for environment light are made for the first frame that has an environment.
 - Large images of a model that the browser decodes are also read by threads of their own, where the page allows them. That took the main thread as long as all the rest of the load.
-- WebGL2: large textures go from the memory of the module to the card. wgpu made a second copy in the module first, filled with zeros and then with the pixels.
+- WebGL2: large textures go from the memory of the module to the card. wgpu made a second copy in the module first, filled with zeros and then with the pixels. `scripts/webgl-upload-browser.mjs` reads every level back from the card and compares it with the other way.
 - `GpuRenderer.create()` may be called while `initTria()` is on its way, and waits for it. Before, that was the error `not_initialized`.
 - `scripts/webgl-first-frame-browser.mjs` compares every byte of the first and second frame after a start, a change of size and a lost context with the picture of wgpu's own way to the canvas, for ten sets of effects at odd sizes in a real browser, and starts renderers early where WebGPU has no card.
 - `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all. The benchmark now runs an animation loop beside every engine on WebGPU, as three.js does by itself: `--no-loop` leaves it out.

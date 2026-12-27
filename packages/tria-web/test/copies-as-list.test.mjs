@@ -64,7 +64,9 @@ test("every way to load a file knows the option", async (t) => {
     await load(usual.models, { copies: "nodes" });
     assert.ok(usual.scene.ids().length > COPIES, name);
     await assert.rejects(load(make(t).models, { copies: "tree" }), /`copies` is "tree", expected "nodes" or "list"/);
+    const talks = { toJSON() { throw new Error("called"); }, toString() { throw new Error("called"); } };
+    await assert.rejects(load(make(t).models, { copies: talks }), /`copies` is of type object, expected "nodes" or "list"/);
   }
-  assert.throws(() => make(t).models.loadGlb(glb, { copies: true }), /`copies` is true/);
+  assert.throws(() => make(t).models.loadGlb(glb, { copies: true }), /`copies` is of type boolean/);
   assert.throws(() => make(t).models.loadGlb(new Uint8Array([1, 2, 3, 4]), { copies: "list" }), /GLB/);
 });

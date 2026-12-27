@@ -50,6 +50,8 @@ async function main() {
   app.frame(0);
   await finished();
   const t3 = performance.now();
+  // For a profiler, which ends here. It counts for nothing: the next clock is read in the warm frames.
+  await window.afterFirstFrame?.();
   const step = 1 / 60;
   let n = 1;
   // A page that draws asks for the next picture all the time. On WebGPU the browser then looks more often whether
@@ -117,6 +119,8 @@ function spy() {
   }
   if (!counting) return;
   const size = (data, start, length) => { if (data == null) return 0; if (typeof data === 'number') return 0; const unit = data.BYTES_PER_ELEMENT ?? 1; return length ? length * unit : data.byteLength - (start ?? 0) * unit; };
+  // What an image, a canvas or a frame of a video has to give, as four bytes a pixel.
+  const pixelsOf = image => 4 * (image.displayWidth ?? image.naturalWidth ?? image.width) * (image.displayHeight ?? image.naturalHeight ?? image.height);
   const upload = bytes => { counts.uploadCalls += 1; counts.uploadBytes += bytes; };
   if (globalThis.GPUQueue) {
     const draw = () => { counts.draws += 1; };
@@ -124,6 +128,7 @@ function spy() {
     wrap(GPUQueue.prototype, 'submit', () => { counts.submits += 1; });
     wrap(GPUQueue.prototype, 'writeBuffer', (buffer, offset, data, start, length) => upload(size(data, start, length)));
     wrap(GPUQueue.prototype, 'writeTexture', (to, data) => upload(data.byteLength));
+    wrap(GPUQueue.prototype, 'copyExternalImageToTexture', ({ source }) => upload(pixelsOf(source)));
     const range = GPUBuffer.prototype.getMappedRange;
     GPUBuffer.prototype.getMappedRange = function (...a) { const out = range.apply(this, a); if (!(this.usage & GPUBufferUsage.MAP_READ)) upload(out.byteLength); return out; };
     wrap(GPUDevice.prototype, 'createBuffer', d => { counts.bufferBytes += d.size; });
@@ -134,7 +139,7 @@ function spy() {
   for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) wrap(GL, name, () => { counts.draws += 1; });
   wrap(GL, 'bufferData', (target, data, usage, start, length) => { const bytes = typeof data === 'number' ? data : size(data, start, length); counts.bufferBytes += bytes; if (typeof data !== 'number') upload(bytes); });
   wrap(GL, 'bufferSubData', (target, offset, data, start, length) => upload(size(data, start, length)));
-  for (const name of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) wrap(GL, name, (...a) => { const data = a.find(x => ArrayBuffer.isView(x)); if (data) upload(data.byteLength); });
+  for (const name of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) wrap(GL, name, (...a) => { const data = a.find(x => typeof x === 'object' && x !== null); if (data) upload(ArrayBuffer.isView(data) ? data.byteLength : pixelsOf(data)); });
   wrap(GL, 'texStorage2D', (t, levels, f, w, h) => { counts.textureTexels += w * h; });
   for (const name of Object.getOwnPropertyNames(GL)) {
     if (/^uniform(Matrix)?\d(x\d)?u?[fi]v$/.test(name)) wrap(GL, name, (...a) => upload(4 * (a.find(x => x?.length) ?? []).length));
