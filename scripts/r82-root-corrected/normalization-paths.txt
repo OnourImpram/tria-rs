@@ -1,0 +1,14 @@
+apps/studio/src/r82_node_rename_tests.rs
+crates/tria-geometry/tests/r82_path_extrusion_transport.rs
+crates/tria-render/src/lib.rs
+crates/tria-render/src/object_normal_map.rs
+crates/tria-render/src/raster.rs
+crates/tria-render/tests/r82_object_normal_desired.rs
+crates/tria-render/tests/r82_object_normal_legacy.rs
+crates/tria-render/tests/r82_object_normal_support/mod.rs
+crates/tria-wasm/src/geometry/r82_pcd_import_controls.rs
+crates/tria-wasm/src/geometry/r82_pcd_import_tests.rs
+crates/tria-wasm/src/graph/r82_normal_world_controls.rs
+crates/tria-wasm/src/graph/r82_normal_world_tests.rs
+crates/tria-wgpu/src/r82_raw_splat_quaternion_tests.rs
+crates/tria/src/lib.rs

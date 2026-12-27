@@ -1,0 +1,7 @@
+5d4bfccc82e7b8726132493a0871ae9ebd71fdf2b0c85729a1b3d79cbb98bc49  scripts/r82-object-normal/compare-old-r82-object-normal.py
+c5e20648941ba461c7c87b6a33c952c855e31ceeaaf5216a89c03991d757e6e2  scripts/r82-object-normal/official-source.json
+4e442e6a1f90e531657535797aa62003b48f6a376d551d4c7812b815166f878f  scripts/r82-object-normal/old-raw-pins.json
+4986247f53ab9aa830ce04f5dfe2df07fe3f84bd29187cdc008a6ee66154b7d8  scripts/r82-object-normal/run-corrected-r82-object-normal.sh
+8502f1da1c0945b8988f48108802631c2e636aa4c8f4380152961ae824ee1e54  scripts/r82-object-normal/run-r82-object-normal.sh
+dbc00eeccd4850aa7b8a4bb0a253fced1984930e4e319c1509fa02b6d6e10970  scripts/r82-object-normal/source-pins.sha256
+160e89bec8c056160c9211ac5a665f42a348736f1411665a2243ffbccb2814a1  scripts/r82-object-normal/verify-r82-object-normal.py

@@ -1,0 +1,604 @@
+{
+  "control": {
+    "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+    "glbBytes": 1680,
+    "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+  },
+  "gold": {
+    "ascii": {
+      "bytes": 307,
+      "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+    },
+    "attributes": {
+      "bytes": 228,
+      "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+    },
+    "binary": {
+      "bytes": 288,
+      "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+    },
+    "binary_compressed": {
+      "bytes": 311,
+      "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+    },
+    "plain": {
+      "bytes": 102,
+      "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+    },
+    "plainAttributes": {
+      "bytes": 92,
+      "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+    }
+  },
+  "installedFixtureSha": "d5d4635f3174115abe6d34c94e0241af3428bd20c85f4fd10ed94eff5689c42b",
+  "nativeReceipt": {
+    "bytes": 66268,
+    "sha256": "5037d70f71d787ef809ff9f38d1d210abd401ded2d8df6190374fcc3aaa5cc23"
+  },
+  "nativeSemantics": {
+    "r78-desired": {
+      "markers": [
+        "R78_PCD_BOUNDS header_exact=16384 points_exact=250000 file_cap=8388608 identity=true malformed_rejected=true",
+        "R78_PCD_DENY case=binary-extra rejected=true",
+        "R78_PCD_DENY case=binary-nan rejected=true",
+        "R78_PCD_DENY case=binary-rgb-high-byte rejected=true",
+        "R78_PCD_DENY case=binary-short rejected=true",
+        "R78_PCD_DENY case=compressed rejected=true",
+        "R78_PCD_DENY case=count-schema rejected=true",
+        "R78_PCD_DENY case=duplicate-field rejected=true",
+        "R78_PCD_DENY case=duplicate-key rejected=true",
+        "R78_PCD_DENY case=extra-row rejected=true",
+        "R78_PCD_DENY case=extra-scalar rejected=true",
+        "R78_PCD_DENY case=file-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=float-rgb-nan rejected=true",
+        "R78_PCD_DENY case=float-rgb-overflow rejected=true",
+        "R78_PCD_DENY case=header-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=huge-dimension rejected=true",
+        "R78_PCD_DENY case=infinite-coordinate rejected=true",
+        "R78_PCD_DENY case=invalid-count rejected=true",
+        "R78_PCD_DENY case=missing-data rejected=true",
+        "R78_PCD_DENY case=missing-key rejected=true",
+        "R78_PCD_DENY case=missing-scalar rejected=true",
+        "R78_PCD_DENY case=nan-coordinate rejected=true",
+        "R78_PCD_DENY case=nan-normal rejected=true",
+        "R78_PCD_DENY case=nonidentity-viewpoint rejected=true",
+        "R78_PCD_DENY case=organized rejected=true",
+        "R78_PCD_DENY case=overflow-coordinate rejected=true",
+        "R78_PCD_DENY case=partial-normal rejected=true",
+        "R78_PCD_DENY case=point-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=rgb-fractional rejected=true",
+        "R78_PCD_DENY case=rgb-high-byte rejected=true",
+        "R78_PCD_DENY case=rgb-negative rejected=true",
+        "R78_PCD_DENY case=rgb-range rejected=true",
+        "R78_PCD_DENY case=row-truncated rejected=true",
+        "R78_PCD_DENY case=unknown-data rejected=true",
+        "R78_PCD_DENY case=unknown-field rejected=true",
+        "R78_PCD_DENY case=version rejected=true",
+        "R78_PCD_DENY case=width-mismatch rejected=true",
+        "R78_PCD_DENY case=wrong-size rejected=true",
+        "R78_PCD_DENY case=wrong-type rejected=true",
+        "R78_PCD_DENY case=zero-points rejected=true",
+        "R78_PCD_DESIRED case=plain-ascii bytes=176 wire=10706334923072540149 rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=plain-binary bytes=167 wire=7907082595168768351 rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-f-ascii bytes=358 wire=16059140242247983115 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-f-binary bytes=328 wire=3065126385154535749 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-u-ascii bytes=325 wire=9368458025861330814 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-u-binary bytes=328 wire=10944494759900393810 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED crlf_ascii=true crlf_binary=true copied_source=true"
+      ],
+      "namedTests": [
+        "r78_pcd_desired_ordered_ascii_binary_and_native_exchange",
+        "r78_pcd_desired_rejects_lossy_malformed_and_bounds"
+      ],
+      "passed": 2
+    },
+    "r78-legacy": {
+      "markers": [
+        "R78_PCD_LEGACY case=plain rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 old_formats=true exact_workers=true",
+        "R78_PCD_LEGACY case=rgb rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 old_formats=true exact_workers=true",
+        "R78_PCD_LEGACY wire_fixtures=6 manual_points=true duplicate_order=true pcd_not_ply=true"
+      ],
+      "namedTests": [
+        "r78_pcd_legacy_point_geometry_and_existing_formats"
+      ],
+      "passed": 1
+    },
+    "r80": {
+      "markers": [
+        "R80_PCD_LZF_DENY case=backref-no-history bytes=117 wire_fnv=11111178262977153341 error=PCD compressed backreference exceeds available history",
+        "R80_PCD_LZF_DENY case=backref-output-overrun bytes=120 wire_fnv=16028495092934692493 error=PCD compressed backreference exceeds declared output",
+        "R80_PCD_LZF_DENY case=backref-too-far bytes=119 wire_fnv=17181444862155941424 error=PCD compressed backreference exceeds available history",
+        "R80_PCD_LZF_DENY case=backref-window-no-history bytes=119 wire_fnv=17190133203040361721 error=PCD compressed backreference exceeds available history",
+        "R80_PCD_LZF_DENY case=decoded-cap-plus-one bytes=79730 wire_fnv=234854024912644108 error=PCD compressed decoded size mismatch",
+        "R80_PCD_LZF_DENY case=decoded-long bytes=257 wire_fnv=1683819879405188828 error=PCD compressed decoded size mismatch",
+        "R80_PCD_LZF_DENY case=decoded-max bytes=257 wire_fnv=3092691167790315687 error=PCD compressed decoded size mismatch",
+        "R80_PCD_LZF_DENY case=decoded-short bytes=257 wire_fnv=16070205902734111026 error=PCD compressed decoded size mismatch",
+        "R80_PCD_LZF_DENY case=decoded-zero bytes=257 wire_fnv=15635952371842197659 error=PCD compressed decoded size mismatch",
+        "R80_PCD_LZF_DENY case=duplicate-field bytes=250 wire_fnv=4167999876929239941 error=PCD duplicate or excessive fields",
+        "R80_PCD_LZF_DENY case=encoded-empty bytes=170 wire_fnv=15326064212557702028 error=PCD compressed payload size mismatch",
+        "R80_PCD_LZF_DENY case=encoded-max bytes=257 wire_fnv=10175515765557217174 error=PCD compressed payload size mismatch",
+        "R80_PCD_LZF_DENY case=encoded-short bytes=256 wire_fnv=8024126238593660941 error=PCD compressed payload size mismatch",
+        "R80_PCD_LZF_DENY case=encoded-trailing bytes=258 wire_fnv=10791325377352073493 error=PCD compressed payload size mismatch",
+        "R80_PCD_LZF_DENY case=encoded-zero-mismatch bytes=257 wire_fnv=5287520069021738578 error=PCD compressed payload size mismatch",
+        "R80_PCD_LZF_DENY case=extended-length-missing bytes=118 wire_fnv=9944252435716311900 error=PCD compressed backreference length is truncated",
+        "R80_PCD_LZF_DENY case=extended-offset-missing bytes=119 wire_fnv=17365108384007603875 error=PCD compressed backreference offset is truncated",
+        "R80_PCD_LZF_DENY case=file-cap-plus-one bytes=8388609 wire_fnv=8347811499653456407 error=PCD source file exceeds 8 MiB",
+        "R80_PCD_LZF_DENY case=full-plus-token bytes=122 wire_fnv=856192733201650834 error=PCD compressed literal exceeds declared output",
+        "R80_PCD_LZF_DENY case=header-cap-plus-one bytes=16480 wire_fnv=7370918235652533996 error=PCD missing DATA or header exceeds 16 KiB",
+        "R80_PCD_LZF_DENY case=infinite-position bytes=128 wire_fnv=6605386903998079242 error=PCD nonfinite position or normal",
+        "R80_PCD_LZF_DENY case=literal-overrun bytes=129 wire_fnv=17401972461316713485 error=PCD compressed literal exceeds declared output",
+        "R80_PCD_LZF_DENY case=literal-truncated bytes=118 wire_fnv=11816924147716986685 error=PCD compressed literal is truncated",
+        "R80_PCD_LZF_DENY case=nonfinite-normal bytes=257 wire_fnv=10847389840172200900 error=PCD nonfinite position or normal",
+        "R80_PCD_LZF_DENY case=nonfinite-position bytes=128 wire_fnv=4528556079099626906 error=PCD nonfinite position or normal",
+        "R80_PCD_LZF_DENY case=nonidentity-viewpoint bytes=281 wire_fnv=9375259706930877974 error=PCD only omitted or identity VIEWPOINT is supported",
+        "R80_PCD_LZF_DENY case=organized bytes=257 wire_fnv=14351396287422403378 error=PCD requires an unorganized cloud of 1 to 250000 points with WIDTH equal to POINTS",
+        "R80_PCD_LZF_DENY case=partial-normal bytes=230 wire_fnv=1950273662465971483 error=PCD requires complete xyz and optional complete normal triples",
+        "R80_PCD_LZF_DENY case=point-cap-plus-one bytes=79730 wire_fnv=16078338069561967223 error=PCD requires an unorganized cloud of 1 to 250000 points with WIDTH equal to POINTS",
+        "R80_PCD_LZF_DENY case=prefix-0 bytes=162 wire_fnv=9650780945347543832 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=prefix-1 bytes=163 wire_fnv=2357085669081423677 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=prefix-2 bytes=164 wire_fnv=6374621554567681191 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=prefix-3 bytes=165 wire_fnv=16186756651870394309 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=prefix-4 bytes=166 wire_fnv=2443875684961969087 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=prefix-5 bytes=167 wire_fnv=48362524832614481 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=prefix-6 bytes=168 wire_fnv=4232605353096143267 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=prefix-7 bytes=169 wire_fnv=9650885633906305017 error=PCD compressed size prefix is truncated",
+        "R80_PCD_LZF_DENY case=rgb-high-byte-f bytes=257 wire_fnv=2788143957457685965 error=PCD rgb must contain only the low 24 packed RGB bits",
+        "R80_PCD_LZF_DENY case=rgb-high-byte-u bytes=257 wire_fnv=4859561796484144446 error=PCD rgb must contain only the low 24 packed RGB bits",
+        "R80_PCD_LZF_DENY case=short-offset-missing bytes=118 wire_fnv=9944463541948928412 error=PCD compressed backreference offset is truncated",
+        "R80_PCD_LZF_DENY case=underfill bytes=119 wire_fnv=17181445961667569635 error=PCD compressed payload does not fill declared output",
+        "R80_PCD_LZF_DENY case=unknown-field bytes=259 wire_fnv=1799139658360011210 error=PCD unsupported FIELDS entry",
+        "R80_PCD_LZF_DENY case=width-mismatch bytes=257 wire_fnv=9058393884763745636 error=PCD requires an unorganized cloud of 1 to 250000 points with WIDTH equal to POINTS",
+        "R80_PCD_LZF_DENY case=wrong-count bytes=257 wire_fnv=15331950633722106932 error=PCD requires scalar SIZE 4 fields and COUNT 1 (or omitted COUNT)",
+        "R80_PCD_LZF_GREEN case=cap points=250000 bytes=79730 encoded=79550 decoded=7000000 wire_fnv=75015782241186277 stream_fnv=1214115062753314181 exact_bits=true owned=true",
+        "R80_PCD_LZF_GREEN case=literal-f points=3 bytes=257 encoded=87 decoded=84 wire_fnv=7621563642664034568 stream_fnv=3421065933711542486 exact_bits=true owned=true",
+        "R80_PCD_LZF_GREEN case=literal-u points=3 bytes=257 encoded=87 decoded=84 wire_fnv=8975977144063311383 stream_fnv=3421065933711542486 exact_bits=true owned=true",
+        "R80_PCD_LZF_GREEN case=overlap points=33 bytes=135 encoded=18 decoded=396 wire_fnv=16785768237320673642 stream_fnv=17574557177413280952 exact_bits=true owned=true",
+        "R80_PCD_LZF_GREEN case=window points=2048 bytes=413 encoded=292 decoded=24576 wire_fnv=12482760209431434395 stream_fnv=7913606993954467621 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEADER case=crlf points=3 stream_fnv=3421065933711542486 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEADER case=header-cap-exact points=3 stream_fnv=3421065933711542486 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEADER case=omitted-count-identity points=3 stream_fnv=3421065933711542486 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEALTHY case=cap points=250000 aos_bytes=7000161 aos_fnv=13806932038068827674 wire_fnv=75015782241186277 stream_fnv=1214115062753314181 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEALTHY case=literal-f points=3 aos_bytes=235 aos_fnv=9218350077211786530 wire_fnv=7621563642664034568 stream_fnv=3421065933711542486 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEALTHY case=literal-u points=3 aos_bytes=235 aos_fnv=14493759021494313449 wire_fnv=8975977144063311383 stream_fnv=3421065933711542486 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEALTHY case=overlap points=33 aos_bytes=494 aos_fnv=2001074521357690810 wire_fnv=16785768237320673642 stream_fnv=17574557177413280952 exact_bits=true owned=true",
+        "R80_PCD_LZF_HEALTHY case=window points=2048 aos_bytes=24678 aos_fnv=7912475286232961307 wire_fnv=12482760209431434395 stream_fnv=7913606993954467621 exact_bits=true owned=true"
+      ],
+      "namedTests": [
+        "r80_pcd_lzf_desired_cap",
+        "r80_pcd_lzf_desired_literal_f",
+        "r80_pcd_lzf_desired_literal_u",
+        "r80_pcd_lzf_desired_overlap",
+        "r80_pcd_lzf_desired_window",
+        "r80_pcd_lzf_legacy_controls",
+        "r80_pcd_lzf_legacy_malformed"
+      ],
+      "passed": 7
+    },
+    "r82": {
+      "markers": [
+        "R82_PCD_NATIVE case=legacy wire=9b33551b9cecc244,1765221b1a874a15,4d37e3952886380b packet=cf10d6187de7ba0b plain=dcfb0e6e6a6f2428 rgba=57f9dda84af5ecc2 depth=3 glb=1680 glb_fnv=67f250c1e2603082 points=true ply=true",
+        "R82_PCD_NATIVE case=prior_denials malformed=18 bytes_exact=8388608 one_over=true all_exact=true"
+      ],
+      "namedTests": [
+        "geometry::r82_pcd_import_controls::r82_pcd_native_prior_direct_parser_and_literal_points",
+        "geometry::r82_pcd_import_controls::r82_pcd_native_prior_schema_denials_and_exact_cap"
+      ],
+      "passed": 2
+    }
+  },
+  "nodeOfficialReceipt": {
+    "bytes": 46649,
+    "sha256": "34d4894a5220dcbb17b3aa424dd619c5e7bf553a032b9e0c3a5fe493a21f4467"
+  },
+  "officialRows": [
+    {
+      "case": "ascii",
+      "color": "0000803f0000000000000000000000000000803f0000000000000000000000000000803f0000803f0000803f0000803f",
+      "indexNull": true,
+      "normal": "00000000000000000000803f000000000000803f000000000000803f0000000000000000000080bf0000000000000000",
+      "points": 4,
+      "position": "000080bf000000000000003f0000803f000000800000803e000080bf000000000000003f0000803e0000403f000000bf",
+      "revision": "188",
+      "uvAbsent": true,
+      "wire": {
+        "bytes": 307,
+        "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+      }
+    },
+    {
+      "case": "binary",
+      "color": "0000803f0000000000000000000000000000803f0000000000000000000000000000803f0000803f0000803f0000803f",
+      "indexNull": true,
+      "normal": "00000000000000000000803f000000000000803f000000000000803f0000000000000000000080bf0000000000000000",
+      "points": 4,
+      "position": "000080bf000000000000003f0000803f000000800000803e000080bf000000000000003f0000803e0000403f000000bf",
+      "revision": "188",
+      "uvAbsent": true,
+      "wire": {
+        "bytes": 288,
+        "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+      }
+    },
+    {
+      "case": "binary_compressed",
+      "color": "0000803f0000000000000000000000000000803f0000000000000000000000000000803f0000803f0000803f0000803f",
+      "indexNull": true,
+      "normal": "00000000000000000000803f000000000000803f000000000000803f0000000000000000000080bf0000000000000000",
+      "points": 4,
+      "position": "000080bf000000000000003f0000803f000000800000803e000080bf000000000000003f0000803e0000403f000000bf",
+      "revision": "188",
+      "uvAbsent": true,
+      "wire": {
+        "bytes": 311,
+        "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+      }
+    },
+    {
+      "case": "plain",
+      "color": null,
+      "indexNull": true,
+      "normal": null,
+      "points": 2,
+      "position": "000080bf000000000000003f0000803f000000800000803e",
+      "revision": "188",
+      "uvAbsent": true,
+      "wire": {
+        "bytes": 102,
+        "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+      }
+    }
+  ],
+  "oldNativeArtifact": {
+    "bytes": 51976,
+    "id": 17992403848,
+    "sha256": "41ec64590894479aa72d9c160e325c66b072832441c68cfbfaf7db4452ab55ac"
+  },
+  "oldOfficialArtifact": {
+    "bytes": 4474,
+    "id": 17993281069,
+    "sha256": "928bf3ad44067611bfde766d48c5c013dc594ac8cdbaf4770c799f59bce5ee1a"
+  },
+  "oldOfficialTar": {
+    "id": 17992253795,
+    "inner": {
+      "bytes": 4490394,
+      "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+    },
+    "outer": {
+      "bytes": 4489862,
+      "sha256": "52b54e379240accec7fbc39a754b392b355f482f74d9e7f16a2a07e5ce126566"
+    }
+  },
+  "oldRun": 52152602874,
+  "oldWebArtifact": {
+    "bytes": 38793,
+    "id": 17993401894,
+    "sha256": "ef538d10c24c9dd25eaea2591101987fdf89c162e635d0e52df2523fae696807"
+  },
+  "webOldMarkers": [
+    {
+      "case": "control",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "CPU",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "manual": true,
+      "ply": true,
+      "rawExact": true,
+      "signedZero": true
+    },
+    {
+      "case": "forms-absent",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "types": [
+        "undefined",
+        "undefined"
+      ],
+      "unchanged": true
+    },
+    {
+      "case": "owned-absent",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "types": [
+        "undefined",
+        "undefined"
+      ],
+      "unchanged": true
+    },
+    {
+      "case": "denials-absent",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "types": [
+        "undefined",
+        "undefined"
+      ],
+      "unchanged": true
+    },
+    {
+      "case": "control",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "GPU-capable CPU",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "manual": true,
+      "ply": true,
+      "rawExact": true,
+      "signedZero": true
+    },
+    {
+      "case": "forms-absent",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "GPU-capable CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "types": [
+        "undefined",
+        "undefined"
+      ],
+      "unchanged": true
+    },
+    {
+      "case": "owned-absent",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "GPU-capable CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "types": [
+        "undefined",
+        "undefined"
+      ],
+      "unchanged": true
+    },
+    {
+      "case": "denials-absent",
+      "control": {
+        "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+        "glbBytes": 1680,
+        "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+      },
+      "entry": "GPU-capable CPU",
+      "errorClass": "TypeError",
+      "gold": {
+        "ascii": {
+          "bytes": 307,
+          "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+        },
+        "attributes": {
+          "bytes": 228,
+          "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+        },
+        "binary": {
+          "bytes": 288,
+          "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+        },
+        "binary_compressed": {
+          "bytes": 311,
+          "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+        },
+        "plain": {
+          "bytes": 102,
+          "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+        },
+        "plainAttributes": {
+          "bytes": 92,
+          "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+        }
+      },
+      "types": [
+        "undefined",
+        "undefined"
+      ],
+      "unchanged": true
+    }
+  ]
+}

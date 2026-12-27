@@ -1,0 +1,100 @@
+[
+  {
+    "newBytes": 10317,
+    "newSha256": "3af9030d96e6bcdba330ad82c1adde610b596f6ec916f2f52d01ff7c96236d3f",
+    "oldBytes": 10084,
+    "oldSha256": "42f4079cb095ed083b0001375bc757ef2351d93628b3420109f04fb7143f19e2",
+    "path": "apps/studio/src/r82_node_rename_tests.rs"
+  },
+  {
+    "newBytes": 13719,
+    "newSha256": "0b0b39f58de793ff04baa1d3ccbf972e544daab20fa44be13d52e3fd7ec8d214",
+    "oldBytes": 12709,
+    "oldSha256": "d1e8f7e9053f52eddf1e0c3d2821cb63a993cbc19eee3f54857afe91f9d4bf18",
+    "path": "crates/tria-geometry/tests/r82_path_extrusion_transport.rs"
+  },
+  {
+    "newBytes": 3634,
+    "newSha256": "a9b18028caaac92a5294659b39a2932cded5eef89ae14473ee57b15f3a22731b",
+    "oldBytes": 3627,
+    "oldSha256": "bf67866a6289ed87e2efbab929d6b0b939a0a5184a207496bfb67c7e9c1c3142",
+    "path": "crates/tria-render/src/lib.rs"
+  },
+  {
+    "newBytes": 9276,
+    "newSha256": "3ee72333b357879ff932613c6c2eedb93b2f9f9d3514b0b45078dbd315b7312e",
+    "oldBytes": 9015,
+    "oldSha256": "f12d2def40caed786cd82700f49a1fdc363564d227b6585ad8758aba1a84fc3c",
+    "path": "crates/tria-render/src/object_normal_map.rs"
+  },
+  {
+    "newBytes": 240189,
+    "newSha256": "e4110792db77935a8ff117ce804868af545069f323177ef46ad7dd1669eac055",
+    "oldBytes": 240136,
+    "oldSha256": "4a3285eb25a888cc168057b2aaa09b5843e492791d19862bf3bb62249d0f712e",
+    "path": "crates/tria-render/src/raster.rs"
+  },
+  {
+    "newBytes": 15854,
+    "newSha256": "ad6b44aca3e3d2fac44d3f7d8e0fef32ecdecc96d1c2591ab6c38cffdfd519f5",
+    "oldBytes": 13047,
+    "oldSha256": "cce55a307b111ea3d3447497f62df48573d7f80fec9a4f0736ac040fbb3e84b2",
+    "path": "crates/tria-render/tests/r82_object_normal_desired.rs"
+  },
+  {
+    "newBytes": 2429,
+    "newSha256": "5674edbdeb453fc334a48957099523cafa6d78a67ec8035dd579fb456c7ed75b",
+    "oldBytes": 2237,
+    "oldSha256": "145e9d714a29466614d7030df3a6105cc8707b3f95de98882b8513be1dec8e51",
+    "path": "crates/tria-render/tests/r82_object_normal_legacy.rs"
+  },
+  {
+    "newBytes": 19694,
+    "newSha256": "f2ea29727117306a7d7cc09e9a330f8984762eab6db6b96e8abf66fba8c994c1",
+    "oldBytes": 17569,
+    "oldSha256": "e6e8b8027261dd81f7686f32245d879b9632b0f9757d99efff84bfc9939e2717",
+    "path": "crates/tria-render/tests/r82_object_normal_support/mod.rs"
+  },
+  {
+    "newBytes": 11477,
+    "newSha256": "e43250a118979b7a6456c253b73b631474e7d4761169da8d572d0a8a65fddd40",
+    "oldBytes": 9441,
+    "oldSha256": "97f58f42ddf4fbab923c4bf7ace06ae5e4a50a2536a4ab38cf6dd5ce32b84a47",
+    "path": "crates/tria-wasm/src/geometry/r82_pcd_import_controls.rs"
+  },
+  {
+    "newBytes": 4962,
+    "newSha256": "e1fbafef6285b7619d578334e02c1695dc700c1b22452ca8a63de4497d31abd8",
+    "oldBytes": 4321,
+    "oldSha256": "9e53ff4dc7ddb60ee3b815eacd5efa64ee96bff91d016fe950387cfbd285b9a0",
+    "path": "crates/tria-wasm/src/geometry/r82_pcd_import_tests.rs"
+  },
+  {
+    "newBytes": 7232,
+    "newSha256": "a61a5b200fbeb4ec7e111bd0895c806aba40b7edf693d0b0b5a641b24817f283",
+    "oldBytes": 6313,
+    "oldSha256": "1def72a737046ca997ba6fb841d487699ce945c4f2b30eefd7c2757120232407",
+    "path": "crates/tria-wasm/src/graph/r82_normal_world_controls.rs"
+  },
+  {
+    "newBytes": 6304,
+    "newSha256": "baa296f2e748aebe4d582783f4e182ae8ce452a66f37aa9ac76cc2c9d582ca15",
+    "oldBytes": 5582,
+    "oldSha256": "ade5a32b84af01c70a944a6611a89f4e6820ff46f4ab4f760173b93b1b31488b",
+    "path": "crates/tria-wasm/src/graph/r82_normal_world_tests.rs"
+  },
+  {
+    "newBytes": 19270,
+    "newSha256": "bdb93024f14251ee38b8d9ff436466a9f5c6ddd56c384fbc8a3fd06c50c0255c",
+    "oldBytes": 19220,
+    "oldSha256": "3520415c0da633b5e65bc1e77fa3ad0fda8f556d68f6106d765c731186a1676b",
+    "path": "crates/tria-wgpu/src/r82_raw_splat_quaternion_tests.rs"
+  },
+  {
+    "newBytes": 5834,
+    "newSha256": "9dbc17e85c20f007729e54b6ad3975be2a431fadbc1a8041cf0bf774eb8d31a0",
+    "oldBytes": 5846,
+    "oldSha256": "decb104b7866cb170fb91bd3d2ee8715b9d74e9a8e121dd6acb47a6d4d463128",
+    "path": "crates/tria/src/lib.rs"
+  }
+]

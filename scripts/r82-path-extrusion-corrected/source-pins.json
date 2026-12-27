@@ -1,0 +1,85 @@
+{
+  "accepted": [
+    "a837d11f73cedea0d6efe2c257f95d4c05bf04f6",
+    "94c52e26b9260dcc0d850b0f1d0b11f0f404cee7",
+    "32835f0edf17eb1a71c06105e9f91d9aaa6988f6",
+    "5cbd78eb8f1348d98f447cb5c7f405a474c045e8"
+  ],
+  "accepted_closure": {
+    "entries": 86,
+    "sha256": "ad1c8a7386841192f9642a9af0f8bddcea609585049a607e497bf65a2834e633"
+  },
+  "canonical": [
+    "55e59fff3ba7f4875c1a10048be969ee763255d1",
+    "89282801b5747fc7c334eddbef9bb63418647cf2",
+    "a837d11f73cedea0d6efe2c257f95d4c05bf04f6"
+  ],
+  "canonical_closure": {
+    "entries": 87,
+    "sha256": "499df0ca1a29b215da4b6ae2773a7c2ae0a0353a0201aecfa0ad4c3603066ad4"
+  },
+  "fixture_before_format": {
+    "blob": "35c9fca2de0db838fd19e1e5e7c840886fb5acc8",
+    "bytes": 12709,
+    "sha256": "d1e8f7e9053f52eddf1e0c3d2821cb63a993cbc19eee3f54857afe91f9d4bf18"
+  },
+  "fixture_normalized": {
+    "blob": "45a63d66bf3742b5f09fdb14ec4a3239c71cc3a3",
+    "bytes": 13719,
+    "sha256": "0b0b39f58de793ff04baa1d3ccbf972e544daab20fa44be13d52e3fd7ec8d214"
+  },
+  "normalized": [
+    "d8e98d87e031aa6bda0dd77aeb5b15f3f170039d",
+    "7f6740e95f4bd45ee7795214e17cfb7eaaf7a7fc",
+    "7a0fe8723a74f066ed576b34a7f74f1d6804ad7d"
+  ],
+  "normalized_closure": {
+    "entries": 87,
+    "sha256": "c43f03f993111ce7d806bd7a0d963394dd20a5fa06300c2672444a770d56da35"
+  },
+  "preformat": [
+    "7a0fe8723a74f066ed576b34a7f74f1d6804ad7d",
+    "ca6b51c19b653d0a3310e60db9d67b34aff6587a",
+    "55e59fff3ba7f4875c1a10048be969ee763255d1"
+  ],
+  "preformat_closure": {
+    "entries": 87,
+    "sha256": "fc8642571ca3ddf5b410f5a53ea579ac59aa72199f5f372417ad24b2263308c6"
+  },
+  "product_before_format": {
+    "crates/tria-geometry/src/advanced.rs": {
+      "blob": "2a8ab6ea1caefdb58eb14a71caf12e4e979878fd",
+      "bytes": 25996,
+      "sha256": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344"
+    },
+    "crates/tria-geometry/src/extrude.rs": {
+      "blob": "d8d0aae2d3704b48f68e9c01c47caba7e13e8067",
+      "bytes": 25309,
+      "sha256": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141"
+    }
+  },
+  "product_normalized": {
+    "crates/tria-geometry/src/advanced.rs": {
+      "blob": "2a8ab6ea1caefdb58eb14a71caf12e4e979878fd",
+      "bytes": 25996,
+      "sha256": "77052c2aace801c768b62afb59accf0d0cd27d0c623bda70e092d7e5febe3344"
+    },
+    "crates/tria-geometry/src/extrude.rs": {
+      "blob": "d8d0aae2d3704b48f68e9c01c47caba7e13e8067",
+      "bytes": 25309,
+      "sha256": "9a82f81ff595b8031219bbde400cd557777c07918e2119b244764e362b3f7141"
+    }
+  },
+  "scope_actual_formatter_delta": [
+    "M\tcrates/tria-geometry/tests/r82_path_extrusion_transport.rs"
+  ],
+  "scope_delta_normalized": [
+    "M\tcrates/tria-geometry/src/advanced.rs",
+    "M\tcrates/tria-geometry/src/extrude.rs",
+    "M\tcrates/tria-geometry/tests/r82_path_extrusion_transport.rs"
+  ],
+  "scope_delta_preformat": [
+    "M\tcrates/tria-geometry/src/advanced.rs",
+    "M\tcrates/tria-geometry/src/extrude.rs"
+  ]
+}
