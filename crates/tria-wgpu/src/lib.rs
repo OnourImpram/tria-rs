@@ -33,6 +33,8 @@ pub use background::{
     GpuEnvironmentBackgroundFallback, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus,
 };
 #[cfg(not(target_arch = "wasm32"))]
+pub use background::GpuEnvironmentBackgroundYawError;
+#[cfg(not(target_arch = "wasm32"))]
 pub use baked_lightmap::{GpuBakedLightmap, GpuBakedLightmapFallback, GpuBakedLightmapStatus};
 #[cfg(not(target_arch = "wasm32"))]
 pub use depth_only::GpuDepthOnlyError;

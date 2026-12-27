@@ -18,7 +18,9 @@ pub struct MeshHit {
     /// lost when narrowing the local ray parameter; the public distance
     /// conversion itself is unchanged. See the world-query methods.
     pub position: Vec3,
-    /// Normalized interpolated normal, or a face normal when no shading normal exists.
+    /// Normalized interpolated normal, or a winding-oriented geometric face
+    /// normal when no shading normal can be formed. The geometric fallback
+    /// retries in widened arithmetic if the ordinary face calculation fails.
     pub normal: Vec3,
     /// Weights corresponding to the three indexed vertices.
     pub barycentric: [f32; 3],
@@ -42,6 +44,7 @@ impl MeshData {
                 let ac = (c.position - a.position).try_normalize()?;
                 ab.cross(ac).try_normalize()
             })
+            .or_else(|| widened_hit_face_normal([a.position, b.position, c.position]))
             .unwrap_or(Vec3::ZERO);
         Some((
             parameter,
@@ -116,6 +119,33 @@ impl MeshData {
             },
         )
     }
+}
+
+// Keep both existing shading and normalized-edge f32 results untouched.
+// Retry only a failed face calculation, widening the original represented
+// positions before subtraction and crossing the unnormalized edges so a
+// finite extreme span or a nonzero sliver area is not lost prematurely.
+fn widened_hit_face_normal(p: [Vec3; 3]) -> Option<Vec3> {
+    let [a, b, c] = p.map(|v| v.to_array().map(f64::from));
+    let ab: [f64; 3] = core::array::from_fn(|i| b[i] - a[i]);
+    let ac: [f64; 3] = core::array::from_fn(|i| c[i] - a[i]);
+    let [x, y, z] = [
+        ab[1] * ac[2] - ab[2] * ac[1],
+        ab[2] * ac[0] - ab[0] * ac[2],
+        ab[0] * ac[1] - ab[1] * ac[0],
+    ];
+    // Finite represented f32 positions have ample f64 exponent headroom
+    // for these differences, products and squared area.
+    let length = (x * x + y * y + z * z).sqrt();
+    if !(length > 0.0 && length.is_finite()) {
+        return None;
+    }
+    let normal = Vec3::new(
+        (x / length) as f32,
+        (y / length) as f32,
+        (z / length) as f32,
+    );
+    normal.is_finite().then_some(normal)
 }
 
 // The private triangle calculation admits only finite nonnegative parameters.

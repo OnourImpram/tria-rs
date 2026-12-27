@@ -425,6 +425,31 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Studio-only selected authored Standard roughness draft source, or null.
+    pub fn selected_authored_roughness_json(&self) -> String {
+        self.exhibit.selected_authored_roughness_json()
+    }
+
+    /// Apply one bounded roughness to the exact selected material and expected
+    /// represented prior value. Validate the original f64 interval before
+    /// conversion so rounding cannot admit an out-of-range request.
+    pub fn apply_selected_authored_roughness(
+        &mut self,
+        raw_id: f64,
+        expected: f64,
+        roughness: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js("Roughness edit node ID must be a non-negative safe integer"));
+        }
+        if !(0.0..=1.0).contains(&expected) || !(0.0..=1.0).contains(&roughness) {
+            return Err(js("Authored roughness must be finite and between zero and one"));
+        }
+        self.exhibit
+            .apply_selected_authored_roughness(raw_id as u64, expected as f32, roughness as f32)
+            .map_err(js)
+    }
+
     /// Authoritative selected direct static mesh and camera-frame state.
     pub fn frame_selection_state_json(&self) -> String {
         self.exhibit.frame_selection_state_json()

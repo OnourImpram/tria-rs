@@ -14,6 +14,8 @@ use tria_render::{
 use wgpu::{Device, Queue, TextureFormat};
 
 #[cfg(not(target_arch = "wasm32"))]
+use crate::background::GpuEnvironmentBackgroundYawError;
+#[cfg(not(target_arch = "wasm32"))]
 use crate::depth_only::GpuDepthOnlyError;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
@@ -894,6 +896,55 @@ impl Renderer {
         self.render_inner(frame, target, profile)
     }
 
+    /// Draw the explicitly supplied visible HDR panorama with an independent
+    /// world-Y yaw, in radians in [-PI, PI], on the supported native Full1/Full4
+    /// background profile. This does not rotate authored IBL or direct lights.
+    ///
+    /// Both signed zeros preserve the ordinary backdrop lookup. The source
+    /// texture is not resampled or reuploaded for a yaw-only change.
+    /// Portable target/profile/angle denials leave the target untouched.
+    /// An observed backend failure after submission is not a rollback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_environment_background_yaw(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        request: tria_render::EnvironmentBackground<'_>,
+        yaw: f32,
+    ) -> Result<Stats, GpuEnvironmentBackgroundYawError> {
+        use std::f32::consts::{PI, TAU};
+        use GpuEnvironmentBackgroundYawError as E;
+        #[cfg(test)]
+        {
+            self.r56_background_trace = (0, 0);
+        }
+        if !(-PI..=PI).contains(&yaw) {
+            return Err(E::InvalidYaw);
+        }
+        let turns = if yaw == 0.0 { 0.0 } else { yaw / TAU };
+        let (stats, status, _) = self
+            .render_inner_options(
+                frame,
+                target,
+                NativeRenderProfile {
+                    environment_background: Some(request),
+                    screen_refraction: None,
+                },
+                &[],
+                None,
+                None,
+                None,
+                None,
+                Some(turns),
+            )
+            .map_err(E::Gpu)?;
+        match status.environment_background {
+            Some(GpuEnvironmentBackgroundStatus::Applied { .. }) => Ok(stats),
+            Some(GpuEnvironmentBackgroundStatus::LegacyFallback(reason)) => Err(E::Background(reason)),
+            None => Err(E::Gpu(GpuError::InvalidFrame("missing explicit HDR background status"))),
+        }
+    }
+
     /// Submit explicitly bound native baked diffuse irradiance on the Full HDR
     /// route, or report why the exact ordinary renderer was retained. Authored
     /// binding and extent errors precede target writes. No material or frame
@@ -910,6 +961,7 @@ impl Renderer {
             target,
             NativeRenderProfile::default(),
             requests,
+            None,
             None,
             None,
             None,
@@ -935,6 +987,7 @@ impl Renderer {
             NativeRenderProfile::default(),
             &[],
             view_z,
+            None,
             None,
             None,
             None,
@@ -984,6 +1037,7 @@ impl Renderer {
             None,
             None,
             false,
+            None,
         )?;
         Ok(capture)
     }
@@ -1043,6 +1097,7 @@ impl Renderer {
             None,
             None,
             true,
+            None,
         )?;
         let mut encoder = self
             .device
@@ -1095,6 +1150,7 @@ impl Renderer {
             &[],
             None,
             Some(plan),
+            None,
             None,
             None,
         )
@@ -1151,6 +1207,7 @@ impl Renderer {
             None,
             Some(plan),
             None,
+            None,
         )
         .map(|(stats, _, _)| stats)
         .map_err(E::Gpu)
@@ -1206,6 +1263,7 @@ impl Renderer {
             None,
             None,
             Some(&mut plan),
+            None,
         );
         if let Some(draw_index) = plan.rejected_draw() {
             return Err(E::UnsupportedDraw { draw_index });
@@ -1240,7 +1298,7 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_inner_options(frame, target, profile, &[], None, None, None, None)
+        self.render_inner_options(frame, target, profile, &[], None, None, None, None, None)
             .map(|(stats, status, _)| (stats, status))
     }
 
@@ -1255,6 +1313,7 @@ impl Renderer {
         display_plan: Option<display_capture::RecordMap<'_>>,
         opacity_plan: Option<opacity_map::RecordMap<'_>>,
         depth_only_plan: Option<&mut depth_only::RecordMap>,
+        background_yaw: Option<f32>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
@@ -1283,6 +1342,7 @@ impl Renderer {
             opacity_plan,
             depth_only_plan,
             false,
+            background_yaw,
         )
     }
 
@@ -1307,6 +1367,7 @@ impl Renderer {
             None,
             None,
             false,
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -1326,11 +1387,18 @@ impl Renderer {
         mut opacity_plan: Option<opacity_map::RecordMap<'_>>,
         mut depth_only_plan: Option<&mut depth_only::RecordMap>,
         strict_viewport: bool,
+        background_yaw: Option<f32>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
         let strict_depth_only = depth_only_plan.is_some();
+        let strict_background = background_yaw.is_some();
         let trustworthy = self.check_frame_errors()?;
+        if strict_background && !trustworthy {
+            return Err(GpuError::Backend(
+                "unreliable HDR background yaw frame boundary".to_owned(),
+            ));
+        }
         if strict_depth_only && !trustworthy {
             return Err(GpuError::Backend(
                 "unreliable depth-only frame boundary".to_owned(),
@@ -1523,6 +1591,18 @@ impl Renderer {
             },
             None => (None, None),
         };
+        if strict_background && let Some(GpuEnvironmentBackgroundStatus::LegacyFallback(_)) = background_status {
+            // Only the strict native yaw wrapper calls this branch. It turns
+            // the private no-submit status into its typed error, never Stats.
+            return Ok((
+                Stats::default(),
+                GpuNativeRenderProfileStatus {
+                    environment_background: background_status,
+                    screen_refraction: screen_status,
+                },
+                baked_status,
+            ));
+        }
         if background.is_none() {
             self.background_pipeline = None;
         }
@@ -1846,8 +1926,8 @@ impl Renderer {
                 &self.queue,
                 active,
                 self.effective_samples,
-                width,
-                height,
+                [width, height],
+                background_yaw.unwrap_or(0.0),
             ) {
                 Ok(_uploaded) => {
                     background_status = Some(GpuEnvironmentBackgroundStatus::Applied {
@@ -1860,6 +1940,18 @@ impl Renderer {
                     true
                 }
                 Err(status) => {
+                    if strict_background {
+                        // The bounded source staging reservation failed before
+                        // any target submission. Preserve the typed denial.
+                        return Ok((
+                            Stats::default(),
+                            GpuNativeRenderProfileStatus {
+                                environment_background: Some(status),
+                                screen_refraction: screen_status,
+                            },
+                            baked_status,
+                        ));
+                    }
                     self.background_pipeline = None;
                     background_status = Some(status);
                     false
@@ -3283,11 +3375,11 @@ impl Renderer {
         }
 
         self.queue.submit([encoder.finish()]);
-        // Native display captures and viewport scratch have a completion
-        // contract, not just an observed submission. Poll before the final
+        // Native strict requests have a completion contract, not just an
+        // observed submission. Poll before the final
         // sticky/one-shot check.
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_display || strict_viewport || strict_opacity || strict_depth_only {
+        if strict_display || strict_viewport || strict_opacity || strict_depth_only || strict_background {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         // A rejected command buffer did not produce reliable writes to the
