@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use tria_geometry::{MeshData, MeshError, MorphTarget, Vertex};
 use tria_math::{Mat4, Vec3};
@@ -22,7 +23,7 @@ pub struct Influences {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Skin {
     joints: Vec<NodeId>,
-    inverse_bind_matrices: Vec<Mat4>,
+    inverse_bind_matrices: Arc<[Mat4]>,
 }
 
 impl Skin {
@@ -43,7 +44,21 @@ impl Skin {
         }
         Ok(Self {
             joints,
-            inverse_bind_matrices,
+            inverse_bind_matrices: inverse_bind_matrices.into(),
+        })
+    }
+
+    /// The same skin for a copy of the skeleton. `joints` are distinct and in the order of
+    /// [`Self::joints`]. Both skins share the inverse bind matrices.
+    pub fn with_joints(&self, joints: Vec<NodeId>) -> Result<Self, AnimationError> {
+        if joints.len() != self.joints.len()
+            || joints.iter().collect::<HashSet<_>>().len() != joints.len()
+        {
+            return Err(AnimationError::InvalidSkin);
+        }
+        Ok(Self {
+            joints,
+            inverse_bind_matrices: self.inverse_bind_matrices.clone(),
         })
     }
 
@@ -102,7 +117,7 @@ impl Skin {
             .inverse()
             .ok_or(AnimationError::SingularTransform)?;
         let mut matrices = Vec::with_capacity(self.joints.len());
-        for (&joint, &inverse_bind) in self.joints.iter().zip(&self.inverse_bind_matrices) {
+        for (&joint, &inverse_bind) in self.joints.iter().zip(self.inverse_bind_matrices.iter()) {
             let entry = inverse_mesh
                 .mul_mat4(lookup(&poses, joint)?)
                 .mul_mat4(inverse_bind);

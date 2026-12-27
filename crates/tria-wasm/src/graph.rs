@@ -450,7 +450,7 @@ impl TriaEngine {
     }
 
     /// `id` and all nodes below it, or all nodes, each before its children.
-    fn subtree(&self, id: Option<u32>) -> Result<Vec<NodeId>> {
+    pub(crate) fn subtree(&self, id: Option<u32>) -> Result<Vec<NodeId>> {
         let mut pending: Vec<NodeId> = match id {
             Some(id) => vec![*self.nodes.get(id)?],
             None => self.stage.scene.roots().iter().rev().copied().collect(),

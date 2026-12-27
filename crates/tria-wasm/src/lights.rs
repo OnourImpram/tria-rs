@@ -7,6 +7,8 @@ use tria::render::{
     CsmSettings, DirectionalLight, HemisphereLight, IblData, LightShadow, LightingRig, PointLight,
     RectAreaLight, SpotLight,
 };
+#[cfg(feature = "assets")]
+use tria::scene::NodeMap;
 use tria::scene::{NodeId, Scene};
 use tria::serialize::SceneDocument;
 use wasm_bindgen::prelude::*;
@@ -232,6 +234,27 @@ impl LightIds {
             self.list(kind).clear();
             for _ in 0..count {
                 self.add(kind);
+            }
+        }
+    }
+
+    /// Gives each lamp of a list whose node has a copy a twin that follows the copy.
+    #[cfg(feature = "assets")]
+    fn twin<L: Clone>(
+        next: &mut u32,
+        lamps: &mut Vec<Lamp>,
+        lights: &mut Vec<L>,
+        copies: &NodeMap<NodeId>,
+    ) {
+        for index in 0..lamps.len() {
+            let node = lamps[index].node.and_then(|node| copies.get(&node));
+            if let (Some(&node), Some(light)) = (node, lights.get(index).cloned()) {
+                lights.push(light);
+                lamps.push(Lamp {
+                    id: *next,
+                    node: Some(node),
+                });
+                *next += 1;
             }
         }
     }
@@ -737,6 +760,25 @@ impl TriaEngine {
         }
         self.lights.model_suns.push((node, sun));
         self.stage.lights.sun = Some(sun);
+    }
+
+    /// Copies the lights that follow a node for the copy of that node, as they are now but
+    /// without a shadow. A copy of the sun of a model becomes the sun, as after a load.
+    #[cfg(feature = "assets")]
+    pub(crate) fn copy_lights(&mut self, copies: &NodeMap<NodeId>) {
+        let (ids, rig) = (&mut self.lights, &mut self.stage.lights);
+        let next = &mut ids.next;
+        LightIds::twin(next, &mut ids.directionals, &mut rig.directionals, copies);
+        LightIds::twin(next, &mut ids.points, &mut rig.points, copies);
+        LightIds::twin(next, &mut ids.spots, &mut rig.spots, copies);
+        LightIds::twin(next, &mut ids.rects, &mut rig.rects, copies);
+        let suns = ids.model_suns.iter();
+        let suns: Vec<_> = suns
+            .filter_map(|(node, sun)| Some((*copies.get(node)?, *sun)))
+            .collect();
+        for (node, sun) in suns {
+            self.add_model_sun(node, sun);
+        }
     }
 
     /// Removing the active sun restores the newest still-live model sun, or

@@ -241,3 +241,21 @@ fn rejected_copies_leave_all_authored_state_and_revision_unchanged() {
     }
     println!("R54_SCENE_REJECT rows=6 atomic=true foreign_stale=true nonfinite_overflow=true");
 }
+
+#[test]
+fn a_copy_leaves_out_skipped_nodes_with_all_below_them() {
+    let mut scene = Scene::new();
+    let root = scene.add_root(Node::new("root")).unwrap();
+    let arm = scene.add_child(root, Node::new("arm")).unwrap();
+    let ring = scene.add_child(arm, Node::new("ring")).unwrap();
+    let leg = scene.add_child(root, Node::new("leg")).unwrap();
+    // Asked for by name, the source is copied in any case.
+    let map = scene
+        .duplicate_subtree_without(root, None, |id| id == arm || id == root)
+        .unwrap();
+    assert_eq!(map.iter().map(|x| x.0).collect::<Vec<_>>(), [root, leg]);
+    assert_eq!(scene.node(map[0].1).unwrap().children(), &[map[1].1]);
+    assert_eq!(scene.node(root).unwrap().children(), &[arm, leg]);
+    assert_eq!(scene.node(arm).unwrap().children(), &[ring]);
+    assert_eq!(scene.len(), 6);
+}

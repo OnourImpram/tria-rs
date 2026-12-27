@@ -747,6 +747,27 @@ export interface ModelOptions extends NodeOptions {
   lights?: boolean;
 }
 
+/** Place and choices of a copied model. What is left out is as at the model that is copied. */
+export interface ModelCloneOptions extends NodeOptions {
+  /** Node above the copy, or `null` for the top of the scene. Default: that of the model. */
+  parent?: NodeId | null;
+  /** Default: the position of the model below its parent. */
+  position?: Vec3Tuple;
+  /** Quaternion. Default: the rotation of the model. */
+  rotation?: QuatTuple;
+  /** One number for all axes, or three. Default: the scale of the model. */
+  scale?: number | Vec3Tuple;
+  /** Default: whether the root of the model is visible. */
+  visible?: boolean;
+  /** Name of the root node. Default: the name of the root of the model. */
+  name?: string;
+  /**
+   * Give the copy the lights that follow the nodes of the model, without their shadows. If the
+   * model has the sun, that of the copy takes its place until the copy is removed. Default true.
+   */
+  lights?: boolean;
+}
+
 /** Placement of a caller-owned static OBJ model. No glTF lights or variants. */
 export interface ObjModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`. */

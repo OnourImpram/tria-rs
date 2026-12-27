@@ -57,6 +57,8 @@ strip = true
 # do it in about two thirds of the time and leave the download as large as before.
 [profile.gpu.package.tria-math]
 opt-level = 3
+[profile.gpu.package.tria-animation]
+opt-level = 3
 [profile.gpu.package.tria-geometry]
 opt-level = 3
 [profile.gpu.package.tria-scene]

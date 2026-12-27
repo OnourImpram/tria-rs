@@ -205,6 +205,17 @@ impl Scene {
         source: NodeId,
         destination_parent: Option<NodeId>,
     ) -> Result<Vec<(NodeId, NodeId)>, SceneError> {
+        self.duplicate_subtree_without(source, destination_parent, |_| false)
+    }
+
+    /// Like [`Self::duplicate_subtree`], but leaves out every node for which `skip` holds,
+    /// with all below it. `source` itself is always copied.
+    pub fn duplicate_subtree_without(
+        &mut self,
+        source: NodeId,
+        destination_parent: Option<NodeId>,
+        skip: impl Fn(NodeId) -> bool,
+    ) -> Result<Vec<(NodeId, NodeId)>, SceneError> {
         struct CopyNode {
             source: NodeId,
             parent: Option<usize>,
@@ -236,6 +247,7 @@ impl Scene {
                 node.children()
                     .iter()
                     .rev()
+                    .filter(|child| !skip(**child))
                     .map(|&child| (child, Some(index))),
             );
             copies.push(CopyNode {

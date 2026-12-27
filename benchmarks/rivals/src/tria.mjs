@@ -16,7 +16,9 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   if (kind.skinned) {
     const { places, camera } = crowd(count);
     view = camera;
-    const file = new Uint8Array(model), models = places.map(position => engine.models.loadGlb(file, { position }));
+    // One load, then copies that share its geometry and textures.
+    const first = engine.models.loadGlb(new Uint8Array(model), { position: places[0] });
+    const models = [first, ...places.slice(1).map(position => first.clone({ position }))];
     for (const m of models) m.play(0);
     let last = 0;
     update = time => { engine.update(Math.max(0, time - last)); last = time; };

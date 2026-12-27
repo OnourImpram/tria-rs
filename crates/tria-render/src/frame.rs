@@ -3508,6 +3508,22 @@ impl Stage {
         source: NodeId,
         destination_parent: Option<NodeId>,
     ) -> Result<Vec<(NodeId, NodeId)>, SubtreeCloneError> {
+        self.duplicate_subtree_with(source, destination_parent, |_| false, |_, _| None)
+    }
+
+    /// Like [`Self::duplicate_unskinned_subtree`], also for skinned primitives.
+    ///
+    /// Leaves out every node for which `skip` holds, with all below it, but never `source`.
+    /// `palette` gets a skinned node and its index in [`Self::skin_palettes`], and returns the
+    /// index for the copy, which needs a palette of its own to move by itself. `None` is
+    /// [`SubtreeCloneError::SkinnedBinding`]. The caller fills the new palettes.
+    pub fn duplicate_subtree_with(
+        &mut self,
+        source: NodeId,
+        destination_parent: Option<NodeId>,
+        skip: impl Fn(NodeId) -> bool,
+        palette: impl Fn(NodeId, u32) -> Option<u32>,
+    ) -> Result<Vec<(NodeId, NodeId)>, SubtreeCloneError> {
         struct CopyState {
             source: NodeId,
             bindings: Vec<NodeBinding>,
@@ -3525,11 +3541,13 @@ impl Stage {
                 .scene
                 .node(id)
                 .ok_or(SubtreeCloneError::Scene(SceneError::MissingNode))?;
-            pending.extend(node.children().iter().rev().copied());
-            let bindings = self.node_bindings(id);
-            for binding in bindings {
-                if binding.skin_index.is_some() {
-                    return Err(SubtreeCloneError::SkinnedBinding(id));
+            let children = node.children().iter().rev().copied();
+            pending.extend(children.filter(|child| !skip(*child)));
+            let mut bindings = self.node_bindings(id).to_vec();
+            for binding in &mut bindings {
+                if let Some(index) = binding.skin_index {
+                    let own = palette(id, index).ok_or(SubtreeCloneError::SkinnedBinding(id))?;
+                    binding.skin_index = Some(own);
                 }
                 if self.meshes.get(binding.mesh).is_none() {
                     return Err(SubtreeCloneError::StaleResource(id));
@@ -3550,7 +3568,7 @@ impl Stage {
             }
             states.push(CopyState {
                 source: id,
-                bindings: bindings.to_vec(),
+                bindings,
                 weights: weights.cloned(),
                 shadows: self.shadows.get(&id).copied(),
                 instances: self.instances.get(&id).cloned(),
@@ -3558,7 +3576,7 @@ impl Stage {
         }
         let mapping = self
             .scene
-            .duplicate_subtree(source, destination_parent)
+            .duplicate_subtree_without(source, destination_parent, skip)
             .map_err(SubtreeCloneError::Scene)?;
         debug_assert_eq!(mapping.len(), states.len());
         for (&(original, copied), state) in mapping.iter().zip(states) {

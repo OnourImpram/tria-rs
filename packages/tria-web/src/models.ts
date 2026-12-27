@@ -10,6 +10,7 @@ import type {
   FileData,
   FileResolver,
   MaterialId,
+  ModelCloneOptions,
   ModelOptions,
   NodeId,
   ObjModelOptions,
@@ -17,6 +18,7 @@ import type {
 } from "./types.ts";
 
 const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true, materialVariant: true };
+const CLONE_KEYS: Keys<ModelCloneOptions> = { ...NODE_KEYS, name: true, lights: true };
 const OBJ_KEYS: Keys<ObjModelOptions> = { ...NODE_KEYS, name: true };
 const OBJ_SOURCE_BYTES = 16 * 1024 * 1024;
 const OBJ_SIDECAR_BYTES = 32 * 1024 * 1024;
@@ -287,8 +289,51 @@ export class Model {
   }
 
   /**
+   * Adds a copy of the model, such as one more character of a crowd, without reading the file
+   * again. It shares geometries, materials and textures by their ids, so a changed material
+   * changes on all copies. Nodes, skeleton, morph weights and playback are its own, so each
+   * copy can play another clip or another time.
+   *
+   * The copy looks like the model does now, with moved nodes, other materials, the material
+   * variant of the load and things added below it. It plays nothing: a model that plays gives
+   * it the pose that `stop()` returns to. Not copied are other models below the model, physics
+   * and the selection.
+   *
+   * Models and copies can be removed in any order. What they share goes with the last of them.
+   * Throws and changes nothing for a bad option, or if a joint was moved out of the model.
+   *
+   * ```ts
+   * const guard = engine.models.loadGlb(bytes, { position: [0, 0, 0] });
+   * const other = guard.clone({ position: [2, 0, 0] });
+   * guard.play("walk");
+   * other.play("walk", { time: 0.4 });
+   * ```
+   */
+  clone(options: ModelCloneOptions = {}): Model {
+    const raw = this.#raw;
+    assertEngineLive(raw);
+    checkOptions("clone", options, CLONE_KEYS);
+    const { parent, position, rotation, euler, scale, visible, name, lights = true } = options;
+    assertEngineLive(raw);
+    if (name !== undefined && typeof name !== "string") throw new TypeError("`name` must be a string");
+    const root = this.root, now = raw.node_values(root);
+    const place = placement(raw, {
+      parent: parent === undefined ? raw.node_parent(root) : parent,
+      position: position ?? [now[0], now[1], now[2]],
+      rotation: euler === undefined ? rotation ?? [now[3], now[4], now[5], now[6]] : rotation,
+      euler,
+      scale: scale ?? [now[7], now[8], now[9]],
+      visible: visible ?? raw.node_visible(root),
+    });
+    // Tuple getters of the caller can dispose the engine.
+    assertEngineLive(raw);
+    const title = name ?? raw.node_name(root);
+    return new Model(raw, raw.clone_model(this.#id, title, place.parent, place.trs, place.visible, lights));
+  }
+
+  /**
    * Removes the model from the scene and frees its geometries, materials and textures, except
-   * what other nodes show. A mesh moved outside the model stays, but no longer
+   * what other nodes show or a copy of the model still has. A mesh moved outside the model stays, but no longer
    * deforms with skin joints owned by this model.
    */
   remove(): void {

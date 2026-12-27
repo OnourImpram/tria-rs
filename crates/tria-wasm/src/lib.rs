@@ -37,6 +37,8 @@ use tria::render::{
     PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer, SplatBatch, SplatRecord,
     Stage, Sun, Texture,
 };
+#[cfg(feature = "assets")]
+use tria::scene::SceneRevision;
 use tria::scene::{NodeId, NodeMap, Transform};
 use tria::serialize::SceneDocument;
 use tria::shader::presets as shader_presets;
@@ -212,6 +214,9 @@ pub struct TriaEngine {
     models: Ids<models::Model>,
     #[cfg(feature = "assets")]
     free_palettes: Vec<u32>,
+    /// Scene that the skins were last posed for.
+    #[cfg(feature = "assets")]
+    posed: Option<SceneRevision>,
     shaders: Ids<ShaderHandle>,
     frame_count: u64,
     last_draw_count: u32,
@@ -265,6 +270,8 @@ impl TriaEngine {
             models: Ids::new("modelId"),
             #[cfg(feature = "assets")]
             free_palettes: Vec::new(),
+            #[cfg(feature = "assets")]
+            posed: None,
             shaders: Ids::new("shaderId"),
             frame_count: 0,
             last_draw_count: 0,

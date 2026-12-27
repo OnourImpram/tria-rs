@@ -142,7 +142,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.clone`, `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
@@ -504,6 +504,28 @@ even hidden ones, are unsupported and rejected without changing the scene.
 Removing an original model preserves resources still used by a copy; explicitly
 release those resources after their last use. This is an authored subtree
 operation, not a skeleton/model/animation clone or a preserve-world move.
+Use `model.clone()` for a loaded model that is animated.
+
+### Copy a loaded model
+
+One file can fill a street with people. `model.clone()` adds another model
+that shares geometries, materials and textures with the first, and has nodes,
+a skeleton, morph weights and playback of its own:
+
+```ts
+const file = await fetch("/models/walker.glb");
+const walker = engine.models.loadGlb(await file.arrayBuffer());
+for (let i = 1; i < 100; i += 1) {
+  const other = walker.clone({ position: [i % 10, 0, -Math.floor(i / 10)] });
+  other.play(0, { time: i * 0.1 });
+}
+```
+
+An option that you leave out is as at the model that is copied. The copy starts
+without a clip, in the pose that `stop()` returns to. It has the lights that
+follow nodes of the model, unless you pass `lights: false`. Another material
+variant needs another load. Remove the models in any order: what they share
+goes with the last one.
 
 ### Edit one shared mesh independently
 

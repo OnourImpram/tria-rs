@@ -20,7 +20,7 @@ use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
 use tria::scene::{Node, NodeId, NodeMap, Scene, Transform};
 use wasm_bindgen::prelude::*;
 
-use crate::{Failure, Result, TriaEngine, geometry::Geometry, nonnegative};
+use crate::{Failure, Result, TriaEngine, geometry::Geometry, graph::transform_from, nonnegative};
 
 #[wasm_bindgen]
 extern "C" {
@@ -86,21 +86,29 @@ fn obj_sidecars<'a>(
     Ok(files)
 }
 
-/// One loaded file.
-pub(crate) struct Model {
-    root: NodeId,
-    /// What the file brought. It goes with the model.
+/// What a file brought. The model and its copies share it, and it goes with the last of them.
+struct Source {
     geometries: Vec<u32>,
+    /// With the names in `material_names`. Some may be removed already.
     materials: Vec<u32>,
     textures: Vec<u32>,
     material_names: Vec<String>,
     warnings: Vec<String>,
+    /// The tracks name the nodes of the model that was loaded, see [`Model::targets`].
     clips: Vec<(Animation, Option<Clip>)>,
+    instanced_morph_animation: bool,
+    mixer: Mixer,
+}
+
+/// One loaded file, or a copy of one.
+pub(crate) struct Model {
+    root: NodeId,
+    source: Arc<Source>,
+    /// Node that moves here for a node in the tracks of the clips.
+    targets: NodeMap<NodeId>,
     // Original source ordinals (including absent nodes). Preserve generation-
     // checked IDs for opt-in authored clip export, not for name-based rebinding.
     animation_nodes: Vec<Option<NodeId>>,
-    instanced_morph_animation: bool,
-    mixer: Mixer,
     skins: Vec<Bound>,
     morphs: Vec<Morph>,
     actions: Vec<Action>,
@@ -168,6 +176,9 @@ impl AnimationExportBudget {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod clone_tests;
 
 #[cfg(test)]
 mod r57_variant_tests;
@@ -322,6 +333,7 @@ fn playback(name: &str) -> Result<Playback> {
 
 /// Validated detached pose for a model. The scene is unchanged until both the
 /// transform channels and every morph channel have been sampled successfully.
+#[derive(Default)]
 struct ModelPose {
     transforms: Vec<(NodeId, Transform)>,
     morphs: Vec<(NodeId, Vec<f32>)>,
@@ -343,7 +355,7 @@ impl Model {
             .map(|action| {
                 (
                     action,
-                    action.sample_time(self.clips[action.clip].0.duration),
+                    action.sample_time(self.source.clips[action.clip].0.duration),
                 )
             })
             .collect();
@@ -351,7 +363,7 @@ impl Model {
             .iter()
             .filter_map(|(action, time)| {
                 Some(Layer {
-                    clip: self.clips[action.clip].1.as_ref()?,
+                    clip: self.source.clips[action.clip].1.as_ref()?,
                     time: *time,
                     // The phase has already been mapped in f64. Clamping here
                     // avoids wrapping a near-end sample rounded to the last key.
@@ -360,12 +372,15 @@ impl Model {
                 })
             })
             .collect();
-        let sampled = self.mixer.sample(&layers)?;
+        let sampled = self.source.mixer.sample(&layers)?;
         // Group the ordered channels into complete local transforms, retaining
         // properties the clips do not animate. Validate before committing and
         // write each live scene node only once.
         let mut transforms: Vec<(NodeId, Transform)> = Vec::new();
-        for (id, _, sample) in sampled.channels() {
+        for (track, _, sample) in sampled.channels() {
+            let Some(&id) = self.targets.get(&track) else {
+                continue;
+            };
             let Some(node) = scene.node(id) else {
                 continue;
             };
@@ -389,7 +404,7 @@ impl Model {
         for morph in &self.morphs {
             let mut blend: Vec<f64> = morph.rest.iter().map(|&w| f64::from(w) * left).collect();
             for (action, time) in &active {
-                let animation = &self.clips[action.clip].0;
+                let animation = &self.source.clips[action.clip].0;
                 let sampled = animation.weights(morph.source, *time)?;
                 let weights = sampled.as_ref().unwrap_or(&morph.rest);
                 if weights.len() != blend.len() {
@@ -617,21 +632,115 @@ impl TriaEngine {
         if lights {
             self.adopt_lights(asset, imported, &nodes)?;
         }
+        let animated = mixer.rest_pose().channels();
         Ok(Model {
             root,
-            geometries: std::mem::take(&mut added.geometries),
-            materials: std::mem::take(&mut added.materials),
-            textures: std::mem::take(&mut added.textures),
-            material_names,
-            warnings: imported.warnings.clone(),
+            targets: animated.map(|(node, ..)| (node, node)).collect(),
             animation_nodes: if clips.is_empty() { Vec::new() } else { nodes },
-            instanced_morph_animation,
-            clips,
-            mixer,
+            source: Arc::new(Source {
+                geometries: std::mem::take(&mut added.geometries),
+                materials: std::mem::take(&mut added.materials),
+                textures: std::mem::take(&mut added.textures),
+                material_names,
+                warnings: imported.warnings.clone(),
+                clips,
+                instanced_morph_animation,
+                mixer,
+            }),
             skins,
             morphs,
             actions: Vec::new(),
         })
+    }
+
+    /// All nodes at and below the root of a model, except other models there.
+    fn own_nodes(&self, model: &Model) -> Result<NodeMap<()>> {
+        let below = |root: &NodeId| -> Result<Vec<NodeId>> {
+            self.subtree(Some(*self.node_numbers.get(root).ok_or("missing node")?))
+        };
+        let nodes = below(&model.root)?.into_iter();
+        let mut own: NodeMap<()> = nodes.map(|node| (node, ())).collect();
+        let roots = self.models.iter().map(|(_, other)| other.root);
+        let others: Vec<NodeId> = roots
+            .filter(|root| *root != model.root && own.contains_key(root))
+            .collect();
+        for root in &others {
+            for node in below(root)? {
+                own.remove(&node);
+            }
+        }
+        Ok(own)
+    }
+
+    /// Fills in what moves the copied nodes: `copies` holds the new one for each old one, and
+    /// `palettes` the new palette for a skinned node.
+    fn copy_rig(
+        &mut self,
+        id: u32,
+        copies: &NodeMap<NodeId>,
+        palettes: &NodeMap<u32>,
+        rest: ModelPose,
+    ) -> Result<Model> {
+        let from = self.models.get(id)?;
+        let copy = |node: &NodeId| copies.get(node).copied();
+        // Parts of one skeleton go on sharing a skin.
+        let mut known: HashMap<*const Skin, Arc<Skin>> = HashMap::new();
+        let mut skins = Vec::with_capacity(palettes.len());
+        for bound in &from.skins {
+            let (Some(node), Some(&palette)) = (copy(&bound.node), palettes.get(&bound.node))
+            else {
+                continue;
+            };
+            let skin = match known.get(&Arc::as_ptr(&bound.skin)) {
+                Some(skin) => skin.clone(),
+                None => {
+                    let joints: Option<_> = bound.skin.joints().iter().map(copy).collect();
+                    let joints = joints.ok_or("missing joint")?;
+                    let skin = Arc::new(bound.skin.with_joints(joints)?);
+                    known.insert(Arc::as_ptr(&bound.skin), skin.clone());
+                    skin
+                }
+            };
+            skins.push(Bound {
+                node,
+                skin,
+                palette,
+            });
+        }
+        let targets = from.targets.iter();
+        let nodes = from.animation_nodes.iter();
+        let morphs = from.morphs.iter();
+        let model = Model {
+            root: copy(&from.root).ok_or("missing node")?,
+            source: from.source.clone(),
+            targets: targets
+                .filter_map(|(track, node)| Some((*track, copy(node)?)))
+                .collect(),
+            animation_nodes: nodes.map(|node| copy(node.as_ref()?)).collect(),
+            skins,
+            morphs: morphs
+                .filter_map(|morph| {
+                    Some(Morph {
+                        node: copy(&morph.node)?,
+                        source: morph.source,
+                        rest: morph.rest.clone(),
+                    })
+                })
+                .collect(),
+            actions: Vec::new(),
+        };
+        let transforms = rest.transforms.into_iter();
+        let morphs = rest.morphs.into_iter();
+        let rest = ModelPose {
+            transforms: transforms
+                .filter_map(|(node, at)| Some((copy(&node)?, at)))
+                .collect(),
+            morphs: morphs
+                .filter_map(|(node, weights)| Some((copy(&node)?, weights)))
+                .collect(),
+        };
+        self.show_pose(rest);
+        Ok(model)
     }
 
     /// Adds the lights of a file so that they follow their nodes, and takes its first
@@ -736,11 +845,15 @@ impl TriaEngine {
                 for bound in model.skins {
                     self.forget_skin(bound);
                 }
+                // Copies that are left still need the resources.
+                let Some(source) = Arc::into_inner(model.source) else {
+                    continue;
+                };
                 // A co-retired model's material may still reference another
                 // removed model's imported texture until we free all of them.
-                retiring.geometries.extend(model.geometries);
-                retiring.materials.extend(model.materials);
-                retiring.textures.extend(model.textures);
+                retiring.geometries.extend(source.geometries);
+                retiring.materials.extend(source.materials);
+                retiring.textures.extend(source.textures);
                 continue;
             }
             model.morphs.retain(|morph| !gone.contains(&morph.node));
@@ -793,26 +906,13 @@ impl TriaEngine {
         }
     }
 
-    /// An explicitly freed imported material is no longer a valid name lookup
-    /// or a resource the model owns. Retire the paired name and id together.
-    pub(crate) fn forget_model_material(&mut self, material: u32) {
-        let owners: Vec<_> = self
-            .models
-            .iter()
-            .filter_map(|(id, model)| {
-                model
-                    .materials
-                    .iter()
-                    .position(|&value| value == material)
-                    .map(|index| (id, index))
-            })
-            .collect();
-        for (id, index) in owners {
-            if let Ok(model) = self.models.get_mut(id) {
-                model.materials.remove(index);
-                model.material_names.remove(index);
-            }
-        }
+    /// Ids and names of the materials of the file that nobody removed.
+    fn live_materials(&self, id: u32) -> Result<impl Iterator<Item = (u32, &str)>> {
+        let source = &self.models.get(id)?.source;
+        let all = source.materials.iter().zip(&source.material_names);
+        Ok(all
+            .filter(|(id, _)| self.materials.get(**id).is_ok())
+            .map(|(id, name)| (*id, name.as_str())))
     }
 
     /// Break the binding before its palette may be recycled. A surviving mesh
@@ -848,13 +948,13 @@ impl TriaEngine {
             }
             let mut actions = model.actions.clone();
             for action in &mut actions {
-                let duration = model.clips[action.clip].0.duration;
+                let duration = model.source.clips[action.clip].0.duration;
                 action.advance(dt, duration);
             }
             actions.retain(|a| a.weight > 0.0 || a.goal > 0.0);
             moving |= actions
                 .iter()
-                .any(|a| a.moves(model.clips[a.clip].0.duration));
+                .any(|a| a.moves(model.source.clips[a.clip].0.duration));
             let pose = model.sample_pose(&self.stage.scene, &actions)?;
             pending.push((id, actions, pose));
         }
@@ -869,6 +969,11 @@ impl TriaEngine {
     /// are ignored, as before, so removing part of a model stays supported.
     fn commit_pose(&mut self, id: u32, actions: Vec<Action>, pose: ModelPose) -> Result<()> {
         self.models.get_mut(id)?.actions = actions;
+        self.show_pose(pose);
+        Ok(())
+    }
+
+    fn show_pose(&mut self, pose: ModelPose) {
         for (node, transform) in pose.transforms {
             if let Some(mut node) = self.stage.scene.node_mut(node) {
                 *node.transform_mut() = transform;
@@ -879,7 +984,6 @@ impl TriaEngine {
                 self.stage.set_node_morph_weights(node, weights);
             }
         }
-        Ok(())
     }
 
     /// Supplies the current live skin bindings, not the scene's last rendered palettes.
@@ -909,10 +1013,10 @@ impl TriaEngine {
         for (_, model) in self
             .models
             .iter()
-            .filter(|(_, model)| !model.clips.is_empty())
+            .filter(|(_, model)| !model.source.clips.is_empty())
         {
             has_clips = true;
-            if model.instanced_morph_animation {
+            if model.source.instanced_morph_animation {
                 return Err(
                     "GLB animation export does not support shared instanced morph channels".into(),
                 );
@@ -921,7 +1025,7 @@ impl TriaEngine {
             // Two independent target maps, one per original source node.
             budget.entries(model.animation_nodes.len())?;
             budget.entries(model.animation_nodes.len())?;
-            for (animation, clip) in &model.clips {
+            for (animation, clip) in &model.source.clips {
                 budget.entries(1)?;
                 budget.name(animation.name.len())?;
                 if let Some(clip) = clip {
@@ -978,7 +1082,7 @@ impl TriaEngine {
         let mut models: Vec<_> = self
             .models
             .iter()
-            .filter(|(_, model)| !model.clips.is_empty())
+            .filter(|(_, model)| !model.source.clips.is_empty())
             .collect();
         models.sort_unstable_by_key(|(id, _)| *id);
         for (_, model) in models {
@@ -995,7 +1099,7 @@ impl TriaEngine {
                     morph_nodes[morph.source] = Some(morph.node);
                 }
             }
-            for (animation, _) in &model.clips {
+            for (animation, _) in &model.source.clips {
                 export =
                     export.asset_animation_with_morph_nodes(animation, &nodes, &morph_nodes)?;
             }
@@ -1003,9 +1107,11 @@ impl TriaEngine {
         Ok(export)
     }
 
-    /// Computes the joint matrices of all skins from the nodes as they are now.
+    /// Computes the joint matrices of all skins from the nodes as they are now, unless no node
+    /// changed since. A new skin always comes with new nodes.
     pub(crate) fn pose_models(&mut self) -> Result<()> {
-        if self.models.iter().all(|(_, model)| model.skins.is_empty()) {
+        let revision = Some(self.stage.scene.revision());
+        if self.posed == revision || self.models.iter().all(|(_, model)| model.skins.is_empty()) {
             return Ok(());
         }
         let world: NodeMap<Mat4> = self.stage.scene.world_matrices()?.into_iter().collect();
@@ -1026,11 +1132,12 @@ impl TriaEngine {
                 self.stage.skin_palettes[bound.palette as usize] = SkinPalette::new(matrices);
             }
         }
+        self.posed = revision;
         Ok(())
     }
 
     fn clip_index(&self, id: u32, clip: u32) -> Result<usize> {
-        let count = self.models.get(id)?.clips.len();
+        let count = self.models.get(id)?.source.clips.len();
         if (clip as usize) < count {
             return Ok(clip as usize);
         }
@@ -1233,6 +1340,88 @@ impl TriaEngine {
         self.add_asset(&parsed, name, lights)
     }
 
+    /// Copies a model below `parent`, or at the top, and returns the id of the copy.
+    ///
+    /// `trs` places its root: position, rotation as `[x, y, z, w]` and scale. The copy has its
+    /// own nodes, skeleton, morph weights and clock, and shares geometries, materials, textures
+    /// and clips, which go with the last model that uses them. It looks like the model does now,
+    /// but plays nothing: the pose is that after `stop_clips`. Nodes that were added below the
+    /// model are copied as well, other models there and physics are not. With `lights` it also
+    /// has the lights that follow a node of the model, without shadows. An error changes nothing.
+    pub fn clone_model(
+        &mut self,
+        id: u32,
+        name: &str,
+        parent: Option<u32>,
+        trs: &[f32],
+        visible: bool,
+        lights: bool,
+    ) -> Result<u32> {
+        let transform = transform_from(trs)?;
+        let parent = parent.map(|id| self.nodes.get(id).copied()).transpose()?;
+        let model = self.models.get(id)?;
+        let root = model.root;
+        let own = self.own_nodes(model)?;
+        let mut skinned = Vec::with_capacity(model.skins.len());
+        for bound in &model.skins {
+            if own.contains_key(&bound.node) {
+                skinned.push(bound.node);
+                if !bound.skin.joints().iter().all(|j| own.contains_key(j)) {
+                    return Err("a joint was moved out of the model, a copy needs it inside".into());
+                }
+            }
+        }
+        let rest = if model.actions.is_empty() {
+            ModelPose::default()
+        } else {
+            model.sample_pose(&self.stage.scene, &[])?
+        };
+
+        let mut added = Added::default();
+        let mut palettes: NodeMap<u32> = NodeMap::default();
+        for node in skinned {
+            let palette = self.reserve_palette();
+            added.palettes.push(palette);
+            palettes.insert(node, palette);
+        }
+        let copies = self.stage.duplicate_subtree_with(
+            root,
+            parent,
+            |node| !own.contains_key(&node),
+            |node, _| palettes.get(&node).copied(),
+        );
+        let copies = match copies {
+            Ok(copies) => copies,
+            Err(error) => {
+                self.free(&added);
+                return Err(error.into());
+            }
+        };
+        let numbers: Vec<u32> = copies
+            .iter()
+            .map(|(_, new)| self.register_node(*new))
+            .collect();
+        if let Some(mut node) = self.stage.scene.node_mut(copies[0].1) {
+            node.set_name(name);
+            node.set_visible(visible);
+            *node.transform_mut() = transform;
+        }
+        let copies: NodeMap<NodeId> = copies.into_iter().collect();
+        match self.copy_rig(id, &copies, &palettes, rest) {
+            Ok(model) => {
+                if lights {
+                    self.copy_lights(&copies);
+                }
+                Ok(self.models.insert(model))
+            }
+            Err(error) => {
+                self.remove_node(numbers[0])?;
+                self.free(&added);
+                Err(error)
+            }
+        }
+    }
+
     /// Node that holds everything of a model.
     pub fn model_root(&self, id: u32) -> Result<u32> {
         let root = self.models.get(id)?.root;
@@ -1241,29 +1430,30 @@ impl TriaEngine {
 
     /// Clip names in the order of the file.
     pub fn model_clips(&self, id: u32) -> Result<Vec<String>> {
-        let clips = &self.models.get(id)?.clips;
+        let clips = &self.models.get(id)?.source.clips;
         Ok(clips.iter().map(|(clip, _)| clip.name.clone()).collect())
     }
 
     /// Clip lengths in seconds in the order of the file.
     pub fn model_durations(&self, id: u32) -> Result<Vec<f32>> {
-        let clips = &self.models.get(id)?.clips;
+        let clips = &self.models.get(id)?.source.clips;
         Ok(clips.iter().map(|(clip, _)| clip.duration).collect())
     }
 
     /// Material ids of a model, in the order of `model_material_names`.
     pub fn model_materials(&self, id: u32) -> Result<Vec<u32>> {
-        Ok(self.models.get(id)?.materials.clone())
+        Ok(self.live_materials(id)?.map(|(id, _)| id).collect())
     }
 
     /// Material names of the file whose imported material is still live.
     pub fn model_material_names(&self, id: u32) -> Result<Vec<String>> {
-        Ok(self.models.get(id)?.material_names.clone())
+        let live = self.live_materials(id)?;
+        Ok(live.map(|(_, name)| name.to_owned()).collect())
     }
 
     /// What the file asked for and the engine left out.
     pub fn model_warnings(&self, id: u32) -> Result<Vec<String>> {
-        Ok(self.models.get(id)?.warnings.clone())
+        Ok(self.models.get(id)?.source.warnings.clone())
     }
 
     /// Owned current weights in authored target order of a live model morph
@@ -1376,7 +1566,7 @@ impl TriaEngine {
         });
         actions.push(Action {
             clip,
-            time: Action::clock(start, model.clips[clip].0.duration, playback),
+            time: Action::clock(start, model.source.clips[clip].0.duration, playback),
             speed,
             playback,
             weight,
@@ -1429,7 +1619,11 @@ impl TriaEngine {
         let Some(action) = actions.last_mut().filter(|a| a.goal > 0.0) else {
             return Err(Failure("no clip plays, call play() first".into()));
         };
-        action.time = Action::clock(time, model.clips[action.clip].0.duration, action.playback);
+        action.time = Action::clock(
+            time,
+            model.source.clips[action.clip].0.duration,
+            action.playback,
+        );
         action.speed = speed;
         let pose = model.sample_pose(&self.stage.scene, &actions)?;
         self.commit_pose(id, actions, pose)
