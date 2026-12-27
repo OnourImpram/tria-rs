@@ -988,7 +988,8 @@ export class TriaEngine {
      * Casts a ray through normalized device coordinates, -1 to 1 with y up.
      *
      * Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
-     * with skins and morph targets, or an empty list.
+     * with skins and morph targets, or an empty list. A ninth number tells which copy it was
+     * of a node with [instances](Self::set_node_instances).
      * @param {number} ndc_x
      * @param {number} ndc_y
      * @returns {Float64Array}
@@ -2407,6 +2408,23 @@ export class TriaEngine {
         }
     }
     /**
+     * Draws the meshes of a node once for each placement, in the space of the node, or moves
+     * those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+     * column-major matrix. Colors stay while the number of copies does. An error changes
+     * nothing.
+     * @param {number} id
+     * @param {Float32Array} values
+     * @param {number} each
+     */
+    set_node_instances(id, values, each) {
+        const ptr0 = passArrayF32ToWasm0(values, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_node_instances(this.__wbg_ptr, id, ptr0, len0, each);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Sets the local TRS transform of a node by compact node index.
      * @param {number} node_idx
      * @param {number} tx
@@ -2443,6 +2461,28 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Number of copies, or `undefined` for a node that is drawn once at its own place.
+     * @param {number} id
+     * @returns {number | undefined}
+     */
+    node_instance_count(id) {
+        const ret = wasm.triaengine_node_instance_count(this.__wbg_ptr, id);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] === 0x100000001 ? undefined : ret[0];
+    }
+    /**
+     * Shows a node once at its own place again.
+     * @param {number} id
+     */
+    clear_node_instances(id) {
+        const ret = wasm.triaengine_clear_node_instances(this.__wbg_ptr, id);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
@@ -2526,6 +2566,20 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+     * None takes them away.
+     * @param {number} id
+     * @param {Float32Array} colors
+     */
+    set_node_instance_colors(id, colors) {
+        const ptr0 = passArrayF32ToWasm0(colors, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_node_instance_colors(this.__wbg_ptr, id, ptr0, len0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.

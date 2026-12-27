@@ -19,17 +19,29 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     view = data.camera;
     const mesh = engine.geometries.create(shape);
     const materials = PALETTE.map(rgb => engine.materials.create({ baseColor: [...rgb, 1], roughness: ROUGHNESS, metallic: 0 }));
-    const nodes = data.objects.map((o, i) => engine.scene.addMesh('n' + i, mesh, materials[o.material], { position: o.position, rotation: o.rotation, scale: [o.scale, o.scale, o.scale] }));
     if (kind.instanced) {
-      variant = 'updateTransformsBatch';
-      const ids = new Uint32Array(nodes), transforms = new Float32Array(10 * count);
-      data.objects.forEach((o, i) => transforms.set([...o.position, ...o.rotation, o.scale, o.scale, o.scale], 10 * i));
+      variant = 'addInstances';
+      const groups = PALETTE.map((_, m) => data.objects.filter(o => o.material === m));
+      const buffers = groups.map(group => new Float32Array(10 * group.length));
+      // Writes whole placements, as the matrices of the other engines are written.
+      const write = time => groups.forEach((group, m) => {
+        const to = buffers[m];
+        for (let i = 0, at = 0; i < group.length; i += 1) {
+          const o = group[i];
+          to[at++] = o.position[0]; to[at++] = time === null ? o.position[1] : lift(o, time); to[at++] = o.position[2];
+          for (let k = 0; k < 4; k += 1) to[at++] = o.rotation[k];
+          for (let k = 0; k < 3; k += 1) to[at++] = o.scale;
+        }
+      });
+      write(null);
+      const nodes = groups.map((_, m) => engine.scene.addInstances('m' + m, mesh, materials[m], { transforms: buffers[m] }));
       if (kind.moving) update = time => {
-        for (let i = 0; i < count; i += 1) transforms[10 * i + 1] = lift(data.objects[i], time);
-        engine.scene.updateTransformsBatch(ids, transforms);
+        write(time);
+        nodes.forEach((node, m) => engine.scene.setInstances(node, { transforms: buffers[m] }));
       };
     } else {
       variant = 'setPosition';
+      const nodes = data.objects.map((o, i) => engine.scene.addMesh('n' + i, mesh, materials[o.material], { position: o.position, rotation: o.rotation, scale: [o.scale, o.scale, o.scale] }));
       if (kind.moving) update = time => {
         for (let i = 0; i < count; i += 1) { const o = data.objects[i]; engine.scene.setPosition(nodes[i], o.position[0], lift(o, time), o.position[2]); }
       };

@@ -20,9 +20,9 @@ use tria_geometry::{MeshData, Solid, Vertex, polyhedron};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
     ColorSpace, CsmSettings, DirectionalLight, EnvironmentLighting, EnvironmentMap, FieldIssue,
-    Fog, Frame, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, LineStyle,
-    Material, NodeShadows, PointLight, PointStyle, PostProcessConfig, RectAreaLight, ShadingModel,
-    SpotLight, Stage, Sun, Texture, TextureTransform,
+    Fog, Frame, FrameError, HemisphereLight, IblData, InstanceSet, LightShadow, LightingRig,
+    LineStyle, Material, NodeShadows, PointLight, PointStyle, PostProcessConfig, RectAreaLight,
+    ShadingModel, SpotLight, Stage, Sun, Texture, TextureTransform,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
@@ -707,7 +707,7 @@ pub struct SerializedNode {
 #[derive(Clone, Debug, PartialEq)]
 pub struct LeftOut {
     /// Stable identifier: `textures`, `shading_model` (a custom shader), `skinning`,
-    /// `morph_targets`, `layers`, `environment_image`, `particles`, `splats` or `debug_lines`.
+    /// `morph_targets`, `layers`, `instances`, `environment_image`, `particles`, `splats` or `debug_lines`.
     pub code: &'static str,
     /// Where it was: `stage`, or a place in the document such as `materials[2]`.
     pub path: String,
@@ -890,7 +890,7 @@ impl SceneDocument {
         let mut materials: Vec<SerializedMaterial> = Vec::new();
         let mut meshes: Vec<Arc<MeshData>> = Vec::new();
         // Keyed by allocation, which nodes share.
-        let mut material_index: HashMap<*const Material, usize> = HashMap::new();
+        let mut material_index: HashMap<(*const Material, [u32; 3]), usize> = HashMap::new();
         let mut shapes: HashMap<*const MeshData, (Option<&str>, Option<usize>)> = HashMap::new();
 
         let world_nodes = stage.scene.world_nodes()?;
@@ -918,21 +918,32 @@ impl SceneDocument {
                 cast_shadow: shadows.cast,
                 receive_shadow: shadows.receive,
             });
-            for (part, binding) in stage.node_bindings(wn.id).iter().enumerate() {
-                let (Some(mesh), Some(material)) = (
-                    stage.meshes.get(binding.mesh),
-                    stage.materials.get(binding.material),
-                ) else {
-                    return Err(FrameError::StaleResource(wn.id).into());
-                };
-                if part > 0 {
+            // The document has no list of copies, so each one becomes a node of its own.
+            let set = stage.node_instances(wn.id);
+            for copy in 0..set.map_or(1, InstanceSet::len) {
+                let (mut at, mut color) = (first, [1.0; 3]);
+                if let Some(set) = set {
+                    if stage.node_bindings(wn.id).is_empty() {
+                        break;
+                    }
+                    let Some(place) = set.poses()[copy].transform() else {
+                        left_out.push(LeftOut::new(
+                            "instances",
+                            format!("nodes[{first}]"),
+                            "sheared copies are not stored",
+                        ));
+                        continue;
+                    };
+                    color = set.colors().map_or(color, |colors| colors[copy]);
+                    at = nodes.len();
+                    let q = place.rotation();
                     nodes.push(SerializedNode {
-                        name: format!("{} ({})", node.name(), part + 1),
+                        name: format!("{} [{copy}]", node.name()),
                         parent: Some(first),
                         visible: true,
-                        translation: [0.0; 3],
-                        rotation: [0.0, 0.0, 0.0, 1.0],
-                        scale: [1.0; 3],
+                        translation: place.translation().to_array(),
+                        rotation: [q.x, q.y, q.z, q.w],
+                        scale: place.scale().to_array(),
                         material: None,
                         primitive: None,
                         mesh: None,
@@ -940,52 +951,79 @@ impl SceneDocument {
                         receive_shadow: shadows.receive,
                     });
                 }
-                let index = nodes.len() - 1;
-                let material_at =
-                    *material_index
-                        .entry(Arc::as_ptr(material))
+                for (part, binding) in stage.node_bindings(wn.id).iter().enumerate() {
+                    let (Some(mesh), Some(material)) = (
+                        stage.meshes.get(binding.mesh),
+                        stage.materials.get(binding.material),
+                    ) else {
+                        return Err(FrameError::StaleResource(wn.id).into());
+                    };
+                    if part > 0 {
+                        nodes.push(SerializedNode {
+                            name: format!("{} ({})", node.name(), part + 1),
+                            parent: Some(at),
+                            visible: true,
+                            translation: [0.0; 3],
+                            rotation: [0.0, 0.0, 0.0, 1.0],
+                            scale: [1.0; 3],
+                            material: None,
+                            primitive: None,
+                            mesh: None,
+                            cast_shadow: shadows.cast,
+                            receive_shadow: shadows.receive,
+                        });
+                    }
+                    let index = if part > 0 { nodes.len() - 1 } else { at };
+                    let material_at = *material_index
+                        .entry((Arc::as_ptr(material), color.map(f32::to_bits)))
                         .or_insert_with(|| {
-                            materials.push(SerializedMaterial::from(material.as_ref()));
+                            let mut tinted = Material::clone(material);
+                            for (base, tint) in tinted.base_color.iter_mut().zip(color) {
+                                *base *= tint;
+                            }
+                            materials.push(SerializedMaterial::from(&tinted));
                             material_left_out(material, materials.len() - 1, &mut left_out);
                             materials.len() - 1
                         });
-                let (primitive, mesh_at) = *shapes.entry(Arc::as_ptr(mesh)).or_insert_with(|| {
-                    let rest = mesh::rest_pose(mesh);
-                    let name = primitive_name(&rest);
-                    let at = name.is_none().then(|| {
-                        meshes.push(rest);
-                        meshes.len() - 1
-                    });
-                    (name, at)
-                });
-                let entry = &mut nodes[index];
-                entry.material = Some(material_at);
-                entry.primitive = primitive.map(str::to_string);
-                entry.mesh = mesh_at;
-                for (present, code, message) in [
-                    (
-                        binding.skin_index.is_some(),
-                        "skinning",
-                        "the skin is not stored, the mesh stands in its rest pose",
-                    ),
-                    (
-                        !mesh.morph_targets().is_empty(),
-                        "morph_targets",
-                        "morph targets are not stored, the mesh has its base shape",
-                    ),
-                    (
-                        mesh.source_uv0().is_some(),
-                        "source_uv0",
-                        "the original UV0 is not stored; primary sampling UVs are kept",
-                    ),
-                    (
-                        binding.layer_mask != u32::MAX,
-                        "layers",
-                        "the layer mask is not stored, the node is on every layer",
-                    ),
-                ] {
-                    if present {
-                        left_out.push(LeftOut::new(code, format!("nodes[{index}]"), message));
+                    let (primitive, mesh_at) =
+                        *shapes.entry(Arc::as_ptr(mesh)).or_insert_with(|| {
+                            let rest = mesh::rest_pose(mesh);
+                            let name = primitive_name(&rest);
+                            let at = name.is_none().then(|| {
+                                meshes.push(rest);
+                                meshes.len() - 1
+                            });
+                            (name, at)
+                        });
+                    let entry = &mut nodes[index];
+                    entry.material = Some(material_at);
+                    entry.primitive = primitive.map(str::to_string);
+                    entry.mesh = mesh_at;
+                    for (present, code, message) in [
+                        (
+                            binding.skin_index.is_some(),
+                            "skinning",
+                            "the skin is not stored, the mesh stands in its rest pose",
+                        ),
+                        (
+                            !mesh.morph_targets().is_empty(),
+                            "morph_targets",
+                            "morph targets are not stored, the mesh has its base shape",
+                        ),
+                        (
+                            mesh.source_uv0().is_some(),
+                            "source_uv0",
+                            "the original UV0 is not stored; primary sampling UVs are kept",
+                        ),
+                        (
+                            binding.layer_mask != u32::MAX,
+                            "layers",
+                            "the layer mask is not stored, the node is on every layer",
+                        ),
+                    ] {
+                        if present {
+                            left_out.push(LeftOut::new(code, format!("nodes[{index}]"), message));
+                        }
                     }
                 }
             }

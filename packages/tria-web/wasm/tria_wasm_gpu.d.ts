@@ -346,7 +346,8 @@ export class TriaEngine {
    * Casts a ray through normalized device coordinates, -1 to 1 with y up.
    *
    * Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
-   * with skins and morph targets, or an empty list.
+   * with skins and morph targets, or an empty list. A ninth number tells which copy it was
+   * of a node with [instances](Self::set_node_instances).
    */
   pick_ndc(ndc_x: number, ndc_y: number): Float64Array;
   /**
@@ -914,6 +915,13 @@ export class TriaEngine {
    */
   set_camera_with_up(eye: Float32Array, target: Float32Array, up: Float32Array, fov_y: number, near: number, far: number): void;
   /**
+   * Draws the meshes of a node once for each placement, in the space of the node, or moves
+   * those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+   * column-major matrix. Colors stay while the number of copies does. An error changes
+   * nothing.
+   */
+  set_node_instances(id: number, values: Float32Array, each: number): void;
+  /**
    * Sets the local TRS transform of a node by compact node index.
    */
   set_node_transform(node_idx: number, tx: number, ty: number, tz: number, rx: number, ry: number, rz: number, rw: number, sx: number, sy: number, sz: number): void;
@@ -921,6 +929,14 @@ export class TriaEngine {
    * Spawns a deterministic particle emitter preset (`"sparks"`, `"fire"`, `"smoke"`, `"snow"`, `"fountain"`).
    */
   add_particle_preset(preset: string, x: number, y: number, z: number, seed: bigint): number;
+  /**
+   * Number of copies, or `undefined` for a node that is drawn once at its own place.
+   */
+  node_instance_count(id: number): number | undefined;
+  /**
+   * Shows a node once at its own place again.
+   */
+  clear_node_instances(id: number): void;
   /**
    * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
    * A loaded cloud requires perspective; an absent cloud still returns zero.
@@ -950,6 +966,11 @@ export class TriaEngine {
    * nothing. Counts records; the last record for a duplicate live id wins.
    */
   update_transforms_batch(ids: Uint32Array, transforms: Float32Array): number;
+  /**
+   * Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+   * None takes them away.
+   */
+  set_node_instance_colors(id: number, colors: Float32Array): void;
   /**
    * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.
    */
@@ -1035,6 +1056,7 @@ export interface InitOutput {
   readonly triaengine_clear_fog: (a: number) => void;
   readonly triaengine_clear_hemisphere: (a: number) => void;
   readonly triaengine_clear_ibl: (a: number) => void;
+  readonly triaengine_clear_node_instances: (a: number, b: number, c: number) => void;
   readonly triaengine_clear_sun: (a: number) => void;
   readonly triaengine_clip_state: (a: number, b: number, c: number) => void;
   readonly triaengine_clone_geometry: (a: number, b: number, c: number) => void;
@@ -1097,6 +1119,7 @@ export interface InitOutput {
   readonly triaengine_node_children: (a: number, b: number, c: number) => void;
   readonly triaengine_node_draw_layer_masks: (a: number, b: number, c: number) => void;
   readonly triaengine_node_geometries: (a: number, b: number, c: number) => void;
+  readonly triaengine_node_instance_count: (a: number, b: number, c: number) => void;
   readonly triaengine_node_local_to_world: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_node_materials: (a: number, b: number, c: number) => void;
   readonly triaengine_node_name: (a: number, b: number, c: number) => void;
@@ -1149,6 +1172,8 @@ export interface InitOutput {
   readonly triaengine_set_model_morph_weights: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_node_geometry_at: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_node_instance_colors: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_node_instances: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_node_material: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_set_node_material_at: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_node_mesh: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1192,13 +1217,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3383: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3374: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2015: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1881: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2469: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2379: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8998: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3425: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3416: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2511: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2421: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2040: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1903: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9044: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -326,3 +326,64 @@ fn pipelines_wait_for_the_scene_that_needs_them() {
     assert_eq!(built[0].1, Parts::LIT);
     assert!(!gpu.pipelines.splats.is_built() && !gpu.pipelines.pbr_lines.is_built());
 }
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn a_changed_copy_shows_like_in_a_renderer_that_never_saw_the_old_one() {
+    let mesh = Arc::new(MeshData::cuboid(0.1, 0.1, 0.1).unwrap());
+    for force_tier1 in [false, true] {
+        let open = || {
+            pollster::block_on(Renderer::headless(Options {
+                sample_count: 1,
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap()
+        };
+        let mut kept = open();
+        // On WebGL2 a row of the table holds 204.8 copies, so these reach over several.
+        let mut places: Vec<[f32; 10]> = (0..700)
+            .map(|i| {
+                let (x, y) = ((i % 30) as f32, (i / 30) as f32);
+                let place = [x * 0.1 - 1.5, y * 0.1 - 1.1];
+                [place[0], place[1], 0.0, 0.0, 0.0, 0.0, 1.0, 0.8, 0.8, 0.8]
+            })
+            .collect();
+        let steps: [(&str, fn(&mut Vec<[f32; 10]>)); 7] = [
+            ("first", |_| {}),
+            ("the same", |_| {}),
+            ("one in the middle", |p| p[430][2] = 1.0),
+            ("the first and the last", |p| {
+                p[0][2] = 1.0;
+                p[699][2] = 1.0;
+            }),
+            ("fewer", |p| p.truncate(333)),
+            ("one more", |p| {
+                p.push([1.2, 1.1, 0.5, 0.0, 0.0, 0.0, 1.0, 2.0, 2.0, 2.0])
+            }),
+            ("many more", |p| {
+                let more: Vec<_> = p
+                    .iter()
+                    .map(|v| {
+                        let mut v = *v;
+                        v[1] = -v[1];
+                        v[2] += 0.3;
+                        v
+                    })
+                    .collect();
+                (0..4).for_each(|_| p.extend(&more));
+            }),
+        ];
+        for (name, change) in steps {
+            change(&mut places);
+            let mut frame = frame();
+            frame.instance_batches.push(InstanceBatch {
+                draw: Draw::new(node(), mesh.clone(), Arc::default(), Mat4::IDENTITY).unwrap(),
+                instances: Arc::new(InstanceSet::from_transforms(&places.concat()).unwrap()),
+            });
+            let after = kept.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+            let fresh = open().render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+            assert!(after == fresh, "{name}, tier 1 {force_tier1}");
+        }
+    }
+}

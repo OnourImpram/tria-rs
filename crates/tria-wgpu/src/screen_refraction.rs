@@ -193,8 +193,8 @@ fn compose() -> String {
     );
     src = replace_once(
         src,
-        "        if (transmission > 0.0) {\n            let refr = refract(-v, n, 1.0 / ior);",
-        "        if (transmission > 0.0 && !screen_valid) {\n            let refr = refract(-v, n, 1.0 / ior);",
+        "        if (tria_layers && transmission > 0.0) {\n            let refr = refract(-v, n, 1.0 / ior);",
+        "        if (tria_layers && transmission > 0.0 && !screen_valid) {\n            let refr = refract(-v, n, 1.0 / ior);",
     );
     for value in [
         "u_globals.ambient.rgb * albedo * ao",

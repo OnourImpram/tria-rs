@@ -53,6 +53,7 @@ import type {
   MaterialOptions,
   MaterialValues,
   NodeId,
+  InstanceOptions,
   NodeOptions,
   NodeShadowOptions,
   NodeTransform,
@@ -1565,6 +1566,8 @@ export class Lights {
   }
 }
 
+const INSTANCE_KEYS: Keys<InstanceOptions> = { transforms: true, matrices: true, colors: true };
+
 /** Names of {@link NodeOptions}. */
 export const NODE_KEYS: Keys<NodeOptions> = {
   parent: true,
@@ -1623,6 +1626,51 @@ export function placement(
   trs.set(scales(scale), 7);
   const above = parent === undefined || parent === null ? undefined : checkId("parent", parent);
   return { parent: above, trs, visible };
+}
+
+interface CheckedInstances {
+  values?: Float32Array;
+  stride: 10 | 16;
+  /** `null` takes the colors away, undefined keeps them. */
+  colors?: Float32Array | null;
+}
+
+function checkInstances(copies: InstanceOptions): CheckedInstances {
+  checkOptions("instances", copies, INSTANCE_KEYS);
+  const { transforms, matrices, colors } = copies;
+  if (transforms !== undefined && matrices !== undefined) {
+    throw new TypeError("pass `transforms` or `matrices`, not both");
+  }
+  const stride = matrices === undefined ? 10 : 16;
+  const values = packedNumbers("transforms", transforms, 10) ?? packedNumbers("matrices", matrices, 16);
+  if (!values && colors === undefined) throw new TypeError("instances need `transforms` or `matrices`");
+  const tints = colors === null ? null : packedNumbers("colors", colors, 3);
+  if (values && tints && tints.length / 3 !== values.length / stride) {
+    throw new RangeError(`${tints.length / 3} colors for ${values.length / stride} instances`);
+  }
+  if (tints && !tints.every((v) => v >= 0 && v <= 1)) {
+    throw new RangeError("`colors` must be numbers from 0 to 1");
+  }
+  return { values, stride, colors: tints };
+}
+
+function packedNumbers(
+  name: string,
+  values: Float32Array | readonly number[] | undefined,
+  each: number,
+): Float32Array | undefined {
+  if (values === undefined) return undefined;
+  const view = localTypedView(values, "Float32Array") as Float32Array | undefined;
+  if (!view && !Array.isArray(values)) {
+    throw new TypeError(`\`${name}\` must be a Float32Array or an array of numbers`);
+  }
+  if (!view && !(values as readonly number[]).every((v) => typeof v === "number")) {
+    throw new TypeError(`\`${name}\` must hold only numbers`);
+  }
+  if (values.length % each !== 0) {
+    throw new RangeError(`\`${name}\` takes ${each} numbers for each instance`);
+  }
+  return view ?? Float32Array.from(values);
 }
 
 function packedBatch(
@@ -1730,6 +1778,54 @@ export class Scene {
   /** Adds a node that shows a geometry with a material. */
   addMesh(name: string, geometryId: GeometryId, materialId: MaterialId, options: NodeOptions = {}): NodeId {
     return this.add(name, checkId("geometryId", geometryId), checkId("materialId", materialId), options);
+  }
+
+  /**
+   * Adds a node that shows a geometry once for each placement in `copies`, such as the trees
+   * of a forest. The node moves, hides and shades all of them at once, and thousands cost
+   * about as much as a few: one draw call, without a node, an id or a sort for each.
+   *
+   * ```ts
+   * const transforms = new Float32Array(10 * 5000); // xyz, quaternion xyzw, scale xyz each
+   * const trees = engine.scene.addInstances("trees", tree, bark, { transforms });
+   * engine.scene.setInstances(trees, { transforms }); // after a change of the numbers
+   * ```
+   *
+   * Copies that are see-through, mirrored, skinned or morphed, or that use a custom shader,
+   * look right too, but are drawn one by one.
+   */
+  addInstances(name: string, geometryId: GeometryId, materialId: MaterialId,
+    copies: InstanceOptions, options: NodeOptions = {}): NodeId {
+    const checked = checkInstances(copies);
+    const node = this.addMesh(name, geometryId, materialId, options);
+    try {
+      this.applyInstances(node, checked);
+    } catch (error) {
+      this.raw.remove_node(node);
+      throw error;
+    }
+    return node;
+  }
+
+  /**
+   * Shows the meshes of a node once for each placement in `copies`, or moves and colors the
+   * copies that it has. Children of the node are not repeated. Bad numbers throw and change
+   * nothing. `null` shows the node once at its own place again.
+   */
+  setInstances(nodeId: NodeId, copies: InstanceOptions | null): void {
+    const node = checkId("nodeId", nodeId);
+    if (copies === null) this.raw.clear_node_instances(node);
+    else this.applyInstances(node, checkInstances(copies));
+  }
+
+  /** Number of copies of a node, or `null` if it is shown once at its own place. */
+  instanceCount(nodeId: NodeId): number | null {
+    return this.raw.node_instance_count(checkId("nodeId", nodeId)) ?? null;
+  }
+
+  private applyInstances(node: NodeId, { values, stride, colors }: CheckedInstances): void {
+    if (values) this.raw.set_node_instances(node, values, stride);
+    if (colors !== undefined) this.raw.set_node_instance_colors(node, colors ?? new Float32Array());
   }
 
   /** Adds a built-in shape with the same local placement options as addMesh. */
@@ -2631,13 +2727,15 @@ export abstract class EngineBase {
   pick(ndcX: number, ndcY: number): PickResult | null {
     const hit = this.raw.pick_ndc(ndcX, ndcY);
     if (hit.length === 0) return null;
-    return {
+    const result: PickResult = {
       nodeId: hit[0],
       distance: hit[1],
       position: vec3(hit, 2),
       uv: [hit[5], hit[6]],
       triangle: hit[7],
     };
+    if (hit.length > 8) result.instance = hit[8];
+    return result;
   }
 
   /**

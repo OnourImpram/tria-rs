@@ -657,6 +657,23 @@ export interface NodeOptions {
   visible?: boolean;
 }
 
+/**
+ * Where the copies of a node are, and how they look: `transforms` or `matrices`, not both.
+ * Typed arrays are taken without a conversion.
+ */
+export interface InstanceOptions {
+  /** 10 numbers for each copy: position xyz, rotation quaternion xyzw and scale xyz. */
+  transforms?: Float32Array | readonly number[];
+  /** 16 numbers for each copy: a column-major affine matrix. */
+  matrices?: Float32Array | readonly number[];
+  /**
+   * 3 numbers for each copy: linear red, green and blue from 0 to 1, times the color of the
+   * material. Without it, copies keep the colors that they have while their number stays the
+   * same. `null` takes the colors away.
+   */
+  colors?: Float32Array | readonly number[] | null;
+}
+
 /** Part of a node in shadows. */
 export interface NodeShadowOptions {
   /** Darken other things, default true. */
@@ -892,6 +909,8 @@ export interface PickResult {
   uv: readonly [number, number];
   /** Number of the triangle in its mesh. */
   triangle: number;
+  /** Which copy was hit, for a node with instances. */
+  instance?: number;
 }
 
 /** One nearest geometric triangle on a retained draw of `TriaEngine.pickDrawHits()`. */

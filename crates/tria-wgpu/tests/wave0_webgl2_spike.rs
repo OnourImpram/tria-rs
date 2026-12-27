@@ -22,6 +22,10 @@ fn compile_wgsl_to_glsl_es300(
     let info = Validator::new(ValidationFlags::all(), Capabilities::empty())
         .validate(&module)
         .map_err(|e| format!("naga validation error: {e}"))?;
+    // The shader with every part, as a pipeline without constants gets it.
+    let (module, info) =
+        naga::back::pipeline_constants::process_overrides(&module, &info, &Default::default())
+            .map_err(|e| format!("naga override error: {e}"))?;
     let mut out = String::new();
     let options = Options {
         version: Version::Embedded {

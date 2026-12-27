@@ -27,8 +27,8 @@ impl SequentialIds {
 // original full upload path, as do allocations the host cannot reserve.
 const HOST_MIRROR_LIMIT: usize = 16 * 1024 * 1024;
 
-/// Exact byte mirror for one full-tier draw-record storage buffer. It is never
-/// populated for the downlevel texture path or beyond the current GPU allocation.
+/// Exact byte mirror for one full-tier draw-record storage buffer or one downlevel frame
+/// table in a texture. It is never populated beyond the current GPU allocation.
 #[derive(Default)]
 pub(crate) struct DrawRecordMirror<const LIMIT: usize = HOST_MIRROR_LIMIT> {
     previous: Vec<u8>,

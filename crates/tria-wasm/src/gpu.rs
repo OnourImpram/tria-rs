@@ -143,7 +143,7 @@ impl GpuRenderer {
                 .map_err(gpu_err)?;
         }
         engine.set_viewport(width, height)?;
-        let frame = engine.snapshot()?;
+        let frame = engine.snapshot(true)?;
         let rendered = if self.webgl.is_some() {
             self.presenter.render(&frame)
         } else {

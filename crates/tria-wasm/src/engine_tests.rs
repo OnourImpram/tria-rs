@@ -3561,3 +3561,71 @@ fn r47_attachment_material_edit_preserves_deformation_metadata_and_ownership() {
     e.remove_texture(texture).unwrap();
     assert_eq!(e.node_geometries(a).unwrap(), [left, right]);
 }
+
+#[test]
+fn copies_of_a_node_are_drawn_picked_measured_and_exported() {
+    let mut e = engine();
+    let shape = quad(&mut e);
+    let paint = e.set_material(None, "unlit", &[1.0]).unwrap();
+    let node = e
+        .add_node("copies", None, Some(shape), Some(paint), &STILL, true)
+        .unwrap();
+    assert_eq!(e.node_instance_count(node).unwrap(), None);
+    assert!(e.set_node_instance_colors(node, &[1.0; 3]).is_err());
+    assert!(e.set_node_instances(node, &STILL[..9], 10).is_err());
+    assert_eq!(e.node_instance_count(node).unwrap(), None, "still one mesh");
+
+    let small = |x: f32| {
+        let mut place = at([x, 0.0, 0.0]);
+        place[7..].fill(0.25);
+        place
+    };
+    let places = [small(-1.0), small(1.0)].concat();
+    e.set_node_instances(node, &places, 10).unwrap();
+    e.set_node_instance_colors(node, &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0])
+        .unwrap();
+    assert_eq!(e.node_instance_count(node).unwrap(), Some(2));
+    let bounds = e.world_bounds(Some(node)).unwrap();
+    assert_eq!(bounds, [-1.25, -0.25, 0.0, 1.25, 0.25, 0.0]);
+
+    let image = e.render_cpu().unwrap();
+    let pixel = |x: usize| image[(32 * 64 + x) * 4..][..3].to_vec();
+    let edge = (0.9_f32 / 2.0).tan() * 4.0;
+    let column = |x: f32| ((x / edge + 1.0) * 32.0) as usize;
+    let (left, right, middle) = (pixel(column(-1.0)), pixel(column(1.0)), pixel(32));
+    assert!(left[0] > 200 && left[1] < 30, "{left:?}");
+    assert!(right[1] > 200 && right[0] < 30, "{right:?}");
+    assert!(middle[0] < 60 && middle[1] < 60, "{middle:?}");
+
+    let hit = e.pick_ndc(1.0 / edge, 0.0).unwrap();
+    assert_eq!((hit.len(), hit[0], hit[8]), (9, f64::from(node), 1.0));
+    assert!(e.pick_ndc(0.0, 0.0).unwrap().is_empty());
+
+    // A list for the GPU, a draw for each on the CPU, and the same numbers for both.
+    let listed = e.snapshot(true).unwrap();
+    assert_eq!((listed.draws.len(), listed.instance_batches.len()), (0, 1));
+    let counted = (e.last_draw_count, e.last_triangle_count);
+    assert_eq!(e.snapshot(false).unwrap().draws.len(), 2);
+    assert_eq!((e.last_draw_count, e.last_triangle_count), counted);
+    assert_eq!(counted, (2, 4));
+
+    // Moving keeps the colors, and a bad value keeps everything.
+    let mut bad = places.clone();
+    bad[10] = f32::NAN;
+    assert!(e.set_node_instances(node, &bad, 10).is_err());
+    assert!(e.set_node_instances(node, &places, 12).is_err());
+    e.set_node_instances(node, &[small(-0.5), small(0.5)].concat(), 10)
+        .unwrap();
+    assert_eq!(
+        e.render_cpu().unwrap()[(32 * 64 + column(0.5)) * 4 + 1],
+        255
+    );
+
+    let json = e.export_scene_json().unwrap();
+    assert!(json.contains("copies [1]"), "{json}");
+    let glb = e.export_scene_glb(false).unwrap();
+    assert!(String::from_utf8_lossy(&glb).contains("EXT_mesh_gpu_instancing"));
+
+    e.clear_node_instances(node).unwrap();
+    assert_eq!(e.pick_ndc(0.0, 0.0).unwrap().len(), 8);
+}

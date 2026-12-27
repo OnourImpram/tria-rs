@@ -32,6 +32,7 @@ pub(crate) struct DataTexture2D {
     pub view: wgpu::TextureView,
     width: u32,
     height: u32,
+    mirror: DrawRecordMirror,
 }
 
 impl DataTexture2D {
@@ -58,6 +59,7 @@ impl DataTexture2D {
             view,
             width,
             height,
+            mirror: DrawRecordMirror::default(),
         })
     }
 
@@ -68,16 +70,19 @@ impl DataTexture2D {
         texels: &[[f32; 4]],
     ) -> Result<Self, GpuError> {
         let mut dt = Self::alloc(device, label, 16, 1)?;
-        dt.upload(device, queue, label, texels)?;
+        dt.upload(device, queue, label, texels, 1)?;
         Ok(dt)
     }
 
+    /// Writes the texels that changed, in records of `record` texels. Tells whether there is a
+    /// new, larger texture.
     fn upload(
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         label: &str,
         texels: &[[f32; 4]],
+        record: usize,
     ) -> Result<bool, GpuError> {
         if texels.is_empty() {
             return Ok(false);
@@ -100,32 +105,43 @@ impl DataTexture2D {
             *self = Self::alloc(device, label, new_w, new_h)?;
             reallocated = true;
         }
-        if req_h == 1 {
-            queue.write_texture(
-                self.texture.as_image_copy(),
-                bytemuck::cast_slice(texels),
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(needed * 16),
-                    rows_per_image: Some(1),
-                },
-                extent(needed, 1),
-            );
-        } else {
-            let total = (DATA_TEX_WIDTH as usize) * (req_h as usize);
-            let mut padded = Vec::with_capacity(total);
-            padded.extend_from_slice(texels);
-            padded.resize(total, [0.0; 4]);
-            queue.write_texture(
-                self.texture.as_image_copy(),
-                bytemuck::cast_slice(&padded),
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(DATA_TEX_WIDTH * 16),
-                    rows_per_image: Some(req_h),
-                },
-                extent(DATA_TEX_WIDTH, req_h),
-            );
+        const ROW: usize = DATA_TEX_WIDTH as usize;
+        const TEXEL: usize = size_of::<[f32; 4]>();
+        let write = |first: usize, bytes: &[u8]| {
+            // Whole rows around the change, and what there is of the last one.
+            let last = (first + bytes.len()).div_ceil(TEXEL);
+            let (top, bottom) = (first / TEXEL / ROW, last / ROW);
+            let rows = |from: usize, texels: &[[f32; 4]], width: usize| {
+                let count = (texels.len() / width) as u32;
+                queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        origin: wgpu::Origin3d {
+                            y: from as u32,
+                            ..Default::default()
+                        },
+                        ..self.texture.as_image_copy()
+                    },
+                    bytemuck::cast_slice(texels),
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some((width * TEXEL) as u32),
+                        rows_per_image: Some(count),
+                    },
+                    extent(width as u32, count),
+                );
+            };
+            if bottom > top {
+                rows(top, &texels[top * ROW..bottom * ROW], ROW);
+            }
+            let rest = &texels[bottom.max(top) * ROW..last];
+            if !rest.is_empty() {
+                rows(bottom.max(top), rest, rest.len());
+            }
+        };
+        let allocated = u64::from(self.width) * u64::from(self.height) * TEXEL as u64;
+        let bytes = bytemuck::cast_slice(texels);
+        if !self.mirror.upload(bytes, record * TEXEL, allocated, write) {
+            return Err(GpuError::InvalidFrame("frame table exceeds its texture"));
         }
         Ok(reallocated)
     }
@@ -972,32 +988,32 @@ impl Cache {
                 let dr = pack_draw_records_texels(&prepared.draw_records);
                 reallocated |=
                     t.draw_records
-                        .upload(device, queue, "Tria draw_records tex", &dr)?;
+                        .upload(device, queue, "Tria draw_records tex", &dr, 10)?;
                 let mt = pack_materials_texels(&prepared.materials);
                 reallocated |= t
                     .materials
-                    .upload(device, queue, "Tria materials tex", &mt)?;
+                    .upload(device, queue, "Tria materials tex", &mt, 1)?;
                 let sm = pack_skin_matrices_texels(&prepared.skin_matrices);
                 reallocated |=
                     t.skin_matrices
-                        .upload(device, queue, "Tria skin_matrices tex", &sm)?;
+                        .upload(device, queue, "Tria skin_matrices tex", &sm, 1)?;
                 let mw = pack_morph_weights_texels(&prepared.morph_weights);
                 reallocated |=
                     t.morph_weights
-                        .upload(device, queue, "Tria morph_weights tex", &mw)?;
+                        .upload(device, queue, "Tria morph_weights tex", &mw, 1)?;
                 let lt = pack_lights_texels(&prepared.lights);
-                reallocated |= t.lights.upload(device, queue, "Tria lights tex", &lt)?;
+                reallocated |= t.lights.upload(device, queue, "Tria lights tex", &lt, 1)?;
                 let cc = cluster_texture_cells(
                     &prepared.cluster_cells,
                     prepared.cluster_query_rows.as_ref(),
                 );
                 reallocated |=
                     t.cluster_cells
-                        .upload(device, queue, "Tria cluster_cells tex", &cc)?;
+                        .upload(device, queue, "Tria cluster_cells tex", &cc, 1)?;
                 let ci = pack_cluster_indices_texels(&prepared.cluster_indices);
                 reallocated |=
                     t.cluster_indices
-                        .upload(device, queue, "Tria cluster_indices tex", &ci)?;
+                        .upload(device, queue, "Tria cluster_indices tex", &ci, 1)?;
             }
         }
 

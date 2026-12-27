@@ -10,6 +10,7 @@ use std::sync::{Arc, OnceLock};
 
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
+use tria_scene::Transform;
 
 #[cfg(doc)]
 use crate::Stage;
@@ -130,6 +131,22 @@ impl InstancePose {
             model,
             normal: [[n[0], n[1], n[2]], [n[4], n[5], n[6]], [n[8], n[9], n[10]]],
         })
+    }
+
+    /// Position, rotation and scale that give the same matrix, for formats that store those.
+    /// `None` for a sheared copy.
+    #[must_use]
+    pub fn transform(&self) -> Option<Transform> {
+        let e = self.model.elements;
+        if self.normal == [[0.0; 3]; 3] {
+            let place = Vec3::new(e[12], e[13], e[14]);
+            return Some(Transform::new(place, Quat::default(), Vec3::ZERO));
+        }
+        let transform = Transform::from_matrix(self.model)?;
+        let back = transform.matrix()?.elements;
+        let size = e[..12].iter().fold(0.0_f32, |most, v| most.max(v.abs()));
+        let close = |(a, b): (&f32, &f32)| (a - b).abs() <= size * 1e-4;
+        e[..12].iter().zip(&back).all(close).then_some(transform)
     }
 
     fn mirrored(&self) -> bool {

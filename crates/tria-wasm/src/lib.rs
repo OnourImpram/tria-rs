@@ -33,8 +33,9 @@ use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
-    Fog, Frame, Handle, IblData, Material, ParticleBatch, ParticleInstance, PostProcessConfig,
-    ShaderHandle, SharedBuffer, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun, Texture,
+    Fog, Frame, Handle, IblData, InstanceSet, Material, ParticleBatch, ParticleInstance,
+    PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer, SplatBatch, SplatRecord,
+    Stage, Sun, Texture,
 };
 use tria::scene::{NodeId, NodeMap, Transform};
 use tria::serialize::SceneDocument;
@@ -534,6 +535,59 @@ impl TriaEngine {
         self.commit_transforms(updates)
     }
 
+    /// Draws the meshes of a node once for each placement, in the space of the node, or moves
+    /// those that it has: `each` 10 for position xyz, rotation xyzw and scale xyz, or 16 for a
+    /// column-major matrix. Colors stay while the number of copies does. An error changes
+    /// nothing.
+    pub fn set_node_instances(&mut self, id: u32, values: &[f32], each: u32) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        if self.stage.node_instances(node).is_none() {
+            let set = InstanceSet::default();
+            self.stage.set_node_instances(node, Some(set))?;
+            let filled = self.fill_instances(node, values, each);
+            if filled.is_err() {
+                self.stage.set_node_instances(node, None)?;
+            }
+            return filled;
+        }
+        self.fill_instances(node, values, each)
+    }
+
+    fn fill_instances(&mut self, node: NodeId, values: &[f32], each: u32) -> Result<()> {
+        let set = self.stage.node_instances_mut(node).ok_or("no instances")?;
+        match each {
+            10 => set.set_transforms(values)?,
+            16 => set.set_matrices(values)?,
+            _ => return Err("an instance takes 10 or 16 values".into()),
+        }
+        Ok(())
+    }
+
+    /// Gives every copy of a node a linear RGB color from 0 to 1, times that of the material.
+    /// None takes them away.
+    pub fn set_node_instance_colors(&mut self, id: u32, colors: &[f32]) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let set = self.stage.node_instances_mut(node);
+        let set = set.ok_or_else(|| format!("node {id} has no instances"))?;
+        let (colors, rest) = colors.as_chunks::<3>();
+        if !rest.is_empty() {
+            return Err("a color takes 3 values".into());
+        }
+        set.set_colors((!colors.is_empty()).then_some(colors))?;
+        Ok(())
+    }
+
+    /// Number of copies, or `undefined` for a node that is drawn once at its own place.
+    pub fn node_instance_count(&self, id: u32) -> Result<Option<u32>> {
+        let set = self.stage.node_instances(*self.nodes.get(id)?);
+        Ok(set.map(|set| set.len() as u32))
+    }
+
+    /// Shows a node once at its own place again.
+    pub fn clear_node_instances(&mut self, id: u32) -> Result<()> {
+        Ok(self.stage.set_node_instances(*self.nodes.get(id)?, None)?)
+    }
+
     fn commit_transforms(&mut self, updates: Vec<(NodeId, Transform)>) -> Result<u32> {
         let count = u32::try_from(updates.len()).map_err(|_| "too many transform records")?;
         // Check the scene itself before committing, not only the public id
@@ -713,12 +767,17 @@ impl TriaEngine {
         Ok(())
     }
 
-    /// Snapshots the stage for the current camera and counts it in the telemetry.
-    fn snapshot(&mut self) -> Result<Frame> {
+    /// Snapshots the stage for the current camera and counts it in the telemetry. With `batches`
+    /// for the GPU renderer, nodes with many copies stay lists.
+    fn snapshot(&mut self, batches: bool) -> Result<Frame> {
         self.pose_skins()?;
         self.move_lights()?;
         let (view, proj, eye) = self.active_camera_matrices()?;
-        let mut frame = self.stage.extract_with_camera(view, proj, eye, true)?;
+        let mut frame = if batches {
+            self.stage.extract_instanced(view, proj, eye, true)?
+        } else {
+            self.stage.extract_with_camera(view, proj, eye, true)?
+        };
         let effects = &frame.post_process;
         if effects.taa_enabled || effects.ssr_enabled || effects.motion_blur_enabled {
             self.stage.record_temporal_history(proj.mul_mat4(view))?;
@@ -730,12 +789,19 @@ impl TriaEngine {
         if let Some(ambient) = self.ambient {
             frame.ambient = ambient;
         }
-        self.last_draw_count = frame.draws.len() as u32;
-        self.last_triangle_count = frame
-            .draws
-            .iter()
-            .map(|d| d.mesh.triangle_count() as u32)
-            .sum();
+        let singles = frame.draws.iter().map(|draw| (draw, 1));
+        let copies = frame.instance_batches.iter();
+        let copies = copies.map(|batch| (&batch.draw, batch.instances.len() as u32));
+        (self.last_draw_count, self.last_triangle_count) =
+            singles
+                .chain(copies)
+                .fold((0, 0_u32), |(draws, triangles), (draw, times)| {
+                    let each = draw.mesh.triangle_count() as u32;
+                    (
+                        draws + times,
+                        triangles.saturating_add(each.saturating_mul(times)),
+                    )
+                });
         Ok(frame)
     }
 
@@ -747,7 +813,7 @@ impl TriaEngine {
     }
 
     fn render_internal(&mut self) -> Result<&SoftwareFramebuffer> {
-        let frame = self.snapshot()?;
+        let frame = self.snapshot(false)?;
         let mut image = match self.framebuffer.take() {
             Some(image) => image,
             None => SoftwareFramebuffer::new(self.width, self.height).ok_or_else(|| {
