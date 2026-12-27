@@ -73,6 +73,11 @@ async function measure(query) {
       await session.send('HeapProfiler.collectGarbage');
       result.memory = await page.evaluate(() => window.memory());
     }
+    if (result.picture) result.colors = await page.evaluate(async url => {
+      const image = await createImageBitmap(await (await fetch(url)).blob()), c = new OffscreenCanvas(image.width, image.height).getContext('2d');
+      c.drawImage(image, 0, 0);
+      return new Set(new Uint32Array(c.getImageData(0, 0, image.width, image.height).data.buffer)).size;
+    }, result.picture);
     if (idle !== null) result.card = { idleMiB: idle, loadedMiB: cardMiB(), ...cardState() };
     result.startedAt = startedAt;
     result.engine = query.engine;
@@ -106,13 +111,19 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
     const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));
     // The browser can fall back to software in one round. Such a row is no number of either device.
     const devices = [...new Set(good.map(r => deviceName(r.drawnBy)))];
-    const row = { backend, scene, count, engine, runs: good.length, status: devices.length > 1 ? 'MIXED_DEVICES' : good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, cardMiB: good.length && good.every(r => r.card) ? pick(r => r.card.loadedMiB - r.card.idleMiB) : null, drawnBy: devices.join(' | '), clockMHz: good.length && good.every(r => r.card?.clockMHz) ? [Math.min(...good.map(r => r.card.clockMHz)), Math.max(...good.map(r => r.card.clockMHz))] : null, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
+    const row = { backend, scene, count, engine, runs: good.length, status: devices.length > 1 ? 'MIXED_DEVICES' : wrongPictures(scene, good) ?? (good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED'), load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, cardMiB: good.length && good.every(r => r.card) ? pick(r => r.card.loadedMiB - r.card.idleMiB) : null, drawnBy: devices.join(' | '), clockMHz: good.length && good.every(r => r.card?.clockMHz) ? [Math.min(...good.map(r => r.card.clockMHz)), Math.max(...good.map(r => r.card.clockMHz))] : null, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
     rows.push(row);
     console.log(JSON.stringify(row));
   }
   save();
 }
 server.close();
+
+/** A lost context draws nothing, does it fast and tells nobody: see it in the pictures. Only clouds sorted beside the frame may differ. */
+function wrongPictures(scene, good) {
+  if (scene !== 'empty' && good.some(r => r.colors < 3)) return 'EMPTY_PICTURE';
+  return scene !== 'splats' && new Set(good.map(r => r.picture?.sha256)).size > 1 ? 'PICTURES_DIFFER' : null;
+}
 
 /** The first round's picture has the plain name. A later one is a file of its own only where it differs. */
 function keepPicture(result, name, round) {

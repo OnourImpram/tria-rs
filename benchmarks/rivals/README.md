@@ -30,6 +30,7 @@ under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--
 | `cardMiB` | what `nvidia-smi` says of the whole card with the page open, less the same before the browser started. The browser itself is in it, see the scene `empty`. `null` without an NVIDIA card. It is not a peak |
 | `clockMHz` | lowest and highest clock of the card right after the timed frames of each round. A card that is little asked slows down, so `colab.sh` holds it at 1200 MHz. Do not compare rows whose clocks differ |
 | `drawnBy` | the device that drew this row, as the engine's own context or adapter names it. A row whose rounds were drawn by different devices has the status `MIXED_DEVICES` |
+| `colors` | how many colours the picture of a round has. A browser that loses its context draws nothing, says a frame took 0.03 ms and reports no error. Such a row has the status `EMPTY_PICTURE`, or `PICTURES_DIFFER` when only some rounds are wrong. Clouds of splats are left out of the second check, two engines sort them beside the frame |
 
 Every measurement gets a browser of its own, the engines take turns, and `results.json` has every
 single time, a hash of the data and of the picture, and the machine. `pictures/` has what each engine
