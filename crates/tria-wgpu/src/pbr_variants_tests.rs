@@ -574,7 +574,7 @@ fn large_sets_stay_on_the_gpu_and_look_like_a_draw_each() {
         assert_eq!(check(&[(&a, 0.0), (&b, 0.3)], 3, "again"), 0);
         assert_eq!(check(&[(&a, 0.0), (&b, 0.3)], 40, "more draws before"), 0);
         assert_eq!(check(&[(&a, 0.0), (&b, 0.4)], 40, "one node moved"), 1);
-        assert_eq!(check(&[(&b, 0.4), (&a, 0.0)], 3, "swapped"), 2);
+        assert_eq!(check(&[(&b, 0.4), (&a, 0.0)], 3, "one before"), 1);
         assert_eq!(check(&[(&b, 0.4)], 1300, "draws where a set was"), 1);
         assert_eq!(check(&[(&b, 0.4)], 3, "back in front"), 1);
         let mut c = (*b).clone();
@@ -825,15 +825,46 @@ fn nodes_that_stand_still_change_no_picture_when_they_become_copies() {
             );
             sent.push(kept.cache.resident_rows.sent);
         }
-        // Five kinds, the one with a cutoff stays as it is, and once more after the edit.
+        // Five kinds, the one with a cutoff stays as it is, and one of them after the edit.
         assert!((16..=26).contains(&copied), "{copied} frames had copies");
-        assert_eq!(sent.last(), Some(&10), "{sent:?}");
+        assert_eq!(sent.last(), Some(&6), "{sent:?}");
         stage
             .scene
             .node_mut(nodes[900])
             .unwrap()
             .transform_mut()
             .set_translation(Vec3::ZERO);
+        // The other half of the nodes for a second view, by the same renderer. All rows stay.
+        for node in &nodes[..900] {
+            stage.set_node_layer_mask(*node, 1);
+        }
+        for node in &nodes[900..] {
+            stage.set_node_layer_mask(*node, 2);
+        }
+        let (look, projection, eye) = view(0.4);
+        for step in 0..24 {
+            stage.layer_mask = [1, 2][step % 2];
+            let batched = stage
+                .extract_instanced(look, projection, eye, true)
+                .unwrap();
+            let singles = stage
+                .extract_with_camera(look, projection, eye, true)
+                .unwrap();
+            let before = kept.cache.resident_rows.sent;
+            let a = kept.render_to_rgba(&batched, SIZE, SIZE).unwrap();
+            let b = single.render_to_rgba(&singles, SIZE, SIZE).unwrap();
+            let differ = a.rgba.iter().zip(&b.rgba).filter(|(a, b)| a != b).count();
+            assert!(differ <= 8, "tier 1 {force_tier1}, layers {step}: {differ}");
+            let sent = kept.cache.resident_rows.sent - before;
+            assert_eq!(sent, if step == 8 { 10 } else { 0 }, "layers {step}");
+            // The shadow maps count what they draw, copies too.
+            assert!(a.stats.shadow_draws > 0, "layers {step}");
+        }
+        stage.layer_mask = u32::MAX;
+        // Edits that no group outlives, so that the next renderer begins with none.
+        for node in &nodes {
+            stage.set_node_layer_mask(*node, u32::MAX);
+        }
     }
 }
 

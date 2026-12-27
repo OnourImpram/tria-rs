@@ -2,21 +2,27 @@
 //!
 //! The record table begins with the draws that are packed for every frame, ten vectors each. Behind
 //! them come the copies of large sets, whose numbers begin at a multiple of 1024. The table has
-//! first one vector for each 1024 of these numbers, which says where the rest of them is, then for
+//! first one vector for each 64 of these numbers, which says where the rest of them is, then for
 //! each set [three](InstanceBatch::places) vectors for every copy and, if it has colors,
 //! [one](InstanceBatch::tints) more. Each of these parts is sent only when it differs from what is
 //! already there.
+use std::collections::BTreeMap;
+
 use bytemuck::Zeroable;
 use tria_math::Mat4;
 use tria_render::InstanceBatch;
 
 use crate::gpu_types_v5::DrawRecordV5;
 
-/// Sets of this many copies have a place of their own. Smaller ones are packed with the draws.
-pub(crate) const LARGE: usize = 256;
-/// Numbers of copies start at multiples of this.
-const STEP: u32 = 1024;
-/// Parts start at multiples of this, which on WebGL2 are whole rows of the data texture.
+/// Sets of this many copies have a place of their own. Smaller ones are packed with the draws,
+/// unless they stand still.
+const LARGE: usize = 256;
+/// Numbers of the copies of a set start at multiples of this, and so do its vectors.
+const STEP: u32 = 64;
+/// The first number of all is a multiple of this, so that a few draws more move nothing.
+const DRAWS: u32 = 1024;
+/// Parts of so many vectors start at multiples of it, which on WebGL2 are whole rows of the data
+/// texture.
 const ROW: usize = 2048;
 /// Vectors of a draw record, and of a copy without its color.
 pub(crate) const DRAW: usize = 10;
@@ -54,11 +60,20 @@ enum Content {
 }
 
 /// One part of the table on the GPU.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Debug, PartialEq)]
 struct Part {
-    at: usize,
     len: usize,
     content: Content,
+}
+
+/// Whether the copies of a batch have a place of their own.
+pub(crate) fn stays(batch: &InstanceBatch) -> bool {
+    batch.is_still() || batch.instances.len() >= LARGE
+}
+
+/// The next place for a part with so many vectors.
+const fn next(at: usize, len: usize) -> usize {
+    at.next_multiple_of(if len < ROW { STEP as usize } else { ROW })
 }
 
 impl InstanceRows {
@@ -87,7 +102,7 @@ impl InstanceRows {
                 vectors: DRAW * used as usize,
             });
         }
-        let copies = used.checked_next_multiple_of(STEP)?;
+        let copies = used.checked_next_multiple_of(DRAWS)?;
         let mut count = copies;
         for rows in &mut *all {
             let len = u32::try_from(rows.batch.instances.len()).ok()?;
@@ -101,10 +116,10 @@ impl InstanceRows {
         let mut vectors = DRAW * copies as usize + heads;
         for rows in all {
             let len = rows.batch.instances.len();
-            rows.at = vectors.next_multiple_of(ROW);
+            rows.at = next(vectors, COPY * len);
             vectors = rows.at + COPY * len;
             rows.tints = rows.batch.instances.colors().map(|_| {
-                let at = vectors.next_multiple_of(ROW);
+                let at = next(vectors, len);
                 vectors = at + len;
                 at
             });
@@ -123,8 +138,8 @@ impl InstanceRows {
         self.material << 1 | u32::from(masked(&self.batch))
     }
 
-    /// Where the shader finds each 1024 copies: the vectors with which their placements and their
-    /// colors begin, over 1024, and what is packed for all of them. No colors are at zero.
+    /// Where the shader finds each 64 copies: the vectors with which their placements and their
+    /// colors begin, over 64, and what is packed for all of them. No colors are at zero.
     fn heads(all: &[Self], places: Places) -> Vec<[f32; 4]> {
         let mut heads = Vec::with_capacity((places.count - places.copies).div_ceil(STEP) as usize);
         for rows in all {
@@ -142,7 +157,8 @@ impl InstanceRows {
 /// What the end of the record table on the GPU holds.
 #[derive(Default)]
 pub(crate) struct ResidentRows {
-    parts: Vec<Part>,
+    /// By the vector with which they begin. No two overlap.
+    parts: BTreeMap<usize, Part>,
     /// Sets whose placements were sent, for tests.
     #[cfg(test)]
     pub sent: u32,
@@ -156,7 +172,11 @@ impl ResidentRows {
 
     /// The packed draws of a frame overwrote the first `used` records.
     pub fn overwritten(&mut self, used: usize) {
-        self.parts.retain(|p| p.at >= DRAW * used);
+        while let Some(part) = self.parts.first_entry()
+            && *part.key() < DRAW * used
+        {
+            part.remove();
+        }
     }
 
     /// Calls `write` with a vector of the table and all that comes there, for each part that is
@@ -171,29 +191,28 @@ impl ResidentRows {
             return;
         }
         let heads = InstanceRows::heads(all, places);
+        let at = DRAW * places.copies as usize;
         let part = Part {
-            at: DRAW * places.copies as usize,
             len: heads.len(),
             content: Content::Heads(heads),
         };
-        if self.takes(&part)
+        if let Some(part) = self.takes(at, part)
             && let Content::Heads(heads) = &part.content
         {
-            write(part.at, heads);
+            write(at, heads);
         }
         for rows in all {
             let set = &rows.batch.instances;
             let [placed, tinted] = set.revisions();
             let part = Part {
-                at: rows.at,
                 len: COPY * set.len(),
                 content: Content::Places {
                     revision: placed,
                     node: rows.batch.draw.model,
                 },
             };
-            if self.takes(&part) {
-                write(part.at, &rows.batch.places());
+            if self.takes(rows.at, part).is_some() {
+                write(rows.at, &rows.batch.places());
                 #[cfg(test)]
                 {
                     self.sent += 1;
@@ -201,11 +220,10 @@ impl ResidentRows {
             }
             let Some(at) = rows.tints else { continue };
             let part = Part {
-                at,
                 len: set.len(),
                 content: Content::Tints { revision: tinted },
             };
-            if self.takes(&part)
+            if self.takes(at, part).is_some()
                 && let Some(tints) = rows.batch.tints()
             {
                 write(at, &tints);
@@ -213,16 +231,19 @@ impl ResidentRows {
         }
     }
 
-    /// Whether a part has to be sent. Then it counts as sent, and all that it covers as gone.
-    fn takes(&mut self, part: &Part) -> bool {
-        if self.parts.contains(part) {
-            return false;
+    /// The part if it has to be sent. Then it counts as sent, and all that it covers as gone.
+    fn takes(&mut self, at: usize, part: Part) -> Option<&Part> {
+        if self.parts.get(&at) == Some(&part) {
+            return None;
         }
-        let end = part.at + part.len;
-        self.parts
-            .retain(|p| p.at >= end || p.at + p.len <= part.at);
-        self.parts.push(part.clone());
-        true
+        let end = at + part.len;
+        while let Some((&from, last)) = self.parts.range(..end).next_back()
+            && from + last.len > at
+        {
+            self.parts.remove(&from);
+        }
+        self.parts.remove(&at);
+        Some(self.parts.entry(at).or_insert(part))
     }
 }
 
@@ -287,32 +308,26 @@ mod tests {
         set.set_colors(Some(&colors)).unwrap();
         assert_eq!(size_of_val(&*all[0].batch.places()), 48 * 1000);
         let places = InstanceRows::place(&mut all, 3).unwrap();
-        assert_eq!((places.copies, places.count), (1024, 4096 + 300));
-        assert_eq!(all.each_ref().map(|r| r.start), [1024, 2048, 4096]);
-        // Behind 1024 draws of ten vectors are the heads. On WebGL2 every part begins a row of
-        // 2048 texels.
-        let at = all.each_ref().map(|r| r.at / ROW);
-        assert_eq!(at, [6, 8, 11]);
-        assert_eq!(
-            all.each_ref().map(|r| r.tints),
-            [None, Some(10 * ROW), None]
-        );
-        assert_eq!(places.vectors, 11 * ROW + 3 * 300);
-        assert_eq!(
-            InstanceRows::heads(&all, places),
-            [
-                [12.0, 0.0, 10.0, 0.0],
-                [16.0, 20.0, 10.0, 0.0],
-                [19.0, 21.0, 10.0, 0.0],
-                [22.0, 0.0, 10.0, 0.0],
-            ]
-        );
+        assert_eq!((places.copies, places.count), (1024, 3136 + 300));
+        assert_eq!(all.each_ref().map(|r| r.start), [1024, 2048, 3136]);
+        // Behind 1024 draws of ten vectors are 38 heads. On WebGL2 a part with a whole row of 2048
+        // texels begins one.
+        assert_eq!(all.each_ref().map(|r| r.at), [6 * ROW, 8 * ROW, 20_608]);
+        assert_eq!(all.each_ref().map(|r| r.tints), [None, Some(19_520), None]);
+        assert_eq!(places.vectors, 20_608 + 3 * 300);
+        // The last block of the second set has one copy.
+        let heads = InstanceRows::heads(&all, places);
+        assert_eq!(heads.len(), 38);
+        assert_eq!(heads[1], [195.0, 0.0, 10.0, 0.0]);
+        assert_eq!(heads[16], [256.0, 305.0, 10.0, 0.0]);
+        assert_eq!(heads[32], [304.0, 321.0, 10.0, 0.0]);
+        assert_eq!(heads[33], [322.0, 0.0, 10.0, 0.0]);
 
         let none = InstanceRows::place(&mut [], 3).unwrap();
         assert_eq!((none.count, none.vectors), (3, 30));
         // What the shader compares draw numbers with comes back from an `f32` as it was.
         assert_eq!((none.copies as f32) as u32, none.copies);
-        assert!(InstanceRows::place(&mut all, 0xFFFF_F400).is_none());
+        assert!(InstanceRows::place(&mut all, 0xFFFF_F800).is_none());
     }
 
     #[test]
@@ -323,28 +338,29 @@ mod tests {
             let places = InstanceRows::place(all, used).unwrap();
             there.overwritten(used);
             let mut sent = Vec::new();
-            there.update(all, places, |at, what| sent.push((at / ROW, what.len())));
+            there.update(all, places, |at, what| sent.push((at, what.len())));
             sent
         };
-        assert_eq!(sent(&mut all, 3), [(5, 3), (6, 3000), (8, 3075)]);
+        const HEADS: (usize, usize) = (5 * ROW, 33);
+        assert_eq!(sent(&mut all, 3), [HEADS, (6 * ROW, 3000), (8 * ROW, 3075)]);
         assert_eq!(sent(&mut all, 900), []);
         // Colors come behind the placements and move nothing before them.
         let colors = vec![[0.5; 3]; 1025];
         let set = Arc::make_mut(&mut all[1].batch.instances);
         set.set_colors(Some(&colors)).unwrap();
-        assert_eq!(sent(&mut all, 3), [(5, 3), (10, 1025)]);
+        assert_eq!(sent(&mut all, 3), [HEADS, (19_520, 1025)]);
         // Neither do copies that move send the colors again.
         let place = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
         let set = Arc::make_mut(&mut all[1].batch.instances);
         set.set_transforms(&place.repeat(1025)).unwrap();
-        assert_eq!(sent(&mut all, 3), [(8, 3075)]);
+        assert_eq!(sent(&mut all, 3), [(8 * ROW, 3075)]);
         all[0].material = 6;
-        assert_eq!(sent(&mut all, 3), [(5, 3)]);
+        assert_eq!(sent(&mut all, 3), [HEADS]);
         all[1].batch.draw.model = Mat4::from_translation(tria_math::Vec3::new(1.0, 0.0, 0.0));
-        assert_eq!(sent(&mut all, 3), [(8, 3075)]);
+        assert_eq!(sent(&mut all, 3), [(8 * ROW, 3075)]);
         // More draws move everything, and cover what was there.
         assert_eq!(sent(&mut all, 1025).len(), 4);
         // The placements that nothing covered in the meantime are still good.
-        assert_eq!(sent(&mut all, 3), [(5, 3), (10, 1025)]);
+        assert_eq!(sent(&mut all, 3), [HEADS, (19_520, 1025)]);
     }
 }

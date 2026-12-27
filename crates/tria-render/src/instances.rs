@@ -240,6 +240,24 @@ impl InstanceSet {
         }
     }
 
+    /// Takes one copy out of sight. Its number stays taken.
+    pub(crate) fn hide(&mut self, instance: usize) {
+        let [a, b, c] = self.places[instance];
+        self.edit(instance, hidden([a[3], b[3], c[3]]));
+    }
+
+    /// Moves one copy, also one out of sight.
+    pub(crate) fn put(&mut self, instance: usize, model: &Mat4) {
+        self.edit(instance, place(model));
+    }
+
+    fn edit(&mut self, instance: usize, place: Place) {
+        self.places[instance] = place;
+        self.mirrored |= determinant(&place) < 0.0;
+        self.bounds = OnceLock::new();
+        self.placed = next_revision();
+    }
+
     /// Moves the copies, see [`Self::from_transforms`], without new memory while their number
     /// stays the same. Colors stay as well, and go if the number changes. After an error the
     /// set is as before.

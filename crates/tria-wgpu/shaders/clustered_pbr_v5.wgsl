@@ -212,16 +212,16 @@ fn fetch_cluster_index(idx: u32) -> u32 { return cluster_indices[idx]; }
 // === TRIA_BINDINGS_END ===
 
 // Draws have ten vectors each. Behind them, from the number in `u_csm.local_params.z` on, are
-// copies of a mesh. Each 1024 of them have a head: where their matrices begin, three rows for each,
-// and where their colors do, both over 1024, and one whole number with the material and the mask bit.
+// copies of a mesh. Each 64 of them have a head: where their matrices begin, three rows for each,
+// and where their colors do, both over 64, and one whole number with the material and the mask bit.
 fn first_copy() -> u32 { return u32(u_csm.local_params.z); }
 
 fn copy_head(copies: u32, idx: u32) -> vec4<f32> {
-    return draw_vector(copies * 10u + ((idx - copies) >> 10u));
+    return draw_vector(copies * 10u + ((idx - copies) >> 6u));
 }
 
 fn copy_model(head: vec4<f32>, copies: u32, idx: u32) -> mat4x4<f32> {
-    let b = (u32(head.x) << 10u) + ((idx - copies) & 1023u) * 3u;
+    let b = (u32(head.x) << 6u) + ((idx - copies) & 63u) * 3u;
     return transpose(mat4x4<f32>(
         draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), vec4<f32>(0.0, 0.0, 0.0, 1.0),
     ));
@@ -230,7 +230,7 @@ fn copy_model(head: vec4<f32>, copies: u32, idx: u32) -> mat4x4<f32> {
 // Ends in 2, and in 1 for copies without colors.
 fn copy_tint(head: vec4<f32>, copies: u32, idx: u32) -> vec4<f32> {
     if (head.y == 0.0) { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }
-    return vec4<f32>(draw_vector((u32(head.y) << 10u) + ((idx - copies) & 1023u)).xyz, 2.0);
+    return vec4<f32>(draw_vector((u32(head.y) << 6u) + ((idx - copies) & 63u)).xyz, 2.0);
 }
 
 fn widest(v: vec4<f32>) -> f32 { return max(max(abs(v.x), abs(v.y)), abs(v.z)); }

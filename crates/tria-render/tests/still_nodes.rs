@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Quat, Vec3};
-use tria_render::{CsmSettings, Frame, Material, SoftwareFramebuffer, Stage, Sun};
+use tria_render::{CsmSettings, Frame, InstanceBatch, Material, SoftwareFramebuffer, Stage, Sun};
 use tria_scene::{Node, NodeId, Transform};
 
 /// More frames than a stage waits.
@@ -153,11 +153,7 @@ fn copies_are_the_same_draws_under_their_own_nodes() {
 
 #[test]
 fn any_edit_ends_it_at_once() {
-    let edits: [fn(&mut Field); 6] = [
-        |f| {
-            let mut node = f.stage.scene.node_mut(f.nodes[5]).unwrap();
-            node.transform_mut().set_translation(Vec3::Y * 3.0);
-        },
+    let edits: [fn(&mut Field); 5] = [
         |f| {
             f.stage
                 .scene
@@ -186,7 +182,7 @@ fn any_edit_ends_it_at_once() {
         );
         let again = settle(&field.stage);
         // An outline needs its nodes one by one for as long as it is there.
-        assert_eq!(again.instance_batches.is_empty(), i == 5, "edit {i}");
+        assert_eq!(again.instance_batches.is_empty(), i == 4, "edit {i}");
         assert!(picture(&again) == picture(&frame), "edit {i}");
     }
 }
@@ -287,12 +283,12 @@ fn a_large_field_leaves_the_view_in_parts_and_keeps_their_order() {
     assert!(fewest < 6, "{fewest} parts are always there");
 }
 
-/// A table with 1024 rows or a multiple for each batch, behind one for each other draw.
+/// A table with 64 rows or a multiple for each batch, behind one for each other draw.
 fn rows(frame: &Frame) -> usize {
     let copies = frame.instance_batches.iter().map(|b| b.instances.len());
     let beside = frame.instance_batches.iter().map(|b| b.draws_beside());
     let singles = beside.chain([frame.draws.len()]).max().unwrap();
-    singles.next_multiple_of(1024) + copies.map(|n| n.next_multiple_of(1024)).sum::<usize>()
+    singles.next_multiple_of(1024) + copies.map(|n| n.next_multiple_of(64)).sum::<usize>()
 }
 
 #[test]
@@ -309,13 +305,9 @@ fn many_small_groups_do_not_ask_for_more_rows_than_a_card_has() {
         }
     }
     let frame = settle(&stage);
-    let copies = frame.instance_batches.len();
-    assert!(copies > 300 && copies < 500, "{copies} batches");
-    assert_eq!(frame.draws.len(), (500 - copies) * 256);
-    assert_eq!(
-        frame.instance_batches[0].draws_beside(),
-        (500 - copies) * 256
-    );
+    assert_eq!(frame.instance_batches.len(), 500);
+    assert_eq!(frame.draws.len(), 0);
+    assert_eq!(frame.instance_batches[0].draws_beside(), 0);
     // 2048 rows of a texture that is 2048 wide, with ten texels for each.
     assert!(rows(&frame) <= 2048 * 2048 / 10, "{} rows", rows(&frame));
 }
@@ -358,21 +350,254 @@ fn a_broken_material_that_nobody_sees_stays_without_effect() {
     assert!(!nodes.is_empty());
 }
 
+/// Copies in sight or not, without those that left.
+fn copies(frame: &Frame) -> usize {
+    let there = |b: &InstanceBatch| {
+        let poses = b.instances.poses();
+        poses
+            .filter(|p| p.model.elements[..12] != [0.0; 12])
+            .count()
+    };
+    frame.instance_batches.iter().map(there).sum()
+}
+
+fn walk(stage: &mut Stage, some: &[NodeId], step: usize) {
+    for node in some {
+        let mut node = stage.scene.node_mut(*node).unwrap();
+        let [x, _, z] = node.transform().translation().to_array();
+        let at = Vec3::new(x, step as f32 * 0.1, z);
+        node.transform_mut().set_translation(at);
+    }
+}
+
+#[test]
+fn a_node_that_moves_leaves_its_group_and_no_other() {
+    let Field { mut stage, nodes } = field(400);
+    settle(&stage);
+    let revisions = |frame: &Frame| -> Vec<_> {
+        let batches = frame.instance_batches.iter();
+        batches.map(|b| b.instances.revisions()).collect()
+    };
+    let frame = settle(&stage);
+    let mut before = (revisions(&frame), copies(&frame));
+    assert_eq!((before.0.len(), before.1), (2, 400));
+    for step in 0..200 {
+        // One of the first color walks, rests for a while, and walks again.
+        if !(5..150).contains(&step) {
+            walk(&mut stage, &nodes[210..211], step % 9 + 1);
+        }
+        let turn = step as f32 * 0.2;
+        let frame = batched(&stage, turn);
+        let now = (revisions(&frame), copies(&frame));
+        let there = match step {
+            0..69 | 150.. => 399,
+            133..150 => 400,
+            _ => now.1,
+        };
+        assert_eq!(now.1, there, "step {step}");
+        // Its group changes when it leaves or comes, the other never does.
+        assert_eq!(now.0[0] != before.0[0], now.1 != before.1, "step {step}");
+        assert_eq!(now.0[1], before.0[1], "step {step}");
+        if step % 7 == 0 || matches!(step, 1 | 5 | 149 | 150) || now.1 != before.1 {
+            let single = one_by_one(&stage, turn, true);
+            assert_same(&frame, &single, &format!("step {step}"));
+        }
+        before = now;
+    }
+}
+
+/// Parts of many materials all over a wide place: 300 materials with 64 boxes each.
+#[test]
+fn groups_that_are_spread_out_draw_little_that_nobody_sees() {
+    let mut stage = Stage::default();
+    let mesh = MeshData::cuboid(0.4, 0.4, 0.4).unwrap();
+    let triangles = mesh.triangle_count();
+    let mesh = stage.meshes.insert(mesh);
+    let mut at = 0.0_f32;
+    for i in 0..300 {
+        let base_color = [(i % 7) as f32 / 7.0, (i % 11) as f32 / 11.0, 0.5, 1.0];
+        let paint = stage.materials.insert(Material {
+            base_color,
+            ..Material::default()
+        });
+        for _ in 0..64 {
+            at += 1.0;
+            let mut node = Node::new("box");
+            let place = Vec3::new((at * 7.13).sin() * 40.0, at % 3.0, (at * 3.71).cos() * 40.0);
+            node.transform_mut().set_translation(place);
+            let node = stage.scene.add_root(node).unwrap();
+            stage.attach(node, mesh, paint).unwrap();
+        }
+    }
+    settle(&stage);
+    for turn in 0..6 {
+        let turn = turn as f32;
+        let frame = batched(&stage, turn);
+        let single = one_by_one(&stage, turn, true);
+        assert_eq!(frame.instance_batches.len(), 300);
+        let shown = frame.instance_batches.iter().filter(|b| !b.is_hidden());
+        let shown = shown.map(|b| b.instances.len()).sum::<usize>() + frame.draws.len();
+        assert!(single.draws.len() > 1000);
+        assert!(
+            shown <= 2 * single.draws.len(),
+            "{} triangles, {} in sight",
+            shown * triangles,
+            single.draws.len() * triangles
+        );
+        assert_same(&frame, &single, &format!("turn {turn}"));
+    }
+    // From far away all of it is in sight, and one call for each material is enough.
+    let (view, projection, eye) = (
+        Mat4::look_at_rh(Vec3::new(0.0, 150.0, 1.0), Vec3::ZERO, Vec3::Y).unwrap(),
+        Mat4::perspective_rh_zo(0.8, 1.25, 0.1, 400.0).unwrap(),
+        Vec3::new(0.0, 150.0, 1.0),
+    );
+    let frame = stage.extract_instanced(view, projection, eye, true);
+    let frame = frame.unwrap();
+    assert_eq!(frame.draws.len(), 0);
+    assert!(frame.instance_batches.iter().all(|b| !b.is_hidden()));
+}
+
+/// People who walk and rest in turns, each at another time, in a scene that stands still.
+#[test]
+fn walks_and_rests_do_not_make_the_groups_over_and_over() {
+    let Field { mut stage, nodes } = field(1000);
+    // Nobody ever moves one of these, so their rows change only when all groups are made again.
+    let mesh = MeshData::cuboid(0.1, 0.1, 0.1).unwrap();
+    let mesh = stage.meshes.insert(mesh);
+    let paint = stage.materials.insert(Material::default());
+    for _ in 0..64 {
+        let node = stage.scene.add_root(Node::new("stone")).unwrap();
+        stage.attach(node, mesh, paint).unwrap();
+    }
+    settle(&stage);
+    let stones = |frame: &Frame| {
+        let mut batches = frame.instance_batches.iter();
+        let stones = batches.find(|b| b.instances.len() == 64);
+        stones.map(|b| b.instances.revisions()[0])
+    };
+    let mut before = stones(&settle(&stage));
+    assert!(before.is_some());
+    let (mut anew, mut single) = (0, 0);
+    for step in 0..1600 {
+        for (i, node) in nodes[..300].iter().enumerate() {
+            if (step + i * 5) % 160 < 40 {
+                walk(&mut stage, &[*node], step % 13);
+            }
+        }
+        let frame = batched(&stage, step as f32 * 0.01);
+        let now = stones(&frame);
+        anew += usize::from(now != before);
+        single = single.max(1064 - copies(&frame));
+        before = now;
+    }
+    assert!(anew <= 2, "made {anew} times");
+    assert!(single <= 300, "{single} drawn one by one");
+}
+
+#[test]
+fn a_group_that_all_left_is_no_work_and_no_error() {
+    let Field { mut stage, .. } = field(300);
+    let broken = stage.materials.insert(Material {
+        roughness: f32::NAN,
+        ..Material::default()
+    });
+    let mesh = MeshData::cuboid(0.1, 0.1, 0.1).unwrap();
+    let mesh = stage.meshes.insert(mesh);
+    let place = |i: usize, z: f32| Vec3::new(i as f32 * 0.1, 0.0, z);
+    let far: Vec<_> = (0..40)
+        .map(|i| {
+            let mut node = Node::new("far");
+            node.transform_mut().set_translation(place(i, 900.0));
+            let node = stage.scene.add_root(node).unwrap();
+            stage.attach(node, mesh, broken).unwrap();
+            node
+        })
+        .collect();
+    settle(&stage);
+    for step in 0..100 {
+        for (i, node) in far.iter().enumerate() {
+            let mut node = stage.scene.node_mut(*node).unwrap();
+            let at = place(i, 900.0 + step as f32);
+            node.transform_mut().set_translation(at);
+        }
+        let frame = batched(&stage, 0.0);
+        let left = frame
+            .instance_batches
+            .iter()
+            .find(|b| b.instances.len() == 40);
+        assert!(left.unwrap().is_hidden(), "step {step}");
+        assert_eq!(
+            frame.caster_bounds,
+            one_by_one(&stage, 0.0, true).caster_bounds
+        );
+    }
+}
+
+/// Boxes jump about, shrink to nothing, turn over and rest, and the camera sees a part of them.
+#[test]
+fn no_draw_is_lost_and_none_is_there_twice_whatever_moves() {
+    let mut state = 0x2545_F491_u32;
+    let mut dice = move |sides: usize| {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        (state >> 8) as usize % sides
+    };
+    let Field { mut stage, nodes } = field(700);
+    stage.lights.sun = Some(Sun::default());
+    let homes: Vec<_> = nodes
+        .iter()
+        .map(|node| *stage.scene.node(*node).unwrap().transform())
+        .collect();
+    let of = |frame: &Frame| {
+        let mut count = HashMap::<_, usize>::new();
+        for draw in frame.draws.iter().chain(&frame.shadow_casters) {
+            let model = draw.model.elements.map(|v| (v + 0.0).to_bits());
+            *count.entry((draw.node, model)).or_default() += 1;
+        }
+        count
+    };
+    let (mut batches, mut single) = (0, 0);
+    for step in 0..1200 {
+        for _ in 0..if step % 300 < 180 { dice(12) } else { 0 } {
+            let i = dice(nodes.len());
+            let mut place = homes[i];
+            match dice(8) {
+                0 => place.set_translation(Vec3::new(dice(90) as f32 - 45.0, 0.0, 3.0)),
+                1 => place.set_scale(Vec3::ZERO),
+                2 => place.set_scale(Vec3::new(-1.0, 1.0, 1.0)),
+                3 => place.set_translation(place.translation() + Vec3::Y * 0.2),
+                _ => {}
+            }
+            *stage.scene.node_mut(nodes[i]).unwrap().transform_mut() = place;
+        }
+        let turn = dice(60) as f32 * 0.1;
+        let mut frame = batched(&stage, turn);
+        batches += usize::from(!frame.instance_batches.is_empty());
+        single += frame.draws.len();
+        let beside = frame.instance_batches.iter().map(|b| b.draws_beside());
+        let beside = beside.max().unwrap_or(usize::MAX);
+        assert!(beside >= frame.draws.len(), "step {step}");
+        let one = one_by_one(&stage, turn, true);
+        assert_eq!(frame.caster_bounds, one.caster_bounds, "step {step}");
+        frame.expand_instances().unwrap();
+        let frame = of(&frame);
+        assert!(frame.values().all(|n| *n == 1), "step {step}");
+        assert!(
+            of(&one).keys().all(|d| frame.contains_key(d)),
+            "step {step}"
+        );
+    }
+    assert!(batches > 1000 && single > 10_000, "{batches}, {single}");
+}
+
 #[test]
 fn nodes_beside_copies_come_and_go() {
     let Field { mut stage, nodes } = field(2000);
     let counts = |stage: &Stage| {
         let frame = batched(stage, 0.0);
-        let copies = frame.instance_batches.iter().map(|b| b.instances.len());
-        copies.sum::<usize>()
-    };
-    let walk = |stage: &mut Stage, some: &[NodeId], step: usize| {
-        for node in some {
-            let mut node = stage.scene.node_mut(*node).unwrap();
-            let [x, _, z] = node.transform().translation().to_array();
-            let at = Vec3::new(x, step as f32 * 0.1, z);
-            node.transform_mut().set_translation(at);
-        }
+        copies(&frame)
     };
     for step in 0..LONG {
         walk(&mut stage, &nodes[..300], step);
@@ -401,7 +626,7 @@ fn nodes_beside_copies_come_and_go() {
         one_by_one(&stage, 0.0, true);
     }
     assert_eq!(counts(&stage), 1700);
-    for _ in 0..70 {
+    for _ in 0..130 {
         counts(&stage);
         one_by_one(&stage, 0.0, true);
     }

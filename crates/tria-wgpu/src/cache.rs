@@ -193,13 +193,13 @@ impl DataTexture2D {
         // Whole rows around the change, and what there is of the last one.
         let top = first / TEXEL / DATA_ROW;
         let around = top * DATA_ROW..(first + length).div_ceil(TEXEL);
-        self.write_rows(queue, label, top, &texels[around]);
+        self.write_at(queue, label, around.start, &texels[around]);
     }
 
-    /// Writes texels from the beginning of the row `top` on.
-    fn write_rows(&self, queue: &wgpu::Queue, label: &str, top: usize, texels: &[[f32; 4]]) {
+    /// Writes texels from the one with the number `first` on.
+    fn write_at(&self, queue: &wgpu::Queue, label: &str, first: usize, texels: &[[f32; 4]]) {
         const TEXEL: usize = size_of::<[f32; 4]>();
-        let rows = |from: usize, texels: &[[f32; 4]], width: usize| {
+        let rows = |x: usize, from: usize, texels: &[[f32; 4]], width: usize| {
             let count = (texels.len() / width) as u32;
             #[cfg(all(test, not(target_arch = "wasm32")))]
             if label == "Tria materials tex" {
@@ -215,8 +215,9 @@ impl DataTexture2D {
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     origin: wgpu::Origin3d {
+                        x: x as u32,
                         y: from as u32,
-                        ..Default::default()
+                        z: 0,
                     },
                     ..self.texture.as_image_copy()
                 },
@@ -229,13 +230,21 @@ impl DataTexture2D {
                 extent(width as u32, count),
             );
         };
+        // The end of a row, whole rows, and the beginning of one.
+        let (x, y) = (first % DATA_ROW, first / DATA_ROW);
+        let end = if x == 0 { 0 } else { DATA_ROW - x };
+        let (end, texels) = texels.split_at(end.min(texels.len()));
+        if !end.is_empty() {
+            rows(x, y, end, end.len());
+        }
+        let top = first.div_ceil(DATA_ROW);
         let whole = texels.len() / DATA_ROW;
         let (full, rest) = texels.split_at(whole * DATA_ROW);
         if !full.is_empty() {
-            rows(top, full, DATA_ROW);
+            rows(0, top, full, DATA_ROW);
         }
         if !rest.is_empty() {
-            rows(top + whole, rest, rest.len());
+            rows(0, top + whole, rest, rest.len());
         }
     }
 }
@@ -1323,12 +1332,8 @@ impl Cache {
                     &prepared.instance_rows,
                     prepared.places,
                     |at, vectors| {
-                        t.draw_records.write_rows(
-                            queue,
-                            "Tria draw records tex",
-                            at / DATA_ROW,
-                            vectors,
-                        );
+                        t.draw_records
+                            .write_at(queue, "Tria draw records tex", at, vectors);
                     },
                 );
                 let mt = pack_materials_texels(&prepared.materials);

@@ -21,7 +21,7 @@ use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::instances::{InstanceBatch, InstanceSet, tinted};
 use crate::raster::extract_perspective;
 use crate::splat_cloud::SplatCloudBatch;
-use crate::still::{self, Still, StillGroup};
+use crate::still::{self, Still};
 
 /// UV edge handling per texture axis. Filtering addresses each texel separately.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
@@ -3830,7 +3830,7 @@ impl Stage {
     /// picture allows it, instead of one draw for each copy. A batch leaves the frame as a
     /// whole when the camera sees nothing of it and no shadow of it can matter.
     ///
-    /// Nodes that share a mesh and a material come as batches too, once at least 256 of them
+    /// Nodes that share a mesh and a material come as batches too, once at least 32 of them
     /// have stood still for eight frames, whatever the camera and a few other nodes do. One of those that the
     /// camera does not see stays in the list and [says so](InstanceBatch::is_hidden), so that
     /// a renderer can leave its data where it is.
@@ -3910,37 +3910,49 @@ impl Stage {
         if !self.instances.is_empty() {
             let copies = self.copies(&mut frame, cull, batched)?;
             if !copies.is_empty() {
-                return self.collect(frame, cull, perspective_requested, &[], |place| {
+                return self.collect(frame, cull, perspective_requested, None, |_, place| {
                     self.visit_bindings(place)?;
                     copies.iter().try_for_each(|copy| copy.visit(self, place))
                 });
             }
         }
         let Some(settled) = self.settled() else {
-            return self.collect(frame, cull, perspective_requested, &[], |place| {
+            return self.collect(frame, cull, perspective_requested, None, |_, place| {
                 self.visit_bindings(place)
             });
         };
         // An outline needs its nodes one by one.
         let still = (batched && self.selected.is_empty()).then(|| self.still(&settled));
         let still = still.flatten();
-        let groups = still.as_ref().map_or(&[][..], |still| &still.groups);
+        let groups = still.as_ref().map(|still| (&**still, &settled[..]));
         let rest = still.as_ref().map(|still| &still.rest);
-        self.collect(frame, cull, perspective_requested, groups, |place| {
-            (0..rest.map_or(settled.len(), Vec::len)).try_for_each(|i| {
-                let placed = &settled[rest.map_or(i, |rest| rest[i] as usize)];
-                let binding = &placed.binding;
-                let resources = self.meshes.get(binding.mesh);
-                let resources = resources.zip(self.materials.get(binding.material));
-                let stale = FrameError::StaleResource(placed.node);
-                let (mesh, material) = resources.ok_or(stale)?;
-                place(SettledItem {
-                    placed,
-                    mesh,
-                    material,
+        self.collect(
+            frame,
+            cull,
+            perspective_requested,
+            groups,
+            |single, place| {
+                let beside = rest.map_or(settled.len(), Vec::len);
+                (0..beside + single.len()).try_for_each(|i| {
+                    let i = match rest {
+                        Some(rest) if i < beside => rest[i] as usize,
+                        _ if i < beside => i,
+                        _ => single[i - beside] as usize,
+                    };
+                    let placed = &settled[i];
+                    let binding = &placed.binding;
+                    let resources = self.meshes.get(binding.mesh);
+                    let resources = resources.zip(self.materials.get(binding.material));
+                    let stale = FrameError::StaleResource(placed.node);
+                    let (mesh, material) = resources.ok_or(stale)?;
+                    place(SettledItem {
+                        placed,
+                        mesh,
+                        material,
+                    })
                 })
-            })
-        })
+            },
+        )
     }
 
     /// The groups among a list of settled nodes, once these have been still for a while.
@@ -3956,11 +3968,34 @@ impl Stage {
         }
         // Those that moved and then rested come back when there are enough of them.
         let (now, moved) = (settled.now, &mut settled.moved);
+        let check = settled.frames.is_multiple_of(still::REST);
+        if check && let (Some(made), Some(places)) = (&mut settled.still, &settled.places) {
+            // To their own places as long as they are near.
+            let mut returned = Vec::new();
+            moved.retain(|node, last| {
+                let places = places.get(node).cloned().unwrap_or_default();
+                let back = now - *last >= u64::from(still::REST)
+                    && !places.is_empty()
+                    && places
+                        .clone()
+                        .all(|i| made.may_come_back(i as u32, &list[i]));
+                if back {
+                    returned.push(places);
+                }
+                !back
+            });
+            if !returned.is_empty() {
+                Arc::make_mut(made).come_back(returned.into_iter().flatten(), list);
+            }
+        }
         let rested = |last: &u64| now - last >= u64::from(still::AFTER);
         if settled.still.is_none()
-            || settled.frames.is_multiple_of(64)
-                && moved.values().filter(|n| rested(n)).count() >= still::LEAST
+            || check
+                && settled.frames >= settled.again
+                && moved.values().filter(|n| rested(n)).count() >= still::MANY
         {
+            settled.wait = (settled.wait * 4).clamp(*still::WAIT.start(), *still::WAIT.end());
+            settled.again = settled.frames.saturating_add(settled.wait);
             moved.retain(|_, last| !rested(last));
             settled.still = Some(Arc::new(Still::new(
                 list,
@@ -4123,12 +4158,10 @@ impl Stage {
         if followed != Ok(true) {
             return false;
         }
-        let mut ended = false;
-        for id in moved {
-            ended |= settled.moved.insert(id, settled.now).is_none();
-        }
-        if ended {
-            settled.end();
+        moved.retain(|id| settled.moved.insert(*id, settled.now).is_none());
+        if let Some(still) = settled.still.as_mut().filter(|_| !moved.is_empty()) {
+            let places = moved.iter().filter_map(|id| places.get(id).cloned());
+            Arc::make_mut(still).leave(places.flatten(), list);
         }
         true
     }
@@ -4241,8 +4274,12 @@ impl Stage {
         mut frame: Frame,
         cull: bool,
         perspective_requested: bool,
-        still: &[StillGroup],
-        visit: impl FnOnce(&mut dyn FnMut(T) -> Result<(), FrameError>) -> Result<(), FrameError>,
+        still: Option<(&Still, &[Placed])>,
+        // Takes places of nodes that are in a group and yet to be drawn one by one.
+        visit: impl FnOnce(
+            &[u32],
+            &mut dyn FnMut(T) -> Result<(), FrameError>,
+        ) -> Result<(), FrameError>,
     ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
         use PerspectiveTransparencySortFallback as Fallback;
         use PerspectiveTransparencySortStatus as Status;
@@ -4315,11 +4352,14 @@ impl Stage {
             }
         }
         // Each with the distance by which its shadow misses the view, if it is outside.
-        let mut groups = Vec::with_capacity(still.len());
-        for group in still {
+        let list = still.map_or(&[][..], |(still, _)| &still.groups);
+        let mut groups = Vec::with_capacity(list.len());
+        let mut single = Vec::new();
+        let beside = still.map_or(0, |(still, _)| still.beside());
+        for group in list {
             let parts = self.meshes.get(group.binding.mesh);
             let parts = parts.zip(self.materials.get(group.binding.material));
-            let batch = |(mesh, material)| group.batch(mesh, material);
+            let batch = |(mesh, material)| group.batch(mesh, material, beside);
             let mut batch = parts
                 .map(batch)
                 .ok_or(FrameError::StaleResource(group.node()))?;
@@ -4332,6 +4372,23 @@ impl Stage {
             }
             let bounds = group.bounds();
             let seen = shown && view.as_ref().is_none_or(|view| view.may_contain(&bounds));
+            let sees = |view: &ViewVolume, bounds: Option<WorldBounds>| {
+                bounds.is_none_or(|bounds| view.may_contain(&bounds))
+            };
+            if group.is_empty() {
+                batch.set_hidden(true);
+                groups.push((batch, f32::INFINITY));
+                continue;
+            }
+            if seen
+                && let (Some(view), Some((still, placed))) = (&view, still)
+                && let Some(places) = still.singly(group, |i| sees(view, placed[i as usize].bounds))
+            {
+                single.extend(places);
+                batch.set_hidden(true);
+                groups.push((batch, f32::INFINITY));
+                continue;
+            }
             let gap = if seen || lamps.iter().any(|lamp| lamp.may_contain(&bounds)) {
                 0.0
             } else {
@@ -4349,7 +4406,7 @@ impl Stage {
             .skin_palettes
             .iter()
             .any(|p| p.matrices.len() >= MIN_SHARED_PALETTE);
-        visit(&mut |item: T| {
+        visit(&single, &mut |item: T| {
             let (mesh, material) = item.resources();
             if (item.binding().layer_mask & self.layer_mask) == 0 || mesh.indices().is_empty() {
                 shared_pose = None;
@@ -4812,17 +4869,20 @@ struct Settled {
     places: Option<NodeMap<Range<usize>>>,
     /// Calls so far, to tell how long ago something was.
     now: u64,
-    /// The nodes that are in no group because they moved, and when they did so last.
+    /// The nodes that are out of every group because they moved, and when they did so last.
     moved: NodeMap<u64>,
-    /// Frames that asked for [`Stage::still`] since the last group ended.
+    /// Frames that asked for [`Stage::still`] for this list.
     frames: u32,
     still: Option<Arc<Still>>,
+    /// The groups may be made again from this frame on, and how many later after that.
+    again: u32,
+    wait: u32,
 }
 
 impl Settled {
     fn end(&mut self) {
         self.still = None;
-        self.frames = 0;
+        [self.frames, self.again, self.wait] = [0; 3];
     }
 }
 
@@ -5499,7 +5559,7 @@ mod tests {
                 let known = stage.settled().is_some();
                 let frame = stage.snapshot(camera.clone(), cull).unwrap();
                 let (fresh, _) = stage
-                    .collect(camera, cull, false, &[], |place| {
+                    .collect(camera, cull, false, None, |_, place| {
                         stage.visit_bindings(place)
                     })
                     .unwrap();
@@ -5593,7 +5653,7 @@ mod tests {
                 .unwrap();
             let camera = Frame::new_with_camera(view, projection, eye);
             let (fresh, _) = stage
-                .collect(camera, false, false, &[], |place| {
+                .collect(camera, false, false, None, |_, place| {
                     stage.visit_bindings(place)
                 })
                 .unwrap();

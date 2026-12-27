@@ -13,7 +13,7 @@ use tria_render::{
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
 
-use crate::instance_rows::{InstanceRows, LARGE, Places, mat4_cols, pack_instances};
+use crate::instance_rows::{InstanceRows, Places, mat4_cols, pack_instances, stays};
 use crate::{
     GpuError, Stats,
     gpu_types_v4::{GpuLightV4, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
@@ -1480,8 +1480,8 @@ impl Prepared {
             frame
                 .instance_batches
                 .iter()
+                .filter(|batch| !stays(batch))
                 .map(|batch| batch.instances.len())
-                .filter(|copies| *copies < LARGE)
                 .sum(),
         );
 
@@ -1606,14 +1606,15 @@ impl Prepared {
                 flat: false,
             });
         }
-        let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
         let mut instance_rows = Vec::new();
         // Batches that wait for the place of their rows.
         let mut unplaced = Vec::new();
         for batch in &frame.instance_batches {
             let (draw, set) = (&batch.draw, &batch.instances);
-            if draw.layer_mask & frame.layer_mask == 0
+            // Still nodes in no layer of this frame may be in one of the next.
+            let masked = draw.layer_mask & frame.layer_mask == 0;
+            if masked && !batch.is_still()
                 || draw.mesh.indices().is_empty()
                 || draw.material.fully_masked()
                 || set.is_empty()
@@ -1622,9 +1623,9 @@ impl Prepared {
             }
             let key = BatchKey::from_draw(draw);
             let row = material_rows.intern(pack_draw_material(draw), key.textures);
-            if batch.is_hidden() {
+            if masked || batch.is_hidden() {
                 // Only so that the rows of the others stay where they are.
-                if set.len() >= LARGE {
+                if stays(batch) {
                     unplaced.push(None);
                     instance_rows.push(InstanceRows::new(batch, row));
                 }
@@ -1635,7 +1636,7 @@ impl Prepared {
                 parts = parts.with(Parts::TINT);
             }
             let mut start = draw_records.len() as u32;
-            if set.len() < LARGE {
+            if !stays(batch) {
                 pack_instances(batch, row, &mut draw_records);
             } else {
                 start = 0;
@@ -1662,6 +1663,8 @@ impl Prepared {
                 flat: false,
             });
         }
+
+        let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
         // Stable far-to-near using one metric for the entire blended lane.
         blended.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
