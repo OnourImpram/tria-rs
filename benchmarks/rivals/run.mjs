@@ -93,12 +93,16 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
 }
 server.close();
 
+function digest(file) { try { return createHash('sha256').update(readFileSync(file)).digest('hex'); } catch { return null; } }
+
 function save() {
   let commit = null;
   try { commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: here, encoding: 'utf8' }).trim(); } catch { /* no git */ }
   const json = {
     schema: 1, commit, machine, host: { platform: os.platform(), release: os.release(), cpu: os.cpus()[0]?.model, cores: os.cpus().length, memoryGB: Math.round(os.totalmem() / 1e9) },
     versions: Object.fromEntries(['three', '@babylonjs/core', 'playcanvas'].map(name => [name, JSON.parse(readFileSync(resolve(here, 'node_modules', name, 'package.json'))).version])),
+    // What was drawn: the scene code and the model files.
+    data: { scenes: digest(resolve(here, 'src/scenes.mjs')), ...Object.fromEntries(scenes.map(s => SCENES[s].model).filter(Boolean).map(m => [m, digest(resolve(models, m))])) },
     options: { args: options.args, offscreen: flag('offscreen'), rounds, warm, frames }, sizes: JSON.parse(readFileSync(resolve(here, 'dist/sizes.json'))), rows, raw,
   };
   writeFileSync(resolve(out, 'results.json'), JSON.stringify(json, null, 1) + '\n');

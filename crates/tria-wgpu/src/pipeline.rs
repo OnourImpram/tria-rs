@@ -102,6 +102,19 @@ pub(crate) struct AdvancedPipelines {
     pub taa_resolve: Lazy<wgpu::RenderPipeline>,
 }
 
+/// The two pipelines of one kind of raw lines or points.
+pub(crate) struct Primitives {
+    pub full: Lazy<wgpu::RenderPipeline>,
+    pub still: Lazy<wgpu::RenderPipeline>,
+}
+
+impl Primitives {
+    /// The one for a batch that may or may not be deformed or masked by its vertices.
+    pub fn of(&self, still: bool) -> &wgpu::RenderPipeline {
+        if still { &self.still } else { &self.full }
+    }
+}
+
 pub(crate) struct Pipelines {
     pub tier: RenderTier,
     pub hdr_format: TextureFormat,
@@ -150,10 +163,11 @@ pub(crate) struct Pipelines {
     pub static_unlit_opaque_cull: Lazy<wgpu::RenderPipeline>,
     pub static_unlit_opaque_reflected_cull: Lazy<wgpu::RenderPipeline>,
     pub static_unlit_opaque_double: Lazy<wgpu::RenderPipeline>,
-    pub pbr_lines: Lazy<wgpu::RenderPipeline>,
-    pub pbr_points: Lazy<wgpu::RenderPipeline>,
-    pub pbr_lines_transparent: Lazy<wgpu::RenderPipeline>,
-    pub pbr_points_transparent: Lazy<wgpu::RenderPipeline>,
+    /// Raw lines and points, for all of them and for those that nothing deforms.
+    pub pbr_lines: Primitives,
+    pub pbr_points: Primitives,
+    pub pbr_lines_transparent: Primitives,
+    pub pbr_points_transparent: Primitives,
     pub flat_opaque: Lazy<wgpu::RenderPipeline>,
     pub flat_transparent: Lazy<wgpu::RenderPipeline>,
     pub debug_lines_depth: Lazy<wgpu::RenderPipeline>,
@@ -877,18 +891,27 @@ impl Pipelines {
             true,
         );
         let primitive = |label: &'static str, topology, transparent| {
-            let (make, layout) = (make_pbr_entries.clone(), pbr_layout.clone());
-            Lazy::new(move || {
-                make(
-                    label,
-                    topology,
-                    transparent,
-                    OpaqueFaceCull::Both,
-                    &layout,
-                    ["vs_main", "fs_primitive"],
-                    Parts::ALL,
-                )
-            })
+            let build = |layout: &wgpu::PipelineLayout, entries: [&'static str; 2]| {
+                let (make, layout) = (make_pbr_entries.clone(), layout.clone());
+                Lazy::new(move || {
+                    make(
+                        label,
+                        topology,
+                        transparent,
+                        OpaqueFaceCull::Both,
+                        &layout,
+                        entries,
+                        Parts::ALL,
+                    )
+                })
+            };
+            Primitives {
+                full: build(&pbr_layout, ["vs_main", "fs_primitive"]),
+                still: build(
+                    &static_unlit_layout,
+                    ["vs_primitive_static", "fs_primitive_static"],
+                ),
+            }
         };
         let pbr_lines = primitive(
             "Tria PBR LineList",

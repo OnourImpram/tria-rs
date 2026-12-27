@@ -13,6 +13,7 @@ use tria_render::{
 };
 use wgpu::util::DeviceExt;
 
+use crate::instance_rows::ResidentRows;
 use crate::{
     GpuError, Stats,
     draw_upload::{DrawRecordMirror, SequentialIds},
@@ -27,6 +28,8 @@ use crate::{
 
 /// 2D-wrapped unfilterable `Rgba32Float` data texture backing Tier 1 (`WebGl2Downlevel`)
 /// frame tables without storage buffers (`width <= 2048`, `coord = (idx & 2047, idx >> 11)`).
+const DATA_ROW: usize = DATA_TEX_WIDTH as usize;
+
 pub(crate) struct DataTexture2D {
     texture: wgpu::Texture,
     pub view: wgpu::TextureView,
@@ -87,7 +90,28 @@ impl DataTexture2D {
         if texels.is_empty() {
             return Ok(false);
         }
-        let needed = u32::try_from(texels.len())
+        let reallocated = self.reserve(device, label, texels.len())?;
+        const TEXEL: usize = size_of::<[f32; 4]>();
+        let allocated = u64::from(self.width) * u64::from(self.height) * TEXEL as u64;
+        let bytes = bytemuck::cast_slice(texels);
+        let mut mirror = std::mem::take(&mut self.mirror);
+        let write = |first: usize, bytes: &[u8]| self.write(queue, texels, first, bytes.len());
+        let done = mirror.upload(bytes, record * TEXEL, allocated, write);
+        self.mirror = mirror;
+        if !done {
+            return Err(GpuError::InvalidFrame("frame table exceeds its texture"));
+        }
+        Ok(reallocated)
+    }
+
+    /// Makes room for `count` texels. Tells whether there is a new, larger texture.
+    fn reserve(
+        &mut self,
+        device: &wgpu::Device,
+        label: &str,
+        count: usize,
+    ) -> Result<bool, GpuError> {
+        let needed = u32::try_from(count)
             .map_err(|_| GpuError::InvalidFrame("data texture texel count exceeds u32"))?;
         let (req_w, req_h) = if needed <= DATA_TEX_WIDTH {
             (needed.next_power_of_two().clamp(16, DATA_TEX_WIDTH), 1)
@@ -105,45 +129,50 @@ impl DataTexture2D {
             *self = Self::alloc(device, label, new_w, new_h)?;
             reallocated = true;
         }
-        const ROW: usize = DATA_TEX_WIDTH as usize;
-        const TEXEL: usize = size_of::<[f32; 4]>();
-        let write = |first: usize, bytes: &[u8]| {
-            // Whole rows around the change, and what there is of the last one.
-            let last = (first + bytes.len()).div_ceil(TEXEL);
-            let (top, bottom) = (first / TEXEL / ROW, last / ROW);
-            let rows = |from: usize, texels: &[[f32; 4]], width: usize| {
-                let count = (texels.len() / width) as u32;
-                queue.write_texture(
-                    wgpu::TexelCopyTextureInfo {
-                        origin: wgpu::Origin3d {
-                            y: from as u32,
-                            ..Default::default()
-                        },
-                        ..self.texture.as_image_copy()
-                    },
-                    bytemuck::cast_slice(texels),
-                    wgpu::TexelCopyBufferLayout {
-                        offset: 0,
-                        bytes_per_row: Some((width * TEXEL) as u32),
-                        rows_per_image: Some(count),
-                    },
-                    extent(width as u32, count),
-                );
-            };
-            if bottom > top {
-                rows(top, &texels[top * ROW..bottom * ROW], ROW);
-            }
-            let rest = &texels[bottom.max(top) * ROW..last];
-            if !rest.is_empty() {
-                rows(bottom.max(top), rest, rest.len());
-            }
-        };
-        let allocated = u64::from(self.width) * u64::from(self.height) * TEXEL as u64;
-        let bytes = bytemuck::cast_slice(texels);
-        if !self.mirror.upload(bytes, record * TEXEL, allocated, write) {
-            return Err(GpuError::InvalidFrame("frame table exceeds its texture"));
-        }
         Ok(reallocated)
+    }
+
+    /// Writes the rows of `texels`, which begin at the first one of the texture, in which the
+    /// `length` bytes from `first` on are.
+    fn write(&self, queue: &wgpu::Queue, texels: &[[f32; 4]], first: usize, length: usize) {
+        const TEXEL: usize = size_of::<[f32; 4]>();
+        // Whole rows around the change, and what there is of the last one.
+        let last = (first + length).div_ceil(TEXEL);
+        self.write_rows(queue, first / TEXEL / DATA_ROW, {
+            &texels[first / TEXEL / DATA_ROW * DATA_ROW..last]
+        });
+    }
+
+    /// Writes texels from the beginning of the row `top` on.
+    fn write_rows(&self, queue: &wgpu::Queue, top: usize, texels: &[[f32; 4]]) {
+        const TEXEL: usize = size_of::<[f32; 4]>();
+        let rows = |from: usize, texels: &[[f32; 4]], width: usize| {
+            let count = (texels.len() / width) as u32;
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    origin: wgpu::Origin3d {
+                        y: from as u32,
+                        ..Default::default()
+                    },
+                    ..self.texture.as_image_copy()
+                },
+                bytemuck::cast_slice(texels),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some((width * TEXEL) as u32),
+                    rows_per_image: Some(count),
+                },
+                extent(width as u32, count),
+            );
+        };
+        let whole = texels.len() / DATA_ROW;
+        let (full, rest) = texels.split_at(whole * DATA_ROW);
+        if !full.is_empty() {
+            rows(top, full, DATA_ROW);
+        }
+        if !rest.is_empty() {
+            rows(top + whole, rest, rest.len());
+        }
     }
 }
 
@@ -508,6 +537,7 @@ pub(crate) struct Cache {
     pub draw_ids: wgpu::Buffer,
     draw_id_prefix: SequentialIds,
     draw_record_mirror: DrawRecordMirror,
+    pub resident_rows: ResidentRows,
     pub frame_data: FrameDataStore,
     pub custom_instances: wgpu::Buffer,
     pub custom_params: wgpu::Buffer,
@@ -677,6 +707,7 @@ impl Cache {
             white_single_group,
             draw_id_prefix: SequentialIds::default(),
             draw_record_mirror: DrawRecordMirror::default(),
+            resident_rows: ResidentRows::default(),
             draw_ids: make_buffer(
                 device,
                 "Tria draw_ids",
@@ -735,6 +766,7 @@ impl Cache {
         self.custom_pipeline_pending = false;
         self.draw_id_prefix.invalidate();
         self.draw_record_mirror.invalidate();
+        self.resident_rows.clear();
     }
 
     /// Discard only groups that reference a retired texture. A video/canvas update
@@ -904,7 +936,8 @@ impl Cache {
         prepared.stats.resident_textures = self.textures.len();
 
         // Upload dynamic storage & vertex buffers; track if any storage buffer reallocated
-        self.update_draw_ids(device, queue, prepared.draw_records.len())?;
+        self.update_draw_ids(device, queue, prepared.record_count as usize)?;
+        self.resident_rows.overwritten(prepared.draw_records.len());
 
         let mut reallocated = false;
         match &mut self.frame_data {
@@ -915,10 +948,11 @@ impl Cache {
                     &mut s.draw_records,
                     "Tria draw_records",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    draw_bytes.len() as u64,
+                    u64::from(prepared.record_count) * size_of::<DrawRecordV5>() as u64,
                 )?;
                 if replaced {
                     self.draw_record_mirror.invalidate();
+                    self.resident_rows.clear();
                 }
                 reallocated |= replaced;
                 if !self.draw_record_mirror.upload(
@@ -931,6 +965,11 @@ impl Cache {
                         "draw record upload exceeds allocation",
                     ));
                 }
+                self.resident_rows.update(&prepared.instance_rows, |rows| {
+                    let offset = u64::from(rows.start) * size_of::<DrawRecordV5>() as u64;
+                    let records = rows.records();
+                    queue.write_buffer(&s.draw_records, offset, bytemuck::cast_slice(&records));
+                });
                 reallocated |= upload_buffer(
                     device,
                     queue,
@@ -985,10 +1024,18 @@ impl Cache {
                 )?;
             }
             FrameDataStore::DataTextures(t) => {
+                const RECORDS: &str = "Tria draw_records tex";
+                let texels = 10 * prepared.record_count as usize;
+                if t.draw_records.reserve(device, RECORDS, texels)? {
+                    self.resident_rows.clear();
+                    reallocated = true;
+                }
                 let dr = pack_draw_records_texels(&prepared.draw_records);
-                reallocated |=
-                    t.draw_records
-                        .upload(device, queue, "Tria draw_records tex", &dr, 10)?;
+                t.draw_records.upload(device, queue, RECORDS, &dr, 10)?;
+                self.resident_rows.update(&prepared.instance_rows, |rows| {
+                    let top = 10 * rows.start as usize / DATA_ROW;
+                    t.draw_records.write_rows(queue, top, &rows.texels());
+                });
                 let mt = pack_materials_texels(&prepared.materials);
                 reallocated |= t
                     .materials

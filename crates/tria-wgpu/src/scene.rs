@@ -6,13 +6,14 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame, InstanceBatch,
+    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
     LightShadowView, LightingRig, Material, PostProcessConfig, RectAreaLight, ShadingModel,
     ShadowedLight, TextureTransform, ToneMapMode,
 };
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
 
+use crate::instance_rows::{InstanceRows, LARGE, mat4_cols, pack_instances};
 use crate::{
     GpuError, Stats,
     gpu_types_v4::{GpuLightV4, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
@@ -90,6 +91,7 @@ pub(crate) struct Batch {
     pub untextured_unlit_opaque: bool,
     /// The same R44-proven group, with every packed record also proving no
     /// active skin, morph or expanded raw vertex stream. Never a grouping key.
+    /// Raw lines and points: nothing deforms them, and no line has a MASK.
     pub static_unlit_opaque: bool,
     /// Parts of the lit shader that some draw of the batch needs.
     pub parts: Parts,
@@ -280,6 +282,10 @@ pub(crate) struct Prepared {
     pub particle_camera_textured: ParticleCameraV4,
     // PBR / Line / Point draws
     pub draw_records: Vec<DrawRecordV5>,
+    /// Large instance sets, behind `draw_records` in the table on the GPU.
+    pub instance_rows: Vec<InstanceRows>,
+    /// Records in the whole table.
+    pub record_count: u32,
     pub materials: Vec<PhysicalMaterialUniformV5>,
     pub batches: Vec<Batch>,
     pub line_batches: Vec<Batch>,
@@ -352,16 +358,6 @@ fn stable_cluster_query_rows(frame: &Frame, projection: Mat4) -> Option<[[f32; 4
     Some([0, 1, 3].map(|row| std::array::from_fn(|col| stable.elements[row + 4 * col])))
 }
 
-fn mat4_cols(m: Mat4) -> [[f32; 4]; 4] {
-    let e = m.elements;
-    [
-        [e[0], e[1], e[2], e[3]],
-        [e[4], e[5], e[6], e[7]],
-        [e[8], e[9], e[10], e[11]],
-        [e[12], e[13], e[14], e[15]],
-    ]
-}
-
 fn pack_draw_record(draw: &Draw, meta: [u32; 4], morph_meta: [u32; 4]) -> DrawRecordV5 {
     DrawRecordV5 {
         model: mat4_cols(draw.model),
@@ -369,47 +365,6 @@ fn pack_draw_record(draw: &Draw, meta: [u32; 4], morph_meta: [u32; 4]) -> DrawRe
         meta,
         morph_meta,
     }
-}
-
-/// Records of every copy of a batch, all with the material `row`.
-fn pack_instances(batch: &InstanceBatch, row: u32, records: &mut Vec<DrawRecordV5>) {
-    let draw = &batch.draw;
-    let base = pack_draw_record(
-        draw,
-        [row, 0, 0, 0],
-        [
-            0,
-            draw.mesh.vertices().len() as u32,
-            u32::from(
-                draw.material.alpha_cutoff.is_some() && draw.mesh.has_constant_vertex_alpha(),
-            ),
-            0,
-        ],
-    );
-    let still = draw.model == Mat4::IDENTITY;
-    let [a, b, c, _] = base.normal;
-    let colors = batch.instances.colors();
-    records.extend(batch.instances.poses().iter().enumerate().map(|(i, pose)| {
-        let mut record = base;
-        record.model = mat4_cols(if still {
-            pose.model
-        } else {
-            draw.model.mul_mat4(pose.model)
-        });
-        for (column, [x, y, z]) in record.normal.iter_mut().zip(pose.normal) {
-            *column = if still {
-                [x, y, z, 0.0]
-            } else {
-                std::array::from_fn(|k| a[k] * x + b[k] * y + c[k] * z)
-            };
-        }
-        // The shader reads no other row of the last column.
-        record.normal[3] = colors.map_or([0.0, 0.0, 0.0, 1.0], |colors| {
-            let [r, g, b] = colors[i];
-            [r, g, b, 2.0]
-        });
-        record
-    }));
 }
 
 fn upper3_det(m: Mat4) -> f32 {
@@ -1453,6 +1408,7 @@ impl Prepared {
                 .instance_batches
                 .iter()
                 .map(|batch| batch.instances.len())
+                .filter(|copies| *copies < LARGE)
                 .sum(),
         );
 
@@ -1576,6 +1532,9 @@ impl Prepared {
         }
         let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
+        let mut instance_rows = Vec::new();
+        // Batches that wait for the place of their rows.
+        let mut unplaced = Vec::new();
         for batch in &frame.instance_batches {
             let (draw, set) = (&batch.draw, &batch.instances);
             if draw.layer_mask & frame.layer_mask == 0
@@ -1591,10 +1550,17 @@ impl Prepared {
             if set.colors().is_some() {
                 parts = parts.with(Parts::TINT);
             }
-            let start = draw_records.len() as u32;
-            pack_instances(batch, row, &mut draw_records);
-            let end = u32::try_from(draw_records.len())
-                .map_err(|_| GpuError::InvalidFrame("instance count exceeds u32"))?;
+            let mut start = draw_records.len() as u32;
+            if set.len() < LARGE {
+                pack_instances(batch, row, &mut draw_records);
+            } else {
+                start = 0;
+                unplaced.push(batches.len());
+                instance_rows.push(InstanceRows::new(batch, row));
+            }
+            let end = start
+                .checked_add(u32::try_from(set.len()).unwrap_or(u32::MAX))
+                .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
             stats.instances += end - start;
             stats.triangles += draw.mesh.triangle_count() as u64 * u64::from(end - start);
             batches.push(Batch {
@@ -1611,8 +1577,22 @@ impl Prepared {
 
         // Stable far-to-near using one metric for the entire blended lane.
         blended.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
+        // Nothing deforms the vertices, and no line ends where the alpha of its vertices says so.
+        let still = |rec: &DrawRecordV5, mat: &PhysicalMaterialUniformV5, points: bool| {
+            rec.meta[2] == 0
+                && rec.morph_meta[0] == 0
+                && rec.morph_meta[3] == 0
+                && (points || mat.flags[3] == 0)
+        };
         for item in blended {
             let flat = item.flat.is_some();
+            let still = !flat
+                && item.key.topology != Topology::TriangleList
+                && still(
+                    &item.record,
+                    &item.material,
+                    item.key.topology == Topology::PointList,
+                );
             let range = item.flat.unwrap_or_else(|| {
                 let start = draw_records.len() as u32;
                 material_rows.push_item(
@@ -1629,7 +1609,7 @@ impl Prepared {
                 range,
                 transparent: true,
                 untextured_unlit_opaque: false,
-                static_unlit_opaque: false,
+                static_unlit_opaque: still,
                 parts: item.parts,
                 flat,
             });
@@ -1642,6 +1622,7 @@ impl Prepared {
             // two vertex-buffer modes; do not regroup expanded draws.
             let mut start = draw_records.len() as u32;
             let mut expanded = items.first().is_some_and(|(rec, _)| rec.morph_meta[3] != 0);
+            let all_still = items.iter().all(|(rec, mat)| still(rec, mat, false));
             for (rec, mat) in items {
                 let next_expanded = rec.morph_meta[3] != 0;
                 if expanded != next_expanded {
@@ -1652,7 +1633,7 @@ impl Prepared {
                         range: start..end,
                         transparent: false,
                         untextured_unlit_opaque: false,
-                        static_unlit_opaque: false,
+                        static_unlit_opaque: all_still,
                         parts: Parts::ALL,
                         flat: false,
                     });
@@ -1669,7 +1650,7 @@ impl Prepared {
                     range: start..end,
                     transparent: false,
                     untextured_unlit_opaque: false,
-                    static_unlit_opaque: false,
+                    static_unlit_opaque: all_still,
                     parts: Parts::ALL,
                     flat: false,
                 });
@@ -1679,6 +1660,7 @@ impl Prepared {
         let mut point_batches = Vec::with_capacity(point_groups.len());
         for (key, items) in point_groups {
             let start = draw_records.len() as u32;
+            let all_still = items.iter().all(|(rec, mat)| still(rec, mat, true));
             for (rec, mat) in items {
                 material_rows.push_item(&mut draw_records, rec, mat, key.textures);
             }
@@ -1688,7 +1670,7 @@ impl Prepared {
                 range: start..draw_records.len() as u32,
                 transparent: false,
                 untextured_unlit_opaque: false,
-                static_unlit_opaque: false,
+                static_unlit_opaque: all_still,
                 parts: Parts::ALL,
                 flat: false,
             });
@@ -1733,6 +1715,11 @@ impl Prepared {
         if draw_records.is_empty() {
             draw_records.push(DrawRecordV5::zeroed());
             material_rows.rows.push(PhysicalMaterialUniformV5::zeroed());
+        }
+        let record_count = InstanceRows::place(&mut instance_rows, draw_records.len())
+            .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
+        for (batch, rows) in unplaced.into_iter().zip(&instance_rows) {
+            batches[batch].range = rows.start..rows.start + rows.len();
         }
 
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
@@ -2123,6 +2110,8 @@ impl Prepared {
             particle_camera_plain,
             particle_camera_textured,
             draw_records,
+            instance_rows,
+            record_count,
             materials: material_rows.rows,
             batches,
             line_batches,

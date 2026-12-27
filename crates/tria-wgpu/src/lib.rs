@@ -12,6 +12,7 @@ mod draw_upload;
 mod effects;
 mod gpu;
 mod ibl;
+mod instance_rows;
 mod material_groups;
 mod opacity_map;
 mod pbr_variants;

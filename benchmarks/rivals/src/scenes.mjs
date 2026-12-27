@@ -40,9 +40,29 @@ export function cube() {
   return { positions, normals, uvs, indices };
 }
 
+/** A unit sphere with about `count` vertices, counter-clockwise from outside. */
+export function ball(count) {
+  const rings = Math.max(4, Math.round(Math.sqrt(count / 2))), around = 2 * rings;
+  const positions = [], normals = [], uvs = [], indices = [];
+  for (let j = 0; j <= rings; j += 1) for (let i = 0; i <= around; i += 1) {
+    const a = (i / around) * 2 * Math.PI, b = (j / rings) * Math.PI;
+    const n = [Math.cos(a) * Math.sin(b), Math.cos(b), -Math.sin(a) * Math.sin(b)];
+    normals.push(...n);
+    positions.push(n[0] / 2, n[1] / 2, n[2] / 2);
+    uvs.push(i / around, 1 - j / rings);
+    const at = j * (around + 1) + i;
+    if (j < rings && i < around) indices.push(at, at + around + 1, at + 1, at + 1, at + around + 1, at + around + 2);
+  }
+  return { positions, normals, uvs, indices };
+}
+
+/** The mesh of the objects of a scene, and where they are. */
+export const shapeOf = (kind, count) => (kind.dense ? ball(count / 8) : cube());
+export const objectsOf = (kind, count) => (kind.shadows ? shadowField(count) : field(kind.dense ? 8 : count));
+
 /** `count` cubes in a box in front of the camera, every one with its own place, turn and size. */
 export function field(count) {
-  const next = random(7), n = Math.cbrt(count), objects = [];
+  const next = random(7), n = Math.cbrt(count || 1), objects = [];
   const size = 0.55 * (22 / n);
   for (let i = 0; i < count; i += 1) {
     const axis = norm([next() - 0.5, next() - 0.5, next() - 0.5]), angle = next() * Math.PI, s = Math.sin(angle / 2);
@@ -61,10 +81,12 @@ export function field(count) {
 export function lift(object, time) { return object.position[1] + Math.sin(time * 2 + object.phase) * 0.6; }
 
 export const SCENES = {
+  empty: { title: 'Nothing but the background', counts: [0] },
   still: { title: 'Still, one node per object', moving: false },
   moving: { title: 'All move, one node per object', moving: true },
   'instanced-still': { title: 'Still, instancing API', moving: false, instanced: true },
   'instanced-moving': { title: 'All move, instancing API', moving: true, instanced: true },
+  dense: { title: 'Eight spheres with this many vertices together', dense: true, counts: [1000000] },
   orbit: { title: 'Still, camera moves', moving: false, orbit: true },
   shadows: { title: 'All move over a ground, sun with one 2048 shadow map', moving: true, shadows: true },
   points: { title: 'Colored points, camera moves', points: true, orbit: true, counts: [100000, 1000000] },

@@ -104,6 +104,13 @@ struct StaticDrawRecord {
     mat_index: u32,
 };
 
+// What raw lines and points read of a material.
+struct PrimitiveMaterial {
+    base_color: vec4<f32>,
+    emissive_cutoff: vec4<f32>,
+    mask: u32,
+};
+
 // === TRIA_BINDINGS_BEGIN ===
 @group(0) @binding(0) var<uniform> u_globals: Globals;
 @group(0) @binding(1) var<uniform> u_csm: CsmUniform;
@@ -141,6 +148,9 @@ fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
 }
 fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
 fn fetch_material_base_color(idx: u32) -> vec4<f32> { return materials[idx].base_color; }
+fn fetch_primitive_material(idx: u32) -> PrimitiveMaterial {
+    return PrimitiveMaterial(materials[idx].base_color, materials[idx].emissive_cutoff, materials[idx].flags.w);
+}
 fn fetch_plain_material(idx: u32) -> PhysicalMaterial {
     var m = plain_material();
     m.base_color = materials[idx].base_color;
@@ -1269,4 +1279,30 @@ fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     }
     // Lines and points do not model optical transmission.
     return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));
+}
+
+// Points, and lines without a MASK, that no skin or morph target moves. Everything that
+// `fs_primitive` computes for them is linear in the vertex color, so it is done once a vertex.
+struct StaticPrimitiveOut {
+    @builtin(position) clip_pos: vec4<f32>,
+    @location(0) @interpolate(perspective, center) color: vec4<f32>,
+};
+
+@vertex
+fn vs_primitive_static(v: StaticUnlitVertexIn) -> StaticPrimitiveOut {
+    let rec = fetch_static_draw_record(v.draw_id);
+    let mat = fetch_primitive_material(rec.mat_index);
+    let world = rec.model * vec4<f32>(v.position, 1.0);
+    let color = mat.base_color * v.color;
+    var out: StaticPrimitiveOut;
+    out.clip_pos = u_globals.view_proj * world;
+    out.color = vec4<f32>(color.rgb + mat.emissive_cutoff.xyz, select(color.a, 1.0, mat.emissive_cutoff.w != -1.0));
+    // A masked point has one alpha. Outside of the clip volume it leaves no fragment.
+    if (mat.mask != 0u && color.a < mat.emissive_cutoff.w) { out.clip_pos = vec4<f32>(0.0, 0.0, 2.0, 1.0); }
+    return out;
+}
+
+@fragment
+fn fs_primitive_static(p: StaticPrimitiveOut) -> @location(0) vec4<f32> {
+    return p.color;
 }

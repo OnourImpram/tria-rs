@@ -1,5 +1,5 @@
 import * as pc from 'playcanvas';
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, shapeOf, objectsOf, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 export const version = pc.version;
 export async function start({ canvas, backend, scene: name, count, model, width, height }, splats) {
@@ -73,7 +73,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     await new Promise((done, fail) => { asset.on('load', done); asset.on('error', fail); app.assets.add(asset); app.assets.load(asset); });
     app.root.addChild(asset.resource.instantiateRenderEntity());
   } else {
-    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
+    const data = objectsOf(kind, count), shape = shapeOf(kind, count);
     view = data.camera;
     const mesh = new pc.Mesh(device);
     mesh.setPositions(shape.positions);

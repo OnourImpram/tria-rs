@@ -19,7 +19,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js'
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
 import '@babylonjs/loaders/glTF/2.0/index.js';
 import { Bone } from '@babylonjs/core/Bones/bone.pure.js';
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, shapeOf, objectsOf, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 export const version = Engine.Version;
 // The glTF loader gets this class through bone.js, which package.json calls free of side effects. esbuild then drops
@@ -91,7 +91,7 @@ export async function start({ canvas, backend, scene: name, count, model, instan
     asset.addAllToScene();
     URL.revokeObjectURL(url);
   } else {
-    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
+    const data = objectsOf(kind, count), shape = shapeOf(kind, count);
     view = data.camera;
     const materials = PALETTE.map((rgb, i) => {
       const material = new PBRMaterial('m' + i, scene);

@@ -6,7 +6,10 @@
 //! [`Stage::extract_instanced`] hands the list to the GPU renderer as it is. Every other way
 //! into a frame writes the copies out as ordinary draws, so the CPU renderer, picking and
 //! exports see what a node for each copy would give.
-use std::sync::{Arc, OnceLock};
+use std::sync::{
+    Arc, OnceLock,
+    atomic::{AtomicU64, Ordering},
+};
 
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
@@ -154,6 +157,11 @@ impl InstancePose {
     }
 }
 
+fn next_revision() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
+
 fn determinant(m: &Mat4) -> f32 {
     let e = m.elements;
     let column = |i: usize| Vec3::new(e[i], e[i + 1], e[i + 2]);
@@ -169,6 +177,7 @@ pub struct InstanceSet {
     poses: Vec<InstancePose>,
     colors: Option<Vec<[f32; 3]>>,
     mirrored: bool,
+    revision: u64,
     /// Box around all copies of the last box asked for.
     bounds: OnceLock<(Aabb, Option<Aabb>)>,
 }
@@ -243,7 +252,15 @@ impl InstanceSet {
             self.poses.push(pose);
         }
         self.bounds = OnceLock::new();
+        self.revision = next_revision();
         Ok(())
+    }
+
+    /// Process-unique number of this content. It changes with everything that is set, so a
+    /// renderer can compare it instead of the copies. Clones have the same content and number.
+    #[must_use]
+    pub const fn revision(&self) -> u64 {
+        self.revision
     }
 
     /// Gives every copy a linear RGB color from 0 to 1 that multiplies the base color of its material, or
@@ -251,6 +268,7 @@ impl InstanceSet {
     pub fn set_colors(&mut self, colors: Option<&[[f32; 3]]>) -> Result<(), InstanceError> {
         let Some(colors) = colors else {
             self.colors = None;
+            self.revision = next_revision();
             return Ok(());
         };
         if colors.len() != self.poses.len() {
@@ -264,6 +282,7 @@ impl InstanceSet {
             return Err(InstanceError::Value { instance });
         }
         self.colors = Some(colors.to_vec());
+        self.revision = next_revision();
         Ok(())
     }
 

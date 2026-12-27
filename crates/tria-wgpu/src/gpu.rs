@@ -2093,6 +2093,10 @@ impl Renderer {
                             .as_ref()
                             .zip(self.opacity_mask_pipeline.as_ref())
                     });
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                let full = self.force_full_lit;
+                #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+                let full = false;
                 let frame_parts = Parts::of_frame(&data);
                 #[cfg(all(test, not(target_arch = "wasm32")))]
                 let frame_parts = if self.force_full_lit {
@@ -2276,17 +2280,20 @@ impl Renderer {
                     }
                 }
 
-                // 3b. LineList & PointList mesh draws
-                if !data.line_batches.is_empty() {
-                    pass.set_pipeline(&pipe.pbr_lines);
-                    // The raw opaque paths previously relied on the PBR
-                    // group bound before the triangle loop. Restore it if
-                    // the last triangle had the independent static layout.
-                    if static_group_bound {
-                        pass.set_bind_group(1, pbr_draw_group, &[]);
-                        static_group_bound = false;
+                // 3b. LineList & PointList mesh draws. Those that nothing deforms have the layout
+                // of the static unlit triangles.
+                let records_for = |still: bool| {
+                    if still {
+                        static_unlit_draw_group
+                    } else {
+                        pbr_draw_group
                     }
+                };
+                if !data.line_batches.is_empty() {
                     for batch in &data.line_batches {
+                        let still = batch.static_unlit_opaque && !full;
+                        pass.set_pipeline(pipe.pbr_lines.of(still));
+                        pass.set_bind_group(1, records_for(still), &[]);
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
@@ -2321,11 +2328,10 @@ impl Renderer {
                     }
                 }
                 if !data.point_batches.is_empty() {
-                    pass.set_pipeline(&pipe.pbr_points);
-                    if static_group_bound {
-                        pass.set_bind_group(1, pbr_draw_group, &[]);
-                    }
                     for batch in &data.point_batches {
+                        let still = batch.static_unlit_opaque && !full;
+                        pass.set_pipeline(pipe.pbr_points.of(still));
+                        pass.set_bind_group(1, records_for(still), &[]);
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
@@ -2404,7 +2410,7 @@ impl Renderer {
                     if self.supports_first_instance {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
-                    let mut cur_t_pipeline: Option<(Topology, bool, Parts)> = None;
+                    let mut cur_t_pipeline: Option<(Topology, bool, Parts, bool)> = None;
                     for batch in data.batches.iter().filter(|b| b.transparent) {
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
@@ -2417,17 +2423,17 @@ impl Renderer {
                         }
                         if cur_t_pipeline.is_none() {
                             pass.set_bind_group(0, pbr_global_group, &[]);
-                            pass.set_bind_group(1, pbr_draw_group, &[]);
                         }
                         let state = (
                             batch.key.topology,
                             batch.key.topology != Topology::TriangleList || batch.key.double_sided,
                             batch.parts.with(frame_parts).settled(),
+                            batch.static_unlit_opaque && !full,
                         );
                         if cur_t_pipeline != Some(state) {
                             let lit;
                             pass.set_pipeline(match state {
-                                (Topology::TriangleList, double_sided, parts) => {
+                                (Topology::TriangleList, double_sided, parts, _) => {
                                     let cull = if double_sided {
                                         OpaqueFaceCull::Both
                                     } else {
@@ -2442,9 +2448,14 @@ impl Renderer {
                                     );
                                     &lit
                                 }
-                                (Topology::LineList, ..) => &pipe.pbr_lines_transparent,
-                                (Topology::PointList, ..) => &pipe.pbr_points_transparent,
+                                (Topology::LineList, .., still) => {
+                                    pipe.pbr_lines_transparent.of(still)
+                                }
+                                (Topology::PointList, .., still) => {
+                                    pipe.pbr_points_transparent.of(still)
+                                }
                             });
+                            pass.set_bind_group(1, records_for(state.3), &[]);
                             cur_t_pipeline = Some(state);
                         }
                         let mesh = self.cache.mesh(batch.key.mesh);

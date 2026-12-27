@@ -1,5 +1,5 @@
 import { initTria, TriaEngine, GpuRenderer } from '../../../packages/tria-web/dist/gpu.js';
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, shapeOf, objectsOf, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 export const version = 'workspace';
 export async function start({ canvas, backend, scene: name, count, model, width, height }) {
@@ -39,7 +39,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     if (engine.splats.show) engine.splats.show();
     else after = () => engine.splats.project();
   } else {
-    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
+    const data = objectsOf(kind, count), shape = shapeOf(kind, count);
     if (kind.shadows) {
       engine.lights.setSunShadow({ cascades: 1, resolution: SHADOW.resolution, maxDistance: SHADOW.far });
       const paint = engine.materials.create({ baseColor: [...GROUND.color, 1], roughness: 1, metallic: 0 });

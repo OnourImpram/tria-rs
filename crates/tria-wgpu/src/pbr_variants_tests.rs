@@ -324,7 +324,7 @@ fn pipelines_wait_for_the_scene_that_needs_them() {
     let built = gpu.pipelines.lit.built();
     assert_eq!(built.len(), 1);
     assert_eq!(built[0].1, Parts::LIT);
-    assert!(!gpu.pipelines.splats.is_built() && !gpu.pipelines.pbr_lines.is_built());
+    assert!(!gpu.pipelines.splats.is_built() && !gpu.pipelines.pbr_lines.full.is_built());
 }
 
 #[test]
@@ -385,5 +385,174 @@ fn a_changed_copy_shows_like_in_a_renderer_that_never_saw_the_old_one() {
             let fresh = open().render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
             assert!(after == fresh, "{name}, tier 1 {force_tier1}");
         }
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn still_lines_and_points_draw_the_same_with_the_short_pipeline() {
+    let vertex = |i: u32| {
+        let turn = i as f32 * 2.399_963;
+        let r = (i as f32 / 900.0).sqrt() * 1.3;
+        [r * turn.cos(), r * turn.sin(), (i % 7) as f32 * 0.1 - 0.3]
+    };
+    let mesh = |topology, alpha: fn(u32) -> f32| {
+        let positions = (0..900).map(vertex).map(Vec3::from_array);
+        let vertices = positions.map(|position| tria_geometry::Vertex {
+            position,
+            normal: Vec3::Z,
+            uv: [0.25, 0.5],
+        });
+        let colors = (0..900).map(|i| [(i % 5) as f32 * 0.25, 0.8, (i % 3) as f32 * 0.4, alpha(i)]);
+        let mesh =
+            MeshData::from_vertices_with_topology(vertices.collect(), (0..900).collect(), topology);
+        Arc::new(mesh.unwrap().with_colors(colors.collect()).unwrap())
+    };
+    let varying: fn(u32) -> f32 = |i| (i % 4) as f32 * 0.33;
+    let base = Material {
+        base_color: [0.9, 0.7, 0.8, 0.9],
+        emissive: [0.05, 0.1, 0.0],
+        unlit: true,
+        ..Material::default()
+    };
+    let masked = Material {
+        alpha_cutoff: Some(0.5),
+        ..base.clone()
+    };
+    let opaque = Material {
+        base_color: [0.9, 0.7, 0.8, 1.0],
+        ..base.clone()
+    };
+    for (force_tier1, sample_count) in [(false, 1), (false, 4), (true, 1)] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        for topology in [
+            tria_geometry::Topology::PointList,
+            tria_geometry::Topology::LineList,
+        ] {
+            for (name, material, alpha) in [
+                ("opaque", &opaque, (|_| 1.0) as fn(u32) -> f32),
+                ("blended", &base, varying),
+                ("masked", &masked, varying),
+            ] {
+                let mut frame = frame();
+                let model = Mat4::from_scale(Vec3::new(1.0, 0.8, 1.1));
+                let mesh = mesh(topology, alpha);
+                let draw = Draw::new(node(), mesh, Arc::new(material.clone()), model);
+                frame.draws.push(draw.unwrap());
+                let what = format!("{topology:?} {name}, tier 1 {force_tier1}, {sample_count}x");
+                compare(&mut gpu, &frame, &what);
+            }
+        }
+        let pipes = &gpu.pipelines;
+        assert!(pipes.pbr_points.still.is_built() && pipes.pbr_lines.still.is_built());
+        assert!(pipes.pbr_points_transparent.still.is_built());
+        assert!(pipes.pbr_lines_transparent.still.is_built());
+    }
+}
+
+/// `n` small spheres on a grid, at another depth for every `turn`.
+fn grid(n: usize, turn: f32) -> Vec<f32> {
+    let wide = (n as f32).sqrt().ceil() as usize;
+    let step = 2.6 / wide as f32;
+    (0..n)
+        .flat_map(|i| {
+            let (x, y) = ((i % wide) as f32, (i / wide) as f32);
+            let z = (i as f32 * 0.7 + turn).sin() * 0.3;
+            let at = [
+                x * step - 1.3,
+                y * step - 1.3,
+                z,
+                0.0,
+                turn.sin(),
+                0.0,
+                turn.cos(),
+            ];
+            at.into_iter().chain([step * 0.4, step * 0.3, step * 0.4])
+        })
+        .collect()
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn large_sets_stay_on_the_gpu_and_look_like_a_draw_each() {
+    let mesh = Arc::new(MeshData::uv_sphere(1.0, 6, 4).unwrap());
+    let paint = |color: [f32; 3]| {
+        Arc::new(Material {
+            base_color: [color[0], color[1], color[2], 1.0],
+            ..Material::default()
+        })
+    };
+    let batch = |set: &Arc<InstanceSet>, color, at: f32| InstanceBatch {
+        draw: Draw::new(
+            node(),
+            mesh.clone(),
+            paint(color),
+            Mat4::from_translation(Vec3::new(at, 0.0, -at)),
+        )
+        .unwrap(),
+        instances: set.clone(),
+    };
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        let set = |n, turn| Arc::new(InstanceSet::from_transforms(&grid(n, turn)).unwrap());
+        let mut check = |sets: &[(&Arc<InstanceSet>, f32)], singles: usize, what: &str| {
+            let mut frame = frame();
+            frame.csm = Some(CsmSettings::default());
+            for i in 0..singles {
+                let at = Vec3::new(i as f32 * 0.002 - 1.0, 1.2, 0.0);
+                let model = Mat4::from_translation(at)
+                    .mul_mat4(Mat4::from_scale(Vec3::new(0.05, 0.05, 0.05)));
+                let draw = Draw::new(node(), mesh.clone(), paint([0.1, 0.9, 0.3]), model);
+                frame.draws.push(draw.unwrap());
+            }
+            for (i, (set, at)) in sets.iter().enumerate() {
+                let color = [[0.9, 0.3, 0.2], [0.2, 0.4, 0.9]][i % 2];
+                frame.instance_batches.push(batch(set, color, *at));
+            }
+            let before = gpu.cache.resident_rows.sent;
+            let resident = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+            let sent = gpu.cache.resident_rows.sent - before;
+            // The same as ordinary draws, by a renderer that has seen nothing before.
+            frame.expand_instances().unwrap();
+            let mut fresh = pollster::block_on(Renderer::headless(Options {
+                sample_count: 1,
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            let single = fresh.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+            let differ = resident.iter().zip(&single);
+            let differ = differ.filter(|(a, b)| a.abs_diff(**b) > 1).count();
+            assert!(
+                differ * 200 <= single.len(),
+                "{what}, tier 1 {force_tier1}: {differ} differ"
+            );
+            sent
+        };
+        let (a, b) = (set(700, 0.2), set(400, 1.0));
+        assert_eq!(check(&[(&a, 0.0), (&b, 0.3)], 3, "first"), 2);
+        assert_eq!(check(&[(&a, 0.0), (&b, 0.3)], 3, "again"), 0);
+        assert_eq!(check(&[(&a, 0.0), (&b, 0.3)], 40, "more draws before"), 0);
+        assert_eq!(check(&[(&a, 0.0), (&b, 0.4)], 40, "one node moved"), 1);
+        assert_eq!(check(&[(&b, 0.4), (&a, 0.0)], 3, "swapped"), 2);
+        assert_eq!(check(&[(&b, 0.4)], 1100, "draws where a set was"), 1);
+        assert_eq!(check(&[(&b, 0.4)], 3, "back in front"), 1);
+        let mut c = (*b).clone();
+        c.set_colors(Some(&vec![[1.0, 0.5, 0.2]; 400])).unwrap();
+        assert_eq!(check(&[(&Arc::new(c), 0.4)], 3, "colored"), 1);
+        let moved = set(400, 1.4);
+        assert_eq!(check(&[(&moved, 0.4)], 3, "moved copies"), 1);
+        assert_eq!(check(&[(&set(3000, 0.0), 0.0)], 0, "a larger table"), 1);
+        assert_eq!(check(&[(&set(100, 0.0), 0.0)], 0, "a small set"), 0);
     }
 }

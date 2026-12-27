@@ -41,8 +41,8 @@ async function main() {
   const t3 = performance.now();
   const step = 1 / 60;
   let n = 1;
-  const cpu = [], total = [];
-  for (let i = 0; i < warm; i += 1, n += 1) { await turn(); app.frame(n * step); await finished(); }
+  const cpu = [], total = [], early = [];
+  for (let i = 0; i < warm; i += 1, n += 1) { await turn(); const a = performance.now(); app.frame(n * step); await finished(); early.push(performance.now() - a); }
   await settle(app, (n - 1) * step);
   if (counting) for (const key of ['draws', 'submits', 'uploadBytes', 'uploadCalls', 'passes']) counts[key] = 0;
   for (let i = 0; i < frames; i += 1, n += 1) {
@@ -66,6 +66,7 @@ async function main() {
     load: { import: round(t1 - t0), start: round(t2 - t1), firstFrame: round(t3 - t2), total: round(t3 - t0) },
     cpu: { p50: round(percentile(cpu, 0.5)), p95: round(percentile(cpu, 0.95)) },
     complete: { p50: round(percentile(total, 0.5)), p95: round(percentile(total, 0.95)) },
+    series: { early: early.map(round), cpu: cpu.map(round), complete: total.map(round) },
     ...(counting ? { counts: { draws: counted.draws / frames, submits: counted.submits / frames, passes: counted.passes / frames, uploadBytes: Math.round(counted.uploadBytes / frames), uploadCalls: counted.uploadCalls / frames, bufferBytes: counted.bufferBytes, textureTexels: counted.textureTexels } } : { memory: { jsHeap: memory, wasm } }),
     picture,
   };

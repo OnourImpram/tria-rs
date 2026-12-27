@@ -1,4 +1,4 @@
-import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
+import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, shapeOf, objectsOf, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 /** One adapter for both renderers of three.js, `T` is `three` or `three/webgpu`. */
 export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats }, { canvas, scene: name, count, model, width, height }) {
@@ -41,7 +41,7 @@ export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats },
     const gltf = await new GLTFLoader().parseAsync(model.slice(0), '');
     scene.add(gltf.scene);
   } else {
-    const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
+    const data = objectsOf(kind, count), shape = shapeOf(kind, count);
     view = data.camera;
     const geometry = new T.BufferGeometry();
     geometry.setAttribute('position', new T.Float32BufferAttribute(shape.positions, 3));
