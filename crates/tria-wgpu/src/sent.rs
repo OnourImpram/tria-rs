@@ -104,14 +104,14 @@ mod tests {
                 mapped_at_creation: false,
             })
         };
-        let (first, second) = (buffer(), buffer());
+        let (first, second, other) = (buffer(), buffer(), buffer());
         let mut sent = Sent::default();
         assert!(sent.write(queue, "a", &first, &[1; 16]));
         assert!(!sent.write(queue, "a", &first, &[1; 16]));
         // The start of what is there is there as well.
         assert!(!sent.write(queue, "a", &first, &[1; 8]));
         assert!(sent.write(queue, "a", &first, &[1; 20]));
-        assert!(sent.write(queue, "b", &second, &[1; 20]));
+        assert!(sent.write(queue, "b", &other, &[1; 20]));
         assert!(sent.write(queue, "a", &second, &[1; 20]));
         assert!(sent.write(queue, "a", &second, &[2; 20]));
         assert!(!sent.write(queue, "a", &second, &[2; 20]));
