@@ -1829,6 +1829,30 @@ export class TriaEngine {
         }
     }
     /**
+     * Edits a nonempty top-first RGBA8 rectangle of a live decoded level-zero
+     * texture without changing its size, ID or material bindings. The entire
+     * stored RGBA payload (not just the rectangle) must be within max_bytes,
+     * at most 64 MiB. Compressed textures, stored mip pyramids and active CPU
+     * mip sampling are rejected. A byte-identical edit keeps the old view;
+     * changed texels use an independent immutable backing with the existing
+     * sampling metadata. This does not issue a partial GPU upload.
+     * @param {number} id
+     * @param {number} x
+     * @param {number} y
+     * @param {number} width
+     * @param {number} height
+     * @param {Uint8Array} rgba
+     * @param {number} max_bytes
+     */
+    update_texture_region(id, x, y, width, height, rgba, max_bytes) {
+        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_update_texture_region(this.__wbg_ptr, id, x, y, width, height, ptr0, len0, max_bytes);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Copies the stored decoded level-zero RGBA8 pixels and sampling metadata.
      * The little-endian packet contains seven u32 header values, then the
      * original top-first RGBA bytes. The payload budget is at most 64 MiB.

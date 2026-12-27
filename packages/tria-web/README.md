@@ -139,7 +139,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
-| `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
+| `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
@@ -1146,6 +1146,32 @@ GPU textures, perform color conversion or read filtered, mip or render-target
 pixels. The optional second argument is a payload budget of 0–64 MiB
 (default 64 MiB), checked before the native copy. Other internal metadata
 (e.g. imported UV selection) is not part of a texture recreation contract.
+
+For a bounded rectangular edit without replacing the full source on the
+JavaScript side, use `textures.updateRegion(id, x, y, pixels, maxBytes?)`:
+
+```ts
+const atlas = engine.textures.create(
+  { width: 2, height: 2, data: new Uint8Array(16).fill(255) }
+);
+// Replace the top-right pixel, retaining all other stored RGBA bytes.
+engine.textures.updateRegion(atlas, 1, 0,
+  { width: 1, height: 1, data: new Uint8Array([255, 0, 0, 128]) }, 16);
+```
+
+Coordinates are zero-based, top-left pixels; width and height must be positive.
+The input is tightly packed, non-premultiplied RGBA8 in a genuine
+`Uint8Array` or `Uint8ClampedArray` on an ordinary ArrayBuffer. It is
+copied before the native edit. The optional cap (0–64 MiB, default 64 MiB)
+applies to the **entire** resident RGBA payload, even for a no-op, not the
+size of the rectangle. Temporary transport and rebuild memory is additional.
+The size, texture ID, color space, wrap/filter and imported sampling-view
+metadata stay; every existing material bound to this texture sees the edit.
+Independent clones retain their pixels. Invalid, out-of-bounds and stale
+edits change nothing; compressed, stored-mip and active CPU-mip views are
+rejected. An exact no-op keeps the current allocation, while a changed
+edit rebuilds the immutable backing. This is not a GPU subimage upload
+or a partial-upload performance guarantee.
 
 To give one material an independent texture instead of editing every material
 that shares an image, clone the stored decoded texture first:

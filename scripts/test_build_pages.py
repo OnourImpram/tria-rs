@@ -77,6 +77,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r79-studio-post-capability/post-browser.cjs",
                          "scripts/r79-studio-post-capability/verify-post.py",
                          "apps/studio/src/r79_post_capability_tests.rs",
+                         "scripts/r80-studio-local-translation/translation-browser.cjs",
+                         "scripts/r80-studio-local-translation/verify-translation.py",
+                         "apps/studio/src/r80_local_translation_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1070,6 +1073,123 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "post-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-post.py"), "--self-test"], text=True)
         self.assertIn("three invalid CPU buffers, three corrupt PNGs, three wrong typed native flags, seven false capability states and three malformed rejected capture records rejected", proof)
+
+
+    def test_permanent_studio_local_translation_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio requested and effective post-processing capability disclosure\n'
+        start = '      - name: Actual Studio selected static local numeric translation and native history\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Local translation evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R80_TRANSLATION_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r80_local_translation_tests::r80_native_local_translation_existing_edit_history '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r80-studio-local-translation/translation-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r80-studio-local-translation/verify-translation.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-local-translation"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r80-studio-build-origin-v1'",
+            "'schema':'tria-r80-native-local-translation-origin-v1'",
+            "if 'R80_TRANSLATION_NATIVE ' in x]==list(rows)",
+            "if 'R80_TRANSLATION_CONTROL ' in x]==[oracle]",
+            "files['r80-local-translation.glb']=={'bytes':1400",
+            "len(expected)==23",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_native_numeric_local_translation' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n['files']==23 and n['completeCpuRgba']==7 and n['fullUndoRedoExact'] and n['historyOneCommand'] and n['localPositionOnly']",
+            "v['actualTarget'] and v['retainedHealthy'] and v['builtinSelectedUnsupported'] and v['rawFiles']==72 and v['actualTypedDenials']==8 and v['oneExplicitApply']",
+            "assert r['browserEvidenceFiles']==144",
+            "assert len(native)==23 and len(rawfiles)==144",
+            "sum(p.suffix=='.rgba' for p in native)==7",
+            "sum(p.suffix=='.json' for p in native)==8",
+            "sum(p.suffix=='.glb' for p in native)==8",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==50",
+            "sum(p.suffix=='.json' for p in rawfiles)==50",
+            "sum(p.suffix=='.glb' for p in rawfiles)==44",
+            "sum(p.is_file() for p in e.rglob('*'))==184",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r80-studio-local-translation/**'", workflow)
+        folder = ROOT / "scripts/r80-studio-local-translation"
+        pins = {
+            "translation-browser.cjs": "72b1f19df093a350c98ca6f00c3c06933d2b6919226e73ca3ffd1737be6729f9",
+            "verify-translation.py": "a1b01a78517c1cfce6972cf4c6102946bfd725396b7b62a29695a723a7b2ec31",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "translation-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-translation.py"), "--self-test"], text=True)
+        self.assertIn("three malformed CPU buffers, four invalid typed local positions, four invalid process-local IDs and three malformed GLBs rejected", proof)
+
+        # These are parser-only mutations of the capture registry, not browser
+        # or native evidence. The real desired gate replays all complete files.
+        import copy
+        import runpy
+        scope = runpy.run_path(str(folder / "verify-translation.py"))
+        lane_caps, names = scope["lane_caps"], set(scope["COMMON_ROWS"] + scope["DESIRED_ROWS"])
+        denials = scope["DENIAL_ROWS"]
+        lane = {"caps": {name: {} for name in names - set(denials)},
+                "denials": [{"name": name, "capture": {}} for name in denials]}
+        original = copy.deepcopy(lane)
+        self.assertEqual(set(lane_caps(lane, True, names)), names)
+        self.assertEqual(lane, original)
+        mutations = (
+            lambda r: r["denials"].reverse(),
+            lambda r: r["denials"].pop(),
+            lambda r: r["denials"].append(r["denials"][0]),
+            lambda r: r["caps"].update({denials[0]: {}}),
+            lambda r: r["caps"].pop("builtin-denied"),
+            lambda r: r["caps"].update({"invented": {}}),
+            lambda r: r["denials"][0].update({"capture": None}),
+            lambda r: r.update({"caps": []}),
+            lambda r: r.update({"denials": {}}),
+        )
+        for mutate in mutations:
+            altered = copy.deepcopy(lane)
+            mutate(altered)
+            with self.assertRaises(AssertionError):
+                lane_caps(altered, True, names)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

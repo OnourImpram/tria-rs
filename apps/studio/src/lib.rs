@@ -1103,6 +1103,103 @@ impl Exhibit {
         self.gizmo.target = None;
     }
 
+    /// Studio-only numeric editing is scoped to a visible selected node of an
+    /// admitted static local GLB; the native scene owns the authoritative TRS.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_static_local_transform(&self) -> Option<(NodeId, Transform)> {
+        let id = self.chosen?;
+        if id.get() > 9_007_199_254_740_991
+            || self.history.is_tombstoned(id)
+            || !self.can_export_static_glb()
+            || !self
+                .stage
+                .scene
+                .world_nodes()
+                .ok()?
+                .iter()
+                .any(|n| n.id == id && n.visible)
+        {
+            return None;
+        }
+        let transform = *self.stage.scene.node(id)?.transform();
+        transform
+            .translation()
+            .is_finite()
+            .then_some((id, transform))
+    }
+
+    /// Browser readback of the exact process-local target and its authored local
+    /// translation. An absent or unsupported target uses null, never ID zero.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_local_translation_json(&self) -> String {
+        let Some((id, transform)) = self.selected_static_local_transform() else {
+            return "null".to_string();
+        };
+        // Match the canonical SceneDocument's representation of either signed zero.
+        let [x, y, z] = transform
+            .translation()
+            .to_array()
+            .map(|v| if v == 0.0 { 0.0 } else { v });
+        format!(r#"{{"nodeId":"{}","translation":[{x},{y},{z}]}}"#, id.get())
+    }
+
+    /// Commit one explicit local translation edit. Validate the complete
+    /// affected subtree before touching the scene or its undo/redo stacks.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_local_translation(&mut self, raw_id: u64, translation: Vec3) -> Result<bool> {
+        if !translation.is_finite() || self.gizmo.is_dragging() {
+            return Ok(false);
+        }
+        let Some((id, before)) = self.selected_static_local_transform() else {
+            return Ok(false);
+        };
+        if id.get() != raw_id || before.translation() == translation {
+            return Ok(false);
+        }
+
+        let mut after = before;
+        after.set_translation(translation);
+        let local = after
+            .matrix()
+            .ok_or("Invalid local translation transform")?;
+        let scene = &self.stage.scene;
+        let node = scene
+            .node(id)
+            .ok_or("Selected local node no longer exists")?;
+        let world = match node.parent() {
+            Some(parent) => scene.world_matrix(parent)?.mul_mat4(local),
+            None => local,
+        };
+        // Match Scene's parent-to-child matrix composition, without staging a
+        // mutation or advancing its revision on an unrepresentable descendant.
+        let mut pending = vec![(id, world)];
+        while let Some((node_id, world)) = pending.pop() {
+            if !world.is_finite() {
+                return Err("Local translation would produce a non-finite world transform".into());
+            }
+            let node = scene.node(node_id).ok_or("Local node no longer exists")?;
+            for &child in node.children() {
+                let child_local = scene
+                    .node(child)
+                    .ok_or("Local child no longer exists")?
+                    .transform()
+                    .matrix()
+                    .ok_or("Invalid local child transform")?;
+                pending.push((child, world.mul_mat4(child_local)));
+            }
+        }
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetTransform {
+                node: id,
+                before,
+                after,
+                transaction_id: None,
+            },
+        )?;
+        Ok(true)
+    }
+
     /// Sets the active [`TransformGizmo`] mode (`Translate`, `Rotate`, or `Scale`).
     pub fn set_gizmo_mode(&mut self, mode: GizmoMode) {
         self.gizmo.mode = mode;
@@ -1799,3 +1896,6 @@ mod r78_gizmo_controls_tests;
 
 #[cfg(test)]
 mod r79_post_capability_tests;
+
+#[cfg(test)]
+mod r80_local_translation_tests;
