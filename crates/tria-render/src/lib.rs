@@ -18,6 +18,7 @@ mod flat;
 mod frame;
 mod ibl;
 mod instances;
+mod mip_box;
 mod png;
 mod shared;
 mod splat_cloud;

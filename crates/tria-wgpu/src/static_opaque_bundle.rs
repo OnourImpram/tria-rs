@@ -106,7 +106,7 @@ impl Signature {
             let mesh = input.cache.mesh(batch.key.mesh);
             for (instances, face_cull) in batch.color_runs() {
                 commands.push(Command {
-                    vertices: mesh.vertices.clone(),
+                    vertices: mesh.vertices().clone(),
                     indices: mesh.indices.clone(),
                     count: mesh.count,
                     instances,
@@ -152,7 +152,7 @@ impl Signature {
                 }))
                 .all(|(cmd, (batch, range, face_cull))| {
                     let mesh = input.cache.mesh(batch.key.mesh);
-                    cmd.vertices == mesh.vertices
+                    cmd.vertices == *mesh.vertices()
                         && cmd.indices == mesh.indices
                         && cmd.count == mesh.count
                         && cmd.instances == range

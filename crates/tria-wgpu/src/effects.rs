@@ -624,7 +624,7 @@ fn mark_selection(
             pass.set_pipeline(&marks[usize::from(batch.key.double_sided)]);
             pass.set_bind_group(2, inputs.cache.material_group(batch.key.textures), &[]);
             pass.set_bind_group(3, &mesh.morph_group, &[]);
-            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
             pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
             if inputs.first_instance {
                 pass.draw_indexed(0..mesh.count, 0, batch.range.clone());

@@ -273,3 +273,44 @@ fn the_shader_is_valid_and_can_become_glsl_for_webgl2() {
         assert!(text.contains("void main"));
     }
 }
+
+/// The turn of a raw splat has its scalar last. Read as the first number it stood still.
+#[test]
+fn a_raw_splat_turns_like_the_same_splat_in_a_cloud() {
+    let record = |rotation| SplatRecord {
+        position: [0.0; 3],
+        opacity: 0.9,
+        scale_or_conic: [0.6, 0.08, 0.08],
+        radius_px: 0.0,
+        rotation,
+        color: [1.0, 0.4, 0.2, 0.9],
+    };
+    let mut gpu = renderer(false, 1);
+    let mut draw = |rotation: [f32; 4], raw: bool| {
+        let mut frame = look(Vec3::new(0.0, 0.0, 5.0), false);
+        let splats = vec![record(rotation)];
+        if raw {
+            frame.splat_batches.push(SplatBatch {
+                splats: splats.into(),
+                ..Default::default()
+            });
+        } else {
+            frame.splat_clouds.push(SplatCloudBatch {
+                splats: PackedSplats::pack(splats, None, 0).unwrap(),
+                ..Default::default()
+            });
+        }
+        gpu.render_to_rgba(&frame, SIZE.0, SIZE.1).unwrap().rgba
+    };
+    let (sin, cos) = 0.55_f32.sin_cos();
+    let turn = [0.0, 0.0, sin, cos];
+    let raw = draw(turn, true);
+    let apart = |a: &[u8], b: &[u8]| (a.iter().zip(b)).map(|(a, b)| a.abs_diff(*b)).max();
+    let (cloud, still) = (draw(turn, false), draw([0.0, 0.0, 0.0, 1.0], true));
+    assert!(
+        apart(&raw, &cloud).unwrap() <= 6,
+        "{:?}",
+        apart(&raw, &cloud)
+    );
+    assert!(apart(&raw, &still).unwrap() > 60);
+}

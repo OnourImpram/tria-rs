@@ -1441,6 +1441,10 @@ impl Renderer {
         }
 
         // Upload meshes, PBR mipmapped textures, storage buffers, and custom shader pipelines
+        #[cfg(test)]
+        {
+            self.cache.full_points = self.force_full_lit;
+        }
         let uploaded =
             self.cache
                 .update(&self.device, &self.queue, &self.pipelines, frame, &mut data);
@@ -1984,7 +1988,7 @@ impl Renderer {
                             let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);
                             pass.set_bind_group(1, &mesh.morph_group, &[]);
                             pass.set_bind_group(2, tex_bg, &[]);
-                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
@@ -2136,7 +2140,7 @@ impl Renderer {
                         {
                             debug_assert!(matches!(lane, OpaqueLane::General));
                             let mesh = self.cache.mesh(batch.key.mesh);
-                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
@@ -2260,7 +2264,7 @@ impl Renderer {
                                 pass.set_bind_group(2, mat_bg, &[]);
                                 pass.set_bind_group(3, &mesh.morph_group, &[]);
                             }
-                            pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                            pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
@@ -2312,7 +2316,7 @@ impl Renderer {
                             }
                             continue;
                         }
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2336,7 +2340,12 @@ impl Renderer {
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        let vertices = if still {
+                            mesh.still_points()
+                        } else {
+                            mesh.vertices()
+                        };
+                        pass.set_vertex_buffer(0, vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2383,7 +2392,7 @@ impl Renderer {
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(
@@ -2462,7 +2471,15 @@ impl Renderer {
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        let still_points = batch.key.topology == Topology::PointList
+                            && batch.static_unlit_opaque
+                            && !full;
+                        let vertices = if still_points {
+                            mesh.still_points()
+                        } else {
+                            mesh.vertices()
+                        };
+                        pass.set_vertex_buffer(0, vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
@@ -2498,7 +2515,7 @@ impl Renderer {
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
-                        pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                        pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {
                             pass.draw_indexed(
@@ -2638,7 +2655,7 @@ impl Renderer {
                 pass.set_bind_group(1, pbr_draw_group, &[]);
                 pass.set_bind_group(2, &material, &[]);
                 pass.set_bind_group(3, &mesh.morph_group, &[]);
-                pass.set_vertex_buffer(0, mesh.vertices.slice(..));
+                pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                 pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                 if self.supports_first_instance {
                     pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
@@ -4905,7 +4922,7 @@ mod constrained_limit_tests {
     fn r31_raw_buffer_sizes(gpu: &Renderer, key: usize) -> (u64, u64, Option<u64>) {
         let mesh = gpu.cache.mesh(key);
         (
-            mesh.vertices.size(),
+            mesh.vertices().size(),
             mesh.indices.size(),
             mesh.raw_mask_lines.as_ref().map(wgpu::Buffer::size),
         )

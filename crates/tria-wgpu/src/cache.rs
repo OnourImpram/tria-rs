@@ -217,6 +217,14 @@ pub(crate) struct GpuVertex {
     pub uv1: [f32; 2],
 }
 
+/// All that a raw point needs which nothing deforms, in 28 bytes in place of 96.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
+pub(crate) struct StillPoint {
+    pub position: [f32; 3],
+    pub color: [f32; 4],
+}
+
 // Capture the primary sampling coordinates and the private complementary stream
 // for built-in PBR. Custom vertices only consume the unchanged first 32 bytes;
 // the optional raw MASK line buffer replaces both raw-unused UVs below.
@@ -257,6 +265,41 @@ fn encode_source_vertex_id(index: u32) -> [f32; 2] {
     [(index & 0xffff) as f32, (index >> 16) as f32]
 }
 
+/// A buffer of `count` items, written in its own mapped memory a few at a time, so that a large
+/// mesh does not need a second copy of all its vertices on the way.
+fn buffer_of<T: bytemuck::Pod>(
+    device: &wgpu::Device,
+    label: &str,
+    usage: wgpu::BufferUsages,
+    count: usize,
+    item: impl Fn(usize) -> T,
+) -> wgpu::Buffer {
+    const ITEMS: usize = 4096;
+    // Copies and maps go by 4 bytes, and WebGPU also wants offsets of maps that 8 divides.
+    const { assert!(size_of::<T>() * ITEMS % 8 == 0 && size_of::<T>() % 4 == 0) };
+    let size = size_of::<T>() as u64;
+    let buffer = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size: size * count as u64,
+        usage,
+        mapped_at_creation: count > 0,
+    });
+    if count > 0 {
+        let mut part = Vec::with_capacity(ITEMS.min(count));
+        for start in (0..count).step_by(ITEMS) {
+            let end = count.min(start + ITEMS);
+            part.clear();
+            part.extend((start..end).map(&item));
+            buffer
+                .slice(size * start as u64..size * end as u64)
+                .get_mapped_range_mut()
+                .copy_from_slice(bytemuck::cast_slice(&part));
+        }
+        buffer.unmap();
+    }
+    buffer
+}
+
 /// One duplicate per index occurrence, not a new geometric tessellation.
 /// Bounds are exactly the two authored endpoint alphas, even with shared
 /// vertices, signed colors, or reversed segments. The original vertex ID
@@ -292,7 +335,10 @@ fn raw_mask_line_vertices(source: &MeshData, max_bytes: u64) -> Result<Vec<GpuVe
 
 pub(crate) struct GpuMesh {
     source: Weak<MeshData>,
-    pub vertices: wgpu::Buffer,
+    /// Missing while only still raw points are drawn from this mesh.
+    vertices: Option<wgpu::Buffer>,
+    /// The vertices of [`StillPoint`], for batches of points that nothing deforms.
+    still_points: Option<wgpu::Buffer>,
     pub indices: wgpu::Buffer,
     /// Lazily allocated only for varying-alpha raw LineList MASK draws.
     /// Shares the original mesh's weak-source cache lifetime.
@@ -301,7 +347,60 @@ pub(crate) struct GpuMesh {
     pub count: u32,
 }
 
+/// The vertex buffers of a mesh.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum VertexKind {
+    Full,
+    StillPoints,
+}
+
 impl GpuMesh {
+    /// The full vertices. [`Cache::update`] uploads them for every use but still raw points.
+    pub fn vertices(&self) -> &wgpu::Buffer {
+        self.vertices.as_ref().expect("full vertices are resident")
+    }
+
+    #[cfg(test)]
+    pub fn has_full_vertices(&self) -> bool {
+        self.vertices.is_some()
+    }
+
+    pub fn still_points(&self) -> &wgpu::Buffer {
+        self.still_points.as_ref().expect("points are resident")
+    }
+
+    /// Uploads the vertices of this kind unless they are there. Says whether it did.
+    fn ensure(&mut self, device: &wgpu::Device, kind: VertexKind) -> Result<bool, GpuError> {
+        let (slot, stride) = match kind {
+            VertexKind::Full => (&mut self.vertices, size_of::<GpuVertex>()),
+            VertexKind::StillPoints => (&mut self.still_points, size_of::<StillPoint>()),
+        };
+        if slot.is_some() {
+            return Ok(false);
+        }
+        let source = self.source.upgrade().ok_or(GpuError::InvalidFrame(
+            "mesh retired before the upload of its vertices",
+        ))?;
+        let count = source.vertices().len();
+        check_buffer(device, count as u64 * stride as u64)?;
+        let usage = wgpu::BufferUsages::VERTEX;
+        *slot = Some(match kind {
+            VertexKind::Full => {
+                let vertex = source_vertex(&source);
+                buffer_of(device, "Tria GpuVertex buffer", usage, count, vertex)
+            }
+            VertexKind::StillPoints => {
+                let (vertices, colors) = (source.vertices(), source.colors());
+                buffer_of(device, "Tria still points", usage, count, |i| StillPoint {
+                    position: vertices[i].position.to_array(),
+                    color: colors.map_or([1.0; 4], |colors| colors[i]),
+                })
+            }
+        });
+        Ok(true)
+    }
+
+    /// Everything but the vertices, which [`Self::ensure`] adds.
     fn upload(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
@@ -310,7 +409,6 @@ impl GpuMesh {
         source: &Arc<MeshData>,
     ) -> Result<Self, GpuError> {
         let v_count = source.vertices().len();
-        check_buffer(device, v_count as u64 * size_of::<GpuVertex>() as u64)?;
         check_buffer(device, size_of_val(source.indices()) as u64)?;
         let count = u32::try_from(source.indices().len())
             .map_err(|_| GpuError::InvalidFrame("index count exceeds u32"))?;
@@ -336,13 +434,6 @@ impl GpuMesh {
         let morph_capacity = usize::try_from(morph_texels)
             .map_err(|_| GpuError::InvalidFrame("morph delta count exceeds usize"))?;
 
-        let data: Vec<GpuVertex> = (0..v_count).map(source_vertex(source)).collect();
-
-        let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Tria GpuVertex buffer"),
-            contents: bytemuck::cast_slice(&data),
-            usage: wgpu::BufferUsages::VERTEX,
-        });
         let indices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Tria index buffer"),
             contents: bytemuck::cast_slice(source.indices()),
@@ -405,7 +496,8 @@ impl GpuMesh {
 
         Ok(Self {
             source: Arc::downgrade(source),
-            vertices,
+            vertices: None,
+            still_points: None,
             indices,
             raw_mask_lines: None,
             morph_group,
@@ -513,6 +605,8 @@ pub(crate) struct Cache {
     tier: RenderTier,
     anisotropy_clamp: u16,
     meshes: HashMap<usize, GpuMesh>,
+    /// Tests only: draw every raw point from the full vertices.
+    pub full_points: bool,
     textures: HashMap<usize, GpuTexture>,
     // Ordinary decoded views retain separate weak source entries/samplers, but
     // may reference the same storage. Track all eligible live view keys so
@@ -693,6 +787,7 @@ impl Cache {
             tier: pipe.tier,
             anisotropy_clamp,
             meshes: HashMap::new(),
+            full_points: false,
             textures: HashMap::new(),
             decoded_level_zero_views: HashMap::new(),
             material_groups: MaterialGroups::default(),
@@ -837,17 +932,22 @@ impl Cache {
             }
             let mesh_key = Arc::as_ptr(&draw.mesh) as usize;
             // Wide lines and sized points come as triangles of their own.
-            if draw.spread().is_none()
-                && let Entry::Vacant(slot) = self.meshes.entry(mesh_key)
-            {
-                slot.insert(GpuMesh::upload(
-                    device,
-                    queue,
-                    self.tier,
-                    &pipe.morph_layout,
-                    &draw.mesh,
-                )?);
-                prepared.stats.mesh_uploads += 1;
+            if draw.spread().is_none() {
+                // What the batches of raw points need is known below.
+                let points = draw.mesh.topology() == Topology::PointList;
+                if let Entry::Vacant(slot) = self.meshes.entry(mesh_key) {
+                    let (tier, layout) = (self.tier, &pipe.morph_layout);
+                    // As before, a mesh that is too large fails before anything of it is there.
+                    if !points {
+                        let bytes = draw.mesh.vertices().len() * size_of::<GpuVertex>();
+                        check_buffer(device, bytes as u64)?;
+                    }
+                    slot.insert(GpuMesh::upload(device, queue, tier, layout, &draw.mesh)?);
+                    prepared.stats.mesh_uploads += 1;
+                }
+                if !points && let Some(mesh) = self.meshes.get_mut(&mesh_key) {
+                    mesh.ensure(device, VertexKind::Full)?;
+                }
             }
             let m = &draw.material;
             // Off-camera ordinary opaque triangle casters are never submitted
@@ -881,6 +981,26 @@ impl Cache {
                     continue;
                 }
                 self.ensure_texture(device, queue, tex, &mut prepared.stats)?;
+            }
+        }
+        let still_points =
+            |batch: &crate::scene::Batch| batch.static_unlit_opaque && !self.full_points;
+        let point_uses = (prepared.point_batches.iter())
+            .chain(prepared.batches.iter())
+            .map(|batch| (batch, still_points(batch)))
+            .chain(prepared.caster_batches.iter().map(|batch| (batch, false)))
+            .chain(prepared.selected_batches.iter().map(|batch| (batch, false)))
+            .filter(|(batch, _)| batch.key.topology == Topology::PointList)
+            .map(|(batch, still)| (batch.key.mesh, still))
+            .chain(prepared.custom_draws.iter().map(|d| (d.mesh_key, false)));
+        for (key, still) in point_uses {
+            let kind = if still {
+                VertexKind::StillPoints
+            } else {
+                VertexKind::Full
+            };
+            if let Some(mesh) = self.meshes.get_mut(&key) {
+                mesh.ensure(device, kind)?;
             }
         }
         // Only color batches marked in Prepared can use the extra buffer.
@@ -1838,19 +1958,13 @@ fn upload_texture_with_mips(
     let format = texture_wgpu_format(source.color_space());
     // Preserve the ordinary stored/generated chain. The explicit baked-only
     // route samples LOD0 and uploads that level without cloning the source.
-    let owned_with_mips;
-    let tex_ref = if !baked_level_zero_only && needs_ordinary_decoded_mips(source) {
-        let mut cloned = source.clone();
-        cloned.generate_mipmaps();
-        owned_with_mips = Some(cloned);
-        owned_with_mips.as_ref().unwrap()
-    } else {
-        source
-    };
+    let derive_mips = !baked_level_zero_only && needs_ordinary_decoded_mips(source);
     let mip_count = if baked_level_zero_only {
         1
+    } else if derive_mips {
+        source.max_mip_levels()
     } else {
-        tex_ref.mip_levels()
+        source.mip_levels()
     };
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some(match source.color_space() {
@@ -1865,24 +1979,35 @@ fn upload_texture_with_mips(
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
     });
-    for level in 0..mip_count {
-        if let Some((mw, mh, data)) = tex_ref.mip_level_data(level) {
-            queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: &texture,
-                    mip_level: level,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                },
-                data,
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(4 * mw),
-                    rows_per_image: Some(mh),
-                },
-                extent(mw, mh),
-            );
+    let write = |level: u32, width: u32, height: u32, data: &[u8]| {
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: level,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            data,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(4 * width),
+                rows_per_image: Some(height),
+            },
+            extent(width, height),
+        );
+    };
+    let stored = if derive_mips { 1 } else { mip_count };
+    for level in 0..stored {
+        if let Some((width, height, data)) = source.mip_level_data(level) {
+            write(level, width, height, data);
         }
+    }
+    if derive_mips {
+        let mut level = 0;
+        source.derive_mip_levels(|width, height, data| {
+            level += 1;
+            write(level, width, height, data);
+        });
     }
     let view = texture.create_view(&Default::default());
     (texture, view)

@@ -445,66 +445,44 @@ impl Texture {
         if self.compressed.is_some() {
             return;
         }
-        self.mipmaps.clear();
-        let lut = linear_lut();
-        let mut prev_w = self.width;
-        let mut prev_h = self.height;
-        let mut prev_data = self.rgba.as_slice();
-        while prev_w > 1 || prev_h > 1 {
-            let next_w = (prev_w / 2).max(1);
-            let next_h = (prev_h / 2).max(1);
-            let mut next = vec![0u8; (next_w as usize) * (next_h as usize) * 4];
-            if (prev_w > 1 && !prev_w.is_multiple_of(2))
-                || (prev_h > 1 && !prev_h.is_multiple_of(2))
-            {
+        let mut levels = Vec::new();
+        self.derive_mip_levels(|width, height, data| levels.push((width, height, data.to_vec())));
+        self.mipmaps = levels;
+    }
+    /// Hands each level of the pyramid of [`Self::generate_mipmaps`] below the base to `visit`,
+    /// as width, height and RGBA bytes, without storing it. Only the level before it is kept.
+    pub fn derive_mip_levels(&self, mut visit: impl FnMut(u32, u32, &[u8])) {
+        if self.compressed.is_some() {
+            return;
+        }
+        let [mut width, mut height] = [self.width, self.height];
+        let mut above = std::borrow::Cow::Borrowed(self.rgba.as_slice());
+        while width > 1 || height > 1 {
+            let next = [(width / 2).max(1), (height / 2).max(1)];
+            let odd = |side: u32| side > 1 && !side.is_multiple_of(2);
+            let data = if odd(width) || odd(height) {
+                let mut data = vec![0u8; next[0] as usize * next[1] as usize * 4];
                 area_mip(
-                    [prev_w, prev_h],
-                    [next_w, next_h],
-                    prev_data,
-                    &mut next,
+                    [width, height],
+                    next,
+                    &above,
+                    &mut data,
                     self.color_space,
-                    lut,
+                    linear_lut(),
                     self.constant_alpha,
                 );
+                data
             } else {
-                for y in 0..next_h {
-                    let sy0 = (y * 2).min(prev_h - 1) as usize;
-                    let sy1 = (y * 2 + 1).min(prev_h - 1) as usize;
-                    for x in 0..next_w {
-                        let sx0 = (x * 2).min(prev_w - 1) as usize;
-                        let sx1 = (x * 2 + 1).min(prev_w - 1) as usize;
-                        let coords = [(sx0, sy0), (sx1, sy0), (sx0, sy1), (sx1, sy1)];
-                        let mut sum = [0.0_f32; 4];
-                        for (sx, sy) in coords {
-                            let off = 4 * (sy * prev_w as usize + sx);
-                            for k in 0..3 {
-                                let v = prev_data[off + k];
-                                sum[k] += match self.color_space {
-                                    ColorSpace::Srgb => lut[v as usize],
-                                    ColorSpace::Linear => v as f32 / 255.0,
-                                };
-                            }
-                            sum[3] += prev_data[off + 3] as f32 / 255.0;
-                        }
-                        let dst = 4 * ((y as usize) * (next_w as usize) + (x as usize));
-                        for k in 0..3 {
-                            let avg = sum[k] * 0.25;
-                            next[dst + k] = match self.color_space {
-                                ColorSpace::Srgb => srgb_encode(avg),
-                                ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
-                            };
-                        }
-                        next[dst + 3] = self.constant_alpha.unwrap_or_else(|| {
-                            ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8
-                        });
-                    }
-                }
-            }
-            self.mipmaps.push((next_w, next_h, next));
-            let last = self.mipmaps.last().unwrap();
-            prev_w = last.0;
-            prev_h = last.1;
-            prev_data = &last.2;
+                crate::mip_box::halve(
+                    [width, height],
+                    &above,
+                    self.color_space,
+                    self.constant_alpha,
+                )
+            };
+            visit(next[0], next[1], &data);
+            above = data.into();
+            [width, height] = next;
         }
     }
     /// Builder convenience that populates the full mipmap chain.
@@ -818,7 +796,7 @@ fn area_mip(
     }
 }
 
-fn linear_lut() -> &'static [f32; 256] {
+pub(crate) fn linear_lut() -> &'static [f32; 256] {
     static LUT: std::sync::OnceLock<[f32; 256]> = std::sync::OnceLock::new();
     LUT.get_or_init(|| {
         std::array::from_fn(|i| {
@@ -831,7 +809,7 @@ fn linear_lut() -> &'static [f32; 256] {
         })
     })
 }
-fn srgb_encode(c: f32) -> u8 {
+pub(crate) fn srgb_encode(c: f32) -> u8 {
     let v = if c <= 0.003_130_8 {
         12.92 * c
     } else {

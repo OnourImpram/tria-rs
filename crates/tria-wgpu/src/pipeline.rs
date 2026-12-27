@@ -5,7 +5,7 @@ use wgpu::{BindGroupLayout, Device, TextureFormat};
 
 use crate::{
     GpuError,
-    cache::GpuVertex,
+    cache::{GpuVertex, StillPoint},
     gpu_types_v4::{PARTICLES_V4_WGSL, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
         CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, FLAT_WGSL,
@@ -36,6 +36,10 @@ pub(crate) const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_att
     6 => Float32x4,
     7 => Float32x2
 ];
+
+/// Two of the attributes above, at the places of [`StillPoint`].
+const STILL_POINT_ATTRS: [wgpu::VertexAttribute; 2] =
+    wgpu::vertex_attr_array![0 => Float32x3, 4 => Float32x4];
 
 pub(crate) const DRAW_ID_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![8 => Uint32];
 
@@ -745,6 +749,14 @@ impl Pipelines {
         let make_pbr_entries = {
             let (device, module) = (device.clone(), pbr_module.clone());
             let buffers = gpu_vertex_buffers.clone();
+            let still_point_buffers = [
+                wgpu::VertexBufferLayout {
+                    array_stride: size_of::<StillPoint>() as u64,
+                    step_mode: wgpu::VertexStepMode::Vertex,
+                    attributes: &STILL_POINT_ATTRS,
+                },
+                gpu_vertex_buffers[1].clone(),
+            ];
             move |label: &str,
                   topology: wgpu::PrimitiveTopology,
                   transparent: bool,
@@ -753,6 +765,8 @@ impl Pipelines {
                   [vs_entry, fs_entry]: [&str; 2],
                   parts: Parts| {
                 let constants = parts.constants();
+                let still_points = topology == wgpu::PrimitiveTopology::PointList
+                    && vs_entry == "vs_primitive_static";
                 let compilation_options = wgpu::PipelineCompilationOptions {
                     constants: &constants,
                     ..Default::default()
@@ -764,7 +778,11 @@ impl Pipelines {
                         module: &module,
                         entry_point: Some(vs_entry),
                         compilation_options: compilation_options.clone(),
-                        buffers: &buffers,
+                        buffers: if still_points {
+                            &still_point_buffers
+                        } else {
+                            &buffers
+                        },
                     },
                     primitive: wgpu::PrimitiveState {
                         topology,

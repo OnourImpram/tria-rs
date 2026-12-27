@@ -556,3 +556,63 @@ fn large_sets_stay_on_the_gpu_and_look_like_a_draw_each() {
         assert_eq!(check(&[(&set(100, 0.0), 0.0)], 0, "a small set"), 0);
     }
 }
+
+/// More vertices than one part of an upload holds, some shared by points and by triangles of a
+/// custom kind of use: the same mesh drawn as raw points in one frame and selected in the next.
+#[test]
+fn a_large_cloud_draws_like_its_pieces_and_keeps_its_full_vertices_for_other_uses() {
+    let cloud = |range: std::ops::Range<u32>| {
+        let vertices = range.clone().map(|i| tria_geometry::Vertex {
+            position: Vec3::new(
+                (i % 125) as f32 / 50.0 - 1.24,
+                (i / 125) as f32 / 40.0 - 1.0,
+                0.0,
+            ),
+            normal: Vec3::Z,
+            uv: [0.0; 2],
+        });
+        let colors = range.clone().map(|i| {
+            let part = |k: u32| (i.wrapping_mul(2_654_435_761) >> k & 255) as f32 / 255.0;
+            [part(24), part(16), part(8), 1.0]
+        });
+        let count = range.len() as u32;
+        let mesh = MeshData::from_points(vertices.collect(), (0..count).collect()).unwrap();
+        Arc::new(mesh.with_colors(colors.collect()).unwrap())
+    };
+    let material = Arc::new(Material {
+        unlit: true,
+        ..Material::default()
+    });
+    let draws = |ranges: &[std::ops::Range<u32>]| {
+        let mut frame = frame();
+        frame.draws = (ranges.iter())
+            .map(|range| {
+                Draw::new(
+                    node(),
+                    cloud(range.clone()),
+                    material.clone(),
+                    Mat4::IDENTITY,
+                )
+                .unwrap()
+            })
+            .collect();
+        frame
+    };
+    let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+    let whole = draws(&[0..10_000]);
+    let pieces = draws(&[0..3_000, 3_000..6_000, 6_000..9_000, 9_000..10_000]);
+    let expected = gpu.render_to_rgba(&pieces, SIZE, SIZE).unwrap();
+    let image = gpu.render_to_rgba(&whole, SIZE, SIZE).unwrap();
+    let covered = |rgba: &[u8]| rgba.chunks(4).filter(|p| p[0] != rgba[0]).count();
+    assert!(covered(&image.rgba) > 500, "the cloud is in the picture");
+    assert_eq!(image.rgba, expected.rgba);
+
+    let key = Arc::as_ptr(&whole.draws[0].mesh) as usize;
+    assert_eq!(gpu.cache.mesh(key).still_points().size(), 280_000);
+    assert!(!gpu.cache.mesh(key).has_full_vertices());
+    // The full pipeline of the tests needs the other vertices of the resident mesh.
+    gpu.force_full_lit = true;
+    let full = gpu.render_to_rgba(&whole, SIZE, SIZE).unwrap();
+    assert_eq!(gpu.cache.mesh(key).vertices().size(), 960_000);
+    assert_eq!(image.rgba, full.rgba);
+}

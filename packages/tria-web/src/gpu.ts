@@ -16,6 +16,7 @@ import { EngineBase, assertEngineLive } from "./engine.ts";
 import { registerRendererOwner, stopRendererLoops } from "./controls.ts";
 import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
+import { placeLargeBuffers } from "./webgl-buffers.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
 
 export { FrameLoop, OrbitControls } from "./controls.ts";
@@ -478,7 +479,7 @@ function contextIsLost(canvas: HTMLCanvasElement | OffscreenCanvas): boolean {
   return gl?.isContextLost() ?? false;
 }
 
-function open(
+async function open(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   backend: GpuBackend,
   [width, height]: [number, number],
@@ -493,5 +494,8 @@ function open(
   if (samples !== 1 && samples !== 4) {
     throw new TriaGpuError("invalid_options", "`samples` must be 1 or 4");
   }
-  return RawRenderer.create(canvas, backend, width, height, samples, shadowMapSize);
+  const raw = await RawRenderer.create(canvas, backend, width, height, samples, shadowMapSize);
+  // The context exists by now, so this returns the same one.
+  if (backend === "webgl2") placeLargeBuffers((canvas as HTMLCanvasElement).getContext("webgl2"));
+  return raw;
 }
