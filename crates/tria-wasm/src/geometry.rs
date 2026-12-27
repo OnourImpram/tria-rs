@@ -741,11 +741,10 @@ impl TriaEngine {
         }
         let handle = self.geometries.get(id)?.handle;
         let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
-        if mesh.joints().is_some()
-            || mesh.weights().is_some()
-            || !mesh.morph_targets().is_empty()
-        {
-            return Err(Failure("cannot read static attributes of geometry with skin or morph streams".into()));
+        if mesh.joints().is_some() || mesh.weights().is_some() || !mesh.morph_targets().is_empty() {
+            return Err(Failure(
+                "cannot read static attributes of geometry with skin or morph streams".into(),
+            ));
         }
         let vertices = mesh.vertices();
         let indices = mesh.indices();
@@ -760,9 +759,16 @@ impl TriaEngine {
             (tangents.is_some(), 8, 16),
         ]
         .into_iter()
-        .fold((0_u32, 32_usize), |(flags, stride), (present, bit, bytes)| {
-            if present { (flags | bit, stride + bytes) } else { (flags, stride) }
-        });
+        .fold(
+            (0_u32, 32_usize),
+            |(flags, stride), (present, bit, bytes)| {
+                if present {
+                    (flags | bit, stride + bytes)
+                } else {
+                    (flags, stride)
+                }
+            },
+        );
         let payload = vertices
             .len()
             .checked_mul(stride)
@@ -771,7 +777,9 @@ impl TriaEngine {
             .ok_or("geometry attribute snapshot exceeds maxBytes")?;
         // Validate all stored stream lengths, finite values and ordered indices before allocation.
         mesh.validate()?;
-        let total = HEADER.checked_add(payload).ok_or("geometry attribute snapshot length overflow")?;
+        let total = HEADER
+            .checked_add(payload)
+            .ok_or("geometry attribute snapshot length overflow")?;
         let mut packet = Vec::new();
         packet.try_reserve_exact(total)?;
         let topology: u32 = match mesh.topology() {
@@ -780,7 +788,13 @@ impl TriaEngine {
             Topology::PointList => 2,
         };
         // The checked payload cap bounds both counts to u32, including empty topology.
-        for value in [1, topology, vertices.len() as u32, indices.len() as u32, flags] {
+        for value in [
+            1,
+            topology,
+            vertices.len() as u32,
+            indices.len() as u32,
+            flags,
+        ] {
             packet.extend_from_slice(&value.to_le_bytes());
         }
         for vertex in vertices {

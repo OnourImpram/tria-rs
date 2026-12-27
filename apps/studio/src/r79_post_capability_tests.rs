@@ -16,7 +16,9 @@ fn capture(
     name: &str,
 ) -> (Vec<u8>, String) {
     exhibit.set_post_process(cfg).unwrap();
-    let (frame, _) = exhibit.frame_sized(128, 96, 0.0, 0.08, 0.08, 1.0, -0.28).unwrap();
+    let (frame, _) = exhibit
+        .frame_sized(128, 96, 0.0, 0.08, 0.08, 1.0, -0.28)
+        .unwrap();
     assert_eq!(frame.post_process, cfg);
     assert!(!frame.draws.is_empty());
     assert_eq!(exhibit.selected_name(), "");

@@ -578,7 +578,11 @@ fn bc3_rgb565(value: u16) -> [u8; 3] {
     let r = (value >> 11) as u8;
     let g = ((value >> 5) & 63) as u8;
     let b = (value & 31) as u8;
-    [(r << 3) | (r >> 2), (g << 2) | (g >> 4), (b << 3) | (b >> 2)]
+    [
+        (r << 3) | (r >> 2),
+        (g << 2) | (g >> 4),
+        (b << 3) | (b >> 2),
+    ]
 }
 
 fn bc3_mix(first: u8, second: u8, weight: u16, total: u16) -> u8 {
@@ -614,7 +618,9 @@ pub(crate) fn decode_dds_bc3(bytes: &[u8], limits: Limits) -> Result<RgbaImage> 
     }
     let flags = word(8);
     if flags & REQUIRED_FLAGS != REQUIRED_FLAGS || flags & !(REQUIRED_FLAGS | MIP_COUNT_FLAG) != 0 {
-        return Err(AssetError::Decode("invalid ordinary DDS header flags".into()));
+        return Err(AssetError::Decode(
+            "invalid ordinary DDS header flags".into(),
+        ));
     }
     let mip_count = word(28);
     if word(24) > 1
@@ -659,7 +665,9 @@ pub(crate) fn decode_dds_bc3(bytes: &[u8], limits: Limits) -> Result<RgbaImage> 
         .ok_or(AssetError::Limit("DDS block payload"))?;
     let payload = &bytes[128..];
     if payload.len() != payload_len || usize::try_from(word(20)).ok() != Some(payload_len) {
-        return Err(AssetError::Decode("DDS block payload length mismatch".into()));
+        return Err(AssetError::Decode(
+            "DDS block payload length mismatch".into(),
+        ));
     }
 
     let mut pixels = Vec::new();

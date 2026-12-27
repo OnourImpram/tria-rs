@@ -5,8 +5,9 @@ use tria_geometry::Topology;
 use tria_math::Vec3;
 
 use crate::{
-    ColorSpace, Draw, Fog, Frame, FrameError, ShadingModel, Texture, TextureFilter, TextureTransform,
-    ToneMapMode, baked_lightmap::bounded_uv_domain, raster::upper3_det, refraction::canonical_camera,
+    ColorSpace, Draw, Fog, Frame, FrameError, ShadingModel, Texture, TextureFilter,
+    TextureTransform, ToneMapMode, baked_lightmap::bounded_uv_domain, raster::upper3_det,
+    refraction::canonical_camera,
 };
 
 /// Mesh chart used by an explicit CPU height map.
@@ -205,7 +206,10 @@ fn supported_surface(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
         && !m.unlit
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Normal)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Normal
+        )
         && !m.transparent()
         && m.alpha_cutoff.is_none()
         && !m.double_sided
@@ -236,7 +240,9 @@ pub(crate) fn prepare<'a>(
 ) -> Result<Vec<PreparedBumpMap<'a>>, CpuBumpMapError> {
     use CpuBumpMapError as Error;
     if requests.len() > 256 {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     if !supported_frame(frame) {
         return Err(Error::UnsupportedFrame);
@@ -247,7 +253,10 @@ pub(crate) fn prepare<'a>(
         .map_err(|_| FrameError::Size)?;
     for &request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if !supported_surface(draw) {
             return Err(Error::UnsupportedSurface { draw_index });
         }
@@ -265,9 +274,14 @@ pub(crate) fn prepare<'a>(
             return Err(Error::InvalidScale { draw_index });
         }
         let bounded = match request.uv {
-            CpuBumpMapUv::Primary => bounded_uv_domain(request.transform, draw.mesh.vertices().iter().map(|v| v.uv)),
+            CpuBumpMapUv::Primary => {
+                bounded_uv_domain(request.transform, draw.mesh.vertices().iter().map(|v| v.uv))
+            }
             CpuBumpMapUv::Complementary => {
-                let uv = draw.mesh.secondary_sampling_uv().ok_or(Error::MissingSecondaryUv { draw_index })?;
+                let uv = draw
+                    .mesh
+                    .secondary_sampling_uv()
+                    .ok_or(Error::MissingSecondaryUv { draw_index })?;
                 bounded_uv_domain(request.transform, uv.iter().copied())
             }
         };
@@ -277,8 +291,13 @@ pub(crate) fn prepare<'a>(
         prepared.push(PreparedBumpMap(request));
     }
     prepared.sort_unstable_by_key(|p| p.draw_index());
-    if let Some(pair) = prepared.windows(2).find(|pair| pair[0].draw_index() == pair[1].draw_index()) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0].draw_index() });
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|pair| pair[0].draw_index() == pair[1].draw_index())
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].draw_index(),
+        });
     }
     // Validate all requests (including duplicates and zero scale) before
     // dropping no-op bindings. The frame's original draw order is untouched.
@@ -330,7 +349,11 @@ impl BumpStencil {
         if height == [0.0; 2] || !height.iter().all(|h| h.is_finite()) {
             return None;
         }
-        Some(Self { sx: unit(sx)?, sy: unit(sy)?, height })
+        Some(Self {
+            sx: unit(sx)?,
+            sy: unit(sy)?,
+            height,
+        })
     }
 
     pub(crate) fn perturb(self, n: Vec3) -> Vec3 {

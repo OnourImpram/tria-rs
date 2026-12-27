@@ -54,12 +54,7 @@ pub(crate) fn r79_take_material_uploads() -> Vec<R79MaterialUpload> {
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
-fn r79_record_material_upload(
-    offset: u64,
-    capacity: u64,
-    extent: [u32; 2],
-    bytes: &[u8],
-) {
+fn r79_record_material_upload(offset: u64, capacity: u64, extent: [u32; 2], bytes: &[u8]) {
     R79_MATERIAL_UPLOADS.with(|trace| {
         if let Some(calls) = trace.borrow_mut().as_mut() {
             calls.push(R79MaterialUpload {
@@ -161,8 +156,10 @@ impl DataTexture2D {
             #[cfg(all(test, not(target_arch = "wasm32")))]
             if label == "Tria materials tex" {
                 r79_record_material_upload(
-                    0, u64::from(self.width) * u64::from(self.height) * 16,
-                    [needed, 1], bytemuck::cast_slice(texels),
+                    0,
+                    u64::from(self.width) * u64::from(self.height) * 16,
+                    [needed, 1],
+                    bytemuck::cast_slice(texels),
                 );
             }
         } else {
@@ -183,8 +180,10 @@ impl DataTexture2D {
             #[cfg(all(test, not(target_arch = "wasm32")))]
             if label == "Tria materials tex" {
                 r79_record_material_upload(
-                    0, u64::from(self.width) * u64::from(self.height) * 16,
-                    [DATA_TEX_WIDTH, req_h], bytemuck::cast_slice(&padded),
+                    0,
+                    u64::from(self.width) * u64::from(self.height) * 16,
+                    [DATA_TEX_WIDTH, req_h],
+                    bytemuck::cast_slice(&padded),
                 );
             }
         }

@@ -8,10 +8,10 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError, CpuDepthOnlyError,
-    CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError,
-    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
+    CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask,
+    CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight,
+    Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
     HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
     PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
     SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
@@ -977,11 +977,7 @@ struct BumpPlaneSample {
 }
 
 impl<'a> SurfaceBumpPlane<'a> {
-    fn new(
-        tri: [Corner; 3],
-        pairs: [(Point, Point); 3],
-        binding: PreparedBumpMap<'a>,
-    ) -> Self {
+    fn new(tri: [Corner; 3], pairs: [(Point, Point); 3], binding: PreparedBumpMap<'a>) -> Self {
         let inv_w = tri.map(|v| 1.0 / f64::from(v.clip[3]));
         let x = std::array::from_fn(|i| {
             let (a, b) = pairs[i];
@@ -1016,9 +1012,8 @@ impl<'a> SurfaceBumpPlane<'a> {
             return None;
         }
         let [_, b, c] = weights.map(|w| w / sum);
-        let relative_world = std::array::from_fn(|k| {
-            b * self.world_delta[0][k] + c * self.world_delta[1][k]
-        });
+        let relative_world =
+            std::array::from_fn(|k| b * self.world_delta[0][k] + c * self.world_delta[1][k]);
         let uv = std::array::from_fn(|k| {
             self.uv_anchor[k] + b * self.uv_delta[0][k] + c * self.uv_delta[1][k]
         });
@@ -2352,7 +2347,17 @@ impl SoftwareFramebuffer {
             let mut batch = batch
                 .into_iter()
                 .map(
-                    |(draw, binding, plane, volume, opacity, depth_only, additive_blend, bump, mesh)| {
+                    |(
+                        draw,
+                        binding,
+                        plane,
+                        volume,
+                        opacity,
+                        depth_only,
+                        additive_blend,
+                        bump,
+                        mesh,
+                    )| {
                         mesh.map(|mesh| {
                             (
                                 draw,
@@ -2375,8 +2380,17 @@ impl SoftwareFramebuffer {
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, binding, plane, volume, opacity, depth_only, additive_blend, bump, mesh) in
-                    &batch
+                for (
+                    draw,
+                    binding,
+                    plane,
+                    volume,
+                    opacity,
+                    depth_only,
+                    additive_blend,
+                    bump,
+                    mesh,
+                ) in &batch
                 {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
@@ -4133,7 +4147,11 @@ impl Band<'_> {
         let mip_plane = (!PLAIN_UNLIT && mip_sampling)
             .then(|| SurfaceMipPlane::new(tri, pairs, surface_secondary));
         let bump_plane = BUMP_MAP.then(|| {
-            SurfaceBumpPlane::new(tri, pairs, bump_map.expect("admitted bump triangle binding"))
+            SurfaceBumpPlane::new(
+                tri,
+                pairs,
+                bump_map.expect("admitted bump triangle binding"),
+            )
         });
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);

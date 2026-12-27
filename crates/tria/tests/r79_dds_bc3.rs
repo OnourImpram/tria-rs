@@ -126,7 +126,10 @@ fn error_kind(error: &AssetError) -> &'static str {
 fn old_missing_decoder(error: &AssetError) {
     // A previous decoder may report unsupported directly or wrap the image
     // library's error. Freeze its actual exact text/bytes only from hosted old.
-    assert!(matches!(error, AssetError::Decode(_) | AssetError::Unsupported(_)));
+    assert!(matches!(
+        error,
+        AssetError::Decode(_) | AssetError::Unsupported(_)
+    ));
 }
 
 fn asset(bytes: &[u8]) -> (Asset, usize) {
@@ -147,7 +150,12 @@ fn asset(bytes: &[u8]) -> (Asset, usize) {
     assert_eq!(p.material, Some(0));
     assert_eq!(p.mesh.indices(), [0, 1, 2, 0, 2, 3]);
     assert_eq!(p.mesh.vertices().len(), 4);
-    for (v, uv) in p.mesh.vertices().iter().zip([[0., 1.], [1., 1.], [1., 0.], [0., 0.]]) {
+    for (v, uv) in p
+        .mesh
+        .vertices()
+        .iter()
+        .zip([[0., 1.], [1., 1.], [1., 0.], [0., 0.]])
+    {
         assert_eq!(v.uv, uv);
         assert_eq!(v.normal, Vec3::Z);
     }
@@ -225,7 +233,9 @@ fn snapshot(a: &Asset, model: &Imported, s: Sample) -> Snapshot {
     // The existing decoded logical stage budget remains exercised exactly.
     assert!(matches!(
         Imported::from_asset_with_texture_budget(a, s.rgba.len() - 1),
-        Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))
+        Err(ImportError::Asset(AssetError::Limit(
+            "decoded stage textures"
+        )))
     ));
     let bounded = Imported::from_asset_with_texture_budget(a, s.rgba.len()).unwrap();
     stage_texture(&bounded, s);
@@ -233,14 +243,23 @@ fn snapshot(a: &Asset, model: &Imported, s: Sample) -> Snapshot {
     let parallel = render(&model.stage, 4);
     assert_eq!(f.pixels(), parallel.pixels());
     assert_eq!(f.depth(), parallel.depth());
-    let covered = f.pixels().iter().filter(|p| p[..3].iter().any(|&v| v != 0)).count();
+    let covered = f
+        .pixels()
+        .iter()
+        .filter(|p| p[..3].iter().any(|&v| v != 0))
+        .count();
     assert!(covered > 100, "nonvacuous R79 blended surface");
     let glb = GlbExport::new(&model.stage).to_bytes().unwrap();
     let parsed = assets::load_glb(&glb).unwrap();
     let m = &parsed.materials[0];
     assert_eq!(m.alpha_mode, assets::AlphaMode::Blend);
     assert_eq!(m.base_color, [1., 1., 1., 0.75]);
-    exact_image(&parsed.decode_texture(m.base_color_texture.unwrap()).unwrap(), s);
+    exact_image(
+        &parsed
+            .decode_texture(m.base_color_texture.unwrap())
+            .unwrap(),
+        s,
+    );
     let reopened = Imported::glb(&glb).unwrap();
     stage_texture(&reopened, s);
     let back = render(&reopened.stage, 1);
@@ -281,7 +300,11 @@ fn r79_prior_rgba_tga_and_mtl_glb_exact() {
         write_raw(&format!("prior-{}.rgba", s.name), &image.pixels);
         println!(
             "R79_DDS_PRIOR case={} width={} height={} wire={} rgba={} exact=true",
-            s.name, s.width, s.height, fnv(&wire), hex(&image.pixels)
+            s.name,
+            s.width,
+            s.height,
+            fnv(&wire),
+            hex(&image.pixels)
         );
     }
     let s = SAMPLES[3];
@@ -348,7 +371,8 @@ fn r79_prior_dds_malformed_and_caps_deny() {
         let e = assets::decode_image(&bytes, Limits::default()).unwrap_err();
         println!(
             "R79_DDS_DENY case={name} kind={} wire={} rejected=true",
-            error_kind(&e), fnv(&bytes)
+            error_kind(&e),
+            fnv(&bytes)
         );
         write_raw(&format!("deny-{name}.dds"), &bytes);
     }
@@ -382,7 +406,8 @@ fn r79_prior_dds_malformed_and_caps_deny() {
         }
         println!(
             "R79_DDS_DENY case={name} kind={} wire={} rejected=true",
-            error_kind(&e), fnv(s.wire)
+            error_kind(&e),
+            fnv(s.wire)
         );
     }
 }
@@ -402,18 +427,26 @@ fn r79_desired_dds_bc3_owned_rgba() {
                 write_raw(&format!("target-{}.rgba", s.name), &image.pixels);
                 println!(
                     "R79_DDS_TARGET case={} selected=true width={} height={} wire={} rgba={} owned=true",
-                    s.name, s.width, s.height, fnv(s.wire), hex(&image.pixels)
+                    s.name,
+                    s.width,
+                    s.height,
+                    fnv(s.wire),
+                    hex(&image.pixels)
                 );
-            },
+            }
             Err(error) => {
                 old_missing_decoder(&error);
                 missing += 1;
                 println!(
                     "R79_DDS_TARGET case={} selected=false width={} height={} wire={} kind={} error_hex={}",
-                    s.name, s.width, s.height, fnv(s.wire),
-                    error_kind(&error), hex(error.to_string().as_bytes())
+                    s.name,
+                    s.width,
+                    s.height,
+                    fnv(s.wire),
+                    error_kind(&error),
+                    hex(error.to_string().as_bytes())
                 );
-            },
+            }
         }
     }
     println!("R79_DDS_TARGET_TERMINAL missing={missing} total=5");
@@ -436,16 +469,17 @@ fn r79_desired_dds_mtl_glb_cpu() {
             let prior_model = Imported::from_asset(&prior).unwrap();
             assert_eq!(shot, snapshot(&prior, &prior_model, s));
             report_facade("target", s, &shot);
-        },
+        }
         (Err(error), Err(ImportError::Asset(stage_error))) => {
             old_missing_decoder(&error);
             assert_eq!(error, stage_error);
             println!(
                 "R79_DDS_FACADE case=target selected=false kind={} error_hex={} resource_exact=true",
-                error_kind(&error), hex(error.to_string().as_bytes())
+                error_kind(&error),
+                hex(error.to_string().as_bytes())
             );
             panic!("R79 ordinary DDS DXT5 material sidecar must decode");
-        },
+        }
         _ => panic!("R79 decoder and actual stage admission disagree"),
     }
 }

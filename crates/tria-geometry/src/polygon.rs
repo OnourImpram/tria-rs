@@ -124,7 +124,12 @@ fn has_proper_crossing<'a>(rings: impl Iterator<Item = &'a [Point]>, total: usiz
             edges.push(([a, b], bounds));
         }
     }
-    let tree = BoundsBvh::new(edges.iter().enumerate().map(|(i, &(_, bounds))| (i, bounds)));
+    let tree = BoundsBvh::new(
+        edges
+            .iter()
+            .enumerate()
+            .map(|(i, &(_, bounds))| (i, bounds)),
+    );
     for (i, &(edge, bounds)) in edges.iter().enumerate() {
         let mut crossed = false;
         tree.search(
