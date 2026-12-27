@@ -27,6 +27,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'applic
 const isolated = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp', 'Cross-Origin-Resource-Policy': 'same-origin' };
 const server = http.createServer((request, response) => {
   const path = new URL(request.url, 'http://x').pathname;
+  if (path === '/favicon.ico') return response.writeHead(204).end();
   // A browser with a window refuses to stay on a page that is not there.
   if (path === '/none') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>');
   try {

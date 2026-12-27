@@ -71,6 +71,7 @@ const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.mjs': '
 const server = createServer((request, response) => {
   const path = new URL(request.url, 'http://x').pathname;
   if (path === '/') return response.writeHead(200, { 'Content-Type': 'text/html' }).end(page);
+  if (path === '/favicon.ico') return response.writeHead(204).end();
   let file;
   try { file = readFileSync(resolve(root, '.' + path)); } catch { return response.writeHead(404).end(); }
   response.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream' }).end(file);
