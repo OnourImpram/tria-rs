@@ -1,0 +1,7 @@
+d8e0d89b28822e5f85d6d44f7f4f769dbb5a6914b7ff9568aa80b8123c801e71  scripts/r83-ray-face-normal-old/official-r188.mjs
+ca26f4fa1aaa232bfc00974c03478d56fd372cd3311aff882584e076347155be  scripts/r83-ray-face-normal-old/oracle.json
+d1c034d38ef6e9026a75060292eb460088f88d9665764775a960ff12b2849ca4  scripts/r83-ray-face-normal-old/oracle.py
+92c8e2b19f30b7905a95f92bea23a7ff0d6d894acf0e52fdeeb4e8760f7434ca  scripts/r83-ray-face-normal-old/run-old.sh
+b20e508f6dab5da612ecf03839bc934f45db9822ec26e117d37b7015d946fcdd  scripts/r83-ray-face-normal-old/source-pins.json
+5f41a71ed84dbf9cbf20eab29a7c7ff8435acbc17abe88de9af5ce7b25e173b1  scripts/r83-ray-face-normal-old/verify-raw.py
+414f5b659735a6fba6a332115378f64fa3394fada5b47961c74963863207deac  scripts/r83-ray-face-normal-old/verify-source.py

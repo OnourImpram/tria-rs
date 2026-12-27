@@ -1,0 +1,27 @@
+{
+  "actualRustOrBrowser": false,
+  "analyticImages": 50,
+  "changedPixelsUnique": 44544,
+  "denialsPerWorker": 59,
+  "members": {
+    "package/src/materials/MeshToonMaterial.js": [
+      9900,
+      "b948f4370f1884fe731748895f4dbb5b1ff3c4efaee166b91379f2cd5fe6b3f8"
+    ],
+    "package/src/renderers/shaders/ShaderChunk/gradientmap_pars_fragment.glsl.js": [
+      518,
+      "176d082a1a16d2be494648cab27370298f28b389987e52f62b5d09e018bb7a85"
+    ],
+    "package/src/renderers/shaders/ShaderChunk/lights_toon_pars_fragment.glsl.js": [
+      1002,
+      "31ef0879bd75db20937b994328ef5b880053043224d1c801a6e30bf75aa075e8"
+    ]
+  },
+  "minimumDistanceToHalfCode": "0.003682369484765337919705528367729298926768610320331671462005220",
+  "officialArchive": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "oldDistinctCases": 23,
+  "testOnly": true
+}
