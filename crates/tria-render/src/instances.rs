@@ -352,6 +352,59 @@ pub struct InstanceBatch {
 }
 
 impl InstanceBatch {
+    /// Ten vectors for each copy: the columns of its matrix, the three columns that carry
+    /// normals with its color behind them, and `tail`. The color ends in 2, and in 1 without one.
+    ///
+    /// Plain loops over numbers: this runs for every copy that moves in every frame.
+    #[must_use]
+    pub fn rows(&self, tail: [[f32; 4]; 2]) -> Vec<[f32; 4]> {
+        let column = |m: &Mat4, k: usize| {
+            let e = &m.elements;
+            [e[4 * k], e[4 * k + 1], e[4 * k + 2], e[4 * k + 3]]
+        };
+        let (model, normal) = (self.draw.model, self.draw.normal);
+        let still = model == Mat4::IDENTITY && normal == Mat4::IDENTITY;
+        let [a, b, c] = [0, 1, 2].map(|k| column(&normal, k));
+        let colors = self.instances.colors();
+        let mut rows = Vec::with_capacity(10 * self.instances.len());
+        for (i, pose) in self.instances.poses().iter().enumerate() {
+            let last = match colors {
+                Some(colors) => [colors[i][0], colors[i][1], colors[i][2], 2.0],
+                None => [0.0, 0.0, 0.0, 1.0],
+            };
+            let [x, y, z] = &pose.normal;
+            let (m, normal) = if still {
+                let wide = |v: &[f32; 3]| [v[0], v[1], v[2], 0.0];
+                (pose.model, [wide(x), wide(y), wide(z)])
+            } else {
+                let turned = |v: &[f32; 3]| {
+                    let mut out = [0.0; 4];
+                    for k in 0..4 {
+                        out[k] = a[k] * v[0] + b[k] * v[1] + c[k] * v[2];
+                    }
+                    out
+                };
+                (
+                    model.mul_mat4(pose.model),
+                    [turned(x), turned(y), turned(z)],
+                )
+            };
+            rows.extend_from_slice(&[
+                column(&m, 0),
+                column(&m, 1),
+                column(&m, 2),
+                column(&m, 3),
+                normal[0],
+                normal[1],
+                normal[2],
+                last,
+                tail[0],
+                tail[1],
+            ]);
+        }
+        rows
+    }
+
     /// Whether the copies of this primitive can be drawn without an order among them.
     pub(crate) fn fits(draw: &Draw, instances: &InstanceSet) -> bool {
         draw.mesh.topology() == Topology::TriangleList

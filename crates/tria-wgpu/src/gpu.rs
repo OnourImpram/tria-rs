@@ -825,6 +825,7 @@ impl Renderer {
         if !trustworthy {
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
+            self.cache.sent.clear();
             // A fault can also invalidate a newly created lazy optical pipeline
             // or active snapshot allocation. Release only the opt-in pool here,
             // together with groups that could keep its invalid resources alive.
@@ -1455,6 +1456,9 @@ impl Renderer {
         if !matches!(&uploaded, Ok(false)) {
             self.invalidate_frame_bind_groups();
         }
+        if uploaded.is_err() {
+            self.cache.sent.clear();
+        }
         uploaded?;
         let baked_bindings = if let Some(map) = &baked_plan {
             let pipeline = self.baked_lightmap_pipeline.get_or_insert_with(|| {
@@ -1518,15 +1522,18 @@ impl Renderer {
         }
 
         // Write per-frame uniform buffers
-        self.queue.write_buffer(
-            &self.pipelines.globals_buf,
-            0,
-            bytemuck::bytes_of(&data.globals),
-        );
-        self.queue
-            .write_buffer(&self.pipelines.csm_buf, 0, bytemuck::bytes_of(&data.csm));
-        self.queue
-            .write_buffer(&self.pipelines.ibl_buf, 0, bytemuck::bytes_of(&data.ibl));
+        let pipes = &self.pipelines;
+        for (label, buffer, bytes) in [
+            (
+                "globals",
+                &pipes.globals_buf,
+                bytemuck::bytes_of(&data.globals),
+            ),
+            ("csm", &pipes.csm_buf, bytemuck::bytes_of(&data.csm)),
+            ("ibl", &pipes.ibl_buf, bytemuck::bytes_of(&data.ibl)),
+        ] {
+            self.cache.sent.write(&self.queue, label, buffer, bytes);
+        }
         // Pass-private uniforms have no consumer until their prepared draw
         // stream or graph pass is active. Always refresh current values on
         // every active frame; no cross-frame value cache is needed.
@@ -1888,8 +1895,8 @@ impl Renderer {
         } else {
             None
         };
-        self.queue
-            .write_buffer(&pipe.post_buf, 0, &post_ring[..post_slot_cursor * 256]);
+        let post_slots = &post_ring[..post_slot_cursor * 256];
+        (self.cache.sent).write(&self.queue, "post", &pipe.post_buf, post_slots);
 
         let outline_view = plan
             .effects

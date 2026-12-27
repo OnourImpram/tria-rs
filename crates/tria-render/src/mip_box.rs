@@ -93,11 +93,15 @@ pub(crate) fn halve(
                 out[k] = (sum[k] >> 2) as u8;
             }
             if color_space == ColorSpace::Srgb {
+                let light = four.map(|texel| texel.map(|v| linear[usize::from(v)]));
+                let mut sum = [0.0_f32; 4];
+                for texel in light {
+                    for k in 0..4 {
+                        sum[k] += texel[k];
+                    }
+                }
                 for k in 0..3 {
-                    let sum = four
-                        .iter()
-                        .fold(0.0, |sum, texel| sum + linear[usize::from(texel[k])]);
-                    out[k] = encoder.encode(sum * 0.25);
+                    out[k] = encoder.encode(sum[k] * 0.25);
                 }
             }
             if let Some(alpha) = constant_alpha {

@@ -14,6 +14,7 @@ use tria_render::{
 use wgpu::util::DeviceExt;
 
 use crate::instance_rows::ResidentRows;
+use crate::sent::Sent;
 use crate::{
     GpuError, Stats,
     draw_upload::{DrawRecordMirror, SequentialIds},
@@ -604,6 +605,8 @@ impl CustomPipelineEntry {
 pub(crate) struct Cache {
     tier: RenderTier,
     anisotropy_clamp: u16,
+    /// What the small buffers of the last frame hold.
+    pub sent: Sent,
     meshes: HashMap<usize, GpuMesh>,
     /// Tests only: draw every raw point from the full vertices.
     pub full_points: bool,
@@ -786,6 +789,7 @@ impl Cache {
         Ok(Self {
             tier: pipe.tier,
             anisotropy_clamp,
+            sent: Sent::default(),
             meshes: HashMap::new(),
             full_points: false,
             textures: HashMap::new(),
@@ -1093,6 +1097,7 @@ impl Cache {
                 reallocated |= upload_buffer(
                     device,
                     queue,
+                    &mut self.sent,
                     &mut s.materials,
                     "Tria materials",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
@@ -1101,6 +1106,7 @@ impl Cache {
                 reallocated |= upload_buffer(
                     device,
                     queue,
+                    &mut self.sent,
                     &mut s.skin_matrices,
                     "Tria skin_matrices",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
@@ -1109,6 +1115,7 @@ impl Cache {
                 reallocated |= upload_buffer(
                     device,
                     queue,
+                    &mut self.sent,
                     &mut s.morph_weights,
                     "Tria morph_weights",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
@@ -1117,6 +1124,7 @@ impl Cache {
                 reallocated |= upload_buffer(
                     device,
                     queue,
+                    &mut self.sent,
                     &mut s.lights,
                     "Tria lights",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
@@ -1129,6 +1137,7 @@ impl Cache {
                 reallocated |= upload_buffer(
                     device,
                     queue,
+                    &mut self.sent,
                     &mut s.cluster_cells,
                     "Tria cluster_cells",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
@@ -1137,6 +1146,7 @@ impl Cache {
                 reallocated |= upload_buffer(
                     device,
                     queue,
+                    &mut self.sent,
                     &mut s.cluster_indices,
                     "Tria cluster_indices",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
@@ -1188,6 +1198,7 @@ impl Cache {
             upload_buffer(
                 device,
                 queue,
+                &mut self.sent,
                 &mut self.custom_instances,
                 "Tria custom_instances",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
@@ -1203,6 +1214,7 @@ impl Cache {
             let params_reallocated = upload_buffer(
                 device,
                 queue,
+                &mut self.sent,
                 &mut self.custom_params,
                 "Tria custom_params",
                 wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
@@ -1226,6 +1238,7 @@ impl Cache {
             upload_buffer(
                 device,
                 queue,
+                &mut self.sent,
                 &mut self.splat_instances,
                 "Tria splat_instances",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
@@ -1236,6 +1249,7 @@ impl Cache {
             upload_buffer(
                 device,
                 queue,
+                &mut self.sent,
                 &mut self.particle_instances,
                 "Tria particle_instances",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
@@ -1246,6 +1260,7 @@ impl Cache {
             upload_buffer(
                 device,
                 queue,
+                &mut self.sent,
                 &mut self.flat_vertices,
                 "Tria flat_vertices",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
@@ -1256,6 +1271,7 @@ impl Cache {
             upload_buffer(
                 device,
                 queue,
+                &mut self.sent,
                 &mut self.debug_lines,
                 "Tria debug_lines",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
@@ -1753,8 +1769,9 @@ fn make_buffer(
 fn upload_buffer(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
+    sent: &mut Sent,
     buffer: &mut wgpu::Buffer,
-    label: &str,
+    label: &'static str,
     usage: wgpu::BufferUsages,
     bytes: &[u8],
 ) -> Result<bool, GpuError> {
@@ -1763,7 +1780,7 @@ fn upload_buffer(
         return Ok(false);
     }
     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
-    queue.write_buffer(buffer, 0, bytes);
+    sent.write(queue, label, buffer, bytes);
     Ok(reallocated)
 }
 

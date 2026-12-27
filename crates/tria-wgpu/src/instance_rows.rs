@@ -78,13 +78,7 @@ impl InstanceRows {
     pub fn texels(&self) -> Vec<[f32; 4]> {
         let base = instance_base(&self.batch, self.material);
         let [meta, morph] = [base.meta, base.morph_meta].map(|m| m.map(|v| v as f32));
-        let mut out = Vec::with_capacity(10 * self.batch.instances.len());
-        for (model, normal) in placements(&self.batch) {
-            out.extend_from_slice(&model);
-            out.extend_from_slice(&normal);
-            out.extend_from_slice(&[meta, morph]);
-        }
-        out
+        self.batch.rows([meta, morph])
     }
 }
 
@@ -149,38 +143,6 @@ fn instance_base(batch: &InstanceBatch, material: u32) -> DrawRecordV5 {
     }
 }
 
-type Columns = [[f32; 4]; 4];
-
-/// Model and normal matrix of every copy.
-fn placements<'a>(
-    batch: &'a InstanceBatch,
-) -> impl ExactSizeIterator<Item = (Columns, Columns)> + 'a {
-    let (model, colors) = (batch.draw.model, batch.instances.colors());
-    let still = model == Mat4::IDENTITY;
-    let [a, b, c, _] = mat4_cols(batch.draw.normal);
-    let poses = batch.instances.poses().iter().enumerate();
-    poses.map(move |(i, pose)| {
-        let placed = mat4_cols(if still {
-            pose.model
-        } else {
-            model.mul_mat4(pose.model)
-        });
-        let [x, y, z] = pose.normal.map(|[x, y, z]| {
-            if still {
-                [x, y, z, 0.0]
-            } else {
-                std::array::from_fn(|k| a[k] * x + b[k] * y + c[k] * z)
-            }
-        });
-        // The shader reads no other row of the last column.
-        let last = colors.map_or([0.0, 0.0, 0.0, 1.0], |colors| {
-            let [r, g, b] = colors[i];
-            [r, g, b, 2.0]
-        });
-        (placed, [x, y, z, last])
-    })
-}
-
 /// Records of every copy of a batch, all with the same `material` row.
 pub(crate) fn pack_instances(
     batch: &InstanceBatch,
@@ -188,9 +150,7 @@ pub(crate) fn pack_instances(
     records: &mut Vec<DrawRecordV5>,
 ) {
     let base = instance_base(batch, material);
-    records.extend(placements(batch).map(|(model, normal)| DrawRecordV5 {
-        model,
-        normal,
-        ..base
-    }));
+    // The last two vectors of a record are whole numbers, which only their bits show here.
+    let tail = [base.meta, base.morph_meta].map(|m| m.map(f32::from_bits));
+    records.extend_from_slice(bytemuck::cast_slice(&batch.rows(tail)));
 }
