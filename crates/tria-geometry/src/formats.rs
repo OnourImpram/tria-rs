@@ -1678,7 +1678,7 @@ pub fn to_ply(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
         Topology::PointList => &[],
         _ => corners(mesh)?,
     };
-    let mut out = ply_header(mesh, faces).into_bytes();
+    let mut out = ply_export_header(mesh, faces).into_bytes();
     ply_payload(mesh, faces, &mut out);
     Ok(out)
 }
@@ -1725,7 +1725,7 @@ pub fn to_ply_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
     {
         return bad("PLY export would omit an extra vertex stream");
     }
-    let mut out = ply_header(mesh, faces).into_bytes();
+    let mut out = ply_export_header(mesh, faces).into_bytes();
     let stride = if mesh.colors().is_some() { 48 } else { 32 };
     let total = count
         .checked_mul(stride)
@@ -1759,7 +1759,7 @@ pub fn to_ply_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-fn ply_header(mesh: &MeshData, faces: &[[u32; 3]]) -> String {
+fn ply_export_header(mesh: &MeshData, faces: &[[u32; 3]]) -> String {
     let mut head = format!(
         "ply\nformat binary_little_endian 1.0\ncomment Tria.rs\nelement vertex {}\n",
         mesh.vertices().len()
