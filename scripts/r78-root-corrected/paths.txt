@@ -1,0 +1,13 @@
+.github/workflows/ci.yml
+scripts/r78-fresh-host/old-installed.receipt.json
+scripts/r78-fresh-host/old-source.receipt.json
+scripts/r78-fresh-host/strict.py
+scripts/r78-fresh-recovery/producer-v2.json
+scripts/r78-fresh-recovery/reuse-v2.py
+scripts/r78-root-corrected/helper-pins.sha256
+scripts/r78-root-corrected/paths.txt
+scripts/r78-root-corrected/product-source.sha256
+scripts/r78-sdk-raw-point-pixel-corrected/r78-raw-point-pixel-corrected-proof.py
+scripts/r78-studio-reuse-v2/prior-studio-receipt.json
+scripts/r78-studio-reuse-v2/verify-prior-studio.py
+scripts/verify-r78-product-tree.sh

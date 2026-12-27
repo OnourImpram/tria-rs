@@ -1,0 +1,11 @@
+33f10bb1abe9344429accf29cca02a871c28f7a517895646bbe9edbaf01d862f  scripts/r78-fresh-host/old-installed.receipt.json
+6bf3e402d61b2f3461ad2fbeb28d82b2cbc6ff3721a1fd5e27da68eb49a52b80  scripts/r78-fresh-host/old-source.receipt.json
+7abc2196eb9f714b245582f15234d3c1e11decd1f038c52a91a79bd402360b41  scripts/r78-fresh-host/strict.py
+7e667ea1ae131f5b7135b5452fed1668dca9a2d3dfefa920de02160fcc5edb61  scripts/r78-fresh-recovery/producer-v2.json
+f40473c53be0c162d911f7661c332e3e540a2af401c89d5d74d3e98f3f5be7e9  scripts/r78-fresh-recovery/reuse-v2.py
+8c25c005746a78d72db75d808d829e6cd6a23671df3eee547d39f998d7f6d246  scripts/r78-root-corrected/paths.txt
+c797c8cd2e69daeffa2d705015d441e212b338025b4b666449fa799b63a3810e  scripts/r78-root-corrected/product-source.sha256
+7306c7292585ede7bf8f2f0abcaa37462905e800610cd51abac1be1ef77cea84  scripts/r78-sdk-raw-point-pixel-corrected/r78-raw-point-pixel-corrected-proof.py
+79bbba9ef32a65078f5bd9595605d7f87a8b409c6158b66c7742b923c36a326c  scripts/r78-studio-reuse-v2/prior-studio-receipt.json
+0d089c1aca07ba3f9426c69c9b632ba8740a8b298ab33905c352987bb5304161  scripts/r78-studio-reuse-v2/verify-prior-studio.py
+c43e9aa7af6dcb18ea8b8a0d68ee1fe37ccbc9ca8eba0739e4d9b1000f0a646f  scripts/verify-r78-product-tree.sh
