@@ -1,0 +1,36 @@
+{
+  "accepted": "bc8082719da9b2deb2783336d0fc2f43494197af",
+  "accepted_geometry_closure_entries": 69,
+  "accepted_geometry_closure_sha256": "b261e12b02eb760a526f03a09851296e32695fd52fd5c9c27b778355e12eb6ed",
+  "accepted_tree": "da3490daade4c8552a3a8308cceedd94adedd483",
+  "canonical": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+  "canonical_geometry_closure_entries": 72,
+  "canonical_geometry_closure_sha256": "b444cd1104c1000baa24b8b520b2f8b2b09bc701a29e9b7de028808d131033f1",
+  "canonical_tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a",
+  "fixture_delta": [
+    "A\tcrates/tria-geometry/tests/r76_all_ray_max_distance_desired.rs",
+    "A\tcrates/tria-geometry/tests/r76_all_ray_max_distance_legacy.rs",
+    "A\tcrates/tria-geometry/tests/r76_all_ray_max_support/mod.rs"
+  ],
+  "fixtures": {
+    "crates/tria-geometry/tests/r76_all_ray_max_distance_desired.rs": {
+      "blob": "9af70870a695f0983744a8f76f6530a1cce12f3d",
+      "bytes": 1239,
+      "sha256": "9ac64337abb6197b405b286b242c86fe911e32238c43bdb1fb83a8ddef8c801e"
+    },
+    "crates/tria-geometry/tests/r76_all_ray_max_distance_legacy.rs": {
+      "blob": "beee91bf7e57246d0d72b5e6e729a238e81e6a8e",
+      "bytes": 513,
+      "sha256": "f6721edce3dfa1824cabcab64458550fc96057296a9a16ed714c0695f055868f"
+    },
+    "crates/tria-geometry/tests/r76_all_ray_max_support/mod.rs": {
+      "blob": "783305ae1002fcda69d2924079b9f5a575c7cb3d",
+      "bytes": 5133,
+      "sha256": "ea8728c3a03b7deeef90836fdd51a1497fd259539d05d8eded194f278c2d1333"
+    }
+  },
+  "test_geometry_closure_entries": 75,
+  "test_geometry_closure_sha256": "11ff5dc414aab61e0f72f2fe098d9ab9863b3467eabf60f49896475663e93964",
+  "test_only": "a27fc36b393c02395fa652003d565f4d43f61a22",
+  "test_only_tree": "3abb613992eb50de430a0fd84c2bb97e220b6509"
+}

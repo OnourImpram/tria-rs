@@ -1,0 +1,6 @@
+25225c18792acf89ee9b25c2b80e4794c0388fc47b97eed2e91586f725f7e66c  scripts/r76-all-ray-max-old/analytic.json
+b6a239efd342c705b405ed68b41caa8f690c998bf8ecf35f28c1e83139a2501d  scripts/r76-all-ray-max-old/max-distance-oracle.py
+37276a2b76924e791ef6b247117d560fdae0f7846fa3586b4e91f49d8342711f  scripts/r76-all-ray-max-old/run-max-distance.sh
+7ffe8be2e3ee9c91f5b303802c7a0e79b3bed4f55a956a05d78060b4e9037fbc  scripts/r76-all-ray-max-old/test-only-source-pins.json
+a182ac5f65c5fd92e7d12b2a372a567872abdbd0481061c9b3def0e5cdd1d4a3  scripts/r76-all-ray-max-old/verify-max-distance.py
+76600621bcc710a95f415764bb23d09a9fc826d22af71597a3882c19ce9b0e33  scripts/r76-all-ray-max-old/verify-max-source.py
