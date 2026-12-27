@@ -1,0 +1,7 @@
+cf3d2e72c8441c3538726de7d1e7b6489801df271c63d0254994460178a251b6  scripts/r83-toon-gradient/admitted-old-raw.json
+4ae971e4356113894d44d57f7f1026a384725da1efdb326a1777290729cfca2c  scripts/r83-toon-gradient/official-oracle.json
+0ae21a226ae04fd193c12969875219c7e6ad60d87176e974662b80760d029117  scripts/r83-toon-gradient/oracle.py
+3e0d3dde3154cd440ce3e31295f60eb6a23354fd1df5bc2f4a7a0aec2477f8b2  scripts/r83-toon-gradient/retained-r82-pins.json
+1102808f955d1ae35c76cc8c7ce19b4236ac6d05c190d2c379280b24b8160c42  scripts/r83-toon-gradient/run-r83-toon-gradient.sh
+b0422266bf1054d0c1135e428759aca50756737f6e07ac47eb4b8ba9b567b4b7  scripts/r83-toon-gradient/source-pins.sha256
+8869a31d4c7eae6fe01200df5e90538eef6e6641ae9942a045226064a48f380b  scripts/r83-toon-gradient/verify-r83-toon-gradient.py

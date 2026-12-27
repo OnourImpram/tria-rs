@@ -1,0 +1,9 @@
+d8e0d89b28822e5f85d6d44f7f4f769dbb5a6914b7ff9568aa80b8123c801e71  scripts/r83-ray-face-normal-corrected/official-r188.mjs
+e346aa16219fa9194d9f0b730b9b781a50e57fe4cb85ad1201fe4104706b3fae  scripts/r83-ray-face-normal-corrected/old-origin.json
+ca26f4fa1aaa232bfc00974c03478d56fd372cd3311aff882584e076347155be  scripts/r83-ray-face-normal-corrected/oracle.json
+d1c034d38ef6e9026a75060292eb460088f88d9665764775a960ff12b2849ca4  scripts/r83-ray-face-normal-corrected/oracle.py
+35b4f01b5997734216b291f3b94f9be353e9df88543f98cd16a85423fcb94c3a  scripts/r83-ray-face-normal-corrected/run-corrected.sh
+253a29f0ceb70e97590fb82e022d83869198f54c5a9158b5bdea889203c5f1f5  scripts/r83-ray-face-normal-corrected/source-pins.json
+8b2ca94d14d3b77409de921b1ba56abd7b6b2ea6748088b6fc61e3ec60496cbf  scripts/r83-ray-face-normal-corrected/verify-old.py
+5f41a71ed84dbf9cbf20eab29a7c7ff8435acbc17abe88de9af5ce7b25e173b1  scripts/r83-ray-face-normal-corrected/verify-raw.py
+8aeb46a97882074421b475f03c6c7f6e49ab60a45600944f51e69b7f50f0561d  scripts/r83-ray-face-normal-corrected/verify-source.py
