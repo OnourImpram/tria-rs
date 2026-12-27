@@ -1685,8 +1685,8 @@ def check_packed_raw_point_pixel(stage, consumer):
     witness, lines = check_packed_node_fixture(
         stage, consumer, "r78-raw-point-pixel.test.mjs", 8, PACKED_RAW_IMPORTS,
         compact_wasm_urls=True)
-    assert witness["sourceFixtureSha256"] == "83cd4a50fa1640475d0713af8418d470fbcb76e078d7e64b98ed65a76102b1d2"
-    assert witness["installedFixtureSha256"] == "94d9367119816697fed773d23e25254903c425248fb2fcde4bb94dcbc7e0cf8b"
+    assert witness["sourceFixtureSha256"] == "dc2e7d30835b5898b89e48b2a668ef38e1407b20ad7797084eb4df6cf6699d48"
+    assert witness["installedFixtureSha256"] == "8bea424d1cd2a5af9ec6a79ddc09459bcb36f87b01c25ce218dec2a56ae580d9"
     rows = [json.loads(line.removeprefix("# R78_RAW_POINT_PIXEL ")) for line in lines
             if line.startswith("# R78_RAW_POINT_PIXEL ")]
     # Literal sparse full-RGBA controls independently observed on old native
