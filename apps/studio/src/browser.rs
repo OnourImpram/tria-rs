@@ -405,6 +405,26 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Studio-only selected static local node name draft source, or null.
+    pub fn selected_local_name_json(&self) -> String {
+        self.exhibit.selected_local_name_json()
+    }
+
+    /// Apply one nonblank, bounded UTF-8 name to the exact selected native
+    /// node. Invalid IDs, unsupported/stale targets and no-ops do not edit.
+    pub fn apply_selected_local_name(
+        &mut self,
+        raw_id: f64,
+        name: &str,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js("Name edit node ID must be a non-negative safe integer"));
+        }
+        self.exhibit
+            .apply_selected_local_name(raw_id as u64, name)
+            .map_err(js)
+    }
+
     /// Authoritative selected direct static mesh and camera-frame state.
     pub fn frame_selection_state_json(&self) -> String {
         self.exhibit.frame_selection_state_json()

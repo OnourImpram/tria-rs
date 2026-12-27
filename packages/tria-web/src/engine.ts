@@ -455,6 +455,20 @@ export class Geometries {
     return this.raw.import_ply(bytes);
   }
 
+  /**
+   * Parses caller-owned ordinary PCD v0.7 ASCII, little-endian binary or
+   * field-major LZF binary_compressed into independent static point geometry.
+   * The exact source view is capped at 8 MiB before the WASM copy; the native
+   * parser preserves admitted point order, authored normals and packed RGB.
+   * No node, material, URL or Gaussian-splat resource is inferred.
+   */
+  fromPcd(data: FileData): GeometryId {
+    assertEngineLive(this.raw);
+    const bytes = sourceFileBytes(data, 8 * 1024 * 1024);
+    assertEngineLive(this.raw);
+    return this.raw.import_pcd(bytes);
+  }
+
   /** Adds a mesh. Any number of nodes can show it. */
   create(options: GeometryOptions): GeometryId {
     checkOptions("geometry", options, GEOMETRY_KEYS);
@@ -1870,6 +1884,55 @@ function convertNodePoint(
   return [x, y, z];
 }
 
+/** Snapshot a finite nonzero normal and validate the owned native result. */
+function convertNodeNormal(
+  raw: RawEngine, nodeId: NodeId, normal: Vec3Tuple, toLocal: boolean,
+): [number, number, number] {
+  assertEngineLive(raw);
+  // Reject hostile numeric coercions before crossing the unsigned ABI.
+  if (!Number.isInteger(nodeId) || nodeId < 0 || nodeId > 0xffffffff) {
+    throw new TypeError("`nodeId` must be an integer from 0 to 4294967295");
+  }
+  if (typeof normal !== "object" || normal === null) {
+    throw new TypeError("`normal` must contain three finite Float32 numbers");
+  }
+  const length = normal.length;
+  assertEngineLive(raw);
+  if (length !== 3) throw new TypeError("`normal` must contain three finite Float32 numbers");
+  const packed = new Float32Array(3);
+  for (let i = 0; i < 3; i += 1) {
+    const value = normal[i];
+    // Structural getters may dispose the engine. Stop immediately before
+    // reading another component or invoking any native method.
+    assertEngineLive(raw);
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      throw new TypeError("normal components must be finite numbers");
+    }
+    const narrowed = Math.fround(value);
+    if (!Number.isFinite(narrowed) || (value !== 0 && narrowed === 0)) {
+      throw new RangeError("normal component is outside Float32 range");
+    }
+    packed[i] = narrowed;
+  }
+  if (packed[0] === 0 && packed[1] === 0 && packed[2] === 0) {
+    throw new RangeError("normal must be nonzero");
+  }
+  assertEngineLive(raw);
+  const packet = toLocal
+    ? raw.node_world_normal_to_local(nodeId, packed) : raw.node_local_normal_to_world(nodeId, packed);
+  assertEngineLive(raw);
+  const result = localTypedView(packet, "Float32Array");
+  if (!result || result.length !== 3 || !arrayBufferBytes(result.buffer) ||
+      !result.every(Number.isFinite)) {
+    throw new Error("invalid native normal result");
+  }
+  const x = result[0], y = result[1], z = result[2];
+  if (Math.abs(Math.hypot(x, y, z) - 1) > 1e-6) {
+    throw new Error("invalid native unit normal result");
+  }
+  return [x, y, z];
+}
+
 /** The node tree, `engine.scene`. */
 export class Scene {
   private readonly raw: RawEngine;
@@ -2078,6 +2141,26 @@ export class Scene {
    */
   worldToLocal(nodeId: NodeId, point: Vec3Tuple): [number, number, number] {
     return convertNodePoint(this.raw, nodeId, point, true);
+  }
+
+  /**
+   * Converts an authored local normal through the inverse-transpose of the
+   * current world linear basis. Returns an owned unit tuple, including
+   * nonuniform scale, shear and reflection; ignores translation.
+   * Throws for zero/nonfinite input, invalid nodes or a singular or
+   * unrepresentable linear inverse. No scene, pose or rendering changes.
+   */
+  localNormalToWorld(nodeId: NodeId, normal: Vec3Tuple): [number, number, number] {
+    return convertNodeNormal(this.raw, nodeId, normal, false);
+  }
+
+  /**
+   * Converts a world normal to the current authored node-local space with
+   * the transposed world linear basis, using the same inverse admission.
+   * Returns an owned unit tuple; this is not a point or posed normal query.
+   */
+  worldNormalToLocal(nodeId: NodeId, normal: Vec3Tuple): [number, number, number] {
+    return convertNodeNormal(this.raw, nodeId, normal, true);
   }
 
   /**

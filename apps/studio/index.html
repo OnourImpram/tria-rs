@@ -162,6 +162,11 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #frame-selection-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #frame-selection-controls button[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #frame-selection-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#node-name,#apply-node-name{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#node-name{width:100%;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+#node-name-controls label{color:var(--text);font-size:13px}
+#node-name:disabled,#apply-node-name[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#node-name-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #export-glb{min-width:44px}
 #export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
 #scene-glb-export-scope,#local-pair-import-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
@@ -603,6 +608,13 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="tree-keyboard-help" class="tree-keyboard-help">Up / Down: move focus. Home / End: first / last node. Enter or Space: select the focused node.</p>
         <div id="tree" role="tree" aria-label="Scene graph nodes" aria-describedby="tree-keyboard-help"></div>
       </div>
+      <section class="card" id="node-name-controls" role="group" aria-label="Rename selected node" hidden>
+        <div class="card-title"><span>Rename selected node</span></div>
+        <p id="node-name-status" role="status" aria-live="polite" aria-atomic="true">Select a visible node in a supported local static GLB.</p>
+        <label for="node-name">Node name</label>
+        <input id="node-name" type="text" aria-describedby="node-name-status" autocomplete="off" disabled>
+        <button id="apply-node-name" type="button" aria-disabled="true" aria-describedby="node-name-status">Apply name</button>
+      </section>
     </div>
 
     <details class="lic">
@@ -960,6 +972,7 @@ function syncSceneEditActions(hasSelection) {
 function runSceneEdit(kind) {
   if (!studio) return;
   try {
+    const beforeName = studio.selected_name();
     let message;
     if (kind === 'hide') {
       if (!studio.delete_selected()) return;
@@ -972,6 +985,8 @@ function runSceneEdit(kind) {
       if (!studio.redo()) return;
       message = 'Redo applied.';
     } else return;
+    const afterName = studio.selected_name();
+    if (afterName !== beforeName) $('picked').textContent = afterName || '—';
     dirty = true;
     refreshTree();
     signal(message);
@@ -1151,12 +1166,84 @@ $('return-previous-view').onclick = () => {
   } catch (e) { signal(fmtErr(e)); }
 };
 
+// A name draft belongs to one exact native selection and its current name;
+// duplicate labels are not identifiers. Only the explicit Apply edits history.
+let nodeNameDraftSource = null;
+
+function readLocalName() {
+  return JSON.parse(studio.selected_local_name_json());
+}
+
+function sameLocalName(a, b) {
+  return a === null || b === null ? a === b : a.nodeId === b.nodeId && a.name === b.name;
+}
+
+function setLocalNameStatus(text) {
+  const status = $('node-name-status');
+  if (status.textContent !== text) status.textContent = text;
+}
+
+function syncLocalNameControls(resetDraft = false) {
+  if (!studio) return;
+  const next = readLocalName(), field = $('node-name'), button = $('apply-node-name');
+  if (resetDraft || !sameLocalName(next, nodeNameDraftSource)) field.value = next ? next.name : '';
+  nodeNameDraftSource = next;
+  const available = !!next && !busy && !gizmoDragging;
+  field.disabled = !available;
+  const disabled = String(!available);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  setLocalNameStatus(busy ? 'Wait for the local asset to finish loading.' :
+    gizmoDragging ? 'Finish the pointer gizmo edit before renaming the node.' :
+    next ? 'Edit the name, then Apply once. Use a nonblank name of up to 256 UTF-8 bytes, without control characters.' :
+    'Select a visible node in a supported local static GLB to rename it.');
+  $('node-name-controls').hidden = false;
+}
+
+$('apply-node-name').onclick = () => {
+  if (!studio || busy || gizmoDragging || $('apply-node-name').getAttribute('aria-disabled') === 'true') return;
+  const current = readLocalName();
+  if (!current || !sameLocalName(current, nodeNameDraftSource)) {
+    syncLocalNameControls(true);
+    setLocalNameStatus('Selection or name changed. Review the current name before applying.');
+    return;
+  }
+  const name = $('node-name').value;
+  // Respect the native byte limit (not UTF-16 code-unit count). Reject
+  // unpaired surrogates rather than silently replacing them during UTF-8 encoding.
+  if (/^\p{White_Space}*$/u.test(name) || name.length > 256 ||
+      /[\u0000-\u001f\u007f-\u009f\uD800-\uDFFF]/u.test(name) ||
+      new TextEncoder().encode(name).length > 256) {
+    setLocalNameStatus('Enter a nonblank node name of up to 256 UTF-8 bytes, without control characters.');
+    return;
+  }
+  const nodeId = Number(current.nodeId);
+  if (!Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== current.nodeId) {
+    setLocalNameStatus('Invalid name edit target. Reselect a supported node.');
+    return;
+  }
+  try {
+    if (!studio.apply_selected_local_name(nodeId, name)) {
+      syncLocalNameControls(true);
+      setLocalNameStatus('Name unchanged or unavailable; no edit was recorded.');
+      return;
+    }
+    // Renaming is metadata-only. Refresh native readbacks and history without
+    // requesting an unnecessary frame or replacing the focused Apply button.
+    $('picked').textContent = studio.selected_name() || '—';
+    refreshTree();
+    setLocalNameStatus('Applied node name. One Undo restores the previous name.');
+  } catch (e) {
+    setLocalNameStatus('Name was not applied: ' + fmtErr(e));
+  }
+};
+
 function refreshTree() {
   if (!studio) return;
   syncStaticGlbExport();
   syncGizmoControls();
   syncLocalTranslationControls();
   syncFrameSelectionControls();
+  syncLocalNameControls();
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
@@ -1589,6 +1676,7 @@ vp.onpointerdown = e => {
         gizmoDragging = true;
         syncLocalTranslationControls();
         syncFrameSelectionControls();
+        syncLocalNameControls();
         moved = true;
         dirty = true;
       }
@@ -1627,6 +1715,7 @@ vp.onpointercancel = vp.onlostpointercapture = e => {
     syncSceneEditActions();
     syncLocalTranslationControls();
     syncFrameSelectionControls();
+    syncLocalNameControls();
     dirty = true;
   }
 };
@@ -1638,6 +1727,7 @@ vp.onpointerup = e => {
     syncSceneEditActions();
     syncLocalTranslationControls();
     syncFrameSelectionControls();
+    syncLocalNameControls();
     dirty = true;
     return;
   }
@@ -2060,6 +2150,7 @@ async function loadAssetFiles(files) {
   syncStaticGlbExport();
   syncLocalTranslationControls();
   syncFrameSelectionControls();
+  syncLocalNameControls();
   try {
     if (files.some(f => f.webkitRelativePath)) throw new Error('Folders are not supported.');
     if (files.length === 1) {
@@ -2098,6 +2189,7 @@ async function loadAssetFiles(files) {
     syncStaticGlbExport();
     syncLocalTranslationControls();
     syncFrameSelectionControls();
+    syncLocalNameControls();
   }
 }
 

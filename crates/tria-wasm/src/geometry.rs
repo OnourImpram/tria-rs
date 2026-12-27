@@ -270,6 +270,16 @@ impl TriaEngine {
         Ok(self.geometries.insert(Geometry::imported(handle)))
     }
 
+    /// Parses one bounded ordinary PCD v0.7 file into a new independent static
+    /// point geometry. Native ASCII, little-endian binary and field-major LZF
+    /// decoding retain the admitted order and attributes. No node, material,
+    /// URL or Gaussian-splat resource is created.
+    pub fn import_pcd(&mut self, bytes: &[u8]) -> Result<u32> {
+        let mesh = tria::geometry::parse_pcd(bytes)?;
+        let handle = self.stage.meshes.insert(mesh);
+        Ok(self.geometries.insert(Geometry::imported(handle)))
+    }
+
     /// Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
     /// The whole file is limited to max_bytes, at most 8 MiB, and the regular
     /// import vertex/index limits. Unsupported topology or streams are rejected.
@@ -1104,3 +1114,8 @@ mod r79_geometry_attributes_tests;
 mod r81_stl_export_controls;
 #[cfg(test)]
 mod r81_stl_export_tests;
+
+#[cfg(test)]
+mod r82_pcd_import_controls;
+#[cfg(test)]
+mod r82_pcd_import_tests;
