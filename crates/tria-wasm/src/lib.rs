@@ -642,6 +642,22 @@ impl TriaEngine {
         Ok(count)
     }
 
+    /// Loads one bounded standalone gzip SPZ v3 cloud via the native decoder.
+    /// Returns copied metadata: count, source version, and source antialias flag
+    /// (0 or 1). The flag is not a renderer mode. Failed input preserves the prior
+    /// cloud and projected batches; success clears batches until explicitly projected.
+    pub fn load_splats_spz_v3(&mut self, bytes: &[u8], max_splats: u32) -> Result<Vec<u32>> {
+        let decoded = SplatCloud::parse_spz_v3(bytes, max_splats as usize)?;
+        let metadata = vec![
+            decoded.cloud().len() as u32,
+            decoded.version(),
+            u32::from(decoded.antialiased()),
+        ];
+        self.splat_cloud = Some(decoded.into_cloud());
+        self.stage.splat_batches.clear();
+        Ok(metadata)
+    }
+
     /// Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
     #[must_use]
     pub fn splat_sh_degree(&self) -> u8 {
@@ -920,6 +936,10 @@ mod engine_tests;
 mod r53_export_glb_tests;
 #[cfg(test)]
 mod r54_imported_animation_export_tests;
+#[cfg(test)]
+mod r76_spz_controls;
+#[cfg(test)]
+mod r76_spz_tests;
 
 #[cfg(test)]
 mod tests {

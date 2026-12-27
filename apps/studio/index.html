@@ -764,6 +764,22 @@ function updateContextPanels() {
   $('ctx-lod').hidden = mode !== 9;
 }
 
+// The display follows the selected clip's existing two-duration rail policy.
+// Keep the scene-wide clock: changing a clip does not seek or toggle playback.
+function syncTimelinePosition() {
+  const scrub = $('scrub');
+  const maxScrub = Number(scrub.max) || 10;
+  scrub.value = (t % maxScrub).toFixed(2);
+  $('timeval').textContent = t.toFixed(2) + 's';
+}
+
+function syncSelectedClipRange() {
+  const selected = $('clip').selectedOptions[0];
+  const duration = Number(selected?.dataset.duration);
+  $('scrub').max = Number.isFinite(duration) ? Math.max(1, duration * 2).toFixed(2) : '10';
+  syncTimelinePosition();
+}
+
 function refreshClips() {
   if (!studio) return;
   let clips = [];
@@ -772,18 +788,18 @@ function refreshClips() {
   sel.replaceChildren();
   if (clips.length === 0) {
     $('clip-row').hidden = true;
-    $('scrub').max = '10';
+    syncSelectedClipRange();
     return;
   }
   for (const c of clips) {
     const opt = document.createElement('option');
     opt.value = String(c.index);
+    opt.dataset.duration = String(c.duration);
     opt.textContent = `${c.name || 'Clip ' + (c.index + 1)} (${Number(c.duration).toFixed(2)}s)`;
     sel.appendChild(opt);
   }
   $('clip-row').hidden = false;
-  const maxDur = Math.max(1, Number(clips[0].duration) * 2);
-  $('scrub').max = maxDur.toFixed(2);
+  syncSelectedClipRange();
 }
 
 let shaderRetrievalGeneration = 0;
@@ -1261,9 +1277,7 @@ function tick(now) {
   if (!document.hidden && studio && (playing || dirty)) {
     if (playing) {
       t += step * Number($('speed').value);
-      const maxScrub = Number($('scrub').max) || 10;
-      $('scrub').value = (t % maxScrub).toFixed(2);
-      $('timeval').textContent = t.toFixed(2) + 's';
+      syncTimelinePosition();
     }
     try {
       renderFrame();
@@ -1394,7 +1408,13 @@ $('engine').onchange = () => {
   }
   dirty = true;
 };
-$('clip').onchange = () => { if (studio) { studio.set_clip(Number($('clip').value)); dirty = true; } };
+$('clip').onchange = () => {
+  if (studio) {
+    studio.set_clip(Number($('clip').value));
+    syncSelectedClipRange();
+    dirty = true;
+  }
+};
 $('light').oninput = $('elev').oninput = $('ibl').oninput = $('speed').oninput = syncLighting;
 $('tonemap').onchange = $('pp-bloom').onchange = $('pp-ssao').onchange = $('pp-fxaa').onchange =
   $('pp-taa').onchange = $('pp-ssr').onchange = $('pp-volfog').onchange =

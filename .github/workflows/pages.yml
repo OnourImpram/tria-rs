@@ -43,6 +43,7 @@ on:
       - 'scripts/r73-studio-json-export/**'
       - 'scripts/r74-studio-static-glb/**'
       - 'scripts/r75-studio-local-pair/**'
+      - 'scripts/r76-studio-clip-timeline/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'
@@ -828,6 +829,109 @@ jobs:
           test "$(find "$E/raw" -type f -name '*.rgba' | wc -l)" -eq 46
           test "$(find "$E/raw" -type f -name '*.json' | wc -l)" -eq 10
           test "$(find "$E" -type f | wc -l)" -eq 83
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Actual Studio selected clip timeline and native controls
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE"
+          E="$RUNNER_TEMP/pages-browser-evidence/studio-clip-timeline"
+          P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"
+          mkdir -p "$E"
+          # Use the existing bound Pages/Studio build and preserve partial evidence.
+          finish() {
+            local rc=$?
+            trap - EXIT
+            if ! (cd "$E" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi
+            exit "$rc"
+          }
+          trap finish EXIT
+          python3 -B - "$ROOT" "$P" "$B" "$E" <<'PY'
+          import hashlib,json,os,subprocess,sys
+          from pathlib import Path
+          root,pages,binding_path,evidence=map(Path,sys.argv[1:])
+          root=root.resolve();pages=pages.resolve();binding_path=binding_path.resolve();evidence=evidence.resolve()
+          h=lambda b:hashlib.sha256(b).hexdigest()
+          git=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+          commit,tree=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert commit==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+          sys.path.insert(0,str(root/'scripts'))
+          from artifact_inputs import verify_binding
+          from package import project,validate_studio,STUDIO
+          studio=pages/'studio/index.html';bb=binding_path.read_bytes();record=json.loads(bb)
+          names={n for n,_ in project(root)}
+          verify_binding(root,names,'studio',record,{STUDIO:studio})
+          embedded=validate_studio(studio);sb=studio.read_bytes()
+          assert record['mode']=='fresh_build' and record['embedded_wasm_sha256']==embedded
+          for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name
+          run,attempt,job=int(os.environ['GITHUB_RUN_ID']),int(os.environ['GITHUB_RUN_ATTEMPT']),os.environ['GITHUB_JOB']
+          assert run>0 and attempt>0 and job=='build'
+          host={'commit':commit,'tree':tree,'buildCommit':commit,'buildTree':tree,'runId':run,'attempt':attempt,'job':job}
+          built={'bytes':len(sb),'sha256':h(sb),'bindingSha256':h(bb),'bindingBytes':len(bb),'embeddedWasmSha256':embedded,
+                 'inputCount':len(record['inputs']['files']),'inputSha256':record['inputs']['sha256']}
+          origin={'schema':'tria-r76-studio-build-origin-v1','mode':'fresh_for_observation','source':{'commit':commit,'tree':tree},
+                  'compileOrigin':{'runId':run,'attempt':attempt,'job':job},'studio':built}
+          (evidence/'expected-host.json').write_text(json.dumps(host,sort_keys=True,indent=2)+'\n')
+          (evidence/'origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+          PY
+          rustc -Vv > "$E/rustc.txt"; cargo -V > "$E/cargo.txt"
+          node --version > "$E/node.txt"; npm --version > "$E/npm.txt"
+          capture() {
+            local stdout="$1" stderr="$2" exitfile="$3" rc=0; shift 3
+            "$@" > "$stdout" 2> "$stderr" || rc=$?
+            printf '%s\n' "$rc" > "$exitfile"
+          }
+          # Native CPU oracle is an independent actual source-bound selected clip sampler, not
+          # a second Studio WASM build or a hard-coded historical report.
+          test ! -e "$E/native"
+          capture "$E/native.stdout" "$E/native.stderr" "$E/native.exit" env TRIA_R76_CLIP_TIMELINE_NATIVE_OUT="$E/native" cargo test --locked --manifest-path apps/studio/Cargo.toml --lib r76_clip_timeline_tests::r76_native_distinct_clip_durations_and_pingpong_poses -- --exact --nocapture --test-threads=1
+          cat "$E/native.stdout" "$E/native.stderr"
+          test "$(cat "$E/native.exit")" = 0
+          python3 -B - "$ROOT" "$E" <<'PY'
+          import hashlib,json,re,subprocess,sys,os
+          from pathlib import Path
+          root,e=map(Path,sys.argv[1:]);host=json.loads((e/'expected-host.json').read_bytes())
+          git=lambda *a:subprocess.check_output(['git','-C',str(root),*a])
+          c,t=git('rev-parse','HEAD','HEAD^{tree}').decode().splitlines()
+          assert (c,t)==(host['commit'],host['tree']) and c==os.environ['GITHUB_SHA'] and not git('status','--porcelain','--untracked-files=no')
+          pair=lambda b:{'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          n=e/'native';expected={'oracle.json','r76-no-clips.glb','r76-one-clip.glb','r76-two-clips.glb'}|{f'native-{s}.rgba' for s in ('none','one','short-zero','short-turn','short-return','long-zero','long-old-reachable','long-turn','long-reverse','long-return','short-again')}
+          assert {p.name for p in n.iterdir()}==expected and all(p.is_file() and not p.is_symlink() for p in n.iterdir())
+          oracle=json.loads((n/'oracle.json').read_bytes())
+          log=(e/'native.stdout').read_text()
+          markers=[json.loads(line.split('R76_CLIP_NATIVE ',1)[1]) for line in log.splitlines() if 'R76_CLIP_NATIVE ' in line]
+          assert markers==oracle['rows'] and len(markers)==9 and log.count('R76_CLIP_CONTROL none=true single=true multi=true pingpong=true')==1 and re.search(r'test result: ok\. 1 passed; 0 failed; 0 ignored;',log)
+          files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}
+          origin={'schema':'tria-r76-native-clip-timeline-origin-v1','mode':'fresh_for_observation','source':{'commit':c,'tree':t},
+                  'nativeExit':0,'oracle':files['oracle.json'],'fixtures':{n:files[n] for n in sorted({'r76-no-clips.glb','r76-one-clip.glb','r76-two-clips.glb'})},'files':files,
+                  'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}}
+          (e/'native-origin.json').write_text(json.dumps(origin,sort_keys=True,indent=2)+'\n')
+          PY
+          node --check scripts/r76-studio-clip-timeline/clip-timeline-browser.cjs
+          python3 -B scripts/r76-studio-clip-timeline/verify-clip-timeline.py --self-test | tee "$E/pure.log"
+          capture "$E/actual.json" "$E/actual.stderr" "$E/actual.exit" node scripts/r76-studio-clip-timeline/clip-timeline-browser.cjs "$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"
+          capture "$E/receipt.json" "$E/guard.stderr" "$E/guard.exit" python3 -B scripts/r76-studio-clip-timeline/verify-clip-timeline.py --expect desired --raw "$E/actual.json" --runner-exit "$E/actual.exit" --test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" --origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d ' ' -f 1)" --expected-host "$E/expected-host.json" --oracle "$E/native" --native-origin "$E/native-origin.json" --expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d ' ' -f 1)" --expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d ' ' -f 1)" --evidence "$E/raw"
+          [[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]
+          python3 -B - "$E/receipt.json" "$E/actual.json" <<'PY'
+          import hashlib,json,sys
+          from pathlib import Path
+          r=json.loads(Path(sys.argv[1]).read_bytes());raw=Path(sys.argv[2]).read_bytes();a=json.loads(raw)
+          assert r['classification']=='observed_selected_clip_cycle' and r['allExact']
+          assert (r['targetViews'],r['oldStaleViews'],r['retainedSingleNoClip'],r['completeRgba'],r['sceneDocuments'],r['noJsControls'])==(2,0,4,16,16,2)
+          assert r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
+          assert a['targetPassed'] and a['signals']=={'errors':[],'external':[],'http':[]}
+          assert len(r['views'])==len(a['lanes'])==2 and all(lane['downloads']==0 for lane in a['lanes'])
+          for lane,view in zip(a['lanes'],r['views'],strict=True):
+              assert lane['view']==view['view'] and view['selectedLongMax']==view['nativeEndClock']==6 and view['nativeEndPose']==-.375
+              assert view['fullEndpointRepeat'] and view['completeRgba']==view['sceneDocuments']==8 and view['singleNoClipRetained']
+              end=lane['end']['state'];short=lane['short']['state']
+              assert (end['rail']['max'],end['t'],end['rail']['value'],end['node'][0])==(6,6,6,-.375)
+              assert (short['rail']['max'],short['t'],short['rail']['value'],short['node'][0])==(2,6,0,-.375)
+          PY
+          test "$(find "$E/native" -type f | wc -l)" -eq 15
+          test "$(find "$E/raw" -type f | wc -l)" -eq 32
+          test "$(find "$E/raw" -type f -name '*.rgba' | wc -l)" -eq 16
+          test "$(find "$E/raw" -type f -name '*.json' | wc -l)" -eq 16
+          test "$(find "$E" -type f | wc -l)" -eq 64
           test -z "$(git status --porcelain --untracked-files=no)"
       - uses: actions/upload-artifact@v4
         if: always()

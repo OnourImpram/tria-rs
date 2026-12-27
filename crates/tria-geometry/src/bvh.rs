@@ -69,6 +69,27 @@ impl MeshData {
         best.map(|(_, hit)| hit)
     }
 
+    /// All admitted double-sided triangle hits in object space, nearest
+    /// first. Equal internal ray parameters prefer the smaller original
+    /// triangle ordinal, including numeric ties between signed zeros.
+    ///
+    /// Returns one hit per intersecting triangle, without merging coincident
+    /// or shared-edge hits. Sorting uses the widened ray parameter before
+    /// narrowing the public distance. The point and other attributes use
+    /// the same calculations as [`Self::intersect`]. Empty and non-triangle
+    /// meshes return an empty vector.
+    ///
+    /// This is a static geometry query, not a material, pose or scene query.
+    /// Use [`MeshBvh::intersect_all`] for repeated queries.
+    #[must_use]
+    pub fn intersect_all(&self, ray: Ray) -> Vec<MeshHit> {
+        ordered_triangle_hits(
+            (0..self.triangle_count())
+                .filter_map(|i| self.hit(i, ray))
+                .collect(),
+        )
+    }
+
     /// One-off world-space query. The mesh bounds reject clear misses before
     /// scanning triangles. Use [`MeshBvh::intersect_world`] for repeated queries.
     #[must_use]
@@ -86,6 +107,20 @@ impl MeshData {
             },
         )
     }
+}
+
+// The private triangle calculation admits only finite nonnegative parameters.
+// Numeric equality must precede total_cmp so -0 and +0 are true ties, while
+// each returned payload retains its original distance and point bits.
+fn ordered_triangle_hits(mut hits: Vec<(f64, MeshHit)>) -> Vec<MeshHit> {
+    hits.sort_unstable_by(|a, b| {
+        if a.0 == b.0 {
+            a.1.triangle.cmp(&b.1.triangle)
+        } else {
+            a.0.total_cmp(&b.0)
+        }
+    });
+    hits.into_iter().map(|(_, hit)| hit).collect()
 }
 
 fn model_translation(world: Mat4) -> Vec3 {
@@ -695,6 +730,32 @@ impl<'a> MeshBvh<'a> {
         self.tree
             .nearest_ray_wide(ray, |id| self.mesh.get().hit(id, ray))
             .map(|(_, hit)| hit)
+    }
+
+    /// All admitted object-space triangle hits, in the same widened
+    /// distance and original ordinal order as [`MeshData::intersect_all`].
+    ///
+    /// Traverses the existing ray/bounds hierarchy, without discarding
+    /// farther branches after a hit. Slab candidates have no distance cap:
+    /// only the represented per-triangle calculation decides whether a
+    /// contact has a finite rounded distance. The nearest/public slab
+    /// policy is unchanged. Each visited triangle uses the same
+    /// double-sided calculation as the nearest query. Coincident and
+    /// shared-edge hits stay separate; empty and non-triangle meshes
+    /// return an empty vector.
+    #[must_use]
+    pub fn intersect_all(&self, ray: Ray) -> Vec<MeshHit> {
+        let mut hits = Vec::new();
+        self.tree.search(
+            |bounds| ray.may_intersect_triangle_bounds(bounds),
+            |triangle| {
+                if let Some(hit) = self.mesh.get().hit(triangle, ray) {
+                    hits.push(hit);
+                }
+                true
+            },
+        );
+        ordered_triangle_hits(hits)
     }
 
     /// Returns the original indices of all triangles whose closed geometry

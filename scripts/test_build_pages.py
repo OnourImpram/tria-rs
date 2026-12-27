@@ -65,6 +65,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r74-studio-static-glb/verify-static-glb.py",
                          "scripts/r75-studio-local-pair/pair-browser.cjs",
                          "scripts/r75-studio-local-pair/verify-pair.py",
+                         "scripts/r76-studio-clip-timeline/clip-timeline-browser.cjs",
+                         "scripts/r76-studio-clip-timeline/verify-clip-timeline.py",
+                         "apps/studio/src/r76_clip_timeline_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -727,6 +730,86 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "pair-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-pair.py"), "--self-test"], text=True)
         self.assertIn("4 incorrect discovery, 4 chooser, 3 invalid denial and 2 unhealthy frame witnesses rejected", proof)
+
+
+    def test_permanent_studio_selected_clip_timeline_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio local glTF companion import and native controls\n'
+        start = '      - name: Actual Studio selected clip timeline and native controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Selected clip timeline gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R76_CLIP_TIMELINE_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r76_clip_timeline_tests::r76_native_distinct_clip_durations_and_pingpong_poses '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r76-studio-clip-timeline/clip-timeline-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r76-studio-clip-timeline/verify-clip-timeline.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-clip-timeline"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'schema':'tria-r76-studio-build-origin-v1'", step)
+        self.assertIn("'schema':'tria-r76-native-clip-timeline-origin-v1'", step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertIn("assert markers==oracle['rows'] and len(markers)==9 and log.count('R76_CLIP_CONTROL none=true single=true multi=true pingpong=true')==1", step)
+        self.assertIn("files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}", step)
+        self.assertIn("'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}", step)
+        self.assertIn('test "$(cat "$E/native.exit")" = 0', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertIn("r['classification']=='observed_selected_clip_cycle' and r['allExact']", step)
+        self.assertIn("r['targetViews'],r['oldStaleViews'],r['retainedSingleNoClip'],r['completeRgba'],r['sceneDocuments'],r['noJsControls'])==(2,0,4,16,16,2)", step)
+        self.assertIn("r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}", step)
+        self.assertIn("a['targetPassed'] and a['signals']=={'errors':[],'external':[],'http':[]}", step)
+        self.assertIn("view['selectedLongMax']==view['nativeEndClock']==6", step)
+        self.assertIn("view['fullEndpointRepeat'] and view['completeRgba']==view['sceneDocuments']==8", step)
+        self.assertIn("(end['rail']['max'],end['t'],end['rail']['value'],end['node'][0])==(6,6,6,-.375)", step)
+        self.assertIn("(short['rail']['max'],short['t'],short['rail']['value'],short['node'][0])==(2,6,0,-.375)", step)
+        self.assertIn('test "$(find "$E/native" -type f | wc -l)" -eq 15', step)
+        self.assertIn('test "$(find "$E/raw" -type f | wc -l)" -eq 32', step)
+        for ext in ("rgba", "json"):
+            self.assertIn(f"test \"$(find \"$E/raw\" -type f -name '*.{ext}' | wc -l)\" -eq 16", step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 64', step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('sha256sum > SHA256SUMS', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate must use actual same-host native values")
+        self.assertIn("- 'scripts/r76-studio-clip-timeline/**'", workflow)
+        folder = ROOT / "scripts/r76-studio-clip-timeline"
+        pins = {
+            "clip-timeline-browser.cjs": "acd73d6554711ea5fe8fab1bc8a1dca87911828682b660626eb67693648b155c",
+            "verify-clip-timeline.py": "136f30b81c399029fdbf793cd82584281e77de610cd473ca8dbaf47e9d1193a3",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "clip-timeline-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-clip-timeline.py"), "--self-test"], text=True)
+        self.assertIn("7 incorrect clip/range/pose/clock and 2 unhealthy frame witnesses rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

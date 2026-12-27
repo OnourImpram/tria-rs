@@ -91,6 +91,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Render independent CPU camera panels into one framebuffer](docs/CPU_RENDER_VIEWPORT.md) with explicit top-left rectangles that replace local color and depth while preserving every outside pixel.
 
+[Compose contained native GPU display viewports](docs/GPU_DISPLAY_VIEWPORT.md) and [apply bounded native CPU world section volumes](docs/CPU_WORLD_CLIPPING.md). For static mesh inspection, [query ordered object-space triangle contacts](docs/ORDERED_OBJECT_SPACE_TRIANGLE_RAY_CONTACTS.md) directly or through a BVH.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust
@@ -167,7 +169,7 @@ three.js is older, larger and better tested on real devices, and it has far more
 - Full picking coverage for splats, particles and every line/point style. Native posed triangles, styled line and sprite geometry, [raw-point pixel picks](docs/RAW_POINT_PICKING.md) and [bounded raw line/point ray queries](docs/RAW_WORLD_RADIUS_PICKING.md) are available. Both Web SDK entries also expose the bounded raw world-radius query through `engine.pickRawRay`, not native raw-point pixel picking. Shader displacement and alpha coverage are not reflected.
 - Indirect draws and occlusion queries of the GPU. Tria.rs culls on the CPU.
 - Mirrors, automatic cube render targets, general sky/background materials, arbitrary render-target material graphs, decals and lens flares. Native [explicit HDR environment backgrounds](docs/ENVIRONMENT_BACKGROUND.md) support a bounded panorama profile. Native [display captures on unlit monitors](docs/GPU_DISPLAY_CAPTURE.md) reuse completed GPU display color on explicitly bound static draws, not a Web or general render-target material API.
-- General blend modes, stencil, clipping planes, custom depth settings and arbitrary texture filter combinations. Native [CPU triangle world cutaways](docs/CPU_WORLD_CLIPPING.md) support one explicit plane per draw; texture sampling has bounded [native CPU minification options](docs/CPU_TEXTURE_MIP_SAMPLING.md). Native explicit [perspective transparent draw-center ordering](docs/PERSPECTIVE_TRANSPARENCY_DEPTH_ORDER.md) is not general order-independent transparency.
+- General blend modes, stencil, clipping planes, custom depth settings and arbitrary texture filter combinations. Native [CPU triangle world cutaways](docs/CPU_WORLD_CLIPPING.md) support a single explicit plane or a bounded intersection/union of up to six planes per draw; texture sampling has bounded [native CPU minification options](docs/CPU_TEXTURE_MIP_SAMPLING.md). Native explicit [perspective transparent draw-center ordering](docs/PERSPECTIVE_TRANSPARENCY_DEPTH_ORDER.md) is not general order-independent transparency.
 
 For asset interchange rather than API replacement, see the [Three.js GLB to Tria CPU bridge recipe](docs/THREEJS_GLB_BRIDGE.md), with an exact-pinned exporter and actual installed-package acceptance gate.
 

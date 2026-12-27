@@ -54,3 +54,53 @@ and analytic screen-space controls. The latter uses a varying-W trapezoid
 with a separately derived perspective UV field to require byte-exact
 retained old color/depth and worker equality: it does not relax retained
 depth to the rounding tolerance of independently retriangulated geometry.
+
+
+## Multi-plane section volumes
+
+The separate native CPU entry `render_with_world_clip_volumes` accepts one
+borrowed volume per original draw, with one to six planes and at most 256
+requests per render. For example, intersect the closed x and y halfspaces
+on one draw, leaving every unbound draw unchanged:
+
+```rust
+use tria_math::Vec3;
+use tria_render::{CpuClipKeep, CpuDrawClipVolume, CpuWorldClipPlane};
+
+let planes = [
+    CpuWorldClipPlane { normal: Vec3::X, constant: 0.0 },
+    CpuWorldClipPlane { normal: Vec3::Y, constant: 0.0 },
+];
+let requests = [CpuDrawClipVolume {
+    draw_index: 0,
+    planes: &planes,
+    keep: CpuClipKeep::All,
+}];
+framebuffer.render_with_world_clip_volumes(&frame, &requests, 4)?;
+```
+
+`CpuClipKeep::All` keeps the intersection; `CpuClipKeep::Any` keeps the
+union. Each plane uses the same inclusive represented-sample sign as the
+single-plane API, including non-normalized normals and coplanar samples.
+Plane order and repeated planes within a volume are allowed. Duplicate
+volume requests for one draw are rejected. The original single-plane API
+and its duplicate-draw rule remain available, unchanged. An empty volume
+list follows ordinary rendering; the new entry limits worker count to
+1 through 16. Before a framebuffer write, it validates the frame and
+all volume requests, including a later invalid request after a valid
+one, returning `CpuWorldClipVolumeError` for invalid draw, duplicate
+draw, plane count, plane value, budget or topology. Later ordinary render
+errors retain the renderer's existing behavior.
+
+The renderer evaluates widened plane triplets at the original raster samples
+with a bounded stack array (at most six plane triplets per clipped triangle).
+It does not re-triangulate the geometry; retained ordinary color, depth and
+selected-object outline arithmetic remain in their original coordinate
+domain. As with the single-plane route, actively sectioned draws are outside
+the separately admitted static authored rear-normal-map correction. The same
+scope exclusions above apply: no caps, shadow or geometric-query clipping,
+other primitive clipping, sidecar composition,
+persistent material or scene changes, GPU, Web SDK or GLB state. The
+native volume fixtures compare full attachments, intersection/union and
+closed boundaries against independent authored references; varying-W
+controls additionally require the original retained color/depth bits.
