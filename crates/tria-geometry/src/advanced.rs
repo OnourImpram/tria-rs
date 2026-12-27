@@ -451,7 +451,88 @@ pub fn lathe(profile: &[(f32, f32)], radial_segments: u32) -> Result<MeshData, M
     MeshData::from_vertices(vertices, indices)
 }
 
-/// Sweeps a circular cross-section along any `Curve3` using parallel-transport frames.
+/// Selects a finite sampled frame normal, retaining ordinary projection
+/// while it is perpendicular and the adjacent represented turn is acute.
+fn tube_frame_normal(previous: Vec3, tangent: Vec3, normal: Vec3) -> Option<Vec3> {
+    type Wide = [f64; 3];
+
+    fn dot(a: Wide, b: Wide) -> f64 {
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+    }
+
+    fn cross(a: Wide, b: Wide) -> Wide {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    }
+
+    fn unit(v: Wide) -> Option<Wide> {
+        let length = dot(v, v).sqrt();
+        (length.is_finite() && length > 0.0).then(|| v.map(|x| x / length))
+    }
+
+    fn project(n: Wide, t: Wide) -> Option<Wide> {
+        let d = dot(n, t);
+        unit(std::array::from_fn(|i| n[i] - t[i] * d))
+    }
+
+    // Do not round a healthy legacy projection through widened arithmetic.
+    let projected = normal - tangent * normal.dot(tangent);
+    let legacy = projected.try_normalize();
+    let from = previous.to_array().map(f64::from);
+    let to = tangent.to_array().map(f64::from);
+    let to_length = dot(to, to).sqrt();
+    let to_unit = unit(to)?;
+    let tolerance = 8.0 * f64::from(f32::EPSILON);
+    let perpendicular =
+        |n: Vec3| n.is_finite() && dot(n.to_array().map(f64::from), to_unit).abs() <= tolerance;
+    let valid_legacy = legacy.filter(|n| perpendicular(*n));
+    let turn = dot(from, to);
+    if turn > 0.0
+        && let Some(n) = valid_legacy
+    {
+        return Some(n);
+    }
+
+    // Promoted represented cross products preserve a nonzero turn axis even
+    // when the rounded normalized dot is -1. Exact parallel/antiparallel
+    // samples have no unique cross-axis rotation: keep a valid old phase.
+    let axis = cross(from, to);
+    let axis_length = dot(axis, axis).sqrt();
+    if axis_length == 0.0
+        && let Some(n) = valid_legacy
+    {
+        return Some(n);
+    }
+
+    let from_length = dot(from, from).sqrt();
+    let from_unit = unit(from)?;
+    let mut n = project(normal.to_array().map(f64::from), from_unit)?;
+    if axis_length > 0.0 {
+        let axis = axis.map(|x| x / axis_length);
+        let lengths = from_length * to_length;
+        let sin = (axis_length / lengths).min(1.0);
+        let cos = (turn / lengths).clamp(-1.0, 1.0);
+        let along_axis = dot(axis, n);
+        let axial_cross = cross(axis, n);
+        // Rodrigues with the represented sine and cosine, not an acos angle
+        // or a formula dividing by 1+cos near an opposite tangent.
+        n = std::array::from_fn(|i| {
+            n[i] * cos + axial_cross[i] * sin + axis[i] * along_axis * (1.0 - cos)
+        });
+    }
+
+    let n = Vec3::from_array(project(n, to_unit)?.map(|x| x as f32));
+    perpendicular(n).then_some(n)
+}
+
+/// Sweeps a circular cross-section along any [`SampleCurve3`] using sampled
+/// frames. Ordinary acute perpendicular projections retain their old phase;
+/// nonacute or ill-conditioned projections use a widened cross-axis transport.
+/// Exactly antiparallel samples retain a valid previous normal phase because
+/// the sampled pair alone does not determine a unique rotation axis.
 pub fn tube_along_curve<C: SampleCurve3>(
     curve: &C,
     tubular_segments: u32,
@@ -470,14 +551,15 @@ pub fn tube_along_curve<C: SampleCurve3>(
     let t0 = curve.sample_tangent(0.0).try_normalize().unwrap_or(Vec3::Z);
     let seed = if t0.y.abs() < 0.99 { Vec3::Y } else { Vec3::X };
     let mut normal_frame = t0.cross(seed).try_normalize().unwrap_or(Vec3::X);
+    let mut previous_tangent = t0;
 
     for i in 0..=tubular_segments {
         let u_frac = i as f32 / tubular_segments as f32;
         let center = curve.sample_point(u_frac);
         let tangent = curve.sample_tangent(u_frac).try_normalize().unwrap_or(t0);
-        // Parallel transport normal_frame perpendicular to new tangent
-        let projected = normal_frame - tangent * normal_frame.dot(tangent);
-        normal_frame = projected.try_normalize().unwrap_or(normal_frame);
+        normal_frame = tube_frame_normal(previous_tangent, tangent, normal_frame)
+            .ok_or(MeshError::InvalidPrimitive)?;
+        previous_tangent = tangent;
         let binormal = tangent
             .cross(normal_frame)
             .try_normalize()

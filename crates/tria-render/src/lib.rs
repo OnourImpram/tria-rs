@@ -52,6 +52,8 @@ pub use baked_lightmap::validate_baked_lightmaps;
 pub use baked_lightmap::{CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv};
 mod depth_only;
 pub use depth_only::CpuDepthOnlyError;
+mod depth_offset;
+pub use depth_offset::{CpuDepthOffsetError, CpuDrawDepthOffset};
 mod additive_blend;
 pub use additive_blend::CpuAdditiveBlendError;
 mod opacity_mask;

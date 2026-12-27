@@ -155,6 +155,10 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #gizmo-controls select,#gizmo-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
 #gizmo-visible[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #gizmo-effective{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#local-translation-controls input[type=number],#apply-local-translation{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#local-translation-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
+#local-translation-controls input:disabled,#apply-local-translation[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#local-translation-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #export-glb{min-width:44px}
 #export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
 #scene-glb-export-scope,#local-pair-import-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
@@ -564,6 +568,14 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         </div>
         <button id="gizmo-visible" type="button" aria-pressed="false" aria-disabled="true" aria-describedby="gizmo-effective">Show gizmo</button>
         <p id="gizmo-effective" role="status" aria-live="polite" aria-atomic="true"></p>
+      </section>
+      <section class="card" id="local-translation-controls" role="group" aria-label="Local translation" hidden>
+        <div class="card-title"><span>Local translation</span></div>
+        <p id="local-translation-status" role="status" aria-live="polite" aria-atomic="true">Select a visible node in a supported local static GLB.</p>
+        <div class="row"><label for="local-position-x">Local X</label><input id="local-position-x" type="number" step="any" inputmode="decimal" aria-describedby="local-translation-status" disabled></div>
+        <div class="row"><label for="local-position-y">Local Y</label><input id="local-position-y" type="number" step="any" inputmode="decimal" aria-describedby="local-translation-status" disabled></div>
+        <div class="row"><label for="local-position-z">Local Z</label><input id="local-position-z" type="number" step="any" inputmode="decimal" aria-describedby="local-translation-status" disabled></div>
+        <button id="apply-local-translation" type="button" aria-disabled="true" aria-describedby="local-translation-status">Apply local translation</button>
       </section>
     </div>
 
@@ -1008,10 +1020,82 @@ function toggleGizmoSpace() {
   changeGizmoSpace(readGizmoState().requestedSpace === 'World' ? 1 : 0);
 }
 
+// Numeric inputs are only a draft. The native selected ID and local TRS
+// remain authoritative, and an explicit Apply is the only edit action.
+const localPositionIds = ['local-position-x', 'local-position-y', 'local-position-z'];
+let localTranslationDraftSource = null;
+
+function readLocalTranslation() {
+  return JSON.parse(studio.selected_local_translation_json());
+}
+
+function sameLocalTranslation(a, b) {
+  return a === null || b === null ? a === b :
+    a.nodeId === b.nodeId && a.translation.every((value, i) => value === b.translation[i]);
+}
+
+function setLocalTranslationStatus(text) {
+  const status = $('local-translation-status');
+  if (status.textContent !== text) status.textContent = text;
+}
+
+function syncLocalTranslationControls(resetDraft = false) {
+  if (!studio) return;
+  const next = readLocalTranslation();
+  if (resetDraft || !sameLocalTranslation(next, localTranslationDraftSource)) {
+    localPositionIds.forEach((id, i) => { $(id).value = next ? String(next.translation[i]) : ''; });
+  }
+  localTranslationDraftSource = next;
+  const available = !!next && !busy && !gizmoDragging;
+  localPositionIds.forEach(id => { $(id).disabled = !available; });
+  const button = $('apply-local-translation'), disabled = String(!available);
+  if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  setLocalTranslationStatus(busy ? 'Wait for the local asset to finish loading.' :
+    gizmoDragging ? 'Finish the pointer gizmo edit before applying local translation.' :
+    next ? 'Edit the selected node in parent-local coordinates, then Apply once. Rotation and scale stay unchanged.' :
+    'Select a visible node in a supported local static GLB to edit local translation.');
+  $('local-translation-controls').hidden = false;
+}
+
+$('apply-local-translation').onclick = () => {
+  if (!studio || busy || gizmoDragging || $('apply-local-translation').getAttribute('aria-disabled') === 'true') return;
+  const current = readLocalTranslation();
+  if (!current || !sameLocalTranslation(current, localTranslationDraftSource)) {
+    syncLocalTranslationControls(true);
+    setLocalTranslationStatus('Selection or local translation changed. Review the current values before applying.');
+    return;
+  }
+  const fields = localPositionIds.map(id => $(id));
+  const coords = fields.map(field => field.valueAsNumber);
+  if (fields.some(field => field.value === '' || !field.validity.valid) ||
+      !coords.every(value => Number.isFinite(value) && Number.isFinite(Math.fround(value)))) {
+    setLocalTranslationStatus('Enter three finite local translation numbers within the f32 range.');
+    return;
+  }
+  const nodeId = Number(current.nodeId);
+  if (!Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== current.nodeId) {
+    setLocalTranslationStatus('Invalid local translation target. Reselect a supported node.');
+    return;
+  }
+  try {
+    if (!studio.apply_selected_local_translation(nodeId, ...coords)) {
+      syncLocalTranslationControls(true);
+      setLocalTranslationStatus('Local translation unchanged; no edit was recorded.');
+      return;
+    }
+    dirty = true;
+    refreshTree();
+    setLocalTranslationStatus('Applied local translation. One Undo restores the previous position.');
+  } catch (e) {
+    setLocalTranslationStatus('Local translation was not applied: ' + fmtErr(e));
+  }
+};
+
 function refreshTree() {
   if (!studio) return;
   syncStaticGlbExport();
   syncGizmoControls();
+  syncLocalTranslationControls();
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
@@ -1439,6 +1523,7 @@ vp.onpointerdown = e => {
     try {
       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
         gizmoDragging = true;
+        syncLocalTranslationControls();
         moved = true;
         dirty = true;
       }
@@ -1475,6 +1560,7 @@ vp.onpointercancel = vp.onlostpointercapture = e => {
     gizmoDragging = false;
     studio.gizmo_pointer_up();
     syncSceneEditActions();
+    syncLocalTranslationControls();
     dirty = true;
   }
 };
@@ -1484,6 +1570,7 @@ vp.onpointerup = e => {
     gizmoDragging = false;
     studio.gizmo_pointer_up();
     syncSceneEditActions();
+    syncLocalTranslationControls();
     dirty = true;
     return;
   }
@@ -1904,6 +1991,7 @@ async function loadAssetFiles(files) {
   let file, companion = null;
   busy = true;
   syncStaticGlbExport();
+  syncLocalTranslationControls();
   try {
     if (files.some(f => f.webkitRelativePath)) throw new Error('Folders are not supported.');
     if (files.length === 1) {
@@ -1940,6 +2028,7 @@ async function loadAssetFiles(files) {
   } finally {
     busy = false;
     syncStaticGlbExport();
+    syncLocalTranslationControls();
   }
 }
 

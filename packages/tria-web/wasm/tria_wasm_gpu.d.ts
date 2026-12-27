@@ -618,6 +618,16 @@ export class TriaEngine {
    */
   set_texture_sampling(id: number, wrap_u?: string | null, wrap_v?: string | null, sampling?: string | null): void;
   /**
+   * Edits a nonempty top-first RGBA8 rectangle of a live decoded level-zero
+   * texture without changing its size, ID or material bindings. The entire
+   * stored RGBA payload (not just the rectangle) must be within max_bytes,
+   * at most 64 MiB. Compressed textures, stored mip pyramids and active CPU
+   * mip sampling are rejected. A byte-identical edit keeps the old view;
+   * changed texels use an independent immutable backing with the existing
+   * sampling metadata. This does not issue a partial GPU upload.
+   */
+  update_texture_region(id: number, x: number, y: number, width: number, height: number, rgba: Uint8Array, max_bytes: number): void;
+  /**
    * Copies the stored decoded level-zero RGBA8 pixels and sampling metadata.
    * The little-endian packet contains seven u32 header values, then the
    * original top-first RGBA bytes. The payload budget is at most 64 MiB.
@@ -1208,6 +1218,7 @@ export interface InitOutput {
   readonly triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_update_texture_region: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
   readonly triaengine_update_transforms_batch: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_width: (a: number) => number;
   readonly triaengine_world_bounds: (a: number, b: number, c: number) => void;
@@ -1216,13 +1227,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1967: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1843: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3272: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3263: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2361: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2273: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8817: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2364: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2276: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3275: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3266: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1970: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1846: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8820: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
