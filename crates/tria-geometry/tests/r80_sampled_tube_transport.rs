@@ -260,7 +260,7 @@ fn check(name: &str, curve: &Samples, phase: Phase) {
     for (i, (s, ring)) in curve
         .rows
         .iter()
-        .zip(mesh.vertices().chunks_exact(5))
+        .zip(mesh.vertices().as_chunks::<5>().0)
         .enumerate()
     {
         let t = unit(wide(s.tangent));

@@ -111,7 +111,7 @@ pub(super) fn check_views(
     );
     assert_eq!(e.texture_users(id).unwrap(), 2);
     assert_eq!(e.texture_users(clone).unwrap(), 1);
-    for (i, rgba) in pixels.chunks_exact(4).enumerate() {
+    for (i, rgba) in pixels.as_chunks::<4>().0.iter().enumerate() {
         let uv = [(i % 4) as f32 / 4. + 0.125, ((i / 4) as f32 + 0.5) / 3.];
         let sample = t.sample(uv);
         assert!(
