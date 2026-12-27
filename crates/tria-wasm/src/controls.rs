@@ -343,3 +343,7 @@ mod r69_orthographic_controls;
 mod r69_orthographic_tests;
 #[cfg(test)]
 mod r69_splat_camera_boundary;
+#[cfg(test)]
+mod r77_ortho_bounds_controls;
+#[cfg(test)]
+mod r77_ortho_bounds_tests;
