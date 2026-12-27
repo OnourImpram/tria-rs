@@ -1,0 +1,277 @@
+{
+  "scope": "Genuine independently admitted R83 V1 scoped actual old assets; V2 sibling changes only SDK and Studio fixtures, not this owner; shared Node overall failed separate SDK scope retained, own hard join success.",
+  "base": "db331d60c9483d7e58698197f5a393886e9b0063",
+  "test": "16c5be4bb5ec6ef36ccb8675ccd9a4e5926bec9c",
+  "oldHelper": "3d490f1b67b62f674f8aa9b5548fe6150d94c03b",
+  "oldHelperTree": "c9a3578b78b5545eca041bf3c451c6541043c3a6",
+  "oldRun": "52172146735",
+  "nativeReceipt": {
+    "bytes": 23724,
+    "sha256": "9be81aa3694e91110ea40b110fde6b00906defa754eb9359c83472f600081160"
+  },
+  "nodeReceipt": {
+    "bytes": 29937,
+    "sha256": "556e889fafb32caaa21746082f0e3392b6fa206329ece63afe494f0e1d719675"
+  },
+  "officialReceipt": {
+    "bytes": 9125,
+    "sha256": "cce4a580eabd15d258e4ddafc98280a0598d25b2f01f26e32e4c25a6cc383b60"
+  },
+  "nativeActual": {
+    "job": "161329508498",
+    "artifact": "18001546691",
+    "original": {
+      "bytes": 40679,
+      "sha256": "f1dc359d664fe646baa3c1a1d84d339c9025d96975790153541b78683b040532"
+    },
+    "rawLog": {
+      "bytes": 79719,
+      "sha256": "a9b4e58329de2cca0f37f2a38648bc1f03c578c9aa55100bd9a0de02e93ed098"
+    }
+  },
+  "nodeActual": {
+    "job": "161329508443",
+    "artifact": "18000607550",
+    "original": {
+      "bytes": 36206,
+      "sha256": "d96f26771348d08f68e5b523ecca86e9c0a7d597f67fdd2ed70a0b81c6a830f3"
+    },
+    "rawLog": {
+      "bytes": 101787,
+      "sha256": "53285c81965db0774643c59ddbc8053342caf0371ebb62315e8d652e42f2af22"
+    },
+    "wholeProviderConclusion": "failure only separate SDK fixture; owner passed scoped hard join",
+    "sharedSetup": {
+      "bytes": 2007,
+      "sha256": "8eac4a32b3625e2e0295a5f43c1cdeee4781cf5f2d3398e28229b572d794561e"
+    }
+  },
+  "officialActual": {
+    "job": "161329508376",
+    "artifact": "17999559611",
+    "original": {
+      "bytes": 6599,
+      "sha256": "f458749047e88146c2766f5c267a8c35933d0e10469d37f9cb115a780c8d49f1"
+    },
+    "rawLog": {
+      "bytes": 46316,
+      "sha256": "e00cc213273d0233392bd0440e79e3ca345794ae09d6020c505ea2f3b1313361"
+    },
+    "sharedOuter": {
+      "bytes": 4489862,
+      "sha256": "d14f0dbb275f64d5b499e6ad04b7672fd9e238812b51232ff7fbd6b347a83e48"
+    },
+    "source": {
+      "members": {
+        "package/LICENSE": {
+          "bytes": 1081,
+          "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+        },
+        "package/build/three.core.js": {
+          "bytes": 1500994,
+          "sha256": "d1b39908842386771ba74ea324af1e0e9778f9c3667a95fb2e4bef07038519a7"
+        },
+        "package/build/three.module.js": {
+          "bytes": 675006,
+          "sha256": "39285d39d35cc2200d6f702a4ecdd72289ee905fdc47efee823b3b254221e25d"
+        },
+        "package/examples/jsm/loaders/GLTFLoader.js": {
+          "bytes": 119952,
+          "sha256": "717f702725ebd3b22b5af22f89695b6389b4e0d9c8b5c30ac2a1031f1ed4a671"
+        },
+        "package/examples/jsm/utils/BufferGeometryUtils.js": {
+          "bytes": 41512,
+          "sha256": "fd5a27dce7880979e264b79395d35f123a86835a9ef5b90dc5b4db697abc40c6"
+        },
+        "package/examples/jsm/utils/SkeletonUtils.js": {
+          "bytes": 11535,
+          "sha256": "b1632a703206c3d830de9fcbe515696770d04b71a15ee6b50afa6d2c3298c86f"
+        },
+        "package/package.json": {
+          "bytes": 3818,
+          "sha256": "6595de72a88438f4ce1798ec9ac5b668eb9b0ba5a10d444b1b5af08e8f171196"
+        }
+      },
+      "sameSharedTar": true,
+      "scope": "explicit finite positive projection and selected world translation only",
+      "tar": {
+        "bytes": 4490394,
+        "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+      },
+      "version": "0.188.0"
+    }
+  },
+  "nativeHealthy": {
+    "markers": [
+      "healthy=metadata defs=4 bindings=5 selected=4 signed_zero=true duplicate_names=true active_frame_exact=true ordinary_export=true",
+      "healthy=retention_limits legacy_count_at_and_over=true legacy_combined_at_and_over=true legacy_name_at_and_over=true retirement=true"
+    ],
+    "packet": null,
+    "passed": 2,
+    "wire": {
+      "glb": {
+        "bytes": 752,
+        "sha256": "d68758564b4170276eeec0318222b465b3ea8a70f2029e0f24c9bb2ea3f181e6"
+      },
+      "source": {
+        "bytes": 731,
+        "sha256": "81689579d69564cf33539419c82254ca377e8fc0bd54da9d57e0a5bb7ad66146"
+      }
+    }
+  },
+  "retainedNative": {
+    "r44_gltf_camera_pose": {
+      "crate": "tria",
+      "semantic": {
+        "markers": [],
+        "names": [
+          "animated_camera_only_node_samples_current_motion",
+          "existing_native_perspective_glb_export_round_trips_camera",
+          "finite_authored_cameras_render_and_pick_exact_reference_geometry",
+          "implicit_aspect_and_unsupported_metadata_are_explicit",
+          "invalid_native_view_has_typed_error_not_partial_state",
+          "large_translation_cannot_silently_rotate_camera_direction",
+          "live_camera_pose_changes_and_removed_node_does_not_retarget",
+          "nested_camera_omits_scale_but_keeps_world_position",
+          "rolled_orthographic_camera_has_authored_bounds_and_parallel_rays",
+          "singular_sheared_pose_does_not_invent_a_camera_rotation"
+        ],
+        "passed": 10
+      }
+    },
+    "r44_gltf_cameras": {
+      "crate": "tria-assets",
+      "semantic": {
+        "markers": [],
+        "names": [
+          "camera_free_and_unbound_legacy_shapes_are_unchanged",
+          "camera_metadata_respects_existing_source_and_json_budgets",
+          "generated_mesh_instances_do_not_duplicate_camera_bindings",
+          "json_and_glb_preserve_camera_resources_and_source_ordinals",
+          "selected_scene_keeps_exact_camera_node_mapping",
+          "semantic_camera_errors_precede_resource_resolution",
+          "signed_ortho_and_large_fov_metadata_are_not_silently_rewritten",
+          "typed_camera_fields_reject_malformed_and_overflow"
+        ],
+        "passed": 8
+      }
+    },
+    "r67_gltf_authored_camera_export_desired": {
+      "crate": "tria",
+      "semantic": {
+        "markers": [
+          "R67_CAMERA_DESIRED resources=4 bindings=4 shared_ordinal=true names_exact=true omitted_fields=true signed=true unbound=true mapped_order=true mesh_camera_node=true",
+          "R67_CAMERA_DESIRED hierarchy=true finite_projection=true finite_direction=true animation=true infinite_inactive=true deterministic=true source_unchanged=true",
+          "R67_CAMERA_DESIRED duplicate=true foreign=true hidden=true hidden_ancestor=true stale=true replacement_not_adopted=true none_map=true remaining_bindings=3",
+          "R67_CAMERA_DESIRED authored_plus_snapshot resources=5 bindings=5 snapshot_index=4 last_wins=true snapshot_root=true authored_preserved=true",
+          "R67_CAMERA_DESIRED replacement=true empty_same_legacy=true short_map=true partial_bindings=1 all_definitions=true"
+        ],
+        "names": [
+          "r67_desired_authored_hierarchy_alias_and_animation",
+          "r67_desired_mapping_admission",
+          "r67_desired_snapshot_coexistence_and_replacement"
+        ],
+        "passed": 3
+      }
+    },
+    "r67_gltf_authored_camera_export_legacy": {
+      "crate": "tria",
+      "semantic": {
+        "markers": [
+          "R67_CAMERA_PRIOR metadata=4 source_bindings=5 selected_bindings=4 shared_definition=true optional_projection=true signed=true names_exact=true",
+          "R67_CAMERA_PRIOR ordinary_camera_count=0 ordinary_camera_bindings=0 hierarchy=true mesh=true animation=true deterministic=true selected_scene_only=true",
+          "R67_CAMERA_PRIOR explicit_last_wins=true perspective_count=1 orthographic_count=1 snapshot_root=true hierarchy=true"
+        ],
+        "names": [
+          "r67_legacy_authored_camera_metadata_and_plain_export",
+          "r67_legacy_explicit_snapshot_last_wins"
+        ],
+        "passed": 2
+      }
+    }
+  },
+  "webHealthy": [
+    {
+      "activeCamera": true,
+      "baseNotAssets": true,
+      "case": "healthy-scene",
+      "excluded": 1,
+      "frameExact": true,
+      "glb": {
+        "bytes": 752,
+        "sha256": "d68758564b4170276eeec0318222b465b3ea8a70f2029e0f24c9bb2ea3f181e6"
+      },
+      "ordinaryExport": true,
+      "selected": 4,
+      "wire": {
+        "bytes": 731,
+        "sha256": "81689579d69564cf33539419c82254ca377e8fc0bd54da9d57e0a5bb7ad66146"
+      }
+    },
+    {
+      "case": "healthy-load",
+      "obj": true,
+      "resolverCalls": 0,
+      "selected": 4
+    }
+  ],
+  "officialRows": [
+    {
+      "name": "front",
+      "position": [
+        3,
+        0,
+        4
+      ],
+      "projection": {
+        "aspectRatio": 1.5,
+        "kind": "perspective",
+        "yfov": 0.75,
+        "zfar": 16,
+        "znear": 0.25
+      }
+    },
+    {
+      "name": "shared",
+      "position": [
+        4,
+        0,
+        4
+      ],
+      "projection": {
+        "aspectRatio": 1.5,
+        "kind": "perspective",
+        "yfov": 0.75,
+        "zfar": 16,
+        "znear": 0.25
+      }
+    },
+    {
+      "name": "ortho",
+      "position": [
+        0,
+        2,
+        5
+      ],
+      "projection": {
+        "kind": "orthographic",
+        "xmag": 2,
+        "ymag": 1,
+        "zfar": 20,
+        "znear": 0
+      }
+    }
+  ],
+  "installedFixtureSha": "cfa173d8b322c9610a4fcf79551d388737ab081a5f7c3ee08dcbf7c4e5ffdd35",
+  "sourceWire": {
+    "glb": {
+      "bytes": 752,
+      "sha256": "d68758564b4170276eeec0318222b465b3ea8a70f2029e0f24c9bb2ea3f181e6"
+    },
+    "source": {
+      "bytes": 731,
+      "sha256": "81689579d69564cf33539419c82254ca377e8fc0bd54da9d57e0a5bb7ad66146"
+    }
+  },
+  "fullOldPacketAbsent": true
+}
