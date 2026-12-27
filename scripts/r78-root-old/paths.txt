@@ -1,0 +1,6 @@
+M	.github/workflows/ci.yml
+A	scripts/r78-root-old/helper-pins.sha256
+A	scripts/r78-root-old/paths.txt
+A	scripts/r78-root-old/verify.sh
+A	scripts/r78-studio-gizmo-host/origin.json
+A	scripts/r78-studio-gizmo-host/verify-old-inputs.py
