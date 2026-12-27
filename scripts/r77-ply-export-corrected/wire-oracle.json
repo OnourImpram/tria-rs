@@ -1,0 +1,79 @@
+{
+  "alpha": [
+    0.25,
+    0.5,
+    1
+  ],
+  "fileUv": [
+    0.125,
+    0.75,
+    0.875,
+    0.75,
+    0.25,
+    0.125
+  ],
+  "gold": {
+    "coloredBytes": 512,
+    "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+    "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+    "pointBytes": 315,
+    "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+    "triangleBytes": 383
+  },
+  "indices": [
+    0,
+    1,
+    2
+  ],
+  "normals": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    1
+  ],
+  "positions": [
+    -0.75,
+    -0.5,
+    0,
+    0.75,
+    -0.5,
+    0,
+    0.25,
+    0.75,
+    0
+  ],
+  "rgb": [
+    1,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+  ],
+  "scope": "identity one ordinary indexed Mesh: xyz/unit normals/file-oriented UV/ordered triangles/RGB endpoints; identity Points: xyz/unit normals/RGB endpoints and no faces (r188 omits point UV); no alpha/world/byte/render parity",
+  "wire": {
+    "edited": {
+      "bytes": 383,
+      "fnv": 10263840108425557086,
+      "sha256": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d"
+    },
+    "point": {
+      "bytes": 315,
+      "fnv": 12029533983824114178,
+      "sha256": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5"
+    },
+    "triangle": {
+      "bytes": 383,
+      "fnv": 9592938592028269822,
+      "sha256": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776"
+    }
+  }
+}

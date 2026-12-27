@@ -1,0 +1,173 @@
+{
+  "base": "e49421299acf045a49c0c4cb439e5ef04e20bbf7",
+  "base_tree": "6c0ead82cf1b24d18a8de014d54bfc0d5c090bf6",
+  "formatter_delta": [
+    "M\tcrates/tria-geometry/src/formats.rs",
+    "M\tcrates/tria-geometry/src/tools.rs",
+    "M\tcrates/tria-geometry/tests/r77_reflected_affine_bake.rs"
+  ],
+  "geometry_closure_entries": 79,
+  "geometry_closure_sha256": "79a30e92ee0ff983ef45e92f40f250439f1e1eba8de36fd9d7d5425db17fa568",
+  "normalized": "564c46d8a54854101d5ba71871e5a97ff385d162",
+  "normalized_tree": "7946872c87bc23b49f4fd1ddeb8403facb224c57",
+  "preformat": "c38553d4f697e18642d35cbaf18cdf0d7092df4f",
+  "preformat_tree": "15ddcadb9aaccaf1bfeaabe2f6616b7883bc52fc",
+  "product_delta": [
+    "M\tcrates/tria-geometry/src/formats.rs",
+    "M\tcrates/tria-geometry/src/lib.rs",
+    "M\tcrates/tria-geometry/src/tools.rs"
+  ],
+  "rows": {
+    "crates/tria-geometry/src/formats.rs": {
+      "2e391e6c66dba52570a9d27afa7ab7ee95acef8a": {
+        "blob": "f235968fc19d70cd25957cf0ac9d644115e87c33",
+        "bytes": 77834,
+        "sha256": "936f3a1378201aab03cb086afd3f3dbb005dcb75ed5ee9d34b6c258b9324359d"
+      },
+      "564c46d8a54854101d5ba71871e5a97ff385d162": {
+        "blob": "9357977094a8be94491310a297f3ab3d8d279fe0",
+        "bytes": 81344,
+        "sha256": "666237c45212fd2ecd42445bb1381619bb534dd913fd4cf88e83bebcb2b096ca"
+      },
+      "c38553d4f697e18642d35cbaf18cdf0d7092df4f": {
+        "blob": "345d6b899f68e621ccde7ea565a1d6f2ec82eb57",
+        "bytes": 81252,
+        "sha256": "afd1b9445b27c9db69e203a7d13dbec97c4099e830757a3517a89d6bc243d0c6"
+      },
+      "e49421299acf045a49c0c4cb439e5ef04e20bbf7": {
+        "blob": "f235968fc19d70cd25957cf0ac9d644115e87c33",
+        "bytes": 77834,
+        "sha256": "936f3a1378201aab03cb086afd3f3dbb005dcb75ed5ee9d34b6c258b9324359d"
+      }
+    },
+    "crates/tria-geometry/src/lib.rs": {
+      "2e391e6c66dba52570a9d27afa7ab7ee95acef8a": {
+        "blob": "8357042ca0753e8c81a8ef897af5919bb95160e5",
+        "bytes": 1470,
+        "sha256": "f1acf695099992edf7c365281874efa15d1e22675d28d6152d95326e1ede7510"
+      },
+      "564c46d8a54854101d5ba71871e5a97ff385d162": {
+        "blob": "91a09f6cec3f29d45197fd969b04e3c225517718",
+        "bytes": 1486,
+        "sha256": "81257150b35902f2ae05a97ccb0b88d817b52c809071fa2a77a68cb683b90f05"
+      },
+      "c38553d4f697e18642d35cbaf18cdf0d7092df4f": {
+        "blob": "91a09f6cec3f29d45197fd969b04e3c225517718",
+        "bytes": 1486,
+        "sha256": "81257150b35902f2ae05a97ccb0b88d817b52c809071fa2a77a68cb683b90f05"
+      },
+      "e49421299acf045a49c0c4cb439e5ef04e20bbf7": {
+        "blob": "8357042ca0753e8c81a8ef897af5919bb95160e5",
+        "bytes": 1470,
+        "sha256": "f1acf695099992edf7c365281874efa15d1e22675d28d6152d95326e1ede7510"
+      }
+    },
+    "crates/tria-geometry/src/tools.rs": {
+      "2e391e6c66dba52570a9d27afa7ab7ee95acef8a": {
+        "blob": "b03ddcb6e2bcfce7a7efdace852bc4520e72d5a5",
+        "bytes": 32570,
+        "sha256": "6f6abead9b7cfed0f14f4b46236ed03c0aa9f47ff3ff2ef2900552f2645d08b5"
+      },
+      "564c46d8a54854101d5ba71871e5a97ff385d162": {
+        "blob": "34c6cc7c6d691f2da005575c1ce081b5235d0a29",
+        "bytes": 33196,
+        "sha256": "1fe483b90939138ebd9b797b972d0ae2a79f5e5874b3f3c8ff46d49a6112a4a5"
+      },
+      "c38553d4f697e18642d35cbaf18cdf0d7092df4f": {
+        "blob": "31446697d9a937275b0911578a1b47810fccad9e",
+        "bytes": 33120,
+        "sha256": "a7e93eed7f73dabbd00317818b3b1754a82294d346dbe8aa263848f2a03ab04f"
+      },
+      "e49421299acf045a49c0c4cb439e5ef04e20bbf7": {
+        "blob": "b03ddcb6e2bcfce7a7efdace852bc4520e72d5a5",
+        "bytes": 32570,
+        "sha256": "6f6abead9b7cfed0f14f4b46236ed03c0aa9f47ff3ff2ef2900552f2645d08b5"
+      }
+    },
+    "crates/tria-geometry/tests/r77_reflected_affine_bake.rs": {
+      "2e391e6c66dba52570a9d27afa7ab7ee95acef8a": {
+        "blob": "668d2244a3e6baf2197bdc912873614803719d99",
+        "bytes": 10978,
+        "sha256": "a29deffb3983d2e59ecdd7ea9fc69d5fba48bf87888f5791ad8f01c47ca74729"
+      },
+      "564c46d8a54854101d5ba71871e5a97ff385d162": {
+        "blob": "3cb426d6babd0e65bbe28799791da06c8fb29e84",
+        "bytes": 12585,
+        "sha256": "bfe1217ca7e2d95f88e9482247b19a0df3a1dab202b31bd008fa0991067aedb7"
+      },
+      "c38553d4f697e18642d35cbaf18cdf0d7092df4f": {
+        "blob": "668d2244a3e6baf2197bdc912873614803719d99",
+        "bytes": 10978,
+        "sha256": "a29deffb3983d2e59ecdd7ea9fc69d5fba48bf87888f5791ad8f01c47ca74729"
+      }
+    },
+    "crates/tria-math/src/mat4.rs": {
+      "2e391e6c66dba52570a9d27afa7ab7ee95acef8a": {
+        "blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+        "bytes": 17034,
+        "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296"
+      },
+      "564c46d8a54854101d5ba71871e5a97ff385d162": {
+        "blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+        "bytes": 17034,
+        "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296"
+      },
+      "c38553d4f697e18642d35cbaf18cdf0d7092df4f": {
+        "blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+        "bytes": 17034,
+        "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296"
+      },
+      "e49421299acf045a49c0c4cb439e5ef04e20bbf7": {
+        "blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+        "bytes": 17034,
+        "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296"
+      }
+    },
+    "crates/tria-math/src/vec3.rs": {
+      "2e391e6c66dba52570a9d27afa7ab7ee95acef8a": {
+        "blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23",
+        "bytes": 5879,
+        "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+      },
+      "564c46d8a54854101d5ba71871e5a97ff385d162": {
+        "blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23",
+        "bytes": 5879,
+        "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+      },
+      "c38553d4f697e18642d35cbaf18cdf0d7092df4f": {
+        "blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23",
+        "bytes": 5879,
+        "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+      },
+      "e49421299acf045a49c0c4cb439e5ef04e20bbf7": {
+        "blob": "c9e994eef65960fed8693dc65abbaa4686e2ab23",
+        "bytes": 5879,
+        "sha256": "d5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629"
+      }
+    },
+    "docs/POSITION_MORPH_AFFINE_BAKE.md": {
+      "2e391e6c66dba52570a9d27afa7ab7ee95acef8a": {
+        "blob": "92704260b5c222d988c73abdb8a2cef4e7f1893f",
+        "bytes": 2910,
+        "sha256": "e48d3e79a82d3a71b9a7a4b7538aae0ab92732f4c5cfe73d2ac8355ed715c1a6"
+      },
+      "564c46d8a54854101d5ba71871e5a97ff385d162": {
+        "blob": "45c5e9f375c61bf013986387acb608ab79b52fa9",
+        "bytes": 3698,
+        "sha256": "7b30a2b6747d01ee10b013617c294fb94d220c72efd2a55aa8f241b62cc89231"
+      },
+      "c38553d4f697e18642d35cbaf18cdf0d7092df4f": {
+        "blob": "45c5e9f375c61bf013986387acb608ab79b52fa9",
+        "bytes": 3698,
+        "sha256": "7b30a2b6747d01ee10b013617c294fb94d220c72efd2a55aa8f241b62cc89231"
+      },
+      "e49421299acf045a49c0c4cb439e5ef04e20bbf7": {
+        "blob": "92704260b5c222d988c73abdb8a2cef4e7f1893f",
+        "bytes": 2910,
+        "sha256": "e48d3e79a82d3a71b9a7a4b7538aae0ab92732f4c5cfe73d2ac8355ed715c1a6"
+      }
+    }
+  },
+  "test": "2e391e6c66dba52570a9d27afa7ab7ee95acef8a",
+  "test_tree": "b22202b6c3970cd533a9db6e6d639b03d819b934"
+}

@@ -1,0 +1,995 @@
+{
+  "canonical": "2e391e6c66dba52570a9d27afa7ab7ee95acef8a",
+  "canonicalTree": "b22202b6c3970cd533a9db6e6d639b03d819b934",
+  "helper": "e33b3aaf6629009d1972cb625ea733d8fd686f14",
+  "helperTree": "b7a0dd340f7bd67fb8fc0a8f5587007ff6bf9a5b",
+  "native": {
+    "artifact": 17953869176,
+    "independentReceipt": "57051e07535a3631d6cb89015fdbe67178a2a7ed27e21ce5597927f7cb761e0d",
+    "job": 160954186217,
+    "outer": {
+      "bytes": 72079,
+      "sha256": "bba7be276a4a3dafba90c4915772ff96665e44e723bfa2f2e8845464c0fda581"
+    },
+    "ownerHardJoin": "success",
+    "receipts": {
+      "native-assets-debug-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/geometry/r77_ply_export_tests.rs",
+              "line": 8,
+              "message": "no method named `export_geometry_ply` found for reference `&TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 108258,
+          "rawSha256": "4d6c3cdb9f5957e77abeab1bdb0eea0a7d1fd05f6a46a1fb83063c523940321e",
+          "rc": 101,
+          "stderrBytes": 180,
+          "stderrSha256": "056a37e5c4847a1450de509b78753af1173488b6d0dbbaf615dde8715a986007"
+        },
+        "file": {
+          "bytes": 686,
+          "sha256": "3ea636ceacd5d891037aaa706c85b7f85e8fcf3c767c4a1850af0e5a42798900"
+        }
+      },
+      "native-assets-debug-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "names": [
+            "r77_ply_export_native_legacy_exact_and_edit_control"
+          ],
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "passed": 1,
+          "rawBytes": 679,
+          "rawSha256": "c4d3e5f7d3151663066ff08525a3cfe2077c174ac490b885243e9c4a35d3397a",
+          "rc": 0,
+          "stderrBytes": 820,
+          "stderrSha256": "000e94cea4ce4ea1aa309b0bce06f1719f8c32980d59646624380081abde10d4"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "3f74223301f7a2524ebf88bc7206ce42c8f35ecf581f030ca72058340bfe3047"
+        }
+      },
+      "native-assets-release-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/geometry/r77_ply_export_tests.rs",
+              "line": 8,
+              "message": "no method named `export_geometry_ply` found for reference `&TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 112382,
+          "rawSha256": "d407ceaccfda253316e4bac52117244a4d2b2411676b57af418f451b1a5670cd",
+          "rc": 101,
+          "stderrBytes": 180,
+          "stderrSha256": "056a37e5c4847a1450de509b78753af1173488b6d0dbbaf615dde8715a986007"
+        },
+        "file": {
+          "bytes": 686,
+          "sha256": "6130d9ae1650183299dcdbabe7d5f6bb9d356e824ae95d4cc4a55446850311db"
+        }
+      },
+      "native-assets-release-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "names": [
+            "r77_ply_export_native_legacy_exact_and_edit_control"
+          ],
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "passed": 1,
+          "rawBytes": 679,
+          "rawSha256": "a159eab131ef45cd075b11b3487f4d77ee715421450e94bda9b762f7d7785f10",
+          "rc": 0,
+          "stderrBytes": 824,
+          "stderrSha256": "e688255f02272191bb342ea57602694b778a2f42d95b04596c39c997251bf1e3"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "bdb80eafcb2f0d67bb227dd7bbf7d7b2f0aa979b357a326174535c30f3f3d565"
+        }
+      },
+      "native-base-debug-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/geometry/r77_ply_export_tests.rs",
+              "line": 8,
+              "message": "no method named `export_geometry_ply` found for reference `&TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 108374,
+          "rawSha256": "76abbcb599b3136fe8649ba1ed240486d9b113e35481a3399e38fc00d01d7e87",
+          "rc": 101,
+          "stderrBytes": 7370,
+          "stderrSha256": "f7fe5d5f384f9c89e936bf093e54296e3bab2326f10a2f371a2fb92b19b5cb4c"
+        },
+        "file": {
+          "bytes": 687,
+          "sha256": "5f8cd048a7e180875aef6d9397336d617e90e7e6e72d983351f3b4bc269f7b28"
+        }
+      },
+      "native-base-debug-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "names": [
+            "r77_ply_export_native_legacy_exact_and_edit_control"
+          ],
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "passed": 1,
+          "rawBytes": 679,
+          "rawSha256": "69ed969eeb3a3b38de228e74f17d0a4f3686192b3299dd254bb0776bdaba7691",
+          "rc": 0,
+          "stderrBytes": 820,
+          "stderrSha256": "3b45bdfba4f451dfdefcc68db1635ffb406ff471c155b8ea589c2ce67e512321"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "7da1e8622ded519a4ee95c1c58f02145314823b93d9eb5603cff7ee77a901895"
+        }
+      },
+      "native-base-release-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/geometry/r77_ply_export_tests.rs",
+              "line": 8,
+              "message": "no method named `export_geometry_ply` found for reference `&TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 112501,
+          "rawSha256": "ee6ac556cf4b88ee437da00d7fbc0161a802d70e6c58d577b537ef18fdf0fc10",
+          "rc": 101,
+          "stderrBytes": 4680,
+          "stderrSha256": "ace9a9788dc032dd9f040e7bbc4edeaae4f15a9df265259f920f90d03e9340f7"
+        },
+        "file": {
+          "bytes": 687,
+          "sha256": "8234f995be1129b20785217060f9e4ce24bfb5a4635a6ed4a28865ff8ae4d39c"
+        }
+      },
+      "native-base-release-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R77_PLY_EXPORT_NATIVE control=legacy tri=9592938592028269822 point=12029533983824114178 edited=10263840108425557086 colors=9680305263140971800 other=15808263268016770648 rgba=208babc6da1a197d depth=650 glb=1508 legacy_loss=true line_reject=true"
+          ],
+          "names": [
+            "r77_ply_export_native_legacy_exact_and_edit_control"
+          ],
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "passed": 1,
+          "rawBytes": 679,
+          "rawSha256": "d701b38ee9f400a4b7be2ea239107927ab5b3680682b48c1118c142d85fb0368",
+          "rc": 0,
+          "stderrBytes": 824,
+          "stderrSha256": "929abb50beac980ce4956bba3303315fd5d665d4cbe738535f3c86bf21110a7e"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "8aa07592c630a553726b6e90e547a6835e77ebcdae47df19e0850eb36d9c541c"
+        }
+      },
+      "official-reference": {
+        "data": {
+          "classification": "official_reference_exact",
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 1494,
+          "rawSha256": "61e3c295c5b6f183cb75894b8bec404efa2acda6248a361a3a9dd54560d35b94",
+          "rc": 0,
+          "rows": 4,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "witnesses": [
+            {
+              "bytes": 364,
+              "fileUv": [
+                0.125,
+                0.75,
+                0.875,
+                0.75,
+                0.25,
+                0.125
+              ],
+              "indices": [
+                0,
+                1,
+                2
+              ],
+              "loaderExact": true,
+              "name": "triangle-plain",
+              "normals": [
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              "positions": [
+                -0.75,
+                -0.5,
+                0,
+                0.75,
+                -0.5,
+                0,
+                0.25,
+                0.75,
+                0
+              ],
+              "rgb": [],
+              "sha256": "8eb7cdca7d58a894193dc2b76eff20f8bc42f7331da3b0eb9236c4e01a3c41b0"
+            },
+            {
+              "bytes": 460,
+              "fileUv": [
+                0.125,
+                0.75,
+                0.875,
+                0.75,
+                0.25,
+                0.125
+              ],
+              "indices": [
+                0,
+                1,
+                2
+              ],
+              "loaderExact": true,
+              "name": "triangle-rgb",
+              "normals": [
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              "positions": [
+                -0.75,
+                -0.5,
+                0,
+                0.75,
+                -0.5,
+                0,
+                0.25,
+                0.75,
+                0
+              ],
+              "rgb": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1
+              ],
+              "sha256": "af0eaa16dba3cf28ddee108ab160944ee18ccc78a8cc5c54114fb6a6271171c1"
+            },
+            {
+              "bytes": 241,
+              "fileUv": [],
+              "indices": [],
+              "loaderExact": true,
+              "name": "point-plain",
+              "normals": [
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              "positions": [
+                -0.75,
+                -0.5,
+                0,
+                0.75,
+                -0.5,
+                0,
+                0.25,
+                0.75,
+                0
+              ],
+              "rgb": [],
+              "sha256": "b622dcbf8ad8e9a1d54cc63ab39fed28982c80e6df2a544412b563ad9c71d9fd"
+            },
+            {
+              "bytes": 337,
+              "fileUv": [],
+              "indices": [],
+              "loaderExact": true,
+              "name": "point-rgb",
+              "normals": [
+                0,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                0,
+                1
+              ],
+              "positions": [
+                -0.75,
+                -0.5,
+                0,
+                0.75,
+                -0.5,
+                0,
+                0.25,
+                0.75,
+                0
+              ],
+              "rgb": [
+                1,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                1
+              ],
+              "sha256": "be117a067ac5d4e370bc4f4fa3aa6e07c34a2f6e147279755cd560069a7219c9"
+            }
+          ]
+        },
+        "file": {
+          "bytes": 2963,
+          "sha256": "c0a0b9855cb211939fc171f44b0383fc4d0efbf8063d8ba862216a11d6470101"
+        }
+      }
+    }
+  },
+  "run": 52054842275,
+  "web": {
+    "artifact": 17953918076,
+    "independentReceipt": "673270b7c30e93afff275c72fd7eac88f064824c3e310c8be661c9511ebd1143",
+    "job": 160954125024,
+    "outer": {
+      "bytes": 40314,
+      "sha256": "3b592863f0e2373aedcea966927ff26f50f85f03a787fe908f3937f9860bac33"
+    },
+    "overallSharedJob": "failure_sdk_only",
+    "ownerHardJoin": "success",
+    "receipts": {
+      "installed": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "controls": [
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            },
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            }
+          ],
+          "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "guardedRed": 6,
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "positive": 2,
+          "rawBytes": 11800,
+          "rawSha256": "fdedd3d6190ed1a09d2602baf0bfd25f060445f25f85424214460e06d75ad209",
+          "rc": 1,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests": 8,
+          "witnesses": [
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            },
+            {
+              "case": "owned-absent",
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "wire-absent",
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "denials-absent",
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            },
+            {
+              "case": "owned-absent",
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "wire-absent",
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "denials-absent",
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            }
+          ]
+        },
+        "file": {
+          "bytes": 8400,
+          "sha256": "26fb24b58ff6a761216df57a4f8a994117f355d102ba2e1f04a125c019995c4f"
+        }
+      },
+      "installed-types-Bundler": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              4,
+              39,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ],
+            [
+              5,
+              40,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 206,
+          "rawSha256": "4cc2cf8f2d07d0bae7b1cde9b4926a890e0b2aceac56b7b0cde036ed02802035",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 684,
+          "sha256": "e5bb9aa8586f88fb5cd0001ce22a018528002130f398242c9d848b64c34e8c96"
+        }
+      },
+      "installed-types-NodeNext": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              4,
+              39,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ],
+            [
+              5,
+              40,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 206,
+          "rawSha256": "4cc2cf8f2d07d0bae7b1cde9b4926a890e0b2aceac56b7b0cde036ed02802035",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 684,
+          "sha256": "e5bb9aa8586f88fb5cd0001ce22a018528002130f398242c9d848b64c34e8c96"
+        }
+      },
+      "source": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "controls": [
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            },
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            }
+          ],
+          "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "guardedRed": 6,
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "positive": 2,
+          "rawBytes": 11816,
+          "rawSha256": "d3f4b206cf7226bf013820e00ec42e5bf6ed41c37797b0ac4f34c41b4d6bc974",
+          "rc": 1,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests": 8,
+          "witnesses": [
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            },
+            {
+              "case": "owned-absent",
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "wire-absent",
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "denials-absent",
+              "entry": "CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "legacy-control",
+              "cloneIndependent": true,
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "priorReadImport": true,
+              "rangeExact": true,
+              "updatedGlb": "8d0a65de58987f1fa2bffee8280edde1895c3c3a59ec9523cf3feb95641f7ce3"
+            },
+            {
+              "case": "owned-absent",
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "wire-absent",
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            },
+            {
+              "case": "denials-absent",
+              "entry": "GPU-capable CPU",
+              "gold": {
+                "coloredBytes": 512,
+                "edited": "f8b327c3c2700d0def02c171cd2b753eb640c43c078985e8d86058fbc619a87d",
+                "glb": "6cdf03398711d4bcf9ace5ffcbd38a2965202ea8c6892024ec01c3dfa0264860",
+                "glbBytes": 1508,
+                "point": "0595c08ef32ceb94b7dbe5fbc8927a99e9f882c30a6fc4fbb3897eee1ea0d7f5",
+                "pointBytes": 315,
+                "rgba": "21054822b275956f2105a70cb0e63bd1a70c8d4e730fc9201f29b32cfc999aa3",
+                "rgbaBytes": 30720,
+                "triangle": "840cfbb74e433c1a3d595f3d0fb980a986b0265529b331642811bbfabf093776",
+                "triangleBytes": 383
+              },
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "unchanged": true
+            }
+          ]
+        },
+        "file": {
+          "bytes": 8400,
+          "sha256": "647dd69f3f9e7b412e91a064f3b098fcb3b862d74b75af074ef3ea28f2028c75"
+        }
+      },
+      "source-types-Bundler": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              4,
+              39,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ],
+            [
+              5,
+              40,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 296,
+          "rawSha256": "c12817f61b11dd502b8b7dcb22ab28f1c48fc284120da1a1fdc193ea6efcaa69",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 684,
+          "sha256": "16ed1a406f2e512b16e83ef4f9e8282017bb1505045e3a29be9f6ddafeeccfb4"
+        }
+      },
+      "source-types-NodeNext": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              4,
+              39,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ],
+            [
+              5,
+              40,
+              "2339",
+              "Property 'exportPly' does not exist on type 'Geometries'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "2d8008470f51e63a35d11960dac0423f08b3b04263bd23d5aa394f4e5dda8271",
+          "rawBytes": 296,
+          "rawSha256": "c12817f61b11dd502b8b7dcb22ab28f1c48fc284120da1a1fdc193ea6efcaa69",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 684,
+          "sha256": "16ed1a406f2e512b16e83ef4f9e8282017bb1505045e3a29be9f6ddafeeccfb4"
+        }
+      }
+    }
+  }
+}
