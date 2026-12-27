@@ -25,6 +25,53 @@ use crate::{
     shader_compose::{DATA_TEX_WIDTH, RenderTier},
 };
 
+// R79 TEST-ONLY observer of the actual native material queue-write calls.
+// No production counter, no changes to admission, upload, cache or shaders.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) struct R79MaterialUpload {
+    pub offset: u64,
+    pub capacity: u64,
+    pub extent: [u32; 2],
+    pub bytes: Vec<u8>,
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+thread_local! {
+    static R79_MATERIAL_UPLOADS: std::cell::RefCell<Option<Vec<R79MaterialUpload>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r79_start_material_uploads() {
+    R79_MATERIAL_UPLOADS.with(|trace| {
+        assert!(trace.replace(Some(Vec::new())).is_none());
+    });
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r79_take_material_uploads() -> Vec<R79MaterialUpload> {
+    R79_MATERIAL_UPLOADS.with(|trace| trace.take().expect("R79 material observation active"))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+fn r79_record_material_upload(
+    offset: u64,
+    capacity: u64,
+    extent: [u32; 2],
+    bytes: &[u8],
+) {
+    R79_MATERIAL_UPLOADS.with(|trace| {
+        if let Some(calls) = trace.borrow_mut().as_mut() {
+            calls.push(R79MaterialUpload {
+                offset,
+                capacity,
+                extent,
+                bytes: bytes.to_vec(),
+            });
+        }
+    });
+}
+
 /// 2D-wrapped unfilterable `Rgba32Float` data texture backing Tier 1 (`WebGl2Downlevel`)
 /// frame tables without storage buffers (`width <= 2048`, `coord = (idx & 2047, idx >> 11)`).
 pub(crate) struct DataTexture2D {
@@ -111,6 +158,13 @@ impl DataTexture2D {
                 },
                 extent(needed, 1),
             );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            if label == "Tria materials tex" {
+                r79_record_material_upload(
+                    0, u64::from(self.width) * u64::from(self.height) * 16,
+                    [needed, 1], bytemuck::cast_slice(texels),
+                );
+            }
         } else {
             let total = (DATA_TEX_WIDTH as usize) * (req_h as usize);
             let mut padded = Vec::with_capacity(total);
@@ -126,6 +180,13 @@ impl DataTexture2D {
                 },
                 extent(DATA_TEX_WIDTH, req_h),
             );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            if label == "Tria materials tex" {
+                r79_record_material_upload(
+                    0, u64::from(self.width) * u64::from(self.height) * 16,
+                    [DATA_TEX_WIDTH, req_h], bytemuck::cast_slice(&padded),
+                );
+            }
         }
         Ok(reallocated)
     }
@@ -1580,6 +1641,10 @@ fn upload_buffer(
     }
     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
     queue.write_buffer(buffer, 0, bytes);
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    if label == "Tria materials" {
+        r79_record_material_upload(0, buffer.size(), [0, 0], bytes);
+    }
     Ok(reallocated)
 }
 
