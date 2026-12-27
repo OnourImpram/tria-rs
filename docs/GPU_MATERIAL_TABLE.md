@@ -80,3 +80,45 @@ All twelve phase endpoint full raw image SHA-256 digests, every submitted
 draw/residency statistic and every draw-record upload size exactly match the R8
 baseline. This is measured GPU material-table upload reduction, not a
 general hardware FPS claim.
+
+## Native full-tier material row uploads
+
+The native full-tier renderer retains a separate exact byte mirror of the
+current packed material table. After ensuring the existing storage-buffer
+capacity, it compares complete 240-byte rows. An unchanged active table or
+an unchanged shrinking prefix issues no material write. A change issues at
+most one enclosing whole-row write (the common prefix and suffix are omitted).
+A newly active suffix after shrink must be written again. Buffer growth,
+explicit cache clear and a replacement renderer start from unknown contents.
+
+The extra host allocation is capped at 2 MiB (8,738 complete rows), also
+bounded by the actual GPU buffer allocation. If the cap or host reservation
+prevents retaining the mirror, the renderer writes the full table as before.
+It only reuses a mirror after the existing trustworthy frame-submission check;
+an admitted attempt aborted after beginning material upload or an observed
+backend fault, including a consumed one-shot diagnostic, invalidates it. Portable rejection before upload does not
+invalidate an otherwise trustworthy mirror. This introduces no extra queue
+wait or device poll. Unreported asynchronous failures are not a completion
+guarantee.
+
+Material indices, texture binding identities, row layout, draw ordering and
+storage allocation policy are unchanged. The downlevel material data-texture
+path and WebAssembly full-tier upload path keep their previous behavior.
+Comparing and mirroring rows has a bounded CPU/memory cost; scattered edits
+may still require the whole table. Logical queue-write payload bytes are not
+measurements of physical VRAM, bus traffic, or rendering speed.
+
+The native regression uses actual material-only queue write observations and
+complete independent 128×128 RGBA checks against a fully invalidated reference
+in Full 1×, Full 4× and forced downlevel. It covers unchanged, transform-only,
+one-row edit, shrinking/regrowth, allocation growth, scattered edit, order
+rotation, empty/restore, cache clear, portable rejection and observed real
+backend-fault recovery:
+
+```sh
+cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib \
+  gpu::r79_material_upload_tests::r79_actual_material_upload_dirty_rows -- \
+  --ignored --exact --nocapture --test-threads=1
+```
+
+The [actual R79 native software Vulkan proof](https://github.com/OnourImpram/tria-rs/actions/runs/52089286661) verifies 18 changed upload payloads across the two full modes and all 186 other complete raw buffers unchanged, including 102 rendered RGBA buffers and 51 reference payloads. In this fixed candidate workload, each full mode used 6,205,920 logical material-write bytes in 10 calls instead of 10,383,600 bytes in 17 calls (40.23% fewer bytes). Forced downlevel retained 10,486,000 bytes and 17 calls. These are scoped actual queue-write payload observations on software Vulkan, not physical transfer, VRAM, timing or universal performance measurements.

@@ -317,7 +317,7 @@ impl Asset {
         })
     }
 
-    /// Decode a PNG, JPEG or WebP texture with the default image limits.
+    /// Decode a supported image texture with the default image limits (see `decode_image`).
     pub fn decode_texture(&self, texture: usize) -> Result<RgbaImage> {
         self.decode_texture_with_limits(texture, Limits::default())
     }
@@ -358,8 +358,9 @@ impl Asset {
     }
 }
 
-/// Decode one PNG, JPEG, WebP or TGA image from memory within these limits. A KTX2 image needs
-/// the `ktx2` feature.
+/// Decode one PNG, JPEG, WebP, supported TGA or ordinary single-level legacy
+/// DDS DXT5/BC3 image from memory into owned RGBA8 within these limits.
+/// A KTX2 image needs the `ktx2` feature.
 pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded image bytes"));
@@ -367,6 +368,9 @@ pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     #[cfg(feature = "ktx2")]
     if bytes.starts_with(crate::image_decoders::KTX2_MAGIC) {
         return crate::image_decoders::decode_ktx2(bytes, limits);
+    }
+    if bytes.starts_with(b"DDS ") {
+        return crate::image_decoders::decode_dds_bc3(bytes, limits);
     }
     let mut reader = image::ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()

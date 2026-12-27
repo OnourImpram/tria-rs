@@ -25,6 +25,48 @@ use crate::{
     shader_compose::{DATA_TEX_WIDTH, RenderTier},
 };
 
+// R79 TEST-ONLY observer of the actual native material queue-write calls.
+// No production counter, no changes to admission, upload, cache or shaders.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) struct R79MaterialUpload {
+    pub offset: u64,
+    pub capacity: u64,
+    pub extent: [u32; 2],
+    pub bytes: Vec<u8>,
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+thread_local! {
+    static R79_MATERIAL_UPLOADS: std::cell::RefCell<Option<Vec<R79MaterialUpload>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r79_start_material_uploads() {
+    R79_MATERIAL_UPLOADS.with(|trace| {
+        assert!(trace.replace(Some(Vec::new())).is_none());
+    });
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub(crate) fn r79_take_material_uploads() -> Vec<R79MaterialUpload> {
+    R79_MATERIAL_UPLOADS.with(|trace| trace.take().expect("R79 material observation active"))
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+fn r79_record_material_upload(offset: u64, capacity: u64, extent: [u32; 2], bytes: &[u8]) {
+    R79_MATERIAL_UPLOADS.with(|trace| {
+        if let Some(calls) = trace.borrow_mut().as_mut() {
+            calls.push(R79MaterialUpload {
+                offset,
+                capacity,
+                extent,
+                bytes: bytes.to_vec(),
+            });
+        }
+    });
+}
+
 /// 2D-wrapped unfilterable `Rgba32Float` data texture backing Tier 1 (`WebGl2Downlevel`)
 /// frame tables without storage buffers (`width <= 2048`, `coord = (idx & 2047, idx >> 11)`).
 pub(crate) struct DataTexture2D {
@@ -111,6 +153,15 @@ impl DataTexture2D {
                 },
                 extent(needed, 1),
             );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            if label == "Tria materials tex" {
+                r79_record_material_upload(
+                    0,
+                    u64::from(self.width) * u64::from(self.height) * 16,
+                    [needed, 1],
+                    bytemuck::cast_slice(texels),
+                );
+            }
         } else {
             let total = (DATA_TEX_WIDTH as usize) * (req_h as usize);
             let mut padded = Vec::with_capacity(total);
@@ -126,6 +177,15 @@ impl DataTexture2D {
                 },
                 extent(DATA_TEX_WIDTH, req_h),
             );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            if label == "Tria materials tex" {
+                r79_record_material_upload(
+                    0,
+                    u64::from(self.width) * u64::from(self.height) * 16,
+                    [DATA_TEX_WIDTH, req_h],
+                    bytemuck::cast_slice(&padded),
+                );
+            }
         }
         Ok(reallocated)
     }
@@ -492,6 +552,12 @@ pub(crate) struct Cache {
     pub draw_ids: wgpu::Buffer,
     draw_id_prefix: SequentialIds,
     draw_record_mirror: DrawRecordMirror,
+    // Native full-tier materials have a separate, bounded exact row mirror.
+    // Only a trustworthy frame submission commits the attempted upload.
+    #[cfg(not(target_arch = "wasm32"))]
+    material_row_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+    #[cfg(not(target_arch = "wasm32"))]
+    material_upload_pending: bool,
     pub frame_data: FrameDataStore,
     pub custom_instances: wgpu::Buffer,
     pub custom_params: wgpu::Buffer,
@@ -661,6 +727,10 @@ impl Cache {
             white_single_group,
             draw_id_prefix: SequentialIds::default(),
             draw_record_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            material_row_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            material_upload_pending: false,
             draw_ids: make_buffer(
                 device,
                 "Tria draw_ids",
@@ -719,6 +789,19 @@ impl Cache {
         self.custom_pipeline_pending = false;
         self.draw_id_prefix.invalidate();
         self.draw_record_mirror.invalidate();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_material_upload();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_material_upload(&mut self) {
+        self.material_row_mirror.invalidate();
+        self.material_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_material_upload(&mut self) {
+        self.material_upload_pending = false;
     }
 
     /// Discard only groups that reference a retired texture. A video/canvas update
@@ -761,6 +844,13 @@ impl Cache {
         frame: &Frame,
         prepared: &mut Prepared,
     ) -> Result<bool, GpuError> {
+        // An earlier admitted attempt may have queued writes but returned
+        // before its trustworthy submission check. Do not reuse those bytes.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.material_upload_pending {
+            self.invalidate_material_upload();
+        }
+
         // The caller has validated the frame and extent. Drop only pipelines
         // compiled without a trustworthy submission in the previous admitted
         // attempt, before a new attempt can insert more. Rejected portable
@@ -914,14 +1004,54 @@ impl Cache {
                         "draw record upload exceeds allocation",
                     ));
                 }
-                reallocated |= upload_buffer(
-                    device,
-                    queue,
-                    &mut s.materials,
-                    "Tria materials",
-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(&prepared.materials),
-                )?;
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let material_bytes: &[u8] = bytemuck::cast_slice(&prepared.materials);
+                    if !material_bytes.is_empty() {
+                        let replaced = ensure_buffer_capacity(
+                            device,
+                            &mut s.materials,
+                            "Tria materials",
+                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                            material_bytes.len() as u64,
+                        )?;
+                        if replaced {
+                            self.material_row_mirror.invalidate();
+                        }
+                        reallocated |= replaced;
+                        self.material_upload_pending = true;
+                        if !self.material_row_mirror.upload(
+                            material_bytes,
+                            size_of::<PhysicalMaterialUniformV5>(),
+                            s.materials.size(),
+                            |offset, bytes| {
+                                queue.write_buffer(&s.materials, offset as u64, bytes);
+                                #[cfg(test)]
+                                r79_record_material_upload(
+                                    offset as u64,
+                                    s.materials.size(),
+                                    [0, 0],
+                                    bytes,
+                                );
+                            },
+                        ) {
+                            return Err(GpuError::InvalidFrame(
+                                "material row upload exceeds allocation",
+                            ));
+                        }
+                    }
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    reallocated |= upload_buffer(
+                        device,
+                        queue,
+                        &mut s.materials,
+                        "Tria materials",
+                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                        bytemuck::cast_slice(&prepared.materials),
+                    )?;
+                }
                 reallocated |= upload_buffer(
                     device,
                     queue,

@@ -1,5 +1,5 @@
 //! Pure-Rust, zero-`unsafe` bounded decoders for Radiance RGBE (`.hdr`), OpenEXR (`.exr`),
-//! Truevision TGA (`.tga`), and optional KTX2 GPU-compressed textures.
+//! Truevision TGA (`.tga`), ordinary legacy DDS DXT5/BC3, and optional KTX2 GPU-compressed textures.
 
 use crate::{AssetError, Limits, Result, RgbaImage};
 
@@ -569,6 +569,152 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         width,
         height,
         pixels: out,
+    })
+}
+
+// BC3 colors are always four-entry RGB565, even when the first packed
+// endpoint is not greater than the second (unlike the BC1 three-color case).
+fn bc3_rgb565(value: u16) -> [u8; 3] {
+    let r = (value >> 11) as u8;
+    let g = ((value >> 5) & 63) as u8;
+    let b = (value & 31) as u8;
+    [
+        (r << 3) | (r >> 2),
+        (g << 2) | (g >> 4),
+        (b << 3) | (b >> 2),
+    ]
+}
+
+fn bc3_mix(first: u8, second: u8, weight: u16, total: u16) -> u8 {
+    ((u16::from(first) * weight + u16::from(second) * (total - weight)) / total) as u8
+}
+
+/// Decode one ordinary legacy two-dimensional DXT5/BC3 surface into owned,
+/// top-left row-major straight RGBA8 under the existing image limits.
+/// Only a single level is admitted, not a cube, volume, DX10 layout, extra
+/// mip data, or another FourCC. Validate the entire encoded payload before
+/// allocating the output; edge blocks contribute only in-bounds texels.
+pub(crate) fn decode_dds_bc3(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
+    if bytes.len() > limits.max_buffer_bytes {
+        return Err(AssetError::Limit("encoded DDS bytes"));
+    }
+    if bytes.len() < 128 || !bytes.starts_with(b"DDS ") {
+        return Err(AssetError::Decode("invalid or truncated DDS header".into()));
+    }
+    // Every fixed word below is within the already validated legacy header.
+    let word = |offset: usize| {
+        u32::from_le_bytes([
+            bytes[offset],
+            bytes[offset + 1],
+            bytes[offset + 2],
+            bytes[offset + 3],
+        ])
+    };
+    const REQUIRED_FLAGS: u32 = 0x0008_1007; // caps, height, width, pixel format, linear size
+    const MIP_COUNT_FLAG: u32 = 0x0002_0000;
+    const DDSCAPS_TEXTURE: u32 = 0x0000_1000;
+    if word(4) != 124 || word(76) != 32 {
+        return Err(AssetError::Decode("invalid DDS header sizes".into()));
+    }
+    let flags = word(8);
+    if flags & REQUIRED_FLAGS != REQUIRED_FLAGS || flags & !(REQUIRED_FLAGS | MIP_COUNT_FLAG) != 0 {
+        return Err(AssetError::Decode(
+            "invalid ordinary DDS header flags".into(),
+        ));
+    }
+    let mip_count = word(28);
+    if word(24) > 1
+        || mip_count > 1
+        || (flags & MIP_COUNT_FLAG != 0 && mip_count != 1)
+        || word(108) != DDSCAPS_TEXTURE
+        || word(112) != 0
+        || word(116) != 0
+        || word(120) != 0
+    {
+        return Err(AssetError::Unsupported(
+            "DDS supports only ordinary single-level 2D textures".into(),
+        ));
+    }
+    if word(80) != 4 || &bytes[84..88] != b"DXT5" {
+        return Err(AssetError::Unsupported(
+            "DDS supports only the legacy DXT5/BC3 FourCC".into(),
+        ));
+    }
+    let width = word(16);
+    let height = word(12);
+    if width == 0 || height == 0 {
+        return Err(AssetError::Decode("zero-sized DDS image".into()));
+    }
+    if width > limits.max_image_dimension || height > limits.max_image_dimension {
+        return Err(AssetError::Limit("DDS image dimensions"));
+    }
+    let w = width as usize;
+    let h = height as usize;
+    let pixel_count = w
+        .checked_mul(h)
+        .filter(|&count| count <= limits.max_image_pixels)
+        .ok_or(AssetError::Limit("DDS image pixels"))?;
+    let rgba_len = pixel_count
+        .checked_mul(4)
+        .ok_or(AssetError::Limit("DDS output allocation"))?;
+    let blocks_x = w.div_ceil(4);
+    let blocks_y = h.div_ceil(4);
+    let payload_len = blocks_x
+        .checked_mul(blocks_y)
+        .and_then(|count| count.checked_mul(16))
+        .ok_or(AssetError::Limit("DDS block payload"))?;
+    let payload = &bytes[128..];
+    if payload.len() != payload_len || usize::try_from(word(20)).ok() != Some(payload_len) {
+        return Err(AssetError::Decode(
+            "DDS block payload length mismatch".into(),
+        ));
+    }
+
+    let mut pixels = Vec::new();
+    pixels
+        .try_reserve_exact(rgba_len)
+        .map_err(|_| AssetError::Limit("DDS output allocation"))?;
+    pixels.resize(rgba_len, 0);
+    for (i, block) in payload.as_chunks::<16>().0.iter().enumerate() {
+        let a0 = block[0];
+        let a1 = block[1];
+        let alpha: [u8; 8] = std::array::from_fn(|j| match j {
+            0 => a0,
+            1 => a1,
+            _ if a0 > a1 => bc3_mix(a0, a1, 8 - j as u16, 7),
+            2..=5 => bc3_mix(a0, a1, 6 - j as u16, 5),
+            6 => 0,
+            _ => 255,
+        });
+        let alpha_indices = u64::from_le_bytes([
+            block[2], block[3], block[4], block[5], block[6], block[7], 0, 0,
+        ]);
+        let c0 = bc3_rgb565(u16::from_le_bytes([block[8], block[9]]));
+        let c1 = bc3_rgb565(u16::from_le_bytes([block[10], block[11]]));
+        let colors = [
+            c0,
+            c1,
+            std::array::from_fn(|j| bc3_mix(c0[j], c1[j], 2, 3)),
+            std::array::from_fn(|j| bc3_mix(c0[j], c1[j], 1, 3)),
+        ];
+        let color_indices = u32::from_le_bytes([block[12], block[13], block[14], block[15]]);
+        let x0 = (i % blocks_x) * 4;
+        let y0 = (i / blocks_x) * 4;
+        for y in 0..(h - y0).min(4) {
+            for x in 0..(w - x0).min(4) {
+                let selector = y * 4 + x;
+                let rgb = colors[((color_indices >> (2 * selector)) & 3) as usize];
+                let a = alpha[((alpha_indices >> (3 * selector)) & 7) as usize];
+                let offset = ((y0 + y) * w + x0 + x) * 4;
+                pixels[offset..offset + 3].copy_from_slice(&rgb);
+                pixels[offset + 3] = a;
+            }
+        }
+    }
+    Ok(RgbaImage {
+        width,
+        height,
+        pixels,
     })
 }
 

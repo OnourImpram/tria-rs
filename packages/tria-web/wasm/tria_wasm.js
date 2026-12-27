@@ -1292,6 +1292,26 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Copies all represented static local geometry attributes in independent little-endian bytes.
+     * Header: version 1, topology, vertex count, index count, optional stream flags (u32).
+     * Flags 1/2/4/8 denote stored UV1, complementary source UV0, RGBA colors and tangents.
+     * Streams are positions, normals, primary sampling UVs, flagged streams in that order,
+     * and explicit indices. `max_bytes` caps their combined payload (not the 20-byte header)
+     * to 64 MiB. No pose sampling, rendering or geometry mutation.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    geometry_attributes_snapshot(id, max_bytes) {
+        const ret = wasm.triaengine_geometry_attributes_snapshot(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Edits a contiguous range of stored local positions, retaining the ID,
      * handle, topology, other streams and existing normal update policy.
      * Static mesh payload (including hidden UV0) is bounded by max_bytes,

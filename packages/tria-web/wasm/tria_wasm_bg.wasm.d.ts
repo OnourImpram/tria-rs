@@ -47,6 +47,7 @@ export const triaengine_export_scene_glb_with_animations: (a: number, b: number)
 export const triaengine_export_scene_json: (a: number) => [number, number, number, number];
 export const triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
+export const triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
 export const triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
