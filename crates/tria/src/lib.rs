@@ -102,7 +102,7 @@ pub mod prelude {
         geometry::{Aabb, MeshData, MorphTarget, Ray, Solid, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
-            AddressMode, ColorSpace, CompressedFormat, CompressedMip, CpuBakedLightmap,
+            AddressMode, ColorSpace, CompressedFormat, CompressedMip, CpuAdditiveBlendError, CpuBakedLightmap,
             CpuBakedLightmapError, CpuBakedLightmapUv, CpuClipKeep, CpuDepthOnlyError,
             CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError,
             CpuOpacityMaskUv, CpuWorldClipError, CpuWorldClipPlane, CpuWorldClipVolumeError,

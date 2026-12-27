@@ -1118,6 +1118,27 @@ impl Exhibit {
         self.gizmo_visible = visible;
     }
 
+    /// Internal Studio browser readback; the native gizmo owns effective axes.
+    #[cfg(target_arch = "wasm32")]
+    fn gizmo_state_json(&self) -> String {
+        let mode = match self.gizmo.mode {
+            GizmoMode::Translate => "Translate",
+            GizmoMode::Rotate => "Rotate",
+            GizmoMode::Scale => "Scale",
+        };
+        let space = |s| match s {
+            GizmoSpace::World => "World",
+            GizmoSpace::Local => "Local",
+        };
+        let requested = space(self.gizmo.space);
+        let effective = space(self.gizmo.effective_space());
+        format!(
+            r#"{{"mode":"{mode}","requestedSpace":"{requested}","effectiveSpace":"{effective}","visible":{},"hasTarget":{}}}"#,
+            self.gizmo_visible,
+            self.gizmo.target.is_some()
+        )
+    }
+
     /// Pointer down on NDC `(x, y)`: returns `true` if a gizmo handle captured the pointer
     /// (preventing orbit-camera capture).
     pub fn gizmo_pointer_down(

@@ -258,6 +258,11 @@ impl Studio {
         self.exhibit.set_gizmo_visible(visible);
     }
 
+    /// Read native Studio gizmo mode, requested/effective axes, visibility, and target.
+    pub fn gizmo_state_json(&self) -> String {
+        self.exhibit.gizmo_state_json()
+    }
+
     /// Pointer down on NDC `(x, y)`: returns `true` if a gizmo handle captured the drag.
     pub fn gizmo_pointer_down(&mut self, x: f32, y: f32) -> std::result::Result<bool, JsValue> {
         let Some((_, cam)) = self.last.as_ref() else {

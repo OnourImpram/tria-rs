@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1681,6 +1681,44 @@ def check_packed_ply_export(stage, consumer):
             "invalidJsAndDisposedRawCalls":0,"retainedOldReferenceExact":True}
 
 
+def check_packed_raw_point_pixel(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r78-raw-point-pixel.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "83cd4a50fa1640475d0713af8418d470fbcb76e078d7e64b98ed65a76102b1d2"
+    assert witness["installedFixtureSha256"] == "94d9367119816697fed773d23e25254903c425248fb2fcde4bb94dcbc7e0cf8b"
+    rows = [json.loads(line.removeprefix("# R78_RAW_POINT_PIXEL ")) for line in lines
+            if line.startswith("# R78_RAW_POINT_PIXEL ")]
+    # Literal sparse full-RGBA controls independently observed on old native
+    # and both Web entries, including resize and distinct mask/legacy picks.
+    gold = {
+        "rgba":{"bytes":27648,"sha256":"5198ea144ced0c27f211a10d6442da44c2909a8345a4d1d18f8f710e8b02e601","redPixels":3},
+        "resized":{"bytes":36864,"sha256":"f26c05854407eb3fd8c64189702b15fb5b06c65fdf59fe3ee002538766bd6c4e","redPixels":3},
+        "mask":{"bytes":27648,"sha256":"72e0a4afd9e72bb8f66de8149da181bca3f27a9ce51d2f4d20a44feaf03a1e8f","greenPixels":1},
+        "center":[255,0,0,255],"mixedCenter":[0,255,0,255],"storedIndices":[1,2,2,0,3,4,5,6],
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","analyticFullRgba":True,"legacyRayTriangleStyled":True,
+             "layerMask":True,"noRenderQuery":True},
+            {**common,"case":"identity","sourceOccurrence":True,"ownPointPosition":True,
+             "depthAndUv":True,"clipEdges":True,"nearFar":True,"resize":True,"bothProjections":True,
+             "owned":True,"completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"ordering","stableTie":True,"repeatedSource":True,"hidden":True,
+             "activeMask":True,"legacyTriangleStyledRay":True,"occlusionIndependent":True,
+             "liveTransform":True,"completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"denials","malformedCoords":11,"malformedPackets":14,"invalidJsRawCalls":0,
+             "poisonCoercions":0,"disposedRawCalls":0,"rawPacket":True,"outsideU32":True,"atomic":True,
+             "completeRgba":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"physicalPixelOnly":True,"originalOccurrenceAndVertex":True,
+            "nearestDepthDrawOccurrenceTie":True,"ownedPointAndUv":True,"retainedOldReferenceExact":True,
+            "invalidJsRawCalls":0,"disposedRawCalls":0,"noRender":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1803,6 +1841,8 @@ def main():
         package_report["plyExportWitness"]["types"]=packed_types["r77-ply-export.types.ts"]
         package_report["asymmetricOrthographicBoundsWitness"]=check_packed_asymmetric_orthographic_bounds(stage,consumer)
         package_report["asymmetricOrthographicBoundsWitness"]["types"]=packed_types["r77-orthographic-bounds.types.ts"]
+        package_report["rawPointPixelWitness"]=check_packed_raw_point_pixel(stage,consumer)
+        package_report["rawPointPixelWitness"]["types"]=packed_types["r78-raw-point-pixel.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

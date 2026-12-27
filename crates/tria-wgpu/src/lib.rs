@@ -3,6 +3,7 @@
 mod background;
 mod baked_lightmap;
 mod cache;
+mod depth_only;
 mod display_capture;
 #[cfg(not(target_arch = "wasm32"))]
 mod display_lut;
@@ -33,6 +34,8 @@ pub use background::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use baked_lightmap::{GpuBakedLightmap, GpuBakedLightmapFallback, GpuBakedLightmapStatus};
+#[cfg(not(target_arch = "wasm32"))]
+pub use depth_only::GpuDepthOnlyError;
 pub use display_capture::GpuDisplayCaptureError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use display_capture::{GpuDisplayCapture, GpuDisplayMap};

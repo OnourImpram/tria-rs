@@ -943,6 +943,24 @@ export interface PixelPickResult {
   uv: readonly [number, number];
 }
 
+/** Owned geometric raw indexed point hit from `TriaEngine.pickRawPointPixel()`. */
+export interface RawPointPixelPickResult {
+  /** Live scene node containing the point. */
+  nodeId: NodeId;
+  /** Snapshot-local retained draw ordinal, not a persistent resource ID. */
+  draw: number;
+  /** Original occurrence ordinal in the source index stream. */
+  occurrence: number;
+  /** Original stored vertex index at that occurrence. */
+  vertex: number;
+  /** Unjittered WebGPU depth in [0, 1), not a world-space distance. */
+  depth: number;
+  /** Owned current posed world position of the point itself. */
+  position: Vec3Tuple;
+  /** Owned original vertex UV before material transforms. */
+  uv: readonly [number, number];
+}
+
 /** Arbitrary finite world-space ray for `pickRawRay()` and `pickDrawHits()`. */
 export interface WorldRay {
   /** World origin; a camera ray starts on its near plane instead of the eye. */
