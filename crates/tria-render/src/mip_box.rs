@@ -212,4 +212,21 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn a_plain_texture_stays_plain_down_to_one_texel() {
+        for v in 0..=255_u8 {
+            for space in [ColorSpace::Srgb, ColorSpace::Linear] {
+                let texel = [v, 255 - v, v ^ 0x55, v.rotate_left(3)];
+                let mut size = [8_u32, 2];
+                while size != [1, 1] {
+                    let source = texel.repeat((size[0] * size[1]) as usize);
+                    let small = halve(size, &source, space, None);
+                    assert_eq!(small, plain(size, &source, space));
+                    size = size.map(|s| (s / 2).max(1));
+                    assert_eq!(small, texel.repeat((size[0] * size[1]) as usize));
+                }
+            }
+        }
+    }
 }

@@ -1,5 +1,5 @@
 // node scripts/model-images-browser.mjs [--chromium path] [--channel name] [--arg=--flag]
-// Loads a model with nine kinds of PNG image twice in a real browser: decoded by the engine, and by the
+// Loads models with nine common and thirty odd kinds of PNG image twice in a real browser: decoded by the engine, and by the
 // browser beside the main thread. Both scenes have to be written to the same GLB bytes, pixel for pixel.
 // Counts the images that went each way, and compares what a broken file is said to be.
 import { createServer } from 'node:http';
@@ -8,13 +8,15 @@ import { createRequire } from 'node:module';
 import { extname, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { KINDS, pngModel } from '../packages/tria-web/test/png-model.mjs';
+import { ODD } from './png-odd-kinds.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), args = process.argv.slice(2);
 const value = name => { const i = args.indexOf('--' + name); return i < 0 ? undefined : args[i + 1]; };
 const { chromium } = createRequire(resolve(root, 'benchmarks/rivals/run.mjs'))('playwright');
 const broken = Buffer.from(KINDS.rgba);
 broken.fill(0, 600, 5000);
-const models = { ...Object.fromEntries(Object.entries(KINDS).map(([name, image]) => [name, pngModel([image])])), all: pngModel(), broken: pngModel([KINDS.rgb, broken]) };
+const odd = Object.fromEntries(Object.entries(ODD).map(([name, { image }]) => [name, pngModel([image])]));
+const models = { ...odd, ...Object.fromEntries(Object.entries(KINDS).map(([name, image]) => [name, pngModel([image])])), all: pngModel(), broken: pngModel([KINDS.rgb, broken]) };
 
 const page = `<!doctype html><script type=module>
 import { initTria, TriaEngine } from '/packages/tria-web/dist/gpu.js';
@@ -59,11 +61,17 @@ const browser = await chromium.launch({
 try {
   const tab = await browser.newPage();
   await tab.goto(`http://127.0.0.1:${server.address().port}/`);
-  await tab.waitForFunction(() => window.result, null, { timeout: 60000 });
+  await tab.waitForFunction(() => window.result, null, { timeout: 600000 });
   const result = await tab.evaluate(() => window.result);
   console.log(JSON.stringify(result, null, 1));
   if (result.error) throw new Error(result.error);
-  const { broken: refused, ...rows } = result, expected = { 'sixteen bits': 0, small: 0, all: Object.keys(KINDS).length - 2 };
-  const right = Object.entries(rows).every(([name, row]) => row.same && row.images === (expected[name] ?? 1));
-  if (!right || !refused.plain || refused.aside !== refused.plain || refused.url !== refused.plain) process.exitCode = 1;
+  const expected = { 'sixteen bits': 0, small: 0, all: Object.keys(KINDS).length - 2 };
+  for (const [name, row] of Object.entries(result)) {
+    const images = expected[name] ?? ODD[name]?.browser ?? 1;
+    const right = row.plain ? name in { broken, ...ODD } && row.aside === row.plain && row.url === row.plain : row.same && row.images === images;
+    if (right) continue;
+    console.error(`${name} is not right`);
+    process.exitCode = 1;
+  }
+  if (!result.broken.plain) process.exitCode = 1;
 } finally { await browser.close(); server.close(); }

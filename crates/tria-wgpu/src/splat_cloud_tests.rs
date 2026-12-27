@@ -232,7 +232,8 @@ fn an_order_from_elsewhere_draws_the_same_picture() {
         assert_eq!(gpu.take_splat_sort(), None);
 
         // Orders that do not fit, and one that a cut has overtaken.
-        for broken in [vec![0; 3], vec![40_000; 40_000]] {
+        let twice = (0..40_000).map(|i: u32| i.max(1)).collect();
+        for broken in [vec![0; 3], vec![40_000; 40_000], twice] {
             picture(&mut gpu, 0.2);
             let sort = gpu.take_splat_sort().unwrap();
             assert!(!gpu.bring_splat_order(sort, &broken));

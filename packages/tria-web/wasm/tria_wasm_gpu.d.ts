@@ -146,12 +146,14 @@ export class OpenGltf {
   free(): void;
   [Symbol.dispose](): void;
   /**
-   * Indices of the PNG images that a texture uses and that are worth decoding elsewhere.
+   * The PNG images that are worth decoding elsewhere, three numbers each: index, width and
+   * height. A material uses them, and together they stay below 256 MiB.
    */
   png_images(): Uint32Array;
   /**
-   * Takes the straight pixels of an image, RGBA or `bgra`. Does not if they are not as large as
-   * the file says, and the engine then decodes the image itself.
+   * Takes the straight pixels of an image, RGBA or `bgra`, once for each of
+   * [`Self::png_images`]. Does not if they are not as large as the file says, and the engine
+   * then decodes the image itself.
    */
   set_pixels(index: number, width: number, height: number, pixels: Uint8Array, bgra: boolean): boolean;
   /**
@@ -935,9 +937,9 @@ export class TriaEngine {
   play_clip(id: number, clip: number, mode: string, speed: number, start: number, fade: number): void;
   /**
    * Adds an opened file to the scene and returns the id of the model. Images without pixels
-   * are decoded here.
+   * are decoded here. The file comes last: a name that is none leaves it with the page.
    */
-  load_open_gltf(file: OpenGltf, name: string, lights: boolean): number;
+  load_open_gltf(name: string, lights: boolean, file: OpenGltf): number;
   /**
    * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
    * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
@@ -1361,13 +1363,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2772: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2682: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2245: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2090: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3688: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3679: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9307: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2812: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2722: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2282: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2127: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3728: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3719: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9347: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

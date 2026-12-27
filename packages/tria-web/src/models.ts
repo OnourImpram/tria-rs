@@ -1,5 +1,5 @@
 /** glTF/GLB models with their animations and caller-owned static Wavefront models. */
-import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
+import type { OpenGltf, TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
 import { AssetTransfer, fileBytes, sourceFileBytes } from "./asset-transport.ts";
 import { canDecodeImages, decodeImages } from "./decode-images.ts";
@@ -431,9 +431,10 @@ export class Models {
   /** Adds a standalone binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
   loadGlb(data: FileData, options: ModelOptions = {}): Model {
     return this.place(options, (name, lights, ordinal) => {
-      const bytes = sourceFileBytes(data);
+      const bytes = sourceFileBytes(data), lists = asList(options.copies);
+      // Reading either may have run code of the caller.
       assertEngineLive(this.raw);
-      if (asList(options.copies) && isGlb(bytes)) return this.adoptLists(bytes, new Map(), name, lights, ordinal);
+      if (lists && isGlb(bytes)) return this.adoptLists(bytes, new Map(), name, lights, ordinal);
       return ordinal === undefined ? this.raw.load_glb(bytes, name, lights)
         : this.raw.load_glb_variant(bytes, new Map(), name, lights, ordinal);
     }, undefined, true);
@@ -466,7 +467,14 @@ export class Models {
     lights: boolean,
     ordinal: number | undefined,
   ): number {
-    return this.raw.load_open_gltf(this.raw.open_gltf(bytes, files, ordinal, true), name, lights);
+    return this.finish(this.raw.open_gltf(bytes, files, ordinal, true), name, lights);
+  }
+
+  /** Adds an opened file to the scene, and gives its memory back if that does not even start. */
+  private finish(file: OpenGltf, name: string, lights: boolean): number {
+    if (typeof name === "string") return this.raw.load_open_gltf(name, lights, file);
+    file.free();
+    throw new TypeError(`name is ${String(name)}, expected a string`);
   }
 
   /** Reads a file, lets the browser decode its PNG images and adds the model to the scene. */
@@ -477,14 +485,17 @@ export class Models {
     ordinal: number | undefined,
     lists: boolean,
     check: () => void,
+    signal?: AbortSignal,
   ): Promise<Model> {
+    // Copying the options may have run code of the caller.
+    check();
     const file = this.raw.open_gltf(bytes, files, ordinal, lists);
     let taken = false;
     try {
-      await decodeImages(file, check);
+      await decodeImages(file, check, signal);
       return this.place(options, (name, lights) => {
         taken = true;
-        return this.raw.load_open_gltf(file, name, lights);
+        return this.finish(file, name, lights);
       }, check);
     } finally {
       if (!taken) file.free();
@@ -516,7 +527,7 @@ export class Models {
     const files = await transfer.dependencies(names, read);
     transfer.beforeImport();
     const check = (): void => transfer.check();
-    if (canDecodeImages()) return this.placeDecoded(new TextEncoder().encode(text), files, options, ordinal, lists, check);
+    if (canDecodeImages()) return this.placeDecoded(new TextEncoder().encode(text), files, options, ordinal, lists, check, transfer.signal);
     if (lists) {
       return this.place(options, (name, lights) =>
         this.adoptLists(new TextEncoder().encode(text), files, name, lights, ordinal), check);
@@ -584,7 +595,7 @@ export class Models {
         // Keep the standalone GLB progress sequence and synchronous import path.
         if (names.length === 0) {
           transfer.beforeImport();
-          if (canDecodeImages()) return this.placeDecoded(bytes, new Map(), named, ordinal, lists, () => transfer.check());
+          if (canDecodeImages()) return this.placeDecoded(bytes, new Map(), named, ordinal, lists, () => transfer.check(), transfer.signal);
           if (lists) return this.place(named, (name, lights) => this.adoptLists(bytes, new Map(), name, lights, ordinal), () => transfer.check());
           return this.place(named, (name, lights) => ordinal === undefined
             ? this.raw.load_glb(bytes, name, lights)
@@ -592,7 +603,7 @@ export class Models {
         }
         const files = await transfer.dependencies(names, read);
         transfer.beforeImport();
-        if (canDecodeImages()) return this.placeDecoded(bytes, files, named, ordinal, lists, () => transfer.check());
+        if (canDecodeImages()) return this.placeDecoded(bytes, files, named, ordinal, lists, () => transfer.check(), transfer.signal);
         if (lists) return this.place(named, (name, lights) => this.adoptLists(bytes, files, name, lights, ordinal), () => transfer.check());
         return this.place(named, (name, lights) => ordinal === undefined
           ? this.raw.load_glb_with(bytes, files, name, lights)

@@ -85,3 +85,21 @@ test("frames sort their splats where a page may start no worker, or when it brea
   worker.work(renderer);
   assert.equal(switches.at(-1), false);
 });
+
+test("a message that cannot be sent or read ends the worker, once", (t) => {
+  const { workers, deliver } = page(t);
+  const cases = [
+    (one, ask) => { one.postMessage = () => { throw new DOMException("no", "DataCloneError"); }; ask(); },
+    (one, ask) => { ask(); one.onmessageerror({}); },
+  ];
+  for (const spoil of cases) {
+    let failures = 0;
+    const worker = new SplatWorker(() => { failures += 1; });
+    worker.work({ sort_splats_elsewhere() {} });
+    const ask = () => worker.sort(1, new Float32Array([1, 0, 0]), () => centers(10), () => assert.fail("it broke"));
+    spoil(workers.at(-1), ask);
+    deliver();
+    ask();
+    assert.deepEqual([failures, workers.at(-1).ended], [1, true]);
+  }
+});

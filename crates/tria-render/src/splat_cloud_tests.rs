@@ -1,5 +1,5 @@
 use super::*;
-use crate::{Frame, SoftwareFramebuffer};
+use crate::{CpuEnvironmentYaw, CpuEnvironmentYawError, Frame, SoftwareFramebuffer};
 
 fn record(position: [f32; 3], scale: [f32; 3], rotation: [f32; 4], color: [f32; 4]) -> SplatRecord {
     SplatRecord {
@@ -399,7 +399,23 @@ fn depth_offsets_reject_clouds_and_copies_like_every_other_overlay() {
         frame.draws[0].clone(),
         std::sync::Arc::new(set.unwrap()),
     )];
+    let yawed = |frame: &Frame| {
+        let options = CpuEnvironmentYaw {
+            lighting_yaw: Some(0.0),
+            ..Default::default()
+        };
+        let mut target = SoftwareFramebuffer::new(30, 20).unwrap();
+        target.render_with_environment_yaw(frame, options, 1)
+    };
+    assert!(!matches!(
+        yawed(&frame),
+        Err(CpuEnvironmentYawError::UnsupportedFrame)
+    ));
     for frame in [clouds, copies] {
         assert_eq!(draw(&frame), Err(CpuDepthOffsetError::UnsupportedFrame));
+        assert!(matches!(
+            yawed(&frame),
+            Err(CpuEnvironmentYawError::UnsupportedFrame)
+        ));
     }
 }

@@ -81,9 +81,15 @@ export class SplatWorker {
     };
     this.#worker.onerror = (event) => {
       event.preventDefault();
-      this.end();
-      this.#failed();
+      this.#break();
     };
+    this.#worker.onmessageerror = () => this.#break();
+  }
+
+  #break(): void {
+    if (!this.#worker) return;
+    this.end();
+    this.#failed();
   }
 
   /** Lets a renderer leave its sorting to this worker, if there is one. */
@@ -101,7 +107,11 @@ export class SplatWorker {
     const known = this.#cloud === cloud;
     this.#cloud = cloud;
     const moved = known ? undefined : centers();
-    this.#worker.postMessage({ turn: this.#turn, axis: [...axis], centers: moved }, moved ? [moved.buffer] : []);
+    try {
+      this.#worker.postMessage({ turn: this.#turn, axis: [...axis], centers: moved }, moved ? [moved.buffer] : []);
+    } catch {
+      this.#break();
+    }
   }
 
   /** Stops the thread. An order that is still on its way reaches nobody. */

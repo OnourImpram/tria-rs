@@ -27,27 +27,32 @@ const PROBE_PIXELS = [
 ];
 
 /** `bgra` says that blue comes first. The engine turns that around faster than a script. */
-interface Pixels { width: number; height: number; data: Uint8Array<ArrayBuffer>; bgra: boolean }
+interface Pixels { data: Uint8Array<ArrayBuffer>; bgra: boolean }
 
 function decoderClass(): DecoderClass | undefined {
   return (globalThis as { ImageDecoder?: DecoderClass }).ImageDecoder;
 }
 
 /** Straight pixels of a PNG image, or null where the browser has no such pixels. */
-async function decode(ImageDecoder: DecoderClass, data: Uint8Array<ArrayBuffer>): Promise<Pixels | null> {
+async function decode(
+  ImageDecoder: DecoderClass,
+  data: Uint8Array<ArrayBuffer>,
+  [width, height]: readonly [number, number],
+): Promise<Pixels | null> {
   let decoder: Decoder | undefined, image: VideoFrame | undefined;
   try {
     decoder = new ImageDecoder({ data, type: "image/png", premultiplyAlpha: "none", colorSpaceConversion: "none" });
     const result = await decoder.decode();
     image = result.image;
-    const { format, displayWidth: width, displayHeight: height } = image;
-    if (!result.complete || !FORMATS.has(format)) return null;
+    const { format } = image;
+    // A size that the file does not name would be paid for before anyone looks.
+    if (!result.complete || !FORMATS.has(format) || image.displayWidth !== width || image.displayHeight !== height) return null;
     const pixels = new Uint8Array(4 * width * height);
     const layout = [{ offset: 0, stride: 4 * width }];
     const opaque = format!.endsWith("X");
     // Others in the format of the frame: to change it, browsers go through premultiplied colors.
     await image.copyTo(pixels, (opaque ? { layout, format: "RGBA" } : { layout }) as VideoFrameCopyToOptions);
-    return { width, height, data: pixels, bgra: format === "BGRA" };
+    return { data: pixels, bgra: format === "BGRA" };
   } catch {
     return null;
   } finally {
@@ -62,7 +67,7 @@ let exact: { by: DecoderClass; answer: Promise<boolean> } | undefined;
 function isExact(ImageDecoder: DecoderClass): Promise<boolean> {
   if (exact?.by !== ImageDecoder) {
     const right = async (probe: string, at: number): Promise<boolean> => {
-      const found = await decode(ImageDecoder, Uint8Array.from(atob(probe), c => c.charCodeAt(0)));
+      const found = await decode(ImageDecoder, Uint8Array.from(atob(probe), c => c.charCodeAt(0)), [4, 1]);
       const at4 = (i: number): number => (found!.bgra && i % 4 !== 3 ? i + 2 - 2 * (i % 4) : i);
       return found !== null && PROBE_PIXELS[at]!.every((value, i) => found.data[at4(i)] === value);
     };
@@ -80,23 +85,39 @@ export function canDecodeImages(): boolean {
 /**
  * Hands the pixels of the PNG images to `file`, those that `png_images()` names. The pixels are
  * the ones the engine would decode. An image that the browser refuses is left to the engine,
- * which then also says what is wrong with it.
+ * which then also says what is wrong with it. When `signal` aborts this ends at once: what the
+ * browser still decodes is closed when it comes, and nobody touches `file` any more.
  */
-export async function decodeImages(file: OpenGltf, check: () => void): Promise<void> {
-  const ImageDecoder = decoderClass(), waiting = [...file.png_images()];
-  if (!ImageDecoder || !waiting.length || !await isExact(ImageDecoder)) return;
+export async function decodeImages(file: OpenGltf, check: () => void, signal?: AbortSignal): Promise<void> {
+  const ImageDecoder = decoderClass(), list = file.png_images();
+  if (!ImageDecoder || !list.length) return;
+  const waiting = Array.from({ length: list.length / 3 }, (_, i) => list.subarray(3 * i, 3 * i + 3));
   let stopped = false;
   const work = async (): Promise<void> => {
-    for (let index = waiting.shift(); index !== undefined; index = waiting.shift()) {
-      const pixels = await decode(ImageDecoder, file.image_bytes(index) as Uint8Array<ArrayBuffer>);
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const [index, width, height] = next as unknown as [number, number, number];
+      const pixels = await decode(ImageDecoder, file.image_bytes(index) as Uint8Array<ArrayBuffer>, [width, height]);
       if (stopped) return;
       check();
-      if (pixels) file.set_pixels(index, pixels.width, pixels.height, pixels.data, pixels.bgra);
+      if (pixels) file.set_pixels(index, width, height, pixels.data, pixels.bgra);
     }
   };
-  try {
+  const all = async (): Promise<void> => {
+    if (!await isExact(ImageDecoder) || stopped) return;
+    check();
     await Promise.all(Array.from({ length: AT_ONCE }, work));
+  };
+  let abort: (() => void) | undefined;
+  const aborted = new Promise<void>((done) => {
+    abort = () => done();
+    if (signal?.aborted) done();
+    else signal?.addEventListener("abort", abort, { once: true });
+  });
+  try {
+    await Promise.race([all(), aborted]);
+    check();
   } finally {
     stopped = true;
+    if (abort) signal?.removeEventListener("abort", abort);
   }
 }

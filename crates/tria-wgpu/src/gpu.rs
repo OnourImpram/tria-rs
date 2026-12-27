@@ -381,6 +381,24 @@ pub(crate) async fn request_adapter(
         .ok_or(GpuError::AdapterUnavailable)
 }
 
+/// Where the last pass of a frame draws.
+pub(crate) enum Target<'a> {
+    View(&'a wgpu::TextureView),
+    /// Asked for once the scene is submitted.
+    #[cfg(target_arch = "wasm32")]
+    Late(&'a mut dyn FnMut() -> Result<wgpu::TextureView, GpuError>),
+}
+
+impl Target<'_> {
+    fn view<'a>(&'a self, _acquired: Option<&'a wgpu::TextureView>) -> &'a wgpu::TextureView {
+        match self {
+            Self::View(view) => view,
+            #[cfg(target_arch = "wasm32")]
+            Self::Late(_) => _acquired.expect("the scene was submitted"),
+        }
+    }
+}
+
 impl Renderer {
     /// Open a device for sRGB RGBA8 offscreen rendering, without a window.
     pub async fn headless(options: Options) -> Result<Self, GpuError> {
@@ -884,6 +902,7 @@ impl Renderer {
             self.static_opaque_bundle = static_opaque_bundle::State::default();
             self.cache.forget_frame_data();
             self.splat_cloud = None;
+            self.ibl.forget();
             // A fault can also invalidate a newly created lazy optical pipeline
             // or active snapshot allocation. Release only the opt-in pool here,
             // together with groups that could keep its invalid resources alive.
@@ -1032,7 +1051,7 @@ impl Renderer {
         let capture = GpuDisplayCapture::new(target, self.display_capture_owner.clone());
         self.draw_view_inner(
             frame,
-            capture.view(),
+            Target::View(capture.view()),
             width,
             height,
             true,
@@ -1091,7 +1110,7 @@ impl Renderer {
         // image. Unlike the capture route this has no display-map plan.
         let (stats, _, _) = self.draw_view_inner(
             frame,
-            &view,
+            Target::View(&view),
             width,
             height,
             false,
@@ -1331,7 +1350,7 @@ impl Renderer {
         });
         self.draw_view_inner(
             frame,
-            &view,
+            Target::View(&view),
             target.width(),
             target.height(),
             true,
@@ -1349,6 +1368,18 @@ impl Renderer {
         &mut self,
         frame: &Frame,
         target: &wgpu::TextureView,
+        width: u32,
+        height: u32,
+        reuse_previous_history: bool,
+    ) -> Result<Stats, GpuError> {
+        let target = Target::View(target);
+        self.draw_target(frame, target, width, height, reuse_previous_history)
+    }
+
+    pub(crate) fn draw_target(
+        &mut self,
+        frame: &Frame,
+        target: Target<'_>,
         width: u32,
         height: u32,
         reuse_previous_history: bool,
@@ -1374,7 +1405,7 @@ impl Renderer {
     fn draw_view_inner(
         &mut self,
         frame: &Frame,
-        target: &wgpu::TextureView,
+        #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))] mut target: Target<'_>,
         width: u32,
         height: u32,
         reuse_previous_history: bool,
@@ -2115,6 +2146,8 @@ impl Renderer {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Tria multi-pass frame encoder"),
             });
+        #[cfg_attr(not(target_arch = "wasm32"), allow(unused_mut))]
+        let mut acquired: Option<wgpu::TextureView> = None;
 
         // Execute every pass strictly in `CompiledGraph` topological dependency order!
         for &pass_id in plan.compiled.order() {
@@ -3357,8 +3390,10 @@ impl Renderer {
 
             // --- Pass 7c: HDR Post Composite (Exposure + ACES/AgX/Reinhard/Linear + CA + Vignette) ---
             if pass_id == plan.pass_post {
-                // The card starts with the scene while the rest is written down. A browser also
-                // learns sooner that it is done.
+                // The card starts with the scene while the rest is written down, and the texture
+                // of the canvas is asked for after that. On an NVIDIA card Chromium said that a
+                // million points were done after 2.0 ms this way, and after 4.2 ms with either
+                // one left out.
                 #[cfg(target_arch = "wasm32")]
                 if self.adapter.backend == wgpu::Backend::BrowserWebGpu {
                     let next = wgpu::CommandEncoderDescriptor {
@@ -3367,6 +3402,9 @@ impl Renderer {
                     let next = self.device.create_command_encoder(&next);
                     let scene = std::mem::replace(&mut encoder, next);
                     self.queue.submit([scene.finish()]);
+                    if let Target::Late(ask) = &mut target {
+                        acquired = Some(ask()?);
+                    }
                 }
                 let bloom_view = plan
                     .res_bloom_mips
@@ -3418,12 +3456,12 @@ impl Renderer {
                     (pool.view(ldr_res), &pipe.post_to_hdr)
                 } else if plain {
                     (
-                        target,
+                        target.view(acquired.as_ref()),
                         &pipe.plain_post_to_target[usize::from(self.target_upside_down)],
                     )
                 } else {
                     (
-                        target,
+                        target.view(acquired.as_ref()),
                         &pipe.post_to_target[usize::from(self.target_upside_down)],
                     )
                 };
@@ -3458,7 +3496,7 @@ impl Renderer {
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7d: FXAA"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: target,
+                        view: target.view(acquired.as_ref()),
                         resolve_target: None,
                         ops: wgpu::Operations {
                             load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),

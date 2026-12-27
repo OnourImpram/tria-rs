@@ -6,6 +6,8 @@ use crate::{
     GpuError, Options, Renderer, Stats,
     gpu::{check_extent, request_adapter},
 };
+#[cfg(target_arch = "wasm32")]
+use crate::gpu::Target;
 
 /// A GPU renderer attached to a native window or browser canvas.
 ///
@@ -214,6 +216,28 @@ impl<'window> Presenter<'window> {
         if self.suspended {
             return Ok(None);
         }
+        // The canvas of a browser is there whenever it is asked for, so the scene does not wait
+        // for it. Another surface can say that there is no picture now, before anything is drawn.
+        #[cfg(target_arch = "wasm32")]
+        if self.renderer.adapter_info().backend == wgpu::Backend::BrowserWebGpu {
+            let (surface, format) = (&self.surface, self.renderer.format());
+            let mut image = None;
+            let mut ask = || {
+                let next = surface.get_current_texture().map_err(GpuError::Acquire)?;
+                Ok(target_view(&image.insert(next).texture, format))
+            };
+            let stats = self.renderer.draw_target(
+                frame,
+                Target::Late(&mut ask),
+                self.config.width,
+                self.config.height,
+                reuse_previous_history,
+            )?;
+            if let Some(image) = image {
+                image.present();
+            }
+            return Ok(Some(stats));
+        }
         let next = match self.surface.get_current_texture() {
             Err(SurfaceError::Outdated | SurfaceError::Lost) => {
                 self.surface.configure(self.renderer.device(), &self.config);
@@ -226,10 +250,7 @@ impl<'window> Presenter<'window> {
             Err(SurfaceError::Timeout) => return Ok(None),
             Err(other) => return Err(GpuError::Acquire(other)),
         };
-        let view = image.texture.create_view(&wgpu::TextureViewDescriptor {
-            format: Some(self.renderer.format()),
-            ..Default::default()
-        });
+        let view = target_view(&image.texture, self.renderer.format());
         let stats = self.renderer.draw_view(
             frame,
             &view,
@@ -244,6 +265,13 @@ impl<'window> Presenter<'window> {
         }
         Ok(Some(stats))
     }
+}
+
+fn target_view(texture: &wgpu::Texture, format: TextureFormat) -> wgpu::TextureView {
+    texture.create_view(&wgpu::TextureViewDescriptor {
+        format: Some(format),
+        ..Default::default()
+    })
 }
 
 /// `navigator.gpu.getPreferredCanvasFormat()`, on a page or in a worker.

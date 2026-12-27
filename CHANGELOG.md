@@ -18,12 +18,17 @@
 - Copies travel in 64 bytes, not 160: three rows of the transform, and color, material and flags in the fourth. The normal comes from the transform in the shader.
 - The lit shader leaves out what a frame does not use: the sun, the sky light, the probe, fog, a parallel camera and the cascades of the shadow map. The pixels are those of the whole shader, and a test draws ten light setups both ways.
 - Shadow maps of plain opaque meshes read positions alone and have no fragment shader.
-- `splatSorting: 'worker'` sorts Gaussian clouds beside the main thread. The frame draws with the last order until the new one is there, and `onSplatsSorted` says when that is. The default sorts within the frame, as before.
+- `splatSorting: 'worker'` sorts Gaussian clouds beside the main thread. The frame draws with the last order until the new one is there, and `onSplatsSorted` says when that is. The default sorts within the frame, as before. `scripts/splat-worker-browser.mjs` turns a cloud in a real browser with slow, wrong and refused answers.
 - A raw `SplatBatch` beside one packed cloud made the cloud disappear on native. Both are drawn now, in one order.
-- `models.loadGlbAsync()`, and `load()` and `loadGltf()` as before: the browser decodes the PNG images of a model beside the main thread, where it gives the exact pixels. In Rust, `Imported::from_parsed_gltf_with_images()` takes images that are decoded already. `scripts/model-images-browser.mjs` compares nine kinds of PNG image in a real browser.
+- `models.loadGlbAsync()`, and `load()` and `loadGltf()` as before: the browser decodes the PNG images of a model beside the main thread, where it gives the exact pixels. In Rust, `Imported::from_parsed_gltf_with_images()` takes images that are decoded already. `scripts/model-images-browser.mjs` compares forty kinds of PNG image in a real browser. Animated and turned images, short palettes and chunks nobody knows stay with the engine, one file hands out 256 MiB of pixels at most and only of images that are shown, and an abort ends the wait at once.
 - `copies: "list"` as a model option on the web, and `load_gltf_with_options` with `GltfCopies::List` in Rust: the copies of `EXT_mesh_gpu_instancing` stay instances of the one node in the file, with its weights, animation and colors, and are drawn with one call. 10,000 copies are read in 2.2 ms, not 14 ms (Node.js, median of nine). By default each copy is a node, as before.
+- Smaller levels of an image are made in about half the time, with the same bytes: 86 to 50 ms for the images of the WaterBottle model on one core.
+- WebGPU: the scene is submitted before the texture of the canvas is asked for. The card starts earlier.
 - A renderer starts sooner. Six shaders are read when their first pipeline is made, and the tables for environment light are made for the first frame that has an environment.
 - `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all. The benchmark now runs an animation loop beside every engine on WebGPU, as three.js does by itself: `--no-loop` leaves it out.
+
+- Fixes: `splatSorting: 'worker'` kept its first order for good when a frame was drawn before the worker had answered. An order that names a splat twice is refused, and a worker that cannot be asked or read is replaced by sorting within the frame.
+- Fixes: copies whose axes have sizes far apart, about 1e-16 beside 1e16, were lit as if their normal were missing. The environment yaw of the CPU renderer left out packed clouds and copies without a word and now says that it does not support them. After a GPU fault the tables of environment light are filled again. A list of copies counts against the limit of a file like the nodes it stands for.
 
 ### Round 81: environment yaw, precise world ray points, point-shadow face batches, screen inverse, STL export and Studio frame selected
 

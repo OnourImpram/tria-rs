@@ -153,3 +153,33 @@ fn a_list_keeps_the_weights_and_their_animation_at_the_node() {
         .filter(|(a, b)| a.abs_diff(**b) > 1);
     assert!(differ.count() <= 8);
 }
+
+#[test]
+fn copies_in_a_list_count_as_much_as_nodes_against_the_limit() {
+    // Each copy of a mesh with 26 parts is 26 things to draw: 520,000 in all.
+    let file = grove(20_000, false, false);
+    let word = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap()) as usize;
+    let end = 20 + word(12);
+    let json = std::str::from_utf8(&file[20..end]).unwrap();
+    let from = json.find("\"primitives\":[").unwrap() + 14;
+    let part = &json[from..from + json[from..].find("}]").unwrap() + 1];
+    let load = |parts: usize| {
+        let parts = vec![part; parts].join(",");
+        let mut json = json.replace(part, &parts);
+        json.push_str(&" ".repeat(json.len().next_multiple_of(4) - json.len()));
+        let mut file: Vec<u8> = [&file[..12], &(json.len() as u32).to_le_bytes(), b"JSON"]
+            .concat()
+            .into_iter()
+            .chain(json.bytes())
+            .chain(file[end..].iter().copied())
+            .collect();
+        let length = file.len() as u32;
+        file[8..12].copy_from_slice(&length.to_le_bytes());
+        [GltfCopies::Nodes, GltfCopies::List]
+            .map(|copies| Imported::from_parsed_gltf(&read(&file, copies)).err())
+    };
+    assert!(load(25).iter().all(Option::is_none));
+    for error in load(26) {
+        assert!(error.unwrap().to_string().contains("primitive instances"));
+    }
+}

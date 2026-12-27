@@ -2,12 +2,12 @@
 use super::*;
 use crate::pbr_variants::BUILT;
 use tria_geometry::{MeshData, compute_tangents};
-use tria_math::{Mat4, Vec3};
+use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
     CsmSettings, DirectionalLight, Draw, EnvironmentLighting, Fog, HemisphereLight, IblData,
     InstanceBatch, InstanceSet, Material, PointLight, ShadingModel, Texture,
 };
-use tria_scene::{Node, NodeId, Scene};
+use tria_scene::{Node, NodeId, Scene, Transform};
 
 const SIZE: u32 = 72;
 
@@ -669,6 +669,66 @@ fn copies_without_a_normal_matrix_are_shaded_like_draws_with_one() {
     }
 }
 
+/// Axes whose sizes are far apart: no product of small ones may end as zero, and the picture is
+/// that of a draw with the inverse transpose that the program worked out.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn copies_with_axes_of_very_different_sizes_keep_their_normals() {
+    let huge = 2.0_f32.powi(55);
+    let mut shaded = 0;
+    for [x, y, z] in [
+        [huge, 1.0 / huge, 1.0],
+        [1.0 / huge, 1.0, huge],
+        [1.0 / huge, 1.0 / huge, 1.0],
+        [2.0_f32.powi(-40), 2.0_f32.powi(-40), 2.0_f32.powi(-3)],
+        [2.0_f32.powi(-59), 2.0_f32.powi(30), 0.25],
+        [2.0_f32.powi(20), 2.0_f32.powi(-50), 2.0_f32.powi(-50)],
+    ] {
+        // A ball that is round after the scale, with the normals that belong to it.
+        let round = MeshData::uv_sphere(0.8, 24, 16).unwrap();
+        let mut vertices = round.vertices().to_vec();
+        for vertex in &mut vertices {
+            let (at, n) = (vertex.position, vertex.normal);
+            vertex.position = Vec3::new(at.x / x, at.y / y, at.z / z);
+            let largest = (n.x * x).max((n.y * y).abs()).max((n.z * z).abs());
+            vertex.normal = Vec3::new(n.x * x, n.y * y, n.z * z) * largest.abs().recip();
+        }
+        let mesh = MeshData::from_vertices(vertices, round.indices().to_vec()).unwrap();
+        let material = Arc::new(Material {
+            roughness: 0.6,
+            ..Material::default()
+        });
+        let turn = Quat::from_axis_angle(Vec3::new(1.0, 2.0, 0.0), 0.7).unwrap();
+        let place = Transform::new(Vec3::ZERO, turn, Vec3::new(x, y, z));
+        // Few copies would be drawn one by one.
+        let places = place.matrix().unwrap().elements.repeat(300);
+        let set = InstanceSet::from_matrices(&places).unwrap();
+        let draw = Draw::new(node(), Arc::new(mesh), material, Mat4::IDENTITY).unwrap();
+        let picture = |separate: bool| {
+            let mut frame = frame();
+            let batch = InstanceBatch::new(draw.clone(), Arc::new(set.clone()));
+            frame.instance_batches.push(batch);
+            if separate {
+                frame.expand_instances().unwrap();
+            }
+            let options = Options {
+                sample_count: 1,
+                ..Default::default()
+            };
+            let mut gpu = pollster::block_on(Renderer::headless(options)).unwrap();
+            let picture = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+            assert_eq!(gpu.cache.resident_rows.sent, u32::from(!separate));
+            picture
+        };
+        let (copies, draws) = (picture(false), picture(true));
+        let differ = copies.iter().zip(&draws);
+        let differ = differ.filter(|(a, b)| a.abs_diff(**b) > 1).count();
+        assert!(differ * 500 <= draws.len(), "{x} {y} {z}: {differ} differ");
+        shaded += usize::from(draws.iter().filter(|v| **v > 40).count() > 1000);
+    }
+    assert!(shaded >= 5, "{shaded} pictures show the ball");
+}
+
 /// Hundreds of nodes that stand still turn into copies after a few frames. A renderer that sees
 /// this happen draws the same picture as one that gets a draw for each, with every light and
 /// shadow, while the camera turns and after an edit, and sends the rows of the copies once.
@@ -1040,5 +1100,54 @@ fn writes_that_are_left_out_change_no_picture() {
             "{} {still}",
             pictures.len()
         );
+    }
+}
+
+/// Pictures under an environment stay right through changes and after a fault that lost its maps.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn the_maps_of_an_environment_come_back_after_a_fault() {
+    let mesh = Arc::new(with_tangents(MeshData::uv_sphere(0.8, 24, 16).unwrap()));
+    let material = Arc::new(Material {
+        base_color: [0.9, 0.6, 0.3, 1.0],
+        metallic: 0.8,
+        roughness: 0.35,
+        ..Material::default()
+    });
+    let picture = |light: Option<f32>| {
+        let mut frame = frame();
+        frame.environment = light.map(IblData::procedural_studio);
+        let draw = Draw::new(node(), mesh.clone(), material.clone(), Mat4::IDENTITY);
+        frame.draws.push(draw.unwrap());
+        frame
+    };
+    for force_tier1 in [false, true] {
+        let make = || {
+            let options = Options {
+                force_tier1,
+                ..Options::default()
+            };
+            pollster::block_on(Renderer::headless(options)).unwrap()
+        };
+        let draw = |gpu: &mut Renderer, light| {
+            gpu.render_to_rgba(&picture(light), SIZE, SIZE)
+                .unwrap()
+                .rgba
+        };
+        let expected = [None, Some(1.0), Some(2.5)].map(|light| (light, draw(&mut make(), light)));
+        assert!(expected[1].1 != expected[2].1 && expected[0].1 != expected[1].1);
+        let mut gpu = make();
+        for which in [0, 1, 1, 2, 0, 1] {
+            let (light, right) = &expected[which];
+            assert!(draw(&mut gpu, *light) == *right, "{force_tier1} {which}");
+        }
+        // Once the first frame that needs them fails, and once a later one.
+        for mut gpu in [make(), gpu] {
+            draw(&mut gpu, expected[1].0);
+            gpu.ibl.blank(&gpu.queue);
+            gpu.faults.lock().unwrap().temporal_backend_fault = true;
+            assert!(gpu.check_errors().is_ok());
+            assert!(draw(&mut gpu, expected[1].0) == expected[1].1, "{force_tier1}");
+        }
     }
 }

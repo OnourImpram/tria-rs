@@ -634,8 +634,12 @@ impl Imported {
                 .unwrap_or(&mesh.weights)
                 .as_slice()
                 .into();
+            let list = copy_lists.binary_search_by_key(&source, GltfCopyList::node);
+            let list = list.ok().map(|at| &copy_lists[at]);
+            // A list of copies is as much to draw as a node for each.
+            let copies = list.map_or(1, |list| list.transforms().len() / 10);
             for (primitive, p) in mesh.primitives.iter().enumerate() {
-                bindings += 1;
+                bindings = bindings.saturating_add(copies);
                 if bindings > 500_000 {
                     return Err(AssetError::Limit("primitive instances").into());
                 }
@@ -773,8 +777,7 @@ impl Imported {
                 };
                 tex_decoder.stage.attach(node, handle, material)?;
             }
-            if let Ok(at) = copy_lists.binary_search_by_key(&source, GltfCopyList::node) {
-                let list = &copy_lists[at];
+            if let Some(list) = list {
                 let set = InstanceSet::from_transforms(list.transforms())
                     .and_then(|mut set| set.set_colors(list.colors()).map(|()| set))
                     .map_err(|_| AssetError::Invalid("instance transform"))?;

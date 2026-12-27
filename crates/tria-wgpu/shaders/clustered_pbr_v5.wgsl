@@ -227,17 +227,17 @@ fn copy_model(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> mat4x4<f32> {
 // The inverse transpose of the matrix, and zero for a copy that is scaled to nothing.
 fn copy_record(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, d: vec4<f32>) -> DrawRecord {
     let model = copy_model(a, b, c);
-    let widest = max(max(abs(a.xyz), abs(b.xyz)), abs(c.xyz));
-    let size = max(max(widest.x, widest.y), widest.z);
+    // Each axis by its own size, so that no product is lost where they differ by a lot.
+    let size = max(max(abs(a.xyz), abs(b.xyz)), abs(c.xyz));
     var normal = mat3x3<f32>();
-    if (size > 0.0) {
-        let x = model[0].xyz / size;
-        let y = model[1].xyz / size;
-        let z = model[2].xyz / size;
+    if (min(min(size.x, size.y), size.z) > 0.0) {
+        let x = model[0].xyz / size.x;
+        let y = model[1].xyz / size.y;
+        let z = model[2].xyz / size.z;
         let yz = cross(y, z);
-        let volume = dot(x, yz) * size;
+        let volume = dot(x, yz);
         if (volume != 0.0) {
-            normal = mat3x3<f32>(yz / volume, cross(z, x) / volume, cross(x, y) / volume);
+            normal = mat3x3<f32>(yz / volume / size.x, cross(z, x) / volume / size.y, cross(x, y) / volume / size.z);
         }
     }
     let packed = u32(d.w + 0.5);

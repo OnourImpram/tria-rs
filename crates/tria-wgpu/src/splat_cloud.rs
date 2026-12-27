@@ -346,8 +346,7 @@ impl CloudRenderer {
             return false;
         }
         data.asked = None;
-        let count = data.count;
-        if order.len() != count as usize || order.iter().any(|i| *i >= count) {
+        if !is_order(order, data.count as usize) {
             return false;
         }
         queue.write_buffer(&data.order, 0, bytemuck::cast_slice(order));
@@ -364,6 +363,16 @@ impl CloudRenderer {
         pass.set_index_buffer(cache.quad_indices.slice(..), wgpu::IndexFormat::Uint16);
         pass.draw_indexed(0..6, 0, 0..data.count);
     }
+}
+
+/// Whether each number below `count` is there once.
+fn is_order(order: &[u32], count: usize) -> bool {
+    let mut seen = vec![false; count];
+    let mut first = |i: &u32| {
+        let seen = seen.get_mut(*i as usize);
+        seen.is_some_and(|seen| !std::mem::replace(seen, true))
+    };
+    order.len() == count && order.iter().all(&mut first)
 }
 
 fn data_texture(

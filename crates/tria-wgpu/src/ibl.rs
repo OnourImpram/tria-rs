@@ -142,6 +142,34 @@ impl IblGpu {
         );
     }
 
+    /// Fills both again before the next frame that reads them. After a fault nobody knows what of
+    /// the last writes arrived.
+    pub fn forget(&mut self) {
+        self.last_env_hash = None;
+    }
+
+    /// As if the writes had failed.
+    #[cfg(test)]
+    pub fn blank(&self, queue: &Queue) {
+        let texel = if self.hdr_filterable { 8 } else { 4 };
+        for (texture, levels) in [(&self.brdf_tex, 1), (&self.env_tex, ENV_MIP_COUNT)] {
+            for level in 0..levels {
+                let mut size = texture.size();
+                size.width >>= level;
+                size.height >>= level;
+                let bytes = size.width * size.height * size.depth_or_array_layers * texel;
+                let mut target = texture.as_image_copy();
+                target.mip_level = level;
+                let layout = wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(size.width * texel),
+                    rows_per_image: Some(size.height),
+                };
+                queue.write_texture(target, &vec![0; bytes as usize], layout, size);
+            }
+        }
+    }
+
     pub fn update(&mut self, queue: &Queue, env: Option<&IblData>) {
         let Some(ibl) = env else {
             return;

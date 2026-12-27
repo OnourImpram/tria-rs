@@ -19,6 +19,8 @@ under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--
 
 `frame-latency.mjs` and `points-latency.mjs` have no engine in them. They take the same browser flags and
 time one step of a WebGPU frame done in different ways, to find out where the time of an engine goes.
+They are for looking, not a comparison of engines: several rows differ from the first in more than one way, and
+the numbers that `frame-latency.mjs` writes to a buffer are read by no draw.
 
 ## What is measured
 
@@ -28,13 +30,15 @@ time one step of a WebGPU frame done in different ways, to find out where the ti
 | `early` | the first frames, kept apart from the warm ones |
 | `cpu` p50, p95 | time inside the update and draw call of the engine |
 | `complete` p50, p95 | the same, until the GPU has finished: `readPixels` of one pixel on WebGL2, `onSubmittedWorkDone` on WebGPU |
-| `options.loop` | on WebGPU an animation loop runs beside every engine. three.js has one of its own, and with it the browser looks more often whether the card is done. `--no-loop` leaves it out |
+| `options.loop` | on WebGPU an animation loop runs beside every engine. three.js has one of its own, and with it the browser looks more often whether the card is done. `--no-loop` leaves it out for the other engines, three.js keeps its own. Pages built before this option have no loop, so build an older engine with the page of today |
 | `counts` | draw calls, passes and bytes sent a frame, from a second run that is not timed |
 | `jsHeapMB`, `wasmMB` | after a garbage collection. Memory of the page, never of the card |
 | `cardMiB` | what `nvidia-smi` says of the whole card with the page open, less the same before the browser started. The browser itself is in it, see the scene `empty`. `null` without an NVIDIA card. It is not a peak |
 | `clockMHz` | lowest and highest clock of the card right after the timed frames of each round. A card that is little asked slows down, so `colab.sh` holds it at 1200 MHz. Do not compare rows whose clocks differ |
 | `drawnBy` | the device that drew this row, as the engine's own context or adapter names it. A row whose rounds were drawn by different devices has the status `MIXED_DEVICES` |
 | `colors` | how many colours the picture of a round has. A browser that loses its context draws nothing, says a frame took 0.03 ms and reports no error. Such a row has the status `EMPTY_PICTURE`, or `PICTURES_DIFFER` when only some rounds are wrong. Clouds of splats are left out of the second check, two engines sort them beside the frame |
+
+p50 and p95 of one round are the nearest rank. A table has the middle of the rounds, the upper one of two.
 
 Every measurement gets a browser of its own, the engines take turns, and `results.json` has every
 single time, a hash of the data and of the picture, and the machine. `pictures/` has what each engine

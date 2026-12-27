@@ -192,8 +192,12 @@ impl GpuRenderer {
     /// The order that the last frame lacked, once: the direction as three numbers. Empty while
     /// the order is current or on its way.
     pub fn splat_sort(&mut self) -> Vec<f32> {
-        self.asked = self.presenter.renderer_mut().take_splat_sort();
-        self.asked.map_or_else(Vec::new, |sort| sort.axis.to_vec())
+        let Some(sort) = self.presenter.renderer_mut().take_splat_sort() else {
+            // The one on its way still belongs to the last question.
+            return Vec::new();
+        };
+        self.asked = Some(sort);
+        sort.axis.to_vec()
     }
 
     /// A number for the cloud of the last [`Self::splat_sort`].

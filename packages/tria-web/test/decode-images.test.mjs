@@ -158,6 +158,49 @@ test("load() lets the browser decode too, and an abort stops it", async (t) => {
   assert.ok(late.decoded < 7 && late.open === 0);
 });
 
+test("an abort does not wait for the browser, and nothing is decoded after it", async (t) => {
+  const { fetch } = globalThis;
+  globalThis.fetch = async () => new Response(model);
+  t.after(() => { globalThis.fetch = fetch; });
+  let release;
+  const later = new Promise(done => { release = done; }), stop = new AbortController(), engine = make(t);
+  const seen = browser(t, { wait: (n) => { if (n === 4) setTimeout(() => stop.abort(), 1); return later; } });
+  await assert.rejects(engine.models.load("https://example.test/a.glb", {}, { signal: stop.signal }), { name: "AbortError" });
+  assert.equal(seen.decoded, 4);
+  release();
+  await new Promise(done => setTimeout(done, 20));
+  // The frames that came too late are closed, and the engine still works.
+  assert.deepEqual([seen.decoded, seen.open, engine.scene.ids().length], [4, 0, 0]);
+  await engine.models.load("https://example.test/a.glb");
+  assert.deepEqual(engine.exportGlb(), plain(t, { name: "a.glb" }));
+});
+
+test("options that dispose the engine while they are read do no harm", async (t) => {
+  browser(t);
+  const sly = (engine, key, value) => Object.defineProperty({}, key, { enumerable: true, get() { engine.dispose(); return value; } });
+  for (const [key, value] of [["copies", "list"], ["name", "a"], ["position", [1, 2, 3]], ["materialVariant", undefined]]) {
+    for (const load of ["loadGlb", "loadGlbAsync"]) {
+      const engine = make(t);
+      await assert.rejects(async () => engine.models[load](model, sly(engine, key, value)), /disposed|freed/, `${load} ${key}`);
+    }
+    const engine = make(t), nested = { position: sly(engine, "0", 1) };
+    Object.assign(nested.position, { length: 3, 1: 2, 2: 3 });
+    await assert.rejects(async () => engine.models.loadGlbAsync(model, nested));
+  }
+});
+
+test("a name that is no text leaves nothing behind", async (t) => {
+  browser(t);
+  const engine = make(t);
+  for (const name of [7, {}]) {
+    await assert.rejects(engine.models.loadGlbAsync(model, { name }));
+    await assert.rejects(async () => engine.models.loadGlb(model, { name, copies: "list" }));
+  }
+  assert.equal(engine.scene.ids().length, 0);
+  await engine.models.loadGlbAsync(model);
+  assert.deepEqual(engine.exportGlb(), plain(t));
+});
+
 test("without a decoder nothing changes", async (t) => {
   assert.equal(globalThis.ImageDecoder, undefined);
   const engine = make(t);

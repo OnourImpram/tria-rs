@@ -539,14 +539,18 @@ release those resources after their last use. This is an authored subtree
 operation, not a skeleton/model/animation clone or a preserve-world move.
 Use `model.clone()` for a loaded model that is animated.
 
-### Copy a loaded model
+### Decode images beside the page
 
 `loadGlb()` does everything before it returns, and decoding large images is most of it.
 `await engine.models.loadGlbAsync(bytes)` lets the browser decode the PNG images beside the main
 thread, four at a time, so that the page can go on. `load()` and `loadGltf()` do the same. That needs
 `ImageDecoder`, which browsers have on secure pages. The engine asks it once for a few pixels that it
 knows, and decodes the images itself where the answer is not exact. It also keeps images with 16 bits
-a channel, small ones, JPEG and WebP to itself. The textures have the same bytes either way.
+a channel, small ones, animated or turned ones, JPEG and WebP to itself, and whatever goes beyond
+256 MiB of pixels in one file. The textures have the same bytes either way. An abort signal ends the
+wait at once, also while the browser is still decoding.
+
+### Copy a loaded model
 
 One file can fill a street with people. `model.clone()` adds another model
 that shares geometries, materials and textures with the first, and has nodes,

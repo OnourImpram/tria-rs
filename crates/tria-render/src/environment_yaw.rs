@@ -153,6 +153,8 @@ fn supported_frame(frame: &Frame) -> bool {
         && frame.debug_lines.is_empty()
         && frame.particle_batches.is_empty()
         && frame.splat_batches.is_empty()
+        && frame.splat_clouds.is_empty()
+        && frame.instance_batches.is_empty()
 }
 
 fn supported_draw(draw: &Draw) -> bool {
