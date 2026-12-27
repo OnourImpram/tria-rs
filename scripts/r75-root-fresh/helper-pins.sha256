@@ -1,0 +1,11 @@
+33f10bb1abe9344429accf29cca02a871c28f7a517895646bbe9edbaf01d862f  scripts/r75-fresh-host/old-installed.receipt.json
+6bf3e402d61b2f3461ad2fbeb28d82b2cbc6ff3721a1fd5e27da68eb49a52b80  scripts/r75-fresh-host/old-source.receipt.json
+d0af182a1390b75fbaa968c66940e5987ed1fdbe70fe9058a21af86aba96c314  scripts/r75-fresh-host/strict.py
+e6825830b050245d5b6a8b0b37711e8cf7782bb17b4547bd14db3bfd18117e86  scripts/r75-ply-geometry-corrected/r75-ply-corrected-proof.py
+d79a254ecf04965a2946a1036983cb6366398dcde5065e3f0eee460ac1c9af84  scripts/r75-ply-geometry-corrected/verify-r75-ply-geometry.py
+faf471a0596c031dfedc0921211faa6de46ea3ae7233199b41c83cdaeee3f392  scripts/r75-ply-geometry-corrected/wire-oracle.json
+ddacd578b7f42762b733716208c311766bf42e67cee043942a41916d93f87211  scripts/r75-ply-geometry-corrected/wire-oracle.py
+99273cd04066509a48a832299b774761cf63038f63cddf2b337f51cc0363c8f8  scripts/r75-root-fresh/paths.txt
+850b4ffc29717ff16acda9ff555eb2c8b4fb2579f711aa3a22563bf86bcfe9e5  scripts/r75-sdk-geometry-at-corrected/r75-geometry-at-corrected-proof.py
+35662d9a8becb530bca64d28aeff0665391c464c13c73000db6aba615e46e72d  scripts/r75-studio-local-pair-corrected/old-controls.json
+9eccdf8b93e0b1b1f7b8d57a8d29aa3f14e1e0eec334eb3be0b0aa57df4e17d9  scripts/r75-studio-local-pair-corrected/run-corrected-studio.sh

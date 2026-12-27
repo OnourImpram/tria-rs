@@ -1,0 +1,14 @@
+M	.github/workflows/ci.yml
+A	scripts/r75-fresh-host/old-installed.receipt.json
+A	scripts/r75-fresh-host/old-source.receipt.json
+A	scripts/r75-fresh-host/strict.py
+A	scripts/r75-ply-geometry-corrected/r75-ply-corrected-proof.py
+A	scripts/r75-ply-geometry-corrected/verify-r75-ply-geometry.py
+A	scripts/r75-ply-geometry-corrected/wire-oracle.json
+A	scripts/r75-ply-geometry-corrected/wire-oracle.py
+A	scripts/r75-root-fresh/helper-pins.sha256
+A	scripts/r75-root-fresh/paths.txt
+A	scripts/r75-sdk-geometry-at-corrected/r75-geometry-at-corrected-proof.py
+A	scripts/r75-studio-local-pair-corrected/old-controls.json
+A	scripts/r75-studio-local-pair-corrected/run-corrected-studio.sh
+A	scripts/verify-r75-product-tree.sh
