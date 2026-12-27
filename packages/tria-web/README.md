@@ -533,6 +533,7 @@ A forest, a crowd of props or a chart of cubes needs no node for each copy.
 `addInstances` adds one node that shows a mesh at many places:
 
 ```ts
+const tree = engine.geometries.primitive("box"), bark = engine.materials.create({ baseColor: [0.4, 0.25, 0.1, 1] });
 const count = 5000, transforms = new Float32Array(10 * count); // position, quaternion xyzw, scale
 const colors = new Float32Array(4 * count).fill(1);            // optional, linear RGBA
 for (let i = 0; i < count; i += 1) transforms.set([i % 100, 0, -Math.floor(i / 100), 0, 0, 0, 1, 1, 1, 1], 10 * i);

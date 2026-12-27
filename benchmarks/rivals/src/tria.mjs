@@ -18,7 +18,8 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     view = camera;
     // One load, then copies that share its geometry and textures.
     const first = engine.models.loadGlb(new Uint8Array(model), { position: places[0] });
-    const models = [first, ...places.slice(1).map(position => first.clone({ position }))];
+    // Versions before `clone()` and `addInstances()` load the file again and take a node for each copy.
+    const models = [first, ...places.slice(1).map(position => (first.clone ? first.clone({ position }) : engine.models.loadGlb(new Uint8Array(model), { position })))];
     for (const m of models) m.play(0);
     let last = 0;
     update = time => { engine.update(Math.max(0, time - last)); last = time; };
@@ -48,7 +49,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     view = data.camera;
     const mesh = engine.geometries.create(shape);
     const materials = PALETTE.map(rgb => engine.materials.create({ baseColor: [...rgb, 1], roughness: ROUGHNESS, metallic: 0 }));
-    if (kind.instanced) {
+    if (kind.instanced && engine.scene.addInstances) {
       variant = 'addInstances';
       const groups = PALETTE.map((_, m) => data.objects.filter(o => o.material === m));
       const buffers = groups.map(group => new Float32Array(10 * group.length));
