@@ -1051,3 +1051,8 @@ mod r78_raw_point_pixel_tests;
 mod r81_screen_world_controls;
 #[cfg(test)]
 mod r81_screen_world_tests;
+
+#[cfg(test)]
+mod r82_normal_world_controls;
+#[cfg(test)]
+mod r82_normal_world_tests;

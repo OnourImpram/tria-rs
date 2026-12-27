@@ -2013,3 +2013,6 @@ mod r80_local_translation_tests;
 
 #[cfg(test)]
 mod r81_frame_selected_tests;
+
+#[cfg(test)]
+mod r82_node_rename_tests;
