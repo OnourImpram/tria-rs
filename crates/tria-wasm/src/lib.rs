@@ -917,6 +917,10 @@ const MAX_PIXELS: u64 = 16_777_216;
 #[cfg(test)]
 mod engine_tests;
 #[cfg(test)]
+mod r76_spz_controls;
+#[cfg(test)]
+mod r76_spz_tests;
+#[cfg(test)]
 mod r53_export_glb_tests;
 #[cfg(test)]
 mod r54_imported_animation_export_tests;

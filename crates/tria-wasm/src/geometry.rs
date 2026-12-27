@@ -889,3 +889,8 @@ mod tests {
         assert_eq!(engine.geometry_info(valid).unwrap()[..2], [8.0, 8.0]);
     }
 }
+
+#[cfg(test)]
+mod r76_position_range_controls;
+#[cfg(test)]
+mod r76_position_range_tests;

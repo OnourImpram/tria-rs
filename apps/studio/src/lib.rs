@@ -1766,3 +1766,6 @@ mod r74_static_glb_export_tests;
 
 #[cfg(test)]
 mod r75_local_gltf_pair_tests;
+
+#[cfg(test)]
+mod r76_clip_timeline_tests;
