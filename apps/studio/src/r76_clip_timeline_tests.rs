@@ -127,10 +127,10 @@ fn r76_native_distinct_clip_durations_and_pingpong_poses() {
         let p = sample(&mut e, clip, t, x);
         let mut independent = Exhibit::load(&fixtures[2]).unwrap();
         assert_eq!(p, sample(&mut independent, clip, t, x));
-        if let Some((prior, last_x)) = previous.as_ref() {
-            if *last_x != x {
-                assert_ne!(prior, &p);
-            }
+        if let Some((prior, last_x)) = previous.as_ref()
+            && *last_x != x
+        {
+            assert_ne!(prior, &p);
         }
         save(&out, &format!("native-{name}.rgba"), &p);
         let row = format!(
