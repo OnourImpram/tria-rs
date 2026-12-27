@@ -11,4 +11,5 @@ export LD_LIBRARY_PATH="$nv:$LD_LIBRARY_PATH" VK_ICD_FILENAMES=$icd/vulkan.json 
 (command -v vulkaninfo && command -v xvfb-run) >/dev/null || (apt-get -qq update; apt-get -qq install -y vulkan-tools libvulkan1 libegl1 libgles2 xvfb) >/dev/null 2>&1
 # On a fresh machine /dev/nvidia-modeset is missing, and a browser cannot make it. The first Vulkan program does.
 vulkaninfo --summary > /dev/null 2>&1 || true
-nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
+# A card that is little asked slows down, by up to five times from one run to the next. Hold it, at a clock it can keep.
+nvidia-smi --lock-gpu-clocks=1200,1200 | head -1 || echo "the clock of this card is not ours to hold, see clockMHz in the rows"

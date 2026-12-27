@@ -13,8 +13,8 @@ export function cardMiB() {
 /** Which card it is and how fast it runs at this moment, or null without one. */
 export function cardState() {
   try {
-    const [name, driver, clock, temperature] = execFileSync('nvidia-smi', ['--query-gpu=name,driver_version,clocks.gr,temperature.gpu', '--format=csv,noheader,nounits', '--id=0'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(', ');
-    return { name, driver, clockMHz: Number(clock), celsius: Number(temperature) };
+    const [name, driver, clock, temperature, memory, state] = execFileSync('nvidia-smi', ['--query-gpu=name,driver_version,clocks.gr,temperature.gpu,clocks.mem,pstate', '--format=csv,noheader,nounits', '--id=0'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split(', ');
+    return { name, driver, clockMHz: Number(clock), celsius: Number(temperature), memoryClockMHz: Number(memory), state };
   } catch { return null; }
 }
 

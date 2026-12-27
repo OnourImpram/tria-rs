@@ -4,7 +4,7 @@
 
 ### Duet round 3 (branch `duet/r3-rivals`, on R79): the same scenes in four engines, and what they showed
 
-- Add `benchmarks/rivals`: thirteen scenes in Tria.rs, three.js r188, Babylon.js 9.40 and PlayCanvas 2.25 with the same data, size, camera and picture, on WebGL2 and WebGPU, with raw time series, pictures and a machine description. [How it measures](benchmarks/rivals/README.md).
+- Add `benchmarks/rivals`: fourteen scenes in Tria.rs, three.js r188, Babylon.js 9.40 and PlayCanvas 2.25 with the same data, size, camera and picture, on WebGL2 and WebGPU, with raw time series, pictures and a machine description. [How it measures](benchmarks/rivals/README.md).
 - Compile lighter variants of the lit shader for what a batch uses, and pipelines on first use.
 - `InstanceSet` in Rust, `scene.addInstances()` and `setInstances()` on the web: thousands of copies of a mesh in one draw call and one node. Large lists that do not change stay on the GPU. Rays, bounds, shadows, GLB and JSON know them, and the CPU renderer draws them.
 - Nodes of one mesh and one material that stand still for eight frames, 256 or more of them, are drawn as copies whose rows stay on the GPU. The camera may move, and so may up to about an eighth of the nodes. A turn of the camera sends none of their rows again, and copies out of sight ask for no mesh and no texture. An edit of one of the still ones ends it at once, and the picture is the same. They keep the pipelines they had, so nothing is compiled in the middle of a run, and unlit copies get the short shader of unlit nodes. Nothing has to be asked for, and `extract_with_camera`, picking and exports are as before.

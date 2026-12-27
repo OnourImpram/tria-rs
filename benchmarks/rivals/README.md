@@ -10,6 +10,7 @@ npx tsc -p ../../packages/tria-web
 node build.mjs
 node run.mjs --rounds 3 --out results                       # everything
 node run.mjs --backend webgl2 --scene still,points --rounds 1
+node run.mjs --engine tria,tria@old --build old=/path/to/older/benchmarks/rivals/dist   # two builds that take turns
 ```
 
 On a Colab GPU runtime, or another NVIDIA server without a screen, `source colab.sh` first and run
@@ -27,6 +28,7 @@ under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--
 | `counts` | draw calls, passes and bytes sent a frame, from a second run that is not timed |
 | `jsHeapMB`, `wasmMB` | after a garbage collection. Memory of the page, never of the card |
 | `cardMiB` | what `nvidia-smi` says of the whole card with the page open, less the same before the browser started. The browser itself is in it, see the scene `empty`. `null` without an NVIDIA card. It is not a peak |
+| `clockMHz` | lowest and highest clock of the card right after the timed frames of each round. A card that is little asked slows down, so `colab.sh` holds it at 1200 MHz. Do not compare rows whose clocks differ |
 | `drawnBy` | the device that drew this row, as the engine's own context or adapter names it. A row whose rounds were drawn by different devices has the status `MIXED_DEVICES` |
 
 Every measurement gets a browser of its own, the engines take turns, and `results.json` has every

@@ -1,6 +1,7 @@
 // node run.mjs [--backend webgl2,webgpu] [--engine a,b] [--scene a,b] [--count 1000,10000] [--rounds 3]
-//   [--out dir] [--chromium path] [--channel chromium] [--offscreen] [--headed] [--arg=--flag] [--models dir]
+//   [--build old=dir] [--out dir] [--chromium path] [--channel chromium] [--offscreen] [--headed] [--arg=--flag] [--models dir]
 // Every measurement gets its own browser, the engines take turns, and a second untimed run counts the calls.
+// `--engine tria,tria@old --build old=../../../old/benchmarks/rivals/dist` lets another build take its turns too.
 import { chromium } from 'playwright';
 import http from 'node:http';
 import os from 'node:os';
@@ -19,6 +20,8 @@ const list = (name, fallback) => value(name, fallback).split(',');
 const engines = list('engine', 'tria,three,babylon,playcanvas'), backends = list('backend', 'webgl2,webgpu');
 const scenes = list('scene', 'empty,still,frozen,moving,mixed,instanced-still,instanced-moving,orbit,dense,shadows,points,splats,model,skinned'), sizes = value('count') && list('count').map(Number);
 const rounds = Number(value('rounds', 3)), warm = value('warm', '20'), frames = value('frames', '60');
+const builds = Object.fromEntries(args.flatMap((a, i) => args[i - 1] === '--build' ? [a] : []).map(a => { const [name, ...dir] = a.split('='); return [name, resolve(dir.join('='))]; }));
+for (const e of engines) if (e.includes('@') && !builds[e.split('@')[1]]) throw new Error(`no --build for ${e}`);
 const out = resolve(value('out', 'results')), models = resolve(value('models', 'models'));
 mkdirSync(resolve(out, 'pictures'), { recursive: true });
 
@@ -31,7 +34,8 @@ const server = http.createServer((request, response) => {
   // A browser with a window refuses to stay on a page that is not there.
   if (path === '/none') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>');
   try {
-    const body = readFileSync(path.startsWith('/models/') ? resolve(models, path.slice(8)) : resolve(here, 'dist', '.' + (path === '/' ? '/index.html' : path)));
+    const [, build, rest] = /^\/build\/([^/]+)(\/.*)$/.exec(path) ?? [, null, path];
+    const body = readFileSync(path.startsWith('/models/') ? resolve(models, path.slice(8)) : resolve(build ? builds[build] : resolve(here, 'dist'), '.' + (rest === '/' ? '/index.html' : rest)));
     response.writeHead(200, { ...isolated, 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
   } catch { response.writeHead(404).end(); }
 });
@@ -60,7 +64,8 @@ async function measure(query) {
         return { userAgent: navigator.userAgent, webgl2: gl ? gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : null, webgpu: a ? { vendor: a.vendor, architecture: a.architecture, device: a.device, description: a.description } : null };
       }) };
     }
-    await page.goto(`${origin}/?${new URLSearchParams(query)}`);
+    const [engine, build] = query.engine.split('@');
+    await page.goto(`${origin}/${build ? `build/${build}/` : ''}?${new URLSearchParams({ ...query, engine })}`);
     await page.waitForFunction(() => window.result, null, { timeout: Number(value('timeout', 240000)), polling: 100 });
     const result = await page.evaluate(() => window.result);
     if (!result.error && !result.counts) {
@@ -70,6 +75,7 @@ async function measure(query) {
     }
     if (idle !== null) result.card = { idleMiB: idle, loadedMiB: cardMiB(), ...cardState() };
     result.startedAt = startedAt;
+    result.engine = query.engine;
     if (errors.length) result.console = errors.slice(0, 5);
     return result;
   } catch (error) {
@@ -100,7 +106,7 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
     const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));
     // The browser can fall back to software in one round. Such a row is no number of either device.
     const devices = [...new Set(good.map(r => deviceName(r.drawnBy)))];
-    const row = { backend, scene, count, engine, runs: good.length, status: devices.length > 1 ? 'MIXED_DEVICES' : good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, cardMiB: good.length && good.every(r => r.card) ? pick(r => r.card.loadedMiB - r.card.idleMiB) : null, drawnBy: devices.join(' | '), draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
+    const row = { backend, scene, count, engine, runs: good.length, status: devices.length > 1 ? 'MIXED_DEVICES' : good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, cardMiB: good.length && good.every(r => r.card) ? pick(r => r.card.loadedMiB - r.card.idleMiB) : null, drawnBy: devices.join(' | '), clockMHz: good.length && good.every(r => r.card?.clockMHz) ? [Math.min(...good.map(r => r.card.clockMHz)), Math.max(...good.map(r => r.card.clockMHz))] : null, draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
     rows.push(row);
     console.log(JSON.stringify(row));
   }
@@ -125,6 +131,7 @@ function save() {
     versions: Object.fromEntries(['three', '@babylonjs/core', 'playcanvas'].map(name => [name, JSON.parse(readFileSync(resolve(here, 'node_modules', name, 'package.json'))).version])),
     // What was drawn: the scene code and the model files.
     code: { tree: git('rev-parse', 'HEAD^{tree}'), changed: git('status', '--porcelain', '--untracked-files=no'), lock: digest(resolve(here, 'package-lock.json')), wasm: digest(resolve(here, 'dist/tria_wasm_gpu_bg.wasm')), tria: digest(resolve(here, 'dist/tria.js')) },
+    builds: Object.fromEntries(Object.entries(builds).map(([name, dir]) => [name, { commit: git('-C', dir, 'rev-parse', 'HEAD'), wasm: digest(resolve(dir, 'tria_wasm_gpu_bg.wasm')), tria: digest(resolve(dir, 'tria.js')) }])),
     data: { scenes: digest(resolve(here, 'src/scenes.mjs')), ...Object.fromEntries(scenes.map(s => SCENES[s].model).filter(Boolean).map(m => [m, digest(resolve(models, m))])) },
     options: { args: options.args, offscreen: flag('offscreen'), rounds, warm, frames }, sizes: JSON.parse(readFileSync(resolve(here, 'dist/sizes.json'))), rows, raw,
   };
