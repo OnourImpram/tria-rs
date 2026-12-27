@@ -27,7 +27,7 @@ under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--
 | `counts` | draw calls, passes and bytes sent a frame, from a second run that is not timed |
 | `jsHeapMB`, `wasmMB` | after a garbage collection. Memory of the page, never of the card |
 | `cardMiB` | what `nvidia-smi` says of the whole card with the page open, less the same before the browser started. The browser itself is in it, see the scene `empty`. `null` without an NVIDIA card. It is not a peak |
-| `drawnBy` | the device that drew this row, as the engine's own context or adapter names it |
+| `drawnBy` | the device that drew this row, as the engine's own context or adapter names it. A row whose rounds were drawn by different devices has the status `MIXED_DEVICES` |
 
 Every measurement gets a browser of its own, the engines take turns, and `results.json` has every
 single time, a hash of the data and of the picture, and the machine. `pictures/` has what each engine

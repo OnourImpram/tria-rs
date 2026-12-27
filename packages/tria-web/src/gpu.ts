@@ -343,6 +343,8 @@ export class GpuRenderer {
       if (known.code !== "device_lost") throw known;
       this.#lose(known);
       return this.#skipOrThrow();
+    } finally {
+      this.#target?.end();
     }
     if (stats.length === 0) return null;
     this.#frames += 1;

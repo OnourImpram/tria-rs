@@ -7,6 +7,8 @@ export interface CanvasTarget {
    * the canvas itself, which counts its rows from the bottom.
    */
   begin(): boolean;
+  /** Call after each frame, also after one that failed. Then the context does what it is told again. */
+  end(): void;
 }
 
 const targets = new WeakMap<Gl, CanvasTarget>();
@@ -23,6 +25,7 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
   if (known) return known;
   let drawn: WebGLFramebuffer | null = null, read: WebGLFramebuffer | null = null;
   let last: WebGLTexture | null = null;
+  let open = false; // A frame is being drawn. Outside of one nothing here changes a call.
   let turned = false; // The frame is drawn upside down.
   let direct = false; // The canvas is the target now.
   let done = false; // The frame is on the canvas.
@@ -49,7 +52,7 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
     own.drawBuffers.call(gl, direct ? [gl.BACK] : buffers);
   };
   gl.blitFramebuffer = function (x0, y0, x1, y1, toX0, toY0, toX1, toY1, mask, filter) {
-    if (drawn === null && read !== null) {
+    if (open && drawn === null && read !== null) {
       if (done) return;
       last ??= gl.getFramebufferAttachmentParameter(
         gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME,
@@ -68,8 +71,10 @@ export function drawToCanvas(gl: Gl): CanvasTarget {
       if (gl.isContextLost()) last = null;
       done = false;
       turned = last !== null;
+      open = true;
       return turned;
     },
+    end() { open = turned = direct = done = false; },
   };
   targets.set(gl, target);
   return target;

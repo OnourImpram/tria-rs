@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SCENES, unsupported } from './src/scenes.mjs';
-import { cardMiB, cardState, settledCardMiB } from './card.mjs';
+import { cardMiB, cardState, deviceName, settledCardMiB } from './card.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url)), args = process.argv.slice(2);
 const flag = name => args.includes('--' + name);
@@ -97,7 +97,9 @@ for (const backend of backends) for (const scene of scenes) for (const count of 
     delete counted.picture;
     raw.push({ round: 'counts', ...counted });
     const good = runs[engine].filter(r => !r.error), pick = f => median(good.map(f));
-    const row = { backend, scene, count, engine, runs: good.length, status: good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, cardMiB: good.length && good.every(r => r.card) ? pick(r => r.card.loadedMiB - r.card.idleMiB) : null, drawnBy: [...new Set(good.map(r => r.drawnBy.renderer ?? [r.drawnBy.vendor, r.drawnBy.architecture, r.drawnBy.isFallbackAdapter ? 'fallback' : ''].filter(Boolean).join(' ')))].join(' | '), draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
+    // The browser can fall back to software in one round. Such a row is no number of either device.
+    const devices = [...new Set(good.map(r => deviceName(r.drawnBy)))];
+    const row = { backend, scene, count, engine, runs: good.length, status: devices.length > 1 ? 'MIXED_DEVICES' : good.length === rounds ? 'OK' : good.length ? 'PARTLY_FAILED' : 'FAILED', load: pick(r => r.load.total), cpuP50: pick(r => r.cpu.p50), cpuP95: pick(r => r.cpu.p95), completeP50: pick(r => r.complete.p50), completeP95: pick(r => r.complete.p95), heapMB: Math.round(pick(r => ((r.memory.jsHeap ?? 0) + r.memory.wasm) / 1e5)) / 10, jsHeapMB: Math.round(pick(r => (r.memory.jsHeap ?? 0) / 1e5)) / 10, wasmMB: Math.round(pick(r => r.memory.wasm / 1e5)) / 10, cardMiB: good.length && good.every(r => r.card) ? pick(r => r.card.loadedMiB - r.card.idleMiB) : null, drawnBy: devices.join(' | '), draws: counted.counts?.draws ?? null, uploadKB: counted.counts ? Math.round(counted.counts.uploadBytes / 1000) : null, error: runs[engine].find(r => r.error)?.error?.slice(0, 200) };
     rows.push(row);
     console.log(JSON.stringify(row));
   }

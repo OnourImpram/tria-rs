@@ -3,6 +3,8 @@
 // of every sheet with the CPU renderer, in one frame, before and after a change of size. The kinds use
 // different variants of the lit shader, and a canvas counts its rows from the bottom, so a wrong
 // program or a picture that stands on its head shows here and nowhere in the native tests.
+// It also counts the copies of whole frames to the canvas, which only the first frame of a size may
+// need, and looks whether the context does as it is told after `free()`: a new wgpu may change both.
 import { createServer } from 'node:http';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -15,6 +17,12 @@ const { chromium } = createRequire(resolve(root, 'benchmarks/rivals/run.mjs'))('
 
 const page = `<!doctype html><script type=module>
 import { initTria, TriaEngine, GpuRenderer } from '/packages/tria-web/dist/gpu.js';
+let copies = 0;
+const { blitFramebuffer } = WebGL2RenderingContext.prototype;
+WebGL2RenderingContext.prototype.blitFramebuffer = function (...a) {
+  if (this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) === null) copies += 1;
+  blitFramebuffer.apply(this, a);
+};
 const run = async () => {
   await initTria();
   const canvas = document.createElement('canvas');
@@ -48,7 +56,9 @@ const run = async () => {
   const copy = document.createElement('canvas'), out = [];
   for (const [width, height] of [[400, 300], [400, 300], [320, 260], [320, 260]]) {
     if (canvas.width !== width) renderer.resize(width, height);
+    copies = 0;
     renderer.render(engine);
+    const copied = copies;
     [copy.width, copy.height] = [width, height];
     const context = copy.getContext('2d', { willReadFrequently: true });
     context.drawImage(canvas, 0, 0);
@@ -61,9 +71,24 @@ const run = async () => {
     }
     const colors = new Set();
     for (let i = 0; i < width * height; i += 7) colors.add((pixels[4 * i] >> 4) + ',' + (pixels[4 * i + 1] >> 4) + ',' + (pixels[4 * i + 2] >> 4));
-    out.push({ width, height, worst, at: [at % width, Math.floor(at / width)], wrong: wrong / (width * height), colors: colors.size, picture: copy.toDataURL() });
+    out.push({ width, height, copied, worst, at: [at % width, Math.floor(at / width)], wrong: wrong / (width * height), colors: colors.size, picture: copy.toDataURL() });
   }
-  return out;
+  const gl = canvas.getContext('webgl2'), mine = gl.createFramebuffer(), texture = gl.createTexture();
+  renderer.free();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 8, 8);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, mine);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+  gl.disable(gl.SCISSOR_TEST);
+  gl.colorMask(true, true, true, true);
+  gl.clearColor(1, 0, 1, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  gl.blitFramebuffer(0, 0, 8, 8, 0, 0, 8, 8, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+  const context = copy.getContext('2d');
+  context.drawImage(canvas, 0, 0);
+  return { rows: out, afterFree: [...context.getImageData(2, copy.height - 3, 1, 1).data] };
 };
 run().then(r => window.result = r, e => window.result = { error: String(e?.stack ?? e) });
 </script>`;
@@ -83,14 +108,17 @@ const browser = await chromium.launch({
 });
 try {
   const tab = await browser.newPage(), errors = [];
-  tab.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
+  // Chromium warns that this page waits for its own `readPixels`, which it has to.
+  const expected = text => /GL Driver Message .*Performance.*ReadPixels/s.test(text);
+  tab.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !expected(m.text())) errors.push(m.text()); });
   await tab.goto(`http://127.0.0.1:${server.address().port}/`);
   await tab.waitForFunction(() => window.result, null, { timeout: 60000 });
   const result = await tab.evaluate(() => window.result);
   if (result.error) throw new Error(result.error);
-  if (value('out')) writeFileSync(value('out'), Buffer.from(result.at(-1).picture.split(',')[1], 'base64'));
-  const rows = result.map(({ picture, ...row }) => row);
-  console.log(JSON.stringify({ rows, errors }, null, 1));
+  if (value('out')) writeFileSync(value('out'), Buffer.from(result.rows.at(-1).picture.split(',')[1], 'base64'));
+  const { afterFree } = result, rows = result.rows.map(({ picture, ...row }) => row);
+  console.log(JSON.stringify({ rows, afterFree, errors }, null, 1));
   // Edges of sheets differ by a pixel between the two renderers, their insides do not.
-  if (errors.length || rows.some(r => r.wrong > 0.012 || r.colors < 8)) process.exitCode = 1;
+  const pictures = rows.every(r => r.wrong <= 0.012 && r.colors >= 8);
+  if (errors.length || !pictures || rows.map(r => r.copied).join() !== '1,0,1,0' || afterFree.join() !== '255,0,255,255') process.exitCode = 1;
 } finally { await browser.close(); server.close(); }

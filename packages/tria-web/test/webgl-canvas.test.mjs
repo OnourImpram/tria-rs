@@ -33,7 +33,16 @@ function context() {
     gl.blitFramebuffer(0, 600, 800, 0, 0, 0, 800, 600, 1, 2);
     return calls.filter(([name, ...rest]) => name !== "attach" || rest[0] !== null).map(call => call.join(" "));
   };
-  return { gl, frame };
+  // What other code on the same context may do.
+  const blit = picture => {
+    attached.set(picture, picture);
+    gl.bindFramebuffer(3, picture);
+    gl.bindFramebuffer(2, null);
+    gl.blitFramebuffer(0, 0, 40, 40, 0, 0, 40, 40, 1, 2);
+    return gl.last();
+  };
+  gl.last = () => calls.at(-1).join(" ");
+  return { gl, frame, blit };
 }
 
 const copied = ["bind 2 " + SCENE, "attach " + HALF, "buffers 10", "bind 2 " + SCENE, "attach " + SURFACE, "buffers 10", "bind 3 " + COPY, "bind 2 ", "blit 600 0"];
@@ -71,4 +80,24 @@ test("a frame that was drawn upside down for the canvas and missed it is copied 
   frame();
   assert.equal(target.begin(), true);
   assert.equal(frame("other").at(-1), "blit 0 600");
+});
+
+test("a copy to the canvas that is not from a frame is left as it is", () => {
+  const { gl, frame, blit } = context();
+  const target = drawToCanvas(gl);
+  // Before the first frame it does not teach a wrong texture.
+  assert.equal(blit("of someone else"), "blit 0 40");
+  assert.equal(target.begin(), false);
+  frame();
+  target.end();
+  // After a copied frame, after a direct one and after one that was begun and never drawn.
+  for (const draw of [() => {}, frame, () => {}]) {
+    assert.equal(blit("of someone else"), "blit 0 40");
+    assert.equal(target.begin(), true);
+    draw();
+    target.end();
+    assert.equal(blit("of someone else"), "blit 0 40");
+    gl.drawBuffers([10]);
+    assert.equal(gl.last(), "buffers 10");
+  }
 });

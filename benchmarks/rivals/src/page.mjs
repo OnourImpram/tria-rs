@@ -18,7 +18,11 @@ const round = v => Math.round(v * 1000) / 1000;
 
 async function finished() {
   if (seen.device) return seen.device.queue.onSubmittedWorkDone();
-  seen.gl.readPixels(0, 0, 1, 1, seen.gl.RGBA, seen.gl.UNSIGNED_BYTE, new Uint8Array(4));
+  // Of the canvas, whichever framebuffer the engine left bound for reading.
+  const { gl } = seen, before = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, before);
 }
 
 /** The device of the context that this engine drew with, not of another page before it. */

@@ -18,6 +18,9 @@ export function cardState() {
   } catch { return null; }
 }
 
+/** A `drawnBy` as one line. */
+export const deviceName = by => by.renderer ?? [by.vendor, by.architecture, by.isFallbackAdapter ? 'fallback' : ''].filter(Boolean).join(' ');
+
 /** `cardMiB` once it stands still: a browser that was closed gives its memory back a little later. */
 export async function settledCardMiB() {
   let last = cardMiB(), same = 0;
