@@ -1,0 +1,307 @@
+{
+  "marker_sha256": {
+    "desired": "d6349942ce9db402f83eeac44203b9addb51549f3f04cf0e2289ea7b1a7807ee",
+    "legacy": "9dca6a23af2e6586ed8a186fff8528cbfe60d174d78069ca7315a9cf7b148aee"
+  },
+  "markers": {
+    "desired": [
+      "R76_ALL_RAY_MAX phase=desired sign=positive case=at-max contacts=0:7f7fffff:00000000 prior_bvh=0 prior_slab=true",
+      "R76_ALL_RAY_MAX phase=desired sign=positive case=above-max-finite contacts=0:7f7fffff:71800000 prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=positive case=below-overflow-midpoint contacts=0:7f7fffff:72ffffff prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=positive case=overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=positive case=above-overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=positive case=split contacts=1:7f7fffff:f1800000,0:7f7fffff:71800000 prior_bvh=1 prior_slab=true",
+      "R76_ALL_RAY_MAX phase=desired sign=negative case=at-max contacts=0:7f7fffff:00000000 prior_bvh=0 prior_slab=true",
+      "R76_ALL_RAY_MAX phase=desired sign=negative case=above-max-finite contacts=0:7f7fffff:f1800000 prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=negative case=below-overflow-midpoint contacts=0:7f7fffff:f2ffffff prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=negative case=overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=negative case=above-overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=desired sign=negative case=split contacts=1:7f7fffff:71800000,0:7f7fffff:f1800000 prior_bvh=1 prior_slab=true",
+      "R76_ALL_RAY_MAX_TERMINAL phase=desired cases=12 all_brute_borrowed_owned=exact prior_nearest_and_slab=exact"
+    ],
+    "legacy": [
+      "R76_ALL_RAY_MAX phase=legacy sign=positive case=at-max contacts=0:7f7fffff:00000000 prior_bvh=0 prior_slab=true",
+      "R76_ALL_RAY_MAX phase=legacy sign=positive case=above-max-finite contacts=0:7f7fffff:71800000 prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=positive case=below-overflow-midpoint contacts=0:7f7fffff:72ffffff prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=positive case=overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=positive case=above-overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=positive case=split contacts=1:7f7fffff:f1800000,0:7f7fffff:71800000 prior_bvh=1 prior_slab=true",
+      "R76_ALL_RAY_MAX phase=legacy sign=negative case=at-max contacts=0:7f7fffff:00000000 prior_bvh=0 prior_slab=true",
+      "R76_ALL_RAY_MAX phase=legacy sign=negative case=above-max-finite contacts=0:7f7fffff:f1800000 prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=negative case=below-overflow-midpoint contacts=0:7f7fffff:f2ffffff prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=negative case=overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=negative case=above-overflow-midpoint contacts=none prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MAX phase=legacy sign=negative case=split contacts=1:7f7fffff:71800000,0:7f7fffff:f1800000 prior_bvh=1 prior_slab=true",
+      "R76_ALL_RAY_MAX_TERMINAL phase=legacy cases=12 prior_nearest_and_slab=exact"
+    ]
+  },
+  "qualification": "Independent exact rational parameter and binary32 narrowing; no native runtime. The existing strict nearest/public slab criterion remains unchanged. Only new all-hit completeness differs.",
+  "rows": [
+    {
+      "case": "at-max",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "0",
+          "distance_word": "7f7fffff",
+          "point_z_word": "00000000",
+          "prior_slab": true,
+          "triangle": 0,
+          "true_parameter": "340282346638528859811704183484516925440"
+        }
+      ],
+      "expected_ordinals": [
+        0
+      ],
+      "prior_bvh": 0,
+      "prior_slab": true,
+      "sign": "positive"
+    },
+    {
+      "case": "above-max-finite",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "1267650600228229401496703205376",
+          "distance_word": "7f7fffff",
+          "point_z_word": "71800000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282347906179460039933584981220130816"
+        }
+      ],
+      "expected_ordinals": [
+        0
+      ],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "positive"
+    },
+    {
+      "case": "below-overflow-midpoint",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "10141204197362925404659038289920",
+          "distance_word": "7f7fffff",
+          "point_z_word": "72ffffff",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282356779733057174629588143555215360"
+        }
+      ],
+      "expected_ordinals": [
+        0
+      ],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "positive"
+    },
+    {
+      "case": "overflow-midpoint",
+      "exact_parameters": [
+        {
+          "admitted": false,
+          "all_hit_slab": false,
+          "delta": "10141204801825835211973625643008",
+          "distance_word": "7f800000",
+          "point_z_word": "73000000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282356779733661637539395458142568448"
+        }
+      ],
+      "expected_ordinals": [],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "positive"
+    },
+    {
+      "case": "above-overflow-midpoint",
+      "exact_parameters": [
+        {
+          "admitted": false,
+          "all_hit_slab": false,
+          "delta": "20282409603651670423947251286016",
+          "distance_word": "7f800000",
+          "point_z_word": "73800000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282366920938463463374607431768211456"
+        }
+      ],
+      "expected_ordinals": [],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "positive"
+    },
+    {
+      "case": "split",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "1267650600228229401496703205376",
+          "distance_word": "7f7fffff",
+          "point_z_word": "71800000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282347906179460039933584981220130816"
+        },
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "-1267650600228229401496703205376",
+          "distance_word": "7f7fffff",
+          "point_z_word": "f1800000",
+          "prior_slab": true,
+          "triangle": 1,
+          "true_parameter": "340282345370878259583474781987813720064"
+        }
+      ],
+      "expected_ordinals": [
+        1,
+        0
+      ],
+      "prior_bvh": 1,
+      "prior_slab": true,
+      "sign": "positive"
+    },
+    {
+      "case": "at-max",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "0",
+          "distance_word": "7f7fffff",
+          "point_z_word": "00000000",
+          "prior_slab": true,
+          "triangle": 0,
+          "true_parameter": "340282346638528859811704183484516925440"
+        }
+      ],
+      "expected_ordinals": [
+        0
+      ],
+      "prior_bvh": 0,
+      "prior_slab": true,
+      "sign": "negative"
+    },
+    {
+      "case": "above-max-finite",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "1267650600228229401496703205376",
+          "distance_word": "7f7fffff",
+          "point_z_word": "f1800000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282347906179460039933584981220130816"
+        }
+      ],
+      "expected_ordinals": [
+        0
+      ],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "negative"
+    },
+    {
+      "case": "below-overflow-midpoint",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "10141204197362925404659038289920",
+          "distance_word": "7f7fffff",
+          "point_z_word": "f2ffffff",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282356779733057174629588143555215360"
+        }
+      ],
+      "expected_ordinals": [
+        0
+      ],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "negative"
+    },
+    {
+      "case": "overflow-midpoint",
+      "exact_parameters": [
+        {
+          "admitted": false,
+          "all_hit_slab": false,
+          "delta": "10141204801825835211973625643008",
+          "distance_word": "7f800000",
+          "point_z_word": "f3000000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282356779733661637539395458142568448"
+        }
+      ],
+      "expected_ordinals": [],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "negative"
+    },
+    {
+      "case": "above-overflow-midpoint",
+      "exact_parameters": [
+        {
+          "admitted": false,
+          "all_hit_slab": false,
+          "delta": "20282409603651670423947251286016",
+          "distance_word": "7f800000",
+          "point_z_word": "f3800000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282366920938463463374607431768211456"
+        }
+      ],
+      "expected_ordinals": [],
+      "prior_bvh": null,
+      "prior_slab": false,
+      "sign": "negative"
+    },
+    {
+      "case": "split",
+      "exact_parameters": [
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "1267650600228229401496703205376",
+          "distance_word": "7f7fffff",
+          "point_z_word": "f1800000",
+          "prior_slab": false,
+          "triangle": 0,
+          "true_parameter": "340282347906179460039933584981220130816"
+        },
+        {
+          "admitted": true,
+          "all_hit_slab": true,
+          "delta": "-1267650600228229401496703205376",
+          "distance_word": "7f7fffff",
+          "point_z_word": "71800000",
+          "prior_slab": true,
+          "triangle": 1,
+          "true_parameter": "340282345370878259583474781987813720064"
+        }
+      ],
+      "expected_ordinals": [
+        1,
+        0
+      ],
+      "prior_bvh": 1,
+      "prior_slab": true,
+      "sign": "negative"
+    }
+  ]
+}

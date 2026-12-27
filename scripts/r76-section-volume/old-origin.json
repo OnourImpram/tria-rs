@@ -1,0 +1,26 @@
+{
+  "acceptedMain": "bc8082719da9b2deb2783336d0fc2f43494197af",
+  "acceptedTree": "da3490daade4c8552a3a8308cceedd94adedd483",
+  "artifact": 17947485728,
+  "classification": "independently_admitted_actual_old_single_plane_and_missing_additive_volume_api",
+  "helper": "3d56a8a6468bc6d9681819bbf889a9d0a95905a2",
+  "helperTree": "df5f2ac5403d6e89e6592736192d4fc47aa765fa",
+  "independentReceipt": {
+    "bytes": 24971,
+    "sha256": "06af7b62d8a13eb60e12e1b726fba1ad26b3bf48a8548b1b21f5270e0ab06c97"
+  },
+  "job": 160898814108,
+  "oldBytes": 1966080,
+  "oldCompleteRaw": 120,
+  "oldJoined": {
+    "bytes": 22883,
+    "sha256": "9f17b7849e87cb2891db4c0c2879b42cf43be7f709396f423a27555b0ba5b36f"
+  },
+  "original": {
+    "bytes": 53053,
+    "sha256": "e83eb9a9569420d341076eb91cc7a78cf1ea3ef21122d49cdae20b74872e8929"
+  },
+  "run": 52037667928,
+  "test": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+  "testTree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a"
+}
