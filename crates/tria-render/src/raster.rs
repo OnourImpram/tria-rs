@@ -2220,6 +2220,7 @@ impl SoftwareFramebuffer {
         }
 
         let overlays = !frame.splat_batches.is_empty()
+            || !frame.splat_clouds.is_empty()
             || !frame.particle_batches.is_empty()
             || !frame.debug_lines.is_empty();
         if overlays {
@@ -4429,6 +4430,18 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                 });
             }
         }
+    }
+    for cloud in &frame.splat_clouds {
+        let splats = cloud.project(cpu_vp, frame.eye, [w, h]);
+        projected.extend(splats.into_iter().map(|s| DrawSplat {
+            ndc_x: s.ndc[0],
+            ndc_y: s.ndc[1],
+            ndc_z: s.ndc[2],
+            sort_depth: s.sort_depth,
+            conic: [s.conic[0], -s.conic[1], s.conic[2]],
+            radius_px: s.radius_px,
+            rgba: s.rgba,
+        }));
     }
     // Back-to-front sort (farther depth first)
     projected.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));

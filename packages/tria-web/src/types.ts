@@ -674,6 +674,17 @@ export interface InstanceOptions {
   colors?: Float32Array | readonly number[] | null;
 }
 
+/** Where a Gaussian splat cloud is shown, and what its colors mean. */
+export interface SplatShowOptions extends NodeTransform {
+  /** Angles in radians in the order XYZ, in place of `rotation`. Many captures need `[Math.PI, 0, 0]`. */
+  euler?: Vec3Tuple;
+  /**
+   * `"srgb"` for clouds trained on photographs, as viewers for such captures show them.
+   * Default `"linear"`, the numbers of the file as they are.
+   */
+  colorSpace?: "linear" | "srgb";
+}
+
 /** Part of a node in shadows. */
 export interface NodeShadowOptions {
   /** Darken other things, default true. */

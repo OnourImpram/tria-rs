@@ -34,7 +34,7 @@ use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
     Fog, Frame, Handle, IblData, InstanceSet, Material, ParticleBatch, ParticleInstance,
-    PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer, SplatBatch, SplatRecord,
+    PostProcessConfig, ShaderHandle, SharedBuffer, SoftwareFramebuffer, PackedSplats, SplatBatch, SplatCloudBatch, SplatRecord,
     Stage, Sun, Texture,
 };
 #[cfg(feature = "assets")]
@@ -200,6 +200,8 @@ pub struct TriaEngine {
     free_bodies: Vec<BodyId>,
     particles: Vec<ParticleSystem>,
     splat_cloud: Option<SplatCloud>,
+    /// Placement of the cloud and whether its colors are sRGB, while it is shown.
+    splat_view: Option<(Mat4, bool)>,
     nodes: Ids<NodeId>,
     node_numbers: NodeMap<u32>,
     geometries: Ids<Geometry>,
@@ -257,6 +259,7 @@ impl TriaEngine {
             free_bodies: Vec::new(),
             particles: Vec::new(),
             splat_cloud: None,
+            splat_view: None,
             nodes: Ids::new("nodeId"),
             node_numbers: NodeMap::default(),
             geometries: Ids::new("geometryId"),
@@ -689,6 +692,7 @@ impl TriaEngine {
         let cloud = SplatCloud::from_splats(splats);
         let count = cloud.len() as u32;
         self.splat_cloud = Some(cloud);
+        self.place_splats()?;
         Ok(count)
     }
 
@@ -700,6 +704,7 @@ impl TriaEngine {
         let count = cloud.len() as u32;
         self.splat_cloud = Some(cloud);
         self.stage.splat_batches.clear();
+        self.place_splats()?;
         Ok(count)
     }
 
@@ -716,6 +721,7 @@ impl TriaEngine {
         ];
         self.splat_cloud = Some(decoded.into_cloud());
         self.stage.splat_batches.clear();
+        self.place_splats()?;
         Ok(metadata)
     }
 
@@ -725,7 +731,61 @@ impl TriaEngine {
         self.splat_cloud.as_ref().map_or(0, SplatCloud::sh_degree)
     }
 
-    /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+    /// Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+    /// it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+    /// Batches of `project_splats_batch` make way. An error changes nothing.
+    pub fn show_splats(
+        &mut self,
+        position: &[f32],
+        rotation: &[f32],
+        scale: &[f32],
+        srgb: bool,
+    ) -> Result<()> {
+        let (&[x, y, z], &[rx, ry, rz, rw], &[sx, sy, sz]) = (position, rotation, scale) else {
+            return Err("expected a position, a quaternion and a scale".into());
+        };
+        let (rotation, scale) = (Quat::new(rw, rx, ry, rz), Vec3::new(sx, sy, sz));
+        let placed = node_transform(Vec3::new(x, y, z), rotation, scale)?;
+        let model = placed.matrix().filter(|m| m.inverse().is_some());
+        let model = model.ok_or("the scale of a splat cloud cannot be zero")?;
+        self.splat_view = Some((model, srgb));
+        self.stage.splat_batches.clear();
+        match &mut self.stage.splat_clouds[..] {
+            [cloud] => (cloud.model, cloud.srgb) = (model, srgb),
+            _ => self.place_splats()?,
+        }
+        Ok(())
+    }
+
+    /// Stops showing the cloud. It stays loaded.
+    pub fn hide_splats(&mut self) {
+        self.splat_view = None;
+        self.stage.splat_clouds.clear();
+    }
+
+    fn place_splats(&mut self) -> Result<()> {
+        self.stage.splat_clouds.clear();
+        if let (Some(cloud), Some((model, srgb))) = (&self.splat_cloud, self.splat_view) {
+            let records = cloud.splats().iter().map(|s| SplatRecord {
+                position: s.position.to_array(),
+                opacity: s.opacity,
+                scale_or_conic: s.scale.to_array(),
+                radius_px: 0.0,
+                rotation: [s.rotation.x, s.rotation.y, s.rotation.z, s.rotation.w],
+                color: [s.color[0], s.color[1], s.color[2], s.opacity],
+            });
+            let splats = PackedSplats::pack(records, cloud.sh_rest(), cloud.sh_degree())?;
+            self.stage.splat_clouds.push(SplatCloudBatch {
+                splats,
+                model,
+                srgb,
+            });
+        }
+        Ok(())
+    }
+
+    /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+    /// this camera alone, instead of the cloud of [`Self::show_splats`].
     /// A loaded cloud requires perspective; an absent cloud still returns zero.
     pub fn project_splats_batch(&mut self) -> Result<u32> {
         let Some(cloud) = &self.splat_cloud else {
@@ -749,6 +809,7 @@ impl TriaEngine {
                 color: p.rgba,
             })
             .collect();
+        self.hide_splats();
         self.stage.splat_batches.clear();
         self.stage.splat_batches.push(SplatBatch {
             splats: records,
@@ -924,6 +985,7 @@ impl TriaEngine {
         // or the next step/project call would resurrect the preceding scene.
         self.particles = Vec::new();
         self.splat_cloud = None;
+        self.splat_view = None;
         self.physics = PhysicsWorld::default();
         self.physics_links.clear();
         self.body_ids.clear();

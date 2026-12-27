@@ -21,6 +21,7 @@ mod presenter;
 mod scene;
 mod screen_refraction;
 mod shader_compose;
+mod splat_cloud;
 mod transient;
 
 #[cfg(feature = "demo")]

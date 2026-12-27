@@ -443,14 +443,20 @@ fn sample_csm_cascade(cascade_idx: i32, world_pos: vec3<f32>, n: vec3<f32>, n_do
     // depth 1 with LessEqual leaves clear depth 1 lit, without inflating
     // the fitted map or admitting receivers beyond a real camera cascade.
     let cmp_depth = select(clamp(p.z - bias, 0.0, 1.0), 1.0, p.z > 1.0);
-    var total = 0.0;
-    for (var y: i32 = -1; y <= 1; y = y + 1) {
-        for (var x: i32 = -1; x <= 1; x = x + 1) {
-            let delta = vec2<f32>(f32(x), f32(y)) * step_uv;
-            total = total + textureSampleCompareLevel(t_shadow, s_shadow, uv + delta, cascade_idx, cmp_depth);
-        }
-    }
-    return total / 9.0;
+    // The mean of 3 by 3 filtered samples a texel apart. Each axis weighs four texels with
+    // 1 - f, 1, 1 and f, which two filtered samples between them give as well.
+    let texel = uv / step_uv - 0.5;
+    let f = fract(texel);
+    let near = (floor(texel) - 0.5 + 1.0 / (2.0 - f)) * step_uv;
+    let far = (floor(texel) + 1.5 + f / (1.0 + f)) * step_uv;
+    let lit = vec4<f32>(
+        textureSampleCompareLevel(t_shadow, s_shadow, near, cascade_idx, cmp_depth),
+        textureSampleCompareLevel(t_shadow, s_shadow, vec2<f32>(far.x, near.y), cascade_idx, cmp_depth),
+        textureSampleCompareLevel(t_shadow, s_shadow, vec2<f32>(near.x, far.y), cascade_idx, cmp_depth),
+        textureSampleCompareLevel(t_shadow, s_shadow, far, cascade_idx, cmp_depth),
+    );
+    let x = vec2<f32>(2.0 - f.x, 1.0 + f.x);
+    return dot(lit, vec4<f32>(x * (2.0 - f.y), x * (1.0 + f.y))) / 9.0;
 }
 
 fn csm_visibility(world_pos: vec3<f32>, n: vec3<f32>, view_depth: f32, n_dot_l: f32) -> f32 {
@@ -1081,7 +1087,7 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         let sun_l = u_globals.sun_dir.xyz;
         let nl = saturate(dot(n, sun_l));
         var vis = 1.0;
-        if (tria_shadows && (mat.flags.x & 512u) == 0u) {
+        if (tria_shadows && nl > 0.0 && (mat.flags.x & 512u) == 0u) {
             vis = csm_visibility(p.world_pos, n, p.view_depth, nl);
         }
         if (vis > 0.0) {

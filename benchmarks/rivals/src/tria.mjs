@@ -35,7 +35,9 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     const { file, camera } = splatPly(count);
     view = camera;
     engine.splats.loadPly(file);
-    after = () => engine.splats.project();
+    // `project()` is what earlier versions had.
+    if (engine.splats.show) engine.splats.show();
+    else after = () => engine.splats.project();
   } else {
     const data = kind.shadows ? shadowField(count) : field(count), shape = cube();
     if (kind.shadows) {

@@ -135,6 +135,7 @@ fn admitted_frame(frame: &Frame) -> bool {
         && frame.custom_shaders.is_empty()
         && frame.particle_batches.is_empty()
         && frame.splat_batches.is_empty()
+        && frame.splat_clouds.is_empty()
         && frame.debug_lines.is_empty()
 }
 

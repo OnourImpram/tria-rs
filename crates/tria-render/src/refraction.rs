@@ -244,6 +244,7 @@ pub fn screen_refraction_admission(
     if frame.draws.iter().enumerate().any(|(i, d)| {
         visible(frame, d) && i != draw_index && (i > draw_index || d.material.transparent())
     }) || !frame.splat_batches.is_empty()
+        || !frame.splat_clouds.is_empty()
         || !frame.particle_batches.is_empty()
         || !frame.debug_lines.is_empty()
     {

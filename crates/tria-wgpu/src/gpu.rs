@@ -19,6 +19,7 @@ use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 use crate::display_viewport::{self, GpuDisplayViewportError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
+use crate::splat_cloud::{self, CloudRenderer};
 
 use crate::{
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
@@ -294,6 +295,7 @@ pub struct Renderer {
     taa_history: Option<PersistentPingPong>,
     froxel_history: Option<PersistentPingPong>,
     effects: Option<Effects>,
+    pub(crate) splat_cloud: Option<CloudRenderer>,
     // Cached dynamic bind groups rebuilt when storage buffers or transient pool recreate
     csm_global_group: Option<wgpu::BindGroup>,
     pbr_global_group: Option<wgpu::BindGroup>,
@@ -569,6 +571,7 @@ impl Renderer {
             taa_history: None,
             froxel_history: None,
             effects: None,
+            splat_cloud: None,
             csm_global_group: None,
             pbr_global_group: None,
             pbr_draw_group: None,
@@ -1565,6 +1568,14 @@ impl Renderer {
             self.r48_optional_uniform_writes
                 .push((1, bytemuck::bytes_of(&data.splat_viewport).to_vec()));
         }
+        let resident_cloud = splat_cloud::resident(frame);
+        if let Some(cloud) = resident_cloud {
+            self.splat_cloud
+                .get_or_insert_with(|| {
+                    CloudRenderer::new(&self.device, self.hdr_format, self.effective_samples)
+                })
+                .prepare(&self.device, &self.queue, frame, cloud, [width, height])?;
+        }
         if force_optional_uniforms || plain_particles {
             self.queue.write_buffer(
                 &self.pipelines.particle_cam_plain_buf,
@@ -2504,6 +2515,9 @@ impl Renderer {
                         wgpu::IndexFormat::Uint16,
                     );
                     pass.draw_indexed(0..6, 0, 0..data.splat_instances.len() as u32);
+                }
+                if let (Some(_), Some(clouds)) = (resident_cloud, &self.splat_cloud) {
+                    clouds.draw(&mut pass, &self.cache);
                 }
 
                 // 6. GPU Instanced Billboard Particles (additive & alpha)

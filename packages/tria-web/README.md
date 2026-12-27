@@ -1262,7 +1262,7 @@ A successful `engine.importSceneJson(json)` replaces the current scene and
 retires the old model and resource handles. Resolve node names and obtain
 new IDs from `scene.find()`, `scene.ids()` and the resource accessors. Runtime
 particle emitters and splat clouds in the previous scene are discarded too;
-the next `particles.stepBatch(dt)` or `splats.project()` cannot revive them.
+the next `particles.stepBatch(dt)` or `splats.show()` cannot revive them.
 Add or load them again if the new scene needs them. A failed import leaves
 the current scene and runtime effects intact, including the active camera.
 A successful import restores the document's perspective camera.
@@ -1723,16 +1723,24 @@ A call between JavaScript and WebAssembly has a fixed cost, so large data crosse
 
 The strict 3DGS PLY loader accepts vertex-only float32 ASCII or binary
 little-endian data with complete degree 0–3 spherical harmonics. It accepts a
-local file's bytes, not an image or an arbitrary model URL. For an initialized
-engine, load and explicitly project:
+local file's bytes, not an image or an arbitrary model URL. Load it and show it once:
 
 ```js
 // `file` is a user-provided standard 3DGS .ply file (not a mesh PLY).
 const bytes = await file.arrayBuffer();
 engine.splats.loadPly(bytes, 250_000); // optional smaller splat-count limit
 engine.camera.lookAt({ eye: [0, 0, 3], target: [0, 0, 0] });
-engine.splats.project(); // repeat after camera movement, before rendering
+engine.splats.show({ colorSpace: "srgb", euler: [Math.PI, 0, 0] }); // once, for every camera
 ```
+
+A GPU renderer keeps a shown cloud in its own memory (32 bytes a splat, and up to 96 more for
+spherical harmonics) and projects it in the vertex shader. Moving the camera costs nothing on the
+CPU, turning it sorts the splats again. While the camera turns, the order of a cloud above 262,144
+splats may be up to a few frames old; it is exact as soon as two frames look the same way.
+Captures trained on photographs hold sRGB colors, hence `colorSpace: "srgb"`; without it the
+numbers of the file count as linear light. `show()` with other options moves the cloud,
+`hide()` takes it away, and the next loaded cloud takes its place. `project()` still draws a cloud
+that the CPU projects for one perspective camera, to be repeated after every movement.
 
 Use `shDegree()` to read the loaded schema degree and `telemetry().splats` for
 its count. A failed load leaves the old cloud and projection intact. Successful
@@ -1747,7 +1755,7 @@ through the same bounded native decoder. Pass local bytes, not a URL:
 ```js
 const metadata = engine.splats.loadSpzV3(await file.arrayBuffer(), 250_000);
 // { count, version: 3, antialiased } — the original source flag is metadata only.
-engine.splats.project(); // with the active perspective camera
+engine.splats.show(); // once, for every camera
 ```
 
 This replaces the resident cloud only after successful decoding and clears old

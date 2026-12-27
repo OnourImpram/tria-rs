@@ -777,7 +777,7 @@ fn stage_left_out(stage: &Stage, left_out: &mut Vec<LeftOut>) {
             "particle batches are not stored",
         ),
         (
-            !stage.splat_batches.is_empty(),
+            !stage.splat_batches.is_empty() || !stage.splat_clouds.is_empty(),
             "splats",
             "splat batches are not stored",
         ),

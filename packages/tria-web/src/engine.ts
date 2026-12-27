@@ -54,6 +54,7 @@ import type {
   MaterialValues,
   NodeId,
   InstanceOptions,
+  SplatShowOptions,
   NodeOptions,
   NodeShadowOptions,
   NodeTransform,
@@ -1566,6 +1567,13 @@ export class Lights {
   }
 }
 
+const SPLAT_SHOW_KEYS: Keys<SplatShowOptions> = {
+  position: true,
+  rotation: true,
+  euler: true,
+  scale: true,
+  colorSpace: true,
+};
 const INSTANCE_KEYS: Keys<InstanceOptions> = { transforms: true, matrices: true, colors: true };
 
 /** Names of {@link NodeOptions}. */
@@ -2390,7 +2398,7 @@ export class Splats {
   /**
    * Loads a standard vertex-only float32 3DGS PLY (ASCII or binary little-endian)
    * with complete degree 0–3 spherical harmonics. Failed input preserves the current
-   * cloud. A successful load clears the old projection; call project() before drawing.
+   * cloud. A successful load clears the old projection. Call show() once to draw it.
    * Count, input and decoded-storage limits apply. The hard count cap is 2 million.
    */
   loadPly(data: FileData, maxSplats = 2_000_000): number {
@@ -2410,7 +2418,7 @@ export class Splats {
    * Loads one bounded standalone gzip SPZ version 3 cloud from caller bytes.
    * Returns copied count, version and authored antialias metadata; the flag
    * does not select a renderer mode. A rejected load preserves the old cloud
-   * and projection; success clears the projection until project() is called.
+   * and projection; success clears the projection. Call show() once to draw it.
    */
   loadSpzV3(data: FileData, maxSplats = 2_000_000): SpzV3Metadata {
     assertEngineLive(this.raw);
@@ -2430,7 +2438,35 @@ export class Splats {
     return this.raw.splat_sh_degree();
   }
 
-  /** Projects and sorts loaded splats using the active camera. Repeat after moving it. */
+  /**
+   * Shows the loaded cloud from now on, for every camera, and so does each cloud loaded after it.
+   * There is nothing to repeat: with a GPU renderer the splats stay in its memory, are projected
+   * there, and get a new order only when the direction of view changes. Perspective and
+   * orthographic cameras both work. Call it again to move the cloud. An error changes nothing.
+   */
+  show(options: SplatShowOptions = {}): this {
+    assertEngineLive(this.raw);
+    checkOptions("splats", options, SPLAT_SHOW_KEYS);
+    const { colorSpace = "linear", ...place } = options;
+    if (colorSpace !== "linear" && colorSpace !== "srgb") {
+      throw new TypeError('`colorSpace` must be "linear" or "srgb"');
+    }
+    const { trs } = placement(this.raw, place);
+    this.raw.show_splats(trs.subarray(0, 3), trs.subarray(3, 7), trs.subarray(7), colorSpace === "srgb");
+    return this;
+  }
+
+  /** Stops showing the cloud, which stays loaded. */
+  hide(): this {
+    assertEngineLive(this.raw);
+    this.raw.hide_splats();
+    return this;
+  }
+
+  /**
+   * Projects and sorts loaded splats on the CPU for the active perspective camera, in place of
+   * {@link show}. Repeat after moving the camera.
+   */
   project(): number {
     return this.raw.project_splats_batch();
   }

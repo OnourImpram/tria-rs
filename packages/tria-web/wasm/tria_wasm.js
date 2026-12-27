@@ -2191,6 +2191,33 @@ export class TriaEngine {
         }
     }
     /**
+     * Stops showing the cloud. It stays loaded.
+     */
+    hide_splats() {
+        wasm.triaengine_hide_splats(this.__wbg_ptr);
+    }
+    /**
+     * Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+     * it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+     * Batches of `project_splats_batch` make way. An error changes nothing.
+     * @param {Float32Array} position
+     * @param {Float32Array} rotation
+     * @param {Float32Array} scale
+     * @param {boolean} srgb
+     */
+    show_splats(position, rotation, scale, srgb) {
+        const ptr0 = passArrayF32ToWasm0(position, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(rotation, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF32ToWasm0(scale, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_show_splats(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, srgb);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Enables exponential-squared atmospheric fog.
      * @param {number} r
      * @param {number} g
@@ -2485,7 +2512,8 @@ export class TriaEngine {
         }
     }
     /**
-     * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+     * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+     * this camera alone, instead of the cloud of [`Self::show_splats`].
      * A loaded cloud requires perspective; an absent cloud still returns zero.
      * @returns {number}
      */

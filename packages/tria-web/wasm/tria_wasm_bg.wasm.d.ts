@@ -53,6 +53,7 @@ export const triaengine_geometry_info: (a: number, b: number) => [number, number
 export const triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
 export const triaengine_height: (a: number) => number;
+export const triaengine_hide_splats: (a: number) => void;
 export const triaengine_import_ply: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_import_stl: (a: number, b: number, c: number) => [number, number, number];
@@ -144,6 +145,7 @@ export const triaengine_set_sun: (a: number, b: number, c: number, d: number, e:
 export const triaengine_set_texture_color_space: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_texture_sampling: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
 export const triaengine_set_time: (a: number, b: number) => [number, number];
+export const triaengine_show_splats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
 export const triaengine_splat_sh_degree: (a: number) => number;
 export const triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
 export const triaengine_step_particles_batch: (a: number, b: number) => [number, number, number];

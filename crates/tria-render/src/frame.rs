@@ -19,6 +19,7 @@ use crate::culling::{
 use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::instances::{InstanceBatch, InstanceSet, tinted};
 use crate::raster::extract_perspective;
+use crate::splat_cloud::SplatCloudBatch;
 
 /// UV edge handling per texture axis. Filtering addresses each texel separately.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
@@ -2310,6 +2311,8 @@ pub struct Frame {
     pub particle_batches: Vec<ParticleBatch>,
     /// Projected or raw 3D Gaussian splat batches.
     pub splat_batches: Vec<SplatBatch>,
+    /// Gaussian clouds that stay on the GPU and need no work when the camera moves.
+    pub splat_clouds: Vec<SplatCloudBatch>,
     /// Snapshotted custom compiled WGSL shaders referenced by [`ShadingModel::CustomShader`].
     pub custom_shaders: HashMap<ShaderHandle, Arc<CustomShaderSource>>,
     /// World-space debug line batches.
@@ -2343,6 +2346,7 @@ impl Frame {
             skin_palettes: Vec::new(),
             particle_batches: Vec::new(),
             splat_batches: Vec::new(),
+            splat_clouds: Vec::new(),
             custom_shaders: HashMap::new(),
             debug_lines: Vec::new(),
             layer_mask: u32::MAX,
@@ -2915,6 +2919,9 @@ impl Frame {
                 return Err(FrameError::InvalidBatch);
             }
         }
+        if (self.splat_clouds.iter()).any(|c| !c.model.is_affine() || c.model.inverse().is_none()) {
+            return Err(FrameError::InvalidBatch);
+        }
         Ok(())
     }
     /// Conservative posed world-bounds center for a transparent, potentially
@@ -3390,6 +3397,8 @@ pub struct Stage {
     pub particle_batches: Vec<ParticleBatch>,
     /// Projected or raw 3D Gaussian splat batches.
     pub splat_batches: Vec<SplatBatch>,
+    /// Gaussian clouds that stay on the GPU and need no work when the camera moves.
+    pub splat_clouds: Vec<SplatCloudBatch>,
     /// World-space debug line batches.
     pub debug_lines: Vec<DebugLineBatch>,
     /// Elapsed scene time in seconds propagated to extracted frames.
@@ -3425,6 +3434,7 @@ impl Default for Stage {
             skin_palettes: Vec::new(),
             particle_batches: Vec::new(),
             splat_batches: Vec::new(),
+            splat_clouds: Vec::new(),
             debug_lines: Vec::new(),
             time: 0.0,
             layer_mask: u32::MAX,
@@ -4136,6 +4146,7 @@ impl Stage {
         frame.skin_palettes = self.skin_palettes.clone();
         frame.particle_batches = self.particle_batches.clone();
         frame.splat_batches = self.splat_batches.clone();
+        frame.splat_clouds = self.splat_clouds.clone();
         frame.debug_lines = self.debug_lines.clone();
         frame.layer_mask = self.layer_mask;
 

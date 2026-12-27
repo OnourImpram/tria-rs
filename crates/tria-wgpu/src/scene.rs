@@ -2425,7 +2425,7 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                         s.scale_or_conic[1].max(1e-4),
                         s.scale_or_conic[2].max(1e-4),
                     ),
-                    rotation: Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]),
+                    rotation: Quat::new(s.rotation[3], s.rotation[0], s.rotation[1], s.rotation[2]),
                     opacity: s.opacity,
                     color: [s.color[0], s.color[1], s.color[2]],
                 });
@@ -2494,6 +2494,20 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                     },
                 ));
             }
+        }
+    }
+
+    if crate::splat_cloud::resident(frame).is_none() {
+        for cloud in &frame.splat_clouds {
+            let splats = cloud.project(frame.view_projection, frame.eye, [w, h]);
+            combined.extend(splats.into_iter().map(|s| {
+                let instance = SplatInstanceGpu {
+                    ndc_center_radius: [s.ndc[0], s.ndc[1], s.ndc[2], s.radius_px],
+                    conic_opacity: [s.conic[0], s.conic[1], s.conic[2], s.rgba[3]],
+                    color: [s.rgba[0], s.rgba[1], s.rgba[2], 1.0],
+                };
+                (s.sort_depth, instance)
+            }));
         }
     }
 

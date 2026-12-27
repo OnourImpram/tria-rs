@@ -3629,3 +3629,58 @@ fn copies_of_a_node_are_drawn_picked_measured_and_exported() {
     e.clear_node_instances(node).unwrap();
     assert_eq!(e.pick_ndc(0.0, 0.0).unwrap().len(), 8);
 }
+
+#[test]
+fn a_shown_cloud_follows_every_camera_and_the_loads_after_it() {
+    let mut e = TriaEngine::new(64, 64).unwrap();
+    e.set_camera(0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.8, 0.1, 20.0)
+        .unwrap();
+    let blank = e.render_cpu().unwrap();
+    let splat = |x: f32, red: f32| {
+        [
+            x, 0.0, 0.0, 0.3, 0.3, 0.3, 0.0, 0.0, 0.0, 1.0, red, 0.4, 0.1, 1.0,
+        ]
+    };
+    let still = [[0.0; 3], [1.0; 3]];
+    let turn = [0.0, 0.0, 0.0, 1.0];
+    let at = |image: &[u8], x: usize, y: usize| image[4 * (64 * y + x)];
+    // Shown before there is a cloud, which then appears by itself.
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    e.load_splats_packed(&splat(0.0, 1.0)).unwrap();
+    let centered = e.render_cpu().unwrap();
+    assert!(at(&centered, 32, 32) > 150 && at(&centered, 5, 32) == at(&blank, 5, 32));
+    // The picture for one camera agrees with it, but for the faint rim that it cuts off.
+    e.project_splats_batch().unwrap();
+    assert!(e.stage.splat_clouds.is_empty());
+    let projected = e.render_cpu().unwrap();
+    assert!(at(&centered, 32, 32).abs_diff(at(&projected, 32, 32)) < 2);
+    let differ = centered.iter().zip(&projected).map(|(a, b)| a.abs_diff(*b));
+    assert!(differ.clone().max().unwrap() < 32 && differ.filter(|d| *d > 3).count() < 900);
+    // Showing it takes that picture away, and a camera needs nothing more.
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    assert!(e.stage.splat_batches.is_empty());
+    e.set_camera(1.2, 0.0, 4.0, 1.2, 0.0, 0.0, 0.8, 0.1, 20.0)
+        .unwrap();
+    let moved = e.render_cpu().unwrap();
+    assert!(at(&moved, 9, 32) > 150 && at(&moved, 32, 32) < 100);
+    e.set_orthographic_camera(&[0.0, 0.0, 4.0], &[0.0; 3], &[0.0, 1.0, 0.0], 2.0, 2.0, 0.1, 9.0)
+        .unwrap();
+    assert!(at(&e.render_cpu().unwrap(), 32, 32) > 150);
+    // Another place, another cloud, the same place.
+    e.show_splats(&[1.0, 0.0, 0.0], &turn, &still[1], true).unwrap();
+    assert!(at(&e.render_cpu().unwrap(), 48, 32) > 150);
+    e.load_splats_packed(&splat(-1.0, 0.9)).unwrap();
+    let other = e.render_cpu().unwrap();
+    assert!(at(&other, 32, 32) > 120 && at(&other, 48, 32) < 100);
+    // Errors change nothing, hiding keeps the cloud.
+    assert!(e.show_splats(&[f32::NAN; 3], &turn, &still[1], true).is_err());
+    assert!(e.show_splats(&still[0], &[0.0; 4], &still[1], true).is_err());
+    assert!(e.show_splats(&still[0], &turn, &[1.0, 0.0, 1.0], true).is_err());
+    assert!(e.show_splats(&still[0], &turn[..3], &still[1], true).is_err());
+    assert_eq!(e.render_cpu().unwrap(), other);
+    e.hide_splats();
+    assert_eq!(at(&e.render_cpu().unwrap(), 32, 32), at(&blank, 32, 32));
+    e.show_splats(&still[0], &turn, &still[1], false).unwrap();
+    assert!(at(&e.render_cpu().unwrap(), 16, 32) > 150);
+}

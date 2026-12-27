@@ -855,6 +855,16 @@ export class TriaEngine {
    */
   set_camera(eye_x: number, eye_y: number, eye_z: number, target_x: number, target_y: number, target_z: number, fov_y: number, near: number, far: number): void;
   /**
+   * Stops showing the cloud. It stays loaded.
+   */
+  hide_splats(): void;
+  /**
+   * Shows the loaded cloud for every camera from now on, and each cloud that is loaded after
+   * it. A GPU renderer keeps it in its own memory. With `srgb` the colors are read as sRGB.
+   * Batches of `project_splats_batch` make way. An error changes nothing.
+   */
+  show_splats(position: Float32Array, rotation: Float32Array, scale: Float32Array, srgb: boolean): void;
+  /**
    * Enables exponential-squared atmospheric fog.
    */
   set_fog_exp2(r: number, g: number, b: number, density: number): void;
@@ -949,7 +959,8 @@ export class TriaEngine {
    */
   clear_node_instances(id: number): void;
   /**
-   * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
+   * Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`, a picture for
+   * this camera alone, instead of the cloud of [`Self::show_splats`].
    * A loaded cloud requires perspective; an absent cloud still returns zero.
    */
   project_splats_batch(): number;
@@ -1098,6 +1109,7 @@ export interface InitOutput {
   readonly triaengine_gltf_material_variant_names: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_gltf_variant_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_height: (a: number) => number;
+  readonly triaengine_hide_splats: (a: number) => void;
   readonly triaengine_import_ply: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_import_stl: (a: number, b: number, c: number, d: number) => void;
@@ -1206,6 +1218,7 @@ export interface InitOutput {
   readonly triaengine_set_texture_color_space: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_texture_sampling: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_set_time: (a: number, b: number, c: number) => void;
+  readonly triaengine_show_splats: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_splat_sh_degree: (a: number) => number;
   readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_step_particles_batch: (a: number, b: number, c: number) => void;
@@ -1229,13 +1242,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2115: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1977: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3503: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3494: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2589: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2499: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9121: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3528: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3519: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2613: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2523: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2135: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1996: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9146: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
