@@ -44,8 +44,21 @@ fn verdict(condition: &str, known: &[(&str, bool)]) -> Option<bool> {
     for (operator, decides) in [("||", true), ("&&", false)] {
         let parts = split(operator);
         if parts.len() > 1 {
+            let calls = |part: &str| {
+                let before = part.match_indices('(').map(|(at, _)| &part[..at]);
+                before
+                    .into_iter()
+                    .any(|text| text.ends_with(|c: char| c.is_ascii_alphanumeric() || c == '_'))
+            };
+            // What a function on the left does would be lost with it.
+            let first = parts
+                .iter()
+                .position(|part| verdict(part, known) == Some(decides));
+            if first.is_some_and(|at| parts[..at].iter().any(|part| calls(part))) {
+                return None;
+            }
             let parts: Vec<_> = parts.iter().map(|part| verdict(part, known)).collect();
-            return if parts.contains(&Some(decides)) {
+            return if first.is_some() {
                 Some(decides)
             } else {
                 (!parts.contains(&None)).then_some(!decides)
@@ -174,7 +187,8 @@ pub(crate) fn only_for(source: &str, entries: &[&str]) -> String {
             .skip_while(|word| !declared.contains(word))
             .skip(1);
         // `var<uniform> name` and `var<storage, read> name`.
-        let mut after = after.skip_while(|w| ["uniform", "storage", "read", "private"].contains(w));
+        let mut after = after
+            .skip_while(|w| ["uniform", "storage", "read", "read_write", "private"].contains(w));
         after.next().map(str::to_owned)
     };
     let names: Vec<_> = items.iter().map(|item| name(item)).collect();
@@ -608,6 +622,18 @@ mod tests {
     }
 
     #[test]
+    fn a_storage_name_is_found_whatever_its_access() {
+        let source = "@group(0) @binding(0) var<storage, read_write> kept: array<u32>;\n\
+            @group(0) @binding(1) var<storage, read> idle: array<u32>;\n\
+            @compute @workgroup_size(1) fn cs() { kept[0] = 1u; }\n";
+        let left = only_for(source, &["cs"]);
+        assert!(
+            left.contains("kept: array") && !left.contains("idle"),
+            "{left}"
+        );
+    }
+
+    #[test]
     fn a_switch_that_is_set_leaves_one_side_of_a_branch() {
         let known = [("on", true), ("off", false)];
         for (condition, expected) in [
@@ -619,6 +645,11 @@ mod tests {
             ("!on || (off && (x & 1u) != 0u)", Some(false)),
             ("!(off || !on)", Some(true)),
             ("(x) || (off)", None),
+            // The call on the left may write something.
+            ("f(1u) || on", None),
+            ("f(1u) && off", None),
+            ("on || f(1u)", Some(true)),
+            ("(x > 1u) && off", Some(false)),
         ] {
             assert_eq!(verdict(condition, &known), expected, "{condition}");
         }
