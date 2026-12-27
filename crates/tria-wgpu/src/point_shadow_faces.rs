@@ -19,13 +19,24 @@ impl Interval {
     // unreferenced vertices. Widen just the affected end through zero.
     fn local(lo: f32, hi: f32) -> Self {
         Self {
-            lo: if lo.is_subnormal() && lo > 0.0 { 0.0 } else { f64::from(lo) },
-            hi: if hi.is_subnormal() && hi < 0.0 { 0.0 } else { f64::from(hi) },
+            lo: if lo.is_subnormal() && lo > 0.0 {
+                0.0
+            } else {
+                f64::from(lo)
+            },
+            hi: if hi.is_subnormal() && hi < 0.0 {
+                0.0
+            } else {
+                f64::from(hi)
+            },
         }
     }
 
     fn union(self, other: Self) -> Self {
-        Self { lo: self.lo.min(other.lo), hi: self.hi.max(other.hi) }
+        Self {
+            lo: self.lo.min(other.lo),
+            hi: self.hi.max(other.hi),
+        }
     }
 }
 
@@ -58,17 +69,31 @@ fn row(bounds: Bounds, coeffs: [f32; 4]) -> Option<Interval> {
         return None;
     }
     let pad = 64.0 * (f64::from(f32::EPSILON) * magnitude + f64::from(f32::MIN_POSITIVE));
-    Some(Interval { lo: lo - pad, hi: hi + pad })
+    Some(Interval {
+        lo: lo - pad,
+        hi: hi + pad,
+    })
 }
 
 fn matrix_row(bounds: Bounds, cols: &[[f32; 4]; 4], index: usize) -> Option<Interval> {
-    row(bounds, [cols[0][index], cols[1][index], cols[2][index], cols[3][index]])
+    row(
+        bounds,
+        [
+            cols[0][index],
+            cols[1][index],
+            cols[2][index],
+            cols[3][index],
+        ],
+    )
 }
 
 fn world_bounds(draw: &Draw) -> Option<Bounds> {
     let m = &draw.material;
     if draw.mesh.topology() != Topology::TriangleList
-        || !matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Physical | ShadingModel::Unlit)
+        || !matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Physical | ShadingModel::Unlit
+        )
         || m.transparent()
         || m.alpha_cutoff.is_some()
         || m.transmission != 0.0
@@ -125,9 +150,8 @@ impl GroupProof {
         if self.observed == 0 {
             self.bounds = world_bounds(draw);
         } else if let Some(previous) = self.bounds {
-            self.bounds = world_bounds(draw).map(|next| {
-                std::array::from_fn(|i| previous[i].union(next[i]))
-            });
+            self.bounds =
+                world_bounds(draw).map(|next| std::array::from_fn(|i| previous[i].union(next[i])));
         }
         // A missing bound is sticky for the whole original group.
         self.observed += 1;
@@ -137,7 +161,9 @@ impl GroupProof {
         if self.observed != expected || expected == 0 {
             return 0;
         }
-        let Some(bounds) = self.bounds else { return 0; };
+        let Some(bounds) = self.bounds else {
+            return 0;
+        };
         let mut mask = 0;
         for (face, cols) in csm.local_vp[..6].iter().enumerate() {
             if outside_face(bounds, cols) {
@@ -160,9 +186,7 @@ impl FrameProof {
         // Keep every mixed, spot, CSM and legacy directional frame on the
         // original all-submissions path. Verify the *actual* six local
         // views again before using the collected bounds.
-        if default_shadow_size != 0
-            || frame.csm.is_some()
-            || !frame.lights.spot_shadows.is_empty()
+        if default_shadow_size != 0 || frame.csm.is_some() || !frame.lights.spot_shadows.is_empty()
         {
             return None;
         }
@@ -172,11 +196,18 @@ impl FrameProof {
         if frame.lights.points.get(shadow.light)?.range <= 0.0 {
             return None;
         }
-        Some(Self { visible: Vec::new(), hidden: Vec::new() })
+        Some(Self {
+            visible: Vec::new(),
+            hidden: Vec::new(),
+        })
     }
 
     pub(super) fn observe(&mut self, index: usize, caster_only: bool, draw: &Draw) {
-        let groups = if caster_only { &mut self.hidden } else { &mut self.visible };
+        let groups = if caster_only {
+            &mut self.hidden
+        } else {
+            &mut self.visible
+        };
         if groups.len() <= index {
             groups.resize(index + 1, GroupProof::default());
         }
@@ -203,10 +234,15 @@ impl FrameProof {
         // Original shadow iteration is precisely visible opaque casts,
         // then the separate caster-only list. One mask per original range,
         // including zero (keep all faces) for uncertain groups.
-        let visible = batches.iter().take_while(|batch| !batch.transparent)
-            .enumerate().filter(|(_, batch)| batch.key.casts)
+        let visible = batches
+            .iter()
+            .take_while(|batch| !batch.transparent)
+            .enumerate()
+            .filter(|(_, batch)| batch.key.casts)
             .map(|(i, batch)| (self.visible.get(i), batch));
-        let hidden = caster_batches.iter().enumerate()
+        let hidden = caster_batches
+            .iter()
+            .enumerate()
             .map(|(i, batch)| (self.hidden.get(i), batch));
         let mut masks = Vec::new();
         let mut omitted = 0_u32;
@@ -231,14 +267,21 @@ mod tests {
     fn represented_bounds_keep_touching_uncertain_and_overflowing_faces() {
         // Both separated and fused represented arithmetic must fit the
         // outward ranges, even with mixed signs and cancellation.
-        let bounds = [Interval::local(-2.0, 3.0), Interval::local(-5.0, 7.0), Interval::local(0.25, 8.0)];
+        let bounds = [
+            Interval::local(-2.0, 3.0),
+            Interval::local(-5.0, 7.0),
+            Interval::local(0.25, 8.0),
+        ];
         let coeffs = [3.25_f32, -0.5, 0.125, -9.0];
         let interval = row(bounds, coeffs).unwrap();
         for x in [-2.0_f32, 3.0] {
             for y in [-5.0_f32, 7.0] {
                 for z in [0.25_f32, 8.0] {
                     let separated = ((x * coeffs[0] + y * coeffs[1]) + z * coeffs[2]) + coeffs[3];
-                    let fused = x.mul_add(coeffs[0], y.mul_add(coeffs[1], z.mul_add(coeffs[2], coeffs[3])));
+                    let fused = x.mul_add(
+                        coeffs[0],
+                        y.mul_add(coeffs[1], z.mul_add(coeffs[2], coeffs[3])),
+                    );
                     for value in [separated, fused].map(f64::from) {
                         assert!(interval.lo <= value && value <= interval.hi);
                     }
@@ -250,13 +293,24 @@ mod tests {
         let small = Interval::local(f32::from_bits(1), 1.0);
         assert_eq!(small.lo, 0.0);
         // A represented clip matrix with x=X, y=Y, z=0, w=Z.
-        let cols = [[1.0,0.0,0.0,0.0], [0.0,1.0,0.0,0.0], [0.0,0.0,0.0,1.0], [0.0;4]];
-        let point = |x,z| [Interval::local(x,x), Interval::local(0.0,0.0), Interval::local(z,z)];
-        assert!(outside_face(point(2.0,1.0), &cols));
-        assert!(!outside_face(point(1.0,1.0), &cols));
-        assert!(!outside_face(point(0.0,0.0), &cols));
+        let cols = [
+            [1.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0],
+            [0.0; 4],
+        ];
+        let point = |x, z| {
+            [
+                Interval::local(x, x),
+                Interval::local(0.0, 0.0),
+                Interval::local(z, z),
+            ]
+        };
+        assert!(outside_face(point(2.0, 1.0), &cols));
+        assert!(!outside_face(point(1.0, 1.0), &cols));
+        assert!(!outside_face(point(0.0, 0.0), &cols));
         let mut uncertain = cols;
         uncertain[0][2] = f32::MAX;
-        assert!(!outside_face(point(2.0,1.0), &uncertain));
+        assert!(!outside_face(point(2.0, 1.0), &uncertain));
     }
 }

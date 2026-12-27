@@ -14,20 +14,50 @@ pub(super) struct Case {
     pub world: [f32; 3],
 }
 pub(super) const PERSPECTIVE: [Case; 3] = [
-    Case { screen: [48., 36., 0.], world: [0., 0., 7.] },
-    Case { screen: [24., 18., 0.5], world: [-1., 0.75, 6.5] },
-    Case { screen: [48., 36., 1.], world: [0., 0., 5.] },
+    Case {
+        screen: [48., 36., 0.],
+        world: [0., 0., 7.],
+    },
+    Case {
+        screen: [24., 18., 0.5],
+        world: [-1., 0.75, 6.5],
+    },
+    Case {
+        screen: [48., 36., 1.],
+        world: [0., 0., 5.],
+    },
 ];
-pub(super) const WIDE: Case = Case { screen: [36., 18., 0.5], world: [-1.5, 0.75, 6.5] };
-pub(super) const ROLLED: Case = Case { screen: [24., 18., 0.5], world: [0.75, 1., 6.5] };
-pub(super) const SYMMETRIC: Case = Case { screen: [48., 36., 0.5], world: [0., 0., -0.5] };
+pub(super) const WIDE: Case = Case {
+    screen: [36., 18., 0.5],
+    world: [-1.5, 0.75, 6.5],
+};
+pub(super) const ROLLED: Case = Case {
+    screen: [24., 18., 0.5],
+    world: [0.75, 1., 6.5],
+};
+pub(super) const SYMMETRIC: Case = Case {
+    screen: [48., 36., 0.5],
+    world: [0., 0., -0.5],
+};
 pub(super) const ASYMMETRIC: [Case; 2] = [
-    Case { screen: [48., 36., 0.5], world: [1., 1., -0.5] },
-    Case { screen: [-24., 36., 0.5], world: [-2., 1., -0.5] },
+    Case {
+        screen: [48., 36., 0.5],
+        world: [1., 1., -0.5],
+    },
+    Case {
+        screen: [-24., 36., 0.5],
+        world: [-2., 1., -0.5],
+    },
 ];
 pub(super) const ASYM_WIDE: [Case; 2] = [
-    Case { screen: [72., 36., 0.5], world: [1., 1., -0.5] },
-    Case { screen: [-36., 36., 0.5], world: [-2., 1., -0.5] },
+    Case {
+        screen: [72., 36., 0.5],
+        world: [1., 1., -0.5],
+    },
+    Case {
+        screen: [-36., 36., 0.5],
+        world: [-2., 1., -0.5],
+    },
 ];
 
 pub(super) fn perspective(e: &mut TriaEngine, up: [f32; 3], near: f32, far: f32) {
@@ -48,9 +78,30 @@ pub(super) fn engine() -> TriaEngine {
     perspective(&mut e, UP, 1., 3.);
     e.set_clear_color(0., 0., 0., 1.).unwrap();
     e.set_post_process("toneMap", &[5.]).unwrap();
-    let g = e.create_geometry(vec![0., 0., 6.5], Some(vec![0]), None, None, None, None, None, Some("points".into())).unwrap();
-    let m = e.set_material(None, "unlit,baseColor", &[1., 1., 0., 0., 1.]).unwrap();
-    e.add_node("one known red raw point", None, Some(g), Some(m), &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1.], true).unwrap();
+    let g = e
+        .create_geometry(
+            vec![0., 0., 6.5],
+            Some(vec![0]),
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("points".into()),
+        )
+        .unwrap();
+    let m = e
+        .set_material(None, "unlit,baseColor", &[1., 1., 0., 0., 1.])
+        .unwrap();
+    e.add_node(
+        "one known red raw point",
+        None,
+        Some(g),
+        Some(m),
+        &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1.],
+        true,
+    )
+    .unwrap();
     e
 }
 #[derive(Debug, PartialEq)]
@@ -90,10 +141,12 @@ pub(super) fn projection(e: &TriaEngine, case: Case) {
     assert_eq!(p.len(), 3);
     close(&p[..2], &case.screen[..2], 5e-4);
     close(&p[2..], &case.screen[2..], 1e-6);
-    let ray = e.camera_ray(
-        2. * case.screen[0] / e.width() as f32 - 1.,
-        1. - 2. * case.screen[1] / e.height() as f32,
-    ).unwrap();
+    let ray = e
+        .camera_ray(
+            2. * case.screen[0] / e.width() as f32 - 1.,
+            1. - 2. * case.screen[1] / e.height() as f32,
+        )
+        .unwrap();
     let [ox, oy, oz, dx, dy, dz] = <[f32; 6]>::try_from(ray).unwrap();
     let d = Vec3::new(dx, dy, dz);
     let delta = Vec3::new(x - ox, y - oy, z - oz);
@@ -102,7 +155,9 @@ pub(super) fn projection(e: &TriaEngine, case: Case) {
 }
 pub(super) fn project_cases(e: &TriaEngine, cases: &[Case]) {
     let before = state(e);
-    for &c in cases { projection(e, c); }
+    for &c in cases {
+        projection(e, c);
+    }
     assert_eq!(state(e), before);
 }
 #[test]
@@ -132,5 +187,7 @@ fn r81_screen_world_native_existing_projection_controls() {
     close(&ray, &[0., 0., 7., 0., 0., -1.], 1e-6);
     perspective(&mut e, UP, 1., 3.);
     assert_eq!(e.export_scene_glb(false).unwrap(), glb);
-    println!("R81_SCREEN_WORLD_NATIVE legacy_projection_rows=10 existing_rays=true both_projections=true resize=true rolled=true complete_rgba=true glb_exact=true no_render_query=true");
+    println!(
+        "R81_SCREEN_WORLD_NATIVE legacy_projection_rows=10 existing_rays=true both_projections=true resize=true rolled=true complete_rgba=true glb_exact=true no_render_query=true"
+    );
 }

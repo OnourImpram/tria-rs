@@ -118,7 +118,12 @@ pub(super) fn frame(e: &mut TriaEngine) -> (Vec<u8>, Vec<f32>) {
     assert_eq!(rgba.len(), 96 * 80 * 4);
     assert_eq!(depth.len(), 96 * 80);
     assert!(depth.iter().any(|&v| v < 1.));
-    assert!(rgba.as_chunks::<4>().0.iter().any(|v| v[..3].iter().any(|&x| x > 40)));
+    assert!(
+        rgba.as_chunks::<4>()
+            .0
+            .iter()
+            .any(|v| v[..3].iter().any(|&x| x > 40))
+    );
     (rgba, depth)
 }
 pub(super) fn fnv(b: &[u8]) -> u64 {
@@ -150,13 +155,21 @@ fn r81_stl_export_native_legacy_wire_reader_and_range_control() {
     assert_eq!(fnv(&edited), 0xaf992efcf6d6c845);
     assert_eq!(to_stl(&m).unwrap(), wire);
     let mut colored = m.clone();
-    colored.set_colors(Some(vec![[1., 0., 0., 0.5]; 5])).unwrap();
+    colored
+        .set_colors(Some(vec![[1., 0., 0., 0.5]; 5]))
+        .unwrap();
     // Existing native STL writer intentionally remains colorless.
     assert_eq!(to_stl(&colored).unwrap(), wire);
-    for (topology, indices) in [(Topology::PointList, &[0][..]), (Topology::LineList, &[0, 1][..])] {
+    for (topology, indices) in [
+        (Topology::PointList, &[0][..]),
+        (Topology::LineList, &[0, 1][..]),
+    ] {
         assert!(to_stl(&mesh(indices, topology)).is_err());
     }
-    assert_eq!(to_stl(&mesh(&[], Topology::TriangleList)).unwrap(), header(0));
+    assert_eq!(
+        to_stl(&mesh(&[], Topology::TriangleList)).unwrap(),
+        header(0)
+    );
     let decoded = parse_stl(&wire).unwrap();
     assert_roundtrip(&decoded, false);
     let imported = e.import_stl(&wire).unwrap();
@@ -180,6 +193,11 @@ fn r81_stl_export_native_legacy_wire_reader_and_range_control() {
     assert_eq!(to_stl(&original).unwrap(), wire);
     println!(
         "R81_STL_EXPORT_NATIVE case=legacy wire={} edited={} ply={:016x} rgba={:016x} depth={} glb={} topology=true colored_legacy=true empty_legacy=true range=true",
-        hex(&wire), hex(&edited), fnv(&ply), fnv(&image.0), image.1.iter().filter(|&&z| z < 1.).count(), glb.len()
+        hex(&wire),
+        hex(&edited),
+        fnv(&ply),
+        fnv(&image.0),
+        image.1.iter().filter(|&&z| z < 1.).count(),
+        glb.len()
     );
 }

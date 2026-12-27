@@ -60,7 +60,11 @@ fn r81_stl_export_native_owned_exact_local_and_range() {
     assert_eq!(bytes, wire);
     println!(
         "R81_STL_EXPORT_NATIVE case=owned wire={} edited={} rgba={:016x} depth={} glb={} local=true owned=true range=true reimport=true no_render=true",
-        hex(&wire), hex(&edited), fnv(&image.0), image.1.iter().filter(|&&z| z < 1.).count(), glb.len()
+        hex(&wire),
+        hex(&edited),
+        fnv(&image.0),
+        image.1.iter().filter(|&&z| z < 1.).count(),
+        glb.len()
     );
 }
 
@@ -157,7 +161,12 @@ fn r81_stl_export_native_bounded_exact_records_and_output() {
     assert_eq!(prior[1].vertices().len(), 250_001);
     assert_eq!(prior[2].indices().len(), 503_310);
     assert_eq!(prior[3].indices().len(), 503_313);
-    let before = (e.geometries.len(), e.stage.meshes.len(), e.nodes.len(), e.telemetry_json());
+    let before = (
+        e.geometries.len(),
+        e.stage.meshes.len(),
+        e.nodes.len(),
+        e.telemetry_json(),
+    );
     assert_eq!(to_stl_bounded(&prior[0], 134).unwrap(), single_face());
     assert_eq!(export(&e, good_vertex, 134).unwrap(), single_face());
     for (id, mesh) in [(bad_vertex, &prior[1]), (bad_faces, &prior[3])] {
@@ -177,7 +186,15 @@ fn r81_stl_export_native_bounded_exact_records_and_output() {
     assert!(all.iter().all(|face| face.as_slice() == record));
     assert_eq!(fnv(&b), 0x024ba6f96b59e8de);
     assert_eq!(export(&e, good_faces, CAP).unwrap(), b);
-    assert_eq!((e.geometries.len(), e.stage.meshes.len(), e.nodes.len(), e.telemetry_json()), before);
+    assert_eq!(
+        (
+            e.geometries.len(),
+            e.stage.meshes.len(),
+            e.nodes.len(),
+            e.telemetry_json()
+        ),
+        before
+    );
     for (&id, old) in ids.iter().zip(&prior) {
         assert!(Arc::ptr_eq(old, &allocation(&e, id)));
     }

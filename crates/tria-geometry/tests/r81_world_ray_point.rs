@@ -165,8 +165,7 @@ impl Case {
         let z = (f64::from(self.translation.z)
             + f64::from(self.scale.z) * f64::from(self.sign) * f64::from(depth))
             as f32;
-        let distance =
-            (f64::from(self.scale.z).abs() * (1024.0 - f64::from(depth))) as f32;
+        let distance = (f64::from(self.scale.z).abs() * (1024.0 - f64::from(depth))) as f32;
         let normal = match surface {
             Surface::Far => Vec3::Z * self.scale.z.signum(),
             Surface::Near => Vec3::X,
@@ -308,7 +307,11 @@ fn r81_prior_object_space_nearest_and_all() {
         let far = case.expected(1.0, Surface::Far, 0);
         for (route, hit, all) in [
             ("brute", mesh.intersect(ray), mesh.intersect_all(ray)),
-            ("borrowed", borrowed.intersect(ray), borrowed.intersect_all(ray)),
+            (
+                "borrowed",
+                borrowed.intersect(ray),
+                borrowed.intersect_all(ray),
+            ),
             ("owned", owned.intersect(ray), owned.intersect_all(ray)),
         ] {
             let hit = hit.unwrap();
@@ -349,7 +352,13 @@ fn r81_prior_misses_and_invalid_transforms() {
     let singular = Mat4::from_scale(Vec3::ZERO);
     deny("singular", &mesh, ray, singular, singular);
     let projective = Mat4::perspective_rh_zo(1.0, 1.0, 1.0, 8.0).unwrap();
-    deny("projective", &mesh, ray, projective, projective.inverse().unwrap());
+    deny(
+        "projective",
+        &mesh,
+        ray,
+        projective,
+        projective.inverse().unwrap(),
+    );
     let nonfinite = Mat4::from_translation(Vec3::new(f32::INFINITY, 0.0, 0.0));
     deny("nonfinite", &mesh, ray, nonfinite, nonfinite);
 }

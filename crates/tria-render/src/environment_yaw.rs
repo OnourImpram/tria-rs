@@ -161,7 +161,10 @@ fn supported_draw(draw: &Draw) -> bool {
     draw.mesh.topology() == Topology::TriangleList
         && determinant.is_finite()
         && determinant > 0.0
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
         && !m.transparent()
         && m.alpha_cutoff.is_none()
         && !m.double_sided
@@ -183,7 +186,10 @@ fn supported_draw(draw: &Draw) -> bool {
         && draw.mesh.weights().is_none()
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
-        && draw.mesh.colors().is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
+        && draw
+            .mesh
+            .colors()
+            .is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
 }
 
 pub(crate) fn prepare<'a>(
@@ -192,10 +198,16 @@ pub(crate) fn prepare<'a>(
 ) -> Result<PreparedYaw<'a>, CpuEnvironmentYawError> {
     use CpuEnvironmentYawError as Error;
     frame.validate()?;
-    if options.background.is_some_and(|b| !(-PI..=PI).contains(&b.yaw)) {
+    if options
+        .background
+        .is_some_and(|b| !(-PI..=PI).contains(&b.yaw))
+    {
         return Err(Error::InvalidBackgroundYaw);
     }
-    if options.lighting_yaw.is_some_and(|yaw| !(-PI..=PI).contains(&yaw)) {
+    if options
+        .lighting_yaw
+        .is_some_and(|yaw| !(-PI..=PI).contains(&yaw))
+    {
         return Err(Error::InvalidLightingYaw);
     }
     if !supported_frame(frame) {
@@ -208,7 +220,10 @@ pub(crate) fn prepare<'a>(
         }
     }
     let (background, background_yaw) = if let Some(b) = options.background {
-        let request = EnvironmentBackground { source: b.source, intensity: b.intensity };
+        let request = EnvironmentBackground {
+            source: b.source,
+            intensity: b.intensity,
+        };
         let active = background_admission(frame, request, None).map_err(Error::Background)?;
         (Some(active), YawLookup::from_angle(b.yaw))
     } else {
@@ -227,5 +242,9 @@ pub(crate) fn prepare<'a>(
     } else {
         None
     };
-    Ok(PreparedYaw { background, background_yaw, lighting_yaw })
+    Ok(PreparedYaw {
+        background,
+        background_yaw,
+        lighting_yaw,
+    })
 }

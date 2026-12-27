@@ -412,12 +412,11 @@ impl Studio {
 
     /// Frame only the exact selected process-local mesh. Invalid or stale
     /// identifiers do not change the camera, scene, selection or history.
-    pub fn frame_selected_local_mesh(
-        &mut self,
-        raw_id: f64,
-    ) -> std::result::Result<bool, JsValue> {
+    pub fn frame_selected_local_mesh(&mut self, raw_id: f64) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
-            return Err(js("Frame selection node ID must be a non-negative safe integer"));
+            return Err(js(
+                "Frame selection node ID must be a non-negative safe integer",
+            ));
         }
         Ok(self.exhibit.frame_selected_local_mesh(raw_id as u64))
     }

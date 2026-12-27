@@ -191,8 +191,10 @@ async function deny(p,dir,view,name,node,kind,before,caps){
  return {name,node,kind,result};
 }
 async function centerPick(p,view){
- const b=await state(p),r=await p.locator('#viewport').boundingBox();assert(r&&r.width>0&&r.height>0);
- const x=r.x+r.width/2,y=r.y+r.height/2;
+ const viewport=p.locator('#viewport');await viewport.scrollIntoViewIfNeeded();
+ const b=await state(p),r=await viewport.boundingBox();assert(r&&r.width>0&&r.height>0);
+ const x=r.x+r.width/2,y=r.y+r.height/2,screen=p.viewportSize();
+ assert(screen&&x>=0&&x<screen.width&&y>=0&&y<screen.height,'center pick must be inside the actual browser viewport');
  if(view==='mobile')await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
  await waitFrame(p,10,b.serial);await tick(p);const a=await state(p);assert.equal(a.nativeName,CHILD);return {activation:view==='mobile'?'touch':'pointer',x,y,viewport:r,selected:a.tree.find(n=>n.selected).id};
 }

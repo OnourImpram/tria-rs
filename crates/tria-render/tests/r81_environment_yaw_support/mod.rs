@@ -78,8 +78,7 @@ impl Angle {
             Self::Minus180 => -4,
         };
         assert!(
-            (f64::from(self.radians()) - f64::from(columns) * std::f64::consts::FRAC_PI_4)
-                .abs()
+            (f64::from(self.radians()) - f64::from(columns) * std::f64::consts::FRAC_PI_4).abs()
                 < 2e-7
         );
         columns
@@ -106,7 +105,11 @@ pub struct Chart {
     pub lighting: Option<Angle>,
 }
 const fn chart(name: &'static str, background: Option<Angle>, lighting: Option<Angle>) -> Chart {
-    Chart { name, background, lighting }
+    Chart {
+        name,
+        background,
+        lighting,
+    }
 }
 use Angle as A;
 pub const CHARTS: [Chart; 21] = [
@@ -155,7 +158,11 @@ pub fn background(angle: Angle) -> EnvironmentMap {
             data.extend(BG[(x + shift).rem_euclid(8) as usize].map(|c| (c * gain) as f32));
         }
     }
-    EnvironmentMap::EquirectangularHdr { width: 8, height: 4, data: data.into() }
+    EnvironmentMap::EquirectangularHdr {
+        width: 8,
+        height: 4,
+        data: data.into(),
+    }
 }
 
 pub fn lighting_map() -> EnvironmentMap {
@@ -167,7 +174,11 @@ pub fn lighting_map() -> EnvironmentMap {
             data.extend(color);
         }
     }
-    EnvironmentMap::EquirectangularHdr { width: 8, height: 4, data: data.into() }
+    EnvironmentMap::EquirectangularHdr {
+        width: 8,
+        height: 4,
+        data: data.into(),
+    }
 }
 
 pub fn source_revision(map: &EnvironmentMap) -> u64 {
@@ -190,7 +201,10 @@ fn ibl(map: &EnvironmentMap, angle: Angle) -> IblData {
     IblData {
         map: map.clone(),
         intensity: 1.,
-        sh9: EnvironmentLighting { sh_coefficients: coefficients, intensity: 1. },
+        sh9: EnvironmentLighting {
+            sh_coefficients: coefficients,
+            intensity: 1.,
+        },
     }
 }
 
@@ -248,17 +262,26 @@ fn push(
         vec![0, 1, 2, 0, 2, 3],
     )
     .unwrap();
-    let node = Scene::new().add_root(Node::new("R81 static environment chart")).unwrap();
+    let node = Scene::new()
+        .add_root(Node::new("R81 static environment chart"))
+        .unwrap();
     frame.draws.push(
         Draw::new(node, Arc::new(mesh), Arc::new(material), model)
             .unwrap()
             .with_layer_mask(layer)
-            .with_shadows(NodeShadows { cast: false, receive: false }),
+            .with_shadows(NodeShadows {
+                cast: false,
+                receive: false,
+            }),
     );
 }
 
 fn badge() -> Material {
-    Material { unlit: true, base_color: [1., 0., 1., 1.], ..Default::default() }
+    Material {
+        unlit: true,
+        base_color: [1., 0., 1., 1.],
+        ..Default::default()
+    }
 }
 
 pub fn diffuse_frame(map: &EnvironmentMap, angle: Angle) -> Frame {
@@ -271,11 +294,36 @@ pub fn diffuse_frame(map: &EnvironmentMap, angle: Angle) -> Frame {
         color: [0., 0., PI / 8.],
         intensity: 1.,
     });
-    let diffuse = Material { specular: 0., metallic: 0., ..Default::default() };
-    push(&mut frame, LEFT, Vec3::Z, diffuse.clone(), Mat4::IDENTITY, 1);
-    push(&mut frame, RIGHT, Vec3::new(0.6, 0., 0.8), diffuse, Mat4::IDENTITY, 1);
+    let diffuse = Material {
+        specular: 0.,
+        metallic: 0.,
+        ..Default::default()
+    };
+    push(
+        &mut frame,
+        LEFT,
+        Vec3::Z,
+        diffuse.clone(),
+        Mat4::IDENTITY,
+        1,
+    );
+    push(
+        &mut frame,
+        RIGHT,
+        Vec3::new(0.6, 0., 0.8),
+        diffuse,
+        Mat4::IDENTITY,
+        1,
+    );
     push(&mut frame, BADGE, Vec3::Z, badge(), Mat4::IDENTITY, 1);
-    push(&mut frame, [0, 0, 32, 32], Vec3::Z, badge(), Mat4::IDENTITY, 2);
+    push(
+        &mut frame,
+        [0, 0, 32, 32],
+        Vec3::Z,
+        badge(),
+        Mat4::IDENTITY,
+        2,
+    );
     frame
 }
 
@@ -284,21 +332,24 @@ pub fn mirror_frame(map: &EnvironmentMap, camera_and_geometry: Angle) -> Frame {
     assert!(c == 0. || s == 0., "cardinal old camera reference");
     // Old reference: rotate ordinary scene and camera by inverse
     // environment yaw, using represented signed permutations.
-    let model = Mat4::from_cols([
-        c, 0., s, 0., 0., 1., 0., 0., -s, 0., c, 0., 0., 0., 0., 1.,
-    ]);
-    let view = Mat4::from_cols([
-        c, 0., -s, 0., 0., 1., 0., 0., s, 0., c, 0., 0., 0., 0., 1.,
-    ]);
+    let model = Mat4::from_cols([c, 0., s, 0., 0., 1., 0., 0., -s, 0., c, 0., 0., 0., 0., 1.]);
+    let view = Mat4::from_cols([c, 0., -s, 0., 0., 1., 0., 0., s, 0., c, 0., 0., 0., 0., 1.]);
     let orthographic = Mat4::orthographic_rh_zo(-0.5, 0.5, -0.5, 0.5, 1., 3.).unwrap();
     let mut frame = Frame::new_with_camera(view, orthographic, Vec3::ZERO);
     configure(&mut frame);
     frame.environment = Some(ibl(map, A::Zero));
     for (rect, roughness) in [(LEFT, 0.045), (RIGHT, 0.65)] {
         push(
-            &mut frame, rect, Vec3::Z,
-            Material { metallic: 1., roughness, ..Default::default() },
-            model, 1,
+            &mut frame,
+            rect,
+            Vec3::Z,
+            Material {
+                metallic: 1.,
+                roughness,
+                ..Default::default()
+            },
+            model,
+            1,
         );
     }
     push(&mut frame, BADGE, Vec3::Z, badge(), model, 1);
@@ -313,14 +364,16 @@ pub fn legacy_render(
 ) -> SoftwareFramebuffer {
     let mut target = SoftwareFramebuffer::new(SIZE[0], SIZE[1]).unwrap();
     if let Some(source) = map {
-        let result = target.render_with_profile(
-            frame,
-            NativeRenderProfile {
-                environment_background: Some(EnvironmentBackground { source, intensity }),
-                ..Default::default()
-            },
-            workers,
-        ).unwrap();
+        let result = target
+            .render_with_profile(
+                frame,
+                NativeRenderProfile {
+                    environment_background: Some(EnvironmentBackground { source, intensity }),
+                    ..Default::default()
+                },
+                workers,
+            )
+            .unwrap();
         assert_eq!(
             result.environment_background,
             Some(EnvironmentBackgroundStatus::Applied { source_texels: 32 })
@@ -340,7 +393,11 @@ fn srgb(rgb: [f64; 3]) -> [u8; 4] {
     let mut out = [255; 4];
     for (dst, x) in out.iter_mut().zip(rgb) {
         let x = x.clamp(0., 1.);
-        let y = if x <= 0.003_130_8 { 12.92 * x } else { 1.055 * x.powf(1. / 2.4) - 0.055 };
+        let y = if x <= 0.003_130_8 {
+            12.92 * x
+        } else {
+            1.055 * x.powf(1. / 2.4) - 0.055
+        };
         *dst = (255. * y).round() as u8;
     }
     out
@@ -354,8 +411,8 @@ fn sky_pixel(angle: Option<Angle>, intensity: f32, off_axis: bool, x: usize, y: 
     let sy = if off_axis { -0.25 } else { 0. };
     let vx = ((x as f64 + 0.5) / 16. - 1. + sx) / 4.;
     let vy = (1. - (y as f64 + 0.5) / 16. + sy) / 4.;
-    let u = (-1_f64).atan2(vx).rem_euclid(std::f64::consts::TAU)
-        / std::f64::consts::TAU * 8. - 0.5 + f64::from(angle.columns());
+    let u = (-1_f64).atan2(vx).rem_euclid(std::f64::consts::TAU) / std::f64::consts::TAU * 8. - 0.5
+        + f64::from(angle.columns());
     let v = (vy / (vx * vx + vy * vy + 1.).sqrt()).acos() / std::f64::consts::PI * 4. - 0.5;
     let left = u.floor();
     let top = v.floor();
@@ -366,9 +423,9 @@ fn sky_pixel(angle: Option<Angle>, intensity: f32, off_axis: bool, x: usize, y: 
     let y0 = (top as i32).clamp(0, 3) as usize;
     let y1 = (top as i32 + 1).clamp(0, 3) as usize;
     let gain = LATITUDE[y0] * (1. - b) + LATITUDE[y1] * b;
-    srgb(std::array::from_fn(|i|
+    srgb(std::array::from_fn(|i| {
         (BG[x0][i] * (1. - a) + BG[x1][i] * a) * gain * f64::from(intensity)
-    ))
+    }))
 }
 
 fn diffuse_pixel(angle: Option<Angle>, [nx, nz]: [f64; 2]) -> [u8; 4] {
@@ -393,7 +450,12 @@ pub fn check_chart(target: &SoftwareFramebuffer, case: Chart) {
             };
             let i = y * 32 + x;
             assert_eq!(target.pixels()[i], want, "{} RGBA ({x},{y})", case.name);
-            assert_eq!(target.depth()[i].to_bits(), depth.to_bits(), "{} D32 ({x},{y})", case.name);
+            assert_eq!(
+                target.depth()[i].to_bits(),
+                depth.to_bits(),
+                "{} D32 ({x},{y})",
+                case.name
+            );
         }
     }
 }
@@ -402,7 +464,10 @@ pub fn check_sky(target: &SoftwareFramebuffer, angle: Angle, off_axis: bool, int
     for y in 0..32 {
         for x in 0..32 {
             let i = y * 32 + x;
-            assert_eq!(target.pixels()[i], sky_pixel(Some(angle), intensity, off_axis, x, y));
+            assert_eq!(
+                target.pixels()[i],
+                sky_pixel(Some(angle), intensity, off_axis, x, y)
+            );
             assert_eq!(target.depth()[i].to_bits(), 1_f32.to_bits());
         }
     }
@@ -426,7 +491,8 @@ pub fn check_mirror(target: &SoftwareFramebuffer, angle: Angle) {
                     A::Zero | A::NegZero => r > g.saturating_add(16) && r > b.saturating_add(16),
                     A::Plus90 => g > r.saturating_add(16) && g > b.saturating_add(16),
                     A::Minus90 => b > r.saturating_add(16) && b > g.saturating_add(16),
-                    A::Plus180 | A::Minus180 => r > g.saturating_add(16) && b > g.saturating_add(16),
+                    A::Plus180 | A::Minus180 =>
+                        r > g.saturating_add(16) && b > g.saturating_add(16),
                     _ => unreachable!("cardinal chart"),
                 });
             } else if panel {
@@ -453,7 +519,12 @@ pub fn picks(frame: &Frame) -> [Option<PixelPick>; 4] {
 
 pub fn exact(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) {
     assert_eq!(a.pixels(), b.pixels());
-    assert!(a.depth().iter().zip(b.depth()).all(|(x, y)| x.to_bits() == y.to_bits()));
+    assert!(
+        a.depth()
+            .iter()
+            .zip(b.depth())
+            .all(|(x, y)| x.to_bits() == y.to_bits())
+    );
 }
 
 pub fn record(role: &str, name: &str, worker: usize, f: &SoftwareFramebuffer) {
@@ -466,7 +537,11 @@ pub fn record(role: &str, name: &str, worker: usize, f: &SoftwareFramebuffer) {
         for suffix in ["rgba", "depth"] {
             assert!(!dir.join(format!("{stem}.{suffix}")).exists());
         }
-        let depth: Vec<u8> = f.depth().iter().flat_map(|d| d.to_bits().to_le_bytes()).collect();
+        let depth: Vec<u8> = f
+            .depth()
+            .iter()
+            .flat_map(|d| d.to_bits().to_le_bytes())
+            .collect();
         std::fs::write(dir.join(format!("{stem}.rgba")), f.rgba8()).unwrap();
         std::fs::write(dir.join(format!("{stem}.depth")), depth).unwrap();
     }

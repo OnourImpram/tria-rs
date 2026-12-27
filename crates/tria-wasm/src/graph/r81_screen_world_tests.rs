@@ -40,7 +40,9 @@ fn r81_screen_world_native_perspective_roundtrip() {
     close(&query(&e, ROLLED.screen).unwrap(), &ROLLED.world, 2e-5);
     assert_eq!(e.render_cpu().unwrap(), literal(W));
     assert_eq!(e.export_scene_glb(false).unwrap(), glb);
-    println!("R81_SCREEN_WORLD_NATIVE perspective_rows=5 near_far_closed=true actual_roundtrip=true resize=true rolled=true owned=true complete_rgba=true no_render_query=true");
+    println!(
+        "R81_SCREEN_WORLD_NATIVE perspective_rows=5 near_far_closed=true actual_roundtrip=true resize=true rolled=true owned=true complete_rgba=true no_render_query=true"
+    );
 }
 #[test]
 fn r81_screen_world_native_orthographic_and_offscreen() {
@@ -57,14 +59,23 @@ fn r81_screen_world_native_orthographic_and_offscreen() {
     verify(&e, &PERSPECTIVE);
     assert_eq!(e.render_cpu().unwrap(), literal(W));
     assert_eq!(e.export_scene_glb(false).unwrap(), glb);
-    println!("R81_SCREEN_WORLD_NATIVE ortho_rows=5 asymmetric=true offscreen=true resize_fixed=true perspective_restored=true glb_exact=true complete_rgba=true no_render_query=true");
+    println!(
+        "R81_SCREEN_WORLD_NATIVE ortho_rows=5 asymmetric=true offscreen=true resize_fixed=true perspective_restored=true glb_exact=true complete_rgba=true no_render_query=true"
+    );
 }
 #[test]
 fn r81_screen_world_native_denials() {
     let mut e = engine();
     let before = state(&e);
-    for bad in [[f32::NAN,0.,0.5],[0.,f32::INFINITY,0.5],[f32::NEG_INFINITY,0.,0.5],
-        [0.,0.,f32::NAN],[0.,0.,f32::INFINITY],[0.,0.,-0.01],[0.,0.,1.01]] {
+    for bad in [
+        [f32::NAN, 0., 0.5],
+        [0., f32::INFINITY, 0.5],
+        [f32::NEG_INFINITY, 0., 0.5],
+        [0., 0., f32::NAN],
+        [0., 0., f32::INFINITY],
+        [0., 0., -0.01],
+        [0., 0., 1.01],
+    ] {
         assert!(query(&e, bad).is_err());
     }
     assert_eq!(state(&e), before);
@@ -90,5 +101,7 @@ fn r81_screen_world_native_denials() {
     perspective(&mut e, UP, 1., 3.);
     verify(&e, &PERSPECTIVE);
     assert_eq!(e.render_cpu().unwrap(), literal(W));
-    println!("R81_SCREEN_WORLD_NATIVE nonfinite_depth_denials=7 zero_viewports=2 finite_overflow=true represented_far_failure=true near_valid=true atomic=true complete_rgba=true");
+    println!(
+        "R81_SCREEN_WORLD_NATIVE nonfinite_depth_denials=7 zero_viewports=2 finite_overflow=true represented_far_failure=true near_valid=true atomic=true complete_rgba=true"
+    );
 }

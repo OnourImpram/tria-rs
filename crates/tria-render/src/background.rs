@@ -2,8 +2,8 @@
 //! environment is never implicitly used as a visible background.
 use tria_math::Vec3;
 
-use crate::{EnvironmentMap, Frame, ScreenRefractionSettings, ScreenRefractionStatus, ToneMapMode};
 use crate::environment_yaw::YawLookup;
+use crate::{EnvironmentMap, Frame, ScreenRefractionSettings, ScreenRefractionStatus, ToneMapMode};
 
 /// Maximum logical HDR16 RGBA source texture bytes for the bounded profile.
 /// The corresponding CPU source is borrowed, not copied.
@@ -159,7 +159,12 @@ impl BackgroundAdmission<'_> {
     }
 
     pub(crate) fn sample_yawed(
-        self, x: usize, y: usize, width: usize, height: usize, yaw: YawLookup,
+        self,
+        x: usize,
+        y: usize,
+        width: usize,
+        height: usize,
+        yaw: YawLookup,
     ) -> [f32; 4] {
         self.sample_direction(yaw.rotate(self.ray(x, y, width, height)))
     }
@@ -167,8 +172,7 @@ impl BackgroundAdmission<'_> {
     fn ray(self, x: usize, y: usize, width: usize, height: usize) -> Vec3 {
         let nx = 2. * (x as f32 + 0.5) / width as f32 - 1.;
         let ny = 1. - 2. * (y as f32 + 0.5) / height as f32;
-        self.right * (nx * self.inv_projection[0])
-            + self.up * (ny * self.inv_projection[1])
+        self.right * (nx * self.inv_projection[0]) + self.up * (ny * self.inv_projection[1])
             - self.back
     }
 

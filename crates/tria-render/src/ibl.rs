@@ -453,7 +453,9 @@ impl<'a> Environment<'a> {
         let reflected = |n: Vec3| n * (2.0 * n.dot(v)) - v;
         let nv = n.dot(v).max(0.0001);
         let grazing = (1.0 - nv.min(1.0)).powi(5);
-        let irradiance = self.irradiance.evaluate_irradiance(self.lookup_direction(n));
+        let irradiance = self
+            .irradiance
+            .evaluate_irradiance(self.lookup_direction(n));
         let mirrored = self.blurred(reflected(s.mirror), s.roughness);
         let [factor, summand] = split_sum(nv, s.roughness);
 
