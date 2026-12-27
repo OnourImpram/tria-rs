@@ -1,0 +1,11 @@
+#!/bin/bash
+# A Colab GPU runtime (or another NVIDIA server without a screen) made ready for the browser benchmark: source colab.sh
+# The driver's graphics libraries are there, but nothing tells the Vulkan and EGL loaders about them.
+nv=$(dirname "$(find / -name 'libGLX_nvidia.so.0' -not -path '/proc/*' 2>/dev/null | head -1)")
+[ -f "$nv/libGLX_nvidia.so.0" ] || { echo "NOT RUN: no libGLX_nvidia.so.0 on this machine"; return 1 2>/dev/null || exit 1; }
+icd=/tmp/tria-nvidia; mkdir -p $icd
+echo "{\"file_format_version\":\"1.0.0\",\"ICD\":{\"library_path\":\"$nv/libGLX_nvidia.so.0\",\"api_version\":\"1.3.0\"}}" > $icd/vulkan.json
+echo "{\"file_format_version\":\"1.0.0\",\"ICD\":{\"library_path\":\"$nv/libEGL_nvidia.so.0\"}}" > $icd/egl.json
+export LD_LIBRARY_PATH="$nv:$LD_LIBRARY_PATH" VK_ICD_FILENAMES=$icd/vulkan.json VK_DRIVER_FILES=$icd/vulkan.json __EGL_VENDOR_LIBRARY_FILENAMES=$icd/egl.json
+command -v vulkaninfo xvfb-run >/dev/null || (apt-get -qq update; apt-get -qq install -y vulkan-tools libvulkan1 libegl1 libgles2 xvfb) >/dev/null 2>&1
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader

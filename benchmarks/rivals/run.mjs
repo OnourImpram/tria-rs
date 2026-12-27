@@ -1,5 +1,5 @@
 // node run.mjs [--backend webgl2,webgpu] [--engine a,b] [--scene a,b] [--count 1000,10000] [--rounds 3]
-//   [--out dir] [--chromium path] [--offscreen] [--headed] [--arg=--flag] [--models dir]
+//   [--out dir] [--chromium path] [--channel chromium] [--offscreen] [--headed] [--arg=--flag] [--models dir]
 // Every measurement gets its own browser, the engines take turns, and a second untimed run counts the calls.
 import { chromium } from 'playwright';
 import http from 'node:http';
@@ -33,7 +33,7 @@ await new Promise(done => server.listen(0, '127.0.0.1', done));
 const origin = `http://127.0.0.1:${server.address().port}`;
 
 const options = {
-  headless: !flag('headed'),
+  headless: !flag('headed'), ...(value('channel') ? { channel: value('channel') } : {}),
   ...(value('chromium') ? { executablePath: value('chromium') } : {}),
   args: ['--enable-precise-memory-info', '--disable-frame-rate-limit', '--disable-gpu-vsync', ...args.filter(a => a.startsWith('--arg=')).map(a => a.slice(6))],
 };
