@@ -823,8 +823,11 @@ one zero-based attachment using the same order as the owned
 imported multipart node, for example:
 
 ```ts
-engine.scene.setDrawLayerMaskAt(panelNode, 0, 0x00000001);
-engine.scene.setDrawLayerMaskAt(panelNode, 1, 0x80000000);
+const panelNode = engine.scene.find("Panel");
+if (panelNode !== undefined && engine.scene.getDrawLayerMasks(panelNode).length >= 2) {
+  engine.scene.setDrawLayerMaskAt(panelNode, 0, 0x00000001);
+  engine.scene.setDrawLayerMaskAt(panelNode, 1, 0x80000000);
+}
 ```
 
 This changes only the selected mask, not the authored node, geometry, material,
