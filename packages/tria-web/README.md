@@ -84,6 +84,17 @@ engine.animate((dt, time) => {
 }, { renderer });
 ```
 
+A page starts sooner when it does not wait for the module before it asks for the renderer. The browser
+opens the GPU, which takes it longest, while the module is on its way:
+
+```ts
+import { GpuRenderer, initTria } from "@tria-rs/web/gpu";
+
+const ready = initTria();
+const canvas = document.querySelector("canvas")!;
+const [renderer] = await Promise.all([GpuRenderer.create(canvas), ready]);
+```
+
 [`examples/gpu.html`](examples/gpu.html) is a complete page with resizing.
 
 - `GpuRenderer.create(canvas, options)` takes an `HTMLCanvasElement` or an `OffscreenCanvas`.

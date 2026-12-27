@@ -26,6 +26,7 @@
 - Each pipeline is compiled from the part of its shader that it uses. The switches of the lit shader are settled in its text, not by `override` constants, and what no entry point reaches is left out. For a scene with the sun and one texture the driver gets 25 kB of GLSL, not 104 kB, and the last pass without effects gets 2 kB, not 10 kB. The first WebGL2 frame is drawn the way up of all others, so its last pass is compiled once, not twice.
 - WebGPU: the scene is submitted before the texture of the canvas is asked for. The card starts earlier.
 - A renderer starts sooner. Six shaders are read when their first pipeline is made, and the tables for environment light are made for the first frame that has an environment.
+- `GpuRenderer.create()` may be called while `initTria()` is on its way. The browser then opens the GPU beside the download and the compilation of the module. Before, that was the error `not_initialized`.
 - `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all. The benchmark now runs an animation loop beside every engine on WebGPU, as three.js does by itself: `--no-loop` leaves it out.
 
 - Fixes: `splatSorting: 'worker'` kept its first order for good when a frame was drawn before the worker had answered. An order that names a splat twice is refused, and a worker that cannot be asked or read is replaced by sorting within the frame.

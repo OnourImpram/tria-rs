@@ -92,7 +92,7 @@ export class TriaEngine extends EngineBase {
 /**
  * An error of the GPU renderer. Branch on `code`, not on the text:
  *
- * - `not_initialized`: `initTria()` was not awaited.
+ * - `not_initialized`: `initTria()` was not called.
  * - `invalid_canvas`, `invalid_options`, `invalid_size`: wrong arguments.
  * - `no_backend`: neither WebGPU nor WebGL2 could start, the message has both reasons.
  * - `adapter_unavailable`, `device_unavailable`, `canvas_unavailable`: the chosen backend
@@ -198,15 +198,16 @@ export class GpuRenderer {
 
   /**
    * Opens the GPU for `canvas` at its current `width` and `height` in physical pixels.
-   * Call and await `initTria()` first. Rejects with a {@link TriaGpuError}.
+   * Call `initTria()` first. Without waiting for it the page starts sooner: the browser opens
+   * the GPU while the module is on its way. Rejects with a {@link TriaGpuError}.
    * The canvas has one live owner; free the first renderer before reopening it.
    */
   static async create(
     canvas: HTMLCanvasElement | OffscreenCanvas,
     options: GpuRendererOptions = {},
   ): Promise<GpuRenderer> {
-    if (!initialized) {
-      throw new TriaGpuError("not_initialized", "await initTria() before GpuRenderer.create()");
+    if (!initialized && !initializing) {
+      throw new TriaGpuError("not_initialized", "call initTria() before GpuRenderer.create()");
     }
     if (typeof (canvas as Partial<HTMLCanvasElement> | null)?.getContext !== "function") {
       throw new TriaGpuError(
@@ -250,6 +251,10 @@ export class GpuRenderer {
         onSplatsSorted: options.onSplatsSorted,
       };
       let reason: TriaGpuError | null = null;
+      if (initializing) {
+        wake(canvas, backend);
+        await initializing;
+      }
       if (backend !== "webgl2") {
         try {
           const raw = await open(canvas, "webgpu", size, creationOptions);
@@ -515,6 +520,18 @@ function freedError(): TriaGpuError {
 function contextIsLost(canvas: HTMLCanvasElement | OffscreenCanvas): boolean {
   const gl = (canvas as HTMLCanvasElement).getContext("webgl2");
   return gl?.isContextLost() ?? false;
+}
+
+interface Gpus {
+  gpu?: { requestAdapter(options: { powerPreference: string }): Promise<unknown> };
+}
+
+/** Lets the browser start the GPU, which takes it longer than all the rest. */
+function wake(canvas: HTMLCanvasElement | OffscreenCanvas, backend: "auto" | GpuBackend): void {
+  const gpu = (globalThis.navigator as Gpus | undefined)?.gpu;
+  if (gpu && backend !== "webgl2") gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => undefined);
+  // With the attributes that the engine asks for: the first call decides.
+  else if (backend !== "webgpu") (canvas as HTMLCanvasElement).getContext("webgl2", { antialias: false });
 }
 
 async function open(
