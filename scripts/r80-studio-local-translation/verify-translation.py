@@ -187,14 +187,31 @@ def capture(a,row,prefix,name,seen):
  return s,p,raw,glb
 def equal(a,b,pixels=True):assert a[1:]==b[1:] if pixels else a[2:]==b[2:]
 def no_scene_change(a,b):stable(a[0],b[0]);assert a[0]['serial']==b[0]['serial'];equal(a,b)
+def lane_caps(l,want,names):
+ # The browser's seven ordinary direct-denial captures are recorded literally
+ # under denials[].capture (not duplicated in caps). Require the exact existing
+ # split before joining a local copy; every raw/typed/state assertion below
+ # still consumes the original genuine capture and unchanged complete file set.
+ assert isinstance(l['caps'],dict)
+ caps=dict(l['caps'])
+ if want:
+  denials=l['denials']
+  assert isinstance(denials,list) and all(isinstance(x,dict) for x in denials)
+  assert [x['name'] for x in denials]==DENIAL_ROWS
+  assert set(caps)==names-set(DENIAL_ROWS)
+  for x in denials:
+   assert x['name'] not in caps and isinstance(x['capture'],dict)
+   caps[x['name']]=x['capture']
+ assert set(caps)==names
+ return caps
 def verify(a,d):
  assert d['schema']=='tria-r80-studio-local-translation-v1' and d['scope']==SCOPE and d['signals']=={'errors':[],'external':[],'http':[]} and d['playwright']=='1.62.1' and re.fullmatch(r'\d+(?:\.\d+){3}',d['browser'])
  want=a.expect=='desired';assert d['targetPassed'] is want and a.runner_exit.read_text().strip()==('0' if want else '1')
  built=provenance(a,d);nr=native(a,d);seen=set();views=[]
  for l,(view,w,h) in zip(d['lanes'],VIEWS,strict=True):
   assert (l['view'],l['w'],l['h'],l['want'],l['downloads'])==(view,w,h,want,0)
-  names=set(COMMON_ROWS+(DESIRED_ROWS if want else []));assert set(l['caps'])==names
-  rows={n:capture(a,l['caps'][n],view,n,seen) for n in names}
+  names=set(COMMON_ROWS+(DESIRED_ROWS if want else []));caps=lane_caps(l,want,names)
+  rows={n:capture(a,caps[n],view,n,seen) for n in names}
   builtin,builtin_selected,local,child,parent,again,fresh,fresh_child,hidden,restored=[rows[n] for n in COMMON_ROWS]
   bsel=l['builtinSelection'];assert type(bsel['index']) is int and 0<=bsel['index']<len(builtin[0]['tree'])
   bnode=builtin[0]['tree'][bsel['index']];assert bnode['visible'] is True and bnode['name'] and type(bnode['id']) is int and 0<=bnode['id']<2**53
@@ -204,7 +221,7 @@ def verify(a,d):
   if view=='desktop':assert bsel['focus']['nodeId']==bnode['id'] and bsel['focus']['focusVisible'] is bsel['focus']['documentHasFocus'] is True
   stable(builtin[0],bs,False);assert not bs['undo'] and not bs['redo'] and bs['serial']>builtin[0]['serial'];equal(builtin,builtin_selected,False);target(bs,want)
   if want:
-   bd=l['builtinDenial'];assert bd['name']=='builtin-denied' and bd['capture']==l['caps']['builtin-denied'] and bd['node']==bnode['id'] and bd['action']=='unsupported'
+   bd=l['builtinDenial'];assert bd['name']=='builtin-denied' and bd['capture']==caps['builtin-denied'] and bd['node']==bnode['id'] and bd['action']=='unsupported'
    res=bd['result'];assert res['threw'] is True or res['returned'] is False
    if res['threw']:assert res['returned'] is None and isinstance(res['message'],str)
    no_scene_change(builtin_selected,rows['builtin-denied']);target(rows['builtin-denied'][0],True)
@@ -247,7 +264,7 @@ def verify(a,d):
     x=l['desired'][k];assert x['id']==id and x['activation']==('touch' if view=='mobile' else 'keyboard')
    assert [x['name'] for x in l['denials']]==DENIAL_ROWS
    for i,(x,name) in enumerate(zip(l['denials'],DENIAL_ROWS,strict=True)):
-    assert x['capture']==l['caps'][name];assert x['result']['threw'] is True or x['result']['returned'] is False
+    assert x['capture']==caps[name];assert x['result']['threw'] is True or x['result']['returned'] is False
     if x['result']['threw']:assert x['result']['returned'] is None and isinstance(x['result']['message'],str)
     expect_node=[first[0],2**53-1,first[1],first[1],first[1],first[1],first[1]][i]
     assert x['node']==expect_node and x['action']==['stale','unknown','nan','infinity','overflow','unchanged','stale'][i]

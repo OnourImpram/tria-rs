@@ -11,6 +11,8 @@ use tria_render::{
     Store, Texture, ToneMapMode,
 };
 
+type EffectDenial = (&'static str, fn(&mut Frame));
+
 fn request(draw_index: usize, offset: f32) -> CpuDrawDepthOffset {
     CpuDrawDepthOffset { draw_index, offset }
 }
@@ -426,7 +428,7 @@ fn r80_desired_polygon_depth_offsets_and_atomic_admission() {
             E::UnsupportedFrame,
             worker,
         );
-        let effect_denials: [(&str, fn(&mut Frame)); 7] = [
+        let effect_denials: [EffectDenial; 7] = [
             ("invalid-bloom", |f| f.post_process.bloom_enabled = true),
             ("invalid-ssao", |f| f.post_process.ssao_enabled = true),
             ("invalid-taa", |f| f.post_process.taa_enabled = true),
