@@ -95,6 +95,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Render invisible native CPU depth-only occluders](docs/CPU_DEPTH_ONLY_DRAWS.md), or [bind an independent native GPU green opacity map](docs/GPU_OPACITY_MASKS.md) to eligible MASK draws. Both are explicit, bounded render operations, not global material mutations.
 
+[Accumulate bounded native CPU additive mesh draws](docs/CPU_ADDITIVE_MESH_BLENDING.md), [render native GPU depth-only occluders](docs/GPU_DEPTH_ONLY_DRAWS.md), or [query raw indexed point pixels](docs/RAW_POINT_PICKING.md) without treating the query as visible-owner compositing. [UV-chart tangents](docs/UV_CHART_TANGENT_GENERATION.md) describe the recovery of reliably represented small atlas charts; [native PCD import](docs/ASSETS.md#native-ordinary-pcd-point-cloud-import) describes its bounded local point-cloud contract. Studio exposes native Translate, Rotate and Scale gizmo controls, including the effective Local axes required for Scale.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

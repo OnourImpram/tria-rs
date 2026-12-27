@@ -1,0 +1,15 @@
+# .PCD v0.7 - original authored fixture
+VERSION 0.7
+FIELDS z rgb normal_y x normal_z y normal_x
+SIZE 4 4 4 4 4 4 4
+TYPE F F F F F F F
+COUNT 1 1 1 1 1 1 1
+WIDTH 4
+HEIGHT 1
+VIEWPOINT 0 0 0 1 0 0 0
+POINTS 4
+DATA ascii
+0 2.34180515e-38 0 -0.75 1 -0.5 0
+0.25 9.14767638e-41 1 0.75 0 -0.5 0
+0 3.57331108e-43 0 -0.75 0 -0.5 1
+-0.125 1.17779472e-38 0 0.25 -1 0.75 0

@@ -145,7 +145,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - Built-in shapes accept the same `NodeOptions` as `addMesh`, in addition to the
@@ -1030,6 +1030,33 @@ be perspective or orthographic. The query does not render or advance frame
 history. It does not select triangles, styled lines/sprites/points, particle
 or splat draws and does not test alpha, occlusion or custom displacement.
 Existing `pick`, `pickAt` and `pickPixel` semantics are unchanged.
+
+### Picking raw indexed points by physical pixel
+
+Use `engine.pickRawPointPixel(x, y)` in either Web entry for unstyled indexed
+`points`, with integer physical viewport coordinates from the top left.
+Unlike `pickPixel`, this query has no CSS element or coordinate scaling, and
+unlike `pickRawRay`, it does not use a world-radius threshold.
+
+```ts
+const pointHit = engine.pickRawPointPixel(Math.floor(engine.width / 2), Math.floor(engine.height / 2));
+if (pointHit) {
+  console.log(pointHit.nodeId, pointHit.occurrence, pointHit.vertex, pointHit.depth, pointHit.position, pointHit.uv);
+}
+```
+
+The owned result preserves the original retained draw and index occurrence
+(repeated vertex indices remain distinct), the original vertex index and UV,
+and the current posed world point itself, not a pixel-center position.
+Unjittered depth is in `[0, 1)`, smaller is nearer; equal depths retain the
+first draw then first occurrence. Visible draws and active layers participate
+with either active camera projection. Coordinates must be numeric unsigned
+32-bit integers; a miss or an outside pixel of a valid viewport returns `null`.
+The viewport limit is 16,777,216 pixels. It does not render or advance frame
+history. This uses the CPU raw-point raster convention, not framebuffer
+visibility, GPU readback, alpha/compositing or custom displacement; triangles,
+styled primitives, lines, particles and splats do not participate. Existing
+triangle, styled-pixel and world-radius picking behavior is unchanged.
 
 For nearest-neighbor artwork without changing every other texture:
 
