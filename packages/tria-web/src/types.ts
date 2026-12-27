@@ -171,6 +171,22 @@ export interface GeometryMeshSnapshot {
   readonly topology: Topology;
 }
 
+/** Owned snapshot of the represented stored attributes of an ordinary static local geometry. */
+export interface GeometryAttributeSnapshot extends GeometryMeshSnapshot {
+  /** Flat xyz stored normals in vertex order, including zero or authored non-unit values. */
+  readonly normals: Float32Array;
+  /** Flat primary sampling UVs (not necessarily authored UV0 on an imported geometry). */
+  readonly uvs: Float32Array;
+  /** Flat stored secondary UV1, or null if absent. */
+  readonly uvs1: Float32Array | null;
+  /** Flat complementary authored UV0 retained when imported primary sampling uses UV1, or null. */
+  readonly sourceUv0: Float32Array | null;
+  /** Flat stored linear RGBA vertex colors, or null if absent. */
+  readonly colors: Float32Array | null;
+  /** Flat stored tangent xyz and handedness, or null if absent. */
+  readonly tangents: Float32Array | null;
+}
+
 /** Size of a geometry. */
 export interface GeometryInfo {
   /** Number of vertices. */

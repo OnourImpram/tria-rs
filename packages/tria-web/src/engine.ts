@@ -38,6 +38,7 @@ import type {
   GeometryId,
   GeometryInfo,
   GeometryMeshSnapshot,
+  GeometryAttributeSnapshot,
   GeometryOptions,
   GlbExportOptions,
   HdrEnvironmentOptions,
@@ -690,6 +691,71 @@ export class Geometries {
       indices[i] = view.getUint32(indexStart + i * 4, true);
     }
     return { positions, indices, topology };
+  }
+
+  /**
+   * Copies all represented static local vertex attributes and explicit indices together.
+   * The complete stream payload is bounded by maxBytes from zero to 64 MiB, excluding
+   * packet headers and temporary transport memory. Optional absent streams are null.
+   * Primary UVs are the stored sampling UVs, with complementary imported UV0 separate.
+   * Returned typed arrays are caller-owned, independent of future edits/disposal.
+   * Skin/morph streams are not supported; no pose sampling, rendering or mutation.
+   */
+  readAttributes(id: GeometryId, maxBytes = 64 * 1024 * 1024): GeometryAttributeSnapshot {
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new RangeError("`geometryId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const packet = localTypedView(this.raw.geometry_attributes_snapshot(id, maxBytes), "Uint8Array");
+    const header = 20;
+    // Use intrinsic view metadata and ordinary, non-shared backing storage.
+    if (!packet || !arrayBufferBytes(packet.buffer) || packet.byteLength < header ||
+        packet.byteLength > header + maxBytes) {
+      throw new Error("invalid geometry attribute snapshot header");
+    }
+    const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    const version = view.getUint32(0, true);
+    const code = view.getUint32(4, true);
+    const vertexCount = view.getUint32(8, true);
+    const indexCount = view.getUint32(12, true);
+    const flags = view.getUint32(16, true);
+    const topology = code === 0 ? "triangles" : code === 1 ? "lines" : code === 2 ? "points" : null;
+    const group = code === 0 ? 3 : code === 1 ? 2 : 1;
+    const stride = 32 + ((flags & 1) ? 8 : 0) + ((flags & 2) ? 8 : 0) +
+      ((flags & 4) ? 16 : 0) + ((flags & 8) ? 16 : 0);
+    // All products of u32 counts and these fixed strides are safe JS integers.
+    const payload = vertexCount * stride + 4 * indexCount;
+    if (version !== 1 || topology === null || flags > 15 || indexCount % group !== 0 ||
+        payload > maxBytes || packet.byteLength !== header + payload) {
+      throw new Error("invalid geometry attribute snapshot packet");
+    }
+    let at = header;
+    const readFloats = (size: number): Float32Array => {
+      const values = new Float32Array(vertexCount * size);
+      for (let i = 0; i < values.length; i++, at += 4) {
+        const value = view.getFloat32(at, true);
+        if (!Number.isFinite(value)) throw new Error("invalid geometry attribute snapshot value");
+        values[i] = value;
+      }
+      return values;
+    };
+    const positions = readFloats(3);
+    const normals = readFloats(3);
+    const uvs = readFloats(2);
+    const uvs1 = (flags & 1) ? readFloats(2) : null;
+    const sourceUv0 = (flags & 2) ? readFloats(2) : null;
+    const colors = (flags & 4) ? readFloats(4) : null;
+    const tangents = (flags & 8) ? readFloats(4) : null;
+    const indices = new Uint32Array(indexCount);
+    for (let i = 0; i < indexCount; i++, at += 4) {
+      const index = view.getUint32(at, true);
+      if (index >= vertexCount) throw new Error("invalid geometry attribute snapshot index");
+      indices[i] = index;
+    }
+    return { positions, indices, topology, normals, uvs, uvs1, sourceUv0, colors, tangents };
   }
 
   /** Counts and bounds of a mesh. */

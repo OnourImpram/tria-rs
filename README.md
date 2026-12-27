@@ -97,6 +97,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Accumulate bounded native CPU additive mesh draws](docs/CPU_ADDITIVE_MESH_BLENDING.md), [render native GPU depth-only occluders](docs/GPU_DEPTH_ONLY_DRAWS.md), or [query raw indexed point pixels](docs/RAW_POINT_PICKING.md) without treating the query as visible-owner compositing. [UV-chart tangents](docs/UV_CHART_TANGENT_GENERATION.md) describe the recovery of reliably represented small atlas charts; [native PCD import](docs/ASSETS.md#native-ordinary-pcd-point-cloud-import) describes its bounded local point-cloud contract. Studio exposes native Translate, Rotate and Scale gizmo controls, including the effective Local axes required for Scale.
 
+[Native scalar height bump maps](docs/CPU_BUMP_MAPS.md), [strict planar polygon crossings](docs/POLYGON_BOUNDARY_VALIDATION.md), [native full-tier material uploads](docs/GPU_MATERIAL_TABLE.md), and bounded [DDS DXT5/BC3 decoding](docs/ASSETS.md) describe separate rendering and asset scopes. Both [Web entries](packages/tria-web/README.md) can read owned stored geometry attributes within a byte cap. Studio reports advanced post-effect requests separately from effective support on the last completed frame; CPU and WebGL2 limitations are explicit.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

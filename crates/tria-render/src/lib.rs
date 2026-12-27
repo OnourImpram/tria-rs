@@ -56,6 +56,8 @@ mod additive_blend;
 pub use additive_blend::CpuAdditiveBlendError;
 mod opacity_mask;
 pub use opacity_mask::{CpuDrawOpacityMask, CpuOpacityMaskError, CpuOpacityMaskUv};
+mod bump_map;
+pub use bump_map::{CpuBumpMapError, CpuBumpMapUv, CpuDrawBumpMap};
 mod background;
 #[doc(hidden)]
 pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};
