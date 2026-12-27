@@ -159,6 +159,9 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #local-translation-controls input[type=number]{flex:1 1 120px;width:120px;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:500 13px/1.4 var(--mono)}
 #local-translation-controls input:disabled,#apply-local-translation[aria-disabled=true]{opacity:.55;cursor:not-allowed}
 #local-translation-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
+#frame-selection-controls button{min-height:44px;min-width:44px;scroll-margin-block:12px}
+#frame-selection-controls button[aria-disabled=true]{opacity:.55;cursor:not-allowed}
+#frame-selection-status{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #export-glb{min-width:44px}
 #export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
 #scene-glb-export-scope,#local-pair-import-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
@@ -576,6 +579,12 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <div class="row"><label for="local-position-y">Local Y</label><input id="local-position-y" type="number" step="any" inputmode="decimal" aria-describedby="local-translation-status" disabled></div>
         <div class="row"><label for="local-position-z">Local Z</label><input id="local-position-z" type="number" step="any" inputmode="decimal" aria-describedby="local-translation-status" disabled></div>
         <button id="apply-local-translation" type="button" aria-disabled="true" aria-describedby="local-translation-status">Apply local translation</button>
+      </section>
+      <section class="card" id="frame-selection-controls" role="group" aria-label="Frame selection" hidden>
+        <div class="card-title"><span>Frame selection</span></div>
+        <p id="frame-selection-status" role="status" aria-live="polite" aria-atomic="true">Select a visible direct mesh in a supported local static GLB.</p>
+        <button id="frame-selected" type="button" aria-disabled="true" aria-describedby="frame-selection-status">Frame selected</button>
+        <button id="return-previous-view" type="button" aria-disabled="true" aria-describedby="frame-selection-status">Return to previous view</button>
       </section>
     </div>
 
@@ -1091,11 +1100,63 @@ $('apply-local-translation').onclick = () => {
   }
 };
 
+// The saved orbit belongs to the one native camera frame operation. Unlike
+// scene history this controls only the camera, never clock/playback or nodes.
+let previousFrameOrbit = null;
+
+function syncFrameSelectionControls() {
+  if (!studio) return null;
+  const state = JSON.parse(studio.frame_selection_state_json());
+  const available = !busy && !gizmoDragging;
+  const frame = $('frame-selected'), back = $('return-previous-view');
+  const update = (button, enabled) => {
+    const disabled = String(!enabled);
+    if (button.getAttribute('aria-disabled') !== disabled) button.setAttribute('aria-disabled', disabled);
+  };
+  update(frame, available && state.nodeId !== null && !state.active);
+  update(back, available && state.active);
+  const message = busy ? 'Wait for the local asset to finish loading before framing.' :
+    gizmoDragging ? 'Finish the pointer gizmo edit before changing the framed view.' :
+    state.active ? 'Selected view framed. Return to the previous camera focus, orbit and zoom, or Reset.' :
+    state.nodeId !== null ? 'Frame the selected node’s direct visible mesh draws without editing the scene.' :
+    'Select a visible direct mesh in a supported local static GLB to frame it.';
+  const status = $('frame-selection-status');
+  if (status.textContent !== message) status.textContent = message;
+  $('frame-selection-controls').hidden = false;
+  return state;
+}
+
+$('frame-selected').onclick = () => {
+  if (!studio || busy || gizmoDragging || $('frame-selected').getAttribute('aria-disabled') === 'true') return;
+  const state = syncFrameSelectionControls(), nodeId = Number(state.nodeId);
+  if (state.active || state.nodeId === null || !Number.isSafeInteger(nodeId) || nodeId < 0 || String(nodeId) !== state.nodeId) return;
+  const previous = { yaw, pitch, zoom };
+  try {
+    if (!studio.frame_selected_local_mesh(nodeId)) return;
+    previousFrameOrbit = previous;
+    zoom = 1;
+    dirty = true;
+    syncFrameSelectionControls();
+  } catch (e) { signal(fmtErr(e)); }
+};
+
+$('return-previous-view').onclick = () => {
+  if (!studio || busy || gizmoDragging || $('return-previous-view').getAttribute('aria-disabled') === 'true') return;
+  try {
+    if (!studio.restore_previous_view()) return;
+    if (previousFrameOrbit) ({ yaw, pitch, zoom } = previousFrameOrbit);
+    previousFrameOrbit = null;
+    dirty = true;
+    syncFrameSelectionControls();
+  } catch (e) { signal(fmtErr(e)); }
+};
+
 function refreshTree() {
   if (!studio) return;
   syncStaticGlbExport();
   syncGizmoControls();
   syncLocalTranslationControls();
+  syncFrameSelectionControls();
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
@@ -1228,6 +1289,8 @@ function syncMaterial() {
 }
 
 function resetCamera() {
+  if (studio) studio.restore_previous_view();
+  previousFrameOrbit = null;
   [, , yaw, pitch, zoom] = SCENES[mode];
   t = 0;
   $('scrub').value = '0';
@@ -1236,6 +1299,7 @@ function resetCamera() {
   $('elev').value = '49';
   $('speed').value = '1';
   syncLighting();
+  syncFrameSelectionControls();
   dirty = true;
 }
 
@@ -1524,6 +1588,7 @@ vp.onpointerdown = e => {
       if (studio.gizmo_pointer_down(ndcX, ndcY)) {
         gizmoDragging = true;
         syncLocalTranslationControls();
+        syncFrameSelectionControls();
         moved = true;
         dirty = true;
       }
@@ -1561,6 +1626,7 @@ vp.onpointercancel = vp.onlostpointercapture = e => {
     studio.gizmo_pointer_up();
     syncSceneEditActions();
     syncLocalTranslationControls();
+    syncFrameSelectionControls();
     dirty = true;
   }
 };
@@ -1571,6 +1637,7 @@ vp.onpointerup = e => {
     studio.gizmo_pointer_up();
     syncSceneEditActions();
     syncLocalTranslationControls();
+    syncFrameSelectionControls();
     dirty = true;
     return;
   }
@@ -1992,6 +2059,7 @@ async function loadAssetFiles(files) {
   busy = true;
   syncStaticGlbExport();
   syncLocalTranslationControls();
+  syncFrameSelectionControls();
   try {
     if (files.some(f => f.webkitRelativePath)) throw new Error('Folders are not supported.');
     if (files.length === 1) {
@@ -2029,6 +2097,7 @@ async function loadAssetFiles(files) {
     busy = false;
     syncStaticGlbExport();
     syncLocalTranslationControls();
+    syncFrameSelectionControls();
   }
 }
 

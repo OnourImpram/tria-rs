@@ -280,6 +280,16 @@ impl TriaEngine {
         Ok(tria::geometry::to_ply_bounded(mesh, max_bytes as usize)?)
     }
 
+    /// Copies one stored nonempty static local triangle mesh as owned binary STL.
+    /// The whole file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
+    /// Facet normals are geometric; primary UVs and authored normals are not stored.
+    /// Extra attribute streams are rejected. No scene, transform or render changes.
+    pub fn export_geometry_stl(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        Ok(tria::geometry::to_stl_bounded(mesh, max_bytes as usize)?)
+    }
+
     /// Adds a mesh from flat lists and returns its id. Missing normals of triangles are
     /// computed, missing indices count up from 0.
     #[allow(clippy::too_many_arguments)]
@@ -1089,3 +1099,8 @@ mod r77_ply_export_tests;
 mod r79_geometry_attributes_controls;
 #[cfg(test)]
 mod r79_geometry_attributes_tests;
+
+#[cfg(test)]
+mod r81_stl_export_controls;
+#[cfg(test)]
+mod r81_stl_export_tests;

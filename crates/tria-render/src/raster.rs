@@ -10,18 +10,19 @@ use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
     CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawDepthOffset, CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError,
-    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
-    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
-    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
-    additive_blend,
+    CpuDrawDepthOffset, CpuDrawOpacityMask, CpuEnvironmentYaw, CpuEnvironmentYawError,
+    CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight,
+    Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
     clustered::evaluate_eon_diffuse,
     depth_offset, depth_only,
     effects::{apply_tone_map, luma},
+    environment_yaw::{self, YawLookup},
     frame::casts_shadow,
     ibl::{Environment, EnvironmentSurface},
     lighting::SpotCone,
@@ -1758,8 +1759,9 @@ fn apply_post_process_hdr(
 }
 
 // Explicit standalone per-render bindings all share the existing original
-// draw ordinals. Keep the ordinary path empty and avoid adding positional
-// options to every renderer call as new borrowed scopes are introduced.
+// draw ordinals; standalone environment orientations are per-render lookups.
+// Keep the ordinary path empty and avoid adding positional options to every
+// renderer call as new borrowed scopes are introduced.
 #[derive(Default)]
 struct DrawBindings<'a> {
     baked: &'a [PreparedLightmap<'a>],
@@ -1770,6 +1772,8 @@ struct DrawBindings<'a> {
     depth_offsets: &'a [CpuDrawDepthOffset],
     additive_blend: &'a [usize],
     bump_maps: &'a [PreparedBumpMap<'a>],
+    background_yaw: Option<YawLookup>,
+    lighting_yaw: Option<YawLookup>,
 }
 
 impl SoftwareFramebuffer {
@@ -2144,6 +2148,47 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render independent explicit CPU HDR panorama and authored IBL yaw.
+    ///
+    /// Finite signed angles in `[-PI, PI]` rotate lookup directions about world
+    /// +Y, not the camera, geometry, authored sources or direct lights.
+    /// The visible panorama uses existing HDR background admission. Lighting
+    /// requires an authored HDR IBL and separate rigid symmetric perspective
+    /// or canonical orthographic camera. Rotated diffuse SH, sharp panorama
+    /// reflection and filtered cube reflection use the original source data.
+    /// Nonempty requests require the bounded static opaque Standard/Unlit
+    /// triangle profile and neutral Linear post with opaque clear, no fog,
+    /// active shadows, selection effects or overlays. Complete admission
+    /// happens before framebuffer writes; later ordinary renderer failures
+    /// retain ordinary behavior. Signed zeros are validated then keep the
+    /// existing lookup; absent options use ordinary rendering. Workers clamp
+    /// to 1..=16. This standalone option does not compose other profiles.
+    pub fn render_with_environment_yaw(
+        &mut self,
+        frame: &Frame,
+        options: CpuEnvironmentYaw<'_>,
+        workers: usize,
+    ) -> Result<(), CpuEnvironmentYawError> {
+        let workers = workers.clamp(1, 16);
+        if options.background.is_none() && options.lighting_yaw.is_none() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        let prepared = environment_yaw::prepare(frame, options)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            prepared.background,
+            DrawBindings {
+                background_yaw: prepared.background_yaw,
+                lighting_yaw: prepared.lighting_yaw,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render using the explicitly opted CPU smooth screen-transmission profile.
     ///
     /// Supported frames sample one immutable opaque scene color/depth snapshot.
@@ -2275,6 +2320,8 @@ impl SoftwareFramebuffer {
             depth_offsets,
             additive_blend,
             bump_maps,
+            background_yaw,
+            lighting_yaw,
         } = bindings;
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -2284,11 +2331,19 @@ impl SoftwareFramebuffer {
         hdr.resize(len, frame.clear);
         self.depth.fill(1.0);
         if let Some(active) = background {
-            for_rows(&mut hdr, width, workers, |y, row| {
-                for (x, pixel) in row.iter_mut().enumerate() {
-                    *pixel = active.sample(x, y, width, height);
-                }
-            });
+            if let Some(yaw) = background_yaw {
+                for_rows(&mut hdr, width, workers, |y, row| {
+                    for (x, pixel) in row.iter_mut().enumerate() {
+                        *pixel = active.sample_yawed(x, y, width, height, yaw);
+                    }
+                });
+            } else {
+                for_rows(&mut hdr, width, workers, |y, row| {
+                    for (x, pixel) in row.iter_mut().enumerate() {
+                        *pixel = active.sample(x, y, width, height);
+                    }
+                });
+            }
         }
 
         let sun_dir = frame
@@ -2341,7 +2396,7 @@ impl SoftwareFramebuffer {
             environment: frame
                 .environment
                 .as_ref()
-                .map(|ibl| Environment::new(ibl, workers)),
+                .map(|ibl| Environment::new(ibl, workers, lighting_yaw)),
         };
 
         // Transform a bounded number of vertices, then let every strip draw them all in

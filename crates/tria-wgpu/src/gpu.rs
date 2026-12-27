@@ -2175,7 +2175,21 @@ impl Renderer {
                         let opaque = data.batches.iter().take_while(|b| !b.transparent);
                         let opaque = opaque.filter(|b| b.key.casts);
                         let mut bound = None;
+                        #[cfg(not(target_arch = "wasm32"))]
+                        let mut shadow_skips = data
+                            .point_shadow_skip_masks
+                            .as_ref()
+                            .filter(|_| c < 6)
+                            .map(|masks| masks.iter());
                         for batch in opaque.chain(&data.caster_batches) {
+                            #[cfg(not(target_arch = "wasm32"))]
+                            if shadow_skips
+                                .as_mut()
+                                .and_then(|masks| masks.next())
+                                .is_some_and(|mask| *mask & (1_u8 << c) != 0)
+                            {
+                                continue;
+                            }
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let plain = !batch.parts.any(Parts::MASK.with(Parts::POSE));
                             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -2209,6 +2223,13 @@ impl Renderer {
                                     0..(batch.range.end - batch.range.start),
                                 );
                             }
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            r81_point_shadow_face_tests::submitted(
+                                c as u32,
+                                &batch.range,
+                                mesh.count,
+                                self.supports_first_instance,
+                            );
                         }
                     }
                 }
@@ -5826,6 +5847,10 @@ mod r48_uniform_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r51_empty_shadow_tests.rs"]
 mod r51_empty_shadow_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r81_point_shadow_face_tests.rs"]
+mod r81_point_shadow_face_tests;
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r54_static_bundle_tests.rs"]

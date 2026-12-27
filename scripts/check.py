@@ -36,6 +36,96 @@ def compression_capabilities(output):
     return {'cases':rows,'sampled_exact':sum(row['advertised'] for row in rows),
             'fallback_exact':sum(not row['advertised'] for row in rows)}
 
+def windows_command_units(arguments):
+    """Conservative Windows process command-line size, including its final NUL."""
+    return len(subprocess.list2cmdline(arguments).encode('utf-16-le'))//2+1
+
+
+def windows_format_plan(root, manifest):
+    """Mirror cargo fmt --all's local workspace recursion, one package per invocation.
+
+    Cargo metadata is authoritative for package membership, all local dependency
+    kinds (including optional/target-specific paths), and declared/auto targets.
+    Do not guess Rust module roots or enumerate arbitrary source files: each
+    package-specific cargo fmt still selects its own targets and edition.
+    """
+    root=Path(root).resolve()
+    def source_file(path):
+        path=Path(path).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise ValueError(f'Invalid local Rustfmt input: {path}')
+        return path
+    pending=[source_file(manifest)]
+    visited=set()
+    packages={}
+    while pending:
+        current=pending.pop(0)
+        if current in visited:
+            continue
+        data=json.loads(subprocess.check_output(['cargo','metadata','--format-version','1','--no-deps',
+                                                '--locked','--manifest-path',str(current)],cwd=root))
+        members=data['workspace_members']
+        rows=data['packages']
+        ids=[pkg['id'] for pkg in rows]
+        workspace=source_file(Path(data['workspace_root'])/'Cargo.toml')
+        if (data['version']!=1 or data['resolve'] is not None or not members or len(members)!=len(set(members))
+                or len(ids)!=len(set(ids)) or set(ids)!=set(members)):
+            raise ValueError(f'Incomplete local Rustfmt metadata: {current}')
+        manifests={source_file(pkg['manifest_path']) for pkg in rows}
+        if len(manifests)!=len(rows) or current not in manifests|{workspace}:
+            raise ValueError(f'Unexpected local Rustfmt workspace: {current}')
+        if len({pkg['name'] for pkg in rows})!=len(rows):
+            raise ValueError(f'Ambiguous local Rustfmt packages: {current}')
+        # cargo fmt --all includes all members of every reached workspace, not
+        # only the member named by the dependency that led to that workspace.
+        visited.update(manifests|{workspace})
+        for pkg in rows:
+            source=source_file(pkg['manifest_path'])
+            if source.name!='Cargo.toml' or pkg['source'] is not None or source in packages:
+                raise ValueError(f'Invalid or duplicate local Rustfmt package: {source}')
+            name=pkg['name']
+            targets=pkg['targets']
+            if not name or not targets:
+                raise ValueError(f'Missing local Rustfmt targets: {source}')
+            paths=sorted(str(source_file(target['src_path'])) for target in targets)
+            # Cargo canonicalizes paths; allow up to eight UTF-16 units of
+            # extended-prefix overhead per target (even if already present)
+            # and 2048 units for the executable and formatter options. Count
+            # all targets together, regardless of edition, for an upper bound.
+            # Never silently pass an individually oversized package.
+            command=['cargo','fmt','--manifest-path',str(source),'--package',name,'--','--check']
+            units=windows_command_units([os.environ.get('RUSTFMT','rustfmt'),'--edition','2024','--check',*paths])+8*len(paths)+2048
+            if units>32767 or windows_command_units(command)>32767:
+                raise ValueError(f'Local Rustfmt package exceeds Windows command-line budget: {source} ({units} UTF-16 units)')
+            packages[source]={'package':name,'manifest':source.relative_to(root).as_posix(),
+                              'targets':sorted(Path(path).relative_to(root).as_posix() for path in paths),
+                              'estimated_utf16_upper_bound':units,'command':command}
+            for dep in pkg['dependencies']:
+                path=dep.get('path')
+                if path is not None:
+                    pending.append(source_file(Path(path)/'Cargo.toml'))
+                elif dep.get('source') is None:
+                    raise ValueError(f'Missing local Rustfmt dependency path: {source} ({dep.get("name")})')
+    if not packages:
+        raise ValueError('No local Rustfmt packages')
+    return sorted(packages.values(),key=lambda pkg:(pkg['package'],pkg['manifest']))
+
+
+def run_windows_format_plan(plan, *, cwd, env):
+    """Run every bounded Cargo fmt command in one existing report gate, failing on the first error."""
+    if not plan:
+        raise ValueError('No local Rustfmt commands')
+    outputs=[]
+    steps=[]
+    for pkg in plan:
+        result=subprocess.run(pkg['command'],cwd=cwd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env)
+        outputs.append(result.stdout)
+        steps.append({'package':pkg['package'],'manifest':pkg['manifest'],'command':pkg['command'],'exit':result.returncode})
+        if result.returncode:
+            break
+    return subprocess.CompletedProcess([row['command'] for row in steps],steps[-1]['exit'],stdout=''.join(outputs)),steps
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--group',choices=('all','core','gpu','wasm','studio','game'),default='all')
@@ -48,10 +138,22 @@ def main():
         p.error('--require-vulkan-parity requires --adapter and --group gpu/all')
     results={'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
              'platform':platform.system()+' '+platform.machine(),'checks':[]}
-    def run(name,cmd,extra=None):
+    def run(name,cmd,extra=None,format_manifest=None):
         print('Checking',name,flush=True)
-        r=subprocess.run(cmd,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env={**os.environ,**(extra or {})})
-        row={'name':name,'command':' '.join(['python3',*cmd[1:]] if cmd[0]==sys.executable else cmd),'exit':r.returncode}
+        env={**os.environ,**(extra or {})}
+        if format_manifest is None:
+            r=subprocess.run(cmd,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env=env)
+            row={'name':name,'command':' '.join(['python3',*cmd[1:]] if cmd[0]==sys.executable else cmd),'exit':r.returncode}
+        else:
+            plan=windows_format_plan(ROOT,ROOT/format_manifest)
+            # Keep the complete actual metadata target inventory and exact
+            # executed subcommands visible, even for the native jobs that do
+            # not upload the ordinary check.json report.
+            print('Rustfmt package plan '+json.dumps(plan,sort_keys=True),flush=True)
+            r,steps=run_windows_format_plan(plan,cwd=ROOT,env=env)
+            print('Rustfmt package exits '+json.dumps(steps,sort_keys=True),flush=True)
+            row={'name':name,'command':'cargo fmt per package (see format_steps)','exit':r.returncode,
+                 'format_plan':plan,'format_steps':steps}
         if extra:row['environment']=extra
         tests=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;',r.stdout)
         if tests:
@@ -84,9 +186,10 @@ def main():
         if opts.group not in ('all',label):continue
         manifest=['--manifest-path',path]
         common=manifest+['--locked','--workspace','--all-features']
-        # `--all` also names every file of the crates this one depends on, which have a group of
-        # their own, and that line is too long for Windows.
-        run(label+'-format',['cargo','fmt',*manifest,*(['--all'] if label=='core' else []),'--','--check'])
+        if platform.system()=='Windows':
+            run(label+'-format',['cargo','fmt',*manifest,'--all','--','--check'],format_manifest=path)
+        else:
+            run(label+'-format',['cargo','fmt',*manifest,'--all','--','--check'])
         run(label+'-clippy',['cargo','clippy',*common,'--all-targets','--','-D','warnings'])
         run(label+'-tests',['cargo','test',*common])
         run(label+'-docs',['cargo','doc',*common,'--no-deps'],{'RUSTDOCFLAGS':'-D warnings'})

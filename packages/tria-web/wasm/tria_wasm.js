@@ -725,6 +725,26 @@ export class TriaEngine {
         }
     }
     /**
+     * Inverse of an unjittered projected point at continuous physical viewport
+     * pixels (top-left origin), with explicit WebGPU clip depth in `[0, 1]`.
+     * Finite offscreen coordinates are allowed. Uses the active perspective or
+     * orthographic camera; unrepresentable homogeneous inverses return an error.
+     * This query does not render, pose the scene or advance frame history.
+     * @param {number} x
+     * @param {number} y
+     * @param {number} depth
+     * @returns {Float32Array}
+     */
+    unproject_point(x, y, depth) {
+        const ret = wasm.triaengine_unproject_point(this.__wbg_ptr, x, y, depth);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Lets the meshes of a node and of everything below it cast and receive shadows, or not.
      * `None` keeps a setting.
      * @param {number} id
@@ -1230,6 +1250,24 @@ export class TriaEngine {
      */
     export_geometry_ply(id, max_bytes) {
         const ret = wasm.triaengine_export_geometry_ply(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
+     * Copies one stored nonempty static local triangle mesh as owned binary STL.
+     * The whole file fits max_bytes, at most 8 MiB, and 250,000 stored vertices.
+     * Facet normals are geometric; primary UVs and authored normals are not stored.
+     * Extra attribute streams are rejected. No scene, transform or render changes.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    export_geometry_stl(id, max_bytes) {
+        const ret = wasm.triaengine_export_geometry_stl(this.__wbg_ptr, id, max_bytes);
         if (ret[3]) {
             throw takeFromExternrefTable0(ret[2]);
         }

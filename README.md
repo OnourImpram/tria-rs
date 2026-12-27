@@ -101,6 +101,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Native CPU normalized depth offsets](docs/CPU_DEPTH_OFFSETS.md), [sampled tube frame recovery](docs/SAMPLED_TUBE_TRANSPORT.md), [native single-batch splat preparation](docs/MIXED_SPLAT_DEPTH_ORDER.md) and bounded [compressed PCD](docs/ASSETS.md#native-ordinary-pcd-point-cloud-import) are separate scoped improvements. Both [Web entries](packages/tria-web/README.md) expose owned decoded texture rectangle edits within a resident-byte cap, without a GPU subimage-upload claim. Studio supports one explicit undoable local translation for eligible selected static local GLB nodes.
 
+[Independent native CPU environment yaw](docs/CPU_ENVIRONMENT_YAW.md) separates HDR panorama and IBL orientation, and [world ray-point residual recovery](docs/WIDENED_OBJECT_SPACE_RAY_HITS.md) preserves nearest-hit ordering and public distance. [Native GPU point-shadow batch face admission](docs/GPU_POINT_SHADOW_FACE_BATCHES.md) conservatively skips proven outside groups: the pinned software-Vulkan regression retained 96 complete images byte-for-byte, with indexed shadow submissions reduced from 5,358 to 966 across its cases, not a physical GPU, frame-time or VRAM measurement. Both [Web entries](packages/tria-web/README.md) expose `camera.fromScreen` for physical pixels and explicit clip depth, plus bounded owned local binary STL export. Studio can frame an eligible selected static local GLB mesh and return to the previous view without changing the scene or edit history.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust
