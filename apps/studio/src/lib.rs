@@ -1899,3 +1899,6 @@ mod r79_post_capability_tests;
 
 #[cfg(test)]
 mod r80_local_translation_tests;
+
+#[cfg(test)]
+mod r81_frame_selected_tests;

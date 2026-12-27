@@ -1089,3 +1089,8 @@ mod r77_ply_export_tests;
 mod r79_geometry_attributes_controls;
 #[cfg(test)]
 mod r79_geometry_attributes_tests;
+
+#[cfg(test)]
+mod r81_stl_export_controls;
+#[cfg(test)]
+mod r81_stl_export_tests;
