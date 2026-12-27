@@ -270,6 +270,16 @@ impl TriaEngine {
         Ok(self.geometries.insert(Geometry::imported(handle)))
     }
 
+    /// Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
+    /// The whole file is limited to max_bytes, at most 8 MiB, and the regular
+    /// import vertex/index limits. Unsupported topology or streams are rejected.
+    /// No scene, transform, material, rendering or geometry allocation changes.
+    pub fn export_geometry_ply(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        Ok(tria::geometry::to_ply_bounded(mesh, max_bytes as usize)?)
+    }
+
     /// Adds a mesh from flat lists and returns its id. Missing normals of triangles are
     /// computed, missing indices count up from 0.
     #[allow(clippy::too_many_arguments)]

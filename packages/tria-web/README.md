@@ -138,13 +138,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
-| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
+| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
@@ -192,6 +192,22 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   geometry ID. Explicitly bind a material/node and release unused geometry;
   no URL fetch, texture attribution, material blending, or Gaussian-splat
   inference is performed. `engine.splats.loadPly` remains a separate API.
+- `engine.geometries.exportPly(id, maxBytes = 8 * 1024 * 1024)` returns an owned
+  `Uint8Array` of binary little-endian PLY for one stored local static geometry on
+  either CPU-capable entry. For example, `const bytes = engine.geometries.exportPly(id)`
+  after an explicit geometry edit produces a new independent file snapshot;
+  `engine.geometries.fromPly(bytes)` reads it as an ordinary mesh. The complete
+  file (including its header) must fit the integer byte cap from zero to 8 MiB
+  and the regular 250,000 stored-vertex / 750,000 index-item limits. It preserves
+  ordered nonempty triangles or identity-indexed nonempty points, positions,
+  authored normals, primary UVs (PLY file V is flipped) and optional float
+  RGBA (sRGB RGB, linear alpha). Line topology, empty triangles, nonidentity
+  point occurrences, tangent/extra UV/skin/morph streams and colors outside
+  linear [0, 1] are rejected rather than silently dropped or clamped. The
+  returned bytes are independent of future edits, removal or engine disposal.
+  No world/pose bake, scene or material export, texture lookup, GPU upload,
+  network request or automatic download occurs. This is a file-byte budget,
+  not total transport/process memory or a lossless arbitrary PLY conversion.
 - `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
   line mesh containing open borders and creases from a triangle geometry. For example,
   a unit box at the default angle has 12 edges, not its face diagonals. Use a material
@@ -872,7 +888,7 @@ exactly vertical view. End them before changing to an incompatible pose.
 Invalid camera changes do not alter the previous pose or controls. An
 incompatible scene import stops orbit and releases its DOM listeners and
 touch-action override. A compatible +Y-up scene import retains the orbit.
-### Symmetric orthographic views
+### Symmetric and asymmetric orthographic views
 
 Use an explicitly authored orthographic camera in either Web entry without
 replacing the scene or changing its resource IDs:
@@ -904,10 +920,34 @@ export remain perspective-only and reject in orthographic mode without
 changing the scene or camera. Likewise, adopting orthographic mode while
 projected Gaussian splat batches are resident, or projecting a loaded
 Gaussian cloud while orthographic is active, is rejected. GLB snapshot
-export supports the active symmetric orthographic camera. This explicit
-camera API does not provide off-center projection, automatic imported
-glTF camera adoption, or a new orthographic orbit, post-effect or splat
-rendering profile.
+export supports the active symmetric orthographic camera.
+
+When composing an off-center view at a fixed camera eye, author all four
+view-space coordinates explicitly with `setOrthographicBounds`:
+
+```ts
+engine.camera.endOrbit();
+engine.camera.setOrthographicBounds({
+  eye: [0, 0, 8], target: [0, 0, 0], up: [0, 1, 0],
+  left: -1, right: 3, bottom: -0.5, top: 2.5, near: 0.5, far: 16.5,
+});
+const bounds = engine.camera.getOrthographicBounds();
+console.log(bounds?.left, bounds?.right);
+engine.camera.lookAt({ eye: [3, 2, 5], target: [0, 0, 0] });
+```
+
+The explicit bounds must be finite and representable with `left < right`,
+`bottom < top` and `0 <= near < far`. The complete snapshot preserves the
+four authored coordinates through resize, including for symmetric views;
+it is null in perspective mode. `getOrthographic()` retains its symmetric
+magnification shape and rejects asymmetric views rather than discarding their
+offset. The raw `orthographic_camera_values()` packet reports half-extents;
+use `orthographic_camera_bounds_values()` for the exact bounds. Invalid pose,
+projection or viewport rays are rejected before adopting a camera. An
+asymmetric camera cannot be represented by the glTF camera snapshot: use
+`exportGlb({ camera: false })` to export the scene without it. This API does
+not provide automatic imported glTF camera adoption, tiled view offsets or
+an orthographic orbit, post-effect or splat rendering profile.
 
 ### Picking styled geometry as well as triangles
 
@@ -1220,6 +1260,8 @@ const file = new Blob([new Uint8Array(glb)], { type: "model/gltf-binary" });
 
 Set `engine.exportGlb({camera: false})` to omit the active camera. The default
 includes the active perspective or supported symmetric orthographic camera.
+If the active orthographic bounds are asymmetric, camera-inclusive export
+rejects rather than moving the eye; explicitly omit the camera to export the scene.
 The snapshot includes the currently visible hierarchy, supported
 mesh and material streams, embedded RGBA textures (PNG), current morph
 weights, live skin bindings and resolved punctual lights. Taking it does

@@ -13,6 +13,7 @@ mod effects;
 mod gpu;
 mod ibl;
 mod material_groups;
+mod opacity_map;
 mod pipeline;
 mod post_groups;
 mod presenter;
@@ -36,6 +37,8 @@ pub use display_capture::GpuDisplayCaptureError;
 #[cfg(not(target_arch = "wasm32"))]
 pub use display_capture::{GpuDisplayCapture, GpuDisplayMap};
 pub use gpu::{GpuError, Options, Renderer, Stats};
+#[cfg(not(target_arch = "wasm32"))]
+pub use opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
 pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStatus};
 #[cfg(not(target_arch = "wasm32"))]
 mod readback;
