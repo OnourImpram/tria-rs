@@ -24,6 +24,8 @@ mkdirSync(resolve(out, 'pictures'), { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary' };
 const server = http.createServer((request, response) => {
   const path = new URL(request.url, 'http://x').pathname;
+  // A browser with a window refuses to stay on a page that is not there.
+  if (path === '/none') return response.writeHead(200, { 'Content-Type': 'text/html' }).end('<p>');
   try {
     const body = readFileSync(path.startsWith('/models/') ? resolve(models, path.slice(8)) : resolve(here, 'dist', '.' + (path === '/' ? '/index.html' : path)));
     response.writeHead(200, { 'Content-Type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
