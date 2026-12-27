@@ -1,0 +1,1560 @@
+{
+  "classification": "independent_fraction_f32_expected_not_native_runtime",
+  "correctedDesiredMarkers": [
+    "R81_RESULT case=anisotropic-negative variant=near routes=7 point_matches=7",
+    "R81_RESULT case=identity-negative variant=near routes=7 point_matches=7",
+    "R81_RESULT case=identity-positive variant=near routes=7 point_matches=7",
+    "R81_RESULT case=reflected variant=near routes=7 point_matches=7",
+    "R81_RESULT case=scaled variant=near routes=7 point_matches=7",
+    "R81_RESULT case=translated variant=near routes=7 point_matches=7",
+    "R81_WORLD case=anisotropic-negative variant=near route=borrowed triangle=1 distance=44ffc000 point=40400000,c0800000,c1200020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=borrowed-both triangle=1 distance=44ffc000 point=40400000,c0800000,c1200020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=borrowed-inverse triangle=1 distance=44ffc000 point=40400000,c0800000,c1200020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=brute triangle=1 distance=44ffc000 point=40400000,c0800000,c1200020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=owned triangle=1 distance=44ffc000 point=40400000,c0800000,c1200020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=owned-both triangle=1 distance=44ffc000 point=40400000,c0800000,c1200020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=owned-inverse triangle=1 distance=44ffc000 point=40400000,c0800000,c1200020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=borrowed-both triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=borrowed-inverse triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=brute triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=owned triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=owned-both triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=owned-inverse triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=borrowed-both triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=borrowed-inverse triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=brute triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=owned triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=owned-both triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=owned-inverse triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=borrowed triangle=1 distance=457fc000 point=00000000,00000000,413fffc0 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=borrowed-both triangle=1 distance=457fc000 point=00000000,00000000,413fffc0 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=borrowed-inverse triangle=1 distance=457fc000 point=00000000,00000000,413fffc0 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=brute triangle=1 distance=457fc000 point=00000000,00000000,413fffc0 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=owned triangle=1 distance=457fc000 point=00000000,00000000,413fffc0 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=owned-both triangle=1 distance=457fc000 point=00000000,00000000,413fffc0 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=owned-inverse triangle=1 distance=457fc000 point=00000000,00000000,413fffc0 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=borrowed triangle=1 distance=457fc000 point=00000000,00000000,41a00020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=borrowed-both triangle=1 distance=457fc000 point=00000000,00000000,41a00020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=borrowed-inverse triangle=1 distance=457fc000 point=00000000,00000000,41a00020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=brute triangle=1 distance=457fc000 point=00000000,00000000,41a00020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=owned triangle=1 distance=457fc000 point=00000000,00000000,41a00020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=owned-both triangle=1 distance=457fc000 point=00000000,00000000,41a00020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=owned-inverse triangle=1 distance=457fc000 point=00000000,00000000,41a00020 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,41880008 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=borrowed-both triangle=1 distance=447fc000 point=00000000,00000000,41880008 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=borrowed-inverse triangle=1 distance=447fc000 point=00000000,00000000,41880008 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=brute triangle=1 distance=447fc000 point=00000000,00000000,41880008 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=owned triangle=1 distance=447fc000 point=00000000,00000000,41880008 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=owned-both triangle=1 distance=447fc000 point=00000000,00000000,41880008 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=owned-inverse triangle=1 distance=447fc000 point=00000000,00000000,41880008 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000"
+  ],
+  "desiredTests": {
+    "r81_desired_anisotropic_negative": "anisotropic-negative",
+    "r81_desired_identity_negative": "identity-negative",
+    "r81_desired_identity_positive": "identity-positive",
+    "r81_desired_reflected": "reflected",
+    "r81_desired_scaled": "scaled",
+    "r81_desired_translated": "translated"
+  },
+  "official": [
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "44ffc000",
+      "localDepth": [
+        65537,
+        65536
+      ],
+      "localSign": -1,
+      "name": "anisotropic-negative",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "40400000,c0800000,c1200000",
+      "origin": [
+        [
+          3,
+          1
+        ],
+        [
+          -4,
+          1
+        ],
+        [
+          -2056,
+          1
+        ]
+      ],
+      "point": "40400000,c0800000,c1200020",
+      "scale": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          3,
+          1
+        ],
+        [
+          -4,
+          1
+        ],
+        [
+          -8,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "near",
+      "worldParameter": [
+        67043327,
+        32768
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "44ffb800",
+      "localDepth": [
+        9,
+        8
+      ],
+      "localSign": -1,
+      "name": "anisotropic-negative",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "40400000,c0800000,c1240000",
+      "origin": [
+        [
+          3,
+          1
+        ],
+        [
+          -4,
+          1
+        ],
+        [
+          -2056,
+          1
+        ]
+      ],
+      "point": "40400000,c0800000,c1240000",
+      "scale": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          3,
+          1
+        ],
+        [
+          -4,
+          1
+        ],
+        [
+          -8,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "resolved",
+      "worldParameter": [
+        8183,
+        4
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "44ffc000",
+      "localDepth": [
+        1,
+        1
+      ],
+      "localSign": -1,
+      "name": "anisotropic-negative",
+      "normal": "00000000,00000000,3f800000",
+      "oldPoint": "40400000,c0800000,c1200000",
+      "origin": [
+        [
+          3,
+          1
+        ],
+        [
+          -4,
+          1
+        ],
+        [
+          -2056,
+          1
+        ]
+      ],
+      "point": "40400000,c0800000,c1200000",
+      "scale": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          3,
+          1
+        ],
+        [
+          -4,
+          1
+        ],
+        [
+          -8,
+          1
+        ]
+      ],
+      "triangle": 0,
+      "uv": "3d800000,3e000000",
+      "variant": "tie",
+      "worldParameter": [
+        2046,
+        1
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "447fc000",
+      "localDepth": [
+        65537,
+        65536
+      ],
+      "localSign": -1,
+      "name": "identity-negative",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,bf800000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -1024,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,bf800080",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "near",
+      "worldParameter": [
+        67043327,
+        65536
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "447fb800",
+      "localDepth": [
+        9,
+        8
+      ],
+      "localSign": -1,
+      "name": "identity-negative",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,bf900000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -1024,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,bf900000",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "resolved",
+      "worldParameter": [
+        8183,
+        8
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "447fc000",
+      "localDepth": [
+        1,
+        1
+      ],
+      "localSign": -1,
+      "name": "identity-negative",
+      "normal": "00000000,00000000,3f800000",
+      "oldPoint": "00000000,00000000,bf800000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -1024,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,bf800000",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 0,
+      "uv": "3d800000,3e000000",
+      "variant": "tie",
+      "worldParameter": [
+        1023,
+        1
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "447fc000",
+      "localDepth": [
+        65537,
+        65536
+      ],
+      "localSign": 1,
+      "name": "identity-positive",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,3f800000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1024,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,3f800080",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "near",
+      "worldParameter": [
+        67043327,
+        65536
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "447fb800",
+      "localDepth": [
+        9,
+        8
+      ],
+      "localSign": 1,
+      "name": "identity-positive",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,3f900000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1024,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,3f900000",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "resolved",
+      "worldParameter": [
+        8183,
+        8
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "447fc000",
+      "localDepth": [
+        1,
+        1
+      ],
+      "localSign": 1,
+      "name": "identity-positive",
+      "normal": "00000000,00000000,3f800000",
+      "oldPoint": "00000000,00000000,3f800000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1024,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,3f800000",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 0,
+      "uv": "3d800000,3e000000",
+      "variant": "tie",
+      "worldParameter": [
+        1023,
+        1
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "453fca00",
+      "localDepth": [
+        9,
+        8
+      ],
+      "localSign": 1,
+      "name": "ordinary-nondyadic",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,40580000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          3072,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,40580000",
+      "scale": [
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "resolved",
+      "worldParameter": [
+        24549,
+        8
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "453fd000",
+      "localDepth": [
+        1,
+        1
+      ],
+      "localSign": 1,
+      "name": "ordinary-nondyadic",
+      "normal": "00000000,00000000,3f800000",
+      "oldPoint": "00000000,00000000,40400000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          3072,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,40400000",
+      "scale": [
+        [
+          3,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "triangle": 0,
+      "uv": "3d800000,3e000000",
+      "variant": "tie",
+      "worldParameter": [
+        3069,
+        1
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "457fc000",
+      "localDepth": [
+        65537,
+        65536
+      ],
+      "localSign": 1,
+      "name": "reflected",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,41400000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -4080,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,413fffc0",
+      "scale": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          -4,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "near",
+      "worldParameter": [
+        67043327,
+        16384
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "457fb800",
+      "localDepth": [
+        9,
+        8
+      ],
+      "localSign": 1,
+      "name": "reflected",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,41380000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -4080,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41380000",
+      "scale": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          -4,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "resolved",
+      "worldParameter": [
+        8183,
+        2
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": 1,
+      "distance": "457fc000",
+      "localDepth": [
+        1,
+        1
+      ],
+      "localSign": 1,
+      "name": "reflected",
+      "normal": "00000000,00000000,bf800000",
+      "oldPoint": "00000000,00000000,41400000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -4080,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41400000",
+      "scale": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          -4,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 0,
+      "uv": "3d800000,3e000000",
+      "variant": "tie",
+      "worldParameter": [
+        4092,
+        1
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "457fc000",
+      "localDepth": [
+        65537,
+        65536
+      ],
+      "localSign": 1,
+      "name": "scaled",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,41a00000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          4112,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41a00020",
+      "scale": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          4,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "near",
+      "worldParameter": [
+        67043327,
+        16384
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "457fb800",
+      "localDepth": [
+        9,
+        8
+      ],
+      "localSign": 1,
+      "name": "scaled",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,41a40000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          4112,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41a40000",
+      "scale": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          4,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "resolved",
+      "worldParameter": [
+        8183,
+        2
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "457fc000",
+      "localDepth": [
+        1,
+        1
+      ],
+      "localSign": 1,
+      "name": "scaled",
+      "normal": "00000000,00000000,3f800000",
+      "oldPoint": "00000000,00000000,41a00000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          4112,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41a00000",
+      "scale": [
+        [
+          2,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          4,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 0,
+      "uv": "3d800000,3e000000",
+      "variant": "tie",
+      "worldParameter": [
+        4092,
+        1
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "447fc000",
+      "localDepth": [
+        65537,
+        65536
+      ],
+      "localSign": 1,
+      "name": "translated",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,41880000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1040,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41880008",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "near",
+      "worldParameter": [
+        67043327,
+        65536
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "447fb800",
+      "localDepth": [
+        9,
+        8
+      ],
+      "localSign": 1,
+      "name": "translated",
+      "normal": "3f800000,00000000,00000000",
+      "oldPoint": "00000000,00000000,41890000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1040,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41890000",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 1,
+      "uv": "3f100000,3f000000",
+      "variant": "resolved",
+      "worldParameter": [
+        8183,
+        8
+      ]
+    },
+    {
+      "bary": "3e800000,3e800000,3f000000",
+      "direction": -1,
+      "distance": "447fc000",
+      "localDepth": [
+        1,
+        1
+      ],
+      "localSign": 1,
+      "name": "translated",
+      "normal": "00000000,00000000,3f800000",
+      "oldPoint": "00000000,00000000,41880000",
+      "origin": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1040,
+          1
+        ]
+      ],
+      "point": "00000000,00000000,41880000",
+      "scale": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "translation": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          16,
+          1
+        ]
+      ],
+      "triangle": 0,
+      "uv": "3d800000,3e000000",
+      "variant": "tie",
+      "worldParameter": [
+        1023,
+        1
+      ]
+    }
+  ],
+  "oldDesiredMarkers": [
+    "R81_RESULT case=anisotropic-negative variant=near routes=7 point_matches=0",
+    "R81_RESULT case=identity-negative variant=near routes=7 point_matches=0",
+    "R81_RESULT case=identity-positive variant=near routes=7 point_matches=0",
+    "R81_RESULT case=reflected variant=near routes=7 point_matches=0",
+    "R81_RESULT case=scaled variant=near routes=7 point_matches=0",
+    "R81_RESULT case=translated variant=near routes=7 point_matches=0",
+    "R81_WORLD case=anisotropic-negative variant=near route=borrowed triangle=1 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=borrowed-both triangle=1 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=borrowed-inverse triangle=1 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=brute triangle=1 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=owned triangle=1 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=owned-both triangle=1 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=near route=owned-inverse triangle=1 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=borrowed-both triangle=1 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=borrowed-inverse triangle=1 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=brute triangle=1 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=owned triangle=1 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=owned-both triangle=1 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=near route=owned-inverse triangle=1 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=borrowed-both triangle=1 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=borrowed-inverse triangle=1 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=brute triangle=1 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=owned triangle=1 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=owned-both triangle=1 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=near route=owned-inverse triangle=1 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=borrowed triangle=1 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=borrowed-both triangle=1 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=borrowed-inverse triangle=1 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=brute triangle=1 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=owned triangle=1 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=owned-both triangle=1 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=near route=owned-inverse triangle=1 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=borrowed triangle=1 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=borrowed-both triangle=1 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=borrowed-inverse triangle=1 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=brute triangle=1 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=owned triangle=1 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=owned-both triangle=1 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=near route=owned-inverse triangle=1 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=borrowed-both triangle=1 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=borrowed-inverse triangle=1 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=brute triangle=1 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=owned triangle=1 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=owned-both triangle=1 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=near route=owned-inverse triangle=1 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000"
+  ],
+  "priorMarkers": [
+    "R81_DENIAL case=empty route=borrowed hit=false",
+    "R81_DENIAL case=empty route=borrowed-both hit=false",
+    "R81_DENIAL case=empty route=borrowed-inverse hit=false",
+    "R81_DENIAL case=empty route=brute hit=false",
+    "R81_DENIAL case=empty route=owned hit=false",
+    "R81_DENIAL case=empty route=owned-both hit=false",
+    "R81_DENIAL case=empty route=owned-inverse hit=false",
+    "R81_DENIAL case=lines route=borrowed hit=false",
+    "R81_DENIAL case=lines route=borrowed-both hit=false",
+    "R81_DENIAL case=lines route=borrowed-inverse hit=false",
+    "R81_DENIAL case=lines route=brute hit=false",
+    "R81_DENIAL case=lines route=owned hit=false",
+    "R81_DENIAL case=lines route=owned-both hit=false",
+    "R81_DENIAL case=lines route=owned-inverse hit=false",
+    "R81_DENIAL case=miss route=borrowed hit=false",
+    "R81_DENIAL case=miss route=borrowed-both hit=false",
+    "R81_DENIAL case=miss route=borrowed-inverse hit=false",
+    "R81_DENIAL case=miss route=brute hit=false",
+    "R81_DENIAL case=miss route=owned hit=false",
+    "R81_DENIAL case=miss route=owned-both hit=false",
+    "R81_DENIAL case=miss route=owned-inverse hit=false",
+    "R81_DENIAL case=nonfinite route=borrowed hit=false",
+    "R81_DENIAL case=nonfinite route=borrowed-both hit=false",
+    "R81_DENIAL case=nonfinite route=borrowed-inverse hit=false",
+    "R81_DENIAL case=nonfinite route=brute hit=false",
+    "R81_DENIAL case=nonfinite route=owned hit=false",
+    "R81_DENIAL case=nonfinite route=owned-both hit=false",
+    "R81_DENIAL case=nonfinite route=owned-inverse hit=false",
+    "R81_DENIAL case=points route=borrowed hit=false",
+    "R81_DENIAL case=points route=borrowed-both hit=false",
+    "R81_DENIAL case=points route=borrowed-inverse hit=false",
+    "R81_DENIAL case=points route=brute hit=false",
+    "R81_DENIAL case=points route=owned hit=false",
+    "R81_DENIAL case=points route=owned-both hit=false",
+    "R81_DENIAL case=points route=owned-inverse hit=false",
+    "R81_DENIAL case=projective route=borrowed hit=false",
+    "R81_DENIAL case=projective route=borrowed-both hit=false",
+    "R81_DENIAL case=projective route=borrowed-inverse hit=false",
+    "R81_DENIAL case=projective route=brute hit=false",
+    "R81_DENIAL case=projective route=owned hit=false",
+    "R81_DENIAL case=projective route=owned-both hit=false",
+    "R81_DENIAL case=projective route=owned-inverse hit=false",
+    "R81_DENIAL case=singular route=borrowed hit=false",
+    "R81_DENIAL case=singular route=borrowed-both hit=false",
+    "R81_DENIAL case=singular route=borrowed-inverse hit=false",
+    "R81_DENIAL case=singular route=brute hit=false",
+    "R81_DENIAL case=singular route=owned hit=false",
+    "R81_DENIAL case=singular route=owned-both hit=false",
+    "R81_DENIAL case=singular route=owned-inverse hit=false",
+    "R81_LOCAL case=identity-negative variant=all-far route=borrowed triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_LOCAL case=identity-negative variant=all-far route=brute triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_LOCAL case=identity-negative variant=all-far route=owned triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_LOCAL case=identity-negative variant=all-near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-negative variant=all-near route=brute triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-negative variant=all-near route=owned triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-negative variant=nearest route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-negative variant=nearest route=brute triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-negative variant=nearest route=owned triangle=1 distance=447fc000 point=00000000,00000000,bf800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-positive variant=all-far route=borrowed triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_LOCAL case=identity-positive variant=all-far route=brute triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_LOCAL case=identity-positive variant=all-far route=owned triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_LOCAL case=identity-positive variant=all-near route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-positive variant=all-near route=brute triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-positive variant=all-near route=owned triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-positive variant=nearest route=borrowed triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-positive variant=nearest route=brute triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_LOCAL case=identity-positive variant=nearest route=owned triangle=1 distance=447fc000 point=00000000,00000000,3f800080 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_RESULT case=anisotropic-negative variant=resolved routes=7 point_matches=7",
+    "R81_RESULT case=anisotropic-negative variant=tie routes=7 point_matches=7",
+    "R81_RESULT case=identity-negative variant=resolved routes=7 point_matches=7",
+    "R81_RESULT case=identity-negative variant=tie routes=7 point_matches=7",
+    "R81_RESULT case=identity-positive variant=resolved routes=7 point_matches=7",
+    "R81_RESULT case=identity-positive variant=tie routes=7 point_matches=7",
+    "R81_RESULT case=ordinary-nondyadic variant=resolved routes=7 point_matches=7",
+    "R81_RESULT case=ordinary-nondyadic variant=tie routes=7 point_matches=7",
+    "R81_RESULT case=reflected variant=resolved routes=7 point_matches=7",
+    "R81_RESULT case=reflected variant=tie routes=7 point_matches=7",
+    "R81_RESULT case=scaled variant=resolved routes=7 point_matches=7",
+    "R81_RESULT case=scaled variant=tie routes=7 point_matches=7",
+    "R81_RESULT case=translated variant=resolved routes=7 point_matches=7",
+    "R81_RESULT case=translated variant=tie routes=7 point_matches=7",
+    "R81_WORLD case=anisotropic-negative variant=resolved route=borrowed triangle=1 distance=44ffb800 point=40400000,c0800000,c1240000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=resolved route=borrowed-both triangle=1 distance=44ffb800 point=40400000,c0800000,c1240000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=resolved route=borrowed-inverse triangle=1 distance=44ffb800 point=40400000,c0800000,c1240000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=resolved route=brute triangle=1 distance=44ffb800 point=40400000,c0800000,c1240000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=resolved route=owned triangle=1 distance=44ffb800 point=40400000,c0800000,c1240000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=resolved route=owned-both triangle=1 distance=44ffb800 point=40400000,c0800000,c1240000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=resolved route=owned-inverse triangle=1 distance=44ffb800 point=40400000,c0800000,c1240000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=anisotropic-negative variant=tie route=borrowed triangle=0 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=anisotropic-negative variant=tie route=borrowed-both triangle=0 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=anisotropic-negative variant=tie route=borrowed-inverse triangle=0 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=anisotropic-negative variant=tie route=brute triangle=0 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=anisotropic-negative variant=tie route=owned triangle=0 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=anisotropic-negative variant=tie route=owned-both triangle=0 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=anisotropic-negative variant=tie route=owned-inverse triangle=0 distance=44ffc000 point=40400000,c0800000,c1200000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-negative variant=resolved route=borrowed triangle=1 distance=447fb800 point=00000000,00000000,bf900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=resolved route=borrowed-both triangle=1 distance=447fb800 point=00000000,00000000,bf900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=resolved route=borrowed-inverse triangle=1 distance=447fb800 point=00000000,00000000,bf900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=resolved route=brute triangle=1 distance=447fb800 point=00000000,00000000,bf900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=resolved route=owned triangle=1 distance=447fb800 point=00000000,00000000,bf900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=resolved route=owned-both triangle=1 distance=447fb800 point=00000000,00000000,bf900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=resolved route=owned-inverse triangle=1 distance=447fb800 point=00000000,00000000,bf900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-negative variant=tie route=borrowed triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-negative variant=tie route=borrowed-both triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-negative variant=tie route=borrowed-inverse triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-negative variant=tie route=brute triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-negative variant=tie route=owned triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-negative variant=tie route=owned-both triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-negative variant=tie route=owned-inverse triangle=0 distance=447fc000 point=00000000,00000000,bf800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-positive variant=resolved route=borrowed triangle=1 distance=447fb800 point=00000000,00000000,3f900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=resolved route=borrowed-both triangle=1 distance=447fb800 point=00000000,00000000,3f900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=resolved route=borrowed-inverse triangle=1 distance=447fb800 point=00000000,00000000,3f900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=resolved route=brute triangle=1 distance=447fb800 point=00000000,00000000,3f900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=resolved route=owned triangle=1 distance=447fb800 point=00000000,00000000,3f900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=resolved route=owned-both triangle=1 distance=447fb800 point=00000000,00000000,3f900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=resolved route=owned-inverse triangle=1 distance=447fb800 point=00000000,00000000,3f900000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=identity-positive variant=tie route=borrowed triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-positive variant=tie route=borrowed-both triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-positive variant=tie route=borrowed-inverse triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-positive variant=tie route=brute triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-positive variant=tie route=owned triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-positive variant=tie route=owned-both triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=identity-positive variant=tie route=owned-inverse triangle=0 distance=447fc000 point=00000000,00000000,3f800000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=ordinary-nondyadic variant=resolved route=borrowed triangle=1 distance=453fca00 point=00000000,00000000,40580000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=ordinary-nondyadic variant=resolved route=borrowed-both triangle=1 distance=453fca00 point=00000000,00000000,40580000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=ordinary-nondyadic variant=resolved route=borrowed-inverse triangle=1 distance=453fca00 point=00000000,00000000,40580000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=ordinary-nondyadic variant=resolved route=brute triangle=1 distance=453fca00 point=00000000,00000000,40580000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=ordinary-nondyadic variant=resolved route=owned triangle=1 distance=453fca00 point=00000000,00000000,40580000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=ordinary-nondyadic variant=resolved route=owned-both triangle=1 distance=453fca00 point=00000000,00000000,40580000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=ordinary-nondyadic variant=resolved route=owned-inverse triangle=1 distance=453fca00 point=00000000,00000000,40580000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=ordinary-nondyadic variant=tie route=borrowed triangle=0 distance=453fd000 point=00000000,00000000,40400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=ordinary-nondyadic variant=tie route=borrowed-both triangle=0 distance=453fd000 point=00000000,00000000,40400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=ordinary-nondyadic variant=tie route=borrowed-inverse triangle=0 distance=453fd000 point=00000000,00000000,40400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=ordinary-nondyadic variant=tie route=brute triangle=0 distance=453fd000 point=00000000,00000000,40400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=ordinary-nondyadic variant=tie route=owned triangle=0 distance=453fd000 point=00000000,00000000,40400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=ordinary-nondyadic variant=tie route=owned-both triangle=0 distance=453fd000 point=00000000,00000000,40400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=ordinary-nondyadic variant=tie route=owned-inverse triangle=0 distance=453fd000 point=00000000,00000000,40400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=reflected variant=resolved route=borrowed triangle=1 distance=457fb800 point=00000000,00000000,41380000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=resolved route=borrowed-both triangle=1 distance=457fb800 point=00000000,00000000,41380000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=resolved route=borrowed-inverse triangle=1 distance=457fb800 point=00000000,00000000,41380000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=resolved route=brute triangle=1 distance=457fb800 point=00000000,00000000,41380000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=resolved route=owned triangle=1 distance=457fb800 point=00000000,00000000,41380000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=resolved route=owned-both triangle=1 distance=457fb800 point=00000000,00000000,41380000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=resolved route=owned-inverse triangle=1 distance=457fb800 point=00000000,00000000,41380000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=reflected variant=tie route=borrowed triangle=0 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,bf800000 uv=3d800000,3e000000",
+    "R81_WORLD case=reflected variant=tie route=borrowed-both triangle=0 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,bf800000 uv=3d800000,3e000000",
+    "R81_WORLD case=reflected variant=tie route=borrowed-inverse triangle=0 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,bf800000 uv=3d800000,3e000000",
+    "R81_WORLD case=reflected variant=tie route=brute triangle=0 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,bf800000 uv=3d800000,3e000000",
+    "R81_WORLD case=reflected variant=tie route=owned triangle=0 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,bf800000 uv=3d800000,3e000000",
+    "R81_WORLD case=reflected variant=tie route=owned-both triangle=0 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,bf800000 uv=3d800000,3e000000",
+    "R81_WORLD case=reflected variant=tie route=owned-inverse triangle=0 distance=457fc000 point=00000000,00000000,41400000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,bf800000 uv=3d800000,3e000000",
+    "R81_WORLD case=scaled variant=resolved route=borrowed triangle=1 distance=457fb800 point=00000000,00000000,41a40000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=resolved route=borrowed-both triangle=1 distance=457fb800 point=00000000,00000000,41a40000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=resolved route=borrowed-inverse triangle=1 distance=457fb800 point=00000000,00000000,41a40000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=resolved route=brute triangle=1 distance=457fb800 point=00000000,00000000,41a40000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=resolved route=owned triangle=1 distance=457fb800 point=00000000,00000000,41a40000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=resolved route=owned-both triangle=1 distance=457fb800 point=00000000,00000000,41a40000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=resolved route=owned-inverse triangle=1 distance=457fb800 point=00000000,00000000,41a40000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=scaled variant=tie route=borrowed triangle=0 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=scaled variant=tie route=borrowed-both triangle=0 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=scaled variant=tie route=borrowed-inverse triangle=0 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=scaled variant=tie route=brute triangle=0 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=scaled variant=tie route=owned triangle=0 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=scaled variant=tie route=owned-both triangle=0 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=scaled variant=tie route=owned-inverse triangle=0 distance=457fc000 point=00000000,00000000,41a00000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=translated variant=resolved route=borrowed triangle=1 distance=447fb800 point=00000000,00000000,41890000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=resolved route=borrowed-both triangle=1 distance=447fb800 point=00000000,00000000,41890000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=resolved route=borrowed-inverse triangle=1 distance=447fb800 point=00000000,00000000,41890000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=resolved route=brute triangle=1 distance=447fb800 point=00000000,00000000,41890000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=resolved route=owned triangle=1 distance=447fb800 point=00000000,00000000,41890000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=resolved route=owned-both triangle=1 distance=447fb800 point=00000000,00000000,41890000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=resolved route=owned-inverse triangle=1 distance=447fb800 point=00000000,00000000,41890000 bary=3e800000,3e800000,3f000000 normal=3f800000,00000000,00000000 uv=3f100000,3f000000",
+    "R81_WORLD case=translated variant=tie route=borrowed triangle=0 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=translated variant=tie route=borrowed-both triangle=0 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=translated variant=tie route=borrowed-inverse triangle=0 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=translated variant=tie route=brute triangle=0 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=translated variant=tie route=owned triangle=0 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=translated variant=tie route=owned-both triangle=0 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000",
+    "R81_WORLD case=translated variant=tie route=owned-inverse triangle=0 distance=447fc000 point=00000000,00000000,41880000 bary=3e800000,3e800000,3f000000 normal=00000000,00000000,3f800000 uv=3d800000,3e000000"
+  ],
+  "priorTests": [
+    "r81_prior_misses_and_invalid_transforms",
+    "r81_prior_non_dyadic_exact_local_parameter",
+    "r81_prior_object_space_nearest_and_all",
+    "r81_prior_world_ties_and_resolvable_layers"
+  ]
+}

@@ -1,0 +1,4 @@
+fe502a3a5b047bfc2c30cb97c245741a39437a57f8d82a702dd26223c2b77043  scripts/r81-environment-yaw/source-pins.sha256
+a30c1a2c1c078dcfd715fe86d82e33debc0a5eaf66efe7eef4a5496ac9df33a1  scripts/r81-environment-yaw/fixture-pins.sha256
+ddbb3d06323df6e74d0a19095e314093578aa9f066849a51a196eb97792ed7a1  scripts/r81-environment-yaw/run-r81-yaw.sh
+278987e1ac660cb38a8ca84d7a7e940e821f96fb9c4f008ef6979dc30f80e047  scripts/r81-environment-yaw/verify-r81-yaw.py

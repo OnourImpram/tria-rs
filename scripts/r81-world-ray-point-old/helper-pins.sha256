@@ -1,0 +1,7 @@
+e51a45a217c7381e4a00ceec60143ef18b9106f94a249f3fd45b927ae1f8e2bb  scripts/r81-world-ray-point-old/official-r188-world-point.mjs
+141993b78c7edb60f5d16840316acbef97265920e3458a681cd3e2388dc1ba94  scripts/r81-world-ray-point-old/oracle.expected.json
+b6b861429965ef0dfc5cb43c59378eb10a0b2302900e1ef780180e8f94fb8e0c  scripts/r81-world-ray-point-old/oracle.py
+9f96b841e17c3b5dd57c45ca6645549274ed3e440d66c75307bae424ce21d9a3  scripts/r81-world-ray-point-old/parser-selftest.py
+dabf40f2be34305a9325c36ae745919ac6520cd3a4c8cb207bbfeb7f79e7d146  scripts/r81-world-ray-point-old/run.sh
+a3e5672d8b2d9761e7b5fe5c87b75ddba22cfab51abfe493e3116642d0fccec8  scripts/r81-world-ray-point-old/verify-source.py
+6dfbcb92b9ad8512643dba06f0c8e9602fd37bebefa82b0b064e54a652001bb6  scripts/r81-world-ray-point-old/verify.py

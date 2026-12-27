@@ -1,0 +1,51 @@
+{
+  "acceptedMainQualityRun": "52121677475",
+  "base": "32835f0edf17eb1a71c06105e9f91d9aaa6988f6",
+  "baseTree": "aa8c62c586e302ab0bf677187e331edd0d0d49ce",
+  "expected": {
+    "bytes": 2044,
+    "sha256": "72430e64b20869b03ca345634214189cab53252633cd0cf38e0f9a09b7d5d6a5"
+  },
+  "files": {
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 43538,
+      "git_blob": "f1cee59717811df169441e11a6258703695574c5",
+      "parent": {
+        "bytes": 43456,
+        "sha256": "fad1d36b1196c703ae3b89614b19e504772642d72825bd47d3988da4081c808b"
+      },
+      "sha256": "148db383b299aa337df0b4af5fab6cea393e435f88bc1875708e1b91eba8f4d0"
+    },
+    "crates/tria-wasm/src/geometry/r81_stl_export_controls.rs": {
+      "bytes": 6618,
+      "git_blob": "eec26269552fadd2d329276481272ab74167b9ad",
+      "sha256": "33b95b1a6d0eb786db5c2b9d57931cf5b5171c2deb68f7f78217ac8f00af4e1d"
+    },
+    "crates/tria-wasm/src/geometry/r81_stl_export_tests.rs": {
+      "bytes": 7905,
+      "git_blob": "7dfe48940fd4c9996bfba3f6bf6cb1f9e2c678eb",
+      "sha256": "2d436de28511fe3a244c0c7d116fe49891403cf4d8486086ed2b53c9dce66937"
+    },
+    "packages/tria-web/test/r81-stl-export.test.mjs": {
+      "bytes": 10122,
+      "git_blob": "594c5866596211e7e047f0ebadf3109bf30d3581",
+      "sha256": "e9666f9b85425af8322a9dff833050f058aecaa222d031fa18329c1732d9b79a"
+    },
+    "packages/tria-web/test/r81-stl-export.types.ts": {
+      "bytes": 577,
+      "git_blob": "35f6280203e2efe2ea5a484e9f862242f9584f3d",
+      "sha256": "7c0bba8e3e0d889cdc31411e7301520469572d6da828050c1dc8260baca01b50"
+    },
+    "scripts/verify-r81-stl-export.py": {
+      "bytes": 15831,
+      "git_blob": "918280503e6f3c4a6021a39d395f27715236db2b",
+      "sha256": "a2041f25824ad77ad226c0fa1aeae491ebaf67e138446b57b09c13b9cb0fb015"
+    }
+  },
+  "patch": {
+    "bytes": 43803,
+    "sha256": "240ca3ea8c1cb1d7e20bebc008e4f0d704870e0f462eb019830d69cc02f0e7f4"
+  },
+  "test": "d9e7b5799c7ae1612655d5f03c4a16dc47c623c7",
+  "testTree": "cfda85cf5d4a15a0f163c89bc3591a0a2304d715"
+}
