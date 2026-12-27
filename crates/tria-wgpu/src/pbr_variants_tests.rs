@@ -1,5 +1,6 @@
 //! Every lighter variant of the lit shader against the full one, on the same device.
 use super::*;
+use crate::pbr_variants::BUILT;
 use tria_geometry::{MeshData, compute_tangents};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
@@ -651,6 +652,73 @@ fn nodes_that_stand_still_change_no_picture_when_they_become_copies() {
             .transform_mut()
             .set_translation(Vec3::ZERO);
     }
+}
+
+/// Nodes that turn into copies keep the pipelines they had. A new one would be compiled in the
+/// middle of a running program, where a browser answers with a frame that takes far too long.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn nodes_that_stand_still_need_no_new_pipeline() {
+    let mut kinds = materials();
+    let unlit = Material {
+        unlit: true,
+        base_color: [0.9, 0.4, 0.1, 1.0],
+        ..Material::default()
+    };
+    let both = Material {
+        double_sided: true,
+        ..unlit.clone()
+    };
+    kinds.extend([("unlit", unlit), ("unlit from both sides", both)]);
+    let (mut turned, mut changed) = (0, Vec::new());
+    for (name, material) in kinds {
+        for force_tier1 in [false, true] {
+            let mut stage = tria_render::Stage::default();
+            stage.lights = frame().lights;
+            stage.lights.sun = Some(frame().sun);
+            stage.csm = Some(CsmSettings::default());
+            let mesh = stage.meshes.insert(MeshData::uv_sphere(0.1, 8, 6).unwrap());
+            let paint = stage.materials.insert(material.clone());
+            for i in 0..400_usize {
+                let [x, y] = [i % 20, i / 20].map(|v| v as f32 * 0.25 - 2.4);
+                let mut node = Node::new("ball");
+                *node.transform_mut() = tria_scene::Transform::new(
+                    Vec3::new(x, y, 0.0),
+                    tria_math::Quat::IDENTITY,
+                    Vec3::ONE,
+                );
+                let node = stage.scene.add_root(node).unwrap();
+                stage.attach(node, mesh, paint).unwrap();
+            }
+            let mut gpu = pollster::block_on(Renderer::headless(Options {
+                sample_count: 1,
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            let eye = Vec3::new(0.0, 0.0, 7.0);
+            let look = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+            let projection = Mat4::perspective_rh_zo(0.7, 1.0, 0.1, 60.0).unwrap();
+            let mut show = || {
+                let frame = stage
+                    .extract_instanced(look, projection, eye, true)
+                    .unwrap();
+                let rgba = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+                (!frame.instance_batches.is_empty(), rgba)
+            };
+            let first = show();
+            assert!(!first.0);
+            let built = BUILT.get();
+            let last = (0..12).map(|_| show()).last().unwrap();
+            assert!(first.1 == last.1, "{name}: the picture changed");
+            turned += usize::from(last.0);
+            if BUILT.get() != built {
+                changed.push((name, force_tier1, BUILT.get() - built));
+            }
+        }
+    }
+    assert!(turned >= 12, "only {turned} turned into copies");
+    assert_eq!(changed, [], "compiled when the nodes turned into copies");
 }
 
 /// More vertices than one part of an upload holds, some shared by points and by triangles of a

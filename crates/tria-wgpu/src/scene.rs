@@ -1606,13 +1606,17 @@ impl Prepared {
                 .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
             stats.instances += end - start;
             stats.triangles += draw.mesh.triangle_count() as u64 * u64::from(end - start);
+            // The pipelines that the same draws have one by one, which know no color of a copy.
+            // Nothing deforms a copy.
+            let plain = set.colors().is_none()
+                && untextured_opaque_unlit(draw, key, &material_rows.rows[row as usize]);
             batches.push(Batch {
                 color_cull: OpaqueCullRuns::Legacy,
                 key,
                 range: start..end,
                 transparent: false,
-                untextured_unlit_opaque: false,
-                static_unlit_opaque: false,
+                untextured_unlit_opaque: plain,
+                static_unlit_opaque: plain,
                 parts,
                 flat: false,
             });

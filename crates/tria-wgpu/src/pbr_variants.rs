@@ -29,6 +29,12 @@ struct Unbuilt<T> {
     build: Build<T>,
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Pipelines that this thread compiled at their first use.
+    pub(crate) static BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// A pipeline that is compiled when it is first used. Most programs use a few of the many the
 /// renderer knows, and compiling all of them is most of its start time in a browser.
 pub(crate) struct Lazy<T>(Arc<Unbuilt<T>>);
@@ -61,7 +67,11 @@ impl<T> Deref for Lazy<T> {
     type Target = T;
 
     fn deref(&self) -> &T {
-        self.0.ready.get_or_init(|| (self.0.build)())
+        self.0.ready.get_or_init(|| {
+            #[cfg(test)]
+            BUILT.set(BUILT.get() + 1);
+            (self.0.build)()
+        })
     }
 }
 
@@ -311,7 +321,11 @@ impl LitPipelines {
         let parts = choose(&ready, kind, parts);
         ready
             .entry((kind, parts))
-            .or_insert_with(|| (self.build)(kind, parts))
+            .or_insert_with(|| {
+                #[cfg(test)]
+                BUILT.set(BUILT.get() + 1);
+                (self.build)(kind, parts)
+            })
             .clone()
     }
 
