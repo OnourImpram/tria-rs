@@ -736,6 +736,17 @@ export class TriaEngine {
    */
   stop_clips(id: number, fade: number): void;
   /**
+   * Copies a model below `parent`, or at the top, and returns the id of the copy.
+   *
+   * `trs` places its root: position, rotation as `[x, y, z, w]` and scale. The copy has its
+   * own nodes, skeleton, morph weights and clock, and shares geometries, materials, textures
+   * and clips, which go with the last model that uses them. It looks like the model does now,
+   * but plays nothing: the pose is that after `stop_clips`. Nodes that were added below the
+   * model are copied as well, other models there and physics are not. With `lights` it also
+   * has the lights that follow a node of the model, without shadows. An error changes nothing.
+   */
+  clone_model(id: number, name: string, parent: number | null | undefined, trs: Float32Array, visible: boolean, lights: boolean): number;
+  /**
    * Clip names in the order of the file.
    */
   model_clips(id: number): string[];
@@ -1061,6 +1072,7 @@ export interface InitOutput {
   readonly triaengine_clip_state: (a: number, b: number, c: number) => void;
   readonly triaengine_clone_geometry: (a: number, b: number, c: number) => void;
   readonly triaengine_clone_material: (a: number, b: number, c: number) => void;
+  readonly triaengine_clone_model: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => void;
   readonly triaengine_clone_texture: (a: number, b: number, c: number) => void;
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => void;
@@ -1217,13 +1229,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3425: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3416: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2511: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2421: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2040: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1903: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9044: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2115: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1977: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3503: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3494: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2589: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2499: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9121: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
