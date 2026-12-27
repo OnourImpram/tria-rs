@@ -18,6 +18,7 @@ under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--
 --arg=--enable-features=Vulkan --arg=--enable-unsafe-webgpu --arg=--ignore-gpu-blocklist`.
 
 `start-profile.mjs` says where the start of a page goes, function by function, for any engine and scene here.
+`start-compare.mjs` measures the start of several builds and engines in turns, also with a module that arrives slowly.
 
 `frame-latency.mjs` and `points-latency.mjs` have no engine in them. They take the same browser flags and
 time one step of a WebGPU frame done in different ways, to find out where the time of an engine goes.

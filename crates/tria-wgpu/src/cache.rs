@@ -2077,6 +2077,68 @@ fn needs_ordinary_decoded_mips(source: &Texture) -> bool {
         && (source.width() > 1 || source.height() > 1)
 }
 
+/// Pixels that go from the memory of the module to WebGL2 with no copy in between.
+///
+/// `Queue::write_texture` has no memory of the card to write to there. It makes a buffer in the
+/// module, fills it with zeros and then with the pixels, and uploads that.
+#[cfg(target_arch = "wasm32")]
+mod straight {
+    /// Below this the call into the browser costs more than the copy.
+    const LARGE: usize = 1 << 18;
+
+    pub fn is_for(device: &wgpu::Device, bytes: usize) -> bool {
+        bytes >= LARGE && device.limits().max_storage_buffers_per_shader_stage == 0
+    }
+
+    /// Whether the card has the pixels now. The texture is one that may be drawn to.
+    pub fn write(
+        queue: &wgpu::Queue,
+        texture: &wgpu::Texture,
+        mip_level: u32,
+        [width, height]: [u32; 2],
+        data: &[u8],
+    ) -> bool {
+        let pages = core::arch::wasm32::memory_size::<0>();
+        // It looks at the memory of the module and holds no pixels of its own.
+        let pixels = wasm_bindgen::Clamped(data);
+        let Ok(image) = web_sys::ImageData::new_with_u8_clamped_array_and_sh(pixels, width, height)
+        else {
+            return false;
+        };
+        queue.copy_external_image_to_texture(
+            &wgpu::CopyExternalImageSourceInfo {
+                source: wgpu::ExternalImageSource::ImageData(image),
+                origin: wgpu::Origin2d::ZERO,
+                flip_y: false,
+            },
+            wgpu::CopyExternalImageDestInfo {
+                texture,
+                mip_level,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+                color_space: wgpu::PredefinedColorSpace::Srgb,
+                premultiplied_alpha: false,
+            },
+            super::extent(width, height),
+        );
+        // Now, while the pixels are where they are.
+        queue.submit([]);
+        // Memory that has grown has moved, and the browser found nothing where it looked.
+        pages == core::arch::wasm32::memory_size::<0>()
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod straight {
+    pub fn is_for(_: &wgpu::Device, _: usize) -> bool {
+        false
+    }
+
+    pub fn write(_: &wgpu::Queue, _: &wgpu::Texture, _: u32, _: [u32; 2], _: &[u8]) -> bool {
+        false
+    }
+}
+
 fn upload_texture_with_mips(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
@@ -2148,10 +2210,21 @@ fn upload_texture_with_mips(
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
         format,
-        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::COPY_DST
+            | if straight::is_for(device, source.rgba().len()) {
+                wgpu::TextureUsages::RENDER_ATTACHMENT
+            } else {
+                wgpu::TextureUsages::empty()
+            },
         view_formats: &[],
     });
     let write = |level: u32, width: u32, height: u32, data: &[u8]| {
+        if straight::is_for(device, data.len())
+            && straight::write(queue, &texture, level, [width, height], data)
+        {
+            return;
+        }
         queue.write_texture(
             wgpu::TexelCopyTextureInfo {
                 texture: &texture,

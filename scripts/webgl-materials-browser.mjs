@@ -36,16 +36,18 @@ const run = async () => {
   engine.lights.setAmbient([0.2, 0.2, 0.2]);
   engine.camera.lookAt({ eye: [0, 0, 5], target: [0, 0, 0], up: [0, 1, 0], fovY: 0.9 });
   const color = (r, g, b, a = 255, options = {}) => engine.textures.create({ width: 2, height: 2, data: new Uint8Array([r, g, b, a, r, g, b, a, r, g, b, a, r, g, b, a]) }, options);
+  // This one goes to the card another way, straight from the memory of the module.
+  const large = (...pixel) => engine.textures.create({ width: 512, height: 256, data: new Uint8Array(4 * 512 * 256).map((_, i) => pixel[i % 4]) });
   const kinds = [
     ['plain', { baseColor: [0.8, 0.1, 0.1, 1], roughness: 0.9 }],
-    ['texture', { baseColor: [1, 1, 1, 1], roughness: 0.9, texture: color(30, 200, 60) }],
+    ['texture', { baseColor: [1, 1, 1, 1], roughness: 0.9, texture: large(30, 200, 60, 255) }],
     ['unlit', { baseColor: [0.1, 0.3, 0.9, 1], unlit: true }],
     ['unlit texture', { baseColor: [1, 1, 1, 1], unlit: true, texture: color(230, 180, 20) }],
     ['emissive texture', { baseColor: [0, 0, 0, 1], roughness: 1, emissive: [1, 1, 1], emissiveTexture: color(150, 20, 200) }],
     ['metal texture', { baseColor: [0.9, 0.6, 0.2, 1], roughness: 1, metallic: 1, metallicRoughnessTexture: color(0, 200, 120, 255, { colorSpace: 'linear' }) }],
     ['normal texture', { baseColor: [0.6, 0.6, 0.6, 1], roughness: 0.9, normalTexture: color(210, 128, 220, 255, { colorSpace: 'linear' }) }],
     ['cut out', { baseColor: [0.2, 0.9, 0.9, 1], alphaCutoff: 0.5, texture: color(255, 255, 255, 20) }],
-    ['glass', { baseColor: [0.9, 0.9, 0.1, 0.5], blend: true, roughness: 0.9 }],
+    ['glass', { baseColor: [1, 1, 1, 1], blend: true, roughness: 0.9, texture: large(230, 170, 25, 128) }],
   ];
   const sheet = engine.geometries.create({
     positions: [-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],

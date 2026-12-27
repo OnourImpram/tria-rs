@@ -2,7 +2,7 @@
 // Loads models with nine common and thirty odd kinds of PNG image twice in a real browser: decoded by the engine, and by the
 // browser beside the main thread. Both scenes have to be written to the same GLB bytes, pixel for pixel.
 // Counts the images that went each way, and compares what a broken file is said to be. JPEG images, which the browser gets
-// with `jpeg: "browser"`, may differ a little.
+// with `jpeg: "browser"`, may differ a little. Large images are read by threads of their own, also where these fail.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -56,6 +56,34 @@ window.compare = async glb => {
   let most = 0, sum = 0;
   a.forEach((v, i) => { const d = Math.abs(v - b[i]); most = Math.max(most, d); sum += d; });
   return { before, images, most, mean: sum / a.length };
+};
+/** An image with enough pixels for the threads that read them, with those as they are and in the ways they fail. */
+window.threads = async (make, type) => {
+  const canvas = new OffscreenCanvas(1024, 768), g = canvas.getContext('2d'), Real = Worker;
+  for (let i = 0; i < 900; i += 1) { g.fillStyle = 'hsl(' + i * 7 + ' 80% 50% / ' + (i % 10 + 1) / 10 + ')'; g.fillRect(i * 37 % 1000, i * 91 % 740, 90, 50); }
+  const glb = new Uint8Array(await window[make]([...new Uint8Array(await (await canvas.convertToBlob({ type, quality: 0.9 })).arrayBuffer())]));
+  let made = 0, answers = 0;
+  const other = text => class extends Real { constructor() { made += 1; super(URL.createObjectURL(new Blob([text]))); } };
+  const ways = {
+    'as they are': class extends Real { constructor(url) { made += 1; super(url); this.addEventListener('message', ({ data }) => { answers += Number(data.pixels !== null); }); } },
+    'not there': undefined,
+    'forbidden at once': class { constructor() { throw new Error('no'); } },
+    'forbidden later': other('throw new Error("no")'),
+    'without an answer to give': other('onmessage = ({ data: { turn, frame } }) => { frame.close(); postMessage({ turn, pixels: null }); };'),
+  };
+  const engine = new TriaEngine(32, 32);
+  engine.models.loadGlb(glb);
+  const plain = engine.exportGlb(), out = {};
+  engine.dispose();
+  let first = null;
+  for (const [name, way] of Object.entries(ways)) {
+    globalThis.Worker = way;
+    images = made = answers = 0;
+    const engine = new TriaEngine(32, 32);
+    try { await engine.models.loadGlbAsync(glb, { jpeg: 'browser' }); first ??= engine.exportGlb(); out[name] = { plain: same(plain, engine.exportGlb()), first: same(first, engine.exportGlb()), made, answers, here: images }; } finally { engine.dispose(); }
+  }
+  globalThis.Worker = Real;
+  return out;
 };
 const run = async () => {
   await initTria();
@@ -114,5 +142,16 @@ try {
     const row = await tab.evaluate(glb => window.compare(glb), [...pngModel([image])]);
     console.log(`JPEG of quality ${quality}`, JSON.stringify(row));
     if (row.before !== 0 || row.images !== 1 || row.mean > 1.5 || (quality === 1 && row.most > 2)) process.exitCode = 1;
+  }
+  await tab.exposeFunction('model', image => [...pngModel([Buffer.from(image)])]);
+  for (const type of ['image/png', 'image/jpeg']) {
+    const rows = await tab.evaluate(type => window.threads('model', type), type);
+    for (const [name, row] of Object.entries(rows)) {
+      console.log(`${type}, threads ${name}`, JSON.stringify(row));
+      const [made, answers, here] = { 'as they are': [1, 1, 0], 'forbidden later': [1, 0, 1], 'without an answer to give': [1, 0, 0] }[name] ?? [0, 0, 1];
+      // Where the threads have no answer the engine decodes, and a JPEG image then differs a little.
+      const right = type === 'image/png' ? row.plain && row.first : row.first || name === 'without an answer to give' && row.plain;
+      if (!right || row.made !== made || row.answers !== answers || row.here !== here) process.exitCode = 1;
+    }
   }
 } finally { await browser.close(); server.close(); }

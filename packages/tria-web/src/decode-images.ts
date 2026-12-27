@@ -29,6 +29,71 @@ const PROBE_PIXELS = [
 /** `bgra` says that blue comes first. The engine turns that around faster than a script. */
 interface Pixels { data: Uint8Array<ArrayBuffer>; bgra: boolean }
 
+/** What {@link Copiers} run. The page has it as text, so a bundler needs no rule for another file. */
+export const SOURCE = `
+onmessage = async ({ data: { turn, frame, length, how } }) => {
+  let pixels = null;
+  try { pixels = new Uint8Array(length); await frame.copyTo(pixels, how); } catch { pixels = null; }
+  frame.close();
+  postMessage({ turn, pixels }, pixels ? [pixels.buffer] : []);
+};
+`;
+/** Fewer pixels are read sooner than a thread starts. */
+const WORTH_A_THREAD = 1 << 19;
+const READERS = 2;
+
+/** Threads that read the pixels of decoded images, which takes as long as to decode them. */
+class Copiers {
+  readonly #workers: Worker[] = [];
+  readonly #waiting = new Map<number, (pixels: Uint8Array<ArrayBuffer> | null) => void>();
+  #turn = 0;
+
+  constructor(count: number) {
+    if (typeof Worker !== "function" || count === 0) return;
+    try {
+      const address = URL.createObjectURL(new Blob([SOURCE], { type: "text/javascript" }));
+      try {
+        while (this.#workers.length < count) this.#workers.push(new Worker(address));
+      } finally {
+        URL.revokeObjectURL(address);
+      }
+    } catch {
+      this.end();
+      return;
+    }
+    for (const worker of this.#workers) {
+      worker.onmessage = ({ data }: MessageEvent<{ turn: number; pixels: Uint8Array<ArrayBuffer> | null }>) => {
+        const answer = this.#waiting.get(data.turn);
+        this.#waiting.delete(data.turn);
+        answer?.(data.pixels);
+      };
+      // A page may forbid such threads, which only shows now.
+      worker.onerror = (event) => { event.preventDefault(); this.end(); };
+      worker.onmessageerror = () => this.end();
+    }
+  }
+
+  get ready(): boolean {
+    return this.#workers.length > 0;
+  }
+
+  /** Takes the image over. Null where it could not be read, or this has ended. */
+  read(frame: VideoFrame, length: number, how: VideoFrameCopyToOptions): Promise<Uint8Array<ArrayBuffer> | null> {
+    const turn = this.#turn++, worker = this.#workers[turn % this.#workers.length];
+    if (!worker) return Promise.resolve(null);
+    return new Promise((done) => {
+      this.#waiting.set(turn, done);
+      worker.postMessage({ turn, frame, length, how }, [frame]);
+    });
+  }
+
+  end(): void {
+    for (const worker of this.#workers.splice(0)) worker.terminate();
+    for (const answer of this.#waiting.values()) answer(null);
+    this.#waiting.clear();
+  }
+}
+
 function decoderClass(): DecoderClass | undefined {
   return (globalThis as { ImageDecoder?: DecoderClass }).ImageDecoder;
 }
@@ -39,6 +104,7 @@ async function decode(
   data: Uint8Array<ArrayBuffer>,
   [width, height]: readonly [number, number],
   jpeg = false,
+  copiers?: Copiers,
 ): Promise<Pixels | null> {
   let decoder: Decoder | undefined, image: VideoFrame | undefined;
   try {
@@ -48,11 +114,18 @@ async function decode(
     const { format } = image;
     // A size that the file does not name would be paid for before anyone looks.
     if (!result.complete || !(jpeg || FORMATS.has(format)) || image.displayWidth !== width || image.displayHeight !== height) return null;
-    const pixels = new Uint8Array(4 * width * height);
-    const layout = [{ offset: 0, stride: 4 * width }];
+    const length = 4 * width * height, layout = [{ offset: 0, stride: 4 * width }];
     const opaque = jpeg || format!.endsWith("X");
     // A browser that cannot convert colors throws here. Others in the format of the frame: to change it, browsers go through premultiplied colors.
-    await image.copyTo(pixels, (opaque ? { layout, format: "RGBA" } : { layout }) as VideoFrameCopyToOptions);
+    const how = (opaque ? { layout, format: "RGBA" } : { layout }) as VideoFrameCopyToOptions;
+    let pixels: Uint8Array<ArrayBuffer> | null = null;
+    if (copiers?.ready) {
+      pixels = await copiers.read(image, length, how);
+      // Without its threads once more, and here.
+      if (!pixels) return copiers.ready ? null : await decode(ImageDecoder, data, [width, height], jpeg);
+    } else {
+      await image.copyTo(pixels = new Uint8Array(length), how);
+    }
     return { data: pixels, bgra: !opaque && format === "BGRA" };
   } catch {
     return null;
@@ -93,11 +166,13 @@ export async function decodeImages(file: OpenGltf, check: () => void, signal?: A
   const ImageDecoder = decoderClass(), list = file.images_elsewhere();
   if (!ImageDecoder || !list.length) return;
   let waiting = Array.from({ length: list.length / 4 }, (_, i) => list.subarray(4 * i, 4 * i + 4));
+  const large = waiting.filter(([, width, height]) => width! * height! >= WORTH_A_THREAD).length;
+  const copiers = new Copiers(Math.min(large, READERS));
   let stopped = false;
   const work = async (): Promise<void> => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
       const [index, width, height, jpeg] = next as unknown as [number, number, number, number];
-      const pixels = await decode(ImageDecoder, file.image_bytes(index) as Uint8Array<ArrayBuffer>, [width, height], jpeg === 1);
+      const pixels = await decode(ImageDecoder, file.image_bytes(index) as Uint8Array<ArrayBuffer>, [width, height], jpeg === 1, copiers);
       if (stopped) return;
       check();
       if (pixels) file.set_pixels(index, width, height, pixels.data, pixels.bgra);
@@ -120,6 +195,7 @@ export async function decodeImages(file: OpenGltf, check: () => void, signal?: A
     check();
   } finally {
     stopped = true;
+    copiers.end();
     if (abort) signal?.removeEventListener("abort", abort);
   }
 }

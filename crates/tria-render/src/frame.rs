@@ -222,12 +222,12 @@ impl Texture {
             return Err(FrameError::InvalidTexture);
         }
         let alpha = rgba[3];
-        let constant_alpha = rgba
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .all(|p| p[3] == alpha)
-            .then_some(alpha);
+        // Many at a time, as a compiler can compare several at once in a loop without an exit.
+        let alike = |some: &[u8]| {
+            let pixels = some.as_chunks::<4>().0;
+            pixels.iter().fold(0, |other, p| other | (p[3] ^ alpha)) == 0
+        };
+        let constant_alpha = rgba.chunks(4096).all(alike).then_some(alpha);
         Ok(Self {
             width,
             height,
