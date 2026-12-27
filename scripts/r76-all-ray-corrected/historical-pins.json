@@ -1,0 +1,467 @@
+{
+  "boundary": {
+    "artifact": 17947252808,
+    "files": {
+      "SHA256SUMS": {
+        "bytes": 1595,
+        "sha256": "f168495ca98cb43dec50c84d565f515d53cbf63019f41288cb5d9887f397c348"
+      },
+      "cargo.txt": {
+        "bytes": 37,
+        "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+      },
+      "focused.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "focused/SHA256SUMS": {
+        "bytes": 1014,
+        "sha256": "be78e550c9d501202b10aa6fb4de4c6f79c75c855e1fee376a42419f535cc8b5"
+      },
+      "focused/analytic.json": {
+        "bytes": 10947,
+        "sha256": "25225c18792acf89ee9b25c2b80e4794c0388fc47b97eed2e91586f725f7e66c"
+      },
+      "focused/debug-desired.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "focused/debug-desired.log": {
+        "bytes": 1774,
+        "sha256": "e2b09a439c08168925fa3bc38951c29b51145cea6acb436ef3b6ba19b3238344"
+      },
+      "focused/debug-legacy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/debug-legacy.log": {
+        "bytes": 2527,
+        "sha256": "2eb0a598f2202ce255f745188c05a14718c6db7ed1ecbd327ca45acf78477a1b"
+      },
+      "focused/guard.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/guard.json": {
+        "bytes": 5640,
+        "sha256": "f4d385092796c8a3aa28699723acecefb52472c0f092b89fb0618e0b41caf439"
+      },
+      "focused/guard.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "focused/release-desired.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "focused/release-desired.log": {
+        "bytes": 1774,
+        "sha256": "e2b09a439c08168925fa3bc38951c29b51145cea6acb436ef3b6ba19b3238344"
+      },
+      "focused/release-legacy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/release-legacy.log": {
+        "bytes": 2489,
+        "sha256": "17224edeb185da50337d1281a8e681702b8e65f1f92fd8b89187cf2f43c6c649"
+      },
+      "lineage.json": {
+        "bytes": 2388,
+        "sha256": "ff10652e6bfdd4774cfc62773a5976990ff0c76406b768c81a8e25b97be0c9fc"
+      },
+      "rustc.txt": {
+        "bytes": 198,
+        "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+      }
+    },
+    "guard_sha256": "f4d385092796c8a3aa28699723acecefb52472c0f092b89fb0618e0b41caf439",
+    "job": 160902507348,
+    "lineage": {
+      "accepted": "bc8082719da9b2deb2783336d0fc2f43494197af",
+      "accepted_geometry_closure_entries": 69,
+      "accepted_geometry_closure_sha256": "b261e12b02eb760a526f03a09851296e32695fd52fd5c9c27b778355e12eb6ed",
+      "accepted_tree": "da3490daade4c8552a3a8308cceedd94adedd483",
+      "actual_helper": "cdeb6201e9d2bc08c3a79099992058bff790e02e",
+      "actual_helper_tree": "cbcbb3a2ef35c756d6520eeff8fe0e4277c83641",
+      "canonical": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+      "canonical_geometry_closure_entries": 72,
+      "canonical_geometry_closure_sha256": "b444cd1104c1000baa24b8b520b2f8b2b09bc701a29e9b7de028808d131033f1",
+      "canonical_tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a",
+      "fixture_delta": [
+        "A\tcrates/tria-geometry/tests/r76_all_ray_max_distance_desired.rs",
+        "A\tcrates/tria-geometry/tests/r76_all_ray_max_distance_legacy.rs",
+        "A\tcrates/tria-geometry/tests/r76_all_ray_max_support/mod.rs"
+      ],
+      "fixtures": {
+        "crates/tria-geometry/tests/r76_all_ray_max_distance_desired.rs": {
+          "blob": "9af70870a695f0983744a8f76f6530a1cce12f3d",
+          "bytes": 1239,
+          "sha256": "9ac64337abb6197b405b286b242c86fe911e32238c43bdb1fb83a8ddef8c801e"
+        },
+        "crates/tria-geometry/tests/r76_all_ray_max_distance_legacy.rs": {
+          "blob": "beee91bf7e57246d0d72b5e6e729a238e81e6a8e",
+          "bytes": 513,
+          "sha256": "f6721edce3dfa1824cabcab64458550fc96057296a9a16ed714c0695f055868f"
+        },
+        "crates/tria-geometry/tests/r76_all_ray_max_support/mod.rs": {
+          "blob": "783305ae1002fcda69d2924079b9f5a575c7cb3d",
+          "bytes": 5133,
+          "sha256": "ea8728c3a03b7deeef90836fdd51a1497fd259539d05d8eded194f278c2d1333"
+        }
+      },
+      "helper_delta": [
+        "M\t.github/workflows/ci.yml",
+        "A\tscripts/r76-all-ray-max-old/analytic.json",
+        "A\tscripts/r76-all-ray-max-old/helper-pins.sha256",
+        "A\tscripts/r76-all-ray-max-old/max-distance-oracle.py",
+        "A\tscripts/r76-all-ray-max-old/run-max-distance.sh",
+        "A\tscripts/r76-all-ray-max-old/test-only-source-pins.json",
+        "A\tscripts/r76-all-ray-max-old/verify-max-distance.py",
+        "A\tscripts/r76-all-ray-max-old/verify-max-source.py"
+      ],
+      "test_geometry_closure_entries": 75,
+      "test_geometry_closure_sha256": "11ff5dc414aab61e0f72f2fe098d9ab9863b3467eabf60f49896475663e93964",
+      "test_only": "a27fc36b393c02395fa652003d565f4d43f61a22",
+      "test_only_tree": "3abb613992eb50de430a0fd84c2bb97e220b6509"
+    },
+    "original_bytes": 9438,
+    "original_sha256": "cf5cd8410e3a1841486cf03786c5f2c8286b12a1ecf3282c59e89472cf97b14e",
+    "run": 52038822576
+  },
+  "midpoint": {
+    "artifact": 17947013737,
+    "files": {
+      "SHA256SUMS": {
+        "bytes": 1595,
+        "sha256": "33bd3c503cdd7241c943c252d86963cd42b9ad6d6cdc62355b4bda47aa4139db"
+      },
+      "cargo.txt": {
+        "bytes": 37,
+        "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+      },
+      "focused.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "focused/SHA256SUMS": {
+        "bytes": 1014,
+        "sha256": "3744501c1a8941bac7135e7b0b7a320240c2ba1cc8525a8311b6c2d17e695e8f"
+      },
+      "focused/analytic.json": {
+        "bytes": 3674,
+        "sha256": "c8731ee471c26ee94b7910537380850428d02c803dd9431bb144cebeaac45fef"
+      },
+      "focused/debug-desired.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "focused/debug-desired.log": {
+        "bytes": 1762,
+        "sha256": "aab2630f4d39a390f06e5d1dd4d06eb1b0011f76b423f20a91ba64fa49e16559"
+      },
+      "focused/debug-legacy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/debug-legacy.log": {
+        "bytes": 1387,
+        "sha256": "9c4f5ea565a8aae1be8d083697ba68d994e8b20d1ace8e91090a0f5b6ce90a8b"
+      },
+      "focused/guard.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/guard.json": {
+        "bytes": 3105,
+        "sha256": "acc916d9413d196038d78e42bc865068b24a769405878c0bf3112391c0bb6f17"
+      },
+      "focused/guard.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "focused/release-desired.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "focused/release-desired.log": {
+        "bytes": 1762,
+        "sha256": "aab2630f4d39a390f06e5d1dd4d06eb1b0011f76b423f20a91ba64fa49e16559"
+      },
+      "focused/release-legacy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/release-legacy.log": {
+        "bytes": 1349,
+        "sha256": "c0cdd8dca011ebae4bd9efadcf30307c414aeba8b48dd022c511ed1a3c94ff95"
+      },
+      "lineage.json": {
+        "bytes": 2702,
+        "sha256": "362054eee21154c444cc59d91b34660a60689d9ab13fe4ec115ad05f8cfc563b"
+      },
+      "rustc.txt": {
+        "bytes": 198,
+        "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+      }
+    },
+    "guard_sha256": "acc916d9413d196038d78e42bc865068b24a769405878c0bf3112391c0bb6f17",
+    "job": 160905854001,
+    "lineage": {
+      "actual_helper": "1fa29dfa2de532b653eeff3d62a57977c0de17cc",
+      "actual_helper_tree": "79cb591c784dd9ff8fcb111a61f5f2efbfbe2f23",
+      "fixture_delta": [
+        "A\tcrates/tria-geometry/tests/r76_all_ray_midpoint_desired.rs",
+        "A\tcrates/tria-geometry/tests/r76_all_ray_midpoint_legacy.rs",
+        "A\tcrates/tria-geometry/tests/r76_all_ray_midpoint_support/mod.rs"
+      ],
+      "fixtures": {
+        "crates/tria-geometry/tests/r76_all_ray_midpoint_desired.rs": {
+          "blob": "268461752a0acaddea968a72d7d24e2a70c3c66c",
+          "bytes": 1350,
+          "sha256": "3f2b084df0cc1fcc0e16a5d0106c93410587ad9f633d8487d55a76fc8364e2c3"
+        },
+        "crates/tria-geometry/tests/r76_all_ray_midpoint_legacy.rs": {
+          "blob": "bf7a7bbfb04b86ec9313be316a0f09e0573042a8",
+          "bytes": 432,
+          "sha256": "40db9ac837711f68247aada33283666b36d7f0f01089e2b235e6b2f06f4a525a"
+        },
+        "crates/tria-geometry/tests/r76_all_ray_midpoint_support/mod.rs": {
+          "blob": "0bea8263e6d26167cdd1237d77e7e29857cf327a",
+          "bytes": 2683,
+          "sha256": "4b13450887ed62cec1cc42ebec8a2a143321ff3e2a3e35550c6c3e662fd4d11e"
+        }
+      },
+      "helper_delta": [
+        "M\t.github/workflows/ci.yml",
+        "A\tscripts/r76-all-ray-midpoint-old/analytic.json",
+        "A\tscripts/r76-all-ray-midpoint-old/helper-pins.sha256",
+        "A\tscripts/r76-all-ray-midpoint-old/midpoint-oracle.py",
+        "A\tscripts/r76-all-ray-midpoint-old/run-midpoint.sh",
+        "A\tscripts/r76-all-ray-midpoint-old/test-only-source-pins.json",
+        "A\tscripts/r76-all-ray-midpoint-old/verify-midpoint-source.py",
+        "A\tscripts/r76-all-ray-midpoint-old/verify-midpoint.py"
+      ],
+      "source_chain": [
+        {
+          "commit": "bc8082719da9b2deb2783336d0fc2f43494197af",
+          "geometry_closure_entries": 69,
+          "geometry_closure_sha256": "b261e12b02eb760a526f03a09851296e32695fd52fd5c9c27b778355e12eb6ed",
+          "tree": "da3490daade4c8552a3a8308cceedd94adedd483"
+        },
+        {
+          "commit": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+          "geometry_closure_entries": 72,
+          "geometry_closure_sha256": "b444cd1104c1000baa24b8b520b2f8b2b09bc701a29e9b7de028808d131033f1",
+          "tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a"
+        },
+        {
+          "commit": "a27fc36b393c02395fa652003d565f4d43f61a22",
+          "geometry_closure_entries": 75,
+          "geometry_closure_sha256": "11ff5dc414aab61e0f72f2fe098d9ab9863b3467eabf60f49896475663e93964",
+          "tree": "3abb613992eb50de430a0fd84c2bb97e220b6509"
+        },
+        {
+          "commit": "ebee6bd35da863a3934c46448e7513d8cd860882",
+          "geometry_closure_entries": 78,
+          "geometry_closure_sha256": "8c9713367bc85993fa343634cda388c898b30b8ae1b2e1ffa42cae94abc03209",
+          "tree": "3a1a97f45e9cb8a38019ab1c23db727bf7a0e4e9"
+        }
+      ]
+    },
+    "original_bytes": 9153,
+    "original_sha256": "0caeab26b367b5e92dcc4f6c78664c28a8a2cc0236f52eda5d7812cb6fae4fd5",
+    "run": 52039871880
+  },
+  "primary": {
+    "artifact": 17946603410,
+    "files": {
+      "SHA256SUMS": {
+        "bytes": 2266,
+        "sha256": "3e71585e865cc4c32ddfba6181ec13ed5d85662e91a971dda66294811971f9ee"
+      },
+      "cargo.txt": {
+        "bytes": 37,
+        "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+      },
+      "focused.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "focused/SHA256SUMS": {
+        "bytes": 1629,
+        "sha256": "f3300e62400ca8db132cd4b10446c1853ec7df24fad18d8de3dc6cb04ad67e8c"
+      },
+      "focused/analytic.json": {
+        "bytes": 53699,
+        "sha256": "b0ddf8216e0e0dbd1ae3b59fbcc3dbbf79305ccb3669ff3bf52b297882fe2a0b"
+      },
+      "focused/debug-desired.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "focused/debug-desired.log": {
+        "bytes": 1762,
+        "sha256": "3f9fc650558513ee725756e4dca7aa98f69b491dd0fcc036bc4ff0b057d14605"
+      },
+      "focused/debug-legacy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/debug-legacy.log": {
+        "bytes": 5330,
+        "sha256": "b8cdd640b6bce5a4e2f7bc59efd042166cef66488d8fe007802092ae09df722d"
+      },
+      "focused/debug-retained-r75.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/debug-retained-r75.log": {
+        "bytes": 5094,
+        "sha256": "31b628f240b81f081d8d45d63352ef98d749c0c2036f0f7671d0a51b66f97c32"
+      },
+      "focused/guard.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/guard.json": {
+        "bytes": 13258,
+        "sha256": "4641dbcee340387cae82afcd97f1b3bdee437aa106bcae27bde226c26ba2a222"
+      },
+      "focused/guard.log": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "focused/official.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/official.json": {
+        "bytes": 6388,
+        "sha256": "e59e95c74ce59d1fd509f8e8c42b8cb4edc41d2631541036717aa8c95425a7dc"
+      },
+      "focused/official.log": {
+        "bytes": 56,
+        "sha256": "c95f012c2cbf79528a0798827a5f208c95bdd09e66906e0388533edbbcd129b1"
+      },
+      "focused/release-desired.exit": {
+        "bytes": 4,
+        "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+      },
+      "focused/release-desired.log": {
+        "bytes": 1762,
+        "sha256": "3f9fc650558513ee725756e4dca7aa98f69b491dd0fcc036bc4ff0b057d14605"
+      },
+      "focused/release-legacy.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/release-legacy.log": {
+        "bytes": 5292,
+        "sha256": "c457ad45ecaf05d48fde1d5369231e2b6f6bf031a10e132bcd6688a9d31d36ec"
+      },
+      "focused/release-retained-r75.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "focused/release-retained-r75.log": {
+        "bytes": 5085,
+        "sha256": "d2876a57c20319dbc2a3cf1d3f8746abd1e66385dd7d0c35bdf19c1b2512abea"
+      },
+      "lineage.json": {
+        "bytes": 3431,
+        "sha256": "a471a105492b10b0b79726c5958f82f35ec4e2eee0d89ccba9fca5677d1478ef"
+      },
+      "rustc.txt": {
+        "bytes": 198,
+        "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+      }
+    },
+    "guard_sha256": "4641dbcee340387cae82afcd97f1b3bdee437aa106bcae27bde226c26ba2a222",
+    "job": 160898813813,
+    "lineage": {
+      "accepted": "bc8082719da9b2deb2783336d0fc2f43494197af",
+      "accepted_dependency_closure_entries": 69,
+      "accepted_dependency_closure_sha256": "b261e12b02eb760a526f03a09851296e32695fd52fd5c9c27b778355e12eb6ed",
+      "accepted_tree": "da3490daade4c8552a3a8308cceedd94adedd483",
+      "actual_helper": "3d56a8a6468bc6d9681819bbf889a9d0a95905a2",
+      "actual_helper_tree": "df5f2ac5403d6e89e6592736192d4fc47aa765fa",
+      "closure_delta": [
+        "A\tcrates/tria-geometry/tests/r76_all_ray_support/mod.rs",
+        "A\tcrates/tria-geometry/tests/r76_all_triangle_ray_desired.rs",
+        "A\tcrates/tria-geometry/tests/r76_all_triangle_ray_legacy.rs"
+      ],
+      "fixtures": {
+        "crates/tria-geometry/tests/r76_all_ray_support/mod.rs": {
+          "blob": "6026c4980ccdfaf25c7aebb6d1d3d30840028098",
+          "bytes": 8735,
+          "sha256": "8415dc062bdc515458090e22982081d46b0512baa48de847c2cca34e46c14c72"
+        },
+        "crates/tria-geometry/tests/r76_all_triangle_ray_desired.rs": {
+          "blob": "06af852150050e2a68b18b3f55b6fbc5cf495254",
+          "bytes": 1398,
+          "sha256": "eca47e2aaad78dd4f0658189de31e24dbbb137ea31e2af2c3bd2c3bf3314840c"
+        },
+        "crates/tria-geometry/tests/r76_all_triangle_ray_legacy.rs": {
+          "blob": "e39c76a2d307b7d04be22458c24aaa455b17f39f",
+          "bytes": 556,
+          "sha256": "ec141e9aea7e1f6abe57e67d443b6c9d8eb02e75d8d4197436b63b2c7452f0f7"
+        }
+      },
+      "helper_only_delta": [
+        "M\t.github/workflows/ci.yml",
+        "A\tscripts/r76-all-ray-old/all-ray-oracle.py",
+        "A\tscripts/r76-all-ray-old/analytic.json",
+        "A\tscripts/r76-all-ray-old/helper-pins.sha256",
+        "A\tscripts/r76-all-ray-old/run-r76-all-ray.sh",
+        "A\tscripts/r76-all-ray-old/test-only-source-pins.json",
+        "A\tscripts/r76-all-ray-old/verify-all-ray.py",
+        "A\tscripts/r76-all-ray-old/verify-old-source.py",
+        "A\tscripts/r76-all-ray-old/verify-r188-all-ray.mjs",
+        "A\tscripts/r76-gpu-viewport-old/run.sh",
+        "A\tscripts/r76-gpu-viewport-old/source-and-helper.sha256",
+        "A\tscripts/r76-gpu-viewport-old/verify.py",
+        "A\tscripts/r76-root-old/helper-pins.sha256",
+        "A\tscripts/r76-root-old/paths.txt",
+        "A\tscripts/r76-root-old/verify.sh",
+        "A\tscripts/r76-sdk-position-range-old/run-r76-position-range-old.py",
+        "A\tscripts/r76-section-volume/bound-pins.sha256",
+        "A\tscripts/r76-section-volume/fixture-pins.sha256",
+        "A\tscripts/r76-section-volume/helper-pins.sha256",
+        "A\tscripts/r76-section-volume/run-r76-section.sh",
+        "A\tscripts/r76-section-volume/source-closure.sha256",
+        "A\tscripts/r76-section-volume/source-pins-old.sha256",
+        "A\tscripts/r76-section-volume/verify-r76-section.py",
+        "A\tscripts/r76-spz-v3-old/extract-r76-r188.py",
+        "A\tscripts/r76-spz-v3-old/helper-pins.sha256",
+        "A\tscripts/r76-spz-v3-old/r76-official-spz.mjs",
+        "A\tscripts/r76-spz-v3-old/run-r76-spz-old.py",
+        "A\tscripts/r76-spz-v3-old/source-pins.sha256",
+        "A\tscripts/r76-spz-v3-old/verify-r76-spz.py",
+        "A\tscripts/r76-spz-v3-old/wire-oracle.json",
+        "A\tscripts/r76-spz-v3-old/wire-oracle.py",
+        "A\tscripts/r76-studio-clip-timeline-host/origin.json",
+        "A\tscripts/r76-studio-clip-timeline-host/verify-old-inputs.py"
+      ],
+      "test_dependency_closure_entries": 72,
+      "test_dependency_closure_sha256": "b444cd1104c1000baa24b8b520b2f8b2b09bc701a29e9b7de028808d131033f1",
+      "test_only": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+      "test_only_tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a"
+    },
+    "original_bytes": 16274,
+    "original_sha256": "02954c8cfae26ef49cb1eaf4fa6d64852bf7f6c6fe01c8f38fa4f078e69c1c82",
+    "run": 52037667928
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "accepted_prior": "bc8082719da9b2deb2783336d0fc2f43494197af",
+  "accepted_prior_tree": "da3490daade4c8552a3a8308cceedd94adedd483",
+  "actual_formatter_original_sha256": "f7a8451f899a8f5a1657fcd0cedec6e8dcd7fdedbca725744f4f159bfea04e9c",
+  "actual_formatter_rows_sha256": "45b0fec5fdf3763cbabf593d894b7ef1dba5ab534449c442db3018f0841495ab",
+  "current_native_inventory_entries": 554,
+  "current_native_inventory_sha256": "9508320db6b87e456dd67003a729ca3c91e186d60b9232c457b1734539fceb4e",
+  "preformat_product": "aa06725f88df3a55b2170b080cda7d7ff3af7955",
+  "preformat_tree": "20feba8c23a45f77e2f99ac86c53497ab904e577",
+  "prior_native_inventory_entries": 541,
+  "prior_native_inventory_sha256": "407496b1c8d580205c1e32ae8e9c7993d20cc04a49617cc2ad767d711267bda1",
+  "product": "a5deffb5e4ad1ce30b02f61d3c11fc280b8462b8",
+  "product_tree": "70779d7cb054744ccf9e22df76123a0d575a5d99",
+  "source_chain": [
+    {
+      "commit": "bc8082719da9b2deb2783336d0fc2f43494197af",
+      "native_inventory_entries": 541,
+      "native_inventory_sha256": "407496b1c8d580205c1e32ae8e9c7993d20cc04a49617cc2ad767d711267bda1",
+      "tree": "da3490daade4c8552a3a8308cceedd94adedd483"
+    },
+    {
+      "commit": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+      "native_inventory_entries": 548,
+      "native_inventory_sha256": "da09b0091f9f8efd62dacf82b6af341204a31ab6b3b925f28fef5a26d1cb6982",
+      "tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a"
+    },
+    {
+      "commit": "a27fc36b393c02395fa652003d565f4d43f61a22",
+      "native_inventory_entries": 551,
+      "native_inventory_sha256": "c032c22d4558908f423de2fbb7b84bbb9e1add7ffe3b5f2c1c5a2da45b52ac43",
+      "tree": "3abb613992eb50de430a0fd84c2bb97e220b6509"
+    },
+    {
+      "commit": "ebee6bd35da863a3934c46448e7513d8cd860882",
+      "native_inventory_entries": 554,
+      "native_inventory_sha256": "6687f529d2470d2d51f860675663c943a19913417de354c8be9386c70c0ff623",
+      "tree": "3a1a97f45e9cb8a38019ab1c23db727bf7a0e4e9"
+    }
+  ],
+  "test_native_inventory_entries": 554,
+  "test_native_inventory_sha256": "6687f529d2470d2d51f860675663c943a19913417de354c8be9386c70c0ff623",
+  "test_only": "ebee6bd35da863a3934c46448e7513d8cd860882",
+  "test_only_tree": "3a1a97f45e9cb8a38019ab1c23db727bf7a0e4e9"
+}
