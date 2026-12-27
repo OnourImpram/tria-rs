@@ -960,6 +960,44 @@ export class TriaEngine {
         }
     }
     /**
+     * Converts an authored local normal with the inverse-transpose world linear basis.
+     * Returns an owned unit normal; translation is ignored, reflections and shear
+     * are preserved. Rejects singular or unrepresentable linear inverses.
+     * @param {number} id
+     * @param {Float32Array} normal
+     * @returns {Float32Array}
+     */
+    node_local_normal_to_world(id, normal) {
+        const ptr0 = passArrayF32ToWasm0(normal, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_node_local_normal_to_world(this.__wbg_ptr, id, ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
+    }
+    /**
+     * Converts a world normal to the current authored local space with the
+     * transposed world linear basis. Shares the same checked linear inverse
+     * admission as the forward conversion. Does not change or render the scene.
+     * @param {number} id
+     * @param {Float32Array} normal
+     * @returns {Float32Array}
+     */
+    node_world_normal_to_local(id, normal) {
+        const ptr0 = passArrayF32ToWasm0(normal, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_node_world_normal_to_local(this.__wbg_ptr, id, ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
+    }
+    /**
      * Sets the stage-wide active draw-layer mask. Draw attachments participate
      * when their mask intersects this one, subject to authored visibility.
      * All bits are active by default. This is not camera-specific.
@@ -1069,6 +1107,23 @@ export class TriaEngine {
         } finally {
             wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
         }
+    }
+    /**
+     * Parses one bounded ordinary PCD v0.7 file into a new independent static
+     * point geometry. Native ASCII, little-endian binary and field-major LZF
+     * decoding retain the admitted order and attributes. No node, material,
+     * URL or Gaussian-splat resource is created.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_pcd(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_import_pcd(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * Parses caller-owned ordinary ASCII or binary PLY into a new independent

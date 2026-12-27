@@ -1311,6 +1311,69 @@ impl Exhibit {
         Ok(true)
     }
 
+    /// Resolve the exact selected visible node of an admitted static local
+    /// binary glTF scene. Names are metadata, never selection identifiers.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_static_local_name(&self) -> Option<(NodeId, &str)> {
+        let id = self.chosen?;
+        if id.get() > 9_007_199_254_740_991
+            || self.history.is_tombstoned(id)
+            || !self.can_export_static_glb()
+            || !self
+                .stage
+                .scene
+                .world_nodes()
+                .ok()?
+                .iter()
+                .any(|n| n.id == id && n.visible)
+        {
+            return None;
+        }
+        Some((id, self.stage.scene.node(id)?.name()))
+    }
+
+    /// Authoritative process-local ID and display name for the Studio draft.
+    #[cfg(target_arch = "wasm32")]
+    fn selected_local_name_json(&self) -> String {
+        let Some((id, name)) = self.selected_static_local_name() else {
+            return "null".to_string();
+        };
+        format!(
+            r#"{{"nodeId":"{}","name":"{}"}}"#,
+            id.get(),
+            escape_json(name)
+        )
+    }
+
+    /// Record one native name-only edit, preserving both history branches on
+    /// every denial or no-op. Whitespace/Unicode are never silently rewritten.
+    #[cfg(target_arch = "wasm32")]
+    fn apply_selected_local_name(&mut self, raw_id: u64, name: &str) -> Result<bool> {
+        if name.len() > 256
+            || name.trim().is_empty()
+            || name.chars().any(char::is_control)
+            || self.gizmo.is_dragging()
+        {
+            return Ok(false);
+        }
+        let Some((id, before)) = self.selected_static_local_name() else {
+            return Ok(false);
+        };
+        if id.get() != raw_id || before == name {
+            return Ok(false);
+        }
+        let before = before.to_owned();
+        self.history.execute(
+            &mut self.stage,
+            EditCommand::SetName {
+                node: id,
+                before,
+                after: name.to_owned(),
+            },
+        )?;
+        Ok(true)
+    }
+
     /// Sets the active [`TransformGizmo`] mode (`Translate`, `Rotate`, or `Scale`).
     pub fn set_gizmo_mode(&mut self, mode: GizmoMode) {
         self.gizmo.mode = mode;
@@ -2013,3 +2076,6 @@ mod r80_local_translation_tests;
 
 #[cfg(test)]
 mod r81_frame_selected_tests;
+
+#[cfg(test)]
+mod r82_node_rename_tests;

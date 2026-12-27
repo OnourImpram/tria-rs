@@ -2130,6 +2130,8 @@ impl Prepared {
         let splat_instances = build_splats(frame, width, height, persp.is_some());
         #[cfg(all(test, not(target_arch = "wasm32")))]
         r80_splat_sort_tests::prepared(&splat_instances);
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r82_raw_splat_quaternion_tests::prepared(&splat_instances);
         let splat_viewport = SplatViewportV5 {
             resolution: [width as f32, height as f32],
             _pad0: [0.0, 0.0],
@@ -2556,6 +2558,7 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                         s.scale_or_conic[1].max(1e-4),
                         s.scale_or_conic[2].max(1e-4),
                     ),
+                    // SplatRecord stores XYZW; tria_math::Quat::new takes WXYZ.
                     rotation: Quat::new(s.rotation[3], s.rotation[0], s.rotation[1], s.rotation[2]),
                     opacity: s.opacity,
                     color: [s.color[0], s.color[1], s.color[2]],
@@ -3970,3 +3973,7 @@ mod r47_material_memo_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r80_splat_sort_tests.rs"]
 mod r80_splat_sort_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r82_raw_splat_quaternion_tests.rs"]
+mod r82_raw_splat_quaternion_tests;

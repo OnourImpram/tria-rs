@@ -140,8 +140,8 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addInstances`, `setInstances`, `instanceCount`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `exportStl`, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
+| `engine.scene` | `addMesh`, `addInstances`, `setInstances`, `instanceCount`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -195,6 +195,19 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   geometry ID. Explicitly bind a material/node and release unused geometry;
   no URL fetch, texture attribution, material blending, or Gaussian-splat
   inference is performed. `engine.splats.loadPly` remains a separate API.
+- `engine.geometries.fromPcd(bytes)` reads caller-owned ordinary unorganized
+  PCD v0.7 ASCII, little-endian binary or field-major LZF `binary_compressed`
+  as independently owned local point geometry on both CPU-capable entries.
+  The actual ArrayBuffer or Uint8Array view is capped at 8 MiB before WASM
+  copying. The existing native parser also enforces a 16 KiB header, 250,000
+  points and 7,000,000 decoded compressed bytes. Scalar F32 xyz, complete
+  optional authored normal triples and optional packed opaque U32/F32 RGB
+  are retained in original order with identity indices, zero UVs and linear
+  vertex RGBA when RGB is present. No welding, sensor-pose transform,
+  arbitrary attributes, organized cloud, network fetch or Gaussian inference.
+  Bind a node and material explicitly; malformed or oversized input consumes
+  no geometry ID. These are format admission limits, not total process-memory
+  guarantees. No PCD export is provided.
 - `engine.geometries.exportPly(id, maxBytes = 8 * 1024 * 1024)` returns an owned
   `Uint8Array` of binary little-endian PLY for one stored local static geometry on
   either CPU-capable entry. For example, `const bytes = engine.geometries.exportPly(id)`
@@ -484,6 +497,30 @@ const localPoint = engine.scene.worldToLocal(pointFrame, worldPoint); // [1, 0, 
 
 These are authored positions, not transformed directions or normals,
 projected screen coordinates, or the deformed vertices of a skinned mesh.
+
+### Convert an authored normal across node spaces
+
+Both entries expose `scene.localNormalToWorld(id, normal)` and
+`scene.worldNormalToLocal(id, normal)`. These convert a finite nonzero
+three-component Float32 normal to an owned unit tuple, not an in-place
+edit. They use the inverse-transpose and transpose of the current authored
+world linear basis, respectively, preserving nonuniform scale, reflection
+and hierarchy shear. Translation is ignored. Both directions reject invalid
+nodes, numerically singular or unrepresentable linear inverses and invalid
+normal components; finite maximum and subnormal Float32 magnitudes are
+supported. The calls do not sample poses, edit geometry or render.
+
+```ts
+const normalFrame = engine.scene.addGroup("Normal frame", { scale: [2, 1, 1] });
+const worldNormal = engine.scene.localNormalToWorld(normalFrame, [1, 1, 0]);
+// approximately [0.447214, 0.894427, 0]
+const localNormal = engine.scene.worldNormalToLocal(normalFrame, worldNormal);
+// approximately [0.707107, 0.707107, 0]
+```
+
+Use the point conversion APIs separately for positions. This normal query is
+not a direction vector transform, a screen-space query, or a readback of
+skinned or morphed vertex normals.
 
 ### HDR environment lighting
 

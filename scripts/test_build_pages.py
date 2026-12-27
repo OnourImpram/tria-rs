@@ -83,6 +83,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r81-studio-frame-selected/frame-browser.cjs",
                          "scripts/r81-studio-frame-selected/verify-frame.py",
                          "apps/studio/src/r81_frame_selected_tests.rs",
+                         "scripts/r82-studio-node-rename/rename-browser.cjs",
+                         "scripts/r82-studio-node-rename/verify-rename.py",
+                         "apps/studio/src/r82_node_rename_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1281,6 +1284,94 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "frame-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-frame.py"), "--self-test"], text=True)
         self.assertIn("three bad CPU buffers, four bad IDs, three malformed GLBs and three wrong camera poses rejected", proof)
+
+    def test_permanent_studio_node_rename_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio selected mesh camera framing and native reference\n'
+        start = '      - name: Actual Studio undoable selected local node name and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Selected name edit evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R82_RENAME_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r82_node_rename_tests::r82_native_duplicate_names_existing_history_reference '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r82-studio-node-rename/rename-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r82-studio-node-rename/verify-rename.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-node-rename"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r82-studio-build-origin-v1'",
+            "'schema':'tria-r82-native-rename-origin-v1'",
+            "if 'R82_RENAME_NATIVE ' in x]==list(rows)",
+            "if 'R82_RENAME_CONTROL ' in x]==[(n/'oracle.json').read_bytes()]",
+            "files['r82-node-rename.glb']=={'bytes':1340",
+            "files['r82-animated.glb']=={'bytes':1772",
+            "len(expected)==24",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_selected_local_name_edit' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n['files']==24 and n['completeCpuRgba']==7 and n['nativeReferenceOnly'] and n['nameOnly'] and n['duplicateNamesDistinctIds'] and n['oneExistingHistoryCommand'] and n['completeUndoRedoExact']",
+            "v['actualTarget'] and v['retainedHealthy'] and v['rawFiles']==121 and v['actualTypedDenials']==17 and v['completeNameOnlyEdit'] and v['nativeUndoRedoExact']",
+            "assert r['browserEvidenceFiles']==242",
+            "assert len(native)==24 and len(rawfiles)==242",
+            "sum(p.suffix=='.rgba' for p in native)==7",
+            "sum(p.suffix=='.json' for p in native)==8",
+            "sum(p.suffix=='.glb' for p in native)==9",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==82",
+            "sum(p.suffix=='.json' for p in rawfiles)==86",
+            "sum(p.suffix=='.glb' for p in rawfiles)==74",
+            "sum(p.is_file() for p in e.rglob('*'))==283",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r82-studio-node-rename/**'", workflow)
+        folder = ROOT / "scripts/r82-studio-node-rename"
+        pins = {
+            "rename-browser.cjs": "694fb7e7fbf222e70017fbdb44e8e4be6edf4eb12de769c43a338d41c2127479",
+            "verify-rename.py": "5645dc706c8679f1ef660350321f2fedc81da87ea666ad3417199213c1db3fa9",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "rename-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-rename.py"), "--self-test"], text=True)
+        self.assertIn("malformed raw buffers, IDs and GLBs rejected; UTF-8 cap reference", proof)
 
 class PagesTaskCatalogTests(unittest.TestCase):
     def test_exact_task_cards_and_mutation_denials(self):
