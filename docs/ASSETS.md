@@ -729,6 +729,16 @@ attribute, instanced skinning, or automatic EXT animation re-export.
 Ordinary static GLB flattening and native CPU geometry retain the tested
 visible rest pose; original EXT authoring is not reconstructed.
 
+### Copies as a list
+
+By default each copy of `EXT_mesh_gpu_instancing` becomes a node, which can be found, moved and
+hidden. `load_gltf_with_options` with `GltfCopies::List` leaves the mesh at the node of the file and
+gives the copies in `ParsedGltf::copy_lists`. `Imported::from_parsed_gltf` makes them the instances
+of that node, as `Stage::set_node_instances` does: ten thousand copies are one node and one draw.
+Weights, their animation and colors stay as they are in the file, and `GlbExport` writes the list
+again. In the web SDK this is the model option `copies: "list"`. The limits count the copies
+in both ways. The usual reading and its node order do not change.
+
 ### Instance RGB color convention
 
 The renderer-aware glTF path also accepts the conventional in-range linear

@@ -940,9 +940,10 @@ export class TriaEngine {
   load_open_gltf(file: OpenGltf, name: string, lights: boolean): number;
   /**
    * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
-   * material variant if an ordinal is given. The scene stays as it is.
+   * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
+   * stay a list at their node, without it each becomes a node. The scene stays as it is.
    */
-  open_gltf(bytes: Uint8Array, files: Map<string, Uint8Array>, ordinal?: number | null): OpenGltf;
+  open_gltf(bytes: Uint8Array, files: Map<string, Uint8Array>, ordinal: number | null | undefined, lists: boolean): OpenGltf;
   /**
    * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
@@ -1267,7 +1268,7 @@ export interface InitOutput {
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
-  readonly triaengine_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
+  readonly triaengine_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_orthographic_camera_bounds_values: (a: number, b: number) => void;
   readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1360,13 +1361,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2246: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2091: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2773: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2683: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3689: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3680: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9308: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2772: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2682: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3688: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3679: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2245: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2090: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9307: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

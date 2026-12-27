@@ -1,6 +1,8 @@
 mod access;
 mod camera;
+mod copies;
 pub use camera::{GltfCamera, GltfCameraBinding, GltfCameraProjection};
+pub use copies::{GltfCopies, GltfCopyList, GltfOptions, load_gltf_with_options};
 #[cfg(feature = "draco")]
 mod draco;
 mod geometry;
@@ -67,6 +69,8 @@ pub struct ParsedGltf {
     texture_linear_level_zero: Vec<bool>,
     // Sparse generated child ordinals, appended in ascending order.
     instance_colors: Vec<(usize, [f32; 3])>,
+    // In the order of their nodes.
+    copy_lists: Vec<GltfCopyList>,
     cameras: Vec<GltfCamera>,
     camera_bindings: Vec<GltfCameraBinding>,
     material_variant_names: Vec<String>,
@@ -178,7 +182,7 @@ pub fn load_gltf_from<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Asset> {
-    load_gltf_impl(bytes, limits, resolve, false, None).map(|parsed| parsed.asset)
+    load_gltf_impl(bytes, limits, resolve, false, None, false).map(|parsed| parsed.asset)
 }
 
 /// Parse JSON glTF or GLB with the same resource and metadata budgets as
@@ -194,7 +198,7 @@ pub fn load_gltf_with_sampler_filters<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<ParsedGltf> {
-    load_gltf_impl(bytes, limits, resolve, true, None)
+    load_gltf_impl(bytes, limits, resolve, true, None, false)
 }
 
 /// Inspect ordered material variant names without reading resources. Validates
@@ -220,7 +224,7 @@ pub fn load_gltf_with_material_variant<'a>(
     ordinal: usize,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<ParsedGltf> {
-    load_gltf_impl(bytes, limits, resolve, true, Some(ordinal))
+    load_gltf_impl(bytes, limits, resolve, true, Some(ordinal), false)
 }
 
 fn load_gltf_impl<'a>(
@@ -229,6 +233,7 @@ fn load_gltf_impl<'a>(
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
     retain_renderer_metadata: bool,
     active_material_variant: Option<usize>,
+    lists: bool,
 ) -> Result<ParsedGltf> {
     let (doc, bin, material_variant_names) =
         parse_document(bytes, &mut limits, active_material_variant)?;
@@ -236,6 +241,7 @@ fn load_gltf_impl<'a>(
     let mut texture_filters = Vec::new();
     let mut texture_linear_level_zero = Vec::new();
     let mut instance_colors = Vec::new();
+    let mut copy_lists = Vec::new();
     let inferred = meshopt_admitted_placeholders(&doc, bin.is_some())?;
     let mut asset = Asset::default();
     for ext in &doc.extensions_used {
@@ -285,12 +291,14 @@ fn load_gltf_impl<'a>(
         &mut asset,
         &mut limits,
         retain_renderer_metadata.then_some(&mut instance_colors),
+        lists.then_some(&mut copy_lists),
     )?;
     Ok(ParsedGltf {
         asset,
         texture_filters,
         texture_linear_level_zero,
         instance_colors,
+        copy_lists,
         cameras,
         camera_bindings,
         material_variant_names,
@@ -977,6 +985,7 @@ fn expand_instances(
     asset: &mut Asset,
     limits: &mut Limits,
     mut instance_colors: Option<&mut Vec<(usize, [f32; 3])>>,
+    mut copy_lists: Option<&mut Vec<GltfCopyList>>,
 ) -> Result<()> {
     use access::{FLOAT, Usage};
     let mut morph_aliases = Vec::new();
@@ -1010,10 +1019,11 @@ fn expand_instances(
         // not a change to the mesh defaults or an individual instance attribute.
         // Charge the logical output vectors before allocating any child copies.
         let shared_weights = asset.nodes[parent].weights.take();
-        if let Some(weights) = &shared_weights {
-            if weights.is_empty() {
-                return Err(AssetError::Invalid("node morph weight count or value"));
-            }
+        if shared_weights.as_ref().is_some_and(Vec::is_empty) {
+            return Err(AssetError::Invalid("node morph weight count or value"));
+        }
+        // A list keeps the one copy of the weights at the node.
+        if let Some(weights) = shared_weights.as_ref().filter(|_| copy_lists.is_none()) {
             let samples = count
                 .checked_mul(weights.len())
                 .ok_or(AssetError::Limit("instance morph weight samples"))?;
@@ -1065,6 +1075,14 @@ fn expand_instances(
             asset
                 .warnings
                 .push("custom instance attributes ignored".into());
+        }
+        if let Some(lists) = copy_lists.as_mut() {
+            lists.push(GltfCopyList::new(
+                parent, count, positions, rotations, scales, colors,
+            )?);
+            asset.nodes[parent].mesh = Some(mesh);
+            asset.nodes[parent].weights = shared_weights;
+            continue;
         }
         if let (Some(tints), Some(values)) = (instance_colors.as_mut(), colors.as_ref()) {
             // The declared sample and node budgets have already been charged;

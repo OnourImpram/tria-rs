@@ -1,11 +1,11 @@
 use crate::assets::Material as SourceMaterial;
 use crate::{
     assets::{
-        AlphaMode, Asset, AssetError, GltfTextureFilter, ParsedGltf, PunctualLightKind,
-        UvTransform, WrapMode,
+        AlphaMode, Asset, AssetError, GltfCopyList, GltfTextureFilter, ParsedGltf,
+        PunctualLightKind, UvTransform, WrapMode,
     },
     prelude::*,
-    render::TextureTransform,
+    render::{InstanceSet, TextureTransform},
 };
 use std::{collections::HashMap, sync::Arc};
 
@@ -604,6 +604,7 @@ impl Imported {
         let mut skins = HashMap::new();
         let mut vertices = 0usize;
         let mut bindings = 0usize;
+        let copy_lists = texture_sampling.map_or(&[][..], ParsedGltf::copy_lists);
         for (node, idx) in instance.bindings {
             let mesh = asset
                 .meshes
@@ -771,6 +772,13 @@ impl Imported {
                         .or_insert_with(|| tex_decoder.stage.meshes.insert(p.mesh.clone()))
                 };
                 tex_decoder.stage.attach(node, handle, material)?;
+            }
+            if let Ok(at) = copy_lists.binary_search_by_key(&source, GltfCopyList::node) {
+                let list = &copy_lists[at];
+                let set = InstanceSet::from_transforms(list.transforms())
+                    .and_then(|mut set| set.set_colors(list.colors()).map(|()| set))
+                    .map_err(|_| AssetError::Invalid("instance transform"))?;
+                tex_decoder.stage.set_node_instances(node, Some(set))?;
             }
         }
         drop(tex_decoder);

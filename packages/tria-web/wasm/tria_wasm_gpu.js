@@ -600,10 +600,18 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_2246(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_2772(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2772(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_3688(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3688(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_2245(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_2246(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_2245(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -616,16 +624,8 @@ function __wasm_bindgen_func_elem_2246(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2773(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2773(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_3689(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3689(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_9308(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_9308(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_9307(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_9307(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -4384,18 +4384,20 @@ export class TriaEngine {
     }
     /**
      * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
-     * material variant if an ordinal is given. The scene stays as it is.
+     * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
+     * stay a list at their node, without it each becomes a node. The scene stays as it is.
      * @param {Uint8Array} bytes
      * @param {Map<string, Uint8Array>} files
-     * @param {number | null} [ordinal]
+     * @param {number | null | undefined} ordinal
+     * @param {boolean} lists
      * @returns {OpenGltf}
      */
-    open_gltf(bytes, files, ordinal) {
+    open_gltf(bytes, files, ordinal, lists) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
             const len0 = WASM_VECTOR_LEN;
-            wasm.triaengine_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(files), isLikeNone(ordinal) ? 0x100000001 : (ordinal) >>> 0);
+            wasm.triaengine_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(files), isLikeNone(ordinal) ? 0x100000001 : (ordinal) >>> 0, lists);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -6302,7 +6304,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_9308(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_9307(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -7310,12 +7312,12 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_49625b810e3b32f6 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 178, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 287, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2683, __wasm_bindgen_func_elem_2773);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2682, __wasm_bindgen_func_elem_2772);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_619d925053bb54ea = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 575, function: Function { arguments: [Externref], shim_idx: 576, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3680, __wasm_bindgen_func_elem_3689);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3679, __wasm_bindgen_func_elem_3688);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -7355,7 +7357,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_f35a6510d528273b = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 60, function: Function { arguments: [Externref], shim_idx: 70, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2091, __wasm_bindgen_func_elem_2246);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2090, __wasm_bindgen_func_elem_2245);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_feefb5fadd6457fd = function(arg0, arg1) {

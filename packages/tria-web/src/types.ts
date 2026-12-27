@@ -769,6 +769,13 @@ export interface ModelOptions extends NodeOptions {
    */
   materialVariant?: number;
   /**
+   * What becomes of the copies in `EXT_mesh_gpu_instancing`. With `"nodes"`, the default, each is
+   * a node of its own that can be found, moved and hidden. With `"list"` they stay instances of
+   * the one node in the file, as from `setInstances()`: thousands of them load faster, take less
+   * memory and are drawn with one call.
+   */
+  copies?: "nodes" | "list";
+  /**
    * Add the file's lights. Its first directional light becomes the sun; removing
    * it restores the previous live sun. An explicit setSun or clearSun overrides
    * imported suns. Default true.

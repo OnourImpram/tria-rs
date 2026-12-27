@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use tria::Imported;
 use tria::assets::{
-    AssetError, Image, Limits, ParsedGltf, RgbaImage, load_gltf_with_material_variant,
-    load_gltf_with_sampler_filters,
+    AssetError, GltfCopies, GltfOptions, Image, Limits, ParsedGltf, RgbaImage,
+    load_gltf_with_options,
 };
 use wasm_bindgen::prelude::*;
 
@@ -87,16 +87,21 @@ impl OpenGltf {
 #[wasm_bindgen]
 impl TriaEngine {
     /// Reads a binary or JSON glTF file with the other files in `files`, and with one authored
-    /// material variant if an ordinal is given. The scene stays as it is.
-    pub fn open_gltf(&self, bytes: &[u8], files: &Files, ordinal: Option<u32>) -> Result<OpenGltf> {
-        let limits = Limits::default();
-        let find = |uri: &str| files.get(uri).map(Into::into);
-        let parsed = match ordinal {
-            Some(ordinal) => {
-                load_gltf_with_material_variant(bytes, limits, ordinal as usize, find)?
-            }
-            None => load_gltf_with_sampler_filters(bytes, limits, find)?,
-        };
+    /// material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
+    /// stay a list at their node, without it each becomes a node. The scene stays as it is.
+    pub fn open_gltf(
+        &self,
+        bytes: &[u8],
+        files: &Files,
+        ordinal: Option<u32>,
+        lists: bool,
+    ) -> Result<OpenGltf> {
+        let mut options = GltfOptions::default();
+        options.material_variant = ordinal.map(|ordinal| ordinal as usize);
+        if lists {
+            options.copies = GltfCopies::List;
+        }
+        let parsed = load_gltf_with_options(bytes, &options, |uri| files.get(uri).map(Into::into))?;
         Ok(OpenGltf {
             parsed,
             decoded: BTreeMap::new(),

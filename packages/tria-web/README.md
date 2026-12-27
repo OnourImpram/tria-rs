@@ -596,6 +596,8 @@ hides and shades all copies. A pick tells which copy it met in `PickResult.insta
 - Colors stay as long as the number of copies does. A list with another number of copies has
   no colors until you give them again.
 - Copies cast and receive shadows. All of them are drawn when one of them can be seen.
+- `load(url, { copies: "list" })` and the other ways to load a glTF file keep the copies of
+  `EXT_mesh_gpu_instancing` as such a list. Without the option each copy is a node.
 - `exportGlb()` writes the list with `EXT_mesh_gpu_instancing`. `exportSceneJson()` writes each
   copy as a node of its own, so a scene that was saved and opened again has nodes instead.
 

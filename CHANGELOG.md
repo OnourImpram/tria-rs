@@ -21,6 +21,7 @@
 - `splatSorting: 'worker'` sorts Gaussian clouds beside the main thread. The frame draws with the last order until the new one is there, and `onSplatsSorted` says when that is. The default sorts within the frame, as before.
 - A raw `SplatBatch` beside one packed cloud made the cloud disappear on native. Both are drawn now, in one order.
 - `models.loadGlbAsync()`, and `load()` and `loadGltf()` as before: the browser decodes the PNG images of a model beside the main thread, where it gives the exact pixels. In Rust, `Imported::from_parsed_gltf_with_images()` takes images that are decoded already. `scripts/model-images-browser.mjs` compares nine kinds of PNG image in a real browser.
+- `copies: "list"` as a model option on the web, and `load_gltf_with_options` with `GltfCopies::List` in Rust: the copies of `EXT_mesh_gpu_instancing` stay instances of the one node in the file, with its weights, animation and colors, and are drawn with one call. 10,000 copies are read in 2.2 ms, not 14 ms (Node.js, median of nine). By default each copy is a node, as before.
 - A renderer starts sooner. Six shaders are read when their first pipeline is made, and the tables for environment light are made for the first frame that has an environment.
 - `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all. The benchmark now runs an animation loop beside every engine on WebGPU, as three.js does by itself: `--no-loop` leaves it out.
 

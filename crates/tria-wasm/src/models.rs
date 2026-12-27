@@ -612,6 +612,9 @@ impl TriaEngine {
                 });
             }
             self.stage.restore_node_bindings(new, attached)?;
+            if let Some(copies) = source.node_instances(old) {
+                self.stage.set_node_instances(new, Some(copies.clone()))?;
+            }
         }
 
         let mut clips = Vec::with_capacity(asset.animations.len());
