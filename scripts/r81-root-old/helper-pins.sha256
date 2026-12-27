@@ -1,0 +1,15 @@
+913d705c9977c0eb3f6c313f58b638dc4e0b4b9935ee99332cfe6572ab0463a1  scripts/r81-point-shadow-face-batches-old/run.sh
+6d4f108e276d5bb16077e1c6ba911a966f3df3ad3fbc1ab5a0923c7c9b7a6b14  scripts/r81-point-shadow-face-batches-old/source.sha256
+d903b250f9bfef37b07147d79cdcc7b57995a5fb8079399a6c9ad52d1be17901  scripts/r81-root-old/helper-paths.txt
+c0965be8db4de643ea62aed83c3797925ddbdbcfa56dfad74417380fee9d30ff  scripts/r81-root-old/source-paths.txt
+28bf06ffe1a36c32fcdc0f5025a9b720fdcac8ef3622478f825537e5962f0729  scripts/r81-root-old/source-pins.sha256
+7d0a10a5bdfa35801bb6be4378856079cf655fbb0813cb42a34fa4e822963beb  scripts/r81-studio-frame-selected-host/origin.json
+3f90aaef39ae74226fe61d382d900417b0c87b963dd34320cb3d74090e8d4b72  scripts/r81-studio-frame-selected-host/verify-old-inputs.py
+ded1e5b47ce0aaaf283f6b0a3f6390d09f732ac9b13c518274ba1763e282fba4  scripts/r81-world-ray-point-old/helper-pins.sha256
+e51a45a217c7381e4a00ceec60143ef18b9106f94a249f3fd45b927ae1f8e2bb  scripts/r81-world-ray-point-old/official-r188-world-point.mjs
+141993b78c7edb60f5d16840316acbef97265920e3458a681cd3e2388dc1ba94  scripts/r81-world-ray-point-old/oracle.expected.json
+b6b861429965ef0dfc5cb43c59378eb10a0b2302900e1ef780180e8f94fb8e0c  scripts/r81-world-ray-point-old/oracle.py
+9f96b841e17c3b5dd57c45ca6645549274ed3e440d66c75307bae424ce21d9a3  scripts/r81-world-ray-point-old/parser-selftest.py
+dabf40f2be34305a9325c36ae745919ac6520cd3a4c8cb207bbfeb7f79e7d146  scripts/r81-world-ray-point-old/run.sh
+27fc0454ff6b48fe803a712f6799760e27bd86a21c9a6db822e90c1bd72bc2f0  scripts/r81-world-ray-point-old/verify-source.py
+6dfbcb92b9ad8512643dba06f0c8e9602fd37bebefa82b0b064e54a652001bb6  scripts/r81-world-ray-point-old/verify.py
