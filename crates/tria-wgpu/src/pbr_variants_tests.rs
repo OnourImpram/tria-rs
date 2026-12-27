@@ -617,3 +617,81 @@ fn a_large_cloud_draws_like_its_pieces_and_keeps_its_full_vertices_for_other_use
     assert_eq!(gpu.cache.mesh(key).vertices().size(), 960_000);
     assert_eq!(image.rgba, full.rgba);
 }
+
+/// Two renderers get the same long mix of frames, faults, new sizes and emptied caches. One leaves
+/// out the small writes whose numbers did not change, the other makes them all.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn writes_that_are_left_out_change_no_picture() {
+    let mesh = Arc::new(with_tangents(MeshData::cuboid(1.2, 1.2, 1.2).unwrap()));
+    let materials: Vec<_> = (materials().into_iter().map(|m| Arc::new(m.1))).collect();
+    for force_tier1 in [false, true] {
+        let mut pair = [false, true].map(|always| {
+            let options = Options {
+                force_tier1,
+                ..Default::default()
+            };
+            let mut gpu = pollster::block_on(Renderer::headless(options)).unwrap();
+            gpu.cache.sent.always = always;
+            gpu
+        });
+        let mut seed = 7_u32;
+        let mut any = |n: usize| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 12) as usize % n
+        };
+        let mut picked = (0, 0, 1, 0);
+        let mut settled = false;
+        let mut pictures = std::collections::HashSet::new();
+        let mut still = 0;
+        for step in 0..160 {
+            // Mostly one thing changes, often nothing does.
+            let before = picked;
+            match any(6) {
+                0 => picked.0 = any(LIGHTS.len()),
+                1 => picked.1 = any(materials.len()),
+                2 => picked.2 = 1 + any(5),
+                3 => picked.3 = any(4),
+                _ => {}
+            }
+            let mut frame = frame();
+            LIGHTS[picked.0].1(&mut frame);
+            frame.post_process.exposure = 1.0 + picked.3 as f32 * 0.25;
+            for i in 0..picked.2 {
+                let model = Mat4::from_translation(Vec3::new(i as f32 * 0.7 - 1.0, 0.0, 0.0));
+                let material = materials[(picked.1 + i) % materials.len()].clone();
+                let draw = Draw::new(node(), mesh.clone(), material, model);
+                frame.draws.push(draw.unwrap());
+            }
+            let event = any(12);
+            let side = if any(10) == 0 { SIZE + 8 } else { SIZE };
+            let mut writes = [0; 2];
+            let [some, all] = [0, 1].map(|i| {
+                let gpu = &mut pair[i];
+                match event {
+                    0 => gpu.faults.lock().unwrap().temporal_backend_fault = true,
+                    1 => gpu.cache.clear(),
+                    _ => {}
+                }
+                let before = gpu.cache.sent.writes;
+                let rgba = gpu.render_to_rgba(&frame, side, side).unwrap().rgba;
+                writes[i] = gpu.cache.sent.writes - before;
+                rgba
+            });
+            assert!(some == all, "step {step}: {picked:?}, event {event}");
+            assert!(writes[1] >= 4, "all of them are {}", writes[1]);
+            // The frame before must have been of the same size and without an accident too.
+            if settled && before == picked && event > 1 && side == SIZE {
+                still += 1;
+                assert!(writes[0] <= 1, "step {step} wrote {} times", writes[0]);
+            }
+            settled = event > 1 && side == SIZE;
+            pictures.insert(some);
+        }
+        assert!(
+            pictures.len() > 40 && still > 20,
+            "{} {still}",
+            pictures.len()
+        );
+    }
+}

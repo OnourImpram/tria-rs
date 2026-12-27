@@ -48,6 +48,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     rows.push({ askedMiB: want, idle, loaded, freed, closed: await settledCardMiB() });
     console.log(JSON.stringify(rows.at(-1)));
   }
-  if (rows[0].idle === null) console.log('NOT RUN: no nvidia-smi on this machine');
-  else console.log(JSON.stringify({ seenFor256: rows[1].loaded - rows[1].idle - (rows[0].loaded - rows[0].idle), seenFor512: rows[2].loaded - rows[2].idle - (rows[0].loaded - rows[0].idle) }));
+  if (rows[0].idle === null) { console.log('NOT RUN: no nvidia-smi on this machine'); process.exit(2); }
+  const seen = i => rows[i].loaded - rows[i].idle - (rows[0].loaded - rows[0].idle), given = i => rows[i].loaded - rows[i].freed;
+  console.log(JSON.stringify({ seenFor256: seen(1), seenFor512: seen(2), givenBack256: given(1), givenBack512: given(2) }));
+  if (Math.abs(seen(1) - 256) > 48 || Math.abs(seen(2) - 512) > 64) { console.log('NOT RUN: the browser does not keep its textures on this card'); process.exit(2); }
 }

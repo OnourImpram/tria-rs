@@ -17,11 +17,40 @@ struct Entry {
 #[derive(Default)]
 pub(crate) struct Sent {
     entries: Vec<Entry>,
+    /// Writes every time, for the test that compares the two ways.
+    #[cfg(test)]
+    pub always: bool,
+    #[cfg(test)]
+    pub writes: u32,
 }
 
 impl Sent {
     /// Writes `bytes` to the start of `buffer` unless it holds them. Says whether it wrote.
     pub fn write(
+        &mut self,
+        queue: &wgpu::Queue,
+        label: &'static str,
+        buffer: &wgpu::Buffer,
+        bytes: &[u8],
+    ) -> bool {
+        // Another label would not learn of this write and trust what it remembers.
+        debug_assert!(
+            (self.entries.iter()).all(|e| e.label == label || e.buffer != *buffer),
+            "{label} shares its buffer with another label"
+        );
+        #[cfg(test)]
+        if self.always {
+            self.entries.clear();
+        }
+        let wrote = self.write_if_new(queue, label, buffer, bytes);
+        #[cfg(test)]
+        {
+            self.writes += u32::from(wrote);
+        }
+        wrote
+    }
+
+    fn write_if_new(
         &mut self,
         queue: &wgpu::Queue,
         label: &'static str,

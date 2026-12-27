@@ -25,12 +25,14 @@ under `xvfb-run` with `--channel chromium --headed --arg=--use-gl=angle --arg=--
 | `cpu` p50, p95 | time inside the update and draw call of the engine |
 | `complete` p50, p95 | the same, until the GPU has finished: `readPixels` of one pixel on WebGL2, `onSubmittedWorkDone` on WebGPU |
 | `counts` | draw calls, passes and bytes sent a frame, from a second run that is not timed |
-| `jsHeapMB`, `wasmMB` | after a garbage collection |
+| `jsHeapMB`, `wasmMB` | after a garbage collection. Memory of the page, never of the card |
+| `cardMiB` | what `nvidia-smi` says of the whole card with the page open, less the same before the browser started. The browser itself is in it, see the scene `empty`. `null` without an NVIDIA card. It is not a peak |
+| `drawnBy` | the device that drew this row, as the engine's own context or adapter names it |
 
 Every measurement gets a browser of its own, the engines take turns, and `results.json` has every
 single time, a hash of the data and of the picture, and the machine. `pictures/` has what each engine
-drew at the same moment: look at them before you compare times. Video memory is not measured, because
-a page cannot ask for it. WebGL2 and WebGPU numbers are never compared with each other.
+drew at the same moment: look at them before you compare times. `node card.mjs` checks that
+`cardMiB` means something: it makes textures of 256 and 512 MiB and looks for them. WebGL2 and WebGPU numbers are never compared with each other.
 
 ## What to know before comparing
 

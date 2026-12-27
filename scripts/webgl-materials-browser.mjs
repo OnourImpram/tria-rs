@@ -71,7 +71,9 @@ const types = { '.js': 'text/javascript', '.wasm': 'application/wasm', '.mjs': '
 const server = createServer((request, response) => {
   const path = new URL(request.url, 'http://x').pathname;
   if (path === '/') return response.writeHead(200, { 'Content-Type': 'text/html' }).end(page);
-  try { response.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream' }).end(readFileSync(resolve(root, '.' + path))); } catch { response.writeHead(404).end(); }
+  let file;
+  try { file = readFileSync(resolve(root, '.' + path)); } catch { return response.writeHead(404).end(); }
+  response.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream' }).end(file);
 });
 await new Promise(done => server.listen(0, '127.0.0.1', done));
 const browser = await chromium.launch({

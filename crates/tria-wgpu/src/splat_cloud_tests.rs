@@ -307,8 +307,20 @@ fn a_raw_splat_turns_like_the_same_splat_in_a_cloud() {
     let raw = draw(turn, true);
     let apart = |a: &[u8], b: &[u8]| (a.iter().zip(b)).map(|(a, b)| a.abs_diff(*b)).max();
     let (cloud, still) = (draw(turn, false), draw([0.0, 0.0, 0.0, 1.0], true));
-    // The two cut their ellipses at slightly different places.
-    assert!(apart(&raw, &cloud).unwrap() <= 10);
+    // Both leave out what covers less than 0.004 of a pixel, and a cloud holds its numbers in half
+    // the bits. So a pixel at that very edge can be in one picture only. All others are the same.
+    let bare = gpu.render_to_rgba(&look(Vec3::new(0.0, 0.0, 5.0), false), SIZE.0, SIZE.1);
+    let bare = bare.unwrap().rgba;
+    let mut edge = 0;
+    for ((raw, cloud), bare) in (raw.chunks(4).zip(cloud.chunks(4))).zip(bare.chunks(4)) {
+        if (raw == bare) != (cloud == bare) {
+            edge += 1;
+            assert!(apart(raw, cloud).unwrap() <= 8, "the edge itself is faint");
+        } else {
+            assert!(apart(raw, cloud).unwrap() <= 2);
+        }
+    }
+    assert!(edge <= 4, "{edge} pixels are in one picture only");
     assert!(apart(&raw, &still).unwrap() > 60);
 }
 
