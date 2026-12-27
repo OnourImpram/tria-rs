@@ -126,7 +126,7 @@ impl Still {
                     shadows,
                     corners: around(placed().filter_map(|p| p.bounds)),
                     nodes: placed().map(|p| p.node).collect(),
-                    set: Arc::new(InstanceSet::from_poses(placed().filter_map(pose).collect())),
+                    set: Arc::new(InstanceSet::from_poses(placed().map(pose).collect())),
                     beside: 0,
                 });
             }
@@ -191,15 +191,14 @@ fn fits(placed: &Placed) -> bool {
         && placed.morph_weights.is_empty()
         && placed.prev_model == placed.world
         && placed.bounds.is_some_and(|b| b.center().is_finite())
-        && pose(placed).is_some_and(|pose| !pose.mirrored())
+        && placed.normal.is_some()
+        && !pose(placed).mirrored()
 }
 
-fn pose(placed: &Placed) -> Option<InstancePose> {
-    let n = placed.normal?.elements;
-    Some(InstancePose {
+fn pose(placed: &Placed) -> InstancePose {
+    InstancePose {
         model: placed.world,
-        normal: [[n[0], n[1], n[2]], [n[4], n[5], n[6]], [n[8], n[9], n[10]]],
-    })
+    }
 }
 
 fn around(all: impl Iterator<Item = WorldBounds>) -> [Vec3; 2] {

@@ -284,9 +284,6 @@ fn transforms_and_matrices_place_alike() {
         for (x, y) in a.model.elements.iter().zip(b.model.elements) {
             assert!((x - y).abs() < 1e-5);
         }
-        for (x, y) in a.normal.as_flattened().iter().zip(b.normal.as_flattened()) {
-            assert!((x - y).abs() < 1e-4 * x.abs().max(1.0));
-        }
     }
 }
 

@@ -13,7 +13,7 @@ use tria_render::{
 };
 use wgpu::util::DeviceExt;
 
-use crate::instance_rows::ResidentRows;
+use crate::instance_rows::{DRAW, ResidentRows};
 use crate::sent::Sent;
 use crate::{
     GpuError, Stats,
@@ -72,6 +72,8 @@ fn r79_record_material_upload(offset: u64, capacity: u64, extent: [u32; 2], byte
 /// 2D-wrapped unfilterable `Rgba32Float` data texture backing Tier 1 (`WebGl2Downlevel`)
 /// frame tables without storage buffers (`width <= 2048`, `coord = (idx & 2047, idx >> 11)`).
 const DATA_ROW: usize = DATA_TEX_WIDTH as usize;
+/// Bytes of a vector or texel in the tables of a frame.
+const VECTOR: usize = size_of::<[f32; 4]>();
 
 pub(crate) struct DataTexture2D {
     texture: wgpu::Texture,
@@ -139,21 +141,7 @@ impl DataTexture2D {
         let bytes = bytemuck::cast_slice(texels);
         let mut mirror = std::mem::take(&mut self.mirror);
         let write = |first: usize, bytes: &[u8]| {
-            let written = self.write(queue, texels, first, bytes.len());
-            #[cfg(all(test, not(target_arch = "wasm32")))]
-            if label == "Tria materials tex" {
-                r79_record_material_upload(
-                    (written.start * TEXEL) as u64,
-                    allocated,
-                    [
-                        written.len().min(DATA_ROW) as u32,
-                        written.len().div_ceil(DATA_ROW) as u32,
-                    ],
-                    bytemuck::cast_slice(&texels[written]),
-                );
-            }
-            #[cfg(not(all(test, not(target_arch = "wasm32"))))]
-            let _ = written;
+            self.write(queue, label, texels, first, bytes.len());
         };
         let done = mirror.upload(bytes, record * TEXEL, allocated, write);
         self.mirror = mirror;
@@ -192,27 +180,38 @@ impl DataTexture2D {
     }
 
     /// Writes the rows of `texels`, which begin at the first one of the texture, in which the
-    /// `length` bytes from `first` on are. Says which texels these were.
+    /// `length` bytes from `first` on are.
     fn write(
         &self,
         queue: &wgpu::Queue,
+        label: &str,
         texels: &[[f32; 4]],
         first: usize,
         length: usize,
-    ) -> std::ops::Range<usize> {
+    ) {
         const TEXEL: usize = size_of::<[f32; 4]>();
         // Whole rows around the change, and what there is of the last one.
         let top = first / TEXEL / DATA_ROW;
         let around = top * DATA_ROW..(first + length).div_ceil(TEXEL);
-        self.write_rows(queue, top, &texels[around.clone()]);
-        around
+        self.write_rows(queue, label, top, &texels[around]);
     }
 
     /// Writes texels from the beginning of the row `top` on.
-    fn write_rows(&self, queue: &wgpu::Queue, top: usize, texels: &[[f32; 4]]) {
+    fn write_rows(&self, queue: &wgpu::Queue, label: &str, top: usize, texels: &[[f32; 4]]) {
         const TEXEL: usize = size_of::<[f32; 4]>();
         let rows = |from: usize, texels: &[[f32; 4]], width: usize| {
             let count = (texels.len() / width) as u32;
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            if label == "Tria materials tex" {
+                r79_record_material_upload(
+                    (from * DATA_ROW * TEXEL) as u64,
+                    u64::from(self.width) * u64::from(self.height) * TEXEL as u64,
+                    [width as u32, count],
+                    bytemuck::cast_slice(texels),
+                );
+            }
+            #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+            let _ = label;
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     origin: wgpu::Origin3d {
@@ -1174,7 +1173,7 @@ impl Cache {
         prepared.stats.resident_textures = self.textures.len();
 
         // Upload dynamic storage & vertex buffers; track if any storage buffer reallocated
-        self.update_draw_ids(device, queue, prepared.record_count as usize)?;
+        self.update_draw_ids(device, queue, prepared.places.count as usize)?;
         self.resident_rows.overwritten(prepared.draw_records.len());
 
         let mut reallocated = false;
@@ -1186,7 +1185,7 @@ impl Cache {
                     &mut s.draw_records,
                     "Tria draw_records",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    u64::from(prepared.record_count) * size_of::<DrawRecordV5>() as u64,
+                    (prepared.places.vectors * VECTOR) as u64,
                 )?;
                 if replaced {
                     self.draw_record_mirror.invalidate();
@@ -1204,9 +1203,9 @@ impl Cache {
                     ));
                 }
                 self.resident_rows.update(&prepared.instance_rows, |rows| {
-                    let offset = u64::from(rows.start) * size_of::<DrawRecordV5>() as u64;
-                    let records = rows.records();
-                    queue.write_buffer(&s.draw_records, offset, bytemuck::cast_slice(&records));
+                    let vectors = rows.vectors();
+                    let offset = (rows.at * VECTOR) as u64;
+                    queue.write_buffer(&s.draw_records, offset, bytemuck::cast_slice(&vectors));
                 });
                 #[cfg(not(target_arch = "wasm32"))]
                 {
@@ -1309,16 +1308,18 @@ impl Cache {
             }
             FrameDataStore::DataTextures(t) => {
                 const RECORDS: &str = "Tria draw_records tex";
-                let texels = 10 * prepared.record_count as usize;
-                if t.draw_records.reserve(device, RECORDS, texels)? {
+                if t.draw_records
+                    .reserve(device, RECORDS, prepared.places.vectors)?
+                {
                     self.resident_rows.clear();
                     reallocated = true;
                 }
                 let dr = pack_draw_records_texels(&prepared.draw_records);
-                t.draw_records.upload(device, queue, RECORDS, &dr, 10)?;
+                t.draw_records.upload(device, queue, RECORDS, &dr, DRAW)?;
                 self.resident_rows.update(&prepared.instance_rows, |rows| {
-                    let top = 10 * rows.start as usize / DATA_ROW;
-                    t.draw_records.write_rows(queue, top, &rows.texels());
+                    let top = rows.at / DATA_ROW;
+                    t.draw_records
+                        .write_rows(queue, "Tria draw records tex", top, &rows.vectors());
                 });
                 let mt = pack_materials_texels(&prepared.materials);
                 reallocated |= t

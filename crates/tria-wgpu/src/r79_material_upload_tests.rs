@@ -359,6 +359,35 @@ impl TableReplay {
     }
 }
 
+/// The rectangles of a texture upload, each as it went to the queue, put together to the one run
+/// of texels that they are: whole rows, and what is left of the last one.
+fn joined(calls: &[R79MaterialUpload]) -> Vec<R79MaterialUpload> {
+    let Some(first) = calls.first() else {
+        return Vec::new();
+    };
+    assert!(calls.len() <= 2, "whole rows, and a last one");
+    let (mut bytes, mut lines) = (Vec::new(), 0);
+    for call in calls {
+        let [width, height] = call.extent;
+        assert_eq!(call.bytes.len(), (width * height * 16) as usize);
+        assert_eq!(call.offset, first.offset + bytes.len() as u64, "no gap");
+        assert_eq!(call.capacity, first.capacity);
+        assert!(call.offset.is_multiple_of(TABLE_ROW as u64));
+        lines += height;
+        bytes.extend_from_slice(&call.bytes);
+    }
+    if let [whole, rest] = calls {
+        assert_eq!((whole.extent[0], rest.extent[1]), (2048, 1));
+        assert!(rest.extent[0] < 2048);
+    }
+    vec![R79MaterialUpload {
+        offset: first.offset,
+        capacity: first.capacity,
+        extent: [first.extent[0], lines],
+        bytes,
+    }]
+}
+
 fn row_trace(
     mode: &str,
     phase: Phase,
@@ -436,6 +465,8 @@ fn r79_actual_material_upload_dirty_rows() {
         let mut unresolved = 0;
         let mut total_bytes = 0;
         let mut total_calls = 0;
+        // What the queue was given, which for a texture can be two rectangles for one change.
+        let mut queue_calls = [0, 0];
         let mut reference_bytes = 0;
         for phase in PHASES {
             match phase.name {
@@ -470,6 +501,13 @@ fn r79_actual_material_upload_dirty_rows() {
             let (img, calls) = render(&mut r, &f);
             reference.clear_cache();
             let (cold, ref_calls) = render(&mut reference, &f);
+            queue_calls[0] += calls.len();
+            queue_calls[1] += ref_calls.len();
+            let (calls, ref_calls) = if tier1 {
+                (joined(&calls), joined(&ref_calls))
+            } else {
+                (calls, ref_calls)
+            };
             stats(&img, phase.active);
             stats(&cold, phase.active);
             let expected = expected_image(phase.active, edit_one, scatter);
@@ -561,6 +599,7 @@ fn r79_actual_material_upload_dirty_rows() {
             assert_eq!(total_calls, 10);
             assert_eq!(reference_bytes, 10_383_600);
             assert_eq!(total_bytes, 6_254_432);
+            assert_eq!(queue_calls, [14, 24]);
         } else {
             assert_eq!(unresolved, if old { 9 } else { 0 });
             assert_eq!(total_bytes, if old { 10_383_600 } else { 6_205_920 });
@@ -569,7 +608,7 @@ fn r79_actual_material_upload_dirty_rows() {
         }
         all_unresolved += unresolved;
         println!(
-            "R79_MATERIAL_UPLOAD_MODE mode={mode} phases=17 unresolved={unresolved} calls={total_calls} bytes={total_bytes} reference_bytes={reference_bytes} raw=68"
+            "R79_MATERIAL_UPLOAD_MODE mode={mode} phases=17 unresolved={unresolved} calls={total_calls} queue_calls={queue_calls:?} bytes={total_bytes} reference_bytes={reference_bytes} raw=68"
         );
     }
     assert_eq!(raw, 204);

@@ -5,7 +5,7 @@ export const version = 'workspace';
 export async function start({ canvas, backend, scene: name, count, model, width, height }) {
   const kind = SCENES[name];
   await initTria(new URL('./tria_wasm_gpu_bg.wasm', import.meta.url));
-  const renderer = await GpuRenderer.create(canvas, { backend, samples: 1 });
+  const renderer = await GpuRenderer.create(canvas, { backend, samples: 1, splatSorting: 'worker' });
   const engine = new TriaEngine(width, height);
   engine.setClearColor([...CLEAR, 1]);
   engine.postProcess.setCinematic(false).set({ toneMap: 'linear', exposure: 1 });

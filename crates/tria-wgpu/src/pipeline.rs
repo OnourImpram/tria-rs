@@ -159,6 +159,8 @@ pub(crate) struct Pipelines {
     pub primitives_module: wgpu::ShaderModule,
     // Render pipelines
     pub csm_depth: Lazy<wgpu::RenderPipeline>,
+    /// The same without holes, morph targets and skins.
+    pub csm_plain: Lazy<wgpu::RenderPipeline>,
     /// Lit triangles in every cull and blend mode.
     pub lit: LitPipelines,
     pub untextured_unlit_opaque_cull: Lazy<wgpu::RenderPipeline>,
@@ -492,7 +494,7 @@ impl Pipelines {
             label: Some("Tria PBR global+CSM+IBL+cluster layout"),
             entries: &[
                 uniform_entry(0, vf, size_of::<GlobalsV5>() as u64, false),
-                uniform_entry(1, f_only, size_of::<CsmUniformV5>() as u64, false),
+                uniform_entry(1, vf, size_of::<CsmUniformV5>() as u64, false),
                 wgpu::BindGroupLayoutEntry {
                     binding: 2,
                     visibility: f_only,
@@ -695,7 +697,18 @@ impl Pipelines {
             bind_group_layouts: &[&csm_global_layout, &morph_layout, &single_tex_layout],
             push_constant_ranges: &[],
         });
-        let csm_depth = lazy!((device, csm_layout, csm_module, gpu_vertex_buffers) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        let shadow_depth = wgpu::DepthStencilState {
+            format: DEPTH_FORMAT,
+            depth_write_enabled: true,
+            depth_compare: wgpu::CompareFunction::Less,
+            stencil: Default::default(),
+            bias: wgpu::DepthBiasState {
+                constant: 2,
+                slope_scale: 1.5,
+                clamp: 0.0,
+            },
+        };
+        let csm_depth = lazy!((device, csm_layout, csm_module, gpu_vertex_buffers, shadow_depth) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("Tria CSM depth pipeline"),
             layout: Some(&csm_layout),
             vertex: wgpu::VertexState {
@@ -705,17 +718,7 @@ impl Pipelines {
                 buffers: &gpu_vertex_buffers,
             },
             primitive: wgpu::PrimitiveState::default(),
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
-                stencil: Default::default(),
-                bias: wgpu::DepthBiasState {
-                    constant: 2,
-                    slope_scale: 1.5,
-                    clamp: 0.0,
-                },
-            }),
+            depth_stencil: Some(shadow_depth.clone()),
             multisample: wgpu::MultisampleState::default(),
             fragment: Some(wgpu::FragmentState {
                 module: &csm_module,
@@ -723,6 +726,38 @@ impl Pipelines {
                 compilation_options: Default::default(),
                 targets: &[],
             }),
+            multiview: None,
+            cache: None,
+        }));
+        let csm_plain_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Tria plain shadow pipeline layout"),
+            bind_group_layouts: &[&csm_global_layout],
+            push_constant_ranges: &[],
+        });
+        let csm_plain = lazy!((device, csm_plain_layout, csm_module, shadow_depth) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("Tria plain shadow pipeline"),
+            layout: Some(&csm_plain_layout),
+            vertex: wgpu::VertexState {
+                module: &csm_module,
+                entry_point: Some("vs_csm_plain"),
+                compilation_options: Default::default(),
+                buffers: &[
+                    wgpu::VertexBufferLayout {
+                        array_stride: size_of::<GpuVertex>() as u64,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &GPU_VERTEX_ATTRS[..1],
+                    },
+                    wgpu::VertexBufferLayout {
+                        array_stride: size_of::<u32>() as u64,
+                        step_mode: wgpu::VertexStepMode::Instance,
+                        attributes: &DRAW_ID_ATTRS,
+                    },
+                ],
+            },
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: Some(shadow_depth.clone()),
+            multisample: wgpu::MultisampleState::default(),
+            fragment: None,
             multiview: None,
             cache: None,
         }));
@@ -1561,6 +1596,7 @@ impl Pipelines {
             particle_cam_tex_group,
             primitives_module,
             csm_depth,
+            csm_plain,
             lit,
             untextured_unlit_opaque_cull,
             untextured_unlit_opaque_reflected_cull,

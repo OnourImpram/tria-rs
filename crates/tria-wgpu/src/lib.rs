@@ -57,6 +57,7 @@ pub use presenter::Presenter;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::RenderedImage;
 pub use shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl};
+pub use splat_cloud::SplatSort;
 pub use wgpu;
 
 pub mod gpu_types_v4;

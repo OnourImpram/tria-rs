@@ -1,6 +1,7 @@
 //! Gaussian clouds that stay on the GPU: two textures, a uniform and a drawing order.
 use bytemuck::{Pod, Zeroable};
-use tria_render::{Frame, SplatCloudBatch, SplatSorter};
+use tria_math::Vec3;
+use tria_render::{Frame, PackedSplats, SplatCloudBatch, SplatSorter};
 use wgpu::util::DeviceExt;
 
 use crate::{
@@ -41,6 +42,31 @@ pub(crate) fn fits(cloud: &SplatCloudBatch, side: u32) -> bool {
     texels.div_ceil(row) <= side as usize
 }
 
+/// Smaller clouds are sorted here in less time than it takes to ask for it.
+const WORTH_ASKING: usize = 1 << 15;
+/// Cosine of the largest turn, about 12 degrees, after which an old order may still be shown.
+const STALE: f32 = 0.978;
+
+/// A drawing order that a cloud needs, see [`crate::Renderer::take_splat_sort`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SplatSort {
+    /// Names the splats. Another cloud, or the same one changed, has another number.
+    pub cloud: u64,
+    /// Depth grows along this direction, in the space of the cloud. Its length is 1.
+    pub axis: [f32; 3],
+}
+
+/// When and where the splats of a frame are sorted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Sorting {
+    /// To the end, before the frame is drawn.
+    Now,
+    /// Before the frame, a large cloud in parts over a few frames.
+    Here,
+    /// By the program, which brings the order when it has it.
+    Elsewhere,
+}
+
 /// Pipeline and data of the resident cloud, made with the first one.
 pub(crate) struct CloudRenderer {
     pipeline: wgpu::RenderPipeline,
@@ -58,6 +84,37 @@ struct CloudData {
     group: wgpu::BindGroup,
     order: wgpu::Buffer,
     sorter: SplatSorter,
+    splats: PackedSplats,
+    /// The direction of an order that came from elsewhere, while it is the one that is drawn.
+    brought: Option<Vec3>,
+    wanted: Option<Vec3>,
+    /// What the program was asked for and has not brought yet.
+    asked: Option<Vec3>,
+}
+
+impl CloudData {
+    /// Sorts, or asks for it. Tells whether the sorter has a new order.
+    fn sort(&mut self, axis: Vec3, sorting: Sorting) -> bool {
+        self.wanted = None;
+        if sorting == Sorting::Elsewhere
+            && self.splats.len() >= WORTH_ASKING
+            && let Some(drawn) = self.brought.or(self.sorter.sorted_along())
+            && drawn.dot(axis) > STALE
+        {
+            self.wanted = (drawn != axis).then_some(axis);
+            return false;
+        }
+        self.asked = None;
+        if self.brought.take().is_some() {
+            // The order of the sorter is not the one in the buffer.
+            self.sorter = SplatSorter::default();
+        }
+        if sorting == Sorting::Now {
+            self.sorter.sort_now(&self.splats, axis)
+        } else {
+            self.sorter.update(&self.splats, axis)
+        }
+    }
 }
 
 impl CloudRenderer {
@@ -168,7 +225,7 @@ impl CloudRenderer {
         frame: &Frame,
         cloud: &SplatCloudBatch,
         viewport: [u32; 2],
-        one_shot: bool,
+        sorting: Sorting,
     ) -> Result<(), GpuError> {
         let view = cloud
             .view(frame.view_projection, frame.eye)
@@ -187,12 +244,7 @@ impl CloudRenderer {
                 self.upload(device, queue, cloud, revisions)?
             }
         };
-        let sorted = if one_shot {
-            data.sorter.sort_now(splats, view.axis)
-        } else {
-            data.sorter.update(splats, view.axis)
-        };
-        if sorted {
+        if data.sort(view.axis, sorting) {
             queue.write_buffer(&data.order, 0, bytemuck::cast_slice(data.sorter.order()));
             #[cfg(test)]
             {
@@ -252,7 +304,55 @@ impl CloudRenderer {
             group,
             order,
             sorter: SplatSorter::default(),
+            splats: splats.clone(),
+            brought: None,
+            wanted: None,
+            asked: None,
         })
+    }
+
+    /// The order that the last frame could have used, unless one is on its way.
+    pub(crate) fn take_sort(&mut self) -> Option<SplatSort> {
+        let data = self.data.as_mut()?;
+        if data.asked.is_some() {
+            return None;
+        }
+        let axis = data.wanted.take()?;
+        data.asked = Some(axis);
+        Some(SplatSort {
+            cloud: data.revisions.0,
+            axis: axis.to_array(),
+        })
+    }
+
+    pub(crate) fn centers(&self) -> Vec<f32> {
+        self.data
+            .as_ref()
+            .map_or_else(Vec::new, |data| data.splats.centers().flatten().collect())
+    }
+
+    pub(crate) fn bring_order(
+        &mut self,
+        queue: &wgpu::Queue,
+        sort: SplatSort,
+        order: &[u32],
+    ) -> bool {
+        let Some(data) = self.data.as_mut() else {
+            return false;
+        };
+        let axis = Vec3::new(sort.axis[0], sort.axis[1], sort.axis[2]);
+        // A cut to another view may have made an older question pointless.
+        if data.revisions.0 != sort.cloud || data.asked != Some(axis) {
+            return false;
+        }
+        data.asked = None;
+        let count = data.count;
+        if order.len() != count as usize || order.iter().any(|i| *i >= count) {
+            return false;
+        }
+        queue.write_buffer(&data.order, 0, bytemuck::cast_slice(order));
+        data.brought = Some(axis);
+        true
     }
 
     pub(crate) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, cache: &Cache) {

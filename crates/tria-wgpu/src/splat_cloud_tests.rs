@@ -3,7 +3,9 @@ use std::sync::Arc;
 
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Vec3};
-use tria_render::{Draw, Frame, Material, PackedSplats, SplatBatch, SplatCloudBatch, SplatRecord};
+use tria_render::{
+    Draw, Frame, Material, PackedSplats, SplatBatch, SplatCloudBatch, SplatRecord, SplatSorter,
+};
 use tria_scene::{Node, Scene};
 
 use super::SPLAT_CLOUD_WGSL;
@@ -186,6 +188,71 @@ fn moving_uploads_nothing_and_turning_only_the_order() {
     );
 }
 
+/// A program that sorts on another thread sees the same picture as soon as its order is there,
+/// and until then the one of the last order. Nothing old or broken takes its place.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn an_order_from_elsewhere_draws_the_same_picture() {
+    let cloud = cloud(40_000, 0);
+    let at = |angle: f32| {
+        let eye = Vec3::new(5.0 * angle.sin(), 0.4, 5.0 * angle.cos());
+        let mut frame = look(eye, false);
+        frame.splat_clouds.push(cloud.clone());
+        frame
+    };
+    for tier1 in [false, true] {
+        let mut here = renderer(tier1, 1);
+        let mut gpu = renderer(tier1, 1);
+        gpu.live_readback = true;
+        gpu.sort_splats_elsewhere(true);
+        let picture = |gpu: &mut Renderer, angle: f32| {
+            gpu.render_to_rgba(&at(angle), SIZE.0, SIZE.1).unwrap().rgba
+        };
+        let order = |sort: crate::SplatSort| {
+            let mut sorter = SplatSorter::default();
+            let [x, y, z] = sort.axis;
+            sorter.sort_now(&cloud.splats, Vec3::new(x, y, z));
+            sorter.order().to_vec()
+        };
+        // The first picture is sorted before it is drawn.
+        let first = picture(&mut gpu, 0.0);
+        assert_eq!(first, picture(&mut here, 0.0));
+        assert_eq!(gpu.take_splat_sort(), None);
+
+        let stale = picture(&mut gpu, 0.1);
+        let wanted = picture(&mut here, 0.1);
+        assert_ne!(stale, wanted);
+        let sort = gpu.take_splat_sort().unwrap();
+        assert_eq!(gpu.take_splat_sort(), None);
+        picture(&mut gpu, 0.1);
+        assert_eq!(gpu.take_splat_sort(), None, "it is on its way");
+        assert!(gpu.bring_splat_order(sort, &order(sort)));
+        assert!(!gpu.bring_splat_order(sort, &order(sort)), "only once");
+        assert_eq!(picture(&mut gpu, 0.1), wanted);
+        assert_eq!(gpu.take_splat_sort(), None);
+
+        // Orders that do not fit, and one that a cut has overtaken.
+        for broken in [vec![0; 3], vec![40_000; 40_000]] {
+            picture(&mut gpu, 0.2);
+            let sort = gpu.take_splat_sort().unwrap();
+            assert!(!gpu.bring_splat_order(sort, &broken));
+        }
+        picture(&mut gpu, 0.2);
+        let late = gpu.take_splat_sort().unwrap();
+        let cut = picture(&mut gpu, 2.0);
+        assert_eq!(cut, picture(&mut here, 2.0));
+        assert!(!gpu.bring_splat_order(late, &order(late)));
+        assert_eq!(picture(&mut gpu, 2.0), cut);
+
+        // Back to sorting here, after an order that the sorter does not know.
+        picture(&mut gpu, 2.1);
+        let sort = gpu.take_splat_sort().unwrap();
+        assert!(gpu.bring_splat_order(sort, &order(sort)));
+        gpu.sort_splats_elsewhere(false);
+        assert_eq!(picture(&mut gpu, 2.0), cut);
+    }
+}
+
 #[test]
 #[ignore = "requires WebGPU adapter"]
 fn two_clouds_are_sorted_into_each_other() {
@@ -323,6 +390,67 @@ fn a_raw_splat_turns_like_the_same_splat_in_a_cloud() {
     }
     assert!(edge <= 4, "{edge} pixels are in one picture only");
     assert!(apart(&raw, &still).unwrap() > 60);
+}
+
+/// A raw batch and a packed cloud in one frame are both there, whichever is in front.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn a_raw_batch_and_a_cloud_share_a_picture() {
+    let record = |x: f32, z: f32, color: [f32; 3]| SplatRecord {
+        position: [x, 0.0, z],
+        opacity: 1.0,
+        scale_or_conic: [0.25; 3],
+        radius_px: 0.0,
+        rotation: [0.0, 0.0, 0.0, 1.0],
+        color: [color[0], color[1], color[2], 1.0],
+    };
+    let (red, green) = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+    for (force_tier1, sample_count) in [(false, 1), (false, 4), (true, 1)] {
+        let mut gpu = renderer(force_tier1, sample_count);
+        // `beside` moves them apart, or puts them behind each other in the middle.
+        let mut draw = |raw: Option<f32>, cloud: Option<f32>, beside: f32| {
+            let mut frame = look(Vec3::new(0.0, 0.0, 5.0), false);
+            if let Some(z) = raw {
+                frame.splat_batches.push(SplatBatch {
+                    splats: vec![record(-beside, z, red)].into(),
+                    ..Default::default()
+                });
+            }
+            if let Some(z) = cloud {
+                let splats = [record(beside, z, green)];
+                frame.splat_clouds.push(SplatCloudBatch {
+                    splats: PackedSplats::pack(splats, None, 0).unwrap(),
+                    ..Default::default()
+                });
+            }
+            let rgba = gpu.render_to_rgba(&frame, SIZE.0, SIZE.1).unwrap().rgba;
+            let count = |a: usize, b: usize| {
+                let pixels = rgba.as_chunks::<4>().0.iter();
+                pixels.filter(|p| p[a] > 120 && p[a] > 2 * p[b]).count()
+            };
+            (count(0, 1), count(1, 0))
+        };
+        let what = format!("tier 1 {force_tier1}, {sample_count}x");
+        let (raw, none) = draw(Some(0.0), None, 0.8);
+        assert!(raw > 200 && none == 0, "{what}");
+        let (none, cloud) = draw(None, Some(0.0), 0.8);
+        assert!(cloud > 200 && none == 0, "{what}");
+        let both = draw(Some(0.0), Some(0.0), 0.8);
+        assert!(
+            both.0.abs_diff(raw) <= 4 && both.1.abs_diff(cloud) <= 4,
+            "{what}: {both:?}"
+        );
+        let (front, behind) = draw(Some(1.0), Some(-1.0), 0.0);
+        assert!(
+            front > 3 * behind,
+            "{what}: raw in front, {front} and {behind}"
+        );
+        let (behind, front) = draw(Some(-1.0), Some(1.0), 0.0);
+        assert!(
+            front > 3 * behind,
+            "{what}: cloud in front, {front} and {behind}"
+        );
+    }
 }
 
 /// The recorded commands of still unlit meshes stand for a whole pass, and the cloud belongs in it.

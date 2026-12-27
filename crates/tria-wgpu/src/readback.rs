@@ -136,6 +136,10 @@ impl Renderer {
             view_formats: &[],
         });
         self.one_shot = true;
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        {
+            self.one_shot = !self.live_readback;
+        }
         let rendered = render(self, &target);
         self.one_shot = false;
         let (stats, status) = rendered?;

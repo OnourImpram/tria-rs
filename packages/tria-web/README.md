@@ -89,7 +89,10 @@ engine.animate((dt, time) => {
 - `GpuRenderer.create(canvas, options)` takes an `HTMLCanvasElement` or an `OffscreenCanvas`.
   It tries WebGPU, then WebGL2. `backend: "webgpu"` or `"webgl2"` forces one, and
   `renderer.fallbackReason` says why WebGPU was not used. Other options are `samples`,
-  `shadowMapSize`, `autoRestore`, `onLost` and `onRestored`.
+  `shadowMapSize`, `autoRestore`, `onLost` and `onRestored`. With `splatSorting: "worker"` large
+  Gaussian splat clouds are sorted on another thread. Such a page needs `worker-src blob:` in its
+  Content-Security-Policy, if it has one, and draws once more in `onSplatsSorted` if it only draws
+  on changes.
 - `render(engine)` draws the engine's scene with its camera and returns the numbers of the
   frame, or `null` if none was drawn. The engine takes the size of the canvas, so
   `engine.pick()` fits the picture.

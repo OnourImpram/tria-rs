@@ -42,8 +42,9 @@ drew at the same moment: look at them before you compare times. `node card.mjs` 
 - `still`, `moving` and `mixed` (one of a hundred moves) have a node for each object, `frozen` and the `instanced` scenes use the
   fastest way each engine has for them: instances, static batches or frozen matrices.
 - Splats: Babylon.js and PlayCanvas read the colors of a file as sRGB, three.js and Tria.rs here as
-  linear numbers, so their pictures are lighter or darker. Tria.rs sorts on the main thread, the
-  others in a worker, so their order is some frames old while the camera turns.
+  linear numbers, so their pictures are lighter or darker. All four sort in a worker here, so the
+  order is some frames old while the camera turns. For Tria.rs that is a choice
+  (`splatSorting: "worker"`); by itself it sorts before the frame.
 - None of the four has physics built in on the web except Tria.rs, so there is no physics scene:
   a comparison would be one with Rapier, Havok or Ammo.
 - A software renderer (SwiftShader, llvmpipe) says something about pictures and about the cost of a

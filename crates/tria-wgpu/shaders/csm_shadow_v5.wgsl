@@ -8,7 +8,7 @@ struct CsmUniform {
     // Point and spot light shadows. Spots use one view, points six.
     local_vp: array<mat4x4<f32>, 16>,
     local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
-    local_params: vec4<f32>,          // rcp_res, first layer, 0, 0
+    local_params: vec4<f32>,          // rcp_res, first layer, first copy, 0
 };
 
 struct DrawRecord {
@@ -39,7 +39,7 @@ struct PhysicalMaterial {
 // === TRIA_BINDINGS_BEGIN ===
 @group(0) @binding(0) var<uniform> u_csm: CsmUniform;
 @group(0) @binding(1) var<uniform> u_cascade: vec4<u32>;
-@group(0) @binding(2) var<storage, read> draw_records: array<DrawRecord>;
+@group(0) @binding(2) var<storage, read> draw_records: array<vec4<u32>>;
 @group(0) @binding(3) var<storage, read> materials: array<PhysicalMaterial>;
 @group(0) @binding(4) var<storage, read> skin_matrices: array<mat4x4<f32>>;
 @group(0) @binding(5) var<storage, read> morph_weights: array<f32>;
@@ -49,12 +49,63 @@ struct PhysicalMaterial {
 @group(2) @binding(0) var t_base_color: texture_2d<f32>;
 @group(2) @binding(1) var s_base_color: sampler;
 
-fn fetch_draw_record(idx: u32) -> DrawRecord { return draw_records[idx]; }
+fn draw_vector(at: u32) -> vec4<f32> { return bitcast<vec4<f32>>(draw_records[at]); }
+fn fetch_draw_record(idx: u32) -> DrawRecord {
+    let copies = first_copy();
+    if (idx >= copies) {
+        let b = copies * 10u + (idx - copies) * 4u;
+        return copy_record(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+    }
+    let b = idx * 10u;
+    return DrawRecord(
+        mat4x4<f32>(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u)),
+        mat4x4<f32>(draw_vector(b + 4u), draw_vector(b + 5u), draw_vector(b + 6u), draw_vector(b + 7u)),
+        draw_records[b + 8u],
+        draw_records[b + 9u],
+    );
+}
 fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
 fn fetch_skin_matrix(idx: u32) -> mat4x4<f32> { return skin_matrices[idx]; }
 fn fetch_morph_weight(idx: u32) -> f32 { return morph_weights[idx]; }
 fn fetch_morph_delta(idx: u32) -> vec4<f32> { return morph_deltas[idx]; }
 // === TRIA_BINDINGS_END ===
+
+// Draws have ten vectors each. Behind them, from the number in `u_csm.local_params.z` on, are
+// copies of a mesh with four: the rows of their matrix, and a color with what is packed in one
+// whole number: the material, whether there is a color, and the mask bit.
+fn first_copy() -> u32 { return u32(u_csm.local_params.z); }
+
+fn copy_model(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> mat4x4<f32> {
+    return transpose(mat4x4<f32>(a, b, c, vec4<f32>(0.0, 0.0, 0.0, 1.0)));
+}
+
+// The inverse transpose of the matrix, and zero for a copy that is scaled to nothing.
+fn copy_record(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, d: vec4<f32>) -> DrawRecord {
+    let model = copy_model(a, b, c);
+    let widest = max(max(abs(a.xyz), abs(b.xyz)), abs(c.xyz));
+    let size = max(max(widest.x, widest.y), widest.z);
+    var normal = mat3x3<f32>();
+    if (size > 0.0) {
+        let x = model[0].xyz / size;
+        let y = model[1].xyz / size;
+        let z = model[2].xyz / size;
+        let yz = cross(y, z);
+        let volume = dot(x, yz) * size;
+        if (volume != 0.0) {
+            normal = mat3x3<f32>(yz / volume, cross(z, x) / volume, cross(x, y) / volume);
+        }
+    }
+    let packed = u32(d.w + 0.5);
+    return DrawRecord(
+        model,
+        mat4x4<f32>(
+            vec4<f32>(normal[0], 0.0), vec4<f32>(normal[1], 0.0), vec4<f32>(normal[2], 0.0),
+            vec4<f32>(d.xyz, 1.0 + f32((packed >> 1u) & 1u)),
+        ),
+        vec4<u32>(packed >> 2u, 0u, 0u, 0u),
+        vec4<u32>(0u, 0u, packed & 1u, 0u),
+    );
+}
 
 struct VertexIn {
     @location(0) position: vec3<f32>,
@@ -85,6 +136,29 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
     let sx = uv.x * off_scale.z;
     let sy = uv.y * off_scale.w;
     return vec2<f32>(sx * c - sy * s + off_scale.x, sx * s + sy * c + off_scale.y);
+}
+
+fn seen_by_light(world_pos: vec4<f32>) -> vec4<f32> {
+    if (u_cascade.x < 4u) {
+        return u_csm.light_vp[min(u_cascade.x, 3u)] * world_pos;
+    }
+    return u_csm.local_vp[min(u_cascade.x - 4u, 15u)] * world_pos;
+}
+
+// For meshes without holes, morph targets and skins: only their place counts. Without a fragment
+// shader, which could end a fragment, the graphics card knows the depth before it shades.
+@vertex
+fn vs_csm_plain(@location(0) position: vec3<f32>, @location(8) draw_id: u32) -> @builtin(position) vec4<f32> {
+    let copies = first_copy();
+    var model: mat4x4<f32>;
+    if (draw_id >= copies) {
+        let b = copies * 10u + (draw_id - copies) * 4u;
+        model = copy_model(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u));
+    } else {
+        let b = draw_id * 10u;
+        model = mat4x4<f32>(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+    }
+    return seen_by_light(model * vec4<f32>(position, 1.0));
 }
 
 @vertex
@@ -126,13 +200,8 @@ fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
     }
 
     let world_pos = rec.model * vec4<f32>(pos, 1.0);
-    let cascade_idx = min(u_cascade.x, 3u);
     var out: ShadowOut;
-    if (u_cascade.x < 4u) {
-        out.clip_pos = u_csm.light_vp[cascade_idx] * world_pos;
-    } else {
-        out.clip_pos = u_csm.local_vp[min(u_cascade.x - 4u, 15u)] * world_pos;
-    }
+    out.clip_pos = seen_by_light(world_pos);
     out.uv = apply_uv_xform(v.uv, mat.uv_base, mat.uv_rot0.x);
     out.alpha_mul = mat.base_color.a * v.color.a;
     out.alpha_cutoff = mat.emissive_cutoff.w;

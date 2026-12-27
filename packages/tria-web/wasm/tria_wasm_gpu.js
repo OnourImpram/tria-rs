@@ -600,14 +600,14 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_3605(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3605(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_3626(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3626(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_2172(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_2184(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_2172(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_2184(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -620,12 +620,12 @@ function __wasm_bindgen_func_elem_2172(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2689(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2689(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2710(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2710(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_9224(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_9224(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_9245(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_9245(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -726,6 +726,67 @@ export class GpuRenderer {
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.gpurenderer_create(addHeapObject(canvas), ptr0, len0, width, height, sample_count, shadow_size);
         return takeObject(ret);
+    }
+    /**
+     * The order that the last frame lacked, once: the direction as three numbers. Empty while
+     * the order is current or on its way.
+     * @returns {Float32Array}
+     */
+    splat_sort() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.gpurenderer_splat_sort(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The centers of its splats, three numbers each.
+     * @returns {Float32Array}
+     */
+    splat_centers() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.gpurenderer_splat_centers(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * A number for the cloud of the last [`Self::splat_sort`].
+     * @returns {number}
+     */
+    splat_sort_cloud() {
+        const ret = wasm.gpurenderer_splat_sort_cloud(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * Takes the order for the last [`Self::splat_sort`]. False when it is not wanted any more.
+     * @param {Uint32Array} order
+     * @returns {boolean}
+     */
+    bring_splat_order(order) {
+        const ptr0 = passArray32ToWasm0(order, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.gpurenderer_bring_splat_order(this.__wbg_ptr, ptr0, len0);
+        return ret !== 0;
+    }
+    /**
+     * Leaves the sorting of large splat clouds to the page, see [`Self::splat_sort`].
+     * @param {boolean} elsewhere
+     */
+    sort_splats_elsewhere(elsewhere) {
+        wasm.gpurenderer_sort_splats_elsewhere(this.__wbg_ptr, elsewhere);
     }
     /**
      * Backend and quality tier in words, such as `WebGPU · 4× MSAA`.
@@ -6047,7 +6108,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_9224(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_9245(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -7053,14 +7114,14 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_6d2ef0234dbdc22a = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 175, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 284, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2599, __wasm_bindgen_func_elem_2689);
+    imports.wbg.__wbindgen_cast_49625b810e3b32f6 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 178, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 287, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2620, __wasm_bindgen_func_elem_2710);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_7965fc0a5a8a2d0e = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 572, function: Function { arguments: [Externref], shim_idx: 573, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3596, __wasm_bindgen_func_elem_3605);
+    imports.wbg.__wbindgen_cast_619d925053bb54ea = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 575, function: Function { arguments: [Externref], shim_idx: 576, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_3617, __wasm_bindgen_func_elem_3626);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -7100,7 +7161,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_f35a6510d528273b = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 60, function: Function { arguments: [Externref], shim_idx: 70, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2021, __wasm_bindgen_func_elem_2172);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2031, __wasm_bindgen_func_elem_2184);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_feefb5fadd6457fd = function(arg0, arg1) {

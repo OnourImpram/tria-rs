@@ -83,34 +83,38 @@ const TIER1_PBR_BINDINGS: &str = r#"
 
 @group(3) @binding(0) var t_morph_deltas: texture_2d<f32>;
 
+fn draw_vector(at: u32) -> vec4<f32> {
+    return textureLoad(t_draw_records, tria_texel_coord(at), 0);
+}
 fn fetch_draw_record(idx: u32) -> DrawRecord {
+    let copies = first_copy();
+    if (idx >= copies) {
+        let b = copies * 10u + (idx - copies) * 4u;
+        return copy_record(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+    }
     let b = idx * 10u;
-    let m0 = textureLoad(t_draw_records, tria_texel_coord(b + 0u), 0);
-    let m1 = textureLoad(t_draw_records, tria_texel_coord(b + 1u), 0);
-    let m2 = textureLoad(t_draw_records, tria_texel_coord(b + 2u), 0);
-    let m3 = textureLoad(t_draw_records, tria_texel_coord(b + 3u), 0);
-    let n0 = textureLoad(t_draw_records, tria_texel_coord(b + 4u), 0);
-    let n1 = textureLoad(t_draw_records, tria_texel_coord(b + 5u), 0);
-    let n2 = textureLoad(t_draw_records, tria_texel_coord(b + 6u), 0);
-    let n3 = textureLoad(t_draw_records, tria_texel_coord(b + 7u), 0);
-    let info = textureLoad(t_draw_records, tria_texel_coord(b + 8u), 0);
-    let morph = textureLoad(t_draw_records, tria_texel_coord(b + 9u), 0);
     return DrawRecord(
-        mat4x4<f32>(m0, m1, m2, m3),
-        mat4x4<f32>(n0, n1, n2, n3),
-        vec4<u32>(info + vec4<f32>(0.5)),
-        vec4<u32>(morph + vec4<f32>(0.5)),
+        mat4x4<f32>(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u)),
+        mat4x4<f32>(draw_vector(b + 4u), draw_vector(b + 5u), draw_vector(b + 6u), draw_vector(b + 7u)),
+        vec4<u32>(draw_vector(b + 8u) + vec4<f32>(0.5)),
+        vec4<u32>(draw_vector(b + 9u) + vec4<f32>(0.5)),
     );
 }
 
 fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
+    let copies = first_copy();
+    if (idx >= copies) {
+        let b = copies * 10u + (idx - copies) * 4u;
+        return StaticDrawRecord(
+            copy_model(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u)),
+            u32(draw_vector(b + 3u).w + 0.5) >> 2u,
+        );
+    }
     let b = idx * 10u;
-    let m0 = textureLoad(t_draw_records, tria_texel_coord(b + 0u), 0);
-    let m1 = textureLoad(t_draw_records, tria_texel_coord(b + 1u), 0);
-    let m2 = textureLoad(t_draw_records, tria_texel_coord(b + 2u), 0);
-    let m3 = textureLoad(t_draw_records, tria_texel_coord(b + 3u), 0);
-    let info = textureLoad(t_draw_records, tria_texel_coord(b + 8u), 0);
-    return StaticDrawRecord(mat4x4<f32>(m0, m1, m2, m3), u32(info.x + 0.5));
+    return StaticDrawRecord(
+        mat4x4<f32>(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u)),
+        u32(draw_vector(b + 8u).x + 0.5),
+    );
 }
 
 fn fetch_material_base_color(idx: u32) -> vec4<f32> {
@@ -248,23 +252,21 @@ const TIER1_CSM_BINDINGS: &str = r#"
 @group(2) @binding(0) var t_base_color: texture_2d<f32>;
 @group(2) @binding(1) var s_base_color: sampler;
 
+fn draw_vector(at: u32) -> vec4<f32> {
+    return textureLoad(t_draw_records, tria_texel_coord(at), 0);
+}
 fn fetch_draw_record(idx: u32) -> DrawRecord {
+    let copies = first_copy();
+    if (idx >= copies) {
+        let b = copies * 10u + (idx - copies) * 4u;
+        return copy_record(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+    }
     let b = idx * 10u;
-    let m0 = textureLoad(t_draw_records, tria_texel_coord(b + 0u), 0);
-    let m1 = textureLoad(t_draw_records, tria_texel_coord(b + 1u), 0);
-    let m2 = textureLoad(t_draw_records, tria_texel_coord(b + 2u), 0);
-    let m3 = textureLoad(t_draw_records, tria_texel_coord(b + 3u), 0);
-    let n0 = textureLoad(t_draw_records, tria_texel_coord(b + 4u), 0);
-    let n1 = textureLoad(t_draw_records, tria_texel_coord(b + 5u), 0);
-    let n2 = textureLoad(t_draw_records, tria_texel_coord(b + 6u), 0);
-    let n3 = textureLoad(t_draw_records, tria_texel_coord(b + 7u), 0);
-    let info = textureLoad(t_draw_records, tria_texel_coord(b + 8u), 0);
-    let morph = textureLoad(t_draw_records, tria_texel_coord(b + 9u), 0);
     return DrawRecord(
-        mat4x4<f32>(m0, m1, m2, m3),
-        mat4x4<f32>(n0, n1, n2, n3),
-        vec4<u32>(info + vec4<f32>(0.5)),
-        vec4<u32>(morph + vec4<f32>(0.5)),
+        mat4x4<f32>(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u)),
+        mat4x4<f32>(draw_vector(b + 4u), draw_vector(b + 5u), draw_vector(b + 6u), draw_vector(b + 7u)),
+        vec4<u32>(draw_vector(b + 8u) + vec4<f32>(0.5)),
+        vec4<u32>(draw_vector(b + 9u) + vec4<f32>(0.5)),
     );
 }
 

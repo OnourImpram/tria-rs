@@ -99,6 +99,27 @@ export class GpuRenderer {
    */
   static create(canvas: HTMLCanvasElement | OffscreenCanvas, backend: string, width: number, height: number, sample_count: number, shadow_size: number): Promise<GpuRenderer>;
   /**
+   * The order that the last frame lacked, once: the direction as three numbers. Empty while
+   * the order is current or on its way.
+   */
+  splat_sort(): Float32Array;
+  /**
+   * The centers of its splats, three numbers each.
+   */
+  splat_centers(): Float32Array;
+  /**
+   * A number for the cloud of the last [`Self::splat_sort`].
+   */
+  splat_sort_cloud(): number;
+  /**
+   * Takes the order for the last [`Self::splat_sort`]. False when it is not wanted any more.
+   */
+  bring_splat_order(order: Uint32Array): boolean;
+  /**
+   * Leaves the sorting of large splat clouds to the page, see [`Self::splat_sort`].
+   */
+  sort_splats_elsewhere(elsewhere: boolean): void;
+  /**
    * Backend and quality tier in words, such as `WebGPU · 4× MSAA`.
    */
   label(): string;
@@ -1084,10 +1105,15 @@ export interface InitOutput {
   readonly bench_instances_ptr: () => number;
   readonly bezier3d_batch: (a: number, b: number, c: number) => void;
   readonly bezier3d_scratch: (a: number) => void;
+  readonly gpurenderer_bring_splat_order: (a: number, b: number, c: number) => number;
   readonly gpurenderer_create: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly gpurenderer_label: (a: number, b: number) => void;
   readonly gpurenderer_render: (a: number, b: number, c: number, d: number) => void;
   readonly gpurenderer_resize: (a: number, b: number, c: number, d: number) => void;
+  readonly gpurenderer_sort_splats_elsewhere: (a: number, b: number) => void;
+  readonly gpurenderer_splat_centers: (a: number, b: number) => void;
+  readonly gpurenderer_splat_sort: (a: number, b: number) => void;
+  readonly gpurenderer_splat_sort_cloud: (a: number) => number;
   readonly report_panics: () => void;
   readonly reset_particles_100k: () => void;
   readonly sample_curves_batch: (a: number, b: number, c: number) => void;
@@ -1280,13 +1306,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3605: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3596: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2172: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2021: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2689: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2599: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9224: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_3626: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3617: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2184: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2031: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2710: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2620: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9245: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

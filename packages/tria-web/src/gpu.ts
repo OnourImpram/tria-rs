@@ -17,6 +17,7 @@ import { registerRendererOwner, stopRendererLoops } from "./controls.ts";
 import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
 import { placeLargeBuffers } from "./webgl-buffers.ts";
+import { SplatWorker } from "./splat-worker.ts";
 import { drawToCanvas, type CanvasTarget } from "./webgl-canvas.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
 
@@ -167,6 +168,7 @@ export class GpuRenderer {
   #size: [number, number];
   #losses = 0;
   #frames = 0;
+  #splats: SplatWorker | null = null;
 
   private constructor(
     canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -213,6 +215,13 @@ export class GpuRenderer {
       );
     }
     const { backend = "auto" } = options;
+    const { splatSorting = "frame" } = options;
+    if (splatSorting !== "frame" && splatSorting !== "worker") {
+      throw new TriaGpuError(
+        "invalid_options",
+        `unknown splatSorting \`${String(splatSorting)}\`, use frame or worker`,
+      );
+    }
     if (backend !== "auto" && backend !== "webgpu" && backend !== "webgl2") {
       throw new TriaGpuError(
         "invalid_options",
@@ -237,6 +246,8 @@ export class GpuRenderer {
         autoRestore: options.autoRestore,
         onLost: options.onLost,
         onRestored: options.onRestored,
+        splatSorting: options.splatSorting,
+        onSplatsSorted: options.onSplatsSorted,
       };
       let reason: TriaGpuError | null = null;
       if (backend !== "webgl2") {
@@ -347,6 +358,7 @@ export class GpuRenderer {
       this.#target?.end();
     }
     if (stats.length === 0) return null;
+    this.#sortSplats();
     this.#frames += 1;
     if (this.#frames === HEALTHY_FRAMES) this.#losses = 0;
     return {
@@ -357,6 +369,23 @@ export class GpuRenderer {
       residentMeshes: stats[4],
       residentTextures: stats[5],
     };
+  }
+
+  /** Sorts for the next frames on another thread, where that was asked for. */
+  #sortSplats(): void {
+    const raw = this.#raw;
+    if (!raw || this.#options.splatSorting !== "worker") return;
+    if (!this.#splats) {
+      // Without a worker, as where the page forbids it, frames sort their splats as ever.
+      this.#splats = new SplatWorker(() => this.#raw?.sort_splats_elsewhere(false));
+      this.#splats.work(raw);
+    }
+    const axis = raw.splat_sort();
+    if (axis.length === 0) return;
+    this.#splats.sort(raw.splat_sort_cloud(), axis, () => raw.splat_centers(), (order) => {
+      // After a loss the order belongs to nothing any more.
+      if (this.#raw === raw && raw.bring_splat_order(order)) this.#options.onSplatsSorted?.();
+    });
   }
 
   /**
@@ -382,6 +411,7 @@ export class GpuRenderer {
     this.#raw?.free();
     this.#raw = null;
     this.#state = "freed";
+    this.#splats?.end();
     // WebGL2 recovery can touch the shared context before the raw open resolves. Keep
     // its claim until the canceled restoration drains. WebGPU restore is suspended,
     // so it can never configure the replacement owner's canvas (see #open).
@@ -420,6 +450,7 @@ export class GpuRenderer {
       throw known;
     }
     this.#raw = raw;
+    this.#splats?.work(raw);
     this.#label = raw.label();
     this.#state = "ready";
     this.#error = null;

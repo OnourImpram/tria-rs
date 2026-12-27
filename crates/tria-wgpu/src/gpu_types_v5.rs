@@ -41,7 +41,7 @@ pub struct CsmUniformV5 {
     pub local_vp: [[[f32; 4]; 4]; LOCAL_SHADOW_VIEWS],
     /// Per view `[texel size at distance 1, bias, 0.0, 0.0]`.
     pub local_info: [[f32; 4]; LOCAL_SHADOW_VIEWS],
-    /// `[rcp_resolution, first array layer, 0.0, 0.0]`.
+    /// `[rcp_resolution, first array layer, first copy among the draw records, 0.0]`.
     pub local_params: [f32; 4],
 }
 

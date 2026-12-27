@@ -4,8 +4,8 @@ use crate::pbr_variants::BUILT;
 use tria_geometry::{MeshData, compute_tangents};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    CsmSettings, DirectionalLight, Draw, Fog, IblData, InstanceBatch, InstanceSet, Material,
-    PointLight, ShadingModel, Texture,
+    CsmSettings, DirectionalLight, Draw, EnvironmentLighting, Fog, HemisphereLight, IblData,
+    InstanceBatch, InstanceSet, Material, PointLight, ShadingModel, Texture,
 };
 use tria_scene::{Node, NodeId, Scene};
 
@@ -128,7 +128,7 @@ fn frame() -> Frame {
 /// One light setup and what it does to a frame.
 type Lights = (&'static str, fn(&mut Frame));
 
-const LIGHTS: [Lights; 5] = [
+const LIGHTS: [Lights; 10] = [
     ("sun", |_| {}),
     ("sun shadow", |f| f.csm = Some(CsmSettings::default())),
     ("environment", |f| {
@@ -152,6 +152,32 @@ const LIGHTS: [Lights; 5] = [
             near: 1.0,
             far: 6.0,
         };
+    }),
+    ("one shadow map", |f| {
+        f.csm = Some(CsmSettings {
+            cascade_count: 1,
+            ..CsmSettings::default()
+        });
+    }),
+    ("sky and ground", |f| {
+        f.lights.hemisphere = Some(HemisphereLight {
+            sky_color: [0.3, 0.5, 0.9],
+            ground_color: [0.4, 0.3, 0.1],
+            intensity: 0.8,
+        });
+    }),
+    ("probe", |f| {
+        f.lights.environment = Some(EnvironmentLighting::studio(3.0));
+    }),
+    ("probe without a sun", |f| {
+        f.lights.environment = Some(EnvironmentLighting::studio(3.0));
+        f.lights.sun = None;
+    }),
+    ("parallel camera", |f| {
+        let eye = Vec3::new(0.4, 0.9, 3.1);
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::orthographic_rh_zo(-1.6, 1.6, -1.6, 1.6, 0.1, 20.0).unwrap();
+        *f = Frame::new_with_camera(view, projection, eye);
     }),
 ];
 
@@ -324,7 +350,7 @@ fn pipelines_wait_for_the_scene_that_needs_them() {
     gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
     let built = gpu.pipelines.lit.built();
     assert_eq!(built.len(), 1);
-    assert_eq!(built[0].1, Parts::LIT);
+    assert_eq!(built[0].1, Parts::LIT.with(Parts::SUN));
     assert!(!gpu.pipelines.splats.is_built() && !gpu.pipelines.pbr_lines.full.is_built());
 }
 
@@ -558,6 +584,88 @@ fn large_sets_stay_on_the_gpu_and_look_like_a_draw_each() {
         assert_eq!(check(&[(&moved, 0.4)], 3, "moved copies"), 1);
         assert_eq!(check(&[(&set(3000, 0.0), 0.0)], 0, "a larger table"), 1);
         assert_eq!(check(&[(&set(100, 0.0), 0.0)], 0, "a small set"), 0);
+    }
+}
+
+/// Copies of a large set come without a normal matrix. Their shading is that of a draw with one,
+/// however they are stretched, sheared or small, also with a cutoff and where some are nothing.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn copies_without_a_normal_matrix_are_shaded_like_draws_with_one() {
+    let mesh = Arc::new(MeshData::uv_sphere(1.0, 16, 10).unwrap());
+    let shear = |i: usize| {
+        let v = |k: usize| ((i * 7 + k * 13) as f32 * 0.37).sin();
+        let mut m = Mat4::IDENTITY.elements;
+        for (k, at) in [0, 1, 2, 4, 5, 6, 8, 9, 10].into_iter().enumerate() {
+            m[at] = m[at] * 1.6 + 0.5 * v(k);
+        }
+        m
+    };
+    let (wide, count) = (17, 289);
+    for (what, inner, outer) in [
+        ("as large as the room", 1.0, 1.0),
+        ("tiny in a huge node", 1e-9, 1e9),
+        ("huge in a tiny node", 1e9, 1e-9),
+    ] {
+        let mut places = Vec::new();
+        for i in 0..count {
+            let mut m = shear(i);
+            let (x, y) = ((i % wide) as f32 / 8.0 - 1.0, (i / wide) as f32 / 8.0 - 1.0);
+            // Some stretched to a needle, some a disk, and every seventh is not there.
+            let stretch = [[1.0, 1.0, 1.0], [1.0, 0.02, 1.0], [0.05, 1.0, 0.05]][i % 3];
+            let there = if i % 7 == 6 { 0.0 } else { 0.05 * inner };
+            for (column, stretch) in stretch.into_iter().enumerate() {
+                for row in 0..3 {
+                    m[4 * column + row] *= stretch * there;
+                }
+            }
+            m[12..15].copy_from_slice(&[x * inner, y * inner, 0.0]);
+            places.extend(m);
+        }
+        let mut set = InstanceSet::from_matrices(&places).unwrap();
+        for (cutoff, colored) in [(None, false), (Some(0.5), true)] {
+            if colored {
+                let color = |i| [1.0, 0.3 + 0.7 * (i as f32 / count as f32), 0.4];
+                let colors: Vec<_> = (0..count).map(color).collect();
+                set.set_colors(Some(&colors)).unwrap();
+            }
+            let material = Arc::new(Material {
+                roughness: 0.3,
+                metallic: 0.4,
+                alpha_cutoff: cutoff,
+                ..Material::default()
+            });
+            let node_at = Mat4::from_scale(Vec3::new(outer, outer, outer));
+            let draw = Draw::new(node(), mesh.clone(), material, node_at).unwrap();
+            for force_tier1 in [false, true] {
+                let picture = |separate: bool| {
+                    let mut frame = frame();
+                    frame.csm = Some(CsmSettings::default());
+                    let batch = InstanceBatch::new(draw.clone(), Arc::new(set.clone()));
+                    frame.instance_batches.push(batch);
+                    if separate {
+                        frame.expand_instances().unwrap();
+                    }
+                    let options = Options {
+                        sample_count: 1,
+                        force_tier1,
+                        ..Default::default()
+                    };
+                    let mut gpu = pollster::block_on(Renderer::headless(options)).unwrap();
+                    let picture = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+                    assert_eq!(gpu.cache.resident_rows.sent, u32::from(!separate));
+                    picture
+                };
+                let (copies, draws) = (picture(false), picture(true));
+                assert!(draws.iter().filter(|v| **v > 40).count() > 1000, "{what}");
+                let differ = copies.iter().zip(&draws);
+                let differ = differ.filter(|(a, b)| a.abs_diff(**b) > 1).count();
+                assert!(
+                    differ * 500 <= draws.len(),
+                    "{what}, cutoff {cutoff:?}, tier 1 {force_tier1}: {differ} differ"
+                );
+            }
+        }
     }
 }
 

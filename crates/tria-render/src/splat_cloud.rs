@@ -123,6 +123,13 @@ impl PackedSplats {
         self.degree
     }
 
+    /// Where the splats are.
+    pub fn centers(&self) -> impl Iterator<Item = [f32; 3]> {
+        self.words
+            .iter()
+            .map(|w| [w[0], w[1], w[2]].map(f32::from_bits))
+    }
+
     /// The packed splats, eight words each.
     #[must_use]
     pub const fn words(&self) -> &SharedBuffer<[u32; 8]> {
@@ -550,6 +557,12 @@ impl SplatSorter {
     #[must_use]
     pub fn order(&self) -> &[u32] {
         &self.order
+    }
+
+    /// The direction that [`Self::order`] is for, none before the first one.
+    #[must_use]
+    pub fn sorted_along(&self) -> Option<Vec3> {
+        self.sorted
     }
 
     fn measure(&mut self, splats: &PackedSplats, axis: Vec3, from: usize, to: usize) {

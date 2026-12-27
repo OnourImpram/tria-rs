@@ -146,7 +146,7 @@ impl<K: Copy + PartialEq> Variants<K> {
 
 /// Parts of the lit shader, one bit for each `override` of `clustered_pbr_v5.wgsl`.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
-pub(crate) struct Parts(u16);
+pub(crate) struct Parts(u32);
 
 impl Parts {
     pub const LIT: Self = Self(1);
@@ -163,9 +163,18 @@ impl Parts {
     pub const LIGHTS: Self = Self(1 << 11);
     /// Colors of single copies of a mesh.
     pub const TINT: Self = Self(1 << 12);
-    pub const ALL: Self = Self((1 << 13) - 1);
+    pub const SUN: Self = Self(1 << 13);
+    pub const HEMISPHERE: Self = Self(1 << 14);
+    /// Light of a probe, without an environment map.
+    pub const PROBE: Self = Self(1 << 15);
+    pub const FOG: Self = Self(1 << 16);
+    /// A camera with parallel rays.
+    pub const PARALLEL: Self = Self(1 << 17);
+    /// More than one shadow map of the sun.
+    pub const CASCADES: Self = Self(1 << 18);
+    pub const ALL: Self = Self((1 << 19) - 1);
 
-    const NAMES: [&'static str; 13] = [
+    const NAMES: [&'static str; 19] = [
         "tria_lit",
         "tria_unlit",
         "tria_base_map",
@@ -179,6 +188,12 @@ impl Parts {
         "tria_shadows",
         "tria_lights",
         "tria_tint",
+        "tria_sun",
+        "tria_hemisphere",
+        "tria_probe",
+        "tria_fog",
+        "tria_parallel",
+        "tria_cascades",
     ];
     /// What only light reads.
     const OF_LIGHT: Self = Self(
@@ -188,11 +203,21 @@ impl Parts {
             | Self::LAYERS.0
             | Self::ENVIRONMENT.0
             | Self::SHADOWS.0
-            | Self::LIGHTS.0,
+            | Self::LIGHTS.0
+            | Self::SUN.0
+            | Self::HEMISPHERE.0
+            | Self::PROBE.0
+            | Self::FOG.0
+            | Self::PARALLEL.0
+            | Self::CASCADES.0,
     );
 
     pub const fn has(self, other: Self) -> bool {
         self.0 & other.0 == other.0
+    }
+
+    pub const fn any(self, of: Self) -> bool {
+        self.0 & of.0 != 0
     }
 
     #[must_use]
@@ -231,12 +256,23 @@ impl Parts {
         parts.settled()
     }
 
-    /// What the lights of a frame add.
+    /// What the lights, the fog and the camera of a frame add.
+    ///
+    /// A graphics card skips a part whose number in a uniform says no. A processor that draws in
+    /// its place works through it for every pixel: the two lights from all sides took a third of
+    /// the time of a scene that has neither.
     pub fn of_frame(data: &Prepared) -> Self {
         let lights = data.globals.light_counts;
+        let environment = data.ibl.flags[0] != 0;
         Self::ENVIRONMENT
-            .when(data.ibl.flags[0] != 0)
+            .when(environment)
+            .with(Self::HEMISPHERE.when(!environment && data.ibl.flags[1] != 0))
+            .with(Self::PROBE.when(!environment && data.ibl.flags[2] != 0))
+            .with(Self::SUN.when(data.globals.sun_dir[3] > 0.5))
+            .with(Self::FOG.when(data.globals.fog_color[3] >= 0.5))
+            .with(Self::PARALLEL.when(lights[3] != 0))
             .with(Self::SHADOWS.when(data.csm.bias_params[3] >= 0.5))
+            .with(Self::CASCADES.when(data.csm.bias_params[3] >= 1.5))
             .with(Self::LIGHTS.when(lights[0] | lights[1] | lights[2] != 0))
     }
 
@@ -394,7 +430,7 @@ mod tests {
         let mut ready = HashMap::new();
         let wanted = Parts::LIT.with(Parts::MASK);
         assert_eq!(choose(&ready, KIND, wanted), wanted);
-        for bits in 0..MOST_VARIANTS as u16 {
+        for bits in 0..MOST_VARIANTS as u32 {
             // None of these has both LIT and MASK.
             ready.insert((KIND, Parts(bits << 1)), ());
         }

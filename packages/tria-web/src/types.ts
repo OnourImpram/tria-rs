@@ -1138,6 +1138,19 @@ export interface GpuRendererOptions {
   onLost?: (error: Error) => void;
   /** The renderer draws again after a loss. */
   onRestored?: () => void;
+  /**
+   * Where a splat cloud of more than 32768 splats is sorted while the camera turns. `"frame"`, the
+   * default, sorts before the frame is drawn. `"worker"` sorts on another thread, so that the
+   * frame does not wait: the picture then uses an order that is one or two frames old. The first
+   * picture and a cut to another view are always sorted before they are drawn. Where the page
+   * may start no worker, `"frame"` is used.
+   */
+  splatSorting?: "frame" | "worker";
+  /**
+   * Called when a new order of the splats came from the worker. The next `render()` draws with
+   * it, so a page that draws only on changes should draw once more.
+   */
+  onSplatsSorted?: () => void;
 }
 
 /** Work of one frame, returned by `GpuRenderer.render()`. */

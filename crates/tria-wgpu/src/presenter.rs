@@ -184,6 +184,11 @@ impl<'window> Presenter<'window> {
         &self.renderer
     }
 
+    /// The renderer, to change how it works between two frames.
+    pub fn renderer_mut(&mut self) -> &mut Renderer {
+        &mut self.renderer
+    }
+
     /// Draw the next frames with their first row at the bottom, for a target that counts its rows
     /// that way, such as the framebuffer of a WebGL canvas.
     pub fn set_upside_down(&mut self, upside_down: bool) {

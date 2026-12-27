@@ -13,7 +13,7 @@ use tria_render::{
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
 
-use crate::instance_rows::{InstanceRows, LARGE, mat4_cols, pack_instances};
+use crate::instance_rows::{InstanceRows, LARGE, Places, mat4_cols, pack_instances};
 use crate::{
     GpuError, Stats,
     gpu_types_v4::{GpuLightV4, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
@@ -284,8 +284,8 @@ pub(crate) struct Prepared {
     pub draw_records: Vec<DrawRecordV5>,
     /// Large instance sets, behind `draw_records` in the table on the GPU.
     pub instance_rows: Vec<InstanceRows>,
-    /// Records in the whole table.
-    pub record_count: u32,
+    /// What the table holds in all.
+    pub places: Places,
     pub materials: Vec<PhysicalMaterialUniformV5>,
     pub batches: Vec<Batch>,
     pub line_batches: Vec<Batch>,
@@ -1115,8 +1115,12 @@ impl Prepared {
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut point_map = HashMap::<BatchKey, usize>::new();
 
-        let mut caster_groups =
-            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        type Casters = (
+            BatchKey,
+            Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>,
+            Parts,
+        );
+        let mut caster_groups = Vec::<Casters>::new();
         let mut caster_map = HashMap::<BatchKey, usize>::new();
         let mut selected = Vec::<(BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
         let outlined = |draw: &Draw| frame.post_process.outline_width > 0.0 && frame.outlines(draw);
@@ -1273,10 +1277,12 @@ impl Prepared {
                     continue;
                 }
                 let g = caster_map.entry(key).or_insert_with(|| {
-                    caster_groups.push((key, Vec::new()));
+                    caster_groups.push((key, Vec::new(), Parts::default()));
                     caster_groups.len() - 1
                 });
-                caster_groups[*g].1.push((rec, mat_gpu));
+                let (_, items, needs) = &mut caster_groups[*g];
+                items.push((rec, mat_gpu));
+                *needs = needs.with(parts);
                 continue;
             }
             if outlined(draw) {
@@ -1730,7 +1736,7 @@ impl Prepared {
         }
 
         let mut caster_batches = Vec::with_capacity(caster_groups.len());
-        for (key, items) in caster_groups {
+        for (key, items, parts) in caster_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
                 material_rows.push_item(&mut draw_records, rec, mat, key.textures);
@@ -1742,7 +1748,7 @@ impl Prepared {
                 transparent: false,
                 untextured_unlit_opaque: false,
                 static_unlit_opaque: false,
-                parts: Parts::ALL,
+                parts,
                 flat: false,
             });
         }
@@ -1773,7 +1779,7 @@ impl Prepared {
         // Past this the room is worth more than rows that stay where they are.
         let beside = beside.max().unwrap_or(0).min(1 << 16);
         let used = draw_records.len().max(beside);
-        let record_count = InstanceRows::place(&mut instance_rows, used)
+        let places = InstanceRows::place(&mut instance_rows, used)
             .ok_or(GpuError::InvalidFrame("instance count exceeds u32"))?;
         for (batch, rows) in unplaced.into_iter().zip(&instance_rows) {
             let Some(batch) = batch else { continue };
@@ -1785,6 +1791,7 @@ impl Prepared {
         let local_views = local_shadow_views(frame, default_shadow_size, &mut shadow_res);
         let local_shadow_count = local_views.len() as u32;
         pack_local_shadows(&mut csm, &local_views, cascade_count, shadow_res);
+        csm.local_params[2] = places.copies as f32;
         stats.shadow_draws = if cascade_count + local_shadow_count > 0 {
             (opaque_batch_count + caster_batches.len() as u32)
                 * (cascade_count + local_shadow_count)
@@ -2171,7 +2178,7 @@ impl Prepared {
             particle_camera_textured,
             draw_records,
             instance_rows,
-            record_count,
+            places,
             materials: material_rows.rows,
             batches,
             line_batches,
@@ -2421,6 +2428,10 @@ fn pixels_per_unit(vp: Mat4, height: u32) -> f32 {
 #[cfg(not(target_arch = "wasm32"))]
 fn single_sorted_raw_splat_batch(frame: &Frame, is_persp: bool) -> bool {
     if !is_persp || frame.jitter_offset != [0.0; 2] {
+        return false;
+    }
+    // Splats of a cloud beside the batch have to be sorted in between.
+    if frame.splat_clouds.iter().any(|c| !c.splats.is_empty()) {
         return false;
     }
     let mut batches = frame.splat_batches.iter().filter(|b| !b.splats.is_empty());

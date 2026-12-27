@@ -20,6 +20,12 @@ override tria_environment: bool = true; // image based light
 override tria_shadows: bool = true;     // shadow of the sun
 override tria_lights: bool = true;      // point, spot, rect and further directional lights
 override tria_tint: bool = true;        // a color for each copy of a mesh
+override tria_sun: bool = true;         // the primary directional light
+override tria_hemisphere: bool = true;  // a light from the sky and the ground
+override tria_probe: bool = true;       // spherical harmonics without an environment map
+override tria_fog: bool = true;
+override tria_parallel: bool = true;    // a camera with parallel rays
+override tria_cascades: bool = true;    // more than one shadow map of the sun
 
 struct Globals {
     view_proj: mat4x4<f32>,
@@ -43,7 +49,7 @@ struct CsmUniform {
     // Point and spot light shadows. Spots use one view, points six.
     local_vp: array<mat4x4<f32>, 16>,
     local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
-    local_params: vec4<f32>,          // rcp_res, first layer, 0, 0
+    local_params: vec4<f32>,          // rcp_res, first layer, first copy, 0
 };
 
 struct IblUniform {
@@ -124,7 +130,7 @@ struct PrimitiveMaterial {
 @group(0) @binding(9) var<storage, read> cluster_cells: array<vec2<u32>>;
 @group(0) @binding(10) var<storage, read> cluster_indices: array<u32>;
 
-@group(1) @binding(0) var<storage, read> draw_records: array<DrawRecord>;
+@group(1) @binding(0) var<storage, read> draw_records: array<vec4<u32>>;
 @group(1) @binding(1) var<storage, read> materials: array<PhysicalMaterial>;
 @group(1) @binding(2) var<storage, read> skin_matrices: array<mat4x4<f32>>;
 @group(1) @binding(3) var<storage, read> morph_weights: array<f32>;
@@ -142,9 +148,35 @@ struct PrimitiveMaterial {
 
 @group(3) @binding(0) var<storage, read> morph_deltas: array<vec4<f32>>;
 
-fn fetch_draw_record(idx: u32) -> DrawRecord { return draw_records[idx]; }
+fn draw_vector(at: u32) -> vec4<f32> { return bitcast<vec4<f32>>(draw_records[at]); }
+fn fetch_draw_record(idx: u32) -> DrawRecord {
+    let copies = first_copy();
+    if (idx >= copies) {
+        let b = copies * 10u + (idx - copies) * 4u;
+        return copy_record(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+    }
+    let b = idx * 10u;
+    return DrawRecord(
+        mat4x4<f32>(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u)),
+        mat4x4<f32>(draw_vector(b + 4u), draw_vector(b + 5u), draw_vector(b + 6u), draw_vector(b + 7u)),
+        draw_records[b + 8u],
+        draw_records[b + 9u],
+    );
+}
 fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
-    return StaticDrawRecord(draw_records[idx].model, draw_records[idx].draw_info.x);
+    let copies = first_copy();
+    if (idx >= copies) {
+        let b = copies * 10u + (idx - copies) * 4u;
+        return StaticDrawRecord(
+            copy_model(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u)),
+            u32(draw_vector(b + 3u).w + 0.5) >> 2u,
+        );
+    }
+    let b = idx * 10u;
+    return StaticDrawRecord(
+        mat4x4<f32>(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u)),
+        draw_records[b + 8u].x,
+    );
 }
 fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
 fn fetch_material_base_color(idx: u32) -> vec4<f32> { return materials[idx].base_color; }
@@ -182,6 +214,43 @@ fn fetch_cluster_query_row(cells: u32, row: u32) -> vec4<f32> {
 }
 fn fetch_cluster_index(idx: u32) -> u32 { return cluster_indices[idx]; }
 // === TRIA_BINDINGS_END ===
+
+// Draws have ten vectors each. Behind them, from the number in `u_csm.local_params.z` on, are
+// copies of a mesh with four: the rows of their matrix, and a color with what is packed in one
+// whole number: the material, whether there is a color, and the mask bit.
+fn first_copy() -> u32 { return u32(u_csm.local_params.z); }
+
+fn copy_model(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> mat4x4<f32> {
+    return transpose(mat4x4<f32>(a, b, c, vec4<f32>(0.0, 0.0, 0.0, 1.0)));
+}
+
+// The inverse transpose of the matrix, and zero for a copy that is scaled to nothing.
+fn copy_record(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, d: vec4<f32>) -> DrawRecord {
+    let model = copy_model(a, b, c);
+    let widest = max(max(abs(a.xyz), abs(b.xyz)), abs(c.xyz));
+    let size = max(max(widest.x, widest.y), widest.z);
+    var normal = mat3x3<f32>();
+    if (size > 0.0) {
+        let x = model[0].xyz / size;
+        let y = model[1].xyz / size;
+        let z = model[2].xyz / size;
+        let yz = cross(y, z);
+        let volume = dot(x, yz) * size;
+        if (volume != 0.0) {
+            normal = mat3x3<f32>(yz / volume, cross(z, x) / volume, cross(x, y) / volume);
+        }
+    }
+    let packed = u32(d.w + 0.5);
+    return DrawRecord(
+        model,
+        mat4x4<f32>(
+            vec4<f32>(normal[0], 0.0), vec4<f32>(normal[1], 0.0), vec4<f32>(normal[2], 0.0),
+            vec4<f32>(d.xyz, 1.0 + f32((packed >> 1u) & 1u)),
+        ),
+        vec4<u32>(packed >> 2u, 0u, 0u, 0u),
+        vec4<u32>(0u, 0u, packed & 1u, 0u),
+    );
+}
 
 struct VertexIn {
     @location(0) position: vec3<f32>,
@@ -222,7 +291,7 @@ fn safe_unit(v: vec3<f32>) -> vec3<f32> {
 // before setting the private flag. Cross the view X/Y rows (not projection
 // scale or eye-relative position), matching the CPU's world direction.
 fn mesh_view_direction(to_cam: vec3<f32>) -> vec3<f32> {
-    if (u_globals.light_counts.w != 0u) {
+    if (tria_parallel && u_globals.light_counts.w != 0u) {
         let m = u_globals.view;
         let right = vec3<f32>(m[0].x, m[1].x, m[2].x);
         let up = vec3<f32>(m[0].y, m[1].y, m[2].y);
@@ -473,6 +542,9 @@ fn csm_visibility(world_pos: vec3<f32>, n: vec3<f32>, view_depth: f32, n_dot_l: 
     let count_f = u_csm.bias_params.w;
     if (count_f < 0.5) {
         return 1.0;
+    }
+    if (!tria_cascades) {
+        return sample_csm_cascade(0, world_pos, n, n_dot_l);
     }
     let max_c = i32(count_f) - 1;
     var c: i32 = max_c;
@@ -857,7 +929,7 @@ fn eval_punctual_light(
 
 fn apply_fog(color: vec3<f32>, cam_dist: f32) -> vec3<f32> {
     let mode = u_globals.fog_color.w;
-    if (mode < 0.5) {
+    if (!tria_fog || mode < 0.5) {
         return color;
     }
     var factor = 0.0;
@@ -1081,19 +1153,19 @@ fn fs_main(p: VertexOut, @builtin(front_facing) front_facing: bool) -> @location
         linear = linear + (kd * irr * albedo + spec_ibl + cc_ibl + trans_ibl) * ao;
     } else {
         linear = linear + u_globals.ambient.rgb * albedo * ao;
-        if (u_ibl.flags.y != 0u) {
+        if (tria_hemisphere && u_ibl.flags.y != 0u) {
             let sky_t = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
             let hemi = mix(u_ibl.hemi_ground.rgb, u_ibl.hemi_sky.rgb, sky_t) * u_ibl.hemi_sky.w;
             linear = linear + hemi * albedo * (1.0 - metallic * 0.5) * ao;
         }
-        if (u_ibl.flags.z != 0u) {
+        if (tria_probe && u_ibl.flags.z != 0u) {
             let irr = evaluate_sh9(n) * u_ibl.hemi_ground.w;
             linear = linear + irr * albedo * (1.0 - metallic * 0.5) * ao;
         }
     }
 
     // Primary directional sun + 4-cascade CSM shadow visibility
-    if (u_globals.sun_dir.w > 0.5) {
+    if (tria_sun && u_globals.sun_dir.w > 0.5) {
         let sun_l = u_globals.sun_dir.xyz;
         let nl = saturate(dot(n, sun_l));
         var vis = 1.0;

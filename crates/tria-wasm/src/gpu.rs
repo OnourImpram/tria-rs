@@ -51,6 +51,7 @@ pub struct GpuRenderer {
     /// The canvas context, only on WebGL2. WebGPU reports a loss through the presenter.
     webgl: Option<WebGl2RenderingContext>,
     size: (u32, u32),
+    asked: Option<tria_wgpu::SplatSort>,
     temporal_owner: crate::SubmittedTemporalOwner,
 }
 
@@ -110,6 +111,7 @@ impl GpuRenderer {
             presenter,
             webgl,
             size: (width, height),
+            asked: None,
             temporal_owner: crate::SubmittedTemporalOwner::default(),
         })
     }
@@ -178,6 +180,39 @@ impl GpuRenderer {
             stats.resident_meshes as f64,
             stats.resident_textures as f64,
         ])
+    }
+
+    /// Leaves the sorting of large splat clouds to the page, see [`Self::splat_sort`].
+    pub fn sort_splats_elsewhere(&mut self, elsewhere: bool) {
+        self.presenter
+            .renderer_mut()
+            .sort_splats_elsewhere(elsewhere);
+    }
+
+    /// The order that the last frame lacked, once: the direction as three numbers. Empty while
+    /// the order is current or on its way.
+    pub fn splat_sort(&mut self) -> Vec<f32> {
+        self.asked = self.presenter.renderer_mut().take_splat_sort();
+        self.asked.map_or_else(Vec::new, |sort| sort.axis.to_vec())
+    }
+
+    /// A number for the cloud of the last [`Self::splat_sort`].
+    #[must_use]
+    pub fn splat_sort_cloud(&self) -> f64 {
+        self.asked.map_or(0.0, |sort| sort.cloud as f64)
+    }
+
+    /// The centers of its splats, three numbers each.
+    #[must_use]
+    pub fn splat_centers(&self) -> Vec<f32> {
+        self.presenter.renderer().splat_centers()
+    }
+
+    /// Takes the order for the last [`Self::splat_sort`]. False when it is not wanted any more.
+    pub fn bring_splat_order(&mut self, order: &[u32]) -> bool {
+        self.asked
+            .take()
+            .is_some_and(|sort| self.presenter.renderer_mut().bring_splat_order(sort, order))
     }
 
     /// Backend and quality tier in words, such as `WebGPU · 4× MSAA`.

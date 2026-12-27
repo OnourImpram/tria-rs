@@ -21,7 +21,7 @@ use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 use crate::display_viewport::{self, GpuDisplayViewportError};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
-use crate::splat_cloud::{self, CloudRenderer};
+use crate::splat_cloud::{self, CloudRenderer, Sorting, SplatSort};
 
 use crate::{
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
@@ -299,6 +299,7 @@ pub struct Renderer {
     froxel_history: Option<PersistentPingPong>,
     effects: Option<Effects>,
     pub(crate) splat_cloud: Option<CloudRenderer>,
+    splats_sorted_elsewhere: bool,
     // Cached dynamic bind groups rebuilt when storage buffers or transient pool recreate
     csm_global_group: Option<wgpu::BindGroup>,
     pbr_global_group: Option<wgpu::BindGroup>,
@@ -324,6 +325,9 @@ pub struct Renderer {
     // production renderer state. The baseline has no specialized pipeline.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     force_full_lit: bool,
+    /// Pictures that are read back are drawn like the frames of a loop.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) live_readback: bool,
     /// This frame is read back, so nothing of it may be left for the next one.
     pub(crate) one_shot: bool,
     /// The last pass draws the first row at the bottom of the target.
@@ -580,6 +584,7 @@ impl Renderer {
             froxel_history: None,
             effects: None,
             splat_cloud: None,
+            splats_sorted_elsewhere: false,
             csm_global_group: None,
             pbr_global_group: None,
             pbr_draw_group: None,
@@ -603,6 +608,8 @@ impl Renderer {
             r44_force_general_unlit: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             force_full_lit: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            live_readback: false,
             one_shot: false,
             target_upside_down: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -800,6 +807,41 @@ impl Renderer {
         self.pbr_global_group = None;
         self.pbr_draw_group = None;
         self.static_unlit_draw_group = None;
+    }
+
+    /// Leaves the sorting of a large Gaussian cloud to the program, so that it can do it on another
+    /// thread while the camera turns. Off at the start.
+    ///
+    /// After each frame the program asks [`Self::take_splat_sort`], sorts the splats and brings
+    /// the result to [`Self::bring_splat_order`]. Until then the last order is drawn. The first
+    /// picture of a cloud, a cut to another view and pictures that are read back are still sorted
+    /// here, and so are small clouds.
+    pub fn sort_splats_elsewhere(&mut self, elsewhere: bool) {
+        self.splats_sorted_elsewhere = elsewhere;
+    }
+
+    /// The drawing order that the last frame would have needed, once. None while the order is
+    /// current, and until the one that was asked for before is there.
+    pub fn take_splat_sort(&mut self) -> Option<SplatSort> {
+        self.splat_cloud.as_mut()?.take_sort()
+    }
+
+    /// Centers of the splats that [`Self::take_splat_sort`] is about, three numbers each.
+    #[must_use]
+    pub fn splat_centers(&self) -> Vec<f32> {
+        self.splat_cloud
+            .as_ref()
+            .map_or_else(Vec::new, CloudRenderer::centers)
+    }
+
+    /// Takes the numbers of the splats, the farthest first, for the next frames.
+    ///
+    /// Returns false, and keeps the order it has, when `sort` is not what it asked for last, or
+    /// when these are not the numbers of the splats.
+    pub fn bring_splat_order(&mut self, sort: SplatSort, order: &[u32]) -> bool {
+        self.splat_cloud
+            .as_mut()
+            .is_some_and(|clouds| clouds.bring_order(&self.queue, sort, order))
     }
 
     /// Report an already observed sticky device loss without consuming a one-shot
@@ -1709,6 +1751,13 @@ impl Renderer {
         }
         let resident_cloud = splat_cloud::resident(frame);
         if let Some(cloud) = resident_cloud {
+            let sorting = if self.one_shot {
+                Sorting::Now
+            } else if self.splats_sorted_elsewhere {
+                Sorting::Elsewhere
+            } else {
+                Sorting::Here
+            };
             self.splat_cloud
                 .get_or_insert_with(|| {
                     CloudRenderer::new(&self.device, self.hdr_format, self.effective_samples)
@@ -1719,7 +1768,7 @@ impl Renderer {
                     frame,
                     cloud,
                     [width, height],
-                    self.one_shot,
+                    sorting,
                 )?;
         }
         if force_optional_uniforms || plain_particles {
@@ -2114,7 +2163,6 @@ impl Renderer {
                         {
                             self.r51_shadow_passes += 1;
                         }
-                        pass.set_pipeline(&pipe.csm_depth);
                         pass.set_bind_group(
                             0,
                             csm_global_group,
@@ -2126,11 +2174,25 @@ impl Renderer {
                         // Opaque batches come first in the visible list.
                         let opaque = data.batches.iter().take_while(|b| !b.transparent);
                         let opaque = opaque.filter(|b| b.key.casts);
+                        let mut bound = None;
                         for batch in opaque.chain(&data.caster_batches) {
                             let mesh = self.cache.mesh(batch.key.mesh);
-                            let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);
-                            pass.set_bind_group(1, &mesh.morph_group, &[]);
-                            pass.set_bind_group(2, tex_bg, &[]);
+                            let plain = !batch.parts.any(Parts::MASK.with(Parts::POSE));
+                            #[cfg(all(test, not(target_arch = "wasm32")))]
+                            let plain = plain && !self.force_full_lit;
+                            if bound != Some(plain) {
+                                pass.set_pipeline(if plain {
+                                    &pipe.csm_plain
+                                } else {
+                                    &pipe.csm_depth
+                                });
+                                bound = Some(plain);
+                            }
+                            if !plain {
+                                let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);
+                                pass.set_bind_group(1, &mesh.morph_group, &[]);
+                                pass.set_bind_group(2, tex_bg, &[]);
+                            }
                             pass.set_vertex_buffer(0, mesh.vertices().slice(..));
                             pass.set_index_buffer(
                                 mesh.indices.slice(..),

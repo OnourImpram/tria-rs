@@ -75,8 +75,6 @@ impl std::error::Error for InstanceError {}
 pub struct InstancePose {
     /// Instance-to-node matrix. All of its axes are zero for a copy that is scaled to nothing.
     pub model: Mat4,
-    /// Columns that carry normals.
-    pub normal: [[f32; 3]; 3],
 }
 
 impl InstancePose {
@@ -86,56 +84,56 @@ impl InstancePose {
         };
         model.elements[12..15].copy_from_slice(&translation);
         model.elements[15] = 1.0;
+        Self { model }
+    }
+
+    fn is_hidden(&self) -> bool {
+        self.model.elements[..12].iter().all(|v| *v == 0.0)
+    }
+
+    /// From values that passed the checks of [`InstanceSet`].
+    fn from_transform(v: &[f32; 10]) -> Self {
+        let [tx, ty, tz, mut x, mut y, mut z, mut w, sx, sy, sz] = *v;
+        let mut squared = x * x + y * y + z * z + w * w;
+        if !squared.is_normal() {
+            // Too short or too long to square.
+            let Some(q) = Quat::new(w, x, y, z).try_normalize() else {
+                return Self::hidden([tx, ty, tz]);
+            };
+            [x, y, z, w] = [q.x, q.y, q.z, q.w];
+            squared = 1.0;
+        }
+        if !(sx.recip().is_finite() && sy.recip().is_finite() && sz.recip().is_finite()) {
+            return Self::hidden([tx, ty, tz]);
+        }
+        // Twice the products of a quaternion of unit length.
+        let two = 2.0 / squared;
+        let (x2, y2, z2) = (x * two, y * two, z * two);
+        let (xx, xy, xz) = (x * x2, x * y2, x * z2);
+        let (yy, yz, zz) = (y * y2, y * z2, z * z2);
+        let (wx, wy, wz) = (w * x2, w * y2, w * z2);
+        #[rustfmt::skip]
+        let elements = [
+            (1.0 - (yy + zz)) * sx, (xy + wz) * sx, (xz - wy) * sx, 0.0,
+            (xy - wz) * sy, (1.0 - (xx + zz)) * sy, (yz + wx) * sy, 0.0,
+            (xz + wy) * sz, (yz - wx) * sz, (1.0 - (xx + yy)) * sz, 0.0,
+            tx, ty, tz, 1.0,
+        ];
         Self {
-            model,
-            normal: [[0.0; 3]; 3],
+            model: Mat4 { elements },
         }
     }
 
-    fn from_transform(v: &[f32; 10]) -> Option<Self> {
-        if !v.iter().all(|value| value.abs() <= LARGEST) {
-            return None;
-        }
-        let [tx, ty, tz, x, y, z, w, sx, sy, sz] = *v;
-        let q = Quat::new(w, x, y, z).try_normalize()?;
-        let r = Mat4::from_quat(q)?.elements;
-        let inverse = [sx, sy, sz].map(f32::recip);
-        if !inverse.iter().all(|v| v.is_finite()) {
-            return Some(Self::hidden([tx, ty, tz]));
-        }
-        let column = |i: usize, s: f32| [r[i] * s, r[i + 1] * s, r[i + 2] * s];
-        let [a, b, c] = [column(0, sx), column(4, sy), column(8, sz)];
-        Some(Self {
-            model: Mat4 {
-                elements: [
-                    a[0], a[1], a[2], 0.0, b[0], b[1], b[2], 0.0, c[0], c[1], c[2], 0.0, tx, ty,
-                    tz, 1.0,
-                ],
-            },
-            normal: [
-                column(0, inverse[0]),
-                column(4, inverse[1]),
-                column(8, inverse[2]),
-            ],
-        })
-    }
-
-    fn from_matrix(elements: &[f32; 16]) -> Option<Self> {
+    /// From values that passed the checks of [`InstanceSet`].
+    fn from_matrix(elements: &[f32; 16]) -> Self {
         let model = Mat4 {
             elements: *elements,
         };
-        if !model.is_affine() || !elements.iter().all(|value| value.abs() <= LARGEST) {
-            return None;
-        }
-        let Some(normal) = model.inverse_transpose_affine() else {
+        if model.inverse_transpose_affine().is_none() {
             let [.., x, y, z, _] = *elements;
-            return Some(Self::hidden([x, y, z]));
-        };
-        let n = normal.elements;
-        Some(Self {
-            model,
-            normal: [[n[0], n[1], n[2]], [n[4], n[5], n[6]], [n[8], n[9], n[10]]],
-        })
+            return Self::hidden([x, y, z]);
+        }
+        Self { model }
     }
 
     /// Position, rotation and scale that give the same matrix, for formats that store those.
@@ -143,7 +141,7 @@ impl InstancePose {
     #[must_use]
     pub fn transform(&self) -> Option<Transform> {
         let e = self.model.elements;
-        if self.normal == [[0.0; 3]; 3] {
+        if self.is_hidden() {
             let place = Vec3::new(e[12], e[13], e[14]);
             return Some(Transform::new(place, Quat::default(), Vec3::ZERO));
         }
@@ -223,18 +221,24 @@ impl InstanceSet {
     /// stays the same. Colors stay as well, and go if the number changes. After an error the
     /// set is as before.
     pub fn set_transforms(&mut self, values: &[f32]) -> Result<(), InstanceError> {
-        self.replace::<10>(values, InstancePose::from_transform)
+        let turned = |v: &[f32; 10]| {
+            let squared = v[3] * v[3] + v[4] * v[4] + v[5] * v[5] + v[6] * v[6];
+            squared.is_normal() || Quat::new(v[6], v[3], v[4], v[5]).try_normalize().is_some()
+        };
+        self.replace(values, turned, InstancePose::from_transform)
     }
 
     /// Moves the copies like [`Self::set_transforms`], by matrices as in [`Self::from_matrices`].
     pub fn set_matrices(&mut self, values: &[f32]) -> Result<(), InstanceError> {
-        self.replace::<16>(values, InstancePose::from_matrix)
+        let affine = |v: &[f32; 16]| [v[3], v[7], v[11], v[15]] == [0.0, 0.0, 0.0, 1.0];
+        self.replace(values, affine, InstancePose::from_matrix)
     }
 
     fn replace<const N: usize>(
         &mut self,
         values: &[f32],
-        pose: impl Fn(&[f32; N]) -> Option<InstancePose>,
+        sound: impl Fn(&[f32; N]) -> bool,
+        pose: impl Fn(&[f32; N]) -> InstancePose,
     ) -> Result<(), InstanceError> {
         let (all, rest) = values.as_chunks::<N>();
         if !rest.is_empty() {
@@ -244,12 +248,8 @@ impl InstanceSet {
             });
         }
         // Every rejection is found before the first write.
-        if let Some(instance) = all.iter().position(|v| {
-            let whole = v.iter().all(|value| value.abs() <= LARGEST);
-            !whole
-                || (N == 10 && Quat::new(v[6], v[3], v[4], v[5]).try_normalize().is_none())
-                || (N == 16 && [v[3], v[7], v[11], v[N - 1]] != [0.0, 0.0, 0.0, 1.0])
-        }) {
+        let whole = |v: &[f32; N]| v.iter().fold(true, |ok, v| ok & (v.abs() <= LARGEST));
+        if let Some(instance) = all.iter().position(|v| !(whole(v) && sound(v))) {
             return Err(InstanceError::Value { instance });
         }
         if self.poses.len() != all.len() {
@@ -257,12 +257,9 @@ impl InstanceSet {
         }
         self.poses.clear();
         self.poses.reserve_exact(all.len());
-        self.mirrored = false;
-        for v in all {
-            let pose = pose(v).unwrap_or_else(|| InstancePose::hidden([0.0; 3]));
-            self.mirrored |= pose.mirrored();
-            self.poses.push(pose);
-        }
+        self.poses.extend(all.iter().map(pose));
+        let mirrored = |some, pose: &InstancePose| some | pose.mirrored();
+        self.mirrored = self.poses.iter().fold(false, mirrored);
         self.bounds = OnceLock::new();
         self.revision = next_revision();
         Ok(())
@@ -416,55 +413,58 @@ impl InstanceBatch {
 
     /// Ten vectors for each copy: the columns of its matrix, the three columns that carry
     /// normals with its color behind them, and `tail`. The color ends in 2, and in 1 without one.
-    ///
-    /// Plain loops over numbers: this runs for every copy that moves in every frame.
     #[must_use]
     pub fn rows(&self, tail: [[f32; 4]; 2]) -> Vec<[f32; 4]> {
-        let column = |m: &Mat4, k: usize| {
-            let e = &m.elements;
-            [e[4 * k], e[4 * k + 1], e[4 * k + 2], e[4 * k + 3]]
-        };
-        let (model, normal) = (self.draw.model, self.draw.normal);
-        let still = model == Mat4::IDENTITY && normal == Mat4::IDENTITY;
-        let [a, b, c] = [0, 1, 2].map(|k| column(&normal, k));
         let colors = self.instances.colors();
         let mut rows = Vec::with_capacity(10 * self.instances.len());
         for (i, pose) in self.instances.poses().iter().enumerate() {
+            let model = self.draw.model.mul_mat4(pose.model);
+            rows.extend_from_slice(model.elements.as_chunks().0);
+            let normal = model.inverse_transpose_affine().map(|n| n.elements);
+            let normal = normal.unwrap_or([0.0; 16]);
+            rows.extend_from_slice(&normal.as_chunks().0[..3]);
             let last = match colors {
                 Some(colors) => [colors[i][0], colors[i][1], colors[i][2], 2.0],
                 None => [0.0, 0.0, 0.0, 1.0],
             };
-            let [x, y, z] = &pose.normal;
-            let (m, normal) = if still {
-                let wide = |v: &[f32; 3]| [v[0], v[1], v[2], 0.0];
-                (pose.model, [wide(x), wide(y), wide(z)])
-            } else {
-                let turned = |v: &[f32; 3]| {
-                    let mut out = [0.0; 4];
-                    for k in 0..4 {
-                        out[k] = a[k] * v[0] + b[k] * v[1] + c[k] * v[2];
-                    }
-                    out
-                };
-                (
-                    model.mul_mat4(pose.model),
-                    [turned(x), turned(y), turned(z)],
-                )
-            };
-            rows.extend_from_slice(&[
-                column(&m, 0),
-                column(&m, 1),
-                column(&m, 2),
-                column(&m, 3),
-                normal[0],
-                normal[1],
-                normal[2],
-                last,
-                tail[0],
-                tail[1],
-            ]);
+            rows.extend_from_slice(&[last, tail[0], tail[1]]);
         }
         rows
+    }
+
+    /// Four vectors for each copy: the first three rows of its matrix, and its color with `tail`
+    /// behind it. All that a shader needs, normals included.
+    ///
+    /// A plain loop over numbers: this runs for every copy that moves in every frame.
+    #[must_use]
+    pub fn small_rows(&self, tail: f32) -> Vec<[f32; 4]> {
+        let row = |model: &Mat4, [r, g, b]: [f32; 3]| {
+            let e = &model.elements;
+            [
+                [e[0], e[4], e[8], e[12]],
+                [e[1], e[5], e[9], e[13]],
+                [e[2], e[6], e[10], e[14]],
+                [r, g, b, tail],
+            ]
+        };
+        let (node, poses) = (self.draw.model, self.instances.poses());
+        let world = |pose: &InstancePose| node.mul_mat4(pose.model);
+        let rows: Vec<[[f32; 4]; 4]> = match self.instances.colors() {
+            None if node == Mat4::IDENTITY => poses
+                .iter()
+                .map(|pose| row(&pose.model, [0.0; 3]))
+                .collect(),
+            None => poses
+                .iter()
+                .map(|pose| row(&world(pose), [0.0; 3]))
+                .collect(),
+            Some(colors) => {
+                let both = poses.iter().zip(colors);
+                both.map(|(pose, color)| row(&world(pose), *color))
+                    .collect()
+            }
+        };
+        rows.into_flattened()
     }
 
     /// Whether the copies of this primitive can be drawn without an order among them.
