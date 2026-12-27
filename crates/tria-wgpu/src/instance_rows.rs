@@ -1,9 +1,11 @@
 //! Rows of large instance sets, which stay on the GPU while nothing about them changes.
 //!
-//! The record table begins with the draws that are packed for every frame, ten vectors each. Large
-//! sets follow at places that do not move with every new draw, with [four](InstanceBatch::small_rows)
-//! vectors for a copy, and are packed and sent only when their stamp differs from what is already
-//! there.
+//! The record table begins with the draws that are packed for every frame, ten vectors each. Behind
+//! them come the copies of large sets, whose numbers begin at a multiple of 1024. The table has
+//! first one vector for each 1024 of these numbers, which says where the rest of them is, then for
+//! each set [three](InstanceBatch::places) vectors for every copy and, if it has colors,
+//! [one](InstanceBatch::tints) more. Each of these parts is sent only when it differs from what is
+//! already there.
 use bytemuck::Zeroable;
 use tria_math::Mat4;
 use tria_render::InstanceBatch;
@@ -12,11 +14,13 @@ use crate::gpu_types_v5::DrawRecordV5;
 
 /// Sets of this many copies have a place of their own. Smaller ones are packed with the draws.
 pub(crate) const LARGE: usize = 256;
-/// Places start at multiples of this, which on WebGL2 are also whole rows of the data texture.
+/// Numbers of copies start at multiples of this.
 const STEP: u32 = 1024;
-/// Vectors of a draw record, and of a copy in a large set.
+/// Parts start at multiples of this, which on WebGL2 are whole rows of the data texture.
+const ROW: usize = 2048;
+/// Vectors of a draw record, and of a copy without its color.
 pub(crate) const DRAW: usize = 10;
-pub(crate) const COPY: usize = 4;
+pub(crate) const COPY: usize = 3;
 /// Number of the first copy where there is none, the largest that a shader reads back from `f32`.
 const NONE: u32 = 0xFFFF_FF00;
 
@@ -25,8 +29,9 @@ pub(crate) struct InstanceRows {
     batch: InstanceBatch,
     material: u32,
     pub start: u32,
-    /// Vector of the table with which the rows begin.
+    /// Vectors of the table with which the placements begin, and the colors if there are any.
     pub at: usize,
+    pub tints: Option<usize>,
 }
 
 /// How draws and copies share the table.
@@ -40,16 +45,20 @@ pub(crate) struct Places {
     pub vectors: usize,
 }
 
-/// All that the records of a set are made of.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Stamp {
-    revision: u64,
-    model: Mat4,
-    /// Material row and mask bit.
-    packed: u32,
-    /// Vectors of the table.
+/// What a part of the table is made of.
+#[derive(Clone, Debug, PartialEq)]
+enum Content {
+    Heads(Vec<[f32; 4]>),
+    Places { revision: u64, node: Mat4 },
+    Tints { revision: u64 },
+}
+
+/// One part of the table on the GPU.
+#[derive(Clone, Debug, PartialEq)]
+struct Part {
     at: usize,
     len: usize,
+    content: Content,
 }
 
 impl InstanceRows {
@@ -59,6 +68,7 @@ impl InstanceRows {
             material,
             start: 0,
             at: 0,
+            tints: None,
         }
     }
 
@@ -78,49 +88,62 @@ impl InstanceRows {
             });
         }
         let copies = used.checked_next_multiple_of(STEP)?;
-        let vectors = |to: u32| DRAW * copies as usize + COPY * (to - copies) as usize;
-        let mut end = copies;
-        for rows in all {
-            u32::try_from(rows.batch.instances.len()).ok()?;
-            rows.start = end.checked_next_multiple_of(STEP)?;
-            rows.at = vectors(rows.start);
-            end = rows.start.checked_add(rows.len())?;
+        let mut count = copies;
+        for rows in &mut *all {
+            let len = u32::try_from(rows.batch.instances.len()).ok()?;
+            rows.start = count.checked_next_multiple_of(STEP)?;
+            count = rows.start.checked_add(len)?;
         }
-        (end < NONE).then(|| Places {
+        if count >= NONE {
+            return None;
+        }
+        let heads = (count - copies).div_ceil(STEP) as usize;
+        let mut vectors = DRAW * copies as usize + heads;
+        for rows in all {
+            let len = rows.batch.instances.len();
+            rows.at = vectors.next_multiple_of(ROW);
+            vectors = rows.at + COPY * len;
+            rows.tints = rows.batch.instances.colors().map(|_| {
+                let at = vectors.next_multiple_of(ROW);
+                vectors = at + len;
+                at
+            });
+        }
+        Some(Places {
             copies,
-            count: end,
-            vectors: vectors(end),
+            count,
+            vectors,
         })
     }
 
-    /// Material row and mask bit of a whole set. Below them is room for the bit of a color.
+    /// Material row and mask bit of a whole set.
     fn packed(&self) -> u32 {
         // A table of as many materials as an `f32` counts here would not fit into any buffer.
-        debug_assert!(self.material < 1 << 22);
-        self.material << 2 | u32::from(masked(&self.batch))
+        debug_assert!(self.material < 1 << 23);
+        self.material << 1 | u32::from(masked(&self.batch))
     }
 
-    fn stamp(&self) -> Stamp {
-        Stamp {
-            revision: self.batch.instances.revision(),
-            model: self.batch.draw.model,
-            packed: self.packed(),
-            at: self.at,
-            len: COPY * self.batch.instances.len(),
+    /// Where the shader finds each 1024 copies: the vectors with which their placements and their
+    /// colors begin, over 1024, and what is packed for all of them. No colors are at zero.
+    fn heads(all: &[Self], places: Places) -> Vec<[f32; 4]> {
+        let mut heads = Vec::with_capacity((places.count - places.copies).div_ceil(STEP) as usize);
+        for rows in all {
+            // Every set begins behind the last block of the one before.
+            for block in 0..rows.len().div_ceil(STEP) as usize {
+                let place = rows.at / STEP as usize + COPY * block;
+                let tint = rows.tints.map_or(0, |at| at / STEP as usize + block);
+                heads.push([place as f32, tint as f32, rows.packed() as f32, 0.0]);
+            }
         }
-    }
-
-    pub fn vectors(&self) -> Vec<[f32; 4]> {
-        let colored = u32::from(self.batch.instances.colors().is_some());
-        self.batch.small_rows((self.packed() | colored << 1) as f32)
+        heads
     }
 }
 
 /// What the end of the record table on the GPU holds.
 #[derive(Default)]
 pub(crate) struct ResidentRows {
-    stamps: Vec<Stamp>,
-    /// Sets that were sent, for tests.
+    parts: Vec<Part>,
+    /// Sets whose placements were sent, for tests.
     #[cfg(test)]
     pub sent: u32,
 }
@@ -128,31 +151,78 @@ pub(crate) struct ResidentRows {
 impl ResidentRows {
     /// Forgets everything, for a new table.
     pub fn clear(&mut self) {
-        self.stamps.clear();
+        self.parts.clear();
     }
 
     /// The packed draws of a frame overwrote the first `used` records.
     pub fn overwritten(&mut self, used: usize) {
-        self.stamps.retain(|s| s.at >= DRAW * used);
+        self.parts.retain(|p| p.at >= DRAW * used);
     }
 
-    /// Calls `write` for each set that is not there yet.
-    pub fn update(&mut self, all: &[InstanceRows], mut write: impl FnMut(&InstanceRows)) {
+    /// Calls `write` with a vector of the table and all that comes there, for each part that is
+    /// not there yet.
+    pub fn update(
+        &mut self,
+        all: &[InstanceRows],
+        places: Places,
+        mut write: impl FnMut(usize, &[[f32; 4]]),
+    ) {
+        if all.is_empty() {
+            return;
+        }
+        let heads = InstanceRows::heads(all, places);
+        let part = Part {
+            at: DRAW * places.copies as usize,
+            len: heads.len(),
+            content: Content::Heads(heads),
+        };
+        if self.takes(&part)
+            && let Content::Heads(heads) = &part.content
+        {
+            write(part.at, heads);
+        }
         for rows in all {
-            let stamp = rows.stamp();
-            if self.stamps.contains(&stamp) {
-                continue;
+            let set = &rows.batch.instances;
+            let [placed, tinted] = set.revisions();
+            let part = Part {
+                at: rows.at,
+                len: COPY * set.len(),
+                content: Content::Places {
+                    revision: placed,
+                    node: rows.batch.draw.model,
+                },
+            };
+            if self.takes(&part) {
+                write(part.at, &rows.batch.places());
+                #[cfg(test)]
+                {
+                    self.sent += 1;
+                }
             }
-            let end = stamp.at + stamp.len;
-            self.stamps
-                .retain(|s| s.at >= end || s.at + s.len <= stamp.at);
-            write(rows);
-            self.stamps.push(stamp);
-            #[cfg(test)]
+            let Some(at) = rows.tints else { continue };
+            let part = Part {
+                at,
+                len: set.len(),
+                content: Content::Tints { revision: tinted },
+            };
+            if self.takes(&part)
+                && let Some(tints) = rows.batch.tints()
             {
-                self.sent += 1;
+                write(at, &tints);
             }
         }
+    }
+
+    /// Whether a part has to be sent. Then it counts as sent, and all that it covers as gone.
+    fn takes(&mut self, part: &Part) -> bool {
+        if self.parts.contains(part) {
+            return false;
+        }
+        let end = part.at + part.len;
+        self.parts
+            .retain(|p| p.at >= end || p.at + p.len <= part.at);
+        self.parts.push(part.clone());
+        true
     }
 }
 
@@ -210,20 +280,71 @@ mod tests {
     }
 
     #[test]
-    fn a_copy_takes_64_bytes_and_no_place_overlaps_another() {
+    fn a_copy_takes_48_bytes_and_no_part_overlaps_another() {
         let mut all = [rows(1000), rows(1025), rows(300)];
-        assert_eq!(all[0].vectors().len() * size_of::<[f32; 4]>(), 64 * 1000);
+        let colors = vec![[0.5; 3]; 1025];
+        let set = Arc::make_mut(&mut all[1].batch.instances);
+        set.set_colors(Some(&colors)).unwrap();
+        assert_eq!(size_of_val(&*all[0].batch.places()), 48 * 1000);
         let places = InstanceRows::place(&mut all, 3).unwrap();
         assert_eq!((places.copies, places.count), (1024, 4096 + 300));
         assert_eq!(all.each_ref().map(|r| r.start), [1024, 2048, 4096]);
-        // On WebGL2 every set begins a row of 2048 texels.
-        assert_eq!(all.each_ref().map(|r| r.at), [10_240, 14_336, 22_528]);
-        assert_eq!(places.vectors, 22_528 + 4 * 300);
+        // Behind 1024 draws of ten vectors are the heads. On WebGL2 every part begins a row of
+        // 2048 texels.
+        let at = all.each_ref().map(|r| r.at / ROW);
+        assert_eq!(at, [6, 8, 11]);
+        assert_eq!(
+            all.each_ref().map(|r| r.tints),
+            [None, Some(10 * ROW), None]
+        );
+        assert_eq!(places.vectors, 11 * ROW + 3 * 300);
+        assert_eq!(
+            InstanceRows::heads(&all, places),
+            [
+                [12.0, 0.0, 10.0, 0.0],
+                [16.0, 20.0, 10.0, 0.0],
+                [19.0, 21.0, 10.0, 0.0],
+                [22.0, 0.0, 10.0, 0.0],
+            ]
+        );
 
         let none = InstanceRows::place(&mut [], 3).unwrap();
         assert_eq!((none.count, none.vectors), (3, 30));
         // What the shader compares draw numbers with comes back from an `f32` as it was.
         assert_eq!((none.copies as f32) as u32, none.copies);
         assert!(InstanceRows::place(&mut all, 0xFFFF_F400).is_none());
+    }
+
+    #[test]
+    fn only_the_parts_that_changed_are_sent() {
+        let mut all = [rows(1000), rows(1025)];
+        let mut there = ResidentRows::default();
+        let mut sent = |all: &mut [InstanceRows], used: usize| {
+            let places = InstanceRows::place(all, used).unwrap();
+            there.overwritten(used);
+            let mut sent = Vec::new();
+            there.update(all, places, |at, what| sent.push((at / ROW, what.len())));
+            sent
+        };
+        assert_eq!(sent(&mut all, 3), [(5, 3), (6, 3000), (8, 3075)]);
+        assert_eq!(sent(&mut all, 900), []);
+        // Colors come behind the placements and move nothing before them.
+        let colors = vec![[0.5; 3]; 1025];
+        let set = Arc::make_mut(&mut all[1].batch.instances);
+        set.set_colors(Some(&colors)).unwrap();
+        assert_eq!(sent(&mut all, 3), [(5, 3), (10, 1025)]);
+        // Neither do copies that move send the colors again.
+        let place = [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+        let set = Arc::make_mut(&mut all[1].batch.instances);
+        set.set_transforms(&place.repeat(1025)).unwrap();
+        assert_eq!(sent(&mut all, 3), [(8, 3075)]);
+        all[0].material = 6;
+        assert_eq!(sent(&mut all, 3), [(5, 3)]);
+        all[1].batch.draw.model = Mat4::from_translation(tria_math::Vec3::new(1.0, 0.0, 0.0));
+        assert_eq!(sent(&mut all, 3), [(8, 3075)]);
+        // More draws move everything, and cover what was there.
+        assert_eq!(sent(&mut all, 1025).len(), 4);
+        // The placements that nothing covered in the meantime are still good.
+        assert_eq!(sent(&mut all, 3), [(5, 3), (10, 1025)]);
     }
 }

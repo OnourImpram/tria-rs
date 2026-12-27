@@ -270,8 +270,7 @@ fn draw_vector(at: u32) -> vec4<f32> {
 fn fetch_draw_record(idx: u32) -> DrawRecord {
     let copies = first_copy();
     if (idx >= copies) {
-        let b = copies * 10u + (idx - copies) * 4u;
-        return copy_record(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+        return copy_record(copies, idx);
     }
     let b = idx * 10u;
     return DrawRecord(
@@ -285,11 +284,8 @@ fn fetch_draw_record(idx: u32) -> DrawRecord {
 fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
     let copies = first_copy();
     if (idx >= copies) {
-        let b = copies * 10u + (idx - copies) * 4u;
-        return StaticDrawRecord(
-            copy_model(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u)),
-            u32(draw_vector(b + 3u).w + 0.5) >> 2u,
-        );
+        let head = copy_head(copies, idx);
+        return StaticDrawRecord(copy_model(head, copies, idx), u32(head.z) >> 1u);
     }
     let b = idx * 10u;
     return StaticDrawRecord(
@@ -439,8 +435,7 @@ fn draw_vector(at: u32) -> vec4<f32> {
 fn fetch_draw_record(idx: u32) -> DrawRecord {
     let copies = first_copy();
     if (idx >= copies) {
-        let b = copies * 10u + (idx - copies) * 4u;
-        return copy_record(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+        return copy_record(copies, idx);
     }
     let b = idx * 10u;
     return DrawRecord(

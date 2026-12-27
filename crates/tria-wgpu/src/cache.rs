@@ -1202,11 +1202,14 @@ impl Cache {
                         "draw record upload exceeds allocation",
                     ));
                 }
-                self.resident_rows.update(&prepared.instance_rows, |rows| {
-                    let vectors = rows.vectors();
-                    let offset = (rows.at * VECTOR) as u64;
-                    queue.write_buffer(&s.draw_records, offset, bytemuck::cast_slice(&vectors));
-                });
+                self.resident_rows.update(
+                    &prepared.instance_rows,
+                    prepared.places,
+                    |at, vectors| {
+                        let offset = (at * VECTOR) as u64;
+                        queue.write_buffer(&s.draw_records, offset, bytemuck::cast_slice(vectors));
+                    },
+                );
                 #[cfg(not(target_arch = "wasm32"))]
                 {
                     let material_bytes: &[u8] = bytemuck::cast_slice(&prepared.materials);
@@ -1316,11 +1319,18 @@ impl Cache {
                 }
                 let dr = pack_draw_records_texels(&prepared.draw_records);
                 t.draw_records.upload(device, queue, RECORDS, &dr, DRAW)?;
-                self.resident_rows.update(&prepared.instance_rows, |rows| {
-                    let top = rows.at / DATA_ROW;
-                    t.draw_records
-                        .write_rows(queue, "Tria draw records tex", top, &rows.vectors());
-                });
+                self.resident_rows.update(
+                    &prepared.instance_rows,
+                    prepared.places,
+                    |at, vectors| {
+                        t.draw_records.write_rows(
+                            queue,
+                            "Tria draw records tex",
+                            at / DATA_ROW,
+                            vectors,
+                        );
+                    },
+                );
                 let mt = pack_materials_texels(&prepared.materials);
                 reallocated |= t
                     .materials

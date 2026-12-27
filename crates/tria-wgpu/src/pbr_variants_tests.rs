@@ -575,11 +575,12 @@ fn large_sets_stay_on_the_gpu_and_look_like_a_draw_each() {
         assert_eq!(check(&[(&a, 0.0), (&b, 0.3)], 40, "more draws before"), 0);
         assert_eq!(check(&[(&a, 0.0), (&b, 0.4)], 40, "one node moved"), 1);
         assert_eq!(check(&[(&b, 0.4), (&a, 0.0)], 3, "swapped"), 2);
-        assert_eq!(check(&[(&b, 0.4)], 1100, "draws where a set was"), 1);
+        assert_eq!(check(&[(&b, 0.4)], 1300, "draws where a set was"), 1);
         assert_eq!(check(&[(&b, 0.4)], 3, "back in front"), 1);
         let mut c = (*b).clone();
         c.set_colors(Some(&vec![[1.0, 0.5, 0.2]; 400])).unwrap();
-        assert_eq!(check(&[(&Arc::new(c), 0.4)], 3, "colored"), 1);
+        // Colors go by themselves.
+        assert_eq!(check(&[(&Arc::new(c), 0.4)], 3, "colored"), 0);
         let moved = set(400, 1.4);
         assert_eq!(check(&[(&moved, 0.4)], 3, "moved copies"), 1);
         assert_eq!(check(&[(&set(3000, 0.0), 0.0)], 0, "a larger table"), 1);

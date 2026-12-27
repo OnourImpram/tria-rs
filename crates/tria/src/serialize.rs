@@ -926,7 +926,7 @@ impl SceneDocument {
                     if stage.node_bindings(wn.id).is_empty() {
                         break;
                     }
-                    let Some(place) = set.poses()[copy].transform() else {
+                    let Some(place) = set.pose(copy).and_then(|p| p.transform()) else {
                         left_out.push(LeftOut::new(
                             "instances",
                             format!("nodes[{first}]"),

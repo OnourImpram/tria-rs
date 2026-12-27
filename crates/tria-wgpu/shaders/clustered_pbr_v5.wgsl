@@ -152,8 +152,7 @@ fn draw_vector(at: u32) -> vec4<f32> { return bitcast<vec4<f32>>(draw_records[at
 fn fetch_draw_record(idx: u32) -> DrawRecord {
     let copies = first_copy();
     if (idx >= copies) {
-        let b = copies * 10u + (idx - copies) * 4u;
-        return copy_record(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), draw_vector(b + 3u));
+        return copy_record(copies, idx);
     }
     let b = idx * 10u;
     return DrawRecord(
@@ -166,11 +165,8 @@ fn fetch_draw_record(idx: u32) -> DrawRecord {
 fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
     let copies = first_copy();
     if (idx >= copies) {
-        let b = copies * 10u + (idx - copies) * 4u;
-        return StaticDrawRecord(
-            copy_model(draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u)),
-            u32(draw_vector(b + 3u).w + 0.5) >> 2u,
-        );
+        let head = copy_head(copies, idx);
+        return StaticDrawRecord(copy_model(head, copies, idx), u32(head.z) >> 1u);
     }
     let b = idx * 10u;
     return StaticDrawRecord(
@@ -216,20 +212,36 @@ fn fetch_cluster_index(idx: u32) -> u32 { return cluster_indices[idx]; }
 // === TRIA_BINDINGS_END ===
 
 // Draws have ten vectors each. Behind them, from the number in `u_csm.local_params.z` on, are
-// copies of a mesh with four: the rows of their matrix, and a color with what is packed in one
-// whole number: the material, whether there is a color, and the mask bit.
+// copies of a mesh. Each 1024 of them have a head: where their matrices begin, three rows for each,
+// and where their colors do, both over 1024, and one whole number with the material and the mask bit.
 fn first_copy() -> u32 { return u32(u_csm.local_params.z); }
 
-fn copy_model(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> mat4x4<f32> {
-    return transpose(mat4x4<f32>(a, b, c, vec4<f32>(0.0, 0.0, 0.0, 1.0)));
+fn copy_head(copies: u32, idx: u32) -> vec4<f32> {
+    return draw_vector(copies * 10u + ((idx - copies) >> 10u));
 }
 
+fn copy_model(head: vec4<f32>, copies: u32, idx: u32) -> mat4x4<f32> {
+    let b = (u32(head.x) << 10u) + ((idx - copies) & 1023u) * 3u;
+    return transpose(mat4x4<f32>(
+        draw_vector(b), draw_vector(b + 1u), draw_vector(b + 2u), vec4<f32>(0.0, 0.0, 0.0, 1.0),
+    ));
+}
+
+// Ends in 2, and in 1 for copies without colors.
+fn copy_tint(head: vec4<f32>, copies: u32, idx: u32) -> vec4<f32> {
+    if (head.y == 0.0) { return vec4<f32>(0.0, 0.0, 0.0, 1.0); }
+    return vec4<f32>(draw_vector((u32(head.y) << 10u) + ((idx - copies) & 1023u)).xyz, 2.0);
+}
+
+fn widest(v: vec4<f32>) -> f32 { return max(max(abs(v.x), abs(v.y)), abs(v.z)); }
+
 // The inverse transpose of the matrix, and zero for a copy that is scaled to nothing.
-fn copy_record(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, d: vec4<f32>) -> DrawRecord {
-    let model = copy_model(a, b, c);
+fn copy_record(copies: u32, idx: u32) -> DrawRecord {
+    let head = copy_head(copies, idx);
+    let model = copy_model(head, copies, idx);
     // Each axis by its own size, so that no product is lost where they differ by a lot. By a power
     // of two, so that a matrix that is nearly flat keeps every bit it has.
-    let size = bitcast<vec3<f32>>(bitcast<vec3<u32>>(max(max(abs(a.xyz), abs(b.xyz)), abs(c.xyz))) & vec3<u32>(0x7f800000u));
+    let size = bitcast<vec3<f32>>(bitcast<vec3<u32>>(vec3<f32>(widest(model[0]), widest(model[1]), widest(model[2]))) & vec3<u32>(0x7f800000u));
     var normal = mat3x3<f32>();
     if (min(min(size.x, size.y), size.z) > 0.0) {
         let x = model[0].xyz / size.x;
@@ -241,14 +253,14 @@ fn copy_record(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, d: vec4<f32>) -> DrawRe
             normal = mat3x3<f32>(yz / volume / size.x, cross(z, x) / volume / size.y, cross(x, y) / volume / size.z);
         }
     }
-    let packed = u32(d.w + 0.5);
+    let packed = u32(head.z);
     return DrawRecord(
         model,
         mat4x4<f32>(
             vec4<f32>(normal[0], 0.0), vec4<f32>(normal[1], 0.0), vec4<f32>(normal[2], 0.0),
-            vec4<f32>(d.xyz, 1.0 + f32((packed >> 1u) & 1u)),
+            copy_tint(head, copies, idx),
         ),
-        vec4<u32>(packed >> 2u, 0u, 0u, 0u),
+        vec4<u32>(packed >> 1u, 0u, 0u, 0u),
         vec4<u32>(0u, 0u, packed & 1u, 0u),
     );
 }

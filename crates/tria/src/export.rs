@@ -830,7 +830,7 @@ impl Writer {
         self.uses(NAME);
         self.required = vec![NAME];
         let mut transforms = Vec::with_capacity(set.len());
-        for (i, pose) in set.poses().iter().enumerate() {
+        for (i, pose) in set.poses().enumerate() {
             transforms.push(pose.transform().ok_or_else(|| {
                 let reason = format!("[{i}] is sheared, glTF takes position, rotation and scale");
                 invalid(node, "instances", reason)

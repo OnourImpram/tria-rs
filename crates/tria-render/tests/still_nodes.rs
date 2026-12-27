@@ -262,7 +262,7 @@ fn a_large_field_leaves_the_view_in_parts_and_keeps_their_order() {
     }
     let order = |frame: &Frame| -> Vec<u64> {
         let batches = frame.instance_batches.iter();
-        batches.map(|b| b.instances.revision()).collect()
+        batches.map(|b| b.instances.revisions()[0]).collect()
     };
     let frame = settle(&stage);
     let shown = |frame: &Frame| {

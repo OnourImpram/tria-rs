@@ -4611,7 +4611,7 @@ impl Copies<'_> {
         place: &mut dyn FnMut(DrawItem<'a>) -> Result<(), FrameError>,
     ) -> Result<(), FrameError> {
         let morph_weights = stage.node_morph_weights(self.node).unwrap_or(&[]);
-        for (i, pose) in self.set.poses().iter().enumerate() {
+        for (i, pose) in self.set.poses().enumerate() {
             place(DrawItem {
                 node: self.node,
                 world: self.world.mul_mat4(pose.model),

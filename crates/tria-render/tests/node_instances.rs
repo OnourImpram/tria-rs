@@ -235,7 +235,7 @@ fn picking_tells_which_copy_was_hit() {
 #[test]
 fn wrong_data_is_refused_and_changes_nothing() {
     let mut set = InstanceSet::from_transforms(&packed()).unwrap();
-    let before = set.poses().to_vec();
+    let before = set.poses().collect::<Vec<_>>();
     let mut nan = packed();
     nan[25] = f32::NAN;
     assert_eq!(
@@ -270,7 +270,7 @@ fn wrong_data_is_refused_and_changes_nothing() {
         set.set_colors(Some(&colors)),
         Err(InstanceError::Value { instance: 7 })
     );
-    assert_eq!(set.poses(), before);
+    assert!(set.poses().eq(before));
 }
 
 #[test]
@@ -280,7 +280,7 @@ fn transforms_and_matrices_place_alike() {
         .flat_map(|i| placement(i).matrix().unwrap().elements)
         .collect();
     let other = InstanceSet::from_matrices(&matrices).unwrap();
-    for (a, b) in set.poses().iter().zip(other.poses()) {
+    for (a, b) in set.poses().zip(other.poses()) {
         for (x, y) in a.model.elements.iter().zip(b.model.elements) {
             assert!((x - y).abs() < 1e-5);
         }
