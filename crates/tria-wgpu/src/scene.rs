@@ -1960,6 +1960,8 @@ impl Prepared {
 
         // --- Pass 5: 3D Gaussian Splatting (wire `tria-splats` for raw 3D projection + sort) ---
         let splat_instances = build_splats(frame, width, height, persp.is_some());
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        r80_splat_sort_tests::prepared(&splat_instances);
         let splat_viewport = SplatViewportV5 {
             resolution: [width as f32, height as f32],
             _pad0: [0.0, 0.0],
@@ -2427,7 +2429,25 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
     }
 
     // Back-to-front sort (largest depth first)
-    combined.sort_by(|a, b| b.0.total_cmp(&a.0));
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    let r80_recording = r80_splat_sort_tests::recording();
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    let mut r80_comparisons = 0usize;
+    combined.sort_by(|a, b| {
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        if r80_recording {
+            r80_comparisons += 1;
+        }
+        b.0.total_cmp(&a.0)
+    });
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    if r80_recording {
+        r80_splat_sort_tests::combined_sort(
+            combined.len(),
+            std::mem::size_of::<(f32, SplatInstanceGpu)>(),
+            r80_comparisons,
+        );
+    }
     combined.into_iter().map(|(_, s)| s).collect()
 }
 
@@ -3708,3 +3728,7 @@ mod tests {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r47_material_memo_tests.rs"]
 mod r47_material_memo_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r80_splat_sort_tests.rs"]
+mod r80_splat_sort_tests;

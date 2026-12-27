@@ -1799,3 +1799,6 @@ mod r78_gizmo_controls_tests;
 
 #[cfg(test)]
 mod r79_post_capability_tests;
+
+#[cfg(test)]
+mod r80_local_translation_tests;

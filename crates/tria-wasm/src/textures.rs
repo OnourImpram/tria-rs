@@ -466,3 +466,8 @@ mod r65_clone_tests;
 mod r68_colorspace_controls;
 #[cfg(test)]
 mod r68_colorspace_tests;
+
+#[cfg(test)]
+mod r80_texture_region_controls;
+#[cfg(test)]
+mod r80_texture_region_tests;
