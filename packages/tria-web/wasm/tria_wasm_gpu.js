@@ -604,10 +604,6 @@ function __wasm_bindgen_func_elem_2772(arg0, arg1, arg2) {
     wasm.__wasm_bindgen_func_elem_2772(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_3688(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3688(arg0, arg1, addHeapObject(arg2));
-}
-
 function __wasm_bindgen_func_elem_2245(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
@@ -622,6 +618,10 @@ function __wasm_bindgen_func_elem_2245(arg0, arg1, arg2) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
+}
+
+function __wasm_bindgen_func_elem_3688(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3688(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_9307(arg0, arg1, arg2, arg3) {
@@ -905,18 +905,19 @@ export class OpenGltf {
         }
     }
     /**
-     * Takes the straight RGBA pixels of an image. Does not if they are not as large as the file
-     * says, and the engine then decodes the image itself.
+     * Takes the straight pixels of an image, RGBA or `bgra`. Does not if they are not as large as
+     * the file says, and the engine then decodes the image itself.
      * @param {number} index
      * @param {number} width
      * @param {number} height
      * @param {Uint8Array} pixels
+     * @param {boolean} bgra
      * @returns {boolean}
      */
-    set_pixels(index, width, height, pixels) {
+    set_pixels(index, width, height, pixels, bgra) {
         const ptr0 = passArray8ToWasm0(pixels, wasm.__wbindgen_export);
         const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.opengltf_set_pixels(this.__wbg_ptr, index, width, height, ptr0, len0);
+        const ret = wasm.opengltf_set_pixels(this.__wbg_ptr, index, width, height, ptr0, len0, bgra);
         return ret !== 0;
     }
     /**

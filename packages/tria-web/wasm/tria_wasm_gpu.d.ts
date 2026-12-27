@@ -150,10 +150,10 @@ export class OpenGltf {
    */
   png_images(): Uint32Array;
   /**
-   * Takes the straight RGBA pixels of an image. Does not if they are not as large as the file
-   * says, and the engine then decodes the image itself.
+   * Takes the straight pixels of an image, RGBA or `bgra`. Does not if they are not as large as
+   * the file says, and the engine then decodes the image itself.
    */
-  set_pixels(index: number, width: number, height: number, pixels: Uint8Array): boolean;
+  set_pixels(index: number, width: number, height: number, pixels: Uint8Array, bgra: boolean): boolean;
   /**
    * The encoded bytes of an image.
    */
@@ -1164,7 +1164,7 @@ export interface InitOutput {
   readonly gpurenderer_splat_sort_cloud: (a: number) => number;
   readonly opengltf_image_bytes: (a: number, b: number, c: number) => void;
   readonly opengltf_png_images: (a: number, b: number) => void;
-  readonly opengltf_set_pixels: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
+  readonly opengltf_set_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly report_panics: () => void;
   readonly reset_particles_100k: () => void;
   readonly sample_curves_batch: (a: number, b: number, c: number) => void;
@@ -1363,10 +1363,10 @@ export interface InitOutput {
   readonly traverse_hier_10k: () => number;
   readonly __wasm_bindgen_func_elem_2772: (a: number, b: number, c: number) => void;
   readonly __wasm_bindgen_func_elem_2682: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3688: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3679: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_2245: (a: number, b: number, c: number, d: number) => void;
   readonly __wasm_bindgen_func_elem_2090: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3688: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3679: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_9307: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;

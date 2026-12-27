@@ -1,4 +1,4 @@
-// node points-latency.mjs [--count 1000000] [--rounds 3] [--frames 60] [--channel chromium] [--chromium path] [--headed] [--offscreen] [--arg=--flag] [--out file]
+// node points-latency.mjs [--count 1000000] [--rounds 3] [--frames 60] [--no-loop] [--channel chromium] [--chromium path] [--headed] [--offscreen] [--arg=--flag] [--out file]
 // What a cloud of points costs on WebGPU with no engine at all: the way Tria.rs draws it, and one thing at a time done another way.
 // The picture is the scene `points` of this benchmark: one pass into rgba16float with depth, and one onto the canvas.
 import { chromium } from 'playwright';
@@ -19,6 +19,9 @@ const VARIANTS = {
   'no index, uniform': { ...TRIA, index: false, storage: false },
   'no index, uniform, bytes': { index: false, storage: false, layout: 'bytes' },
   'no index, uniform, streams': { index: false, storage: false, layout: 'streams' },
+  'two submits': { ...TRIA, submits: 2 },
+  'two submits, late canvas': { ...TRIA, submits: 2, late: true },
+  'two submits, late, no index, uniform': { index: false, storage: false, layout: 'streams', submits: 2, late: true },
   'all, onto the canvas': { index: false, storage: false, layout: 'bytes', single: true },
 };
 
@@ -80,14 +83,16 @@ async function page(v, count, frames) {
     // Column by column: a turn about y, the eye at a distance, a perspective.
     numbers.set([f / aspect * c, 0, z * s, -s, 0, f, 0, 0, -f / aspect * s, 0, z * c, -c, 0, 0, z * (near - eye), eye]);
     device.queue.writeBuffer(globals, 0, numbers);
-    const encoder = device.createCommandEncoder(), view = context.getCurrentTexture().createView();
+    let encoder = device.createCommandEncoder(), view = v.late ? null : context.getCurrentTexture().createView();
     const pass = encoder.beginRenderPass({ colorAttachments: [{ view: v.single ? view : hdr, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }], depthStencilAttachment: { view: depth, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 1 } });
     if (!v.none) {
       pass.setPipeline(points); pass.setBindGroup(0, group); buffers.forEach((b, k) => pass.setVertexBuffer(k, b));
       if (index) { pass.setIndexBuffer(index, 'uint32'); pass.drawIndexed(count); } else pass.draw(count);
     }
     pass.end();
+    if (v.submits === 2) { device.queue.submit([encoder.finish()]); encoder = device.createCommandEncoder(); }
     if (!v.single) {
+      view ??= context.getCurrentTexture().createView();
       const end = encoder.beginRenderPass({ colorAttachments: [{ view, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] }] });
       end.setPipeline(present); end.setBindGroup(0, picture); end.draw(3); end.end();
     }
@@ -105,7 +110,7 @@ async function page(v, count, frames) {
   }
   await device.queue.onSubmittedWorkDone();
   // As a page that draws does. With it the browser looks more often whether the card is done.
-  (function next() { requestAnimationFrame(next); })();
+  if (!v.quiet) (function next() { requestAnimationFrame(next); })();
   const times = [];
   for (let i = 0; i < frames + 20; i += 1) {
     await new Promise(done => setTimeout(done, 0));
@@ -131,7 +136,7 @@ for (let r = 0; r < rounds; r += 1) for (const [name, variant] of Object.entries
     const tab = await browser.newPage({ viewport: { width: 820, height: 620 } });
     if (flag('offscreen')) await tab.addInitScript(readFileSync(new URL('offscreen-webgpu.js', import.meta.url), 'utf8'));
     await tab.goto(`http://127.0.0.1:${server.address().port}/`);
-    runs[name].push(await tab.evaluate(`(${page})(${JSON.stringify(variant)}, ${count}, ${frames})`));
+    runs[name].push(await tab.evaluate(`(${page})(${JSON.stringify({ ...variant, quiet: flag('no-loop') })}, ${count}, ${frames})`));
   } catch (error) { runs[name].push({ error: String(error).slice(0, 300) }); } finally { await browser.close(); }
 }
 server.close();

@@ -26,13 +26,14 @@ const PROBE_PIXELS = [
   [250, 3, 97, 255, 60, 117, 48, 255, 12, 200, 77, 255, 1, 2, 3, 255],
 ];
 
-interface Pixels { width: number; height: number; data: Uint8Array<ArrayBuffer> }
+/** `bgra` says that blue comes first. The engine turns that around faster than a script. */
+interface Pixels { width: number; height: number; data: Uint8Array<ArrayBuffer>; bgra: boolean }
 
 function decoderClass(): DecoderClass | undefined {
   return (globalThis as { ImageDecoder?: DecoderClass }).ImageDecoder;
 }
 
-/** Straight RGBA of a PNG image, or null where the browser has no such pixels. */
+/** Straight pixels of a PNG image, or null where the browser has no such pixels. */
 async function decode(ImageDecoder: DecoderClass, data: Uint8Array<ArrayBuffer>): Promise<Pixels | null> {
   let decoder: Decoder | undefined, image: VideoFrame | undefined;
   try {
@@ -43,21 +44,10 @@ async function decode(ImageDecoder: DecoderClass, data: Uint8Array<ArrayBuffer>)
     if (!result.complete || !FORMATS.has(format)) return null;
     const pixels = new Uint8Array(4 * width * height);
     const layout = [{ offset: 0, stride: 4 * width }];
-    if (format!.endsWith("X")) {
-      await image.copyTo(pixels, { layout, format: "RGBA" } as VideoFrameCopyToOptions);
-    } else {
-      // In the format of the frame: to change it, browsers go through premultiplied colors.
-      await image.copyTo(pixels, { layout });
-      if (format === "BGRA") {
-        // Every platform with WebAssembly has the first byte in the lowest bits.
-        const words = new Uint32Array(pixels.buffer);
-        for (let i = 0; i < words.length; i += 1) {
-          const word = words[i]!;
-          words[i] = (word & 0xff00ff00) | ((word >>> 16) & 0xff) | ((word & 0xff) << 16);
-        }
-      }
-    }
-    return { width, height, data: pixels };
+    const opaque = format!.endsWith("X");
+    // Others in the format of the frame: to change it, browsers go through premultiplied colors.
+    await image.copyTo(pixels, (opaque ? { layout, format: "RGBA" } : { layout }) as VideoFrameCopyToOptions);
+    return { width, height, data: pixels, bgra: format === "BGRA" };
   } catch {
     return null;
   } finally {
@@ -73,7 +63,8 @@ function isExact(ImageDecoder: DecoderClass): Promise<boolean> {
   if (exact?.by !== ImageDecoder) {
     const right = async (probe: string, at: number): Promise<boolean> => {
       const found = await decode(ImageDecoder, Uint8Array.from(atob(probe), c => c.charCodeAt(0)));
-      return found?.data.join() === PROBE_PIXELS[at]!.join();
+      const at4 = (i: number): number => (found!.bgra && i % 4 !== 3 ? i + 2 - 2 * (i % 4) : i);
+      return found !== null && PROBE_PIXELS[at]!.every((value, i) => found.data[at4(i)] === value);
     };
     const answer = Promise.all(PROBES.map(right)).then(all => all.every(Boolean));
     exact = { by: ImageDecoder, answer };
@@ -100,7 +91,7 @@ export async function decodeImages(file: OpenGltf, check: () => void): Promise<v
       const pixels = await decode(ImageDecoder, file.image_bytes(index) as Uint8Array<ArrayBuffer>);
       if (stopped) return;
       check();
-      if (pixels) file.set_pixels(index, pixels.width, pixels.height, pixels.data);
+      if (pixels) file.set_pixels(index, pixels.width, pixels.height, pixels.data, pixels.bgra);
     }
   };
   try {

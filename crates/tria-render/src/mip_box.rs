@@ -54,6 +54,37 @@ impl Encoder {
     }
 }
 
+/// The rounded average of four texels in whole numbers, two of them in each of `top` and `bottom`.
+/// For all sums of four bytes it is what the float formula gives.
+#[inline]
+fn average(top: u64, bottom: u64) -> [u8; 4] {
+    const EVEN: u64 = 0x00ff_00ff_00ff_00ff;
+    // The first and third channel, and the second and fourth, have 16 bits each to add up in.
+    let pair = |shift: u32| {
+        let two = ((top >> shift) & EVEN) + ((bottom >> shift) & EVEN);
+        let four = (two as u32) + ((two >> 32) as u32) + 0x0002_0002;
+        (four >> 2) & 0x00ff_00ff
+    };
+    (pair(0) | (pair(8) << 8)).to_le_bytes()
+}
+
+/// The same with the colors averaged in linear light.
+#[inline]
+fn average_srgb(encoder: &Encoder, linear: &[f32; 256], top: u64, bottom: u64) -> [u8; 4] {
+    if top == bottom && top as u32 == (top >> 32) as u32 {
+        // Even areas are common, and decoding and encoding a byte gives it back.
+        return (top as u32).to_le_bytes();
+    }
+    let mut out = average(top, bottom);
+    let (top, bottom) = (top.to_le_bytes(), bottom.to_le_bytes());
+    for (k, out) in out.iter_mut().take(3).enumerate() {
+        let light = |v: u8| linear[usize::from(v)];
+        let sum = light(top[k]) + light(top[k + 4]) + light(bottom[k]) + light(bottom[k + 4]);
+        *out = encoder.encode(sum * 0.25);
+    }
+    out
+}
+
 /// One level from the level above it. Each side is even or 1.
 pub(crate) fn halve(
     [width, height]: [u32; 2],
@@ -61,55 +92,38 @@ pub(crate) fn halve(
     color_space: ColorSpace,
     constant_alpha: Option<u8>,
 ) -> Vec<u8> {
+    let (encoder, linear) = (Encoder::get(), linear_lut());
+    let texel = |top: u64, bottom: u64| {
+        let mut texel = if color_space == ColorSpace::Srgb {
+            average_srgb(encoder, linear, top, bottom)
+        } else {
+            average(top, bottom)
+        };
+        if let Some(alpha) = constant_alpha {
+            texel[3] = alpha;
+        }
+        texel
+    };
     let stride = width as usize * 4;
     let (next_width, next_height) = ((width / 2).max(1) as usize, (height / 2).max(1) as usize);
-    let right = if width > 1 { 4 } else { 0 };
     let below = if height > 1 { stride } else { 0 };
-    let (encoder, linear) = (Encoder::get(), linear_lut());
-    let mut out = vec![0; next_width * next_height * 4];
-    for (y, out) in out.chunks_exact_mut(next_width * 4).enumerate() {
+    let mut out: Vec<[u8; 4]> = Vec::with_capacity(next_width * next_height);
+    for y in 0..next_height {
         let top = &source[y * 2 * stride..][..stride];
         let bottom = &source[y * 2 * stride + below..][..stride];
-        for (x, out) in out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let at = x * 8;
-            let texel = |row: &[u8], at: usize| -> [u8; 4] {
-                row[at..at + 4].try_into().expect("four bytes")
+        if width > 1 {
+            let rows = top.as_chunks().0.iter().zip(bottom.as_chunks().0);
+            out.extend(rows.map(|(t, b)| texel(u64::from_le_bytes(*t), u64::from_le_bytes(*b))));
+        } else {
+            // Twice the only texel of each row.
+            let twice = |row: &[u8]| {
+                let one = u64::from(u32::from_le_bytes([row[0], row[1], row[2], row[3]]));
+                one | (one << 32)
             };
-            let four = [
-                texel(top, at),
-                texel(top, at + right),
-                texel(bottom, at),
-                texel(bottom, at + right),
-            ];
-            // The rounded average in whole numbers. For all sums of four bytes it is what the
-            // float formula gives.
-            let mut sum = [2_u16; 4];
-            for texel in four {
-                for k in 0..4 {
-                    sum[k] += u16::from(texel[k]);
-                }
-            }
-            for k in 0..4 {
-                out[k] = (sum[k] >> 2) as u8;
-            }
-            if color_space == ColorSpace::Srgb {
-                let light = four.map(|texel| texel.map(|v| linear[usize::from(v)]));
-                let mut sum = [0.0_f32; 4];
-                for texel in light {
-                    for k in 0..4 {
-                        sum[k] += texel[k];
-                    }
-                }
-                for k in 0..3 {
-                    out[k] = encoder.encode(sum[k] * 0.25);
-                }
-            }
-            if let Some(alpha) = constant_alpha {
-                out[3] = alpha;
-            }
+            out.push(texel(twice(top), twice(bottom)));
         }
     }
-    out
+    out.into_flattened()
 }
 
 #[cfg(test)]
@@ -177,6 +191,19 @@ mod tests {
                     halve(size, &source, space, None),
                     plain(size, &source, space)
                 );
+                // Even areas beside others.
+                let flat: Vec<u8> = source
+                    .chunks(4)
+                    .enumerate()
+                    .flat_map(|(i, t)| {
+                        if i % 7 < 5 {
+                            [t[0] & 1, 7, 130, 255]
+                        } else {
+                            [t[0]; 4]
+                        }
+                    })
+                    .collect();
+                assert_eq!(halve(size, &flat, space, None), plain(size, &flat, space));
             }
             assert!(
                 halve(size, &source, ColorSpace::Srgb, Some(9))

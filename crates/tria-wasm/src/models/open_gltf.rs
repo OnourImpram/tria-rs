@@ -63,9 +63,16 @@ impl OpenGltf {
         }
     }
 
-    /// Takes the straight RGBA pixels of an image. Does not if they are not as large as the file
-    /// says, and the engine then decodes the image itself.
-    pub fn set_pixels(&mut self, index: u32, width: u32, height: u32, pixels: Vec<u8>) -> bool {
+    /// Takes the straight pixels of an image, RGBA or `bgra`. Does not if they are not as large as
+    /// the file says, and the engine then decodes the image itself.
+    pub fn set_pixels(
+        &mut self,
+        index: u32,
+        width: u32,
+        height: u32,
+        mut pixels: Vec<u8>,
+        bgra: bool,
+    ) -> bool {
         let size = match self.parsed.asset().images.get(index as usize) {
             Some(Image::Encoded(bytes)) => png_size(bytes),
             _ => None,
@@ -73,6 +80,13 @@ impl OpenGltf {
         let fits = size == Some([width, height])
             && pixels.len() as u64 == 4 * u64::from(width) * u64::from(height);
         if fits {
+            if bgra {
+                for texel in pixels.as_chunks_mut().0 {
+                    let word = u32::from_le_bytes(*texel);
+                    let ends = (word >> 16) & 0xff | (word & 0xff) << 16;
+                    *texel = (word & 0xff00_ff00 | ends).to_le_bytes();
+                }
+            }
             let image = RgbaImage {
                 width,
                 height,

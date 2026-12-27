@@ -3357,6 +3357,17 @@ impl Renderer {
 
             // --- Pass 7c: HDR Post Composite (Exposure + ACES/AgX/Reinhard/Linear + CA + Vignette) ---
             if pass_id == plan.pass_post {
+                // The card starts with the scene while the rest is written down. A browser also
+                // learns sooner that it is done.
+                #[cfg(target_arch = "wasm32")]
+                if self.adapter.backend == wgpu::Backend::BrowserWebGpu {
+                    let next = wgpu::CommandEncoderDescriptor {
+                        label: Some("Tria last passes encoder"),
+                    };
+                    let next = self.device.create_command_encoder(&next);
+                    let scene = std::mem::replace(&mut encoder, next);
+                    self.queue.submit([scene.finish()]);
+                }
                 let bloom_view = plan
                     .res_bloom_mips
                     .first()
