@@ -1,10 +1,11 @@
 //! Many nodes that share a mesh and a material and have stood still for a while, drawn as copies.
 //!
 //! A scene of thousands of objects costs a frame its time on the CPU: every object is looked
-//! at, culled, sorted and packed again although nothing about it changed. Once a stage has been
-//! the same for a few frames, [`Stage::extract_instanced`](crate::Stage::extract_instanced)
-//! gives such nodes to the GPU renderer as [`InstanceBatch`]es, whose rows stay on the card.
-//! The camera may move meanwhile. The picture is the same, and any edit ends it at once.
+//! at, culled, sorted and packed again although nothing about it changed. Once such nodes have
+//! stood still for a few frames, [`Stage::extract_instanced`](crate::Stage::extract_instanced)
+//! gives them to the GPU renderer as [`InstanceBatch`]es, whose rows stay on the card. The
+//! camera and other nodes may move meanwhile. The picture is the same, and an edit of one of the
+//! nodes ends it at once.
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -20,7 +21,7 @@ use crate::instances::{InstanceBatch, InstancePose, InstanceSet};
 /// Frames without an edit before the work of making groups is worth it.
 pub(crate) const AFTER: u32 = 8;
 /// Fewer nodes with the same parts stay draws of their own.
-const LEAST: usize = 256;
+pub(crate) const LEAST: usize = 256;
 /// A mesh with more triangles is better culled one by one.
 const TRIANGLES: usize = 512;
 /// All groups together, so that their rows fit in any table.
@@ -52,15 +53,22 @@ pub(crate) struct Still {
 }
 
 impl Still {
-    /// `parts` looks up what a binding names and `shadows` the setting of a node.
+    /// `parts` looks up what a binding names and `shadows` the setting of a node. Those that
+    /// are `moving` stay out.
     pub fn new<'a>(
         list: &[Placed],
+        moving: impl Fn(NodeId) -> bool,
         parts: impl Fn(&NodeBinding) -> Option<(&'a Arc<MeshData>, &'a Arc<Material>)>,
         shadows: impl Fn(NodeId) -> NodeShadows,
     ) -> Self {
         let mut found = HashMap::<_, Vec<u32>>::new();
         let mut order = Vec::new();
+        let mut still = Self::default();
         for (i, placed) in list.iter().enumerate() {
+            if moving(placed.node) {
+                still.rest.push(i as u32);
+                continue;
+            }
             let shadows = shadows(placed.node);
             let key = (placed.binding, shadows);
             let members = found.entry(key).or_insert_with(|| {
@@ -69,7 +77,6 @@ impl Still {
             });
             members.push(i as u32);
         }
-        let mut still = Self::default();
         let mut room = MOST;
         for key in order {
             let mut members = found.remove(&key).unwrap_or_default();

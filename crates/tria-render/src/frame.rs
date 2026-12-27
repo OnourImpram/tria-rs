@@ -6,6 +6,7 @@ use crate::{
 };
 use std::{
     collections::{HashMap, HashSet},
+    ops::Range,
     sync::{Arc, Mutex, PoisonError},
 };
 use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray, Topology};
@@ -3829,7 +3830,7 @@ impl Stage {
     /// whole when the camera sees nothing of it and no shadow of it can matter.
     ///
     /// Nodes that share a mesh and a material come as batches too, once at least 256 of them
-    /// have stood still for eight frames, whatever the camera does. One of those that the
+    /// have stood still for eight frames, whatever the camera and a few other nodes do. One of those that the
     /// camera does not see stays in the list and [says so](InstanceBatch::is_hidden), so that
     /// a renderer can leave its data where it is.
     ///
@@ -3944,6 +3945,7 @@ impl Stage {
     /// The groups among a list of settled nodes, once these have been still for a while.
     fn still(&self, list: &Arc<Vec<Placed>>) -> Option<Arc<Still>> {
         let mut settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+        let settled = &mut *settled;
         if !settled.list.as_ref().is_some_and(|l| Arc::ptr_eq(l, list)) {
             return None;
         }
@@ -3951,14 +3953,23 @@ impl Stage {
         if settled.frames < still::AFTER {
             return None;
         }
-        let made = settled.still.get_or_insert_with(|| {
-            Arc::new(Still::new(
+        // Those that moved and then rested come back when there are enough of them.
+        let (now, moved) = (settled.now, &mut settled.moved);
+        let rested = |last: &u64| now - last >= u64::from(still::AFTER);
+        if settled.still.is_none()
+            || now.is_multiple_of(64)
+                && moved.values().filter(|n| rested(n)).count() >= still::LEAST
+        {
+            moved.retain(|_, last| !rested(last));
+            settled.still = Some(Arc::new(Still::new(
                 list,
+                |node| moved.contains_key(&node),
                 |b| self.meshes.get(b.mesh).zip(self.materials.get(b.material)),
                 |node| self.node_shadows(node),
-            ))
-        });
-        (!made.groups.is_empty()).then(|| made.clone())
+            )));
+        }
+        let made = settled.still.clone()?;
+        (!made.groups.is_empty()).then_some(made)
     }
 
     /// Fills `frame` with the batches of nodes with many copies, and returns the primitives
@@ -3976,13 +3987,7 @@ impl Stage {
         let mut nodes: Vec<_> = self.instances.iter().collect();
         nodes.sort_unstable_by_key(|(node, _)| **node);
         for (&node, set) in nodes {
-            let shown =
-                std::iter::successors(Some(node), |&id| self.scene.node(id)?.parent()).all(|id| {
-                    self.scene
-                        .node(id)
-                        .is_some_and(tria_scene::Node::is_visible)
-                });
-            if set.is_empty() || !shown {
+            if set.is_empty() || !self.is_shown(node) {
                 continue;
             }
             let world = self
@@ -4040,7 +4045,8 @@ impl Stage {
     }
 
     /// Whatever extraction derives from nodes, bindings and meshes alone, once these stay
-    /// the same for a second frame. A stage that moves every frame never pays for the list.
+    /// the same for a second frame, or all but a few nodes do. A stage that moves as a whole
+    /// never pays for the list.
     fn settled(&self) -> Option<Arc<Vec<Placed>>> {
         let state = StageRevision {
             scene: self.scene.revision(),
@@ -4049,34 +4055,118 @@ impl Stage {
             edits: self.edits,
         };
         let mut settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+        settled.now += 1;
         if settled.state != Some(state) {
-            *settled = Settled {
-                state: Some(state),
-                ..Settled::default()
-            };
-            return None;
+            let earlier = settled.state.replace(state);
+            let few = earlier.is_some_and(|earlier| {
+                let same = StageRevision {
+                    scene: state.scene,
+                    ..earlier
+                };
+                let lent = (same == state).then(|| self.scene.lent_since(earlier.scene));
+                lent.flatten()
+                    .is_some_and(|nodes| self.follow(&mut settled, nodes))
+            });
+            if !few {
+                settled.end();
+                settled.list = None;
+                settled.places = None;
+                settled.moved.clear();
+                settled.tried = false;
+                return None;
+            }
         }
         if !settled.tried {
             settled.tried = true;
             let mut list = Vec::with_capacity(self.bindings.len());
             let placed = self.visit_bindings(&mut |item: DrawItem<'_>| {
-                let (normal, prev_model) = item.matrices(self)?;
-                debug_assert!(item.instance.is_none());
-                list.push(Placed {
-                    node: item.node,
-                    world: item.world,
-                    prev_model,
-                    normal,
-                    binding: *item.binding,
-                    bounds: item.bounds(self),
-                    morph_weights: item.morph_weights.to_vec(),
-                });
+                list.push(item.placed(self)?);
                 Ok(())
             });
             // A broken stage reports its error for every frame from scratch.
             settled.list = placed.is_ok().then(|| Arc::new(list));
         }
         settled.list.clone()
+    }
+
+    /// Brings the list up to date after an edit of some nodes. Fails if these are many, if
+    /// another part of the list would change too, or if there is an error to report.
+    fn follow(&self, settled: &mut Settled, nodes: &[NodeId]) -> bool {
+        let most = 64 + self.scene.len() / 8;
+        if nodes.len() > most {
+            return false;
+        }
+        let Settled { list, places, .. } = settled;
+        let Some(list) = list.as_mut().and_then(Arc::get_mut) else {
+            // Nothing was listed so far. The next step does that, unless it failed before.
+            return !settled.tried;
+        };
+        let places = places.get_or_insert_with(|| {
+            let mut places = NodeMap::<Range<usize>>::default();
+            for (i, placed) in list.iter().enumerate() {
+                places.entry(placed.node).or_insert(i..i).end = i + 1;
+            }
+            places
+        });
+        let (mut seen, mut visits) = (NodeMap::default(), 0);
+        for &top in nodes {
+            // One that is gone would have been another edit.
+            if seen.contains_key(&top) || self.scene.node(top).is_none() {
+                continue;
+            }
+            let followed = self.scene.visit_world_from(top, |node, _| {
+                seen.insert(node.id, ());
+                visits += 1;
+                let place = places.get(&node.id).cloned().unwrap_or_default();
+                visits <= most && self.place_again(node, &mut list[place]).is_some()
+            });
+            if followed != Ok(true) {
+                return false;
+            }
+        }
+        let now = settled.now;
+        let mut ended = false;
+        for id in seen.into_keys().filter(|id| places.contains_key(id)) {
+            ended |= settled.moved.insert(id, now).is_none();
+        }
+        if ended {
+            settled.end();
+        }
+        true
+    }
+
+    /// Fills the places of a node in the list anew. `None` if it now has another number of
+    /// them or is broken.
+    fn place_again(&self, node: WorldNode, places: &mut [Placed]) -> Option<()> {
+        // See [`Self::copies`].
+        let listed = node.visible && !self.instances.contains_key(&node.id);
+        let bindings = self.bindings.get(&node.id).filter(|_| listed);
+        let bindings = bindings.map_or(&[][..], |bindings| &bindings[..]);
+        if bindings.len() != places.len() {
+            return None;
+        }
+        for (placed, binding) in places.iter_mut().zip(bindings) {
+            let item = DrawItem {
+                node: node.id,
+                world: node.world,
+                binding,
+                mesh: self.meshes.get(binding.mesh)?,
+                material: self.materials.get(binding.material)?,
+                morph_weights: self.node_morph_weights(node.id).unwrap_or(&[]),
+                instance: None,
+            };
+            *placed = item.placed(self).ok()?;
+        }
+        Some(())
+    }
+
+    /// Whether a node and everything above it is visible.
+    fn is_shown(&self, node: NodeId) -> bool {
+        std::iter::successors(Some(node), |&id| self.scene.node(id)?.parent()).all(|id| {
+            self.scene
+                .node(id)
+                .is_some_and(tria_scene::Node::is_visible)
+        })
     }
 
     /// Calls `visit` for every binding of a visible node, in the order of the hierarchy, up
@@ -4600,6 +4690,22 @@ struct DrawItem<'a> {
     instance: Option<(u32, Mat4)>,
 }
 
+impl DrawItem<'_> {
+    fn placed(&self, stage: &Stage) -> Result<Placed, FrameError> {
+        debug_assert!(self.instance.is_none());
+        let (normal, prev_model) = self.matrices(stage)?;
+        Ok(Placed {
+            node: self.node,
+            world: self.world,
+            prev_model,
+            normal,
+            binding: *self.binding,
+            bounds: self.bounds(stage),
+            morph_weights: self.morph_weights.to_vec(),
+        })
+    }
+}
+
 impl Item for DrawItem<'_> {
     fn instance(&self) -> Option<u32> {
         self.instance.map(|(i, _)| i)
@@ -4699,9 +4805,22 @@ struct Settled {
     // Whether the list was made for this state. It stays empty if that failed.
     tried: bool,
     list: Option<Arc<Vec<Placed>>>,
-    /// Frames that asked for [`Stage::still`].
+    /// Where the list has the bindings of a node. Made with the first need.
+    places: Option<NodeMap<Range<usize>>>,
+    /// Calls so far, to tell how long ago something was.
+    now: u64,
+    /// The nodes that are in no group because they moved, and when they did so last.
+    moved: NodeMap<u64>,
+    /// Frames that asked for [`Stage::still`] since the last group ended.
     frames: u32,
     still: Option<Arc<Still>>,
+}
+
+impl Settled {
+    fn end(&mut self) {
+        self.still = None;
+        self.frames = 0;
+    }
 }
 
 /// One binding with everything that a frame needs from its node. It holds no resource, so
@@ -5387,6 +5506,110 @@ mod tests {
             }
         }
         assert!(settled > 1000 && filled > 10_000, "{settled}, {filled}");
+    }
+
+    #[test]
+    fn copies_of_still_nodes_and_moving_nodes_beside_them_are_what_the_scene_says() {
+        let mut state = 0x9E37_79B9_u32;
+        let mut dice = move |sides: usize| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            (state >> 8) as usize % sides
+        };
+        let mut stage = Stage::default();
+        stage.lights.sun = Some(Sun::default());
+        let mesh = MeshData::cuboid(0.2, 0.2, 0.2).unwrap();
+        let mesh = stage.meshes.insert(mesh);
+        let paint = [Material::default(), Material::default()];
+        let paint = paint.map(|material| stage.materials.insert(material));
+        let mut nodes: Vec<NodeId> = Vec::new();
+        for i in 0..900_usize {
+            let mut node = Node::new("box");
+            let [x, y] = [i % 30, i / 30].map(|v| v as f32 * 0.3 - 4.0);
+            node.transform_mut().set_translation(Vec3::new(x, y, 0.0));
+            // A few have others below them.
+            let node = match i % 9 {
+                8 => stage.scene.add_child(nodes[i / 30 * 9], node),
+                _ => stage.scene.add_root(node),
+            };
+            nodes.push(node.unwrap());
+            stage.attach(nodes[i], mesh, paint[i % 2]).unwrap();
+            if i % 50 == 0 {
+                stage.attach(nodes[i], mesh, paint[1]).unwrap();
+            }
+        }
+        let all = stage.bindings.values().map(Vec::len).sum::<usize>();
+        let content = |frame: &Frame| -> Vec<String> {
+            let draws = frame.draws.iter().chain(&frame.shadow_casters);
+            let mut all: Vec<_> = draws
+                .map(|d| {
+                    let parts = (Arc::as_ptr(&d.mesh), Arc::as_ptr(&d.material));
+                    format!("{:?}", (d.node, d.model, d.prev_model, d.normal, parts))
+                })
+                .collect();
+            all.sort_unstable();
+            all
+        };
+        let (mut both, mut whole, mut lists) = (0, 0, 0);
+        let mut last = std::ptr::null();
+        for round in 0..1500 {
+            // Long times in which the same few move, and now and then something else.
+            let phase = round / 100;
+            for k in 0..phase % 5 * 3 {
+                let id = nodes[(phase * 131 + k * 17) % nodes.len()];
+                let mut node = stage.scene.node_mut(id).unwrap();
+                let z = (round as f32 * 0.1 + k as f32).sin();
+                node.transform_mut()
+                    .set_translation(Vec3::new(k as f32, z, z));
+            }
+            if dice(40) == 0 {
+                let id = nodes[dice(nodes.len())];
+                match dice(6) {
+                    0 | 1 => {
+                        let mut node = stage.scene.node_mut(id).unwrap();
+                        let visible = node.is_visible();
+                        node.set_visible(!visible);
+                    }
+                    2 => {
+                        let _ = stage.scene.reparent(id, Some(nodes[dice(nodes.len())]));
+                    }
+                    3 => stage.record_temporal_history(Mat4::IDENTITY).unwrap(),
+                    4 => stage.set_node_layer_mask(id, u32::MAX),
+                    _ => {
+                        let mut node = stage.scene.node_mut(id).unwrap();
+                        node.transform_mut().set_scale(Vec3::new(1.0, -1.0, 2.0));
+                    }
+                }
+            }
+            let eye = Vec3::new(0.0, 0.0, 12.0);
+            let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+            let projection = Mat4::perspective_rh_zo(0.9, 1.0, 0.1, 50.0).unwrap();
+            let mut frame = stage
+                .extract_instanced(view, projection, eye, false)
+                .unwrap();
+            let camera = Frame::new_with_camera(view, projection, eye);
+            let (fresh, _) = stage
+                .collect(camera, false, false, &[], |place| {
+                    stage.visit_bindings(place)
+                })
+                .unwrap();
+            assert_eq!(frame.caster_bounds, fresh.caster_bounds, "round {round}");
+            let copies = !frame.instance_batches.is_empty();
+            both += usize::from(copies && !frame.draws.is_empty());
+            whole += usize::from(copies && frame.draws.is_empty());
+            frame.expand_instances().unwrap();
+            assert!(frame.draws.len() <= all);
+            assert_eq!(content(&frame), content(&fresh), "round {round}");
+            let list = stage.settled.lock().unwrap().list.clone();
+            let list = list.map_or(std::ptr::null(), |list| Arc::as_ptr(&list));
+            lists += usize::from(list != last);
+            last = list;
+        }
+        assert!(
+            both > 800 && whole > 0 && lists < 100,
+            "{both} {whole} {lists}"
+        );
     }
 
     #[test]

@@ -145,7 +145,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
         app.root.addChild(entity);
         return entity;
       });
-      if (kind.moving) update = time => { for (let i = 0; i < entities.length; i += 1) { const o = data.objects[i]; entities[i].setLocalPosition(o.position[0], lift(o, time), o.position[2]); } };
+      if (kind.moving) update = time => { for (let i = 0; i < entities.length; i += kind.every ?? 1) { const o = data.objects[i]; entities[i].setLocalPosition(o.position[0], lift(o, time), o.position[2]); } };
     }
   }
   const target = new pc.Vec3(...view.target);

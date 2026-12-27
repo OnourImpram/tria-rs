@@ -1427,6 +1427,12 @@ impl Prepared {
         // even when the numerical uniforms happen to match.
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
         let mut material_rows = MaterialRows::default();
+        // First those in rows that stay on the GPU, which name them by a number. What else is in
+        // view must not change it.
+        for batch in frame.instance_batches.iter().filter(|b| b.is_still()) {
+            let draw = &batch.draw;
+            material_rows.intern(pack_draw_material(draw), BatchKey::from_draw(draw).textures);
+        }
         let mut material_memo = OpaqueMaterialMemo::new(frame.draws.len());
         // Only a qualifying normal-mapped draw asks for either proof.
         // Reuse the mesh-only proof for each live Arc in this frame rather

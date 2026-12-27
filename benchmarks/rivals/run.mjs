@@ -17,7 +17,7 @@ const flag = name => args.includes('--' + name);
 const value = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const list = (name, fallback) => value(name, fallback).split(',');
 const engines = list('engine', 'tria,three,babylon,playcanvas'), backends = list('backend', 'webgl2,webgpu');
-const scenes = list('scene', 'empty,still,frozen,moving,instanced-still,instanced-moving,orbit,dense,shadows,points,splats,model,skinned'), sizes = value('count') && list('count').map(Number);
+const scenes = list('scene', 'empty,still,frozen,moving,mixed,instanced-still,instanced-moving,orbit,dense,shadows,points,splats,model,skinned'), sizes = value('count') && list('count').map(Number);
 const rounds = Number(value('rounds', 3)), warm = value('warm', '20'), frames = value('frames', '60');
 const out = resolve(value('out', 'results')), models = resolve(value('models', 'models'));
 mkdirSync(resolve(out, 'pictures'), { recursive: true });

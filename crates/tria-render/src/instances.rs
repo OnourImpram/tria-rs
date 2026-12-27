@@ -389,8 +389,10 @@ impl InstanceBatch {
         }
     }
 
-    /// Whether the copies are nodes that stand still, of which the frame knows the bounds.
-    pub(crate) const fn is_still(&self) -> bool {
+    /// Whether the copies are nodes that stand still. Such a batch is in every frame, seen or
+    /// [not](Self::is_hidden), until one of them changes.
+    #[must_use]
+    pub const fn is_still(&self) -> bool {
         self.still.is_some()
     }
 

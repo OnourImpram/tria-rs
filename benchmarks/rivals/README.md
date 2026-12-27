@@ -36,7 +36,7 @@ drew at the same moment: look at them before you compare times. `node card.mjs` 
 
 ## What to know before comparing
 
-- `still` and `moving` have a node for each object, `frozen` and the `instanced` scenes use the
+- `still`, `moving` and `mixed` (one of a hundred moves) have a node for each object, `frozen` and the `instanced` scenes use the
   fastest way each engine has for them: instances, static batches or frozen matrices.
 - Splats: Babylon.js and PlayCanvas read the colors of a file as sRGB, three.js and Tria.rs here as
   linear numbers, so their pictures are lighter or darker. Tria.rs sorts on the main thread, the

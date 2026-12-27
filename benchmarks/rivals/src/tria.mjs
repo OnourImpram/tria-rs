@@ -73,7 +73,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
       variant = 'setPosition';
       const nodes = data.objects.map((o, i) => engine.scene.addMesh('n' + i, mesh, materials[o.material], { position: o.position, rotation: o.rotation, scale: [o.scale, o.scale, o.scale] }));
       if (kind.moving) update = time => {
-        for (let i = 0; i < count; i += 1) { const o = data.objects[i]; engine.scene.setPosition(nodes[i], o.position[0], lift(o, time), o.position[2]); }
+        for (let i = 0; i < count; i += kind.every ?? 1) { const o = data.objects[i]; engine.scene.setPosition(nodes[i], o.position[0], lift(o, time), o.position[2]); }
       };
     }
   }

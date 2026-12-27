@@ -167,7 +167,7 @@ export async function start({ canvas, backend, scene: name, count, model }, make
         return mesh;
       });
       if (kind.frozen) { variant += ', frozen'; for (const material of materials) material.freeze(); freeze = () => scene.freezeActiveMeshes(); }
-      if (kind.moving) update = time => { for (let i = 0; i < meshes.length; i += 1) meshes[i].position.y = lift(data.objects[i], time); };
+      if (kind.moving) update = time => { for (let i = 0; i < meshes.length; i += kind.every ?? 1) meshes[i].position.y = lift(data.objects[i], time); };
     }
   }
   // `whenReadyAsync` asks only every 100 ms.

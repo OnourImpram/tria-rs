@@ -99,7 +99,7 @@ export async function create(T, makeRenderer, { GLTFLoader, clone, makeSplats },
         return mesh;
       });
       if (kind.frozen) variant += ', no matrix updates';
-      if (kind.moving) update = time => { for (let i = 0; i < meshes.length; i += 1) meshes[i].position.y = lift(data.objects[i], time); };
+      if (kind.moving) update = time => { for (let i = 0; i < meshes.length; i += kind.every ?? 1) meshes[i].position.y = lift(data.objects[i], time); };
     }
   }
   return {

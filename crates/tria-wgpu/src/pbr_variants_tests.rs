@@ -623,6 +623,15 @@ fn nodes_that_stand_still_change_no_picture_when_they_become_copies() {
                 node.transform_mut()
                     .set_translation(Vec3::new(0.0, 0.8, 0.0));
             }
+            // Two that never rest do not keep the others from it.
+            for k in [7, 1206] {
+                let mut node = stage.scene.node_mut(nodes[k]).unwrap();
+                node.transform_mut().set_translation(Vec3::new(
+                    k as f32 * 0.001,
+                    0.6,
+                    step as f32 * 0.03,
+                ));
+            }
             let (look, projection, eye) = view(step as f32 * 0.21);
             let batched = stage
                 .extract_instanced(look, projection, eye, true)

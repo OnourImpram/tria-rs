@@ -86,6 +86,8 @@ export const SCENES = {
   // The engines with a switch for scenes that never change get it here, the others stay as they are.
   frozen: { title: 'Still and told so, one node per object', moving: false, frozen: true },
   moving: { title: 'All move, one node per object', moving: true },
+  // What most programs look like. No engine is told which ones move.
+  mixed: { title: 'One of a hundred moves, one node per object', moving: true, every: 100 },
   'instanced-still': { title: 'Still, instancing API', moving: false, instanced: true },
   'instanced-moving': { title: 'All move, instancing API', moving: true, instanced: true },
   dense: { title: 'Eight spheres with this many vertices together', dense: true, counts: [1000000] },
