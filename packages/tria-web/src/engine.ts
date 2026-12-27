@@ -65,6 +65,7 @@ import type {
   PixelPickResult,
   RawRayPickOptions,
   RawRayPickResult,
+  RawPointPixelPickResult,
   WorldRay,
   PointLightOptions,
   PointStyle,
@@ -2775,6 +2776,40 @@ export abstract class EngineBase {
         vertices: [first, second], fraction } };
     }
     throw invalid();
+  }
+
+  /**
+   * One-off geometric selection of an unstyled indexed point at an integer
+   * physical viewport pixel, top-left origin. Coordinates must be unsigned
+   * 32-bit integers; outside a valid viewport returns null. No CSS scaling.
+   * Uses the active camera, current pose and visible active layers. Nearest
+   * unjittered depth wins, then original draw and index-occurrence order.
+   * Returns the owned source point and UV, not a pixel center or framebuffer
+   * owner. Ignores triangles, styled primitives, alpha, custom displacement,
+   * particles and splats. Does not render or advance frame history.
+   */
+  pickRawPointPixel(x: number, y: number): RawPointPixelPickResult | null {
+    assertEngineLive(this.raw);
+    const index = (n: number) => Number.isSafeInteger(n) && n >= 0 && n <= 0xffffffff;
+    if (!index(x) || !index(y)) {
+      throw new TypeError("raw point pixel coordinates must be unsigned 32-bit integers");
+    }
+    const hit = localTypedView(this.raw.pick_raw_point_pixel(x, y), "Float64Array");
+    const invalid = () => new Error("invalid raw point pixel hit packet");
+    if (!hit) throw invalid();
+    if (hit.length === 0) return null;
+    if (hit.length !== 10) throw invalid();
+    const fields: number[] = [];
+    for (let i = 0; i < 10; i += 1) {
+      const value = hit[i];
+      if (!Number.isFinite(value)) throw invalid();
+      fields.push(value);
+    }
+    const [nodeId, draw, occurrence, vertex, depth, wx, wy, wz, u, v] = fields;
+    if (![nodeId, draw, occurrence, vertex].every(index) || depth < 0 || depth >= 1) {
+      throw invalid();
+    }
+    return { nodeId, draw, occurrence, vertex, depth, position: [wx, wy, wz], uv: [u, v] };
   }
 
   /**

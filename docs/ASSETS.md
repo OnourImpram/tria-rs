@@ -83,6 +83,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 |---|---|---|
 | Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
 | Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention, automatic material blending or color STL export. |
+| Ordinary PCD v0.7 | Native `tria_geometry::parse_pcd(bytes)` reads bounded ASCII or uncompressed little-endian binary ordered points with complete F32 xyz, optional complete F32 normals, and explicit opaque packed U32/F32 `rgb` | Entire file up to 8 MiB, ASCII header up to 16 KiB, 250,000 points, scalar size 4/count 1, arbitrary admitted field order, WIDTH = POINTS and HEIGHT = 1, omitted or identity VIEWPOINT. No compression, organized grid, nonidentity pose, unknown fields, extra RGB high byte, automatic scene/URL/Web/splat loading or PCD export. |
 | Ordinary ASCII and binary PLY | Native `parse_ply`, opt-in `parse_ply_with_limits`, and Web `engine.geometries.fromPly(bytes)` retain supported geometry/topology, authored normals, UVs, linear vertex RGBA and face seams | Fixed Web 8 MiB exact source view plus separate logical header/record/scalar/index/vertex budgets; static geometry only. No automatic materials, texture lookup or Gaussian-splat inference. |
 | Bounded ordinary local binary PLY export | Native `to_ply_bounded(mesh, max_bytes)` and both CPU-capable Web entries' `engine.geometries.exportPly(id, maxBytes)` return owned little-endian file bytes with stored positions, normals, file-oriented primary UV, optional float sRGB RGB/linear alpha, ordered nonempty triangle faces or exact identity-indexed nonempty points | Entire file up to 8 MiB, 250,000 stored vertices and 750,000 index items; checked/fallible file allocation. Reject lines, empty triangles, nonidentity point indices, tangent/extra UV/skin/morph streams and out-of-[0,1] linear RGBA rather than silently dropping/clamping. Historical native `to_ply` behavior stays unchanged. Local geometry only, no scene/material/pose, URL/download or arbitrary PLY round-trip parity. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
@@ -95,6 +96,37 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
 | Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear RGB `f32` pixels for `IblData::from_equirectangular_hdr` | HDR flat/adaptive-RLE scanlines; EXR first compatible flat RGB part only, no deep data or alpha output. |
 | Motion | TRS and morph weights with STEP, LINEAR or CUBICSPLINE. Position, normal and tangent morph offsets; conventional `extras.targetNames` names. Four joint indices and weights per vertex. Omitted inverse binds use identity; a longer accessor uses its joint prefix | Tangent morphs require base tangents and are held on `Primitive::mesh.morph_targets()` alongside target names. First influence set normalized; additional joint sets warn. CPU skinning needs an invertible palette. |
+
+### Native ordinary PCD point-cloud import
+
+`tria_geometry::parse_pcd(&bytes)` reads an explicit bounded ordinary PCD v0.7
+cloud from caller-owned bytes. The admitted header uses `VERSION .7` or
+`0.7`, unique scalar `FIELDS`, `SIZE 4`, `TYPE F` for xyz and optional complete
+`normal_x` / `normal_y` / `normal_z`, optional `rgb` of `TYPE U` or `F`,
+`COUNT 1` (or omitted COUNT), `WIDTH` equal to `POINTS`, `HEIGHT 1`, and
+an omitted or identity `VIEWPOINT`. Unknown fields and header declarations
+are rejected instead of silently discarding them. The supported `DATA` values
+are `ascii` and uncompressed little-endian `binary`; complete field/row or
+binary byte counts are required. The ASCII header, including DATA newline,
+is capped at 16 KiB; the complete source at 8 MiB; the point count at 250,000.
+Output streams are reserved fallibly after the header, count and body shape
+or size are validated. A nonfinite position, normal or float RGB value, or a
+malformed field, fails without returning a partial mesh.
+
+The result is an independent `MeshData` with `PointList` topology, identity
+indices in original record order, zero UVs, zero normals when absent, and
+optional linear RGBA colors. Scalar float RGB text is interpreted as its F32
+bit pattern, not its numeric magnitude; binary and scalar unsigned RGB words
+retain the low 24 packed `0xRRGGBB` bits converted from sRGB, with alpha 1. A
+nonzero high byte is outside this explicit opaque subset and rejected. No
+welding, normal generation, automatic material/scene allocation, sensor
+viewpoint application, organized-grid metadata, intensity/label/custom fields,
+compression, PCD export, automatic format detection, Web API or Gaussian-splat
+loading is introduced. Native PLY, STL, and ordinary GLB paths remain unchanged.
+Valid authored fixture comparisons with Three.js r188 cover ordered position,
+authored normal and linear RGB data only; Three returns nonindexed Points and
+Tria returns explicit identity indices. They do not imply renderer, transform,
+metadata, malformed-file, loader-completeness or physical-GPU parity.
 
 ### OBJ explicit polyline elements
 

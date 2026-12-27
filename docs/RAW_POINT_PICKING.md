@@ -1,4 +1,4 @@
-# Native raw point pixel picking
+# Raw point pixel picking
 
 `Frame::pick_raw_point_pixel([x, y], [width, height])` is an additive,
 one-off **native CPU geometric** query for unstyled indexed
@@ -49,9 +49,30 @@ the frame snapshot that was rendered.
   does not extend the original triangle/styled pixel picker,
   `PickPrimitive`, or Web `engine.pickPixel` result ABI.
 
+## Separate Web and WASM bridge
+
+Both Web entry points expose `engine.pickRawPointPixel(x, y)` returning
+`RawPointPixelPickResult | null`. Coordinates are top-left **physical pixel
+indices**, numeric unsigned 32-bit integers, without CSS scaling, flooring
+or coercion. An outside pixel of a valid viewport returns `null`; invalid
+coordinates, a disposed engine, or a native query failure throw. The same
+native viewport cap applies. The bridge extracts the current posed,
+unjittered frame using the active perspective or orthographic camera, then
+calls the existing one-off native point query. It does not render, advance
+frame history or alter the existing `pickPixel`, `pick`, or `pickRawRay` APIs.
+
+The owned record contains `nodeId`, `draw`, `occurrence`, `vertex`, `depth`,
+`position`, and `uv`. Its draw ordinal is snapshot-local; occurrence and
+vertex refer to the original stored index stream. The raw WASM method
+`pick_raw_point_pixel(x, y)` returns an empty Float64Array on a miss, or ten
+numbers in the order `[nodeId, draw, occurrence, vertex, depth, x, y, z, u, v]`.
+A malformed return packet is rejected by the public bridge. The same CPU
+geometric convention is used by both Web entry points, not a hardware raster,
+framebuffer readback, prepared index, or general Three.js raycaster parity.
+
 Existing `Frame::pick_pixel` and `FramePixelPicker` behavior is unchanged.
 Three.js r188's `Raycaster.params.Points.threshold` is a world-unit ray
-threshold; this native API solves a narrower, different pixel-geometry
+threshold; this API solves a narrower, different pixel-geometry
 selection task. It is not a claim of general Raycaster parity.
 
 For a separate native world-unit radius query of raw indexed lines and points,

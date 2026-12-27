@@ -849,6 +849,30 @@ export class TriaEngine {
         return ret[0] !== 0;
     }
     /**
+     * One-off geometric query of retained unstyled indexed PointList draws at
+     * an integer physical viewport pixel, measured from the top left.
+     * Uses the current posed frame and the unjittered CPU raw-point raster
+     * convention. Nearest depth wins, with original draw/occurrence ties.
+     * This is not a framebuffer visibility, alpha, world-radius or styled
+     * primitive query and does not render or advance frame history.
+     *
+     * Returns an empty list or ten numbers: live node id, retained draw
+     * ordinal, original index occurrence, source vertex index, depth in
+     * [0, 1), posed world x/y/z and source u/v before material transforms.
+     * @param {number} x
+     * @param {number} y
+     * @returns {Float64Array}
+     */
+    pick_raw_point_pixel(x, y) {
+        const ret = wasm.triaengine_pick_raw_point_pixel(this.__wbg_ptr, x, y);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
      * Rebinds one zero-based static triangular attachment to an existing mesh.
      *
      * The current and replacement attachment must be triangle lists. No

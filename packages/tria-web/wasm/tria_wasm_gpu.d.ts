@@ -284,6 +284,19 @@ export class TriaEngine {
    */
   node_receives_shadow(id: number): boolean;
   /**
+   * One-off geometric query of retained unstyled indexed PointList draws at
+   * an integer physical viewport pixel, measured from the top left.
+   * Uses the current posed frame and the unjittered CPU raw-point raster
+   * convention. Nearest depth wins, with original draw/occurrence ties.
+   * This is not a framebuffer visibility, alpha, world-radius or styled
+   * primitive query and does not render or advance frame history.
+   *
+   * Returns an empty list or ten numbers: live node id, retained draw
+   * ordinal, original index occurrence, source vertex index, depth in
+   * [0, 1), posed world x/y/z and source u/v before material transforms.
+   */
+  pick_raw_point_pixel(x: number, y: number): Float64Array;
+  /**
    * Rebinds one zero-based static triangular attachment to an existing mesh.
    *
    * The current and replacement attachment must be triangle lists. No
@@ -1112,6 +1125,7 @@ export interface InitOutput {
   readonly triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_pick_ndc: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_pixel: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_pick_raw_point_pixel: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_raw_ray: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_play_clip: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_play_clip_at: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
@@ -1192,13 +1206,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2356: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2268: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3267: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3258: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1962: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1839: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8812: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2359: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2271: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3270: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3261: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1965: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1841: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8815: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

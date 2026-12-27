@@ -872,6 +872,55 @@ impl TriaEngine {
         ])
     }
 
+    /// One-off geometric query of retained unstyled indexed PointList draws at
+    /// an integer physical viewport pixel, measured from the top left.
+    /// Uses the current posed frame and the unjittered CPU raw-point raster
+    /// convention. Nearest depth wins, with original draw/occurrence ties.
+    /// This is not a framebuffer visibility, alpha, world-radius or styled
+    /// primitive query and does not render or advance frame history.
+    ///
+    /// Returns an empty list or ten numbers: live node id, retained draw
+    /// ordinal, original index occurrence, source vertex index, depth in
+    /// [0, 1), posed world x/y/z and source u/v before material transforms.
+    pub fn pick_raw_point_pixel(&mut self, x: u32, y: u32) -> Result<Vec<f64>> {
+        crate::check_viewport(self.width, self.height)?;
+        if x >= self.width || y >= self.height {
+            return Ok(Vec::new());
+        }
+        self.pose_skins()?;
+        let (view, projection, eye) = self.active_camera_matrices()?;
+        let frame = self
+            .stage
+            .extract_with_camera(view, projection, eye, false)?;
+        let Some(hit) = frame.pick_raw_point_pixel([x, y], [self.width, self.height])? else {
+            return Ok(Vec::new());
+        };
+        let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
+        let draw = u32::try_from(hit.draw).map_err(|_| "raw point draw ordinal overflow")?;
+        let occurrence =
+            u32::try_from(hit.occurrence).map_err(|_| "raw point index occurrence overflow")?;
+        if !hit.position.is_finite()
+            || hit.uv.iter().any(|v| !v.is_finite())
+            || !(0.0..1.0).contains(&hit.depth)
+        {
+            return Err("nonrepresentable raw point pixel hit".into());
+        }
+        let [x, y, z] = hit.position.to_array().map(f64::from);
+        let [u, v] = hit.uv.map(f64::from);
+        Ok(vec![
+            f64::from(*node),
+            f64::from(draw),
+            f64::from(occurrence),
+            f64::from(hit.vertex),
+            f64::from(hit.depth),
+            x,
+            y,
+            z,
+            u,
+            v,
+        ])
+    }
+
     /// Geometric selection at the center of a viewport pixel (top-left origin).
     ///
     /// Returns `[node id, primitive tag, ordinal, depth, x, y, z, u, v]` or
@@ -965,3 +1014,8 @@ mod r74_draw_hits_tests;
 mod r75_geometry_at_controls;
 #[cfg(test)]
 mod r75_geometry_at_tests;
+
+#[cfg(test)]
+mod r78_raw_point_pixel_controls;
+#[cfg(test)]
+mod r78_raw_point_pixel_tests;

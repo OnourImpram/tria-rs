@@ -248,6 +248,19 @@ export class TriaEngine {
    */
   node_receives_shadow(id: number): boolean;
   /**
+   * One-off geometric query of retained unstyled indexed PointList draws at
+   * an integer physical viewport pixel, measured from the top left.
+   * Uses the current posed frame and the unjittered CPU raw-point raster
+   * convention. Nearest depth wins, with original draw/occurrence ties.
+   * This is not a framebuffer visibility, alpha, world-radius or styled
+   * primitive query and does not render or advance frame history.
+   *
+   * Returns an empty list or ten numbers: live node id, retained draw
+   * ordinal, original index occurrence, source vertex index, depth in
+   * [0, 1), posed world x/y/z and source u/v before material transforms.
+   */
+  pick_raw_point_pixel(x: number, y: number): Float64Array;
+  /**
    * Rebinds one zero-based static triangular attachment to an existing mesh.
    *
    * The current and replacement attachment must be triangle lists. No
@@ -940,6 +953,7 @@ export interface InitOutput {
   readonly triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_pick_pixel: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_pick_raw_point_pixel: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_pick_raw_ray: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
   readonly triaengine_post_process_values: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_primitive_geometry: (a: number, b: number, c: number) => [number, number, number];

@@ -8,12 +8,13 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError, CpuDrawClipPlane,
-    CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError,
-    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
-    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
-    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError,
+    CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError,
+    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
@@ -1666,6 +1667,7 @@ struct DrawBindings<'a> {
     clip_volumes: &'a [CpuDrawClipVolume<'a>],
     opacity_masks: &'a [PreparedOpacityMask<'a>],
     depth_only: &'a [usize],
+    additive_blend: &'a [usize],
 }
 
 impl SoftwareFramebuffer {
@@ -1904,6 +1906,47 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render explicit straight-alpha additive blending on original CPU triangle draws.
+    ///
+    /// Up to 256 distinct static built-in unlit blended triangle ordinals are
+    /// supported, with unit vertex colors and optional decoded nearest single-level
+    /// primary-UV base maps. Existing geometry, order, culling, clipping and the
+    /// strictly nearer depth test are unchanged. A passing sample adds
+    /// `src.rgb * src.a` to the preceding linear HDR RGB and adds `src.a` to
+    /// destination alpha, with no depth write. Source alpha is bounded to the
+    /// unit interval; the HDR sum is not clamped before ordinary display conversion.
+    ///
+    /// Nonempty requests require neutral Linear post-processing. Ordinary frame
+    /// validation, unsupported profiles/draws and every ordinal are checked before
+    /// writes. Later ordinary renderer failures retain ordinary error behavior.
+    /// Empty requests use ordinary rendering; workers are clamped to 1..=16.
+    /// This is a standalone per-call binding, unrelated to particle blending.
+    pub fn render_with_additive_blended_draws(
+        &mut self,
+        frame: &Frame,
+        requests: &[usize],
+        workers: usize,
+    ) -> Result<(), CpuAdditiveBlendError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        frame.validate()?;
+        let prepared = additive_blend::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                additive_blend: &prepared,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render using the explicitly opted CPU smooth screen-transmission profile.
     ///
     /// Supported frames sample one immutable opaque scene color/depth snapshot.
@@ -2030,6 +2073,7 @@ impl SoftwareFramebuffer {
             clip_volumes,
             opacity_masks,
             depth_only,
+            additive_blend,
         } = bindings;
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -2128,6 +2172,7 @@ impl SoftwareFramebuffer {
                 let volume = world_clip::volume_for_draw(clip_volumes, draw_index);
                 let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
                 let depth_only = depth_only.binary_search(&draw_index).is_ok();
+                let additive_blend = additive_blend.binary_search(&draw_index).is_ok();
                 batch.push((
                     draw,
                     binding,
@@ -2135,12 +2180,13 @@ impl SoftwareFramebuffer {
                     volume,
                     opacity,
                     depth_only,
+                    additive_blend,
                     Ok(ScreenMesh::default()),
                 ));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, opacity, _, mesh) in chunk {
+                for (draw, binding, _, _, opacity, _, _, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
@@ -2154,18 +2200,31 @@ impl SoftwareFramebuffer {
             let mut batch = batch
                 .into_iter()
                 .map(
-                    |(draw, binding, plane, volume, opacity, depth_only, mesh)| {
-                        mesh.map(|mesh| (draw, binding, plane, volume, opacity, depth_only, mesh))
+                    |(draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh)| {
+                        mesh.map(|mesh| {
+                            (
+                                draw,
+                                binding,
+                                plane,
+                                volume,
+                                opacity,
+                                depth_only,
+                                additive_blend,
+                                mesh,
+                            )
+                        })
                     },
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, binding, plane, volume, opacity, depth_only, mesh) in &batch {
+                for (draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh) in
+                    &batch
+                {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
                             &light,
@@ -2177,6 +2236,7 @@ impl SoftwareFramebuffer {
                                 clip_volume: *volume,
                                 opacity: *opacity,
                                 depth_only: *depth_only,
+                                additive_blend: *additive_blend,
                                 ..Default::default()
                             },
                         );
@@ -3525,6 +3585,7 @@ struct TriangleContext<'a> {
     clip_volume: Option<CpuDrawClipVolume<'a>>,
     opacity: Option<PreparedOpacityMask<'a>>,
     depth_only: bool,
+    additive_blend: bool,
 }
 
 // The initial authored rear-normal-map correction is conservative. Admit
@@ -3633,7 +3694,7 @@ impl Band<'_> {
                 if context.depth_only {
                     // Only the new validated standalone binding can reach
                     // this sample loop; no ordinary per-pixel color mask.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false>(
                         light,
                         draw,
                         t,
@@ -3641,9 +3702,20 @@ impl Band<'_> {
                         plain_context,
                         false,
                     );
+                } else if context.additive_blend {
+                    // Standalone validated ordinary unlit blend, without
+                    // changing any old specialized sample loop.
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true>(
+                        light,
+                        draw,
+                        t,
+                        false,
+                        context,
+                        false,
+                    );
                 } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false>(
                             light,
                             draw,
                             t,
@@ -3652,26 +3724,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -3787,6 +3859,7 @@ impl Band<'_> {
         const WORLD_CLIP: bool,
         const WORLD_VOLUME: bool,
         const DEPTH_ONLY: bool,
+        const ADDITIVE_BLEND: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -3803,6 +3876,7 @@ impl Band<'_> {
             clip_volume,
             opacity,
             depth_only: _,
+            additive_blend: _,
         } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
@@ -4017,7 +4091,20 @@ impl Band<'_> {
                 let Some(mut src) = color else {
                     continue;
                 };
-                if draw.material.transparent() {
+                if ADDITIVE_BLEND {
+                    // Existing straight RGB and coverage, with no intermediate
+                    // HDR clamp and no depth write. A zero-alpha sample is a
+                    // complete no-op. The ordinary source-over loop is unchanged.
+                    let alpha = src[3].clamp(0.0, 1.0);
+                    if alpha == 0.0 {
+                        continue;
+                    }
+                    let dst = self.hdr[i];
+                    for k in 0..3 {
+                        src[k] = dst[k] + src[k] * alpha;
+                    }
+                    src[3] = dst[3] + alpha;
+                } else if draw.material.transparent() {
                     let alpha = src[3];
                     let dst = self.hdr[i];
                     for k in 0..3 {

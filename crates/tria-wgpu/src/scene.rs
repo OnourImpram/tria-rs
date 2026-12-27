@@ -932,6 +932,7 @@ impl Prepared {
             None,
             None,
             None,
+            None,
         )
     }
 
@@ -956,6 +957,7 @@ impl Prepared {
             hdr_is_ldr,
             None,
             Some(view_z),
+            None,
             None,
             None,
         )
@@ -984,6 +986,7 @@ impl Prepared {
             None,
             Some(display),
             None,
+            None,
         )
     }
 
@@ -1010,6 +1013,34 @@ impl Prepared {
             None,
             None,
             Some(opacity),
+            None,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new_with_depth_only(
+        frame: &Frame,
+        default_shadow_size: u32,
+        width: u32,
+        height: u32,
+        output_is_srgb: bool,
+        full_tier: bool,
+        hdr_is_ldr: bool,
+        depth_only: &mut crate::depth_only::RecordMap,
+    ) -> Result<Self, GpuError> {
+        Self::new_with_sort_and_baked(
+            frame,
+            default_shadow_size,
+            width,
+            height,
+            output_is_srgb,
+            full_tier,
+            hdr_is_ldr,
+            None,
+            None,
+            None,
+            None,
+            Some(depth_only),
         )
     }
 
@@ -1026,6 +1057,7 @@ impl Prepared {
         perspective_view_z: Option<[f32; 4]>,
         mut display: Option<&mut crate::display_capture::RecordMap<'_>>,
         mut opacity: Option<&mut crate::opacity_map::RecordMap<'_>>,
+        mut depth_only: Option<&mut crate::depth_only::RecordMap>,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
         let sun = frame
@@ -1483,6 +1515,9 @@ impl Prepared {
                 }
                 if let Some(map) = opacity.as_deref_mut() {
                     map.observe(draw, draw_records.len() as u32, key.textures);
+                }
+                if let Some(map) = depth_only.as_deref_mut() {
+                    map.observe(draw, draw_records.len() as u32);
                 }
                 draw_records.push(record);
             }
