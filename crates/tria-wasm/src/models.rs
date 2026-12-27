@@ -183,6 +183,11 @@ mod r74_obj_sidecars_controls;
 mod r74_obj_sidecars_tests;
 
 #[cfg(test)]
+mod r83_authored_cameras_controls;
+#[cfg(test)]
+mod r83_authored_cameras_tests;
+
+#[cfg(test)]
 mod r54_animation_budget_tests {
     use super::*;
 
