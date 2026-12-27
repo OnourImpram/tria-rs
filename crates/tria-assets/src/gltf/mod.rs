@@ -322,7 +322,16 @@ fn load_gltf_impl<'a>(
 /// # Ok::<(), tria_assets::AssetError>(())
 /// ```
 pub fn inspect_gltf_dependencies(bytes: &[u8], limits: Limits) -> Result<Vec<String>> {
-    inspect_gltf_dependencies_impl(bytes, limits, None)
+    inspect_gltf_dependencies_impl(bytes, limits, None, DependencyScope::BuffersAndImages)
+}
+
+/// Inspect literal external buffer URI strings, rejecting any external image URI.
+/// Embedded images (data URIs or buffer views) remain valid. The metadata checks
+/// and logical buffer budget are identical to [`inspect_gltf_dependencies`]; an
+/// image URI is rejected even if it has the same spelling as an external buffer.
+/// This preflight never resolves resources and does not guarantee a full import.
+pub fn inspect_gltf_buffer_dependencies(bytes: &[u8], limits: Limits) -> Result<Vec<String>> {
+    inspect_gltf_dependencies_impl(bytes, limits, None, DependencyScope::BuffersOnly)
 }
 
 /// Inspect literal dependencies for a selected material variant, with the
@@ -333,13 +342,25 @@ pub fn inspect_gltf_dependencies_with_material_variant(
     limits: Limits,
     ordinal: usize,
 ) -> Result<Vec<String>> {
-    inspect_gltf_dependencies_impl(bytes, limits, Some(ordinal))
+    inspect_gltf_dependencies_impl(
+        bytes,
+        limits,
+        Some(ordinal),
+        DependencyScope::BuffersAndImages,
+    )
+}
+
+#[derive(Clone, Copy)]
+enum DependencyScope {
+    BuffersAndImages,
+    BuffersOnly,
 }
 
 fn inspect_gltf_dependencies_impl(
     bytes: &[u8],
     mut limits: Limits,
     ordinal: Option<usize>,
+    scope: DependencyScope,
 ) -> Result<Vec<String>> {
     let is_glb = bytes.starts_with(b"glTF");
     let (doc, bin, _) = parse_document(bytes, &mut limits, ordinal)?;
@@ -370,10 +391,15 @@ fn inspect_gltf_dependencies_impl(
         }
     }
     for image in &doc.images {
-        if let material::ImageSource::External(uri) = material::image_source(image)?
-            && seen.insert(uri)
-        {
-            names.push(uri.to_owned());
+        if let material::ImageSource::External(uri) = material::image_source(image)? {
+            if matches!(scope, DependencyScope::BuffersOnly) {
+                return Err(AssetError::Unsupported(
+                    "external image dependencies in buffer-only glTF inspection".into(),
+                ));
+            }
+            if seen.insert(uri) {
+                names.push(uri.to_owned());
+            }
         }
     }
     Ok(names)

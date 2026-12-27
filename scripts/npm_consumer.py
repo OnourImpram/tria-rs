@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1404,6 +1404,114 @@ def check_packed_obj_sidecars(stage, consumer):
             "fetches":0,"invalidAtomic":True,"disposedRawCalls":0}
 
 
+
+def check_packed_static_geometry_at(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r75-geometry-at.test.mjs", 9, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R75_GEOMETRY_AT ")) for line in lines
+            if line.startswith("# R75_GEOMETRY_AT ")]
+    # Exact actual admitted old authored full-frame controls, independently
+    # constructed single and multipart references before the new bridge existed.
+    single = {
+        "bytes":27648,
+        "before":"01b2f86b8c9157b6d3c1a73710c7b365ffcf5dc0046047655e2293e8567ab9b3",
+        "after":"6c6edef08b6b9148237175932575d374c4e450eabe7f6b87e8d5fce26fb2b6e0",
+        "oldProbe":[255,0,0,255],"newProbe":[0,0,0,255],
+        "movedProbe":[255,0,0,255],"peerProbe":[255,0,0,255],
+    }
+    multipart = {
+        "bytes":27648,
+        "before":"6c531fd6f877073d89743313b58edd5e9af8fa79d657bd5cbf91a4129ee098f8",
+        "after":"ebd294028c394b4807b02fe6b2b54325e6d6dee80753da2ec703e27981608a2e",
+        "oldProbe":[0,255,0,255],"newProbe":[0,0,0,255],
+        "movedProbe":[0,255,0,255],"peerProbe":[0,255,0,255],
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":single}
+        expected.extend([
+            {**common,"case":"single-control","existingWholeReset":True,
+             "existingPartMaterial":True,"sharedPeer":True},
+            {**common,"case":"single-rebind","exactReference":True,
+             "materialMasksHierarchy":True,"independentPeer":True,"ownedResources":True,
+             "noRender":True,"returnScene":True},
+            {**common,"case":"single-denials","invalidJs":10,"invalidJsRawCalls":0,
+             "invalidNative":7,"disposedRawCalls":0,"idsUnconsumed":True,"unchanged":True},
+        ])
+    common = {"entry":"GPU-capable CPU","gold":multipart}
+    expected.extend([
+        {**common,"case":"multipart-control","legacyWholeCollapse":True,
+         "legacyPartMaterial":True,"sharedMultipartPeer":True},
+        {**common,"case":"multipart-rebind","exactReference":True,"onlySelectedPart":True,
+         "peerUnchanged":True,"materialLayersHierarchy":True,
+         "callerOwnedSurvivesModel":True,"noRender":True},
+        {**common,"case":"morph-denials","restDenied":True,"manualPoseDenied":True,
+         "weightsAndRgbaUnchanged":True},
+    ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"staticTriangleAttachmentOnly":True,
+            "otherAttachmentsMaterialsMasksRetained":True,"noRender":True,
+            "callerOwnedSurvivesModel":True,"invalidJsRawCalls":0,"disposedRawCalls":0}
+
+def check_packed_ply_geometry(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r75-ply-geometry.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R75_PLY_WEB ")) for line in lines
+            if line.startswith("# R75_PLY_WEB ")]
+    # Independent actual old source/installed baked geometry controls and
+    # all eleven original wire fixtures. Corrected rendered/GLB rows are
+    # also compared to independent literal geometry inside the test itself.
+    wire = [
+        ["ascii","triangles",456,"c00005d77ccc808a73411a4b48983cc5c5e7d3993125491f6b14badcb3c6e649"],
+        ["ascii","lines",467,"194d2fafc5c93c477b02aa9855585b7e06b6397cd1e55e3d8fded5b8b9686555"],
+        ["ascii","points",394,"a4779a78e7cd41b95d8a5fdca6fead0c5ff47446588bcb6fccb3b657a8f9ff82"],
+        ["le","triangles",470,"cd04d6e47d9f9dbcdf6b5b7e42e043a65b7305c07e0a8057470f927c9b13e052"],
+        ["le","lines",492,"d1c235dcbee8bd28093bda53b7a063698aed653b2fa9852d4d47903c38a0aaa9"],
+        ["le","points",403,"25bb2e0d662d768b6cfdbc91e718a17e85e15fc041d6acd6bcca7576335f50f5"],
+        ["be","triangles",467,"bb0b35356603e2752afe5ff243018503ceeb59aef5d3e34c9f42ec9eb7957ebb"],
+        ["be","lines",489,"063641867d44164f2dc47552eebf350efdc2757a11ad5e1aefed96c0008c027f"],
+        ["be","points",400,"0e2b2ad2b9aff2e3e3c6f9c8ea528dfff0a9285de6a533453c7a8de119059887"],
+        ["canonical","triangles",421,"7d71a872660b74c2fc0cbb90f9cb898a90b25a2ef914dc395b78da9eb40102dc"],
+        ["seam","triangles",467,"5076a3765d58e6bddc7085b2104d2a678c47b7834e6299f4d1282ed03279fee8"],
+    ]
+    rgba = "62172e2dd6e1764baf3e627cb179618e9149299eae644fa130a815ce1684a5ee"
+    glb = "be8b01e57fb59b9bdac242e168f585ab5ecee4b763ec73f6960fb4e79638a1a1"
+    assert len(rows) == 8
+    expected = []
+    for i, entry in enumerate(("CPU", "GPU-capable CPU")):
+        adopt = rows[4*i+1]
+        cases = adopt["cases"]
+        seam = adopt["seam"]
+        assert len(cases) == 3
+        for case, mode, count in zip(cases, ("triangles", "lines", "points"), (3, 8, 3), strict=True):
+            assert case == {"mode":mode,"vertices":3,"indices":count,
+                            "rgba":case["rgba"],"glb":case["glb"],"glbBytes":case["glbBytes"]}
+            assert all(re.fullmatch(r"[0-9a-f]{64}",case[k]) for k in ("rgba","glb"))
+            assert type(case["glbBytes"]) is int and case["glbBytes"] > 500
+        assert (cases[0]["rgba"], cases[0]["glb"]) == (rgba, glb)
+        assert seam == {"vertices":6,"indices":6,"rgba":seam["rgba"],
+                        "glb":seam["glb"],"glbBytes":seam["glbBytes"]}
+        assert all(re.fullmatch(r"[0-9a-f]{64}",seam[k]) for k in ("rgba","glb"))
+        assert type(seam["glbBytes"]) is int and seam["glbBytes"] > 500
+        expected.extend([
+            {"entry":entry,"case":"control","wire":wire,"rgba":rgba,"glb":glb,
+             "stl":True,"gaussian":True,"separate":True},
+            {"entry":entry,"case":"adopt","forms":11,"cases":cases,"seam":seam,
+             "noImplicitScene":True,"owned":True,"fetches":0},
+            {"entry":entry,"case":"denials","invalidJs":6,"invalidJsRawCalls":0,
+             "malformed":5,"earlyCaps":7,"atomic":True,"noIdConsumed":True,"afterValid":True},
+            {"entry":entry,"case":"lifetime","crossRealm":True,"view":True,"owned":True,
+             "independent":True,"retired":True,"disposedRawCalls":0},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"explicitOrdinaryPlyGeometry":True,
+            "sourceCap":8388608,"logicalNativeLimits":True,"separateFromGaussian":True,
+            "independentGeometryId":True,"noAutomaticNodeMaterial":True,
+            "invalidViewRawCalls":0,"retainedOldReferenceExact":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1514,6 +1622,10 @@ def main():
         package_report["orderedDrawHitsWitness"]["types"]=packed_types["r74-draw-hits.types.ts"]
         package_report["objSidecarsWitness"]=check_packed_obj_sidecars(stage,consumer)
         package_report["objSidecarsWitness"]["types"]=packed_types["r74-obj-sidecars.types.ts"]
+        package_report["staticGeometryAtWitness"]=check_packed_static_geometry_at(stage,consumer)
+        package_report["staticGeometryAtWitness"]["types"]=packed_types["r75-geometry-at.types.ts"]
+        package_report["plyGeometryWitness"]=check_packed_ply_geometry(stage,consumer)
+        package_report["plyGeometryWitness"]["types"]=packed_types["r75-ply-geometry.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

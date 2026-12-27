@@ -297,6 +297,8 @@ pub struct Renderer {
     screen_refraction_pipeline: Option<screen_refraction::Pipeline>,
     background_pipeline: Option<background::Pipeline>,
     baked_lightmap_pipeline: Option<baked_lightmap::Pipeline>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) display_lut_pipeline: Option<crate::display_lut::Pipeline>,
     // Unique per native renderer, not a device/cache address or reused ID.
     #[cfg(not(target_arch = "wasm32"))]
     display_capture_owner: Arc<()>,
@@ -567,6 +569,8 @@ impl Renderer {
             background_pipeline: None,
             baked_lightmap_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
+            display_lut_pipeline: None,
+            #[cfg(not(target_arch = "wasm32"))]
             display_capture_owner: Arc::new(()),
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r56_background_trace: (0, 0),
@@ -749,6 +753,10 @@ impl Renderer {
         self.screen_refraction_pipeline = None;
         self.background_pipeline = None;
         self.baked_lightmap_pipeline = None;
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.display_lut_pipeline = None;
+        }
         self.cache.clear();
         self.post_groups.clear();
         self.pool = None;

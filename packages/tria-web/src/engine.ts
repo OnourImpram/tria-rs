@@ -351,6 +351,20 @@ export class Geometries {
     return this.raw.import_stl(bytes);
   }
 
+  /**
+   * Parses caller-owned ordinary ASCII or binary PLY into an independent
+   * static geometry ID on either CPU-capable entry. The actual source view
+   * is limited to 8 MiB before the WASM copy, and the native ordinary-mesh
+   * reader enforces additional logical input, work and output limits.
+   * No implicit node, material, URL or Gaussian-splat loading is performed.
+   */
+  fromPly(data: FileData): GeometryId {
+    assertEngineLive(this.raw);
+    const bytes = sourceFileBytes(data, 8 * 1024 * 1024);
+    assertEngineLive(this.raw);
+    return this.raw.import_ply(bytes);
+  }
+
   /** Adds a mesh. Any number of nodes can show it. */
   create(options: GeometryOptions): GeometryId {
     checkOptions("geometry", options, GEOMETRY_KEYS);
@@ -1982,6 +1996,23 @@ export class Scene {
   /** Geometries of a node, one for each part. Empty for a group. */
   getGeometries(nodeId: NodeId): GeometryId[] {
     return [...this.raw.node_geometries(checkId("nodeId", nodeId))];
+  }
+
+  /**
+   * Rebinds one static triangular attachment at its zero-based getGeometries()
+   * index. Keeps all other attachments, materials, masks and node state; no
+   * geometry is cloned, freed or adopted. Rejects a stale ID, invalid part,
+   * non-triangle selected/replacement mesh, skin/morph bindings anywhere on the
+   * node or incompatible complementary UVs before rebinding anything.
+   */
+  setGeometryAt(nodeId: NodeId, partIndex: number, geometryId: GeometryId): this {
+    assertEngineLive(this.raw);
+    const node = checkId("nodeId", nodeId), geometry = checkId("geometryId", geometryId);
+    if (!Number.isInteger(partIndex) || partIndex < 0 || partIndex > 0xffffffff) {
+      throw new TypeError("`partIndex` must be an integer from 0 to 4294967295");
+    }
+    this.raw.set_node_geometry_at(node, partIndex, geometry);
+    return this;
   }
 
   /**

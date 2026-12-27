@@ -248,6 +248,15 @@ export class TriaEngine {
    */
   node_receives_shadow(id: number): boolean;
   /**
+   * Rebinds one zero-based static triangular attachment to an existing mesh.
+   *
+   * The current and replacement attachment must be triangle lists. No
+   * binding at this node may use skinning or morph targets/weights. Other
+   * parts, materials, render layers, hierarchy and resource ownership stay
+   * unchanged. The selected material must accept the replacement's UVs.
+   */
+  set_node_geometry_at(id: number, part_index: number, geometry: number): void;
+  /**
    * Gives one zero-based attachment of a mesh node another material.
    *
    * Leaves every other attachment, skin palette, morph driver, layer,
@@ -308,6 +317,12 @@ export class TriaEngine {
    * Name of a node.
    */
   node_name(id: number): string;
+  /**
+   * Parses caller-owned ordinary ASCII or binary PLY into a new independent
+   * static geometry with the fixed bounded import profile. This does not
+   * load Gaussian splats or create a node, material or external resource.
+   */
+  import_ply(bytes: Uint8Array): number;
   /**
    * Parses one caller-owned binary or ASCII STL file into an independent
    * static geometry. Source bytes are limited to 8 MiB; the parser's own
@@ -852,6 +867,7 @@ export interface InitOutput {
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;
+  readonly triaengine_import_ply: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_stl: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
@@ -916,6 +932,7 @@ export interface InitOutput {
   readonly triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
   readonly triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_node_geometry_at: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_material: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_set_node_material_at: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_mesh: (a: number, b: number, c: number, d: number) => [number, number];

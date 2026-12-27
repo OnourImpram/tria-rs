@@ -151,7 +151,7 @@ input[type=number]{width:90px;max-width:100%;background:#151719;border:1px solid
 #mat-override-scope{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere;min-width:0}
 #export-glb{min-width:44px}
 #export-glb[aria-disabled=true]{color:var(--muted);cursor:not-allowed}
-#scene-glb-export-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+#scene-glb-export-scope,#local-pair-import-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-glb-export-availability{margin:0;color:var(--text);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-json-export-scope{margin:0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 #scene-json-export-details{color:var(--text);font-size:12px;line-height:1.5;min-width:0;overflow-wrap:anywhere}
@@ -254,7 +254,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     <button id="audio-btn" class="hdr-btn btn-ghost" title="Toggle 3D Spatial WebAudio (AudioWorklet)" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/></svg><span id="audio-lbl">Audio Off</span>
     </button>
-    <button id="open" class="hdr-btn btn-amber" title="Open .glb, .gltf, .obj, .ply (3DGS), .hdr, or .exr (IBL)">
+    <button id="open" class="hdr-btn btn-amber" title="Open .glb, .gltf (with a named .bin if needed), .obj, .ply (3DGS), .hdr, or .exr (IBL)" aria-describedby="local-pair-import-scope">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>Open Asset
     </button>
     <button id="export-json" class="hdr-btn btn-ghost" title="Download static SceneDocument JSON" aria-label="Download static SceneDocument JSON" aria-describedby="scene-json-export-scope">
@@ -264,7 +264,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>PNG
     </button>
     <button id="export-glb" class="hdr-btn btn-ghost" title="Download visible static GLB" aria-label="Download visible static GLB" aria-describedby="scene-glb-export-scope" aria-disabled="true">GLB</button>
-    <input id="file" type="file" accept=".glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf" hidden>
+    <input id="file" type="file" accept=".glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf,.bin" multiple hidden>
   </div>
 </header>
 
@@ -465,6 +465,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
         <p id="scene-glb-export-scope">Visible supported static local meshes only. Hidden nodes are omitted. This is not a full project or a lossless source export; animation, skinning, camera, environment and runtime effects are not preserved.</p>
         <p id="scene-glb-export-availability">Open a supported local static triangle-mesh GLB with visible meshes.</p>
       </section>
+      <p id="local-pair-import-scope">Open one supported local asset, or a .gltf and its single named .bin companion together. Files stay local. URLs, folders and other sidecars are not supported.</p>
     </div>
 
     <div class="pane" id="pane-inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden>
@@ -1720,16 +1721,57 @@ async function predecodeAvifInGltf(name, rawBytes) {
   return changed ? new TextEncoder().encode(JSON.stringify(doc)) : rawBytes;
 }
 
-// File loading (.glb, .gltf, .obj, .ply, .hdr, .exr)
-async function loadAssetFile(file) {
-  if (!file || busy || !studio) return;
-  if (file.size > 64 * 1024 * 1024) { signal('File exceeds 64 MiB limit.'); return; }
+// Local asset loading: one supported file, or one JSON glTF plus its named binary.
+const LOCAL_ASSET_ACCEPT = '.glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf,.bin';
+const LOCAL_ASSET_BYTES = 64 * 1024 * 1024;
+const localBinName = name => /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,250}\.bin$/i.test(name) && name.toLowerCase().endsWith('.bin');
+const fileExtension = file => { const dot = file.name.lastIndexOf('.'); return dot < 0 ? '' : file.name.slice(dot).toLowerCase(); };
+function chooseLocalPair(files) {
+  if (files.length !== 2) throw new Error('Choose exactly one .gltf and one .bin companion together.');
+  const file = files.find(f => fileExtension(f) === '.gltf');
+  const companion = files.find(f => fileExtension(f) === '.bin');
+  if (!file || !companion) throw new Error('Choose exactly one .gltf and one .bin companion together.');
+  return { file, companion };
+}
+function validateLocalPair(raw, companion) {
+  const doc = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw));
+  const buffers = Array.isArray(doc?.buffers) ? doc.buffers : [];
+  const external = [...new Set(buffers.map(b => b?.uri)
+    .filter(uri => typeof uri === 'string' && !uri.startsWith('data:')))];
+  if (!localBinName(companion.name) || external.some(uri => !localBinName(uri))) {
+    throw new Error('The glTF companion must use a plain local .bin filename, not a path or URL.');
+  }
+  if (external.length !== 1) throw new Error('Choose a .gltf with exactly one named local .bin dependency.');
+  if (external[0] !== companion.name) {
+    throw new Error(`Choose the named .bin companion "${external[0]}", not "${companion.name}".`);
+  }
+  if (Array.isArray(doc?.images) && doc.images.some(img => typeof img?.uri === 'string' && !img.uri.startsWith('data:'))) {
+    throw new Error('External images and other sidecars are not supported; choose one .gltf and its named .bin companion.');
+  }
+}
+async function loadAssetFiles(files) {
+  if (!files.length || busy || !studio) return;
+  if (files.length === 1 && files[0].size > LOCAL_ASSET_BYTES) { signal('File exceeds 64 MiB limit.'); return; }
+  let file, companion = null;
   busy = true;
   syncStaticGlbExport();
   try {
+    if (files.some(f => f.webkitRelativePath)) throw new Error('Folders are not supported.');
+    if (files.length === 1) {
+      file = files[0];
+      if (fileExtension(file) === '.bin') throw new Error('Choose exactly one .gltf and one .bin companion together.');
+    } else {
+      ({ file, companion } = chooseLocalPair(files));
+    }
+    if (files.reduce((total, f) => total + f.size, 0) > LOCAL_ASSET_BYTES) {
+      throw new Error(companion ? '64 MiB combined file limit exceeded.' : '64 MiB file limit exceeded.');
+    }
     const raw = new Uint8Array(await file.arrayBuffer());
+    if (companion) validateLocalPair(raw, companion);
     const data = await predecodeAvifInGltf(file.name, raw);
-    const result = studio.load(file.name, data);
+    const result = companion
+      ? studio.load_gltf_pair(file.name, data, companion.name, new Uint8Array(await companion.arrayBuffer()))
+      : studio.load(file.name, data);
     if (result.startsWith('HDR:')) {
       clearSceneJsonReport();
       signal(`Loaded HDR/EXR IBL environment map (${result.slice(4)}) onto active scene.`);
@@ -1740,21 +1782,41 @@ async function loadAssetFile(file) {
       signal(result ? result.slice(0, 320) : `Loaded ${file.name}`);
     }
   } catch (e) {
-    signal('Could not load asset: ' + fmtErr(e));
+    let message = fmtErr(e);
+    if (!companion && file && fileExtension(file) === '.gltf') {
+      const missing = /^missing resource "([^"]+)"$/.exec(message);
+      if (missing && localBinName(missing[1])) message = `Choose the .gltf and its named .bin companion "${missing[1]}" together.`;
+    }
+    signal('Could not load asset: ' + message);
   } finally {
     busy = false;
     syncStaticGlbExport();
   }
 }
 
-$('open').onclick = () => { $('file').accept = '.glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf'; $('file').click(); };
-$('load-ply').onclick = () => { $('file').accept = '.ply'; $('file').click(); };
-$('load-hdr').onclick = () => { $('file').accept = '.hdr,.exr'; $('file').click(); };
-$('file').onchange = e => { loadAssetFile(e.target.files[0]); e.target.value = ''; };
+function openLocalChooser(accept, multiple) {
+  const input = $('file');
+  input.accept = accept;
+  input.multiple = multiple;
+  input.click();
+}
+$('open').onclick = () => openLocalChooser(LOCAL_ASSET_ACCEPT, true);
+$('load-ply').onclick = () => openLocalChooser('.ply', false);
+$('load-hdr').onclick = () => openLocalChooser('.hdr,.exr', false);
+$('file').onchange = e => { loadAssetFiles(Array.from(e.target.files)); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault());
 vp.ondragover = () => vp.classList.add('over');
 vp.ondragleave = () => vp.classList.remove('over');
-addEventListener('drop', e => { e.preventDefault(); vp.classList.remove('over'); loadAssetFile(e.dataTransfer.files[0]); });
+addEventListener('drop', e => {
+  e.preventDefault();
+  vp.classList.remove('over');
+  if (!studio || busy) return;
+  if (Array.from(e.dataTransfer.items || []).some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
+    signal('Could not load asset: Folders are not supported.');
+    return;
+  }
+  loadAssetFiles(Array.from(e.dataTransfer.files));
+});
 
 // Keyboard shortcuts (1-9, 0 switch scenes; Space play/pause; R reset; G/E/S gizmo; X world/local; Ctrl+Z/Y undo/redo; Del soft-delete; +/- zoom; Arrows orbit)
 addEventListener('keydown', e => {

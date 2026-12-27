@@ -63,6 +63,8 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r73-studio-json-export/verify-json-export.py",
                          "scripts/r74-studio-static-glb/static-glb-browser.cjs",
                          "scripts/r74-studio-static-glb/verify-static-glb.py",
+                         "scripts/r75-studio-local-pair/pair-browser.cjs",
+                         "scripts/r75-studio-local-pair/verify-pair.py",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -644,6 +646,87 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "static-glb-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-static-glb.py"), "--self-test"], text=True)
         self.assertIn("7 incorrect UI, 2 unhealthy frames, 5 malformed/unsupported binary and 3 incorrect render serial controls rejected", proof)
+
+
+    def test_permanent_studio_local_gltf_pair_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio visible static GLB export and native controls\n'
+        start = '      - name: Actual Studio local glTF companion import and native controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Local glTF companion gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R75_LOCAL_PAIR_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r75_local_gltf_pair_tests::r75_native_literal_gltf_dependency_and_standalone_twins '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r75-studio-local-pair/pair-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r75-studio-local-pair/verify-pair.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-local-pair"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'schema':'tria-r75-studio-build-origin-v1'", step)
+        self.assertIn("'schema':'tria-r75-native-local-pair-origin-v1'", step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertIn("assert markers==oracle['rows'] and len(markers)==5 and log.count('R75_PAIR_CONTROL dependency=R75Geometry.bin missing=true short=true embedded=true')==1", step)
+        self.assertIn("files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}", step)
+        self.assertIn("'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}", step)
+        self.assertIn('test "$(cat "$E/native.exit")" = 0', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertIn("r['classification']=='observed_literal_local_gltf_pair' and r['allExact']", step)
+        self.assertIn("r['actualPairedLoads'],r['actualAtomicDenials'],r['standaloneLoads'],r['retainedSpecializedSingleFile'],r['completeRgba'],r['sceneDocuments'],r['noJsControls'])==(4,14,6,4,46,10,2)", step)
+        self.assertIn("r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}", step)
+        self.assertIn("sum(row.get('actualLoaded') is True for row in r['actualRows'])==10", step)
+        self.assertIn("sum(row.get('actualDenied') is True for row in r['actualRows'])==14", step)
+        self.assertIn("sum(row.get('specialtySingleFileRetained') is True for row in r['actualRows'])==4", step)
+        self.assertIn('test "$(find "$E/native" -type f | wc -l)" -eq 10', step)
+        self.assertIn('test "$(find "$E/raw" -type f | wc -l)" -eq 56', step)
+        for ext, count in (("rgba", 46), ("json", 10)):
+            self.assertIn(f"test \"$(find \"$E/raw\" -type f -name '*.{ext}' | wc -l)\" -eq {count}", step)
+        self.assertIn("len(r['actualRows'])==28", step)
+        self.assertIn("row['exactPriorStateAndCompleteRgba'] and (row.get('actualDenied') or row.get('specialtySingleFileRetained'))", step)
+        self.assertIn("row['literalCompleteRgbaAndDocumentTwin']", step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 83', step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('sha256sum > SHA256SUMS', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate must use actual same-host native values")
+        self.assertIn("- 'scripts/r75-studio-local-pair/**'", workflow)
+        folder = ROOT / "scripts/r75-studio-local-pair"
+        pins = {
+            "pair-browser.cjs": "c280bec04a33ea40d03149bb18dd08c2748012ad7b5d392c09414dcda9fd2399",
+            "verify-pair.py": "b58365c2cf9234ac7a32f10ba6d1a789f517d284f9c400e823ecfcfcfe885e3b",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "pair-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-pair.py"), "--self-test"], text=True)
+        self.assertIn("4 incorrect discovery, 4 chooser, 3 invalid denial and 2 unhealthy frame witnesses rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

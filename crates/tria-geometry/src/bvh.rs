@@ -10,9 +10,10 @@ pub use closest_surface::{MeshClosestPoint, MeshWorldClosestPoint};
 pub struct MeshHit {
     /// Triangle ordinal in the original index buffer.
     pub triangle: usize,
-    /// Distance in the input ray's coordinate space.
+    /// Distance in the input ray's coordinate space, rounded to f32.
     pub distance: f32,
     /// Position in the input ray's coordinate space.
+    /// Object-space queries narrow the point separately from the distance.
     pub position: Vec3,
     /// Normalized interpolated normal, or a face normal when no shading normal exists.
     pub normal: Vec3,
@@ -27,9 +28,9 @@ impl MeshData {
         core::array::from_fn(|i| self.vertices()[self.indices()[3 * triangle + i] as usize])
     }
 
-    fn hit(&self, triangle: usize, ray: Ray) -> Option<MeshHit> {
+    fn hit(&self, triangle: usize, ray: Ray) -> Option<(f64, MeshHit)> {
         let [a, b, c] = self.triangle(triangle);
-        let hit = ray.intersect_triangle(a.position, b.position, c.position)?;
+        let (parameter, hit) = ray.intersect_triangle_wide(a.position, b.position, c.position)?;
         let [u, v, w] = hit.barycentric;
         let normal = (a.normal * u + b.normal * v + c.normal * w)
             .try_normalize()
@@ -39,29 +40,33 @@ impl MeshData {
                 ab.cross(ac).try_normalize()
             })
             .unwrap_or(Vec3::ZERO);
-        Some(MeshHit {
-            triangle,
-            distance: hit.distance,
-            position: hit.position,
-            barycentric: hit.barycentric,
-            normal,
-            uv: core::array::from_fn(|i| a.uv[i] * u + b.uv[i] * v + c.uv[i] * w),
-        })
+        Some((
+            parameter,
+            MeshHit {
+                triangle,
+                distance: hit.distance,
+                position: hit.position,
+                barycentric: hit.barycentric,
+                normal,
+                uv: core::array::from_fn(|i| a.uv[i] * u + b.uv[i] * v + c.uv[i] * w),
+            },
+        ))
     }
 
-    /// Brute-force nearest double-sided hit, with ties resolved by original
-    /// triangle ordinal. Use [`MeshBvh`] for repeated queries.
+    /// Brute-force nearest double-sided hit, ranked before distance rounding.
+    /// Equal internal ray parameters prefer the smaller original triangle
+    /// ordinal. Use [`MeshBvh`] for repeated queries.
     #[must_use]
     pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
-        let mut best: Option<MeshHit> = None;
+        let mut best: Option<(f64, MeshHit)> = None;
         for i in 0..self.triangle_count() {
-            if let Some(hit) = self.hit(i, ray)
-                && best.is_none_or(|current| hit.distance < current.distance)
+            if let Some((parameter, hit)) = self.hit(i, ray)
+                && best.is_none_or(|(current, _)| parameter < current)
             {
-                best = Some(hit);
+                best = Some((parameter, hit));
             }
         }
-        best
+        best.map(|(_, hit)| hit)
     }
 
     /// One-off world-space query. The mesh bounds reject clear misses before
@@ -512,6 +517,68 @@ impl BoundsBvh {
         }
     }
 
+    // Mesh ray intersections already compute a widened parameter. Keep a
+    // private recursive traversal for them: the public generic f32 callback
+    // contract stays unchanged and the balanced mesh query stays allocation-free.
+    fn nearest_ray_wide<T>(
+        &self,
+        ray: Ray,
+        mut query: impl FnMut(usize) -> Option<(f64, T)>,
+    ) -> Option<(usize, T)> {
+        let root = self.nodes.last()?;
+        ray.intersect_aabb_wide(root.bounds)?;
+        let mut best = None;
+        self.trace_ray_wide(root.contents, ray, &mut query, &mut best);
+        best.map(|(_, id, hit)| (id, hit))
+    }
+
+    fn trace_ray_wide<T>(
+        &self,
+        contents: Contents,
+        ray: Ray,
+        query: &mut impl FnMut(usize) -> Option<(f64, T)>,
+        best: &mut Option<(f64, usize, T)>,
+    ) {
+        match contents {
+            Contents::Leaf { start, count } => {
+                for &id in &self.ids[start..start + count] {
+                    if let Some((parameter, hit)) = query(id)
+                        && parameter.is_finite()
+                        && parameter >= 0.0
+                        && best.as_ref().is_none_or(|&(t, old, _)| {
+                            parameter < t || (parameter == t && id < old)
+                        })
+                    {
+                        *best = Some((parameter, id, hit));
+                    }
+                }
+            }
+            Contents::Branch { left, right } => {
+                let entry = |index| {
+                    let node: Node = self.nodes[index];
+                    ray.intersect_aabb_wide(node.bounds)
+                        .map(|(near, _)| (near, node.contents))
+                };
+                let mut pair = [entry(left), entry(right)];
+                if let [Some((a, _)), Some((b, _))] = pair
+                    && b < a
+                {
+                    pair.swap(0, 1);
+                }
+                for (near, child) in pair.into_iter().flatten() {
+                    // Keep the prior conservative pruning allowance for
+                    // represented slab/shear comparisons. The allowance is
+                    // solely for traversal, never acceptance or hit ordering.
+                    if best.as_ref().is_none_or(|&(t, _, _)| {
+                        near <= t + 8.0 * f64::from(f32::EPSILON) * t.max(1.0)
+                    }) {
+                        self.trace_ray_wide(child, ray, query, best);
+                    }
+                }
+            }
+        }
+    }
+
     fn trace<T>(
         &self,
         contents: Contents,
@@ -621,13 +688,12 @@ impl<'a> MeshBvh<'a> {
         self.tree.node_count()
     }
 
-    /// Nearest object-space intersection. Equal distances prefer the smaller triangle ordinal.
+    /// Nearest object-space intersection, ranked before distance rounding.
+    /// Equal internal ray parameters prefer the smaller triangle ordinal.
     #[must_use]
     pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
         self.tree
-            .nearest(ray, |id| {
-                self.mesh.get().hit(id, ray).map(|hit| (hit.distance, hit))
-            })
+            .nearest_ray_wide(ray, |id| self.mesh.get().hit(id, ray))
             .map(|(_, hit)| hit)
     }
 
