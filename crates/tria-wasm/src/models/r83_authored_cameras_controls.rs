@@ -26,17 +26,24 @@ pub(super) fn glb(source: &str) -> Vec<u8> {
 }
 
 pub(super) fn named_source(name_json: &str) -> String {
-    format!(r#"{{"asset":{{"version":"2.0"}},"cameras":[{{"name":{name_json},"type":"perspective","perspective":{{"yfov":1,"znear":0.5}}}}],"scenes":[{{}}]}}"#)
+    format!(
+        r#"{{"asset":{{"version":"2.0"}},"cameras":[{{"name":{name_json},"type":"perspective","perspective":{{"yfov":1,"znear":0.5}}}}],"scenes":[{{}}]}}"#
+    )
 }
 
 pub(super) fn many_source(n: usize, bound: bool) -> String {
     let mut source = String::from(r#"{"asset":{"version":"2.0"},"cameras":["#);
     for i in 0..n {
-        if i != 0 { source.push(','); }
+        if i != 0 {
+            source.push(',');
+        }
         source.push_str(r#"{"type":"perspective","perspective":{"yfov":1,"znear":0.5}}"#);
     }
-    if bound { source.push_str(r#"],"nodes":[{"name":"cap-bound","camera":0}],"scenes":[{"nodes":[0]}]}"#); }
-    else { source.push_str(r#"],"scenes":[{}]}"#); }
+    if bound {
+        source.push_str(r#"],"nodes":[{"name":"cap-bound","camera":0}],"scenes":[{"nodes":[0]}]}"#);
+    } else {
+        source.push_str(r#"],"scenes":[{}]}"#);
+    }
     source
 }
 
@@ -48,7 +55,11 @@ pub(super) fn find(e: &TriaEngine, root: u32, name: &str) -> u32 {
 
 pub(super) fn ids(e: &TriaEngine, m: u32) -> [Option<u32>; 5] {
     let root = e.model_root(m).unwrap();
-    assert!(e.find_nodes(Some("excluded".into()), Some(root)).unwrap().is_empty());
+    assert!(
+        e.find_nodes(Some("excluded".into()), Some(root))
+            .unwrap()
+            .is_empty()
+    );
     let mut out = [None; 5];
     for (i, name) in NAMES.into_iter().enumerate() {
         let id = find(e, root, name);
@@ -60,12 +71,21 @@ pub(super) fn ids(e: &TriaEngine, m: u32) -> [Option<u32>; 5] {
 
 pub(super) fn engine() -> TriaEngine {
     let mut e = TriaEngine::new(48, 40).unwrap();
-    e.set_camera_with_up(&[0., 0., 4.], &[0.; 3], &[0., 1., 0.], 0.9, 0.25, 32.).unwrap();
+    e.set_camera_with_up(&[0., 0., 4.], &[0.; 3], &[0., 1., 0.], 0.9, 0.25, 32.)
+        .unwrap();
     e.set_clear_color(0., 0., 0., 1.).unwrap();
     e.set_post_process("toneMap", &[5.]).unwrap();
     let geometry = e.primitive_geometry("box").unwrap();
     let material = e.set_material(None, "unlit", &[1.]).unwrap();
-    e.add_node("ordinary visible", None, Some(geometry), Some(material), &TRS, true).unwrap();
+    e.add_node(
+        "ordinary visible",
+        None,
+        Some(geometry),
+        Some(material),
+        &TRS,
+        true,
+    )
+    .unwrap();
     e
 }
 
@@ -86,21 +106,34 @@ pub(super) fn snapshot(e: &TriaEngine) -> Snapshot {
         e.export_scene_glb(true).unwrap(),
         e.telemetry_json(),
         e.camera_values(),
-        [e.models.len(), e.nodes.len(), e.geometries.len(), e.materials.len(), e.textures.len(), e.stage.scene.len()],
+        [
+            e.models.len(),
+            e.nodes.len(),
+            e.geometries.len(),
+            e.materials.len(),
+            e.textures.len(),
+            e.stage.scene.len(),
+        ],
     )
 }
 
 pub(super) fn hex_bytes(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
     let mut hex = String::with_capacity(bytes.len() * 2);
-    for b in bytes { write!(&mut hex, "{b:02x}").unwrap(); }
+    for b in bytes {
+        write!(&mut hex, "{b:02x}").unwrap();
+    }
     hex
 }
 
-pub(super) fn put(out: &mut Vec<u8>, n: u32) { out.extend(n.to_le_bytes()); }
+pub(super) fn put(out: &mut Vec<u8>, n: u32) {
+    out.extend(n.to_le_bytes());
+}
 pub(super) fn raw_packet(binding: [Option<u32>; 5]) -> Vec<u8> {
     let mut out = Vec::new();
-    for w in [1, 4, 5, 18] { put(&mut out, w); }
+    for w in [1, 4, 5, 18] {
+        put(&mut out, w);
+    }
     let definitions = [
         ([0, 7, 0, 9], [0.75_f32, 0.25, 1.5, 16.]),
         ([1, 1, 9, 9], [2., 1., 0., 20.]),
@@ -108,11 +141,17 @@ pub(super) fn raw_packet(binding: [Option<u32>; 5]) -> Vec<u8> {
         ([1, 1, 18, 0], [-2., 1., -0., 12.]),
     ];
     for (head, values) in definitions {
-        for n in head { put(&mut out, n); }
-        for n in values { put(&mut out, n.to_bits()); }
+        for n in head {
+            put(&mut out, n);
+        }
+        for n in values {
+            put(&mut out, n.to_bits());
+        }
     }
     for ((source, camera), id) in ORDINALS.into_iter().zip(CAMERAS).zip(binding) {
-        for w in [source, camera, u32::from(id.is_some()), id.unwrap_or(0)] { put(&mut out, w); }
+        for w in [source, camera, u32::from(id.is_some()), id.unwrap_or(0)] {
+            put(&mut out, w);
+        }
     }
     out.extend(b"duplicateduplicate");
     assert_eq!(out.len(), 242);
@@ -121,8 +160,22 @@ pub(super) fn raw_packet(binding: [Option<u32>; 5]) -> Vec<u8> {
 
 pub(super) fn named_packet(name: &str) -> Vec<u8> {
     let mut out = Vec::new();
-    for w in [1, 1, 0, name.len() as u32, 0, 1, 0, name.len() as u32,
-              1_f32.to_bits(), 0.5_f32.to_bits(), 0, 0] { put(&mut out, w); }
+    for w in [
+        1,
+        1,
+        0,
+        name.len() as u32,
+        0,
+        1,
+        0,
+        name.len() as u32,
+        1_f32.to_bits(),
+        0.5_f32.to_bits(),
+        0,
+        0,
+    ] {
+        put(&mut out, w);
+    }
     out.extend(name.as_bytes());
     out
 }
@@ -130,9 +183,14 @@ pub(super) fn named_packet(name: &str) -> Vec<u8> {
 #[test]
 fn r83_camera_native_existing_metadata_and_active_view() {
     let source = glb(SOURCE);
-    println!("R83_CAM_NATIVE_WIRE json={} glb={}", hex_bytes(SOURCE.as_bytes()), hex_bytes(&source));
+    println!(
+        "R83_CAM_NATIVE_WIRE json={} glb={}",
+        hex_bytes(SOURCE.as_bytes()),
+        hex_bytes(&source)
+    );
     let parsed = load_gltf_with_sampler_filters(&source, Limits::default(), |_| None).unwrap();
-    let json = load_gltf_with_sampler_filters(SOURCE.as_bytes(), Limits::default(), |_| None).unwrap();
+    let json =
+        load_gltf_with_sampler_filters(SOURCE.as_bytes(), Limits::default(), |_| None).unwrap();
     assert_eq!(parsed.cameras(), json.cameras());
     assert_eq!(parsed.camera_bindings(), json.camera_bindings());
     let cameras = parsed.cameras();
@@ -141,18 +199,61 @@ fn r83_camera_native_existing_metadata_and_active_view() {
     assert_eq!(cameras[1].name.as_deref(), Some("duplicate"));
     assert_eq!(cameras[2].name, None);
     assert_eq!(cameras[3].name.as_deref(), Some(""));
-    assert_eq!(cameras[0].projection, GltfCameraProjection::Perspective { aspect_ratio: Some(1.5), yfov: 0.75, znear: 0.25, zfar: Some(16.) });
-    assert_eq!(cameras[1].projection, GltfCameraProjection::Orthographic { xmag: 2., ymag: 1., znear: 0., zfar: 20. });
-    assert_eq!(cameras[2].projection, GltfCameraProjection::Perspective { aspect_ratio: None, yfov: 1., znear: 0.5, zfar: None });
+    assert_eq!(
+        cameras[0].projection,
+        GltfCameraProjection::Perspective {
+            aspect_ratio: Some(1.5),
+            yfov: 0.75,
+            znear: 0.25,
+            zfar: Some(16.)
+        }
+    );
+    assert_eq!(
+        cameras[1].projection,
+        GltfCameraProjection::Orthographic {
+            xmag: 2.,
+            ymag: 1.,
+            znear: 0.,
+            zfar: 20.
+        }
+    );
+    assert_eq!(
+        cameras[2].projection,
+        GltfCameraProjection::Perspective {
+            aspect_ratio: None,
+            yfov: 1.,
+            znear: 0.5,
+            zfar: None
+        }
+    );
     match cameras[3].projection {
-        GltfCameraProjection::Orthographic { xmag, ymag, znear, zfar } => {
+        GltfCameraProjection::Orthographic {
+            xmag,
+            ymag,
+            znear,
+            zfar,
+        } => {
             assert_eq!([xmag, ymag, zfar], [-2., 1., 12.]);
             assert_eq!(znear.to_bits(), (-0_f32).to_bits());
         }
         _ => panic!("wrong retained camera kind"),
     }
-    assert_eq!(parsed.camera_bindings().iter().map(|b| b.source_node as u32).collect::<Vec<_>>(), ORDINALS);
-    assert_eq!(parsed.camera_bindings().iter().map(|b| b.camera_index as u32).collect::<Vec<_>>(), CAMERAS);
+    assert_eq!(
+        parsed
+            .camera_bindings()
+            .iter()
+            .map(|b| b.source_node as u32)
+            .collect::<Vec<_>>(),
+        ORDINALS
+    );
+    assert_eq!(
+        parsed
+            .camera_bindings()
+            .iter()
+            .map(|b| b.camera_index as u32)
+            .collect::<Vec<_>>(),
+        CAMERAS
+    );
     let mut e = engine();
     let before = frame(&mut e);
     let active = e.camera_values();
@@ -165,15 +266,33 @@ fn r83_camera_native_existing_metadata_and_active_view() {
     assert_eq!(frame(&mut e), before);
     let plain = e.export_scene_glb(false).unwrap();
     let active_file = e.export_scene_glb(true).unwrap();
-    assert!(load_gltf_with_sampler_filters(&plain, Limits::default(), |_| None).unwrap().cameras().is_empty());
-    assert_eq!(load_gltf_with_sampler_filters(&active_file, Limits::default(), |_| None).unwrap().cameras().len(), 1);
-    println!("R83_CAM_NATIVE healthy=metadata defs=4 bindings=5 selected=4 signed_zero=true duplicate_names=true active_frame_exact=true ordinary_export=true");
+    assert!(
+        load_gltf_with_sampler_filters(&plain, Limits::default(), |_| None)
+            .unwrap()
+            .cameras()
+            .is_empty()
+    );
+    assert_eq!(
+        load_gltf_with_sampler_filters(&active_file, Limits::default(), |_| None)
+            .unwrap()
+            .cameras()
+            .len(),
+        1
+    );
+    println!(
+        "R83_CAM_NATIVE healthy=metadata defs=4 bindings=5 selected=4 signed_zero=true duplicate_names=true active_frame_exact=true ordinary_export=true"
+    );
 }
 
 #[test]
 fn r83_camera_native_existing_large_metadata_and_unbound() {
     let mut e = TriaEngine::new(8, 8).unwrap();
-    for (n, bound) in [(RECORD_LIMIT, false), (RECORD_LIMIT + 1, false), (RECORD_LIMIT - 1, true), (RECORD_LIMIT, true)] {
+    for (n, bound) in [
+        (RECORD_LIMIT, false),
+        (RECORD_LIMIT + 1, false),
+        (RECORD_LIMIT - 1, true),
+        (RECORD_LIMIT, true),
+    ] {
         let glb = glb(&many_source(n, bound));
         let parsed = load_gltf_with_sampler_filters(&glb, Limits::default(), |_| None).unwrap();
         assert_eq!(parsed.cameras().len(), n);
@@ -191,5 +310,7 @@ fn r83_camera_native_existing_large_metadata_and_unbound() {
     }
     assert_eq!(e.models.len(), 0);
     assert_eq!(e.nodes.len(), 0);
-    println!("R83_CAM_NATIVE healthy=retention_limits legacy_count_at_and_over=true legacy_combined_at_and_over=true legacy_name_at_and_over=true retirement=true");
+    println!(
+        "R83_CAM_NATIVE healthy=retention_limits legacy_count_at_and_over=true legacy_combined_at_and_over=true legacy_name_at_and_over=true retirement=true"
+    );
 }

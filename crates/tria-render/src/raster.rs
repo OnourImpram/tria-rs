@@ -10,13 +10,13 @@ use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
     CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuEnvironmentYaw,
-    CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError, CpuWorldClipError,
-    CpuWorldClipVolumeError, CpuDrawToonGradient, CpuToonGradientError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
-    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
-    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
-    additive_blend,
+    CpuDrawDepthOffset, CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawToonGradient,
+    CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError,
+    CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings,
+    DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame,
+    FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
@@ -1214,12 +1214,18 @@ fn shade<
     // base color and direct light ordering, but not the old cosine-band/GGX
     // path. Every other specialization compiles out this branch.
     if TOON_GRADIENT && let Some(ramp) = toon_gradient {
-        return Some(ramp.shade(
-            base,
-            n,
-            frame.lights.sun.is_some().then_some((sun_dir, frame.sun.color)),
-            directionals,
-        ));
+        return Some(
+            ramp.shade(
+                base,
+                n,
+                frame
+                    .lights
+                    .sun
+                    .is_some()
+                    .then_some((sun_dir, frame.sun.color)),
+                directionals,
+            ),
+        );
     }
 
     // Tangent-space normal map perturbation
@@ -4538,7 +4544,14 @@ impl Band<'_> {
                     flat_color(&draw.material, uv, vcol)
                 } else {
                     let authored_normal = n.try_normalize();
-                    shade::<OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, BUMP_MAP, OBJECT_NORMAL_MAP, TOON_GRADIENT>(
+                    shade::<
+                        OPT_LOCAL,
+                        TRACK_LOCAL,
+                        SCREEN_REFRACTION,
+                        BUMP_MAP,
+                        OBJECT_NORMAL_MAP,
+                        TOON_GRADIENT,
+                    >(
                         light,
                         draw,
                         pos,

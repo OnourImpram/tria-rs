@@ -912,8 +912,8 @@ impl Renderer {
         request: tria_render::EnvironmentBackground<'_>,
         yaw: f32,
     ) -> Result<Stats, GpuEnvironmentBackgroundYawError> {
-        use std::f32::consts::{PI, TAU};
         use GpuEnvironmentBackgroundYawError as E;
+        use std::f32::consts::{PI, TAU};
         #[cfg(test)]
         {
             self.r56_background_trace = (0, 0);
@@ -940,8 +940,12 @@ impl Renderer {
             .map_err(E::Gpu)?;
         match status.environment_background {
             Some(GpuEnvironmentBackgroundStatus::Applied { .. }) => Ok(stats),
-            Some(GpuEnvironmentBackgroundStatus::LegacyFallback(reason)) => Err(E::Background(reason)),
-            None => Err(E::Gpu(GpuError::InvalidFrame("missing explicit HDR background status"))),
+            Some(GpuEnvironmentBackgroundStatus::LegacyFallback(reason)) => {
+                Err(E::Background(reason))
+            }
+            None => Err(E::Gpu(GpuError::InvalidFrame(
+                "missing explicit HDR background status",
+            ))),
         }
     }
 
@@ -1591,7 +1595,9 @@ impl Renderer {
             },
             None => (None, None),
         };
-        if strict_background && let Some(GpuEnvironmentBackgroundStatus::LegacyFallback(_)) = background_status {
+        if strict_background
+            && let Some(GpuEnvironmentBackgroundStatus::LegacyFallback(_)) = background_status
+        {
             // Only the strict native yaw wrapper calls this branch. It turns
             // the private no-submit status into its typed error, never Stats.
             return Ok((
@@ -3379,7 +3385,12 @@ impl Renderer {
         // observed submission. Poll before the final
         // sticky/one-shot check.
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_display || strict_viewport || strict_opacity || strict_depth_only || strict_background {
+        if strict_display
+            || strict_viewport
+            || strict_opacity
+            || strict_depth_only
+            || strict_background
+        {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         // A rejected command buffer did not produce reliable writes to the

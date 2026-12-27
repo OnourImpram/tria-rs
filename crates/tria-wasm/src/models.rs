@@ -11,9 +11,10 @@ use std::{
 use tria::Imported;
 use tria::animation::{Clip, Interpolation, Layer, Mixer, Playback, Sample, Skin};
 use tria::assets::{
-    Animation, Asset, AssetError, GltfCameraProjection, Limits, ParsedGltf, inspect_gltf_dependencies,
-    inspect_gltf_dependencies_with_material_variant, inspect_gltf_material_variants,
-    load_gltf_with_material_variant, load_gltf_with_sampler_filters, load_obj_with,
+    Animation, Asset, AssetError, GltfCameraProjection, Limits, ParsedGltf,
+    inspect_gltf_dependencies, inspect_gltf_dependencies_with_material_variant,
+    inspect_gltf_material_variants, load_gltf_with_material_variant,
+    load_gltf_with_sampler_filters, load_obj_with,
 };
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
@@ -130,21 +131,40 @@ impl AuthoredCameras {
                 packet.extend_from_slice(&word.to_le_bytes());
             }
         };
-        words(&[1, definitions.len() as u32, bindings.len() as u32, name_bytes as u32]);
+        words(&[
+            1,
+            definitions.len() as u32,
+            bindings.len() as u32,
+            name_bytes as u32,
+        ]);
         let mut name_offset = 0_u32;
         for camera in definitions {
             let name_len = camera.name.as_ref().map_or(0, String::len) as u32;
             let present = u32::from(camera.name.is_some());
             let (kind, flags, projection) = match camera.projection {
-                GltfCameraProjection::Perspective { aspect_ratio, yfov, znear, zfar } => (
+                GltfCameraProjection::Perspective {
+                    aspect_ratio,
+                    yfov,
+                    znear,
+                    zfar,
+                } => (
                     0,
-                    present | (u32::from(aspect_ratio.is_some()) << 1)
+                    present
+                        | (u32::from(aspect_ratio.is_some()) << 1)
                         | (u32::from(zfar.is_some()) << 2),
-                    [yfov, znear, aspect_ratio.unwrap_or(0.0), zfar.unwrap_or(0.0)],
+                    [
+                        yfov,
+                        znear,
+                        aspect_ratio.unwrap_or(0.0),
+                        zfar.unwrap_or(0.0),
+                    ],
                 ),
-                GltfCameraProjection::Orthographic { xmag, ymag, znear, zfar } => (
-                    1, present, [xmag, ymag, znear, zfar],
-                ),
+                GltfCameraProjection::Orthographic {
+                    xmag,
+                    ymag,
+                    znear,
+                    zfar,
+                } => (1, present, [xmag, ymag, znear, zfar]),
                 _ => return None,
             };
             words(&[kind, flags, name_offset, name_len]);
@@ -169,7 +189,11 @@ impl AuthoredCameras {
             }
         }
         debug_assert_eq!(packet.len(), packet_len);
-        Some(Self { packet, binding_offset, live_nodes })
+        Some(Self {
+            packet,
+            binding_offset,
+            live_nodes,
+        })
     }
 }
 
@@ -1377,20 +1401,27 @@ impl TriaEngine {
         if max_bytes > AUTHORED_CAMERA_QUERY_BYTES {
             return Err(AssetError::Limit("authored camera snapshot byte cap").into());
         }
-        let retained = self.models.get(id)?.authored_cameras.as_ref()
+        let retained = self
+            .models
+            .get(id)?
+            .authored_cameras
+            .as_ref()
             .ok_or(AssetError::Limit("authored camera metadata unavailable"))?;
         if retained.packet.len() > max_bytes as usize {
             return Err(AssetError::Limit("authored camera snapshot bytes").into());
         }
         let mut packet = Vec::new();
-        packet.try_reserve_exact(retained.packet.len())
+        packet
+            .try_reserve_exact(retained.packet.len())
             .map_err(|_| AssetError::Limit("authored camera snapshot bytes"))?;
         packet.extend_from_slice(&retained.packet);
         for (index, node) in retained.live_nodes.iter().enumerate() {
             // An internal generation-checked ID must still exist and agree
             // with both public number tables. A live public number 0 is valid.
             let Some(node) = node else { continue };
-            let Some(&number) = self.node_numbers.get(node) else { continue };
+            let Some(&number) = self.node_numbers.get(node) else {
+                continue;
+            };
             if self.stage.scene.node(*node).is_none() || self.nodes.get(number).ok() != Some(node) {
                 continue;
             }

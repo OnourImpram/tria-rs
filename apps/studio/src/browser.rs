@@ -440,10 +440,14 @@ impl Studio {
         roughness: f64,
     ) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
-            return Err(js("Roughness edit node ID must be a non-negative safe integer"));
+            return Err(js(
+                "Roughness edit node ID must be a non-negative safe integer",
+            ));
         }
         if !(0.0..=1.0).contains(&expected) || !(0.0..=1.0).contains(&roughness) {
-            return Err(js("Authored roughness must be finite and between zero and one"));
+            return Err(js(
+                "Authored roughness must be finite and between zero and one",
+            ));
         }
         self.exhibit
             .apply_selected_authored_roughness(raw_id as u64, expected as f32, roughness as f32)

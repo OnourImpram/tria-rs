@@ -102,7 +102,8 @@ pub struct Exhibit {
     // Original imported attachment ownership survives undoable detachments.
     // None marks a shared material, even if one binding is later tombstoned.
     #[cfg(target_arch = "wasm32")]
-    authored_roughness_owners: std::collections::HashMap<tria::render::Handle<Material>, Option<NodeId>>,
+    authored_roughness_owners:
+        std::collections::HashMap<tria::render::Handle<Material>, Option<NodeId>>,
     stage: Stage,
     motion: Motion,
     active_clip: usize,
@@ -1405,7 +1406,9 @@ impl Exhibit {
     /// local triangle node with one ordinary opaque, untextured Standard
     /// material binding, uniquely owned at import and still unique now.
     #[cfg(target_arch = "wasm32")]
-    fn selected_authored_roughness(&self) -> Option<(NodeId, tria::render::Handle<Material>, &Material)> {
+    fn selected_authored_roughness(
+        &self,
+    ) -> Option<(NodeId, tria::render::Handle<Material>, &Material)> {
         let id = self.chosen?;
         if id.get() > 9_007_199_254_740_991
             || self.history.is_tombstoned(id)
@@ -1423,10 +1426,19 @@ impl Exhibit {
         };
         if binding.layer_mask & self.stage.layer_mask == 0
             || binding.skin_index.is_some()
-            || self.authored_roughness_owners.get(&binding.material).copied().flatten() != Some(id)
+            || self
+                .authored_roughness_owners
+                .get(&binding.material)
+                .copied()
+                .flatten()
+                != Some(id)
             || nodes.iter().any(|node| {
                 node.id != id
-                    && self.stage.node_bindings(node.id).iter().any(|other| other.material == binding.material)
+                    && self
+                        .stage
+                        .node_bindings(node.id)
+                        .iter()
+                        .any(|other| other.material == binding.material)
             })
         {
             return None;
@@ -1456,7 +1468,9 @@ impl Exhibit {
                 &material.occlusion_texture,
                 &material.emissive_texture,
                 &material.matcap_texture,
-            ].into_iter().any(Option::is_some)
+            ]
+            .into_iter()
+            .any(Option::is_some)
         {
             return None;
         }
@@ -1470,14 +1484,23 @@ impl Exhibit {
         let Some((id, _, material)) = self.selected_authored_roughness() else {
             return "null".to_string();
         };
-        let roughness = if material.roughness == 0.0 { 0.0 } else { material.roughness };
+        let roughness = if material.roughness == 0.0 {
+            0.0
+        } else {
+            material.roughness
+        };
         format!(r#"{{"nodeId":"{}","roughness":{roughness}}}"#, id.get())
     }
 
     /// One existing undoable material command, not an Inspector preview.
     /// Every stale or invalid request leaves the material and both histories intact.
     #[cfg(target_arch = "wasm32")]
-    fn apply_selected_authored_roughness(&mut self, raw_id: u64, expected: f32, roughness: f32) -> Result<bool> {
+    fn apply_selected_authored_roughness(
+        &mut self,
+        raw_id: u64,
+        expected: f32,
+        roughness: f32,
+    ) -> Result<bool> {
         if !(0.0..=1.0).contains(&expected) || !(0.0..=1.0).contains(&roughness) {
             return Ok(false);
         }

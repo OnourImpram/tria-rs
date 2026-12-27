@@ -138,7 +138,13 @@ fn source_words(mesh: &MeshData) -> String {
     );
     let bounds = mesh.bounds().map_or_else(
         || "none".to_owned(),
-        |b| format!("{}/{}", words(b.min().to_array()), words(b.max().to_array())),
+        |b| {
+            format!(
+                "{}/{}",
+                words(b.min().to_array()),
+                words(b.max().to_array())
+            )
+        },
     );
     format!(
         "topology={:?} vertices={vertices} indices={indices} colors={colors} uv1={uv1} bounds={bounds}",
@@ -195,7 +201,11 @@ fn chart(
             uv,
         })
         .collect();
-    let mut indices = if reverse { vec![0, 2, 1] } else { vec![0, 1, 2] };
+    let mut indices = if reverse {
+        vec![0, 2, 1]
+    } else {
+        vec![0, 1, 2]
+    };
     if reverse {
         normal = normal.map(|v| -v);
     }
@@ -263,7 +273,10 @@ fn normal_matches(normal: Vec3, expected: [f64; 3]) -> bool {
         // Axis directions are exact; signed zero words stay visible above.
         actual == expected
     } else {
-        actual.iter().zip(expected).all(|(a, b)| (a - b).abs() <= 2.0e-6)
+        actual
+            .iter()
+            .zip(expected)
+            .all(|(a, b)| (a - b).abs() <= 2.0e-6)
             && (actual.iter().map(|x| x * x).sum::<f64>() - 1.0).abs() <= 4.0e-6
     }
 }
@@ -487,7 +500,11 @@ fn r83_prior_shared_ties_and_denials() {
     );
     for (case, origin, direction) in [
         ("zero-direction", Vec3::ZERO, Vec3::ZERO),
-        ("infinite-origin", Vec3::new(f32::INFINITY, 0.0, 0.0), Vec3::Z),
+        (
+            "infinite-origin",
+            Vec3::new(f32::INFINITY, 0.0, 0.0),
+            Vec3::Z,
+        ),
         ("nan-direction", Vec3::ZERO, Vec3::new(f32::NAN, 0.0, 1.0)),
     ] {
         assert!(Ray::new(origin, direction).is_none());

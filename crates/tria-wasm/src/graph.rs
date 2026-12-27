@@ -423,7 +423,12 @@ impl TriaEngine {
     /// including skin and morph bindings, as well as authored visibility.
     /// Invalid indices or stale mesh/material handles anywhere on this node
     /// fail atomically, including when the selected mask is unchanged.
-    pub fn set_node_draw_layer_mask_at(&mut self, id: u32, part_index: u32, mask: u32) -> Result<()> {
+    pub fn set_node_draw_layer_mask_at(
+        &mut self,
+        id: u32,
+        part_index: u32,
+        mask: u32,
+    ) -> Result<()> {
         let node = *self.nodes.get(id)?;
         self.stage.scene.node(node).ok_or("missing node")?;
         let parts = self.stage.node_bindings(node);

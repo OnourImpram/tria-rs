@@ -4,7 +4,10 @@ use std::{f32::consts::PI, fmt};
 use tria_geometry::Topology;
 use tria_math::Vec3;
 
-use crate::{AddressMode, ColorSpace, Draw, Frame, FrameError, ShadingModel, Texture, TextureFilter, bump_map};
+use crate::{
+    AddressMode, ColorSpace, Draw, Frame, FrameError, ShadingModel, Texture, TextureFilter,
+    bump_map,
+};
 
 /// Borrowed linear Toon-gradient source for one original entry in `Frame::draws`.
 ///
@@ -167,9 +170,9 @@ fn supported_surface(draw: &Draw) -> bool {
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
         && draw.mesh.colors().is_none_or(|colors| {
-            colors.iter().all(|color| {
-                color[3] == 1.0 && color[..3].iter().all(|v| (0.0..=1.0).contains(v))
-            })
+            colors
+                .iter()
+                .all(|color| color[3] == 1.0 && color[..3].iter().all(|v| (0.0..=1.0).contains(v)))
         })
         && bump_map::positive_static_model(draw)
 }
@@ -192,17 +195,24 @@ pub(crate) fn prepare<'a>(
 ) -> Result<Vec<PreparedToonGradient<'a>>, CpuToonGradientError> {
     use CpuToonGradientError as Error;
     if requests.len() > 256 {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     if !supported_frame(frame) {
         return Err(Error::UnsupportedFrame);
     }
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     // Check every requested original ordinal, including hidden draws.
     for &request in requests {
         let draw_index = request.draw_index;
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         if !supported_surface(draw) {
             return Err(Error::UnsupportedSurface { draw_index });
         }
@@ -212,8 +222,13 @@ pub(crate) fn prepare<'a>(
         prepared.push(PreparedToonGradient(request));
     }
     prepared.sort_unstable_by_key(|gradient| gradient.draw_index());
-    if let Some(pair) = prepared.windows(2).find(|pair| pair[0].draw_index() == pair[1].draw_index()) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0].draw_index() });
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|pair| pair[0].draw_index() == pair[1].draw_index())
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].draw_index(),
+        });
     }
     Ok(prepared)
 }
@@ -222,5 +237,8 @@ pub(crate) fn for_draw<'a>(
     prepared: &[PreparedToonGradient<'a>],
     draw_index: usize,
 ) -> Option<PreparedToonGradient<'a>> {
-    prepared.binary_search_by_key(&draw_index, |gradient| gradient.draw_index()).ok().map(|i| prepared[i])
+    prepared
+        .binary_search_by_key(&draw_index, |gradient| gradient.draw_index())
+        .ok()
+        .map(|i| prepared[i])
 }
