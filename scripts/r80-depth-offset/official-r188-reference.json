@@ -1,0 +1,21 @@
+{
+  "archive": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  },
+  "members": {
+    "package/src/materials/Material.js": {
+      "bytes": 44330,
+      "sha256": "f9693fb139a7bb39b4416818c5c3e3304fb7b8ff47c23434871c2ec1026caf2d"
+    },
+    "package/src/renderers/webgl/WebGLState.js": {
+      "bytes": 27620,
+      "sha256": "0a696c732599fe30b1f87642edb8b77a5da96792434b5ac40d1c640a36b2dd23"
+    },
+    "package/src/renderers/webgpu/utils/WebGPUPipelineUtils.js": {
+      "bytes": 27170,
+      "sha256": "a64c1483f368ca722d78ccbc18a8573f187ef6a7eece08c95bbb27347c383454"
+    }
+  },
+  "scope": "official source-level polygonOffset/factor/units capability; no compared hardware-unit or rendered pixel equivalence to CPU normalized offset"
+}

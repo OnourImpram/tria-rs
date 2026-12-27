@@ -1,0 +1,420 @@
+{
+  "actualProofs": {
+    "native-assets-debug-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "file": "src/textures/r80_texture_region_tests.rs",
+          "line": 7,
+          "message": "no method named `update_texture_region` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "update_texture_region"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "rc": 101,
+      "stderrBytes": 180,
+      "stderrSha256": "a969cd64df013cb58c0e9d2a2a7f6fe58e3391e72452f1b239b6d560deb42338",
+      "stdoutBytes": 112271,
+      "stdoutSha256": "eb28f775c565b886a8c3ee1e78a1397ed30061ebd5cee6fa807d9c5e5cfe1bf2"
+    },
+    "native-assets-debug-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R80_TEXTURE_REGION_NATIVE legacy_full=true old76=true new76=true samples12=true hidden_metadata=true independent_clone=true uniform_alpha_recomputed=true live_slots=true no_render=true"
+      ],
+      "namedTests": [
+        "r80_texture_region_native_existing_whole_update"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 1154,
+      "stderrSha256": "605e5916835b2f1af5bf187efc5e2aefa095ab67f3161c3e4a55109b4d31f008",
+      "stdoutBytes": 619,
+      "stdoutSha256": "8937d6dbc2c3f72330fe66d13b9eaca9bd5fe2fafec0c43fbdae546e5f6e755e"
+    },
+    "native-assets-release-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "file": "src/textures/r80_texture_region_tests.rs",
+          "line": 7,
+          "message": "no method named `update_texture_region` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "update_texture_region"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "rc": 101,
+      "stderrBytes": 180,
+      "stderrSha256": "a969cd64df013cb58c0e9d2a2a7f6fe58e3391e72452f1b239b6d560deb42338",
+      "stdoutBytes": 116491,
+      "stdoutSha256": "3be032abe7c0eb6070e5bac16b19fbf10999e3212a95a4ce7a48e8391e4c7957"
+    },
+    "native-assets-release-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R80_TEXTURE_REGION_NATIVE legacy_full=true old76=true new76=true samples12=true hidden_metadata=true independent_clone=true uniform_alpha_recomputed=true live_slots=true no_render=true"
+      ],
+      "namedTests": [
+        "r80_texture_region_native_existing_whole_update"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 1158,
+      "stderrSha256": "fea709d1c0d0ead35d775dd749b547ac7fdf5c0b0da7c4adf16091ef1af98fba",
+      "stdoutBytes": 619,
+      "stdoutSha256": "8937d6dbc2c3f72330fe66d13b9eaca9bd5fe2fafec0c43fbdae546e5f6e755e"
+    },
+    "native-base-debug-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "file": "src/textures/r80_texture_region_tests.rs",
+          "line": 7,
+          "message": "no method named `update_texture_region` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "update_texture_region"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "rc": 101,
+      "stderrBytes": 7370,
+      "stderrSha256": "3fa2bd3cdc7349a71c88e6eb742462fa02c8b4f972a349db9f547ee799198a0a",
+      "stdoutBytes": 112387,
+      "stdoutSha256": "75e0b65fa1f8a987e8a9602f186a90066a5077b70bc2f4086fdafa2145ef4385"
+    },
+    "native-base-debug-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R80_TEXTURE_REGION_NATIVE legacy_full=true old76=true new76=true samples12=true hidden_metadata=true independent_clone=true uniform_alpha_recomputed=true live_slots=true no_render=true"
+      ],
+      "namedTests": [
+        "r80_texture_region_native_existing_whole_update"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 1154,
+      "stderrSha256": "d59958cffb59df3e939b3842aef7324b9cd30b9e4d01685891ca25e34b99a3d8",
+      "stdoutBytes": 619,
+      "stdoutSha256": "f993bf6314169cf8fdd7b219bfb8e9d0d1c17763900037a46ab7d79b04dff86a"
+    },
+    "native-base-release-compile": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "E0599",
+          "file": "src/textures/r80_texture_region_tests.rs",
+          "line": 7,
+          "message": "no method named `update_texture_region` found for mutable reference `&mut TriaEngine` in the current scope",
+          "method": "update_texture_region"
+        }
+      ],
+      "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+      "rc": 101,
+      "stderrBytes": 4680,
+      "stderrSha256": "7543fdbef9813de62462116f5deeaec5d4015c899aa833e26c32e24a07c52fb2",
+      "stdoutBytes": 116610,
+      "stdoutSha256": "6be081211c2ef629b9006cff21f654c28390b0e44980baa861a0f0d390e843ef"
+    },
+    "native-base-release-healthy": {
+      "classification": "old_healthy_control",
+      "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "markers": [
+        "R80_TEXTURE_REGION_NATIVE legacy_full=true old76=true new76=true samples12=true hidden_metadata=true independent_clone=true uniform_alpha_recomputed=true live_slots=true no_render=true"
+      ],
+      "namedTests": [
+        "r80_texture_region_native_existing_whole_update"
+      ],
+      "passed": 1,
+      "rc": 0,
+      "stderrBytes": 1158,
+      "stderrSha256": "b9949d14b6b1522064dd1a542b9689bf956d2ec8dbc2d0b01b64d9f28b4c6e98",
+      "stdoutBytes": 619,
+      "stdoutSha256": "f993bf6314169cf8fdd7b219bfb8e9d0d1c17763900037a46ab7d79b04dff86a"
+    }
+  },
+  "independentOriginalReceipt": {
+    "bytes": 78934,
+    "sha256": "dba9856f0ba0de3c66755605029c4c5ff159896155d27cce35a44ca5a834fbca"
+  },
+  "members": {
+    "cargo.command.json": {
+      "bytes": 108,
+      "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+    },
+    "cargo.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "cargo.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stdout": {
+      "bytes": 37,
+      "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+    },
+    "checkout-status-after.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "manifest.json": {
+      "bytes": 8406,
+      "sha256": "12d98a56026599d58181f6e86bfb323ebf64e6728e7679e9aadf52ad52eb3b8e"
+    },
+    "native-assets-debug-compile.command.json": {
+      "bytes": 323,
+      "sha256": "5ca1d55d44094c9e5eb03301e3daa731c1d6a75fea0996aad569dbbe9ffbbf27"
+    },
+    "native-assets-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-assets-debug-compile.receipt.json": {
+      "bytes": 665,
+      "sha256": "421da64b9ee078843fb931eb0ca83168b6d885c6bcbef26d55f7b19cf4c44546"
+    },
+    "native-assets-debug-compile.stderr": {
+      "bytes": 180,
+      "sha256": "a969cd64df013cb58c0e9d2a2a7f6fe58e3391e72452f1b239b6d560deb42338"
+    },
+    "native-assets-debug-compile.stdout": {
+      "bytes": 112271,
+      "sha256": "eb28f775c565b886a8c3ee1e78a1397ed30061ebd5cee6fa807d9c5e5cfe1bf2"
+    },
+    "native-assets-debug-healthy.command.json": {
+      "bytes": 386,
+      "sha256": "16dae454ce95bd1f87593e5ef781bbe2f2c3ca96355cbd8f2919d98a6e268250"
+    },
+    "native-assets-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-assets-debug-healthy.receipt.json": {
+      "bytes": 661,
+      "sha256": "73c432ccd17040fc1a0b62db7f42b89f01e726be850e3e33af63bcd918546ddb"
+    },
+    "native-assets-debug-healthy.stderr": {
+      "bytes": 1154,
+      "sha256": "605e5916835b2f1af5bf187efc5e2aefa095ab67f3161c3e4a55109b4d31f008"
+    },
+    "native-assets-debug-healthy.stdout": {
+      "bytes": 619,
+      "sha256": "8937d6dbc2c3f72330fe66d13b9eaca9bd5fe2fafec0c43fbdae546e5f6e755e"
+    },
+    "native-assets-release-compile.command.json": {
+      "bytes": 340,
+      "sha256": "e02047824f3e9e33f79a6f067eda3bac4c28819e7b491673ef4e75b2ae04e4e2"
+    },
+    "native-assets-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-assets-release-compile.receipt.json": {
+      "bytes": 665,
+      "sha256": "dca1dbcd33561dd887050509264eacd54cb0a78ccfb5f51448d59f32616d7135"
+    },
+    "native-assets-release-compile.stderr": {
+      "bytes": 180,
+      "sha256": "a969cd64df013cb58c0e9d2a2a7f6fe58e3391e72452f1b239b6d560deb42338"
+    },
+    "native-assets-release-compile.stdout": {
+      "bytes": 116491,
+      "sha256": "3be032abe7c0eb6070e5bac16b19fbf10999e3212a95a4ce7a48e8391e4c7957"
+    },
+    "native-assets-release-healthy.command.json": {
+      "bytes": 403,
+      "sha256": "afa1761fbade9b90d9d7f0c8242707e328dbf1c9821cdbcfa0b1a66de79efb94"
+    },
+    "native-assets-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-assets-release-healthy.receipt.json": {
+      "bytes": 661,
+      "sha256": "4bf86c730ab6fdd01acf69bcf3eccb1ab9beefecede7e2a86c493fba76d07b9f"
+    },
+    "native-assets-release-healthy.stderr": {
+      "bytes": 1158,
+      "sha256": "fea709d1c0d0ead35d775dd749b547ac7fdf5c0b0da7c4adf16091ef1af98fba"
+    },
+    "native-assets-release-healthy.stdout": {
+      "bytes": 619,
+      "sha256": "8937d6dbc2c3f72330fe66d13b9eaca9bd5fe2fafec0c43fbdae546e5f6e755e"
+    },
+    "native-base-debug-compile.command.json": {
+      "bytes": 291,
+      "sha256": "40db1b69c784bd34a3feced840f2bcc244e0cd852927725e3ef6a3c23f4dbb5d"
+    },
+    "native-base-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-base-debug-compile.receipt.json": {
+      "bytes": 666,
+      "sha256": "9af8e43a98bbe5eaa6a98753d1d6c29877642530578876043071c5ef89179a32"
+    },
+    "native-base-debug-compile.stderr": {
+      "bytes": 7370,
+      "sha256": "3fa2bd3cdc7349a71c88e6eb742462fa02c8b4f972a349db9f547ee799198a0a"
+    },
+    "native-base-debug-compile.stdout": {
+      "bytes": 112387,
+      "sha256": "75e0b65fa1f8a987e8a9602f186a90066a5077b70bc2f4086fdafa2145ef4385"
+    },
+    "native-base-debug-healthy.command.json": {
+      "bytes": 354,
+      "sha256": "44bca694afa85e483c26084d281a09606632b60978738427b974fd9225d80e89"
+    },
+    "native-base-debug-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-base-debug-healthy.receipt.json": {
+      "bytes": 661,
+      "sha256": "9da703f17dee42a1a6a2ecd567431b15a30048806b91542698c6f4f258e75237"
+    },
+    "native-base-debug-healthy.stderr": {
+      "bytes": 1154,
+      "sha256": "d59958cffb59df3e939b3842aef7324b9cd30b9e4d01685891ca25e34b99a3d8"
+    },
+    "native-base-debug-healthy.stdout": {
+      "bytes": 619,
+      "sha256": "f993bf6314169cf8fdd7b219bfb8e9d0d1c17763900037a46ab7d79b04dff86a"
+    },
+    "native-base-release-compile.command.json": {
+      "bytes": 308,
+      "sha256": "7e82f623d6e242064631b18bcb8ef34cc4f604a30a669a271be2539642e9a7a1"
+    },
+    "native-base-release-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-base-release-compile.receipt.json": {
+      "bytes": 666,
+      "sha256": "e78a6d558b4113c5d337d4a714d46fccb623945f534aa018dd854f653aa7358b"
+    },
+    "native-base-release-compile.stderr": {
+      "bytes": 4680,
+      "sha256": "7543fdbef9813de62462116f5deeaec5d4015c899aa833e26c32e24a07c52fb2"
+    },
+    "native-base-release-compile.stdout": {
+      "bytes": 116610,
+      "sha256": "6be081211c2ef629b9006cff21f654c28390b0e44980baa861a0f0d390e843ef"
+    },
+    "native-base-release-healthy.command.json": {
+      "bytes": 371,
+      "sha256": "baf731ad847e1e154c7dc68adebb9afeaebb6b2a04575402f6f0310580c85e29"
+    },
+    "native-base-release-healthy.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "native-base-release-healthy.receipt.json": {
+      "bytes": 661,
+      "sha256": "e5a480fc5d969dc2cd2af70bcbc360873ae9121b9213f00267170265b24598a9"
+    },
+    "native-base-release-healthy.stderr": {
+      "bytes": 1158,
+      "sha256": "b9949d14b6b1522064dd1a542b9689bf956d2ec8dbc2d0b01b64d9f28b4c6e98"
+    },
+    "native-base-release-healthy.stdout": {
+      "bytes": 619,
+      "sha256": "f993bf6314169cf8fdd7b219bfb8e9d0d1c17763900037a46ab7d79b04dff86a"
+    },
+    "native-projection-final-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-projection-restored-status.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "native-projection-restored.json": {
+      "bytes": 532,
+      "sha256": "39eb6f147e4c83bf61e2654b4f8c10f4b86fc7467a57a454dddbba58407b6491"
+    },
+    "native-projection.json": {
+      "bytes": 894,
+      "sha256": "5101ee8ab099de3d29072f94c396fcc336dbfb10b80f4b15087d997e670325c6"
+    },
+    "rustc.command.json": {
+      "bytes": 102,
+      "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+    },
+    "rustc.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "rustc.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stdout": {
+      "bytes": 198,
+      "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+    },
+    "source-pin.json": {
+      "bytes": 1368,
+      "sha256": "26e35fa8fe9fd6afddb3679300e752fbbf9e66b52c5d11332316d508c9f88807"
+    },
+    "summary.json": {
+      "bytes": 90,
+      "sha256": "699cbff7ab012243f42ea579cc0f9d3d2c9416761f52a93e4c4d4cff445a19ac"
+    }
+  },
+  "oldProvider": {
+    "artifact": 17974040708,
+    "artifactName": "r80-sdk-texture-region-old-native",
+    "conclusion": "success",
+    "decodedLog": {
+      "bytes": 76356,
+      "sha256": "137f5a13fd212d1527c169877b629bdfcdec5958e95c9e4f8a5aa116206e0375"
+    },
+    "job": 161108549545,
+    "original": {
+      "bytes": 59891,
+      "sha256": "75b1e8f167912eb384dba36304c0e621510d5851a2d0e062a32d49032c2d1313"
+    },
+    "run": 52103142136
+  },
+  "schema": "tria-r80-sdk-native-old-immutable-controls-v1",
+  "source": {
+    "base": "aee7c37ea6ec578dee799097fe0ab5b569d3ded1",
+    "baseTree": "d8b9a8181076afda566c9b29bdca7289424b5d82",
+    "fixtures": {
+      "crates/tria-wasm/src/textures.rs": {
+        "bytes": 18054,
+        "sha256": "b30c5257e36a24df14b3dc7325349350aea7645e8a66e6b246708699069c3ad7"
+      },
+      "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": {
+        "bytes": 6117,
+        "sha256": "f3c8c9e6cf9e970ee2dc6fb0a63c5f61f75d6b64125ef0124ec49ce48d5a297f"
+      },
+      "crates/tria-wasm/src/textures/r80_texture_region_tests.rs": {
+        "bytes": 5014,
+        "sha256": "8652144c0379eec8e71fa80e624c911a707eb08ed48f394ee4e5cba268189057"
+      },
+      "packages/tria-web/test/r80-texture-region.test.mjs": {
+        "bytes": 12570,
+        "sha256": "190796ee9514ee543746d778821a72f72b0996404223c07b7e9b080fe985813d"
+      },
+      "packages/tria-web/test/r80-texture-region.types.ts": {
+        "bytes": 825,
+        "sha256": "20aa6da9e6b6997fc1aa8624eb0aaea693ba4c948ea346a2bef37d1a2259e524"
+      },
+      "scripts/verify-r80-texture-region.py": {
+        "bytes": 15597,
+        "sha256": "c534163b612a17eaf1c77405abc570552f80e6706e18239127943d2874bb7b86"
+      }
+    },
+    "head": "838d547445bb869769c242b3ccc2e8f65d4208c9",
+    "test": "945b3df848d97765d74be01420bf1ff7710e8a65",
+    "testTree": "97136e91257989af5ece48be139bc3da79e54884",
+    "tree": "efc9fbb52e9895115d954ec7892850e0a8fee253"
+  }
+}

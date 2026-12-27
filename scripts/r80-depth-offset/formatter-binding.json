@@ -1,0 +1,98 @@
+{
+  "all10FormatterExits": 0,
+  "artifact": 17973599388,
+  "artifactBytes": {
+    "bytes": 376559,
+    "sha256": "b34ca8c11f0f12ac3055b4bce8d00b0f1125ab0ad0edbcfa453d9796c2490211"
+  },
+  "job": 161113591220,
+  "normalized": "3655496ad184d278b2dc80e9c1e6fb333362ca32",
+  "normalizedTree": "db72a6df632e4ffb3c33490a935333c59c2b65f8",
+  "preformat": "bde819bc5e7f62cba13189f6cc0b0e7b6e95d9d6",
+  "preformatTree": "2a5f9b3b77d925d8238afae3d64aa02055bf6455",
+  "rootExplicitReflow": {
+    "bytes": 5848,
+    "sha256": "05ccf1eab42e40d584370ab1437411e117ceab7f6d873f3cab30d09844522644"
+  },
+  "run": 52104697103,
+  "scope": "Independent exact original raw rows and prior canonical fixture bytes; only admitted formatter changes.",
+  "sevenCpuPaths": {
+    "crates/tria-render/src/depth_offset.rs": {
+      "after": {
+        "bytes": 6373,
+        "sha256": "489baea7e28a06c9d653b4de11f4753425333abed192fc3b1be2483f5cc34eff"
+      },
+      "before": {
+        "bytes": 6235,
+        "sha256": "8db1fd9ee64211fbe6f7e8bc7d969a246cab426b9f3db4aa1100acf4f800a9fc"
+      },
+      "changed": true
+    },
+    "crates/tria-render/src/lib.rs": {
+      "after": {
+        "bytes": 3395,
+        "sha256": "556b7079c385876205c36235010b2957fa83bf6b68690f0f521b6d0ab4257687"
+      },
+      "before": {
+        "bytes": 3395,
+        "sha256": "556b7079c385876205c36235010b2957fa83bf6b68690f0f521b6d0ab4257687"
+      },
+      "changed": false
+    },
+    "crates/tria-render/src/raster.rs": {
+      "after": {
+        "bytes": 233520,
+        "sha256": "e934ca9837b9e43ee33337e562554f3050982397bd4e22c32afc07d5e0cdd0d4"
+      },
+      "before": {
+        "bytes": 233520,
+        "sha256": "ac36a94832ea1ccd7687874196aefd22506744d57a25e6c84c37d781a201d9aa"
+      },
+      "changed": true
+    },
+    "crates/tria-render/tests/r80_depth_offset_api.rs": {
+      "after": {
+        "bytes": 271,
+        "sha256": "3ff30590662f1b52984292de85606efa1f6a13871eceeba07c31f556bc80c657"
+      },
+      "before": {
+        "bytes": 271,
+        "sha256": "3ff30590662f1b52984292de85606efa1f6a13871eceeba07c31f556bc80c657"
+      },
+      "changed": false
+    },
+    "crates/tria-render/tests/r80_depth_offset_desired.rs": {
+      "after": {
+        "bytes": 15678,
+        "sha256": "a5fc6ab53c606b343b9ce7f13ddabced338e189e5eaf148b20d6b4e138da279a"
+      },
+      "before": {
+        "bytes": 12285,
+        "sha256": "ae73c5402459d9f0fa38a7e3c1163d9431cab37f9985169dd2f405a77068d0c7"
+      },
+      "changed": true
+    },
+    "crates/tria-render/tests/r80_depth_offset_legacy.rs": {
+      "after": {
+        "bytes": 1186,
+        "sha256": "a8cabbb6becad64c0e30db292e2a68150b819fa9665ac64979a9154e74ce8555"
+      },
+      "before": {
+        "bytes": 1148,
+        "sha256": "fee8cc0b8a22e74814bfb9e1822b6eeb4c0aa60270eab4d4ee2cedfcb6491bd1"
+      },
+      "changed": true
+    },
+    "crates/tria-render/tests/r80_depth_offset_support/mod.rs": {
+      "after": {
+        "bytes": 18091,
+        "sha256": "dc878be6c5856f5c94d2513755edcf32c4d1735c68c7ad9be0bdf6c38d769253"
+      },
+      "before": {
+        "bytes": 14644,
+        "sha256": "4656fdfe59d9ef7eb7087514445762329ae3b19ff05340df7b601f022e0b7b26"
+      },
+      "changed": true
+    }
+  }
+}

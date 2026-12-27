@@ -1,0 +1,15 @@
+{
+  "run":52103142136,
+  "job":161108681610,
+  "artifact":17973996326,
+  "helper":"838d547445bb869769c242b3ccc2e8f65d4208c9",
+  "helperTree":"efc9fbb52e9895115d954ec7892850e0a8fee253",
+  "canonical":"945b3df848d97765d74be01420bf1ff7710e8a65",
+  "canonicalTree":"97136e91257989af5ece48be139bc3da79e54884",
+  "original":{"bytes":31270,"sha256":"47bc3dadcef336545a53557131b629830a18561c8bbb3109bddc824febd49a83"},
+  "manifest":{"bytes":6295,"sha256":"af664434d1eab9277baf023eabb92c3dc8cba0d8c2adcfca8c5625361350fb04"},
+  "guard":{"bytes":39354,"sha256":"b4c6970c8a4274548f75a1e2fd271a1980439f2658e0652cc7ef3e95bed05673"},
+  "independentReceipt":{"bytes":53645,"sha256":"aa2da34a4faf81e1af31c75e0afe61009dac4449a2e2d83cf34870a6fe3c1e12"},
+  "officialArtifact":17974145437,
+  "officialTar":{"bytes":4490394,"sha256":"6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"}
+}

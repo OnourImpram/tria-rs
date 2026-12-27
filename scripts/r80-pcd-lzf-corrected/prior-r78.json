@@ -1,0 +1,185 @@
+{
+  "source": {
+    "run": 52070374916,
+    "job": 161003591516,
+    "artifact": 17960093868,
+    "original": {
+      "bytes": 29517,
+      "sha256": "ccd692eb5e9326e638fd624f3a9792e3c98c7fd9b119b32419f809d6d3c53442"
+    },
+    "markerDigest": {
+      "desiredEach": 47,
+      "desiredSha256": "b3dd2ea1a38bb272871a53083f27b8fe93a4ba785d2bc9583e5c521aeb4f9d46",
+      "legacyEach": 3,
+      "legacySha256": "a7257ab9605dfba00bfc6bfe79868172ad4f10c01eea67998e44c60bf8e9a6de"
+    }
+  },
+  "sourceFiles": {
+    "crates/tria-geometry/src/lib.rs": {
+      "bytes": 1519,
+      "sha256": "e628393b4c4a182b412cd427b7be5ad437d0afdbea84114a96bfa249ad3a7243"
+    },
+    "crates/tria-geometry/src/pcd.rs": {
+      "bytes": 15261,
+      "sha256": "49476f2c33a1c0b617e001cd8ca3d7473a5bd2770545d41a99c65094794c9c97"
+    },
+    "crates/tria/fixtures/r78-pcd/plain-ascii.pcd": {
+      "bytes": 176,
+      "sha256": "555460fd0372a8ec315b81e4ad78c9baaf68f382ca6bcb965cf219e6d4dd9ed5"
+    },
+    "crates/tria/fixtures/r78-pcd/plain-binary.pcd": {
+      "bytes": 167,
+      "sha256": "34d4073bd2d7c0d6526f2523cac474b3402fa7ac1b7ecd8d038b300f6c3d54f9"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-f-ascii.pcd": {
+      "bytes": 358,
+      "sha256": "cbc2bd839ddd5a2dd2d845a1c7d9597d8070f92bd5fbb2d1fdd3c6e37d152665"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-f-binary.pcd": {
+      "bytes": 328,
+      "sha256": "b47ddeb1755c83e73f80188e17febbca5c627773fc8ac4da218fb4c2d6ed10bb"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-u-ascii.pcd": {
+      "bytes": 325,
+      "sha256": "0f9b1d79239e41fae924f5d81102e8f48bce93c03a6837f0a7e3f1f329e38dcf"
+    },
+    "crates/tria/fixtures/r78-pcd/rgb-u-binary.pcd": {
+      "bytes": 328,
+      "sha256": "b95329e1c1ad259156e173507c0324a81223a2b6e32e76f1dae778621f2a8f89"
+    },
+    "crates/tria/tests/r78_pcd_desired.rs": {
+      "bytes": 6977,
+      "sha256": "4f553cb44938231501d29dabdef40c60d85fa91444166a530fff36c9a6308466"
+    },
+    "crates/tria/tests/r78_pcd_legacy.rs": {
+      "bytes": 667,
+      "sha256": "27a363d0385ea93c06d6c6be32007249767d609af6c21d2364e72db60d5bb040"
+    },
+    "crates/tria/tests/r78_pcd_support/mod.rs": {
+      "bytes": 9031,
+      "sha256": "a5ae8e15e1771a4c1e29d41b7f6b7b6c101e6159996c5cc771b206c329b08f54"
+    },
+    "docs/ASSETS.md": {
+      "bytes": 100684,
+      "sha256": "cc0e8df2b61a337dd0da1bc2543ff40078c2588a879b73b3b2956b0145d51e1e"
+    },
+    "docs/THREEJS_REFERENCE.md": {
+      "bytes": 33255,
+      "sha256": "debaad29012a5ebb2372c8efda77cef66f7afc011b90d9e0cb6e16d4c203d6ca"
+    }
+  },
+  "profiles": {
+    "debug": {
+      "legacy": [
+        "R78_PCD_LEGACY case=plain rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 old_formats=true exact_workers=true",
+        "R78_PCD_LEGACY case=rgb rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 old_formats=true exact_workers=true",
+        "R78_PCD_LEGACY wire_fixtures=6 manual_points=true duplicate_order=true pcd_not_ply=true"
+      ],
+      "desired": [
+        "R78_PCD_BOUNDS header_exact=16384 points_exact=250000 file_cap=8388608 identity=true malformed_rejected=true",
+        "R78_PCD_DENY case=binary-extra rejected=true",
+        "R78_PCD_DENY case=binary-nan rejected=true",
+        "R78_PCD_DENY case=binary-rgb-high-byte rejected=true",
+        "R78_PCD_DENY case=binary-short rejected=true",
+        "R78_PCD_DENY case=compressed rejected=true",
+        "R78_PCD_DENY case=count-schema rejected=true",
+        "R78_PCD_DENY case=duplicate-field rejected=true",
+        "R78_PCD_DENY case=duplicate-key rejected=true",
+        "R78_PCD_DENY case=extra-row rejected=true",
+        "R78_PCD_DENY case=extra-scalar rejected=true",
+        "R78_PCD_DENY case=file-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=float-rgb-nan rejected=true",
+        "R78_PCD_DENY case=float-rgb-overflow rejected=true",
+        "R78_PCD_DENY case=header-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=huge-dimension rejected=true",
+        "R78_PCD_DENY case=infinite-coordinate rejected=true",
+        "R78_PCD_DENY case=invalid-count rejected=true",
+        "R78_PCD_DENY case=missing-data rejected=true",
+        "R78_PCD_DENY case=missing-key rejected=true",
+        "R78_PCD_DENY case=missing-scalar rejected=true",
+        "R78_PCD_DENY case=nan-coordinate rejected=true",
+        "R78_PCD_DENY case=nan-normal rejected=true",
+        "R78_PCD_DENY case=nonidentity-viewpoint rejected=true",
+        "R78_PCD_DENY case=organized rejected=true",
+        "R78_PCD_DENY case=overflow-coordinate rejected=true",
+        "R78_PCD_DENY case=partial-normal rejected=true",
+        "R78_PCD_DENY case=point-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=rgb-fractional rejected=true",
+        "R78_PCD_DENY case=rgb-high-byte rejected=true",
+        "R78_PCD_DENY case=rgb-negative rejected=true",
+        "R78_PCD_DENY case=rgb-range rejected=true",
+        "R78_PCD_DENY case=row-truncated rejected=true",
+        "R78_PCD_DENY case=unknown-data rejected=true",
+        "R78_PCD_DENY case=unknown-field rejected=true",
+        "R78_PCD_DENY case=version rejected=true",
+        "R78_PCD_DENY case=width-mismatch rejected=true",
+        "R78_PCD_DENY case=wrong-size rejected=true",
+        "R78_PCD_DENY case=wrong-type rejected=true",
+        "R78_PCD_DENY case=zero-points rejected=true",
+        "R78_PCD_DESIRED case=plain-ascii bytes=176 wire=10706334923072540149 rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=plain-binary bytes=167 wire=7907082595168768351 rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-f-ascii bytes=358 wire=16059140242247983115 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-f-binary bytes=328 wire=3065126385154535749 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-u-ascii bytes=325 wire=9368458025861330814 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-u-binary bytes=328 wire=10944494759900393810 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED crlf_ascii=true crlf_binary=true copied_source=true"
+      ]
+    },
+    "release": {
+      "legacy": [
+        "R78_PCD_LEGACY case=plain rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 old_formats=true exact_workers=true",
+        "R78_PCD_LEGACY case=rgb rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 old_formats=true exact_workers=true",
+        "R78_PCD_LEGACY wire_fixtures=6 manual_points=true duplicate_order=true pcd_not_ply=true"
+      ],
+      "desired": [
+        "R78_PCD_BOUNDS header_exact=16384 points_exact=250000 file_cap=8388608 identity=true malformed_rejected=true",
+        "R78_PCD_DENY case=binary-extra rejected=true",
+        "R78_PCD_DENY case=binary-nan rejected=true",
+        "R78_PCD_DENY case=binary-rgb-high-byte rejected=true",
+        "R78_PCD_DENY case=binary-short rejected=true",
+        "R78_PCD_DENY case=compressed rejected=true",
+        "R78_PCD_DENY case=count-schema rejected=true",
+        "R78_PCD_DENY case=duplicate-field rejected=true",
+        "R78_PCD_DENY case=duplicate-key rejected=true",
+        "R78_PCD_DENY case=extra-row rejected=true",
+        "R78_PCD_DENY case=extra-scalar rejected=true",
+        "R78_PCD_DENY case=file-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=float-rgb-nan rejected=true",
+        "R78_PCD_DENY case=float-rgb-overflow rejected=true",
+        "R78_PCD_DENY case=header-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=huge-dimension rejected=true",
+        "R78_PCD_DENY case=infinite-coordinate rejected=true",
+        "R78_PCD_DENY case=invalid-count rejected=true",
+        "R78_PCD_DENY case=missing-data rejected=true",
+        "R78_PCD_DENY case=missing-key rejected=true",
+        "R78_PCD_DENY case=missing-scalar rejected=true",
+        "R78_PCD_DENY case=nan-coordinate rejected=true",
+        "R78_PCD_DENY case=nan-normal rejected=true",
+        "R78_PCD_DENY case=nonidentity-viewpoint rejected=true",
+        "R78_PCD_DENY case=organized rejected=true",
+        "R78_PCD_DENY case=overflow-coordinate rejected=true",
+        "R78_PCD_DENY case=partial-normal rejected=true",
+        "R78_PCD_DENY case=point-cap-plus-one rejected=true",
+        "R78_PCD_DENY case=rgb-fractional rejected=true",
+        "R78_PCD_DENY case=rgb-high-byte rejected=true",
+        "R78_PCD_DENY case=rgb-negative rejected=true",
+        "R78_PCD_DENY case=rgb-range rejected=true",
+        "R78_PCD_DENY case=row-truncated rejected=true",
+        "R78_PCD_DENY case=unknown-data rejected=true",
+        "R78_PCD_DENY case=unknown-field rejected=true",
+        "R78_PCD_DENY case=version rejected=true",
+        "R78_PCD_DENY case=width-mismatch rejected=true",
+        "R78_PCD_DENY case=wrong-size rejected=true",
+        "R78_PCD_DENY case=wrong-type rejected=true",
+        "R78_PCD_DENY case=zero-points rejected=true",
+        "R78_PCD_DESIRED case=plain-ascii bytes=176 wire=10706334923072540149 rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=plain-binary bytes=167 wire=7907082595168768351 rgba=12976498171329479881 depth=10374871726926205339 covered=3 glb=6555402620059227700 glb_bytes=1320 ply=3886715898219411099 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-f-ascii bytes=358 wire=16059140242247983115 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-f-binary bytes=328 wire=3065126385154535749 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-u-ascii bytes=325 wire=9368458025861330814 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED case=rgb-u-binary bytes=328 wire=10944494759900393810 rgba=17758610747411763134 depth=10374871726926205339 covered=3 glb=15402723818419561843 glb_bytes=1700 ply=8486341478105022252 ordered=true no_weld=true owned=true",
+        "R78_PCD_DESIRED crlf_ascii=true crlf_binary=true copied_source=true"
+      ]
+    }
+  }
+}

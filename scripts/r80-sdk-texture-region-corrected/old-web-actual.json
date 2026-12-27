@@ -1,0 +1,1258 @@
+{
+  "actualSourceInstalled": {
+    "installed": {
+      "classification": "confirmed_guarded_red",
+      "controls": [
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        },
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "GPU-capable CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        }
+      ],
+      "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "guardedRed": 6,
+      "positive": 2,
+      "rawBytes": 15045,
+      "rawSha256": "9b545d16bbf2ae2bd31c6bb11be1fb9cf995d7fef4c7cb4c345b3e9f8ecaf258",
+      "rc": 1,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": 8,
+      "witnesses": [
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        },
+        {
+          "case": "rectangle-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "edge-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "GPU-capable CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        },
+        {
+          "case": "rectangle-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "edge-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        }
+      ]
+    },
+    "source": {
+      "classification": "confirmed_guarded_red",
+      "controls": [
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        },
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "GPU-capable CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        }
+      ],
+      "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "guardedRed": 6,
+      "positive": 2,
+      "rawBytes": 15045,
+      "rawSha256": "a244ec9ccd39c89af9ab6bcce2c62b48575a3330e66f13f95782f3e80541ca34",
+      "rc": 1,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tests": 8,
+      "witnesses": [
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        },
+        {
+          "case": "rectangle-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "edge-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "control",
+          "cloneUnchanged": true,
+          "controlAfter": "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+          "controlBefore": "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+          "controlEdge": "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+          "entry": "GPU-capable CPU",
+          "fullReference": true,
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "heldOwned": true,
+          "metadataExact": true,
+          "noRender": true,
+          "oldRaw": true,
+          "wholeEdit": true
+        },
+        {
+          "case": "rectangle-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "edge-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        },
+        {
+          "case": "denials-absent",
+          "entry": "GPU-capable CPU",
+          "errorClass": "TypeError",
+          "gold": {
+            "edge": {
+              "bytes": 48,
+              "sha256": "1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"
+            },
+            "new": {
+              "bytes": 48,
+              "sha256": "021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"
+            },
+            "newPacket": {
+              "bytes": 76,
+              "sha256": "d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"
+            },
+            "old": {
+              "bytes": 48,
+              "sha256": "35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"
+            },
+            "oldPacket": {
+              "bytes": 76,
+              "sha256": "79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"
+            },
+            "patch": {
+              "bytes": 16,
+              "sha256": "9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"
+            },
+            "restore": {
+              "bytes": 16,
+              "sha256": "a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"
+            }
+          },
+          "types": [
+            "undefined",
+            "undefined"
+          ],
+          "unchanged": true
+        }
+      ]
+    }
+  },
+  "actualStrictFour": {
+    "source-type-Bundler": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 31,
+          "line": 5,
+          "method": "updateRegion"
+        },
+        {
+          "code": "TS2339",
+          "column": 33,
+          "line": 6,
+          "method": "updateRegion"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 306,
+      "rawSha256": "f1e1e4b45c28b01489edc6c1c454a59ff0e2f285da436ef6fc7d3f99d58a5a89",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-type-NodeNext": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 31,
+          "line": 5,
+          "method": "updateRegion"
+        },
+        {
+          "code": "TS2339",
+          "column": 33,
+          "line": 6,
+          "method": "updateRegion"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 306,
+      "rawSha256": "f1e1e4b45c28b01489edc6c1c454a59ff0e2f285da436ef6fc7d3f99d58a5a89",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-Bundler": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 31,
+          "line": 5,
+          "method": "updateRegion"
+        },
+        {
+          "code": "TS2339",
+          "column": 33,
+          "line": 6,
+          "method": "updateRegion"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 216,
+      "rawSha256": "dd5e09d04316b5abed066c5583e84dcd693322124dfd5142929f1201bfd03a88",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-NodeNext": {
+      "classification": "confirmed_guarded_red",
+      "diagnostics": [
+        {
+          "code": "TS2339",
+          "column": 31,
+          "line": 5,
+          "method": "updateRegion"
+        },
+        {
+          "code": "TS2339",
+          "column": 33,
+          "line": 6,
+          "method": "updateRegion"
+        }
+      ],
+      "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+      "rawBytes": 216,
+      "rawSha256": "dd5e09d04316b5abed066c5583e84dcd693322124dfd5142929f1201bfd03a88",
+      "rc": 2,
+      "stderrBytes": 0,
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "members": {
+    "checkout-status-after.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fixture-adaptation.json": {
+      "bytes": 805,
+      "sha256": "88b055adf0051fbd74bcd5da6d9994cdd5137c695ac1a93c4ad315b89001cabf"
+    },
+    "install.command.json": {
+      "bytes": 311,
+      "sha256": "b917bc7958f9dd6f3a0954bcf20c0d8dc4e27559d21f69f5f758570bddd4fcc9"
+    },
+    "install.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "install.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "install.stdout": {
+      "bytes": 26,
+      "sha256": "b2714e5d04723f4f2c7692c67edbd5ac6f46efc1601107b7b9ed82b2946629dc"
+    },
+    "installed-after.json": {
+      "bytes": 9247,
+      "sha256": "61831a7e7f97687c578b6b0c3e9aa2c7ec6fd15ad4e4ff2dc4424773de48920b"
+    },
+    "installed-before.json": {
+      "bytes": 9247,
+      "sha256": "61831a7e7f97687c578b6b0c3e9aa2c7ec6fd15ad4e4ff2dc4424773de48920b"
+    },
+    "installed-fixture.mjs": {
+      "bytes": 12607,
+      "sha256": "aec7a61989bc490bdc9da9297b5c70214126479d1e923a20bd1a3bd11986cb3d"
+    },
+    "installed.command.json": {
+      "bytes": 246,
+      "sha256": "dbe5d9deabfcfa9f8ea9f7b99b7ade2a498f03b2ff2f1f34500ccc8404139a45"
+    },
+    "installed.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "installed.receipt.json": {
+      "bytes": 13790,
+      "sha256": "c1d7a5fef07e611b51245b9869d258955e67c07aa58bcf5c332cec141ba4ee1d"
+    },
+    "installed.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed.stdout": {
+      "bytes": 15045,
+      "sha256": "9b545d16bbf2ae2bd31c6bb11be1fb9cf995d7fef4c7cb4c345b3e9f8ecaf258"
+    },
+    "manifest.json": {
+      "bytes": 8249,
+      "sha256": "87e3efb7533774aa9350c9ffe90a3c03a23f223efb011deff6e302f98378eef9"
+    },
+    "node-version.command.json": {
+      "bytes": 107,
+      "sha256": "843f326f6a108b48ae136fdc0475f533baa08a04f883bb00c9d63bdded969234"
+    },
+    "node-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "node-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "node-version.stdout": {
+      "bytes": 9,
+      "sha256": "4409d3bfa08b82f385bd424eeda65fc63b756129f0e89e82df77f1fecafccc14"
+    },
+    "npm-version.command.json": {
+      "bytes": 106,
+      "sha256": "20d4b02b9f2392283d0425fc38330155aca85915416cb0c4489e017864722227"
+    },
+    "npm-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "npm-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "npm-version.stdout": {
+      "bytes": 8,
+      "sha256": "acb90e420303a6e949fec90f74faf64cc372894b3964e310a261689b898f41b0"
+    },
+    "prior-package.json": {
+      "bytes": 12205,
+      "sha256": "d772c2b11bfb22ed51d42ddef1c6018ae0cec7847ceba8579e526d28113577a6"
+    },
+    "source-pin.json": {
+      "bytes": 1368,
+      "sha256": "26e35fa8fe9fd6afddb3679300e752fbbf9e66b52c5d11332316d508c9f88807"
+    },
+    "source-type-Bundler.command.json": {
+      "bytes": 322,
+      "sha256": "9e0ee211841b8939d5600ca15484a2d640a9575c37f26b110006912447643cee"
+    },
+    "source-type-Bundler.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "source-type-Bundler.json": {
+      "bytes": 633,
+      "sha256": "e6b46953477d0a4f95a94bb040b968b9d31cf0967a0d92deba20e50af2ad95e6"
+    },
+    "source-type-Bundler.receipt.json": {
+      "bytes": 584,
+      "sha256": "ac41384df36f396f36a50fad2798b1a949d03196f7fb3648a6391f332875a480"
+    },
+    "source-type-Bundler.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-type-Bundler.stdout": {
+      "bytes": 306,
+      "sha256": "f1e1e4b45c28b01489edc6c1c454a59ff0e2f285da436ef6fc7d3f99d58a5a89"
+    },
+    "source-type-NodeNext.command.json": {
+      "bytes": 323,
+      "sha256": "6c333b99660be2dc167a62f2808b4bc07e2a2c4e76ef00fbaf86be8ebc141fb4"
+    },
+    "source-type-NodeNext.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "source-type-NodeNext.json": {
+      "bytes": 636,
+      "sha256": "30e62e6307d57ad9ce47e0066c8f9206644e03d52b53c3ecfbace6b41cb396ab"
+    },
+    "source-type-NodeNext.receipt.json": {
+      "bytes": 584,
+      "sha256": "ac41384df36f396f36a50fad2798b1a949d03196f7fb3648a6391f332875a480"
+    },
+    "source-type-NodeNext.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source-type-NodeNext.stdout": {
+      "bytes": 306,
+      "sha256": "f1e1e4b45c28b01489edc6c1c454a59ff0e2f285da436ef6fc7d3f99d58a5a89"
+    },
+    "source.command.json": {
+      "bytes": 223,
+      "sha256": "bd3492f23460d9a1a0ee0b9d0446643e26853bd6d8a99e5c73e96ef2b091f553"
+    },
+    "source.exit": {
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    "source.receipt.json": {
+      "bytes": 13790,
+      "sha256": "59028bb638f73483035022e4786c4df6d883837b4668f6d11f93e3c83cec3bbc"
+    },
+    "source.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source.stdout": {
+      "bytes": 15045,
+      "sha256": "a244ec9ccd39c89af9ab6bcce2c62b48575a3330e66f13f95782f3e80541ca34"
+    },
+    "summary.json": {
+      "bytes": 88,
+      "sha256": "7296b0c2d902566640345bb980b8b3a4ac579a66fd6324939132ec9b68370eb6"
+    },
+    "type-Bundler.command.json": {
+      "bytes": 315,
+      "sha256": "f8a0c4005fc393915ad455039e2f6c259a34332c9d564782a35d6cc04f5a9194"
+    },
+    "type-Bundler.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "type-Bundler.json": {
+      "bytes": 354,
+      "sha256": "9701a3165b257592f865ce3d2509a09899c8eaf6337f40b2d01088885be9a02e"
+    },
+    "type-Bundler.receipt.json": {
+      "bytes": 584,
+      "sha256": "6bf3560e6b44e5023da08b80431666ff7e403224f59a0dbdbe3427357920652e"
+    },
+    "type-Bundler.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-Bundler.stdout": {
+      "bytes": 216,
+      "sha256": "dd5e09d04316b5abed066c5583e84dcd693322124dfd5142929f1201bfd03a88"
+    },
+    "type-NodeNext.command.json": {
+      "bytes": 316,
+      "sha256": "6533117af5d82b4f3a44caefc10d4ea0d4b8852daafb13e2717564155af1d3c3"
+    },
+    "type-NodeNext.exit": {
+      "bytes": 2,
+      "sha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3"
+    },
+    "type-NodeNext.json": {
+      "bytes": 357,
+      "sha256": "31ebca5e197db203074415cf8878ad01ac9cb14a270f036c7f0698bea529975e"
+    },
+    "type-NodeNext.receipt.json": {
+      "bytes": 584,
+      "sha256": "6bf3560e6b44e5023da08b80431666ff7e403224f59a0dbdbe3427357920652e"
+    },
+    "type-NodeNext.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "type-NodeNext.stdout": {
+      "bytes": 216,
+      "sha256": "dd5e09d04316b5abed066c5583e84dcd693322124dfd5142929f1201bfd03a88"
+    },
+    "typescript-version.command.json": {
+      "bytes": 181,
+      "sha256": "06840ddfd98032128768081d12d7a8eab857885f15329c952a341becb7a1d7fd"
+    },
+    "typescript-version.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "typescript-version.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "typescript-version.stdout": {
+      "bytes": 14,
+      "sha256": "4a54019cdfd2351fcceab481e44de8fdaf35c5645b9970ee8e4a781ad84dd301"
+    }
+  },
+  "origin": {
+    "artifact": 17973483358,
+    "artifactName": "r80-sdk-texture-region-old-node",
+    "conclusion": "success",
+    "decodedLog": {
+      "bytes": 90567,
+      "sha256": "683bb1ba750f18ebbb57cae135f5ff4af0b8fbe6257bfc2cbe7552d0a401d7ac"
+    },
+    "independentOriginalReceipt": {
+      "bytes": 78934,
+      "sha256": "dba9856f0ba0de3c66755605029c4c5ff159896155d27cce35a44ca5a834fbca"
+    },
+    "job": 161108549603,
+    "original": {
+      "bytes": 35994,
+      "sha256": "918f3aece9036b1dc875be75096d155cfa086b9de38d93e602f653dc36b3cf8f"
+    },
+    "run": 52103142136,
+    "setupArtifact": 17974085168,
+    "setupOriginal": {
+      "bytes": 1849,
+      "sha256": "45de796d272056320b89f8f50ad72c0fd79078c3928e72d9ec7f4d253631a270"
+    },
+    "source": {
+      "base": "aee7c37ea6ec578dee799097fe0ab5b569d3ded1",
+      "baseTree": "d8b9a8181076afda566c9b29bdca7289424b5d82",
+      "fixtures": {
+        "crates/tria-wasm/src/textures.rs": {
+          "bytes": 18054,
+          "sha256": "b30c5257e36a24df14b3dc7325349350aea7645e8a66e6b246708699069c3ad7"
+        },
+        "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": {
+          "bytes": 6117,
+          "sha256": "f3c8c9e6cf9e970ee2dc6fb0a63c5f61f75d6b64125ef0124ec49ce48d5a297f"
+        },
+        "crates/tria-wasm/src/textures/r80_texture_region_tests.rs": {
+          "bytes": 5014,
+          "sha256": "8652144c0379eec8e71fa80e624c911a707eb08ed48f394ee4e5cba268189057"
+        },
+        "packages/tria-web/test/r80-texture-region.test.mjs": {
+          "bytes": 12570,
+          "sha256": "190796ee9514ee543746d778821a72f72b0996404223c07b7e9b080fe985813d"
+        },
+        "packages/tria-web/test/r80-texture-region.types.ts": {
+          "bytes": 825,
+          "sha256": "20aa6da9e6b6997fc1aa8624eb0aaea693ba4c948ea346a2bef37d1a2259e524"
+        },
+        "scripts/verify-r80-texture-region.py": {
+          "bytes": 15597,
+          "sha256": "c534163b612a17eaf1c77405abc570552f80e6706e18239127943d2874bb7b86"
+        }
+      },
+      "head": "838d547445bb869769c242b3ccc2e8f65d4208c9",
+      "test": "945b3df848d97765d74be01420bf1ff7710e8a65",
+      "testTree": "97136e91257989af5ece48be139bc3da79e54884",
+      "tree": "efc9fbb52e9895115d954ec7892850e0a8fee253"
+    }
+  }
+}
