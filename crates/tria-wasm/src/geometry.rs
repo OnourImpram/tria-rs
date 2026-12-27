@@ -358,6 +358,79 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Edits a contiguous range of stored local positions, retaining the ID,
+    /// handle, topology, other streams and existing normal update policy.
+    /// Static mesh payload (including hidden UV0) is bounded by max_bytes,
+    /// at most 64 MiB; temporary rebuild and transport memory are additional.
+    /// Skin and morph streams are rejected. An exact bitwise no-op does not
+    /// replace the shared allocation or evict a cached primitive.
+    pub fn update_geometry_positions_range(
+        &mut self,
+        id: u32,
+        first_vertex: u32,
+        positions: &[f32],
+        max_bytes: u32,
+    ) -> Result<()> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("geometry range maxBytes exceeds 64 MiB".into()));
+        }
+        let (triples, remainder) = positions.as_chunks::<3>();
+        if triples.is_empty() || !remainder.is_empty() {
+            return Err(Failure(
+                "geometry range requires nonempty xyz position triples".into(),
+            ));
+        }
+        let geometry = self.geometries.get(id)?;
+        let source = self
+            .stage
+            .meshes
+            .get(geometry.handle)
+            .ok_or("missing mesh")?;
+        if source.joints().is_some()
+            || source.weights().is_some()
+            || !source.morph_targets().is_empty()
+        {
+            return Err(Failure(
+                "cannot edit a position range of geometry with skin or morph streams".into(),
+            ));
+        }
+        static_mesh_payload(source)
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or("geometry range payload exceeds maxBytes")?;
+        let first = first_vertex as usize;
+        let end = first
+            .checked_add(triples.len())
+            .filter(|&end| end <= source.vertices().len())
+            .ok_or("geometry position range is outside the stored vertices")?;
+        finite("positions", positions)?;
+        // Retain allocation and primitive cache on an exact no-op. Signed
+        // zeros are distinct stored values, even though they compare equal.
+        if source.vertices()[first..end]
+            .iter()
+            .zip(triples)
+            .all(|(vertex, patch)| {
+                vertex.position.to_array().map(f32::to_bits) == patch.map(f32::to_bits)
+            })
+        {
+            return Ok(());
+        }
+        let count = source
+            .vertices()
+            .len()
+            .checked_mul(3)
+            .ok_or("geometry position length overflow")?;
+        let mut full = Vec::new();
+        full.try_reserve_exact(count)?;
+        for vertex in source.vertices() {
+            full.extend_from_slice(&vertex.position.to_array());
+        }
+        full[first * 3..end * 3].copy_from_slice(positions);
+        // Reuse the checked same-cardinality rebuild, preserving authored
+        // streams and recomputing normals only under the old smooth policy.
+        self.update_geometry(id, Some(full), None, None, None, None, None, None, None)
+    }
+
     /// Id of a built-in shape. All nodes with the same shape share it.
     pub fn primitive_geometry(&mut self, kind: &str) -> Result<u32> {
         if let Some(&id) = self.shapes.get(kind) {
@@ -889,3 +962,8 @@ mod tests {
         assert_eq!(engine.geometry_info(valid).unwrap()[..2], [8.0, 8.0]);
     }
 }
+
+#[cfg(test)]
+mod r76_position_range_controls;
+#[cfg(test)]
+mod r76_position_range_tests;

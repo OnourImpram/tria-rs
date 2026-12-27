@@ -141,14 +141,17 @@ impl CpuDrawClipPlane {
         if world.iter().any(|p| !p.is_finite()) {
             return None;
         }
-        let n = self.normal;
-        Some(world.map(|p| {
-            f64::from(n.x) * f64::from(p.x)
-                + f64::from(n.y) * f64::from(p.y)
-                + f64::from(n.z) * f64::from(p.z)
-                + f64::from(self.constant)
-        }))
+        Some(represented_plane_values(self.normal, self.constant, world))
     }
+}
+
+fn represented_plane_values(normal: Vec3, constant: f32, world: [Vec3; 3]) -> [f64; 3] {
+    world.map(|p| {
+        f64::from(normal.x) * f64::from(p.x)
+            + f64::from(normal.y) * f64::from(p.y)
+            + f64::from(normal.z) * f64::from(p.z)
+            + f64::from(constant)
+    })
 }
 
 /// Perspective-correct sign at an existing sample. Its already validated,
@@ -158,6 +161,231 @@ pub(crate) fn keeps(distances: [f64; 3], weights: [f32; 3]) -> bool {
     let [a, b, c] = distances;
     let [u, v, w] = weights.map(f64::from);
     a * u + b * v + c * w >= 0.0
+}
+
+const MAX_VOLUME_PLANES: usize = 6;
+const MAX_DRAW_VOLUMES: usize = 256;
+
+/// A world-space halfspace with no draw identity of its own.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CpuWorldClipPlane {
+    /// Finite nonzero world normal; normalization is not required.
+    pub normal: Vec3,
+    /// Finite constant in the closed halfspace `normal.dot(world) + constant >= 0`.
+    pub constant: f32,
+}
+
+/// Combine the closed halfspaces of one section-volume request.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CpuClipKeep {
+    /// Keep a sample only if every plane's represented value is nonnegative.
+    All,
+    /// Keep a sample if at least one plane's represented value is nonnegative.
+    Any,
+}
+
+/// Borrowed, ephemeral section volume for one original triangle draw.
+///
+/// One to six finite, nonzero planes are required. Plane order is irrelevant;
+/// repeated planes are permitted. This is a sample predicate, not new mesh
+/// geometry or a persistent material clipping setting.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CpuDrawClipVolume<'a> {
+    /// Original index in `Frame::draws`, before filtering or batching.
+    pub draw_index: usize,
+    /// Borrowed closed world halfspaces, one to six.
+    pub planes: &'a [CpuWorldClipPlane],
+    /// Keep the intersection or union of the halfspaces.
+    pub keep: CpuClipKeep,
+}
+
+/// Rejected per-draw section-volume binding or ordinary framebuffer error.
+#[derive(Clone, Debug, PartialEq)]
+pub enum CpuWorldClipVolumeError {
+    /// More than 256 volume requests were supplied.
+    TooManyVolumes {
+        /// Supplied volume count.
+        count: usize,
+    },
+    /// Draw ordinal outside the frame.
+    InvalidDraw {
+        /// Rejected ordinal.
+        draw_index: usize,
+    },
+    /// More than one volume refers to the same draw.
+    DuplicateDraw {
+        /// Repeated ordinal.
+        draw_index: usize,
+    },
+    /// Plane count is outside the inclusive range one to six.
+    PlaneCount {
+        /// Affected draw.
+        draw_index: usize,
+        /// Supplied plane count.
+        count: usize,
+    },
+    /// A zero or nonfinite normal, or a nonfinite constant.
+    InvalidPlane {
+        /// Affected draw.
+        draw_index: usize,
+        /// Index of the invalid plane within that request.
+        plane_index: usize,
+    },
+    /// Only triangle lists are supported.
+    UnsupportedTopology {
+        /// Affected draw.
+        draw_index: usize,
+    },
+    /// Ordinary frame validation, allocation or rendering failure.
+    Frame(FrameError),
+}
+
+impl fmt::Display for CpuWorldClipVolumeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::TooManyVolumes { count } => write!(
+                f,
+                "world clipping permits at most {MAX_DRAW_VOLUMES} volumes, got {count}"
+            ),
+            Self::InvalidDraw { draw_index } => {
+                write!(f, "world clipping draw {draw_index} is outside the frame")
+            }
+            Self::DuplicateDraw { draw_index } => {
+                write!(f, "duplicate world clipping volume for draw {draw_index}")
+            }
+            Self::PlaneCount { draw_index, count } => write!(
+                f,
+                "world clipping draw {draw_index} requires 1 to {MAX_VOLUME_PLANES} planes, got {count}"
+            ),
+            Self::InvalidPlane {
+                draw_index,
+                plane_index,
+            } => write!(
+                f,
+                "world clipping draw {draw_index}, plane {plane_index} requires a finite nonzero plane"
+            ),
+            Self::UnsupportedTopology { draw_index } => {
+                write!(
+                    f,
+                    "world clipping draw {draw_index} requires triangle topology"
+                )
+            }
+            Self::Frame(source) => write!(f, "world clipping rendering: {source}"),
+        }
+    }
+}
+
+impl std::error::Error for CpuWorldClipVolumeError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Frame(source) => Some(source),
+            _ => None,
+        }
+    }
+}
+
+impl From<FrameError> for CpuWorldClipVolumeError {
+    fn from(source: FrameError) -> Self {
+        Self::Frame(source)
+    }
+}
+
+pub(crate) fn prepare_volumes<'a>(
+    frame: &Frame,
+    requests: &[CpuDrawClipVolume<'a>],
+) -> Result<Vec<CpuDrawClipVolume<'a>>, CpuWorldClipVolumeError> {
+    use CpuWorldClipVolumeError as Error;
+    if requests.len() > MAX_DRAW_VOLUMES {
+        return Err(Error::TooManyVolumes {
+            count: requests.len(),
+        });
+    }
+    let mut volumes = Vec::new();
+    volumes
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
+    for &volume in requests {
+        let draw_index = volume.draw_index;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
+        let count = volume.planes.len();
+        if !(1..=MAX_VOLUME_PLANES).contains(&count) {
+            return Err(Error::PlaneCount { draw_index, count });
+        }
+        if draw.mesh.topology() != Topology::TriangleList {
+            return Err(Error::UnsupportedTopology { draw_index });
+        }
+        for (plane_index, plane) in volume.planes.iter().enumerate() {
+            if !plane.normal.is_finite()
+                || plane.normal == Vec3::ZERO
+                || !plane.constant.is_finite()
+            {
+                return Err(Error::InvalidPlane {
+                    draw_index,
+                    plane_index,
+                });
+            }
+        }
+        volumes.push(volume);
+    }
+    volumes.sort_unstable_by_key(|volume| volume.draw_index);
+    if let Some(pair) = volumes
+        .windows(2)
+        .find(|p| p[0].draw_index == p[1].draw_index)
+    {
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0].draw_index,
+        });
+    }
+    Ok(volumes)
+}
+
+pub(crate) fn volume_for_draw<'a>(
+    volumes: &[CpuDrawClipVolume<'a>],
+    draw_index: usize,
+) -> Option<CpuDrawClipVolume<'a>> {
+    volumes
+        .binary_search_by_key(&draw_index, |volume| volume.draw_index)
+        .ok()
+        .map(|i| volumes[i])
+}
+
+/// Stack-bounded, widened plane values for one existing clipped triangle.
+pub(crate) struct VolumeDistances {
+    values: [[f64; 3]; MAX_VOLUME_PLANES],
+    count: usize,
+    keep: CpuClipKeep,
+}
+
+impl CpuDrawClipVolume<'_> {
+    pub(crate) fn distances(self, world: [Vec3; 3]) -> Option<VolumeDistances> {
+        if world.iter().any(|p| !p.is_finite()) {
+            return None;
+        }
+        // The request was already admitted by prepare_volumes, so at most
+        // six triplets can be needed. Share the legacy one-plane arithmetic.
+        let mut values = [[0.0; 3]; MAX_VOLUME_PLANES];
+        for (out, plane) in values.iter_mut().zip(self.planes) {
+            *out = represented_plane_values(plane.normal, plane.constant, world);
+        }
+        Some(VolumeDistances {
+            values,
+            count: self.planes.len(),
+            keep: self.keep,
+        })
+    }
+}
+
+impl VolumeDistances {
+    pub(crate) fn keeps(&self, weights: [f32; 3]) -> bool {
+        let values = &self.values[..self.count];
+        match self.keep {
+            CpuClipKeep::All => values.iter().all(|&d| keeps(d, weights)),
+            CpuClipKeep::Any => values.iter().any(|&d| keeps(d, weights)),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -842,8 +842,8 @@ gzip header metadata at 64 KiB, and decoded resident splat/SH storage at
 one cloud; exact payload length, checksum/size trailer, impossible
 rotation and trailing or concatenated members are checked before a
 successful return. These are not total process memory limits. SPZ
-versions 1/2/4, Gaussian-specific glTF, automatic format detection, Web
-SPZ loading and SPZ export are not supported here. See the independently
+versions 1/2/4, Gaussian-specific glTF, automatic format detection and
+SPZ export are not supported here. See the independently
 authored [fixture and scope](evidence/r41-spz-v3-fixture/README.md) for
 the test-first data contract and
 [official SPZ v3 wire source](https://github.com/nianticlabs/spz/tree/467602e5fb483717f1b83a7cc3b63a11d1f1b6ab).
@@ -856,6 +856,17 @@ draw batches; call `engine.splats.project()` before drawing and after changing t
 camera. `shDegree()` reports the loaded schema's degree even when the file has
 zero vertices, and returns 0 when there is no cloud. `telemetry().splats` is the
 resident count. The existing `loadPacked` path is degree-zero only.
+
+Both CPU-capable Web entries also expose the explicit
+`engine.splats.loadSpzV3(bytes, maxSplats)` route for the same standalone gzip
+SPZ v3 profile. The SDK checks liveness, the count ceiling and exact local
+`ArrayBuffer`/`Uint8Array` byte range before the WASM copy; the native parser
+enforces all compressed, packed, resident and gzip metadata limits. The return
+value is copied metadata `{ count, version: 3, antialiased }`. Failed input
+leaves the previous resident cloud and projected batches intact; success replaces
+the resident cloud and clears projected batches until explicit perspective
+projection. It does not change the camera, reorient axes, transform producer
+colors or select an antialiasing mode.
 
 Projected splats retain the existing EWA rendering path and its numeric linear
 RGB convention. Different producer color spaces, opacity filtering, compositing

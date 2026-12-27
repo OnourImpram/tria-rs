@@ -42,7 +42,10 @@ mod raw_ray;
 pub use raster::FramePixelPicker;
 pub use raw_ray::{RawRayPick, RawRayPickSettings, RawRayPrimitive};
 mod world_clip;
-pub use world_clip::{CpuDrawClipPlane, CpuWorldClipError};
+pub use world_clip::{
+    CpuClipKeep, CpuDrawClipPlane, CpuDrawClipVolume, CpuWorldClipError, CpuWorldClipPlane,
+    CpuWorldClipVolumeError,
+};
 mod baked_lightmap;
 #[doc(hidden)]
 pub use baked_lightmap::validate_baked_lightmaps;

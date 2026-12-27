@@ -9,7 +9,7 @@ representation you actually have:
 | Split JSON `.gltf` with sidecars | `engine.models.loadGltf(json,resolver)` or `engine.models.load(url)` | Same model API, with explicit file/URL resolution. |
 | Standard vertex-only 3D Gaussian splat PLY, SH degree 0–3 | `engine.splats.loadPly(bytes, maxSplats)` from either Web entry point | One resident splat cloud; explicitly project with the active camera. |
 | Small programmatic degree-zero preview | `engine.splats.loadPacked(Float32Array)` | Already activated position, scale, rotation, color and opacity; no higher SH. |
-| Standalone gzip SPZ v3 (initial bounded profile) | Native `tria::splats::SplatCloud::parse_spz_v3(bytes,max_splats)` | Decoded cloud plus format version and antialias-source metadata; data only, not a Web/SPZ rendering mode. |
+| Standalone gzip SPZ v3 (bounded profile) | `engine.splats.loadSpzV3(bytes,maxSplats)` from either Web entry, or native `tria::splats::SplatCloud::parse_spz_v3(bytes,max_splats)` | One resident cloud (Web) or decoded data (native), plus version and original antialias-source metadata; explicitly project in Web. No new renderer mode. |
 | Mesh PLY with faces, other SPZ versions, Gaussian-specific glTF/GLB or arbitrary provider formats | Not the strict PLY loader | Export to a supported representation; optional ordinary point fallback is not Gaussian rendering. |
 
 Use only assets you are authorized to process and redistribute. This recipe
@@ -297,9 +297,12 @@ historical native `parse_ply` remains permissive, not strict 3DGS.
 For independently generated standalone gzip SPZ v3 data, the native
 `SplatCloud::parse_spz_v3(&bytes,max_splats)` API supplies the same cloud
 representation and separate authored antialias flag. It is data-only;
-retain the returned wrapper if that metadata matters. It does not
-automatically load the object into the Web engine, transform producer axes
-or implement a producer's antialias mode. See the exact
+retain the returned wrapper if that metadata matters. For a Web engine,
+the explicit `engine.splats.loadSpzV3(bytes,maxSplats)` method adopts the
+same decoded cloud, returns copied count/version/antialias metadata, and
+clears old projection only on success. Call `engine.splats.project()` with
+the active perspective camera. Neither API transforms producer axes or
+implements a producer's antialias mode. See the exact
 [profile and bounds](ASSETS.md#gaussian-splat-interchange).
 
 The actual focused project tests (from a source checkout with fresh
@@ -316,9 +319,9 @@ test, strict Clippy gates, fresh source/output binding, and 18/18 scoped
 Node tests (six new PLY cases across the two module variants, both CPU).
 The combined release has its own wider test gates.
 
-The current Web PLY path has one cloud, not node-bound independent clouds;
-no splat picking, per-node material override, scene JSON persistence,
-SPZ or Gaussian glTF renderer/export. Successful `importSceneJson` scene
-replacement retires the resident cloud; loading a mesh alongside it with
+The current Web PLY and SPZ v3 paths share one resident cloud, not node-bound
+independent clouds; no splat picking, per-node material override, scene JSON
+persistence, SPZ export or Gaussian glTF extension importer/exporter. Successful
+`importSceneJson` scene replacement retires the resident cloud; loading a mesh alongside it with
 `models.loadGlb` does not. Keep original bytes; a mesh GLB exporter or
 point fallback is not a faithful Gaussian export.

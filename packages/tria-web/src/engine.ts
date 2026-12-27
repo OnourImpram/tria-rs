@@ -31,6 +31,7 @@ import type {
   DirectionalLightOptions,
   EngineTelemetry,
   FileData,
+  SpzV3Metadata,
   EulerOrder,
   GeometryId,
   GeometryInfo,
@@ -401,6 +402,50 @@ export class Geometries {
       floats("tangents", options.tangents),
       options.topology,
     );
+    return this;
+  }
+
+  /**
+   * Edits contiguous xyz positions starting at a zero-based stored vertex,
+   * keeping this static geometry ID and every existing binding. Other stored
+   * streams stay; automatically computed normals follow the existing update
+   * policy. Independently cloned geometries are unaffected. Skin and morph
+   * streams are rejected. The complete stored payload must fit maxBytes (at
+   * most 64 MiB); the input snapshot and native rebuild add temporary memory.
+   * An exact no-op retains the allocation; this is not a GPU sub-buffer upload.
+   */
+  updatePositionsRange(id: GeometryId, firstVertex: number, positions: Float32Array | readonly number[], maxBytes = 64 * 1024 * 1024): this {
+    assertEngineLive(this.raw);
+    const geometryId = checkId("geometryId", id);
+    if (!Number.isInteger(firstVertex) || firstVertex < 0 || firstVertex > 0xffffffff) {
+      throw new RangeError("`firstVertex` must be a whole number in [0, 4294967295]");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number in [0, 67108864]");
+    }
+    const source = localTypedView(positions, "Float32Array") ??
+      (Array.isArray(positions) ? positions : null);
+    if (source === null) throw new TypeError("positions must be an array or Float32Array");
+    const count = source.length;
+    assertEngineLive(this.raw);
+    if (!Number.isSafeInteger(count) || count <= 0 || count % 3 !== 0 || count > maxBytes / 4) {
+      throw new RangeError("positions must be nonempty xyz triples within maxBytes");
+    }
+    const snapshot = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      const value = source[i];
+      assertEngineLive(this.raw);
+      if (typeof value !== "number" || !Number.isFinite(value)) {
+        throw new TypeError("positions must contain finite numbers");
+      }
+      const rounded = Math.fround(value);
+      if (!Number.isFinite(rounded) || (value !== 0 && rounded === 0)) {
+        throw new RangeError("position element is outside float32 range");
+      }
+      snapshot[i] = rounded;
+    }
+    assertEngineLive(this.raw);
+    this.raw.update_geometry_positions_range(geometryId, firstVertex, snapshot, maxBytes);
     return this;
   }
 
@@ -2192,6 +2237,25 @@ export class Splats {
     if (!bytes) throw new TypeError("expected PLY bytes as an ArrayBuffer or Uint8Array");
     if (bytes.byteLength > 256 * 1024 * 1024) throw new RangeError("PLY byte size exceeds safety limit");
     return this.raw.load_splats_ply(bytes, maxSplats);
+  }
+
+  /**
+   * Loads one bounded standalone gzip SPZ version 3 cloud from caller bytes.
+   * Returns copied count, version and authored antialias metadata; the flag
+   * does not select a renderer mode. A rejected load preserves the old cloud
+   * and projection; success clears the projection until project() is called.
+   */
+  loadSpzV3(data: FileData, maxSplats = 2_000_000): SpzV3Metadata {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(maxSplats) || maxSplats < 0 || maxSplats > 2_000_000) {
+      throw new RangeError("maxSplats must be an integer between 0 and 2000000");
+    }
+    const bytes = localTypedView(data, "Uint8Array") ?? arrayBufferBytes(data);
+    if (!bytes) throw new TypeError("expected SPZ bytes as an ArrayBuffer or Uint8Array");
+    if (bytes.byteLength > 256 * 1024 * 1024) throw new RangeError("SPZ byte size exceeds safety limit");
+    const metadata = this.raw.load_splats_spz_v3(bytes, maxSplats);
+    // The native bounded v3 decoder guarantees this exact three-value packet.
+    return { count: metadata[0], version: metadata[1] as 3, antialiased: metadata[2] === 1 };
   }
 
   /** Loaded spherical harmonic degree, even for an empty schema (0 when there is no cloud). */

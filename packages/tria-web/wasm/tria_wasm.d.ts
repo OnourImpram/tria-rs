@@ -383,6 +383,15 @@ export class TriaEngine {
    */
   merge_compatible_geometries(ids: Uint32Array, max_vertices: number, max_indices: number): number;
   /**
+   * Edits a contiguous range of stored local positions, retaining the ID,
+   * handle, topology, other streams and existing normal update policy.
+   * Static mesh payload (including hidden UV0) is bounded by max_bytes,
+   * at most 64 MiB; temporary rebuild and transport memory are additional.
+   * Skin and morph streams are rejected. An exact bitwise no-op does not
+   * replace the shared allocation or evict a cached primitive.
+   */
+  update_geometry_positions_range(id: number, first_vertex: number, positions: Float32Array, max_bytes: number): void;
+  /**
    * Recomputes the stored indexed triangle mesh's base normals in place.
    *
    * Retains the geometry ID, other vertex streams and normal update policy.
@@ -728,6 +737,13 @@ export class TriaEngine {
    */
   load_splats_packed(data: Float32Array): number;
   /**
+   * Loads one bounded standalone gzip SPZ v3 cloud via the native decoder.
+   * Returns copied metadata: count, source version, and source antialias flag
+   * (0 or 1). The flag is not a renderer mode. Failed input preserves the prior
+   * cloud and projected batches; success clears batches until explicitly projected.
+   */
+  load_splats_spz_v3(bytes: Uint8Array, max_splats: number): Uint32Array;
+  /**
    * Updates and activates the perspective camera with an explicit world-up vector.
    * Invalid poses or an incompatible active orbit leave the previous
    * camera and controls intact.
@@ -879,6 +895,7 @@ export interface InitOutput {
   readonly triaengine_light_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number) => [number, number, number];
+  readonly triaengine_load_splats_spz_v3: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_merge_compatible_geometries: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
@@ -963,6 +980,7 @@ export interface InitOutput {
   readonly triaengine_transformed_geometry: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_update: (a: number, b: number) => [number, number, number];
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
+  readonly triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_update_transforms_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];

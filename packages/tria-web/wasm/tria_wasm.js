@@ -1250,6 +1250,26 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Edits a contiguous range of stored local positions, retaining the ID,
+     * handle, topology, other streams and existing normal update policy.
+     * Static mesh payload (including hidden UV0) is bounded by max_bytes,
+     * at most 64 MiB; temporary rebuild and transport memory are additional.
+     * Skin and morph streams are rejected. An exact bitwise no-op does not
+     * replace the shared allocation or evict a cached primitive.
+     * @param {number} id
+     * @param {number} first_vertex
+     * @param {Float32Array} positions
+     * @param {number} max_bytes
+     */
+    update_geometry_positions_range(id, first_vertex, positions, max_bytes) {
+        const ptr0 = passArrayF32ToWasm0(positions, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_update_geometry_positions_range(this.__wbg_ptr, id, first_vertex, ptr0, len0, max_bytes);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Recomputes the stored indexed triangle mesh's base normals in place.
      *
      * Retains the geometry ID, other vertex streams and normal update policy.
@@ -2284,6 +2304,26 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Loads one bounded standalone gzip SPZ v3 cloud via the native decoder.
+     * Returns copied metadata: count, source version, and source antialias flag
+     * (0 or 1). The flag is not a renderer mode. Failed input preserves the prior
+     * cloud and projected batches; success clears batches until explicitly projected.
+     * @param {Uint8Array} bytes
+     * @param {number} max_splats
+     * @returns {Uint32Array}
+     */
+    load_splats_spz_v3(bytes, max_splats) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_load_splats_spz_v3(this.__wbg_ptr, ptr0, len0, max_splats);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
     }
     /**
      * Updates and activates the perspective camera with an explicit world-up vector.
