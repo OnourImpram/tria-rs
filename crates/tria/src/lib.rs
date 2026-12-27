@@ -104,8 +104,8 @@ pub mod prelude {
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CpuAdditiveBlendError,
             CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv, CpuBumpMapError,
-            CpuBumpMapUv, CpuClipKeep, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane,
-            CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError, CpuOpacityMaskUv,
+            CpuBumpMapUv, CpuClipKeep, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane,
+            CpuDrawClipVolume, CpuDrawDepthOffset, CpuDrawOpacityMask, CpuOpacityMaskError, CpuOpacityMaskUv,
             CpuWorldClipError, CpuWorldClipPlane, CpuWorldClipVolumeError, CsmSettings,
             CustomShaderSource, DebugLineBatch, DebugLineVertex, DirectionalLight, DisplayColorLut,
             DisplayColorLutError, Draw, Effect, EffectChain, EnvironmentBackground,

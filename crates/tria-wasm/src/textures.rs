@@ -137,6 +137,84 @@ impl TriaEngine {
         self.replace_texture(id, &old, Arc::new(new))
     }
 
+    /// Edits a nonempty top-first RGBA8 rectangle of a live decoded level-zero
+    /// texture without changing its size, ID or material bindings. The entire
+    /// stored RGBA payload (not just the rectangle) must be within max_bytes,
+    /// at most 64 MiB. Compressed textures, stored mip pyramids and active CPU
+    /// mip sampling are rejected. A byte-identical edit keeps the old view;
+    /// changed texels use an independent immutable backing with the existing
+    /// sampling metadata. This does not issue a partial GPU upload.
+    #[allow(clippy::too_many_arguments)]
+    pub fn update_texture_region(
+        &mut self,
+        id: u32,
+        x: u32,
+        y: u32,
+        width: u32,
+        height: u32,
+        rgba: Vec<u8>,
+        max_bytes: u32,
+    ) -> Result<()> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        if max_bytes > MAX_BYTES {
+            return Err("`maxBytes` must be at most 64 MiB".into());
+        }
+        let old = self.textures.get(id)?.clone();
+        if old.compressed_data().is_some()
+            || old.mip_levels() != 1
+            || old.cpu_mip_sampling()
+            || old.cpu_nearest_mip_sampling()
+        {
+            return Err("texture region edits require decoded level-zero pixels without mip sampling".into());
+        }
+        let (full_width, full_height) = (old.width(), old.height());
+        let payload = (full_width as usize)
+            .checked_mul(full_height as usize)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or("texture RGBA byte length overflow")?;
+        let pixels = old.rgba();
+        if payload == 0 || payload != pixels.len() {
+            return Err("invalid decoded texture RGBA layout".into());
+        }
+        // Even an exact no-op must admit the complete resident payload.
+        if payload > max_bytes as usize {
+            return Err("texture region edit exceeds maxBytes".into());
+        }
+        if width == 0
+            || height == 0
+            || x.checked_add(width).is_none_or(|end| end > full_width)
+            || y.checked_add(height).is_none_or(|end| end > full_height)
+        {
+            return Err("texture region is outside the stored image".into());
+        }
+        // The validated nonempty rectangle fits the checked full payload,
+        // so row lengths, starts and every row endpoint fit usize.
+        let stride = full_width as usize * 4;
+        let row_bytes = width as usize * 4;
+        let patch_bytes = row_bytes * height as usize;
+        if rgba.len() != patch_bytes {
+            return Err("texture region data must contain exactly width * height * 4 RGBA bytes".into());
+        }
+        let start = y as usize * stride + x as usize * 4;
+        if rgba.chunks_exact(row_bytes).enumerate().all(|(row, data)| {
+            let at = start + row * stride;
+            &pixels[at..at + row_bytes] == data
+        }) {
+            return Ok(());
+        }
+
+        let mut updated = Vec::new();
+        updated.try_reserve_exact(payload)?;
+        updated.extend_from_slice(pixels);
+        for (row, data) in rgba.chunks_exact(row_bytes).enumerate() {
+            let at = start + row * stride;
+            updated[at..at + row_bytes].copy_from_slice(data);
+        }
+        // Reuse the existing whole-image update to recompute alpha proof and
+        // preserve every sampler option and all live outer-Arc-based users.
+        self.update_texture(id, full_width, full_height, updated)
+    }
+
     /// Changes the wrapping and filter of an existing texture. Omitted settings
     /// retain their current values, including an authored level-zero linear
     /// policy. Explicitly choosing a filter selects the ordinary native

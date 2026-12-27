@@ -2297,7 +2297,31 @@ fn pixels_per_unit(vp: Mat4, height: u32) -> f32 {
     Vec3::new(e[1], e[5], e[9]).length() * 0.5 * height as f32
 }
 
+// The raw perspective projector already returns descending true view depth,
+// with source order for ties. For one ordinary raw batch the stable combined
+// sort would apply the same key without changing that sequence.
+#[cfg(not(target_arch = "wasm32"))]
+fn single_sorted_raw_splat_batch(frame: &Frame, is_persp: bool) -> bool {
+    if !is_persp || frame.jitter_offset != [0.0; 2] {
+        return false;
+    }
+    let mut batches = frame.splat_batches.iter().filter(|b| !b.splats.is_empty());
+    let Some(batch) = batches.next() else {
+        return false;
+    };
+    if batch.projected || !batch.model.is_affine() || batches.next().is_some() {
+        return false;
+    }
+
+    // Require the existing positive-rigid, coherent, unjittered camera
+    // proof's ordinary symmetric perspective branch (not its ortho branch).
+    let p = frame.projection.elements;
+    p[11] == -1.0 && p[15] == 0.0 && authored_rear_camera(frame)
+}
+
 fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<SplatInstanceGpu> {
+    #[cfg(not(target_arch = "wasm32"))]
+    let direct_raw = single_sorted_raw_splat_batch(frame, is_persp);
     let mut combined: Vec<(f32, SplatInstanceGpu)> = Vec::new();
     let w = width.max(1) as f32;
     let h = height.max(1) as f32;
@@ -2364,6 +2388,30 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
             let cloud = SplatCloud::from_splats(raw);
             let projected =
                 cloud.project_and_sort(frame.view, frame.projection, width, height, 0.004);
+            #[cfg(not(target_arch = "wasm32"))]
+            if direct_raw {
+                // No other nonempty batch can contribute. Collect the final
+                // 48-byte records in the projector's already-stable order.
+                // Keep the packed values identical to the legacy loop below.
+                return projected
+                    .into_iter()
+                    .map(|ps| {
+                        let world = world_positions
+                            .get(ps.source_index)
+                            .copied()
+                            .unwrap_or(Vec3::ZERO);
+                        let ndc_z = frame
+                            .view_projection
+                            .transform_point(world)
+                            .map_or(0.5, |p| p.z.clamp(0.0, 1.0));
+                        SplatInstanceGpu {
+                            ndc_center_radius: [ps.ndc_pos[0], ps.ndc_pos[1], ndc_z, ps.radius_px],
+                            conic_opacity: [ps.conic[0], ps.conic[1], ps.conic[2], ps.rgba[3]],
+                            color: [ps.rgba[0], ps.rgba[1], ps.rgba[2], 1.0],
+                        }
+                    })
+                    .collect();
+            }
             for ps in projected {
                 let world = world_positions
                     .get(ps.source_index)

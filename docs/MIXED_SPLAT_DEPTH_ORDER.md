@@ -46,3 +46,29 @@ substitute for this GPU execution.
 Tests: `tria-render/tests/r14_mixed_splats.rs`, CPU unit
 `perspective_splat_sort_depth_is_not_the_radius_clamp`, and GPU ignored
 `mixed_raw_projected_splats_use_the_same_depth_order_on_gpu`.
+
+## Native single raw perspective batch preparation
+
+The native GPU preparation path can emit the final packed splat records
+directly when exactly one nonempty raw batch uses a finite affine model
+and the existing ordinary positive-rigid, unjittered symmetric perspective
+camera proof succeeds. Empty batch sentinels do not count as contributors.
+The local EWA projector still evaluates and sorts the same raw splats by
+descending true view depth and source ordinal. With no other contributing
+batch, another stable sort on the same depth key cannot change that order.
+The direct route therefore skips the combined depth/record tuple staging
+and its global comparator, while retaining the same 48-byte records.
+
+Multiple nonempty batches, preprojected or mixed input, orthographic,
+off-axis, custom, combined-only or jittered cameras, and a non-affine or
+unknown model retain the existing global sorting path. The Web route, the
+CPU reference, shaders, GPU buffers, and drawing/opacity/depth behavior
+are unchanged. This is preparation work reduction, not a hardware timing,
+physical memory, or allocator savings claim.
+
+The native adapter-required R80 fixture observes the actual legacy global
+sort and comparator and the final packed rows, checks the 65,536-splat
+authored permutation with 62,464 surviving records, and uses complete
+packed and RGBA comparisons across full 1x, full 4x and forced Tier 1.
+The legacy and corrected actual evidence must be evaluated separately
+on the software Vulkan gate; this is not a discrete-GPU benchmark.

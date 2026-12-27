@@ -9,7 +9,8 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
-    CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask,
+    CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane, CpuDrawClipVolume,
+    CpuDrawDepthOffset, CpuDrawOpacityMask,
     CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight,
     Draw, EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
     HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
@@ -19,7 +20,7 @@ use crate::{
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
     clustered::evaluate_eon_diffuse,
-    depth_only,
+    depth_offset, depth_only,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
     ibl::{Environment, EnvironmentSurface},
@@ -1766,6 +1767,7 @@ struct DrawBindings<'a> {
     clip_volumes: &'a [CpuDrawClipVolume<'a>],
     opacity_masks: &'a [PreparedOpacityMask<'a>],
     depth_only: &'a [usize],
+    depth_offsets: &'a [CpuDrawDepthOffset],
     additive_blend: &'a [usize],
     bump_maps: &'a [PreparedBumpMap<'a>],
 }
@@ -2006,6 +2008,51 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render explicit constant normalized depth offsets on original CPU triangle draws.
+    ///
+    /// Up to 256 distinct static plain unlit triangle ordinals may be bound.
+    /// An eligible covered sample must first have represented geometric depth in
+    /// `[0, 1)`. One finite signed offset in `[-1/16, 1/16]` is then added to
+    /// that depth; the result takes the ordinary strict nearer-depth test and,
+    /// if accepted, writes the ordinary color and adjusted depth without clamping.
+    ///
+    /// Nonempty requests require neutral Linear post-processing, no active
+    /// outlines or overlays, and admitted nonselected, noncasting, unposed
+    /// draws. Complete frame and request validation precede target writes,
+    /// including hidden and zero-offset targets. Empty requests and validated
+    /// all-zero offsets use ordinary rendering. Workers are clamped to 1..=16.
+    /// This standalone native CPU option does not change geometry, picking,
+    /// shadows, ordering or the frame, nor compose other render profiles.
+    pub fn render_with_depth_offsets(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuDrawDepthOffset],
+        workers: usize,
+    ) -> Result<(), CpuDepthOffsetError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        frame.validate()?;
+        let prepared = depth_offset::prepare(frame, requests)?;
+        if prepared.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                depth_offsets: &prepared,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render explicit straight-alpha additive blending on original CPU triangle draws.
     ///
     /// Up to 256 distinct static built-in unlit blended triangle ordinals are
@@ -2216,6 +2263,7 @@ impl SoftwareFramebuffer {
             clip_volumes,
             opacity_masks,
             depth_only,
+            depth_offsets,
             additive_blend,
             bump_maps,
         } = bindings;
@@ -2316,6 +2364,7 @@ impl SoftwareFramebuffer {
                 let volume = world_clip::volume_for_draw(clip_volumes, draw_index);
                 let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
                 let depth_only = depth_only.binary_search(&draw_index).is_ok();
+                let depth_offset = depth_offset::for_draw(depth_offsets, draw_index);
                 let additive_blend = additive_blend.binary_search(&draw_index).is_ok();
                 let bump = bump_map::for_draw(bump_maps, draw_index);
                 batch.push((
@@ -2325,6 +2374,7 @@ impl SoftwareFramebuffer {
                     volume,
                     opacity,
                     depth_only,
+                    depth_offset,
                     additive_blend,
                     bump,
                     Ok(ScreenMesh::default()),
@@ -2332,7 +2382,7 @@ impl SoftwareFramebuffer {
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, opacity, _, _, bump, mesh) in chunk {
+                for (draw, binding, _, _, opacity, _, _, _, bump, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
@@ -2354,6 +2404,7 @@ impl SoftwareFramebuffer {
                         volume,
                         opacity,
                         depth_only,
+                        depth_offset,
                         additive_blend,
                         bump,
                         mesh,
@@ -2366,6 +2417,7 @@ impl SoftwareFramebuffer {
                                 volume,
                                 opacity,
                                 depth_only,
+                                depth_offset,
                                 additive_blend,
                                 bump,
                                 mesh,
@@ -2375,7 +2427,7 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
@@ -2387,6 +2439,7 @@ impl SoftwareFramebuffer {
                     volume,
                     opacity,
                     depth_only,
+                    depth_offset,
                     additive_blend,
                     bump,
                     mesh,
@@ -2403,6 +2456,7 @@ impl SoftwareFramebuffer {
                                 clip_volume: *volume,
                                 opacity: *opacity,
                                 depth_only: *depth_only,
+                                depth_offset: *depth_offset,
                                 additive_blend: *additive_blend,
                                 bump_map: *bump,
                                 ..Default::default()
@@ -3753,6 +3807,7 @@ struct TriangleContext<'a> {
     clip_volume: Option<CpuDrawClipVolume<'a>>,
     opacity: Option<PreparedOpacityMask<'a>>,
     depth_only: bool,
+    depth_offset: f32,
     additive_blend: bool,
     bump_map: Option<PreparedBumpMap<'a>>,
 }
@@ -3863,7 +3918,7 @@ impl Band<'_> {
                 if context.depth_only {
                     // Only the new validated standalone binding can reach
                     // this sample loop; no ordinary per-pixel color mask.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false>(
                         light,
                         draw,
                         t,
@@ -3871,10 +3926,16 @@ impl Band<'_> {
                         plain_context,
                         false,
                     );
+                } else if context.depth_offset != 0.0 {
+                    // Only a separately validated nonzero offset can enter this
+                    // plain-unlit loop. Ordinary triangles keep their old test.
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true>(
+                        light, draw, t, false, context, false,
+                    );
                 } else if context.additive_blend {
                     // Standalone validated ordinary unlit blend, without
                     // changing any old specialized sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false>(
                         light,
                         draw,
                         t,
@@ -3885,12 +3946,12 @@ impl Band<'_> {
                 } else if context.bump_map.is_some() {
                     // Only a separately admitted ordinary static surface can
                     // enter the new scalar stencil specialization.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false>(
                             light,
                             draw,
                             t,
@@ -3899,26 +3960,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -4036,6 +4097,7 @@ impl Band<'_> {
         const DEPTH_ONLY: bool,
         const ADDITIVE_BLEND: bool,
         const BUMP_MAP: bool,
+        const DEPTH_OFFSET: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -4052,6 +4114,7 @@ impl Band<'_> {
             clip_volume,
             opacity,
             depth_only: _,
+            depth_offset,
             additive_blend: _,
             bump_map,
         } = context;
@@ -4184,6 +4247,17 @@ impl Band<'_> {
                 let e: [f32; 3] = std::array::from_fn(|i| (here[i] + excluded[i]) as f32);
                 let depth = depth_plane.at(e);
                 let i = self.index(x, y);
+                let depth = if DEPTH_OFFSET {
+                    // An offset cannot resurrect samples outside the original
+                    // half-open geometric depth interval. Test the adjusted
+                    // value, not the unadjusted one, against stored depth.
+                    if !(0.0..1.0).contains(&depth) {
+                        continue;
+                    }
+                    depth + depth_offset
+                } else {
+                    depth
+                };
                 if !(0.0..self.depth[i]).contains(&depth) {
                     continue;
                 }
