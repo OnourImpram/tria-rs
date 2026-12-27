@@ -3,8 +3,12 @@ mod r76_all_ray_max_support;
 use r76_all_ray_max_support::{cases, emit, exact, expected, old_controls};
 use tria_geometry::{MeshBvh, MeshData, MeshHit, Ray};
 
-fn mesh_hits(mesh: &MeshData, ray: Ray) -> Vec<MeshHit> { mesh.intersect_all(ray) }
-fn bvh_hits(bvh: &MeshBvh<'_>, ray: Ray) -> Vec<MeshHit> { bvh.intersect_all(ray) }
+fn mesh_hits(mesh: &MeshData, ray: Ray) -> Vec<MeshHit> {
+    mesh.intersect_all(ray)
+}
+fn bvh_hits(bvh: &MeshBvh<'_>, ray: Ray) -> Vec<MeshHit> {
+    bvh.intersect_all(ray)
+}
 
 #[test]
 fn r76_desired_all_hit_representable_distance_rounding_boundary() {
@@ -20,12 +24,16 @@ fn r76_desired_all_hit_representable_distance_rounding_boundary() {
         ];
         for hits in &actual {
             assert_eq!(hits.len(), wanted.len());
-            for (h,w) in hits.iter().zip(&wanted) { exact(h,w); }
+            for (h, w) in hits.iter().zip(&wanted) {
+                exact(h, w);
+            }
         }
         assert_eq!(c.mesh, source);
         emit("desired", &c, &actual[0]);
         count += 1;
     }
     assert_eq!(count, 12);
-    println!("R76_ALL_RAY_MAX_TERMINAL phase=desired cases={count} all_brute_borrowed_owned=exact prior_nearest_and_slab=exact");
+    println!(
+        "R76_ALL_RAY_MAX_TERMINAL phase=desired cases={count} all_brute_borrowed_owned=exact prior_nearest_and_slab=exact"
+    );
 }

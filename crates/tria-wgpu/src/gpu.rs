@@ -1020,9 +1020,11 @@ impl Renderer {
             None,
             true,
         )?;
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("Tria native display viewport copy"),
-        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("Tria native display viewport copy"),
+            });
         let mut destination = target.as_image_copy();
         destination.origin = wgpu::Origin3d {
             x: origin[0],

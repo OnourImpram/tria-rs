@@ -265,7 +265,10 @@ impl fmt::Display for CpuWorldClipVolumeError {
                 "world clipping draw {draw_index}, plane {plane_index} requires a finite nonzero plane"
             ),
             Self::UnsupportedTopology { draw_index } => {
-                write!(f, "world clipping draw {draw_index} requires triangle topology")
+                write!(
+                    f,
+                    "world clipping draw {draw_index} requires triangle topology"
+                )
             }
             Self::Frame(source) => write!(f, "world clipping rendering: {source}"),
         }

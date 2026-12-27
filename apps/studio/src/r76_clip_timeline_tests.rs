@@ -22,7 +22,10 @@ fn glb(which: usize) -> Vec<u8> {
     }
     bin.resize(80, 0);
     // Two input time accessors and two distinct linear translation channels.
-    for value in [0.0_f32, 1.0, 0.0, 3.0, -0.375, 0.0, 0.0, 0.125, 0.0, 0.0, -0.375, 0.0, 0.0, 0.375, 0.0, 0.0] {
+    for value in [
+        0.0_f32, 1.0, 0.0, 3.0, -0.375, 0.0, 0.0, 0.125, 0.0, 0.0, -0.375, 0.0, 0.0, 0.375, 0.0,
+        0.0,
+    ] {
         bin.extend_from_slice(&value.to_le_bytes());
     }
     assert_eq!(bin.len(), 144);
@@ -38,7 +41,12 @@ fn glb(which: usize) -> Vec<u8> {
     let mut json = template.replace("__ANIM__", &animations).into_bytes();
     json.resize(json.len().next_multiple_of(4), b' ');
     let mut result = b"glTF".to_vec();
-    for value in [2_u32, u32::try_from(28 + json.len() + bin.len()).unwrap(), u32::try_from(json.len()).unwrap(), 0x4e4f534a] {
+    for value in [
+        2_u32,
+        u32::try_from(28 + json.len() + bin.len()).unwrap(),
+        u32::try_from(json.len()).unwrap(),
+        0x4e4f534a,
+    ] {
         result.extend_from_slice(&value.to_le_bytes());
     }
     result.extend_from_slice(&json);
@@ -53,13 +61,22 @@ fn sample(e: &mut Exhibit, clip: usize, time: f32, x: f32) -> Vec<u8> {
     let (frame, _) = e.frame_sized(96, 72, time, 0.0, 0.0, 1.0, -0.28).unwrap();
     let world = e.stage.scene.world_nodes().unwrap();
     let node = |name| {
-        world.iter().find_map(|w| {
-            let node = e.stage.scene.node(w.id).unwrap();
-            (node.name() == name).then_some(node)
-        }).unwrap()
+        world
+            .iter()
+            .find_map(|w| {
+                let node = e.stage.scene.node(w.id).unwrap();
+                (node.name() == name).then_some(node)
+            })
+            .unwrap()
     };
-    assert_eq!(node(MOVING).transform().translation(), Vec3::new(x, 0.0, 0.0));
-    assert_eq!(node(ANCHOR).transform().translation(), Vec3::new(0.0, -0.75, 0.0));
+    assert_eq!(
+        node(MOVING).transform().translation(),
+        Vec3::new(x, 0.0, 0.0)
+    );
+    assert_eq!(
+        node(ANCHOR).transform().translation(),
+        Vec3::new(0.0, -0.75, 0.0)
+    );
     assert!(e.selected_name().is_empty() && !e.can_undo() && !e.can_redo());
     let mut fb = SoftwareFramebuffer::new(96, 72).unwrap();
     fb.render(&frame).unwrap();
@@ -90,7 +107,10 @@ fn r76_native_distinct_clip_durations_and_pingpong_poses() {
         save(&out, name, bytes);
     }
     let mut e = Exhibit::load(&fixtures[2]).unwrap();
-    assert_eq!(e.clips_json(), r#"[{"index":0,"name":"Short 1s","duration":1.0000},{"index":1,"name":"Long 3s","duration":3.0000}]"#);
+    assert_eq!(
+        e.clips_json(),
+        r#"[{"index":0,"name":"Short 1s","duration":1.0000},{"index":1,"name":"Long 3s","duration":3.0000}]"#
+    );
     let mut rows = Vec::new();
     let mut previous = None;
     for (name, clip, t, x) in [
@@ -108,10 +128,15 @@ fn r76_native_distinct_clip_durations_and_pingpong_poses() {
         let mut independent = Exhibit::load(&fixtures[2]).unwrap();
         assert_eq!(p, sample(&mut independent, clip, t, x));
         if let Some((prior, last_x)) = previous.as_ref() {
-            if *last_x != x { assert_ne!(prior, &p); }
+            if *last_x != x {
+                assert_ne!(prior, &p);
+            }
         }
         save(&out, &format!("native-{name}.rgba"), &p);
-        let row = format!(r#"{{"name":"{name}","clip":{clip},"clock":{t},"movingX":{x},"rgbaBytes":{},"exactIndependent":true}}"#, p.len());
+        let row = format!(
+            r#"{{"name":"{name}","clip":{clip},"clock":{t},"movingX":{x},"rgbaBytes":{},"exactIndependent":true}}"#,
+            p.len()
+        );
         println!("R76_CLIP_NATIVE {row}");
         rows.push(row);
         previous = Some((p, x));
@@ -119,13 +144,21 @@ fn r76_native_distinct_clip_durations_and_pingpong_poses() {
     let mut none = Exhibit::load(&fixtures[0]).unwrap();
     assert_eq!(none.clips_json(), "[]");
     let mut one = Exhibit::load(&fixtures[1]).unwrap();
-    assert_eq!(one.clips_json(), r#"[{"index":0,"name":"Short 1s","duration":1.0000}]"#);
+    assert_eq!(
+        one.clips_json(),
+        r#"[{"index":0,"name":"Short 1s","duration":1.0000}]"#
+    );
     let none_pixels = sample(&mut none, 0, 0.0, -0.375);
     let one_pixels = sample(&mut one, 0, 1.0, 0.125);
     save(&out, "native-none.rgba", &none_pixels);
     save(&out, "native-one.rgba", &one_pixels);
-    assert!(!e.can_export_static_glb() && !one.can_export_static_glb() && none.can_export_static_glb());
-    let oracle = format!(r#"{{"schema":"tria-r76-native-clip-timeline-v1","viewport":[96,72],"clips":[{{"index":0,"name":"{SHORT}","duration":1}},{{"index":1,"name":"{LONG}","duration":3}}],"rows":[{}],"zeroClipStaticExport":true,"animatedStaticExportDenied":true,"singleClipRetained":true}}"#, rows.join(","));
+    assert!(
+        !e.can_export_static_glb() && !one.can_export_static_glb() && none.can_export_static_glb()
+    );
+    let oracle = format!(
+        r#"{{"schema":"tria-r76-native-clip-timeline-v1","viewport":[96,72],"clips":[{{"index":0,"name":"{SHORT}","duration":1}},{{"index":1,"name":"{LONG}","duration":3}}],"rows":[{}],"zeroClipStaticExport":true,"animatedStaticExportDenied":true,"singleClipRetained":true}}"#,
+        rows.join(",")
+    );
     save(&out, "oracle.json", &(oracle + "\n").into_bytes());
     println!("R76_CLIP_CONTROL none=true single=true multi=true pingpong=true");
 }

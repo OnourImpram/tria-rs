@@ -62,8 +62,12 @@ fn check_rectangle(
     let [width, height] = size;
     if width == 0
         || height == 0
-        || origin[0].checked_add(width).is_none_or(|end| end > target[0])
-        || origin[1].checked_add(height).is_none_or(|end| end > target[1])
+        || origin[0]
+            .checked_add(width)
+            .is_none_or(|end| end > target[0])
+        || origin[1]
+            .checked_add(height)
+            .is_none_or(|end| end > target[1])
     {
         return Err(E::InvalidRectangle);
     }
@@ -99,7 +103,12 @@ pub(crate) fn admit(
     {
         return Err(E::InvalidTarget);
     }
-    check_rectangle([target.width(), target.height()], origin, size, max_dimension)?;
+    check_rectangle(
+        [target.width(), target.height()],
+        origin,
+        size,
+        max_dimension,
+    )?;
     frame.validate().map_err(GpuError::Frame)?;
     let post = frame.post_process;
     if frame.jitter_offset != [0.0; 2]

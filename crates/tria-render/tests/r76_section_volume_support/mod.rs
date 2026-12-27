@@ -100,7 +100,10 @@ fn add(
     let id = scene.add_root(Node::new("R76 section chart")).unwrap();
     let mut draw = Draw::new(id, Arc::new(mesh), Arc::new(material), model)
         .unwrap()
-        .with_shadows(NodeShadows { cast: false, receive: false });
+        .with_shadows(NodeShadows {
+            cast: false,
+            receive: false,
+        });
     draw.layer_mask = layer;
     draw.selected = selected;
     frame.draws.push(draw);
@@ -116,14 +119,36 @@ pub fn chart(shape: Shape, selected: bool, shifted: bool) -> Frame {
     frame.post_process.tone_map = ToneMapMode::Linear;
     frame.post_process.outline_width = if selected { 2. } else { 0. };
     frame.post_process.outline_color = [1., 0.5, 0., 1.];
-    assert_eq!(frame.view_projection.transform_vec4([0., 0., -2., 1.]), [0., 0., 0.25, 1.]);
-    assert_eq!(frame.view_projection.transform_vec4([0., 0., -4., 1.]), [0., 0., 0.75, 1.]);
+    assert_eq!(
+        frame.view_projection.transform_vec4([0., 0., -2., 1.]),
+        [0., 0., 0.25, 1.]
+    );
+    assert_eq!(
+        frame.view_projection.transform_vec4([0., 0., -4., 1.]),
+        [0., 0., 0.75, 1.]
+    );
     let mut scene = Scene::new();
     // Hidden ordinal zero would cover the whole target if accidental layer/
     // filtered-index lookup were used. Far blue ordinal one is never cut.
     let entire = square(-1., -1., 1., 1.);
-    add(&mut scene, &mut frame, polygon(&[&entire], -1.5), solid([0., 1., 0.]), Mat4::IDENTITY, 2, false);
-    add(&mut scene, &mut frame, polygon(&[&entire], -4.), solid([0., 0., 1.]), Mat4::IDENTITY, 1, false);
+    add(
+        &mut scene,
+        &mut frame,
+        polygon(&[&entire], -1.5),
+        solid([0., 1., 0.]),
+        Mat4::IDENTITY,
+        2,
+        false,
+    );
+    add(
+        &mut scene,
+        &mut frame,
+        polygon(&[&entire], -4.),
+        solid([0., 0., 1.]),
+        Mat4::IDENTITY,
+        1,
+        false,
+    );
     let all = square(-0.5, -0.5, 0.5, 0.5);
     let right = square(0., -0.5, 0.5, 0.5);
     let tr = square(0., 0., 0.5, 0.5);
@@ -143,10 +168,26 @@ pub fn chart(shape: Shape, selected: bool, shifted: bool) -> Frame {
     if !parts.is_empty() {
         assert_eq!(frame.draws.len(), DRAW);
         let model = Mat4::from_translation(Vec3::new(if shifted { 0.25 } else { 0. }, 0., 0.));
-        add(&mut scene, &mut frame, polygon(&parts, -2.), solid([1., 0., 0.]), model, 1, selected);
+        add(
+            &mut scene,
+            &mut frame,
+            polygon(&parts, -2.),
+            solid([1., 0., 0.]),
+            model,
+            1,
+            selected,
+        );
     }
     let badge = square(-0.875, 0.625, -0.625, 0.875);
-    add(&mut scene, &mut frame, polygon(&[&badge], -2.), solid([1., 0., 1.]), Mat4::IDENTITY, 1, false);
+    add(
+        &mut scene,
+        &mut frame,
+        polygon(&[&badge], -2.),
+        solid([1., 0., 1.]),
+        Mat4::IDENTITY,
+        1,
+        false,
+    );
     frame
 }
 
@@ -167,7 +208,11 @@ pub fn chart_literal(shape: Shape, shifted: bool, x: u32, y: u32) -> ([u8; 4], f
         Shape::Three => xn >= 0 && yn >= 0 && xn + yn <= 17,
         Shape::Empty => false,
     };
-    if inside && keep { (RED, 0.25) } else { (BLUE, 0.75) }
+    if inside && keep {
+        (RED, 0.25)
+    } else {
+        (BLUE, 0.75)
+    }
 }
 
 pub fn check_chart(fb: &SoftwareFramebuffer, shape: Shape, selected: bool, shifted: bool) {
@@ -178,7 +223,11 @@ pub fn check_chart(fb: &SoftwareFramebuffer, shape: Shape, selected: bool, shift
         for x in 0..64 {
             let i = (y * 64 + x) as usize;
             let (rgba, depth) = chart_literal(shape, shifted, x, y);
-            assert_eq!(fb.depth()[i].to_bits(), depth.to_bits(), "{name} depth ({x},{y})");
+            assert_eq!(
+                fb.depth()[i].to_bits(),
+                depth.to_bits(),
+                "{name} depth ({x},{y})"
+            );
             count += usize::from(rgba == RED);
             if !selected || !(12..60).contains(&x) || !(12..52).contains(&y) {
                 assert_eq!(fb.pixels()[i], rgba, "{name} RGBA ({x},{y})");
@@ -188,7 +237,9 @@ pub fn check_chart(fb: &SoftwareFramebuffer, shape: Shape, selected: bool, shift
         }
     }
     assert_eq!(count, red_count(shape));
-    if selected { assert!(outline > 0, "selected outline nonvacuous"); }
+    if selected {
+        assert!(outline > 0, "selected outline nonvacuous");
+    }
 }
 
 pub fn ordinary(frame: &Frame, workers: usize) -> SoftwareFramebuffer {
@@ -198,18 +249,34 @@ pub fn ordinary(frame: &Frame, workers: usize) -> SoftwareFramebuffer {
 }
 
 pub fn old_plane(draw_index: usize, shifted: bool) -> CpuDrawClipPlane {
-    CpuDrawClipPlane { draw_index, normal: Vec3::X, constant: if shifted { -0.25 } else { 0. } }
+    CpuDrawClipPlane {
+        draw_index,
+        normal: Vec3::X,
+        constant: if shifted { -0.25 } else { 0. },
+    }
 }
 
-pub fn single(frame: &Frame, draw_index: usize, shifted: bool, workers: usize) -> SoftwareFramebuffer {
+pub fn single(
+    frame: &Frame,
+    draw_index: usize,
+    shifted: bool,
+    workers: usize,
+) -> SoftwareFramebuffer {
     let mut target = SoftwareFramebuffer::new(64, 64).unwrap();
-    target.render_with_world_clipping(frame, &[old_plane(draw_index, shifted)], workers).unwrap();
+    target
+        .render_with_world_clipping(frame, &[old_plane(draw_index, shifted)], workers)
+        .unwrap();
     target
 }
 
 pub fn exact(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) {
     assert_eq!(a.pixels(), b.pixels());
-    assert!(a.depth().iter().zip(b.depth()).all(|(x, y)| x.to_bits() == y.to_bits()));
+    assert!(
+        a.depth()
+            .iter()
+            .zip(b.depth())
+            .all(|(x, y)| x.to_bits() == y.to_bits())
+    );
 }
 
 pub fn sentinel() -> SoftwareFramebuffer {
@@ -227,7 +294,11 @@ pub fn record(name: &str, worker: usize, fb: &SoftwareFramebuffer) {
     if let Some(dir) = std::env::var_os("TRIA_R76_SECTION_RAW") {
         let dir = std::path::PathBuf::from(dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let depth: Vec<u8> = fb.depth().iter().flat_map(|v| v.to_bits().to_le_bytes()).collect();
+        let depth: Vec<u8> = fb
+            .depth()
+            .iter()
+            .flat_map(|v| v.to_bits().to_le_bytes())
+            .collect();
         std::fs::write(dir.join(format!("{name}-w{worker}.rgba")), fb.rgba8()).unwrap();
         std::fs::write(dir.join(format!("{name}-w{worker}.depth")), depth).unwrap();
     }
@@ -243,7 +314,15 @@ pub fn varying_frame() -> Frame {
     frame.post_process.tone_map = ToneMapMode::Linear;
     let xy = square(-0.5, -0.5, 0.5, 0.5);
     let mut scene = Scene::new();
-    add(&mut scene, &mut frame, polygon(&[&xy], -1.5), solid([0., 1., 0.]), Mat4::IDENTITY, 2, false);
+    add(
+        &mut scene,
+        &mut frame,
+        polygon(&[&xy], -1.5),
+        solid([0., 1., 0.]),
+        Mat4::IDENTITY,
+        2,
+        false,
+    );
     // Same projected coverage, unequal positive W=1.5 and 2.5; analytic
     // perspective U and depth independent of the new volume implementation.
     let vertices = [
@@ -251,28 +330,48 @@ pub fn varying_frame() -> Frame {
         (0.5, -0.5, 2.5, 1., 1.),
         (0.5, 0.5, 2.5, 1., 0.),
         (-0.5, 0.5, 1.5, 0., 0.),
-    ].into_iter().map(|(x,y,w,u,v)| Vertex {
-        position: Vec3::new(x*w, y*w, -w), normal: Vec3::Z, uv: [u,v],
-    }).collect();
-    let texture = Texture::new(4,1,PALETTE.into_iter().flatten().collect())
-        .unwrap().with_color_space(ColorSpace::Linear).with_filter(TextureFilter::Nearest)
+    ]
+    .into_iter()
+    .map(|(x, y, w, u, v)| Vertex {
+        position: Vec3::new(x * w, y * w, -w),
+        normal: Vec3::Z,
+        uv: [u, v],
+    })
+    .collect();
+    let texture = Texture::new(4, 1, PALETTE.into_iter().flatten().collect())
+        .unwrap()
+        .with_color_space(ColorSpace::Linear)
+        .with_filter(TextureFilter::Nearest)
         .with_address_modes(AddressMode::ClampToEdge, AddressMode::ClampToEdge);
     let material = Material {
-        unlit: true, double_sided: true, texture: Some(Arc::new(texture)), ..Default::default()
+        unlit: true,
+        double_sided: true,
+        texture: Some(Arc::new(texture)),
+        ..Default::default()
     };
     assert_eq!(frame.draws.len(), VARYING_DRAW);
-    add(&mut scene, &mut frame, MeshData::from_vertices(vertices,vec![0,1,2,0,2,3]).unwrap(), material, Mat4::IDENTITY, 1, false);
+    add(
+        &mut scene,
+        &mut frame,
+        MeshData::from_vertices(vertices, vec![0, 1, 2, 0, 2, 3]).unwrap(),
+        material,
+        Mat4::IDENTITY,
+        1,
+        false,
+    );
     frame
 }
 
 pub fn varying_kept(shape: Shape, x: u32, y: u32) -> bool {
-    (16..48).contains(&x) && (16..48).contains(&y) && match shape {
-        Shape::Full => true,
-        Shape::Right => x >= 32,
-        Shape::All => x >= 32 && y < 32,
-        Shape::Any => x >= 32 || y < 32,
-        _ => unreachable!("varying mask only tests projected signs"),
-    }
+    (16..48).contains(&x)
+        && (16..48).contains(&y)
+        && match shape {
+            Shape::Full => true,
+            Shape::Right => x >= 32,
+            Shape::All => x >= 32 && y < 32,
+            Shape::Any => x >= 32 || y < 32,
+            _ => unreachable!("varying mask only tests projected signs"),
+        }
 }
 
 pub fn check_varying(fb: &SoftwareFramebuffer, old: &SoftwareFramebuffer, shape: Shape) {

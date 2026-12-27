@@ -13,5 +13,7 @@ fn r76_legacy_nearest_and_individual_triangle_contacts() {
         hits += actual.len();
     }
     assert_eq!((count, hits), (11, 18));
-    println!("R76_ALL_RAY_TERMINAL phase=legacy cases={count} hits={hits} nearest=exact invalid=exact");
+    println!(
+        "R76_ALL_RAY_TERMINAL phase=legacy cases={count} hits={hits} nearest=exact invalid=exact"
+    );
 }

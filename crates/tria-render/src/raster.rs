@@ -10,11 +10,10 @@ use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CpuBakedLightmap, CpuBakedLightmapError, CpuDrawClipPlane, CpuDrawClipVolume,
     CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError,
-    CsmSettings, DirectionalLight, Draw,
-    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
-    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
-    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
+    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
@@ -2083,7 +2082,14 @@ impl SoftwareFramebuffer {
                 let plane = world_clip::for_draw(clip_planes, draw_index);
                 let volume = world_clip::volume_for_draw(clip_volumes, draw_index);
                 let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
-                batch.push((draw, binding, plane, volume, opacity, Ok(ScreenMesh::default())));
+                batch.push((
+                    draw,
+                    binding,
+                    plane,
+                    volume,
+                    opacity,
+                    Ok(ScreenMesh::default()),
+                ));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
@@ -3568,24 +3574,28 @@ impl Band<'_> {
             clip_volume: context.clip_volume,
             ..Default::default()
         };
-        let mut triangle =
-            |tri| {
-                visit_clipped_triangle(tri, |t| {
-                    // Separate ordinary, one-plane and section-volume sample
-                    // loops. Unbound triangles (including plain unlit) do not
-                    // pay a per-pixel plane test.
-                    if volume {
-                        if specialize {
-                            self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true>(
-                                light, draw, t, false, plain_context, false,
-                            );
-                        } else {
-                            self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true>(
+        let mut triangle = |tri| {
+            visit_clipped_triangle(tri, |t| {
+                // Separate ordinary, one-plane and section-volume sample
+                // loops. Unbound triangles (including plain unlit) do not
+                // pay a per-pixel plane test.
+                if volume {
+                    if specialize {
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true>(
+                            light,
+                            draw,
+                            t,
+                            false,
+                            plain_context,
+                            false,
+                        );
+                    } else {
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
-                        }
-                    } else {
-                        match (specialize, clipped) {
+                    }
+                } else {
+                    match (specialize, clipped) {
                             (true, false) => self
                                 .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false>(
                                     light, draw, t, false, plain_context, false,
@@ -3603,9 +3613,9 @@ impl Band<'_> {
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
-                    }
-                })
-            };
+                }
+            })
+        };
         if let Some(index) = &mesh.band_triangles {
             index.visit(top, |id| triangle(mesh.triangle(draw, id)));
             return;
