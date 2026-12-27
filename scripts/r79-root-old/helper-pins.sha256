@@ -1,0 +1,13 @@
+101ac836228bcd3bdee72dcf7af3e6bf07f2f27cc9e6095ea0ec9e925fade052  scripts/r79-polygon-crossing-old/helper-pins.sha256
+dbe8072152fc68adc139f928243f3a9d05a744c9243da8e4036842b028923232  scripts/r79-polygon-crossing-old/official-r188-polygon.mjs
+f31ce7614ab00e3a4135677979e9fe9ed7cca0b2b5d7ccb3d13d7ea40c2030ca  scripts/r79-polygon-crossing-old/official.expected.json
+4d08243e41ffa3358d8d94f1c6245bb1473e0abe51ff6defec002c60fa295d46  scripts/r79-polygon-crossing-old/oracle.expected.json
+3031312af23504490bf63ee7c7e98ef70ac4dfed9002da1bea40a2280e2e3e87  scripts/r79-polygon-crossing-old/parser-selftest.py
+c5fc0a0979c38683d021dcf2c3c27a026c0300250ff823c9ccc8a3c317da4a4c  scripts/r79-polygon-crossing-old/polygon-oracle.py
+1b8ea0e0b2a82abe15fcad900a763c7ad6664a320244ae9535106fd66ed50e23  scripts/r79-polygon-crossing-old/run.sh
+4e7f50989db76630e860e08803b2c96fc4dd8f62d6c4c366425752046966b7dc  scripts/r79-polygon-crossing-old/verify-r79-polygon.py
+fd65dc3d244d13a24930ed5f3b930ff5f37f5901a2e0711642d3dc7011bba25c  scripts/r79-polygon-crossing-old/verify-source.py
+f4852b513e92f5bb7076f750b14831c9f7c926dc462137f8cf17adb3e1a7d2dd  scripts/r79-root-old/paths.txt
+1b4339af26dd90916ac4415bf747c7768af4cb2a5df73a46b937f8fdb95e9f1a  scripts/r79-root-old/verify.sh
+48af75b7d4e3aa753f0a162fa32abe6e9fff055efe6b959bb9c7a77d0e6dc86b  scripts/r79-studio-post-host/origin.json
+d03d9b836064fe6a785bef9d4463f825a0b11d25d6af6dcd5e517d46ae8f6ef6  scripts/r79-studio-post-host/verify-old-inputs.py

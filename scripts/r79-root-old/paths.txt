@@ -1,0 +1,15 @@
+M	.github/workflows/ci.yml
+A	scripts/r79-polygon-crossing-old/helper-pins.sha256
+A	scripts/r79-polygon-crossing-old/official-r188-polygon.mjs
+A	scripts/r79-polygon-crossing-old/official.expected.json
+A	scripts/r79-polygon-crossing-old/oracle.expected.json
+A	scripts/r79-polygon-crossing-old/parser-selftest.py
+A	scripts/r79-polygon-crossing-old/polygon-oracle.py
+A	scripts/r79-polygon-crossing-old/run.sh
+A	scripts/r79-polygon-crossing-old/verify-r79-polygon.py
+A	scripts/r79-polygon-crossing-old/verify-source.py
+A	scripts/r79-root-old/helper-pins.sha256
+A	scripts/r79-root-old/paths.txt
+A	scripts/r79-root-old/verify.sh
+A	scripts/r79-studio-post-host/origin.json
+A	scripts/r79-studio-post-host/verify-old-inputs.py
