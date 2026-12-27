@@ -299,6 +299,18 @@ export class TriaEngine {
    */
   set_node_draw_layer_mask(id: number, mask: number): void;
   /**
+   * Converts an authored local normal with the inverse-transpose world linear basis.
+   * Returns an owned unit normal; translation is ignored, reflections and shear
+   * are preserved. Rejects singular or unrepresentable linear inverses.
+   */
+  node_local_normal_to_world(id: number, normal: Float32Array): Float32Array;
+  /**
+   * Converts a world normal to the current authored local space with the
+   * transposed world linear basis. Shares the same checked linear inverse
+   * admission as the forward conversion. Does not change or render the scene.
+   */
+  node_world_normal_to_local(id: number, normal: Float32Array): Float32Array;
+  /**
    * Sets the stage-wide active draw-layer mask. Draw attachments participate
    * when their mask intersects this one, subject to authored visibility.
    * All bits are active by default. This is not camera-specific.
@@ -338,6 +350,13 @@ export class TriaEngine {
    * Name of a node.
    */
   node_name(id: number): string;
+  /**
+   * Parses one bounded ordinary PCD v0.7 file into a new independent static
+   * point geometry. Native ASCII, little-endian binary and field-major LZF
+   * decoding retain the admitted order and attributes. No node, material,
+   * URL or Gaussian-splat resource is created.
+   */
+  import_pcd(bytes: Uint8Array): number;
   /**
    * Parses caller-owned ordinary ASCII or binary PLY into a new independent
    * static geometry with the fixed bounded import profile. This does not
@@ -954,6 +973,7 @@ export interface InitOutput {
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;
+  readonly triaengine_import_pcd: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_ply: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_import_stl: (a: number, b: number, c: number) => [number, number, number];
@@ -974,6 +994,7 @@ export interface InitOutput {
   readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_draw_layer_masks: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_geometries: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_local_normal_to_world: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_local_to_world: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_name: (a: number, b: number) => [number, number, number, number];
@@ -982,6 +1003,7 @@ export interface InitOutput {
   readonly triaengine_node_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_visible: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_world: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_world_normal_to_local: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_orthographic_camera_bounds_values: (a: number) => [number, number];
   readonly triaengine_orthographic_camera_values: (a: number) => [number, number];

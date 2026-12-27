@@ -3,6 +3,7 @@ use tria_math::Vec3;
 
 use crate::{
     Aabb, BoundsBvh, MeshData, MeshError, SampleCurve3, Vertex,
+    advanced::sampled_frame_normal,
     polygon::{Point, area, triangulate, turn},
     primitives::budget,
 };
@@ -334,8 +335,11 @@ pub fn extrude_with(
 /// A solid that follows a curve with a flat shape as its cross-section.
 ///
 /// At the start, Y of the shape points up as far as the curve allows, and X to the left
-/// seen along the curve. From there the shape turns with the curve and not around it. Both
-/// ends are closed. Where the curve bends tighter than the shape is wide, faces overlap.
+/// seen along the curve. Subsequent samples retain the ordinary acute frame projection;
+/// nonacute or ill-conditioned turns use widened cross-axis transport where available.
+/// Exactly antiparallel samples retain a valid old phase because the sampled pair does not
+/// determine a unique turn axis. Both ends are closed. Where the curve bends tighter than
+/// the shape is wide, faces overlap.
 ///
 /// ```
 /// use tria_geometry::extrude_along_curve;
@@ -374,6 +378,17 @@ pub fn extrude_along_curve<C: SampleCurve3>(
         };
         let y = y.or_else(|| level(-Vec3::Z)).or_else(|| level(Vec3::X));
         let y = y.unwrap_or(up);
+        // Keep the initial frame and old fallback. At subsequent samples, share
+        // the tube's stable sampled transport. Retain the original represented
+        // frame when the result is numerically equal (including signed zeros).
+        let y = if let Some(previous) = axes
+            && let Some(transported) = sampled_frame_normal(previous[2], along, up)
+            && transported != y
+        {
+            transported
+        } else {
+            y
+        };
         let frame = [y.cross(along), y, along];
         axes = Some(frame);
         levels.push(Level {

@@ -453,7 +453,7 @@ pub fn lathe(profile: &[(f32, f32)], radial_segments: u32) -> Result<MeshData, M
 
 /// Selects a finite sampled frame normal, retaining ordinary projection
 /// while it is perpendicular and the adjacent represented turn is acute.
-fn tube_frame_normal(previous: Vec3, tangent: Vec3, normal: Vec3) -> Option<Vec3> {
+pub(crate) fn sampled_frame_normal(previous: Vec3, tangent: Vec3, normal: Vec3) -> Option<Vec3> {
     type Wide = [f64; 3];
 
     fn dot(a: Wide, b: Wide) -> f64 {
@@ -557,7 +557,7 @@ pub fn tube_along_curve<C: SampleCurve3>(
         let u_frac = i as f32 / tubular_segments as f32;
         let center = curve.sample_point(u_frac);
         let tangent = curve.sample_tangent(u_frac).try_normalize().unwrap_or(t0);
-        normal_frame = tube_frame_normal(previous_tangent, tangent, normal_frame)
+        normal_frame = sampled_frame_normal(previous_tangent, tangent, normal_frame)
             .ok_or(MeshError::InvalidPrimitive)?;
         previous_tangent = tangent;
         let binormal = tangent
