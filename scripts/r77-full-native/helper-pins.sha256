@@ -1,0 +1,3 @@
+1bc5583fa5ac1ba942fd2e648a66c959f1428130dd53c6a135ac7e1fd5188053  scripts/r77-full-native/current-pins.json
+eb1cbe0adcd32ee10bcf0d6cd2354f926b37069b3bf04cf2b442a8d539c17e33  scripts/r77-full-native/run-workspace.sh
+4a5930b46cdc546324d033ea61984d1090927c0db72689ee66d45f183421cef2  scripts/r77-full-native/verify-workspace.py

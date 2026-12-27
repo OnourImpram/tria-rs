@@ -1,0 +1,26 @@
+{
+  "acceptedMain": "e49421299acf045a49c0c4cb439e5ef04e20bbf7",
+  "acceptedTree": "6c0ead82cf1b24d18a8de014d54bfc0d5c090bf6",
+  "artifact": 17953583692,
+  "classification": "independently_admitted_actual_old_healthy_ordinary_depth_order_and_missing_additive_depth_only_api",
+  "helper": "e33b3aaf6629009d1972cb625ea733d8fd686f14",
+  "helperTree": "b7a0dd340f7bd67fb8fc0a8f5587007ff6bf9a5b",
+  "independentReceipt": {
+    "bytes": 38000,
+    "sha256": "d5bc126da2ae53e861bb7439533749fdcc38e14f70e4fced605ef06b5c7d52cb"
+  },
+  "job": 160954125033,
+  "oldBytes": 2359296,
+  "oldCompleteRaw": 144,
+  "oldJoined": {
+    "bytes": 35232,
+    "sha256": "b89fd8c15221f209a11c47a300fd065c7edf72e893c307518f1303ff0c1f209f"
+  },
+  "original": {
+    "bytes": 56336,
+    "sha256": "ffb1d0b94a11f0916662bc3b35efa3046fad5c91ab9a8efe0c843a1bbd5da9e3"
+  },
+  "run": 52054842275,
+  "test": "2e391e6c66dba52570a9d27afa7ab7ee95acef8a",
+  "testTree": "b22202b6c3970cd533a9db6e6d639b03d819b934"
+}

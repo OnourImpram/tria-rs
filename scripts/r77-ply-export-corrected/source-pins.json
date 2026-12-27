@@ -1,0 +1,120 @@
+{
+  "base": "e49421299acf045a49c0c4cb439e5ef04e20bbf7",
+  "baseTree": "6c0ead82cf1b24d18a8de014d54bfc0d5c090bf6",
+  "canonical": "2e391e6c66dba52570a9d27afa7ab7ee95acef8a",
+  "canonicalTree": "b22202b6c3970cd533a9db6e6d639b03d819b934",
+  "chain": [
+    {
+      "commit": "88a99205b50cc00d1e4b1e67aa6510b03574ce84",
+      "parent": "564c46d8a54854101d5ba71871e5a97ff385d162",
+      "tree": "e6757a6cc2fa4f46369653482e0a66fbb64c17d2"
+    },
+    {
+      "commit": "564c46d8a54854101d5ba71871e5a97ff385d162",
+      "parent": "c38553d4f697e18642d35cbaf18cdf0d7092df4f",
+      "tree": "7946872c87bc23b49f4fd1ddeb8403facb224c57"
+    },
+    {
+      "commit": "c38553d4f697e18642d35cbaf18cdf0d7092df4f",
+      "parent": "2e391e6c66dba52570a9d27afa7ab7ee95acef8a",
+      "tree": "15ddcadb9aaccaf1bfeaabe2f6616b7883bc52fc"
+    },
+    {
+      "commit": "2e391e6c66dba52570a9d27afa7ab7ee95acef8a",
+      "parent": "e49421299acf045a49c0c4cb439e5ef04e20bbf7",
+      "tree": "b22202b6c3970cd533a9db6e6d639b03d819b934"
+    }
+  ],
+  "files": {
+    "crates/tria-geometry/src/formats.rs": {
+      "bytes": 81365,
+      "sha256": "383a5e7039ca6039736c76710191faeada33f517934ece1e21f0c336034178d1"
+    },
+    "crates/tria-geometry/src/lib.rs": {
+      "bytes": 1486,
+      "sha256": "81257150b35902f2ae05a97ccb0b88d817b52c809071fa2a77a68cb683b90f05"
+    },
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 39176,
+      "sha256": "b3008f0bafe24837bab96fca821fb0cf0bf8ae53756c9b990e1a7847e30469d9"
+    },
+    "crates/tria-wasm/src/geometry/r77_ply_export_controls.rs": {
+      "bytes": 7957,
+      "sha256": "4a4ec393d1a6e03d6516fc4804b4f70bd3c9154e21a9b82bef3ff6c5fe0380eb"
+    },
+    "crates/tria-wasm/src/geometry/r77_ply_export_tests.rs": {
+      "bytes": 7820,
+      "sha256": "3afabe4e3bb3dd5516e729eed883b85290e11fa3f9aae9a4064d86167fd7ad44"
+    },
+    "docs/ASSETS.md": {
+      "bytes": 98038,
+      "sha256": "cf00369d42d821f4a5d516f89a8c5375cdfd700e4abd2661a907fe865596f5f6"
+    },
+    "docs/EXTERNAL_ASSET_WORKFLOW.md": {
+      "bytes": 17259,
+      "sha256": "895aff9412938b4e81bcfbb5f5e3f048005854471ef7350a05d0a667d0f66f6c"
+    },
+    "docs/THREEJS_REFERENCE.md": {
+      "bytes": 32600,
+      "sha256": "6e7c01787dfdc87660612350692064902fa5311ea3b12a638f6329dc3159bcb5"
+    },
+    "packages/tria-web/README.md": {
+      "bytes": 88550,
+      "sha256": "00a988fb51cf71ec64bd69980d450b5c78f858f6ec405dc93632cc554fddaf50"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "bytes": 120062,
+      "sha256": "9342aed18ae348d23d598454dc8ab260beb3d27ad8d76b9820fd1906069732a0"
+    },
+    "packages/tria-web/test/r77-ply-export.test.mjs": {
+      "bytes": 10996,
+      "sha256": "091642c7fbf68b0d03161d07e6e84fb43200970a92231098a8ced4c1ba103dd3"
+    },
+    "packages/tria-web/test/r77-ply-export.types.ts": {
+      "bytes": 563,
+      "sha256": "c2c495f39624d99f85c7b8e222257773a5c2b437a68dbe6f1113ccc4875bd8cd"
+    },
+    "scripts/npm_consumer.py": {
+      "bytes": 124858,
+      "sha256": "7b416fe857ed6af738b8c3c961b6ade00165b285a2d761e4c78144b510ad92e3"
+    }
+  },
+  "oldFixtures": {
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 38556,
+      "sha256": "3fb1350f621bbb08986ee86fc3346e13dc94277339f9ab35fc0c9cbef22c742a"
+    },
+    "crates/tria-wasm/src/geometry/r77_ply_export_controls.rs": {
+      "bytes": 7525,
+      "sha256": "7c104c98f4a8ab68fea3bc650e0816db13c97ef5371ebdb69bbd262cd0562ae5"
+    },
+    "crates/tria-wasm/src/geometry/r77_ply_export_tests.rs": {
+      "bytes": 7529,
+      "sha256": "1483dbad51ab9600fdc4565f044e92360f7072cd7eb87127be064bfef214b416"
+    },
+    "packages/tria-web/test/r77-ply-export.test.mjs": {
+      "bytes": 10996,
+      "sha256": "091642c7fbf68b0d03161d07e6e84fb43200970a92231098a8ced4c1ba103dd3"
+    },
+    "packages/tria-web/test/r77-ply-export.types.ts": {
+      "bytes": 563,
+      "sha256": "c2c495f39624d99f85c7b8e222257773a5c2b437a68dbe6f1113ccc4875bd8cd"
+    }
+  },
+  "unchanged": {
+    "crates/tria-geometry/src/mesh.rs": {
+      "bytes": 30113,
+      "sha256": "c438b6dbc3b22a57106aa6fcebdbf0f676bef622bd2710702f9a4f47fc67b040"
+    },
+    "crates/tria-math/src/color.rs": {
+      "bytes": 9002,
+      "sha256": "7d0635a9700de3e5827183bb00799a7916405c5bb4557f382ec6969293aed6b6"
+    },
+    "crates/tria-wasm/src/ids.rs": {
+      "bytes": 3594,
+      "sha256": "6aeffdb2108818e2710e09eb0468023e494a7f458172237cf876c380f5975a28"
+    }
+  },
+  "webInputCount": 297,
+  "webInputSha256": "07e671ee3ffa5b278c44a10c529727932212d5fbebd8fe229b6eb7956dfbb1e4"
+}

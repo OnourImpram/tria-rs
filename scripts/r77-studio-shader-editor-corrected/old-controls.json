@@ -1,0 +1,559 @@
+{
+  "independent": {
+    "bytes": 32417,
+    "sha256": "c1d175c4a56bad7e8c239fb87c9bc276274704899e2d8fc0725e2bd62fe46819"
+  },
+  "nativeClipboardControls": 6,
+  "nativeDenials": 4,
+  "nativeDownloadControls": 6,
+  "noJsControls": 2,
+  "oldActual": {
+    "bytes": 311251,
+    "sha256": "86ba7463bf00f0341dff640b3c9088072d302fa4d32a8b44bec542eb854e8a08"
+  },
+  "oldActualExits": {
+    "browser": 1,
+    "guard": 0,
+    "native": 0
+  },
+  "oldBrowserReloadFallback": {
+    "raw/desktop-end.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/mobile-end.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    }
+  },
+  "oldBrowserRetained": {
+    "raw/desktop-dissolve-before.json": {
+      "bytes": 1001,
+      "sha256": "5ea7564d9b3f9ca8b3e17992aedc8ff74533ab7af5870eb6d85aaeb2660713d6"
+    },
+    "raw/desktop-dissolve-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "4c81f2ebb1f980e8e7f39e55c9e00937eee681156f4b0e7a004fafddd14509c4"
+    },
+    "raw/desktop-dissolve-before.wgsl": {
+      "bytes": 4954,
+      "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+    },
+    "raw/desktop-dissolve-download.wgsl": {
+      "bytes": 4954,
+      "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+    },
+    "raw/desktop-dissolve-reset.json": {
+      "bytes": 1001,
+      "sha256": "5ea7564d9b3f9ca8b3e17992aedc8ff74533ab7af5870eb6d85aaeb2660713d6"
+    },
+    "raw/desktop-dissolve-reset.rgba": {
+      "bytes": 1696320,
+      "sha256": "4c81f2ebb1f980e8e7f39e55c9e00937eee681156f4b0e7a004fafddd14509c4"
+    },
+    "raw/desktop-dissolve-reset.wgsl": {
+      "bytes": 4954,
+      "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+    },
+    "raw/desktop-end.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/desktop-end.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/desktop-fresh-hologram.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/desktop-fresh-hologram.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/desktop-fresh-hologram.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/desktop-hologram-before.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/desktop-hologram-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/desktop-hologram-before.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/desktop-hologram-download.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/desktop-hologram-reset.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/desktop-hologram-reset.rgba": {
+      "bytes": 1696320,
+      "sha256": "cacc2fb5838304ff88ca033039b132816f6732137e6f168967907ef7eb9f8e14"
+    },
+    "raw/desktop-hologram-reset.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/desktop-waves-before.json": {
+      "bytes": 797,
+      "sha256": "1cea6882923859eac67b18766fbbc895f7289cd7ca1b72bfe1e0d6ba28cd4ad9"
+    },
+    "raw/desktop-waves-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "3b5a3d54b748dba71d84e5364b38da2e270e13176e04fb14c8109f3166f80873"
+    },
+    "raw/desktop-waves-before.wgsl": {
+      "bytes": 4013,
+      "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+    },
+    "raw/desktop-waves-download.wgsl": {
+      "bytes": 4013,
+      "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+    },
+    "raw/desktop-waves-reset.json": {
+      "bytes": 797,
+      "sha256": "1cea6882923859eac67b18766fbbc895f7289cd7ca1b72bfe1e0d6ba28cd4ad9"
+    },
+    "raw/desktop-waves-reset.rgba": {
+      "bytes": 1696320,
+      "sha256": "3b5a3d54b748dba71d84e5364b38da2e270e13176e04fb14c8109f3166f80873"
+    },
+    "raw/desktop-waves-reset.wgsl": {
+      "bytes": 4013,
+      "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+    },
+    "raw/mobile-dissolve-before.json": {
+      "bytes": 1001,
+      "sha256": "5ea7564d9b3f9ca8b3e17992aedc8ff74533ab7af5870eb6d85aaeb2660713d6"
+    },
+    "raw/mobile-dissolve-before.rgba": {
+      "bytes": 678528,
+      "sha256": "faa9b29c869daa2b02e85463de701c18577fe475ce09387a793acea9dea63adc"
+    },
+    "raw/mobile-dissolve-before.wgsl": {
+      "bytes": 4954,
+      "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+    },
+    "raw/mobile-dissolve-download.wgsl": {
+      "bytes": 4954,
+      "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+    },
+    "raw/mobile-dissolve-reset.json": {
+      "bytes": 1001,
+      "sha256": "5ea7564d9b3f9ca8b3e17992aedc8ff74533ab7af5870eb6d85aaeb2660713d6"
+    },
+    "raw/mobile-dissolve-reset.rgba": {
+      "bytes": 678528,
+      "sha256": "faa9b29c869daa2b02e85463de701c18577fe475ce09387a793acea9dea63adc"
+    },
+    "raw/mobile-dissolve-reset.wgsl": {
+      "bytes": 4954,
+      "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+    },
+    "raw/mobile-end.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/mobile-end.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/mobile-fresh-hologram.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/mobile-fresh-hologram.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    },
+    "raw/mobile-fresh-hologram.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/mobile-hologram-before.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/mobile-hologram-before.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    },
+    "raw/mobile-hologram-before.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/mobile-hologram-download.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/mobile-hologram-reset.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "raw/mobile-hologram-reset.rgba": {
+      "bytes": 678528,
+      "sha256": "76cf0c1535bf1321b6a18f62a4c615449dc7c72118729d704f2984a958c74c59"
+    },
+    "raw/mobile-hologram-reset.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "raw/mobile-waves-before.json": {
+      "bytes": 797,
+      "sha256": "1cea6882923859eac67b18766fbbc895f7289cd7ca1b72bfe1e0d6ba28cd4ad9"
+    },
+    "raw/mobile-waves-before.rgba": {
+      "bytes": 678528,
+      "sha256": "c932e191119662626177357f8b8620f83cdfaba5814d435360230dd57597973b"
+    },
+    "raw/mobile-waves-before.wgsl": {
+      "bytes": 4013,
+      "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+    },
+    "raw/mobile-waves-download.wgsl": {
+      "bytes": 4013,
+      "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+    },
+    "raw/mobile-waves-reset.json": {
+      "bytes": 797,
+      "sha256": "1cea6882923859eac67b18766fbbc895f7289cd7ca1b72bfe1e0d6ba28cd4ad9"
+    },
+    "raw/mobile-waves-reset.rgba": {
+      "bytes": 678528,
+      "sha256": "c932e191119662626177357f8b8620f83cdfaba5814d435360230dd57597973b"
+    },
+    "raw/mobile-waves-reset.wgsl": {
+      "bytes": 4013,
+      "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+    }
+  },
+  "oldGuardReceipt": {
+    "bytes": 4992,
+    "sha256": "fe00d0edd60153c229945292106415fb5eaab2f8f1ec65261114cc265d108113"
+  },
+  "oldNative": {
+    "native/dissolve.json": {
+      "bytes": 1001,
+      "sha256": "5ea7564d9b3f9ca8b3e17992aedc8ff74533ab7af5870eb6d85aaeb2660713d6"
+    },
+    "native/dissolve.rgba": {
+      "bytes": 27648,
+      "sha256": "1f3a8319a6281ef0cc50b18e3ce476460726906c5bca211754d51eb6990f0e8f"
+    },
+    "native/dissolve.wgsl": {
+      "bytes": 4954,
+      "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+    },
+    "native/hologram.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "native/hologram.rgba": {
+      "bytes": 27648,
+      "sha256": "a48fba1784bc4a2a0c05c76277b56a0c6614baa192719d761d8d5ae4010c230e"
+    },
+    "native/hologram.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "native/oracle.json": {
+      "bytes": 215,
+      "sha256": "3880befd7a4ea57012dd018eae544ec77672f72c75efd167e9fd8bf6629b06c1"
+    },
+    "native/rejection-after-id.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/rejection-after-overflow.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/rejection-after-short.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/rejection-after-values.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/rejection-before.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/restored.json": {
+      "bytes": 754,
+      "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+    },
+    "native/restored.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/restored.wgsl": {
+      "bytes": 2401,
+      "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+    },
+    "native/scalar.json": {
+      "bytes": 754,
+      "sha256": "0c5cf9f14799134768effa984ed36c2f51fbe586c9bd9642b146aeaedc58ceeb"
+    },
+    "native/scalar.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/scalar.wgsl": {
+      "bytes": 2401,
+      "sha256": "1f9e62644a85dc1a5f62ee2864b01ef305fcd99a539753529963bdc647d3e0b6"
+    },
+    "native/vector.json": {
+      "bytes": 753,
+      "sha256": "ef12f944bf65089b44ff6fbfe6d5de69fcc3aa410e1b652d1f1ab914713c33ac"
+    },
+    "native/vector.rgba": {
+      "bytes": 27648,
+      "sha256": "b55f675ffed99217923105e01e2f473cb08c2c5acf8bfd69234557df740a826b"
+    },
+    "native/vector.wgsl": {
+      "bytes": 2401,
+      "sha256": "4c12e5fe5b6a7368e8e56be867df04db8be996defd6051fc868042fcbee43ec9"
+    },
+    "native/waves.json": {
+      "bytes": 797,
+      "sha256": "1cea6882923859eac67b18766fbbc895f7289cd7ca1b72bfe1e0d6ba28cd4ad9"
+    },
+    "native/waves.rgba": {
+      "bytes": 27648,
+      "sha256": "72f69c9fa3c391c396aa345f5c2c46e35147843e7abccfcee80a0b1a4904fa73"
+    },
+    "native/waves.wgsl": {
+      "bytes": 4013,
+      "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+    }
+  },
+  "oldProvider": {
+    "artifact": {
+      "bytes": 3950944,
+      "sha256": "7e4d649ea9cbdcd6717a0bbbade3e09ca3ef1e02ad425335665708667942d7cb"
+    },
+    "artifactId": 17954500363,
+    "decodedLog": {
+      "bytes": 100511,
+      "sha256": "94fe77b13f25e8c77caf29dcb3c7e464e0531dcdd42d08b3ea52d88162a52ef1"
+    },
+    "exactLogBlocks": {
+      "pure.log": {
+        "exactBytes": {
+          "bytes": 118,
+          "sha256": "58b880726e20c5922284bf4d2b7935f17dc67fd437771ab98da3ce0edc14b718"
+        },
+        "firstLine": 949,
+        "lines": 1
+      },
+      "receipt.json": {
+        "exactBytes": {
+          "bytes": 4992,
+          "sha256": "fe00d0edd60153c229945292106415fb5eaab2f8f1ec65261114cc265d108113"
+        },
+        "firstLine": 950,
+        "lines": 178
+      },
+      "reuse-proof.json": {
+        "exactBytes": {
+          "bytes": 8587,
+          "sha256": "23d6c8c68b0d78b8151f0ba5d28c3682a2cca0cec690efea48a9d4f020b8cc55"
+        },
+        "firstLine": 392,
+        "lines": 218
+      }
+    },
+    "jobConclusion": "success",
+    "jobId": 160954124757,
+    "runId": 52054842275
+  },
+  "oldTargets": 2,
+  "oldViews": [
+    {
+      "keyboardPicker": 0,
+      "layout": [
+        {
+          "actualDistinctPosition": 1,
+          "actualNodes": 21,
+          "actualOutputMarks": 0,
+          "actualWires": 0,
+          "clipAndDownload": {
+            "bytes": 2401,
+            "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+          },
+          "expectedOutputMarks": 5,
+          "expectedTypedWires": 18,
+          "name": "hologram",
+          "nativeGraph": {
+            "bytes": 754,
+            "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+          },
+          "nativeWgsl": {
+            "bytes": 2401,
+            "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+          },
+          "preset": 0,
+          "transform": "translate(16,1256)"
+        },
+        {
+          "actualDistinctPosition": 1,
+          "actualNodes": 29,
+          "actualOutputMarks": 0,
+          "actualWires": 0,
+          "clipAndDownload": {
+            "bytes": 4954,
+            "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+          },
+          "expectedOutputMarks": 5,
+          "expectedTypedWires": 32,
+          "name": "dissolve",
+          "nativeGraph": {
+            "bytes": 1001,
+            "sha256": "5ea7564d9b3f9ca8b3e17992aedc8ff74533ab7af5870eb6d85aaeb2660713d6"
+          },
+          "nativeWgsl": {
+            "bytes": 4954,
+            "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+          },
+          "preset": 4,
+          "transform": "translate(16,1752)"
+        },
+        {
+          "actualDistinctPosition": 1,
+          "actualNodes": 21,
+          "actualOutputMarks": 0,
+          "actualWires": 0,
+          "clipAndDownload": {
+            "bytes": 4013,
+            "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+          },
+          "expectedOutputMarks": 6,
+          "expectedTypedWires": 18,
+          "name": "waves",
+          "nativeGraph": {
+            "bytes": 797,
+            "sha256": "1cea6882923859eac67b18766fbbc895f7289cd7ca1b72bfe1e0d6ba28cd4ad9"
+          },
+          "nativeWgsl": {
+            "bytes": 4013,
+            "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+          },
+          "preset": 6,
+          "transform": "translate(16,1256)"
+        }
+      ],
+      "nativeFrameDimensions": [
+        720,
+        589
+      ],
+      "pointerNumberControls": 0,
+      "targetPassed": false,
+      "view": "desktop"
+    },
+    {
+      "keyboardPicker": 0,
+      "layout": [
+        {
+          "actualDistinctPosition": 1,
+          "actualNodes": 21,
+          "actualOutputMarks": 0,
+          "actualWires": 0,
+          "clipAndDownload": {
+            "bytes": 2401,
+            "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+          },
+          "expectedOutputMarks": 5,
+          "expectedTypedWires": 18,
+          "name": "hologram",
+          "nativeGraph": {
+            "bytes": 754,
+            "sha256": "0e684439f098367d1961bc8052e4c5f6a60ac1da738ae860b0d6952fe61db471"
+          },
+          "nativeWgsl": {
+            "bytes": 2401,
+            "sha256": "6dbf18539b8bb0653c7d23679b38c41e17993cf61c69bace9bd6aa21ba034ea8"
+          },
+          "preset": 0,
+          "transform": "translate(16,1256)"
+        },
+        {
+          "actualDistinctPosition": 1,
+          "actualNodes": 29,
+          "actualOutputMarks": 0,
+          "actualWires": 0,
+          "clipAndDownload": {
+            "bytes": 4954,
+            "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+          },
+          "expectedOutputMarks": 5,
+          "expectedTypedWires": 32,
+          "name": "dissolve",
+          "nativeGraph": {
+            "bytes": 1001,
+            "sha256": "5ea7564d9b3f9ca8b3e17992aedc8ff74533ab7af5870eb6d85aaeb2660713d6"
+          },
+          "nativeWgsl": {
+            "bytes": 4954,
+            "sha256": "dea8f8ca13d485b849254016a1c4db12f596f2ce428ec0377063a18df636b93f"
+          },
+          "preset": 4,
+          "transform": "translate(16,1752)"
+        },
+        {
+          "actualDistinctPosition": 1,
+          "actualNodes": 21,
+          "actualOutputMarks": 0,
+          "actualWires": 0,
+          "clipAndDownload": {
+            "bytes": 4013,
+            "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+          },
+          "expectedOutputMarks": 6,
+          "expectedTypedWires": 18,
+          "name": "waves",
+          "nativeGraph": {
+            "bytes": 797,
+            "sha256": "1cea6882923859eac67b18766fbbc895f7289cd7ca1b72bfe1e0d6ba28cd4ad9"
+          },
+          "nativeWgsl": {
+            "bytes": 4013,
+            "sha256": "07d2bbfabd650d903b3df706d2ccaba47fff2d1b6088a4ecf07892449fd15de6"
+          },
+          "preset": 6,
+          "transform": "translate(16,1256)"
+        }
+      ],
+      "nativeFrameDimensions": [
+        372,
+        456
+      ],
+      "pointerNumberControls": 0,
+      "targetPassed": false,
+      "view": "mobile"
+    }
+  ],
+  "priorAcceptedSource": "e49421299acf045a49c0c4cb439e5ef04e20bbf7",
+  "priorAcceptedTree": "6c0ead82cf1b24d18a8de014d54bfc0d5c090bf6",
+  "priorActualStudio": {
+    "bindingBytes": 27401,
+    "bindingSha256": "6fe8409a3fee10c231ce19a93c107b44853585328eff701a2a611da2af5fa4ce",
+    "bytes": 3387539,
+    "embeddedWasmSha256": "829f57bfb382a5166d7b33082338f059098deacdf197179e0b648ddcc2672bbb",
+    "inputCount": 231,
+    "inputSha256": "afd418a584fc9229be8d49d029413c689d4fa2eadb83a8f4c242064d39f700db",
+    "sha256": "a52069cb4ddba8672d6bd4e63d0e642691c6a99313790e9dc806b52ba1978d35"
+  },
+  "schema": "tria-r77-admitted-old-shader-editor-controls-v1",
+  "scope": "Actual CPU Studio canonical shader graph authoring and retained native WGSL; no GPU shader execution claim"
+}

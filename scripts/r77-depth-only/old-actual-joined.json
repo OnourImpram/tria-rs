@@ -1,0 +1,1127 @@
+{
+  "classification": "actual_old_ordinary_depth_and_missing_depth_only_api",
+  "legacy_bytes": 2359296,
+  "legacy_raw": 144,
+  "mode": "old",
+  "profiles": {
+    "debug": {
+      "api": {
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "line": 6,
+            "message": "no method named `render_with_depth_only_draws` found for mutable reference `&mut SoftwareFramebuffer` in the current scope",
+            "method": "render_with_depth_only_draws"
+          }
+        ],
+        "jsonl": {
+          "bytes": 7233,
+          "sha256": "0832bbab1a34276d1206a05111192520a5e77d96d210ee6f59b422b63414303b"
+        },
+        "rc": 101,
+        "stderr": {
+          "bytes": 856,
+          "sha256": "7f0538750fb1c1aff72177b3d494beca6829b89d8d46a16a9dd96c0672e89506"
+        }
+      },
+      "legacy": {
+        "literal_palette_counts": {
+          "legacy-back-w1": [
+            0,
+            0,
+            4096,
+            0,
+            0
+          ],
+          "legacy-back-w4": [
+            0,
+            0,
+            4096,
+            0,
+            0
+          ],
+          "legacy-budget-256-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-budget-256-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-clipped-w1": [
+            0,
+            576,
+            3520,
+            0,
+            0
+          ],
+          "legacy-clipped-w4": [
+            0,
+            576,
+            3520,
+            0,
+            0
+          ],
+          "legacy-colored-clear-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-colored-clear-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-coplanar-w1": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-coplanar-w4": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-disjoint-w1": [
+            0,
+            384,
+            3328,
+            0,
+            384
+          ],
+          "legacy-disjoint-w4": [
+            0,
+            384,
+            3328,
+            0,
+            384
+          ],
+          "legacy-double-back-w1": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-double-back-w4": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-early-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-early-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-front-w1": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-front-w4": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-hidden-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-hidden-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-late-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-late-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-multi-reverse-w1": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-multi-reverse-w4": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-multi-w1": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-multi-w4": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-near-first-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-near-first-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-neutral-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-neutral-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-only-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-only-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-perspective-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-perspective-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ]
+        },
+        "marker_sha256": "3903e9841e721b9e9e4ca2e0301a13e71638a7c146b62b71223e424ba7035c56",
+        "markers": 39,
+        "raw": {
+          "legacy-back-w1.depth": {
+            "bytes": 16384,
+            "sha256": "0358736256df06c69655836839c1c761227306a739049c59ef95a9a91bc78d38"
+          },
+          "legacy-back-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "c34fb4331b2d031d7c644860b54a678424c66ef12352fc165a91dc09840d98fd"
+          },
+          "legacy-back-w4.depth": {
+            "bytes": 16384,
+            "sha256": "0358736256df06c69655836839c1c761227306a739049c59ef95a9a91bc78d38"
+          },
+          "legacy-back-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "c34fb4331b2d031d7c644860b54a678424c66ef12352fc165a91dc09840d98fd"
+          },
+          "legacy-budget-256-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-budget-256-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-budget-256-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-budget-256-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-clipped-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b81854a170046677d4664214e1f37e4bccbb8fc3875de69a379ac39eca3bdb1d"
+          },
+          "legacy-clipped-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "c62cb025fb64fbfd9f132b67f531cd6363e14f3f701088bac0ce5174a2cf97d6"
+          },
+          "legacy-clipped-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b81854a170046677d4664214e1f37e4bccbb8fc3875de69a379ac39eca3bdb1d"
+          },
+          "legacy-clipped-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "c62cb025fb64fbfd9f132b67f531cd6363e14f3f701088bac0ce5174a2cf97d6"
+          },
+          "legacy-colored-clear-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-colored-clear-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "b42e34b171463298a49a6a95b6ab1d2199b982b1429ee75f7065feff82861f6b"
+          },
+          "legacy-colored-clear-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-colored-clear-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "b42e34b171463298a49a6a95b6ab1d2199b982b1429ee75f7065feff82861f6b"
+          },
+          "legacy-coplanar-w1.depth": {
+            "bytes": 16384,
+            "sha256": "680aca77ba6b819a4489730f3e42f69ba9f6d7a5921e748a8a46eb1974d0867c"
+          },
+          "legacy-coplanar-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-coplanar-w4.depth": {
+            "bytes": 16384,
+            "sha256": "680aca77ba6b819a4489730f3e42f69ba9f6d7a5921e748a8a46eb1974d0867c"
+          },
+          "legacy-coplanar-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-disjoint-w1.depth": {
+            "bytes": 16384,
+            "sha256": "8fbbb4308a654de097ffe44527ab2935336b26e2160715cf145b1dc640ee8c40"
+          },
+          "legacy-disjoint-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "9bcffef4a8f2ffbe0a1af9b78bd442c00ca3a47822a0ab02ce543499a1cde41d"
+          },
+          "legacy-disjoint-w4.depth": {
+            "bytes": 16384,
+            "sha256": "8fbbb4308a654de097ffe44527ab2935336b26e2160715cf145b1dc640ee8c40"
+          },
+          "legacy-disjoint-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "9bcffef4a8f2ffbe0a1af9b78bd442c00ca3a47822a0ab02ce543499a1cde41d"
+          },
+          "legacy-double-back-w1.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-double-back-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-double-back-w4.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-double-back-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-early-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-early-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-early-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-early-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-front-w1.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-front-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-front-w4.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-front-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-hidden-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-hidden-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-hidden-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-hidden-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-invalid-camera-w1.depth": {
+            "bytes": 16384,
+            "sha256": "4ce4d43e725764db8704f3378b78022d80cff8bbb85899f3e0395b5f5f1014ac"
+          },
+          "legacy-invalid-camera-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "c2e8cc68d6a2888afa4d7b42f6b368d7a8060c31494d32ee32811920c2335643"
+          },
+          "legacy-invalid-camera-w4.depth": {
+            "bytes": 16384,
+            "sha256": "4ce4d43e725764db8704f3378b78022d80cff8bbb85899f3e0395b5f5f1014ac"
+          },
+          "legacy-invalid-camera-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "c2e8cc68d6a2888afa4d7b42f6b368d7a8060c31494d32ee32811920c2335643"
+          },
+          "legacy-late-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-late-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-late-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-late-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-multi-reverse-w1.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-reverse-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-multi-reverse-w4.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-reverse-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-multi-w1.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-multi-w4.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-near-first-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-near-first-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-near-first-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-near-first-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-neutral-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-neutral-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-neutral-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-neutral-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-only-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-only-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-only-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-only-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-perspective-w1.depth": {
+            "bytes": 16384,
+            "sha256": "ed61eb123c680024a4f432e2fcf64d71cc8d4d4df4c0a9c168442678f2416d2a"
+          },
+          "legacy-perspective-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-perspective-w4.depth": {
+            "bytes": 16384,
+            "sha256": "ed61eb123c680024a4f432e2fcf64d71cc8d4d4df4c0a9c168442678f2416d2a"
+          },
+          "legacy-perspective-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          }
+        },
+        "raw_bytes": 1179648,
+        "raw_count": 72,
+        "rc": 0,
+        "test": "r77_legacy_ordinary_depth_and_order"
+      }
+    },
+    "release": {
+      "api": {
+        "diagnostics": [
+          {
+            "code": "E0599",
+            "line": 6,
+            "message": "no method named `render_with_depth_only_draws` found for mutable reference `&mut SoftwareFramebuffer` in the current scope",
+            "method": "render_with_depth_only_draws"
+          }
+        ],
+        "jsonl": {
+          "bytes": 7253,
+          "sha256": "9f104ab6f6c5d7bb837fa6bbd5cb5ebbe54382145f340d246931d2d829a386c8"
+        },
+        "rc": 101,
+        "stderr": {
+          "bytes": 856,
+          "sha256": "7f0538750fb1c1aff72177b3d494beca6829b89d8d46a16a9dd96c0672e89506"
+        }
+      },
+      "legacy": {
+        "literal_palette_counts": {
+          "legacy-back-w1": [
+            0,
+            0,
+            4096,
+            0,
+            0
+          ],
+          "legacy-back-w4": [
+            0,
+            0,
+            4096,
+            0,
+            0
+          ],
+          "legacy-budget-256-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-budget-256-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-clipped-w1": [
+            0,
+            576,
+            3520,
+            0,
+            0
+          ],
+          "legacy-clipped-w4": [
+            0,
+            576,
+            3520,
+            0,
+            0
+          ],
+          "legacy-colored-clear-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-colored-clear-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-coplanar-w1": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-coplanar-w4": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-disjoint-w1": [
+            0,
+            384,
+            3328,
+            0,
+            384
+          ],
+          "legacy-disjoint-w4": [
+            0,
+            384,
+            3328,
+            0,
+            384
+          ],
+          "legacy-double-back-w1": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-double-back-w4": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-early-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-early-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-front-w1": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-front-w4": [
+            0,
+            1024,
+            3072,
+            0,
+            0
+          ],
+          "legacy-hidden-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-hidden-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-late-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-late-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-multi-reverse-w1": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-multi-reverse-w4": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-multi-w1": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-multi-w4": [
+            0,
+            544,
+            2880,
+            0,
+            672
+          ],
+          "legacy-near-first-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-near-first-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-neutral-w1": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-neutral-w4": [
+            0,
+            960,
+            3072,
+            64,
+            0
+          ],
+          "legacy-only-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-only-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-perspective-w1": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ],
+          "legacy-perspective-w4": [
+            3072,
+            1024,
+            0,
+            0,
+            0
+          ]
+        },
+        "marker_sha256": "3903e9841e721b9e9e4ca2e0301a13e71638a7c146b62b71223e424ba7035c56",
+        "markers": 39,
+        "raw": {
+          "legacy-back-w1.depth": {
+            "bytes": 16384,
+            "sha256": "0358736256df06c69655836839c1c761227306a739049c59ef95a9a91bc78d38"
+          },
+          "legacy-back-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "c34fb4331b2d031d7c644860b54a678424c66ef12352fc165a91dc09840d98fd"
+          },
+          "legacy-back-w4.depth": {
+            "bytes": 16384,
+            "sha256": "0358736256df06c69655836839c1c761227306a739049c59ef95a9a91bc78d38"
+          },
+          "legacy-back-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "c34fb4331b2d031d7c644860b54a678424c66ef12352fc165a91dc09840d98fd"
+          },
+          "legacy-budget-256-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-budget-256-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-budget-256-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-budget-256-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-clipped-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b81854a170046677d4664214e1f37e4bccbb8fc3875de69a379ac39eca3bdb1d"
+          },
+          "legacy-clipped-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "c62cb025fb64fbfd9f132b67f531cd6363e14f3f701088bac0ce5174a2cf97d6"
+          },
+          "legacy-clipped-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b81854a170046677d4664214e1f37e4bccbb8fc3875de69a379ac39eca3bdb1d"
+          },
+          "legacy-clipped-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "c62cb025fb64fbfd9f132b67f531cd6363e14f3f701088bac0ce5174a2cf97d6"
+          },
+          "legacy-colored-clear-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-colored-clear-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "b42e34b171463298a49a6a95b6ab1d2199b982b1429ee75f7065feff82861f6b"
+          },
+          "legacy-colored-clear-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-colored-clear-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "b42e34b171463298a49a6a95b6ab1d2199b982b1429ee75f7065feff82861f6b"
+          },
+          "legacy-coplanar-w1.depth": {
+            "bytes": 16384,
+            "sha256": "680aca77ba6b819a4489730f3e42f69ba9f6d7a5921e748a8a46eb1974d0867c"
+          },
+          "legacy-coplanar-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-coplanar-w4.depth": {
+            "bytes": 16384,
+            "sha256": "680aca77ba6b819a4489730f3e42f69ba9f6d7a5921e748a8a46eb1974d0867c"
+          },
+          "legacy-coplanar-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-disjoint-w1.depth": {
+            "bytes": 16384,
+            "sha256": "8fbbb4308a654de097ffe44527ab2935336b26e2160715cf145b1dc640ee8c40"
+          },
+          "legacy-disjoint-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "9bcffef4a8f2ffbe0a1af9b78bd442c00ca3a47822a0ab02ce543499a1cde41d"
+          },
+          "legacy-disjoint-w4.depth": {
+            "bytes": 16384,
+            "sha256": "8fbbb4308a654de097ffe44527ab2935336b26e2160715cf145b1dc640ee8c40"
+          },
+          "legacy-disjoint-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "9bcffef4a8f2ffbe0a1af9b78bd442c00ca3a47822a0ab02ce543499a1cde41d"
+          },
+          "legacy-double-back-w1.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-double-back-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-double-back-w4.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-double-back-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-early-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-early-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-early-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-early-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-front-w1.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-front-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-front-w4.depth": {
+            "bytes": 16384,
+            "sha256": "9e6828df32315c71296ddb0c383babe084f66c66f12960f2fdf916c9aa559979"
+          },
+          "legacy-front-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "511028e1400df94ae573c2916e024d938034a0ff0eed897266cd28c71f9dc9e6"
+          },
+          "legacy-hidden-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-hidden-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-hidden-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-hidden-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-invalid-camera-w1.depth": {
+            "bytes": 16384,
+            "sha256": "4ce4d43e725764db8704f3378b78022d80cff8bbb85899f3e0395b5f5f1014ac"
+          },
+          "legacy-invalid-camera-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "c2e8cc68d6a2888afa4d7b42f6b368d7a8060c31494d32ee32811920c2335643"
+          },
+          "legacy-invalid-camera-w4.depth": {
+            "bytes": 16384,
+            "sha256": "4ce4d43e725764db8704f3378b78022d80cff8bbb85899f3e0395b5f5f1014ac"
+          },
+          "legacy-invalid-camera-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "c2e8cc68d6a2888afa4d7b42f6b368d7a8060c31494d32ee32811920c2335643"
+          },
+          "legacy-late-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-late-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-late-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-late-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-multi-reverse-w1.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-reverse-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-multi-reverse-w4.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-reverse-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-multi-w1.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-multi-w4.depth": {
+            "bytes": 16384,
+            "sha256": "8ba2cb68a158930b0388f04a11818e599c77d7e384612f747eccf86cf191e657"
+          },
+          "legacy-multi-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "6833ae9f7011be83307b5512dc902c62d4580f98eb259af3c99de578dea90764"
+          },
+          "legacy-near-first-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-near-first-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-near-first-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-near-first-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-neutral-w1.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-neutral-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-neutral-w4.depth": {
+            "bytes": 16384,
+            "sha256": "e3fa47b17b3162587713c0f87499022df3cb3ae799bc11554e4aa6186dfb4f58"
+          },
+          "legacy-neutral-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "fd735aa578bb8a3ab5762ac30ba3ee9cb160275a2ce29b7a9c76f7a60f29e62b"
+          },
+          "legacy-only-w1.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-only-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-only-w4.depth": {
+            "bytes": 16384,
+            "sha256": "b9fcc831da55abaa7ea6517b76682667c69e77d14400bd977b99928957ad9352"
+          },
+          "legacy-only-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-perspective-w1.depth": {
+            "bytes": 16384,
+            "sha256": "ed61eb123c680024a4f432e2fcf64d71cc8d4d4df4c0a9c168442678f2416d2a"
+          },
+          "legacy-perspective-w1.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          },
+          "legacy-perspective-w4.depth": {
+            "bytes": 16384,
+            "sha256": "ed61eb123c680024a4f432e2fcf64d71cc8d4d4df4c0a9c168442678f2416d2a"
+          },
+          "legacy-perspective-w4.rgba": {
+            "bytes": 16384,
+            "sha256": "aa1264b0c070964de604d17d9ba4f9dbb24027163a7692e0d6bdafb27bc4e19c"
+          }
+        },
+        "raw_bytes": 1179648,
+        "raw_count": 72,
+        "rc": 0,
+        "test": "r77_legacy_ordinary_depth_and_order"
+      }
+    }
+  },
+  "whole_profiles_exact": true
+}
