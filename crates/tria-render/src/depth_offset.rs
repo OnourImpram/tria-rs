@@ -59,14 +59,20 @@ impl fmt::Display for CpuDepthOffsetError {
                 write!(f, "duplicate depth-offset draw {draw_index}")
             }
             Self::InvalidOffset { draw_index } => {
-                write!(f, "depth-offset draw {draw_index} requires a finite offset in [-1/16, 1/16]")
+                write!(
+                    f,
+                    "depth-offset draw {draw_index} requires a finite offset in [-1/16, 1/16]"
+                )
             }
             Self::UnsupportedDraw { draw_index } => {
-                write!(f, "depth-offset draw {draw_index} requires a static plain unlit triangle")
+                write!(
+                    f,
+                    "depth-offset draw {draw_index} requires a static plain unlit triangle"
+                )
             }
-            Self::UnsupportedFrame => {
-                f.write_str("depth offsets require neutral Linear post-processing without outlines or overlays")
-            }
+            Self::UnsupportedFrame => f.write_str(
+                "depth offsets require neutral Linear post-processing without outlines or overlays",
+            ),
             Self::Frame(source) => write!(f, "depth-offset rendering: {source}"),
         }
     }
@@ -157,7 +163,10 @@ pub(crate) fn prepare(
     // Validate even hidden and zero-offset targets, and reject duplicates
     // before dropping signed zeros. The original frame is never reordered.
     prepared.sort_unstable_by_key(|request| request.draw_index);
-    if let Some(pair) = prepared.windows(2).find(|pair| pair[0].draw_index == pair[1].draw_index) {
+    if let Some(pair) = prepared
+        .windows(2)
+        .find(|pair| pair[0].draw_index == pair[1].draw_index)
+    {
         return Err(Error::DuplicateDraw {
             draw_index: pair[0].draw_index,
         });

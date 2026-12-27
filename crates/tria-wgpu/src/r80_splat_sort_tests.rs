@@ -213,7 +213,11 @@ fn write_raw(name: &str, kind: &str, bytes: &[u8]) {
 
 fn exact(a: &[u8], b: &[u8], label: &str) {
     assert_eq!(a.len(), b.len(), "{label} length");
-    assert_eq!(a.iter().zip(b).filter(|(x, y)| x != y).count(), 0, "{label}");
+    assert_eq!(
+        a.iter().zip(b).filter(|(x, y)| x != y).count(),
+        0,
+        "{label}"
+    );
 }
 
 fn validate_packed(packed: &[u8], expected: &[[f32; 3]]) {
@@ -238,11 +242,7 @@ fn validate_packed(packed: &[u8], expected: &[[f32; 3]]) {
 fn check_trace(name: &str, trace: &Trace, rows: usize, target: bool, old: bool, gpu: bool) -> u32 {
     assert_eq!(trace.prepared_calls, usize::from(gpu));
     let wanted_sort = !target || old;
-    let actual = (
-        trace.sorts,
-        trace.staged,
-        trace.tuple_stride,
-    );
+    let actual = (trace.sorts, trace.staged, trace.tuple_stride);
     let stride = std::mem::size_of::<(f32, SplatInstanceGpu)>();
     if wanted_sort {
         assert_eq!(actual, (1, rows, stride), "{name}: actual global staging");
@@ -315,15 +315,31 @@ fn large_controls(old: bool, unresolved: &mut u32) {
     let mut f = Frame::new(perspective(), Vec3::ZERO);
     configure(&mut f);
     f.splat_batches = vec![batch(vec![centered(2.0, BLUE), centered(4.0, RED)], false)];
-    let _ = prepare("prep-combined-only", &f, &[RED, BLUE], false, old, unresolved);
+    let _ = prepare(
+        "prep-combined-only",
+        &f,
+        &[RED, BLUE],
+        false,
+        old,
+        unresolved,
+    );
 
     let mut f = camera(perspective());
     f.splat_batches = vec![batch(vec![projected(2.0, BLUE), projected(4.0, RED)], true)];
-    let _ = prepare("prep-projected-only", &f, &[RED, BLUE], false, old, unresolved);
+    let _ = prepare(
+        "prep-projected-only",
+        &f,
+        &[RED, BLUE],
+        false,
+        old,
+        unresolved,
+    );
     f.splat_batches = vec![SplatBatch::default(), SplatBatch::default()];
     let _ = prepare("prep-empty-only", &f, &[], false, old, unresolved);
 
-    println!("R80_SPLAT_SORT_PREP source=65536 survivors=62464 row_bytes=48 culls=3072 targets=2 healthy=5 raw=7");
+    println!(
+        "R80_SPLAT_SORT_PREP source=65536 survivors=62464 row_bytes=48 culls=3072 targets=2 healthy=5 raw=7"
+    );
 }
 
 const CASES: [(&str, bool); 12] = [
@@ -352,7 +368,11 @@ fn gpu_case(name: &str) -> (Frame, Vec<[f32; 3]>) {
                     batch(input[GRID / 2..].to_vec(), false),
                 ]
             } else if name == "grid-empty" {
-                vec![SplatBatch::default(), batch(input, false), SplatBatch::default()]
+                vec![
+                    SplatBatch::default(),
+                    batch(input, false),
+                    SplatBatch::default(),
+                ]
             } else {
                 vec![batch(input, false)]
             };
@@ -369,7 +389,11 @@ fn gpu_case(name: &str) -> (Frame, Vec<[f32; 3]>) {
                 "tie-reversed" => vec![batch(vec![blue, red], false)],
                 _ => vec![batch(vec![red, blue], false)],
             };
-            if name == "tie-reversed" { vec![BLUE, RED] } else { vec![RED, BLUE] }
+            if name == "tie-reversed" {
+                vec![BLUE, RED]
+            } else {
+                vec![RED, BLUE]
+            }
         }
         "unequal-single" | "unequal-reversed" => {
             let red = centered(4.0, RED);
@@ -404,14 +428,22 @@ fn renderer(mode: &str, samples: u32, forced: bool) -> Renderer {
         sample_count: samples,
         shadow_size: 0,
         force_tier1: forced,
-    })).unwrap();
-    let tier = if forced { RenderTier::WebGl2Downlevel } else { RenderTier::WebGpuFull };
+    }))
+    .unwrap();
+    let tier = if forced {
+        RenderTier::WebGl2Downlevel
+    } else {
+        RenderTier::WebGpuFull
+    };
     assert_eq!(r.tier(), tier);
     assert_eq!(r.sample_count(), samples);
     assert_eq!(r.hdr_format(), wgpu::TextureFormat::Rgba16Float);
     assert_eq!(r.format(), wgpu::TextureFormat::Rgba8UnormSrgb);
     let info = r.adapter_info();
-    assert_eq!((info.backend, info.device_type), (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu));
+    assert_eq!(
+        (info.backend, info.device_type),
+        (wgpu::Backend::Vulkan, wgpu::DeviceType::Cpu)
+    );
     assert!(info.name.to_lowercase().contains("llvmpipe"));
     println!("R80_SPLAT_SORT_ADAPTER mode={mode} tier={tier:?} samples={samples} {info:?}");
     r
@@ -422,7 +454,14 @@ struct Capture {
     packed: Vec<u8>,
 }
 
-fn capture(r: &mut Renderer, mode: &str, name: &str, target: bool, old: bool, unresolved: &mut u32) -> Capture {
+fn capture(
+    r: &mut Renderer,
+    mode: &str,
+    name: &str,
+    target: bool,
+    old: bool,
+    unresolved: &mut u32,
+) -> Capture {
     let (f, expected) = gpu_case(name);
     begin();
     let img = r.render_to_rgba(&f, SIZE, SIZE).unwrap();
@@ -449,10 +488,16 @@ fn capture(r: &mut Renderer, mode: &str, name: &str, target: bool, old: bool, un
             assert!(blue > red.saturating_add(20), "{tag}: blue endpoint");
         }
     }
-    println!("R80_SPLAT_SORT_IMAGE name={tag} width={SIZE} height={SIZE} covered={covered} center_red={red} center_blue={blue} rgba_bytes={}", img.rgba.len());
+    println!(
+        "R80_SPLAT_SORT_IMAGE name={tag} width={SIZE} height={SIZE} covered={covered} center_red={red} center_blue={blue} rgba_bytes={}",
+        img.rgba.len()
+    );
     write_raw(&tag, "rgba", &img.rgba);
     write_raw(&tag, "packed", &trace.packed);
-    Capture { rgba: img.rgba, packed: trace.packed }
+    Capture {
+        rgba: img.rgba,
+        packed: trace.packed,
+    }
 }
 
 fn compare(a: &Capture, b: &Capture, label: &str) {
@@ -472,23 +517,39 @@ fn r80_actual_single_perspective_splat_global_sort() {
     };
     let mut unresolved = 0;
     large_controls(old, &mut unresolved);
-    for (mode, samples, forced) in [("full1",1,false),("full4",4,false),("tier1",1,true)] {
+    for (mode, samples, forced) in [("full1", 1, false), ("full4", 4, false), ("tier1", 1, true)] {
         let mut r = renderer(mode, samples, forced);
         let before = unresolved;
-        let captures: Vec<_> = CASES.iter().map(|&(name,target)| {
-            capture(&mut r, mode, name, target, old, &mut unresolved)
-        }).collect();
+        let captures: Vec<_> = CASES
+            .iter()
+            .map(|&(name, target)| capture(&mut r, mode, name, target, old, &mut unresolved))
+            .collect();
         compare(&captures[0], &captures[1], "grid single/split");
         compare(&captures[0], &captures[2], "grid empty sentinels");
         compare(&captures[3], &captures[4], "jitter single/split fallback");
         compare(&captures[5], &captures[6], "equal depth original tie order");
-        assert!(captures[5].rgba != captures[7].rgba, "reversed tie must alter full image");
-        compare(&captures[8], &captures[9], "unequal depth authored reversal");
+        assert!(
+            captures[5].rgba != captures[7].rgba,
+            "reversed tie must alter full image"
+        );
+        compare(
+            &captures[8],
+            &captures[9],
+            "unequal depth authored reversal",
+        );
         let gaps = unresolved - before;
         assert_eq!(gaps, if old { 6 } else { 0 });
-        println!("R80_SPLAT_SORT_MODE mode={mode} targets=6 unresolved={gaps} healthy=6 buffers=12 packed=12");
+        println!(
+            "R80_SPLAT_SORT_MODE mode={mode} targets=6 unresolved={gaps} healthy=6 buffers=12 packed=12"
+        );
     }
     assert_eq!(unresolved, if old { 20 } else { 0 });
-    println!("R80_SPLAT_SORT_DONE phase={} targets=20 unresolved={unresolved} healthy=23 rgba=36 packed=43 raw=79",if old {"legacy"} else {"desired"});
-    assert_eq!(unresolved, 0, "R80 redundant single perspective raw splat global staging/sort");
+    println!(
+        "R80_SPLAT_SORT_DONE phase={} targets=20 unresolved={unresolved} healthy=23 rgba=36 packed=43 raw=79",
+        if old { "legacy" } else { "desired" }
+    );
+    assert_eq!(
+        unresolved, 0,
+        "R80 redundant single perspective raw splat global staging/sort"
+    );
 }

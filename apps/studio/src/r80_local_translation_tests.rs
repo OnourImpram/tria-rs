@@ -70,21 +70,42 @@ fn snapshot(
     selected: bool,
 ) -> (Vec<u8>, String, Vec<u8>) {
     let (p, c) = ids(e);
-    assert_eq!(e.stage.scene.node(p).unwrap().transform().translation(), PARENT_POS);
-    assert_eq!(e.stage.scene.node(p).unwrap().transform().scale(), Vec3::new(2.0, 1.0, 1.0));
+    assert_eq!(
+        e.stage.scene.node(p).unwrap().transform().translation(),
+        PARENT_POS
+    );
+    assert_eq!(
+        e.stage.scene.node(p).unwrap().transform().scale(),
+        Vec3::new(2.0, 1.0, 1.0)
+    );
     let local = *e.stage.scene.node(c).unwrap().transform();
     assert_eq!(local.translation(), translation);
     assert_eq!(local.scale(), Vec3::new(0.75, 1.0, 1.0));
     assert_ne!(local.rotation(), Quat::IDENTITY);
-    let expected_world = Vec3::new(PARENT_POS.x + 2.0 * translation.x, translation.y, translation.z);
-    assert_eq!(e.stage.scene.world_matrix(c).unwrap().transform_point(Vec3::ZERO).unwrap(), expected_world);
+    let expected_world = Vec3::new(
+        PARENT_POS.x + 2.0 * translation.x,
+        translation.y,
+        translation.z,
+    );
+    assert_eq!(
+        e.stage
+            .scene
+            .world_matrix(c)
+            .unwrap()
+            .transform_point(Vec3::ZERO)
+            .unwrap(),
+        expected_world
+    );
     assert_eq!(e.chosen, selected.then_some(c));
     assert_eq!(e.gizmo.target, selected.then_some(c));
     assert!(!e.gizmo_visible && !e.gizmo.is_dragging());
     let (f, _) = e.frame_sized(128, 96, 0.0, 0.0, 0.0, 1.0, -0.28).unwrap();
     assert_eq!(f.draws.len(), 2);
     let draw = f.draws.iter().find(|d| d.node == c).unwrap();
-    assert_eq!(draw.model.transform_point(Vec3::ZERO).unwrap(), expected_world);
+    assert_eq!(
+        draw.model.transform_point(Vec3::ZERO).unwrap(),
+        expected_world
+    );
     let mut fb = SoftwareFramebuffer::new(128, 96).unwrap();
     fb.render(&f).unwrap();
     let pixels = fb.rgba8().to_vec();
@@ -128,18 +149,26 @@ fn r80_native_local_translation_existing_edit_history() {
     after.set_translation(AFTER);
     assert_eq!(after.rotation(), before.rotation());
     assert_eq!(after.scale(), before.scale());
-    e.history.execute(&mut e.stage, EditCommand::SetTransform {
-        node: child,
-        before,
-        after,
-        transaction_id: None,
-    }).unwrap();
+    e.history
+        .execute(
+            &mut e.stage,
+            EditCommand::SetTransform {
+                node: child,
+                before,
+                after,
+                transaction_id: None,
+            },
+        )
+        .unwrap();
     assert!(e.can_undo() && !e.can_redo());
     let applied = snapshot(&mut e, &out, "applied", AFTER, true);
     assert_ne!(initial.0, applied.0);
     assert_ne!(initial.1, applied.1);
     assert_ne!(initial.2, applied.2);
-    assert_eq!(*e.stage.scene.node(parent).unwrap().transform(), parent_transform);
+    assert_eq!(
+        *e.stage.scene.node(parent).unwrap().transform(),
+        parent_transform
+    );
     assert_eq!(*e.stage.scene.node(child).unwrap().transform(), after);
     assert!(e.undo().unwrap() && !e.can_undo() && e.can_redo());
     assert_eq!(snapshot(&mut e, &out, "undo", BEFORE, true), initial);
@@ -157,7 +186,13 @@ fn r80_native_local_translation_existing_edit_history() {
     assert_eq!(fresh.select_hierarchy_node_raw(fresh_child.get()), CHILD);
     assert!(!fresh.can_undo() && !fresh.can_redo());
     assert_eq!(snapshot(&mut fresh, &out, "fresh", BEFORE, true), initial);
-    let oracle = format!(r#"{{"schema":"tria-r80-native-local-translation-v1","viewport":[128,96],"parent":{},"child":{},"freshParent":{},"freshChild":{},"parentLocal":[-0.75,0,0],"parentScale":[2,1,1],"childBefore":[0.75,0.125,0],"childAfter":[0.375,-0.25,0],"worldBefore":[0.75,0.125,0],"worldAfter":[0,-0.25,0],"rows":["before","applied","undo","redo","restore","clear","fresh"],"oneExistingHistoryCommand":true,"rotationScaleRetained":true,"fullRestoreExact":true}}"#, parent.get(), child.get(), fresh_parent.get(), fresh_child.get());
+    let oracle = format!(
+        r#"{{"schema":"tria-r80-native-local-translation-v1","viewport":[128,96],"parent":{},"child":{},"freshParent":{},"freshChild":{},"parentLocal":[-0.75,0,0],"parentScale":[2,1,1],"childBefore":[0.75,0.125,0],"childAfter":[0.375,-0.25,0],"worldBefore":[0.75,0.125,0],"worldAfter":[0,-0.25,0],"rows":["before","applied","undo","redo","restore","clear","fresh"],"oneExistingHistoryCommand":true,"rotationScaleRetained":true,"fullRestoreExact":true}}"#,
+        parent.get(),
+        child.get(),
+        fresh_parent.get(),
+        fresh_child.get()
+    );
     save(&out, "oracle.json", oracle.as_bytes());
     println!("R80_TRANSLATION_CONTROL {oracle}");
 }

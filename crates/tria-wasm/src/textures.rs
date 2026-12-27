@@ -165,7 +165,10 @@ impl TriaEngine {
             || old.cpu_mip_sampling()
             || old.cpu_nearest_mip_sampling()
         {
-            return Err("texture region edits require decoded level-zero pixels without mip sampling".into());
+            return Err(
+                "texture region edits require decoded level-zero pixels without mip sampling"
+                    .into(),
+            );
         }
         let (full_width, full_height) = (old.width(), old.height());
         let payload = (full_width as usize)
@@ -193,7 +196,9 @@ impl TriaEngine {
         let row_bytes = width as usize * 4;
         let patch_bytes = row_bytes * height as usize;
         if rgba.len() != patch_bytes {
-            return Err("texture region data must contain exactly width * height * 4 RGBA bytes".into());
+            return Err(
+                "texture region data must contain exactly width * height * 4 RGBA bytes".into(),
+            );
         }
         let start = y as usize * stride + x as usize * 4;
         if rgba.chunks_exact(row_bytes).enumerate().all(|(row, data)| {

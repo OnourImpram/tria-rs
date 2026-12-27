@@ -1159,9 +1159,13 @@ impl Exhibit {
 
         let mut after = before;
         after.set_translation(translation);
-        let local = after.matrix().ok_or("Invalid local translation transform")?;
+        let local = after
+            .matrix()
+            .ok_or("Invalid local translation transform")?;
         let scene = &self.stage.scene;
-        let node = scene.node(id).ok_or("Selected local node no longer exists")?;
+        let node = scene
+            .node(id)
+            .ok_or("Selected local node no longer exists")?;
         let world = match node.parent() {
             Some(parent) => scene.world_matrix(parent)?.mul_mat4(local),
             None => local,

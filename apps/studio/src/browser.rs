@@ -389,7 +389,9 @@ impl Studio {
         z: f64,
     ) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
-            return Err(js("Local translation node ID must be a non-negative safe integer"));
+            return Err(js(
+                "Local translation node ID must be a non-negative safe integer",
+            ));
         }
         if ![x, y, z].into_iter().all(f64::is_finite) {
             return Err(js("Local translation requires three finite numbers"));

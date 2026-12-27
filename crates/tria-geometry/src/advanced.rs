@@ -486,9 +486,8 @@ fn tube_frame_normal(previous: Vec3, tangent: Vec3, normal: Vec3) -> Option<Vec3
     let to_length = dot(to, to).sqrt();
     let to_unit = unit(to)?;
     let tolerance = 8.0 * f64::from(f32::EPSILON);
-    let perpendicular = |n: Vec3| {
-        n.is_finite() && dot(n.to_array().map(f64::from), to_unit).abs() <= tolerance
-    };
+    let perpendicular =
+        |n: Vec3| n.is_finite() && dot(n.to_array().map(f64::from), to_unit).abs() <= tolerance;
     let valid_legacy = legacy.filter(|n| perpendicular(*n));
     let turn = dot(from, to);
     if turn > 0.0

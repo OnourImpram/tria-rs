@@ -129,10 +129,7 @@ fn verify_wire(s: &Sample) {
     assert_eq!(fnv(s.bytes), s.wire_fnv);
     let encoded = usize::try_from(s.encoded).unwrap();
     assert_eq!(s.bytes.len(), s.header + 8 + encoded);
-    assert_eq!(
-        &s.bytes[s.header..s.header + 4],
-        &s.encoded.to_le_bytes()
-    );
+    assert_eq!(&s.bytes[s.header..s.header + 4], &s.encoded.to_le_bytes());
     assert_eq!(
         &s.bytes[s.header + 4..s.header + 8],
         &s.decoded.to_le_bytes()
@@ -145,7 +142,10 @@ fn verify_owned_stream(m: &MeshData, s: &Sample) -> u64 {
     assert_eq!(m.vertices().len(), s.points);
     assert_eq!(m.indices().len(), s.points);
     let colors = m.colors();
-    assert_eq!(colors.is_some(), matches!(s.shape, Shape::Literal | Shape::Cap));
+    assert_eq!(
+        colors.is_some(),
+        matches!(s.shape, Shape::Literal | Shape::Cap)
+    );
     if let Some(c) = colors {
         assert_eq!(c.len(), s.points);
     }
@@ -223,15 +223,26 @@ fn desired(s: &Sample) {
     let m = match parse_pcd(&source) {
         Ok(m) => m,
         Err(e) => {
-            println!("R80_PCD_LZF_RED case={} wire_fnv={} error={e}", s.name, s.wire_fnv);
-            panic!("R80 PCD LZF required valid compressed input: {}: {e}", s.name);
+            println!(
+                "R80_PCD_LZF_RED case={} wire_fnv={} error={e}",
+                s.name, s.wire_fnv
+            );
+            panic!(
+                "R80 PCD LZF required valid compressed input: {}: {e}",
+                s.name
+            );
         }
     };
     source.fill(0);
     let stream = verify_owned_stream(&m, s);
     println!(
         "R80_PCD_LZF_GREEN case={} points={} bytes={} encoded={} decoded={} wire_fnv={} stream_fnv={stream} exact_bits=true owned=true",
-        s.name, s.points, s.bytes.len(), s.encoded, s.decoded, s.wire_fnv
+        s.name,
+        s.points,
+        s.bytes.len(),
+        s.encoded,
+        s.decoded,
+        s.wire_fnv
     );
 }
 
@@ -253,12 +264,10 @@ fn r80_pcd_lzf_desired_literal_u() {
     desired(s);
     let h = header(s);
     variant(s, h.replace('\n', "\r\n").as_bytes(), "crlf");
-    let optional = h
-        .replace("COUNT 1 1 1 1 1 1 1\n", "")
-        .replace(
-            "DATA binary_compressed",
-            "VIEWPOINT -0 0 0 1e0 0 0 0\nDATA binary_compressed",
-        );
+    let optional = h.replace("COUNT 1 1 1 1 1 1 1\n", "").replace(
+        "DATA binary_compressed",
+        "VIEWPOINT -0 0 0 1e0 0 0 0\nDATA binary_compressed",
+    );
     variant(s, optional.as_bytes(), "omitted-count-identity");
     let prefix = HEADER_CAP - s.header;
     let mut exact = vec![b' '; prefix];
@@ -391,7 +400,10 @@ fn r80_pcd_lzf_legacy_malformed() {
     ] {
         let mut bad = raw.clone();
         bad[offset..offset + 4].copy_from_slice(&word.to_le_bytes());
-        deny(name, &packet(header(target).as_bytes(), &literal_stream(&bad), 84));
+        deny(
+            name,
+            &packet(header(target).as_bytes(), &literal_stream(&bad), 84),
+        );
     }
 
     for (name, needle, replacement) in [
@@ -421,7 +433,10 @@ fn r80_pcd_lzf_legacy_malformed() {
     let partial = b"VERSION .7\nFIELDS z rgb x normal_y y normal_z\nSIZE 4 4 4 4 4 4\nTYPE F U F F F F\nCOUNT 1 1 1 1 1 1\nWIDTH 3\nHEIGHT 1\nPOINTS 3\nDATA binary_compressed\n";
     let mut partial_raw = raw[..60].to_vec();
     partial_raw.extend_from_slice(&raw[72..]);
-    deny("partial-normal", &packet(partial, &literal_stream(&partial_raw), 72));
+    deny(
+        "partial-normal",
+        &packet(partial, &literal_stream(&partial_raw), 72),
+    );
     let cap = &SAMPLES[4];
     let h = header(cap);
     let h = change_header(h, "WIDTH 250000", "WIDTH 250001");
@@ -430,7 +445,11 @@ fn r80_pcd_lzf_legacy_malformed() {
     deny("point-cap-plus-one", &excessive);
     deny(
         "decoded-cap-plus-one",
-        &packet(header(cap).as_bytes(), &cap.bytes[cap.header + 8..], 7_000_001),
+        &packet(
+            header(cap).as_bytes(),
+            &cap.bytes[cap.header + 8..],
+            7_000_001,
+        ),
     );
     let prefix = HEADER_CAP - s.header + 1;
     let mut long = vec![b' '; prefix];

@@ -359,15 +359,39 @@ fn r80_prior_typed_denials() {
     for (name, seg, radius, radial, want) in [
         ("nan", 2, f32::NAN, 4, MeshError::InvalidPrimitive),
         ("inf", 2, f32::INFINITY, 4, MeshError::InvalidPrimitive),
-        ("negative_inf", 2, f32::NEG_INFINITY, 4, MeshError::InvalidPrimitive),
+        (
+            "negative_inf",
+            2,
+            f32::NEG_INFINITY,
+            4,
+            MeshError::InvalidPrimitive,
+        ),
         ("zero", 2, 0.0, 4, MeshError::InvalidPrimitive),
         ("negative_zero", 2, -0.0, 4, MeshError::InvalidPrimitive),
         ("negative", 2, -0.25, 4, MeshError::InvalidPrimitive),
         ("short", 1, RADIUS, 4, MeshError::InvalidPrimitive),
         ("radial", 2, RADIUS, 2, MeshError::InvalidPrimitive),
-        ("tubular_budget", u32::MAX, RADIUS, 4, MeshError::TooManyVertices),
-        ("radial_budget", 2, RADIUS, u32::MAX, MeshError::TooManyVertices),
-        ("product_budget", u32::MAX, RADIUS, u32::MAX, MeshError::TooManyVertices),
+        (
+            "tubular_budget",
+            u32::MAX,
+            RADIUS,
+            4,
+            MeshError::TooManyVertices,
+        ),
+        (
+            "radial_budget",
+            2,
+            RADIUS,
+            u32::MAX,
+            MeshError::TooManyVertices,
+        ),
+        (
+            "product_budget",
+            u32::MAX,
+            RADIUS,
+            u32::MAX,
+            MeshError::TooManyVertices,
+        ),
     ] {
         let result = tube_along_curve(&curve, seg, radius, radial).unwrap_err();
         println!("R80_TUBE_DENIAL case={name} error={result:?}");
