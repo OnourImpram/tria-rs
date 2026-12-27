@@ -1114,3 +1114,8 @@ mod r81_screen_world_tests;
 mod r82_normal_world_controls;
 #[cfg(test)]
 mod r82_normal_world_tests;
+
+#[cfg(test)]
+mod r83_part_layer_controls;
+#[cfg(test)]
+mod r83_part_layer_tests;

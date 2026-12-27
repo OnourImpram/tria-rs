@@ -5687,3 +5687,7 @@ mod r71_shared_texture_view_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r79_material_upload_tests.rs"]
 mod r79_material_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r83_background_yaw_tests.rs"]
+mod r83_background_yaw_tests;

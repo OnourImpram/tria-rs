@@ -2079,3 +2079,6 @@ mod r81_frame_selected_tests;
 
 #[cfg(test)]
 mod r82_node_rename_tests;
+
+#[cfg(test)]
+mod r83_authored_roughness_tests;
