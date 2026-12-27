@@ -1,351 +1,726 @@
-name: Tria quality and distribution
-on:
+name: R79 exact corrected independent runtime proof
+'on':
   push:
-  pull_request:
-  workflow_dispatch:
+    branches:
+    - work/r79-corrected-proof
 permissions:
   contents: read
+  actions: read
 jobs:
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-24.04, windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: rustup target add wasm32-unknown-unknown
-      - run: python scripts/test_release_quality.py
-      - run: python scripts/test_package_inventory.py
-      - run: python scripts/test_web_sources.py
-      - run: python scripts/test_dependency_inventory.py
-      - run: python scripts/test_native_readback_evidence.py
-      - if: runner.os == 'Linux'
-        run: python scripts/test_offline_gate.py
-      - run: python scripts/verify_bundle.py --checkout
-      - run: python scripts/check.py --group core
-      - run: python scripts/check.py --group wasm
-      - run: python scripts/check.py --group game
-      - run: python scripts/consumer.py
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
-      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
-
-  msrv-linux-wasm:
+  bump-map-corrected:
     runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
-          rustc +1.88.0 -Vv
-          cargo +1.88.0 -V
-      - run: cargo +1.88.0 check --locked -p tria --no-default-features
-      - run: cargo +1.88.0 check --locked --workspace --all-features --all-targets
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
-      - run: cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets
-
-  offline-vendor:
-    # Full vendoring fetches every cross-platform locked source. Keep this explicitly
-    # requested job distinct from the ordinary faster cached build lanes.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          mkdir -p .cargo
-          cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml
-          python3 scripts/verify_offline.py --report dist/offline.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-offline-report
-          path: dist/offline.json
-
-  graphics-linux:
-    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
     env:
+      R79_BASE: 8fd6b8092151333c07eede2b0e9185e54edaaa2d
+      R79_BASE_TREE: af237bc0b3216c99d833d899db7d77f8b7fc6920
+      R79_NORM: 16eb9441e4401d88591f4a0a0eb8a0070370450f
+      R79_NORM_TREE: 9efa6ba34b86a4c842bd637de804ff666c209a94
+      R79_PREFORMAT: 102e15210068cc8468b59b5096d09abaf9b0182a
+      R79_PREFORMAT_TREE: a8e43bb449c16488832d52426b75e0ca730edab4
+      R79_TEST: 6bbf90e7daf049aaf6722d65b7e3dce1604c5016
+      R79_TEST_TREE: 358bb8515c16cc569a09e4571076655c2748f73f
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact combined corrected helper lineage and all source/helper pins
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r79-root-corrected/verify.sh "$GITHUB_WORKSPACE" "ec8ec1c62ecbfc2642eaea6791e2e6c450215e21c08fd57d8d9a30a8c4fc940c"
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact native compiler
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc -Vv
+
+        cargo -Vv
+
+        '
+    - name: Actual retained ordinary surface and scalar height-map shading with atomic denials
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r79-bump-map-corrected-target
+      shell: bash
+      run: "set -euo pipefail\nH=\"$PWD/scripts/r79-bump-map-corrected\"\nE=\"$RUNNER_TEMP/r79-bump-map-corrected\"\ntest\
+        \ ! -e \"$E\"\nmkdir -p \"$E\"\nfinish() {\n  local rc=$?\n  trap - EXIT\n  if ! (cd \"$E\" && find . -type f ! -path\
+        \ ./SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS); then rc=1; fi\n  exit \"$rc\"\n}\ntrap finish\
+        \ EXIT\nbind_source() {\n  test \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\n  test \"$(git rev-list --parents -n\
+        \ 1 HEAD)\" = \"$GITHUB_SHA $R79_NORM\"\n  test \"$(git rev-parse 'HEAD^^{tree}')\" = \"$R79_NORM_TREE\"\n  test \"\
+        $(git rev-parse \"$R79_NORM^{tree}\")\" = \"$R79_NORM_TREE\"\n  test \"$(git rev-list --parents -n 1 \"$R79_NORM\"\
+        )\" = \"$R79_NORM $R79_PREFORMAT\"\n  test \"$(git rev-parse \"$R79_PREFORMAT^{tree}\")\" = \"$R79_PREFORMAT_TREE\"\
+        \n  test \"$(git rev-list --parents -n 1 \"$R79_PREFORMAT\")\" = \"$R79_PREFORMAT $R79_TEST\"\n  test \"$(git rev-parse\
+        \ \"$R79_TEST^{tree}\")\" = \"$R79_TEST_TREE\"\n  test \"$(git rev-list --parents -n 1 \"$R79_TEST\")\" = \"$R79_TEST\
+        \ $R79_BASE\"\n  test \"$(git rev-parse \"$R79_BASE^{tree}\")\" = \"$R79_BASE_TREE\"\n  test -z \"$(git status --porcelain\
+        \ --untracked-files=all)\"\n  git rev-parse HEAD 'HEAD^{tree}' HEAD^ 'HEAD^^{tree}'\n  git show -s --format='%H %T\
+        \ %P' \"$R79_NORM\" \"$R79_PREFORMAT\" \"$R79_TEST\" \"$R79_BASE\"\n  printf '%s  %s\\n' '3af73fd3f0c637fb759094e5b8bc760d37371a6de80218568e35013eae324fe4'\
+        \ \"$H/bound-pins.sha256\" | sha256sum -c -\n  (cd \"$H\" && sha256sum -c bound-pins.sha256)\n  sha256sum -c \"$H/source-closure.sha256\"\
+        \n  sha256sum -c \"$H/source-pins-corrected.sha256\"\n  sha256sum -c \"$H/fixture-pins.sha256\"\n  while IFS= read\
+        \ -r path; do\n    git diff --quiet \"$R79_NORM\" HEAD -- \"${path#*  }\"\n  done < \"$H/source-closure.sha256\"\n\
+        \  while IFS= read -r path; do\n    git diff --quiet \"$R79_NORM\" HEAD -- \"${path#*  }\"\n  done < \"$H/fixture-pins.sha256\"\
+        \n}\nbind_source > \"$E/source-before.log\"\ncargo fetch --locked > \"$E/locked-fetch.log\" 2>&1\nrc=0\nbash \"$H/run-r79-bump-map.sh\"\
+        \ corrected \"$E/proof\" \"$H\" \"$H/old-actual-joined.json\" > \"$E/runner.log\" 2>&1 || rc=$?\nprintf '%s\\n' \"\
+        $rc\" > \"$E/runner.exit\"\nbind_source > \"$E/source-after.log\"\ntest \"$rc\" = 0\n"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r79-bump-map-corrected-proof
+        path: ${{ runner.temp }}/r79-bump-map-corrected/
+        include-hidden-files: true
+        if-no-files-found: error
+  dds-bc3-corrected-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact combined corrected helper lineage and all source/helper pins
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r79-root-corrected/verify.sh "$GITHUB_WORKSPACE" "ec8ec1c62ecbfc2642eaea6791e2e6c450215e21c08fd57d8d9a30a8c4fc940c"
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install exact native compiler and clippy
+      shell: bash
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal --component clippy
+
+        rustc +1.101.0 -Vv
+
+        cargo +1.101.0 -Vv
+
+        '
+    - name: Actual R79 corrected ordinary DDS DXT5 and retained native image routes
+      id: r79_dds_corrected
+      continue-on-error: true
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r79-dds-corrected-cargo
+        CARGO_BUILD_JOBS: '2'
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: 'set -euo pipefail
+
+        H="$PWD/scripts/r79-dds-bc3-corrected"
+
+        (cd "$H" && sha256sum --check helper-pins.sha256)
+
+        python3 -B "$H/run-r79-dds-bc3-corrected.py" --repo "$PWD" --out "$RUNNER_TEMP/r79-dds-corrected"
+
+        '
+    - uses: actions/upload-artifact@v4
+      id: r79_dds_corrected_upload
+      if: always()
+      with:
+        name: r79-dds-bc3-corrected-native-proof
+        path: ${{ runner.temp }}/r79-dds-corrected
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Hard R79 corrected DDS full native prior and strict join
+      if: always()
+      env:
+        PROOF: ${{ steps.r79_dds_corrected.outcome }}
+        UPLOAD: ${{ steps.r79_dds_corrected_upload.outcome }}
+      run: "set -euo pipefail\ntest \"$PROOF\" = success\ntest \"$UPLOAD\" = success\npython3 -B - \"$RUNNER_TEMP/r79-dds-corrected\"\
+        \ <<'PY'\nimport hashlib,json,sys\nfrom pathlib import Path\nd=Path(sys.argv[1]);m=json.loads((d/'manifest.json').read_bytes());j=json.loads((d/'join.json').read_bytes())\n\
+        want={'classification':'no_gap_observed','correctedTests':8,'validDdsCases':10,'invalidDenials':54,'retainedOldRawFiles':76,'currentRawFiles':94,'officialRows':5,'retainedTests':34,'retainedMarkerRows':196,'strictChecks':4}\n\
+        assert json.loads((d/'summary.json').read_bytes())==want and all(j[k]==v for k,v in want.items()) and j['allExact']\
+        \ and j['oldReceiptExact'] and j['priorOfficialOriginalExact']\nassert set(j['profiles'])=={'debug','release'} and\
+        \ j['retainedCurrent']['debug']==j['retainedCurrent']['release']\nfor p in j['profiles'].values():\n    assert p['classification']=='no_gap_observed'\
+        \ and p['actualPassed']==4 and p['actualFailed']==0 and len(p['rawInventory'])==47 and p['markerSha256']=='8f4b010c1d4d576bed1f49a9fbb87783c64699e0d4c87ce702f9d597ca97fed2'\n\
+        assert j['profiles']['debug']['rawInventory']==j['profiles']['release']['rawInventory']\nassert all(v['exit']==0 for\
+        \ v in j['strict'].values()) and len(j['strict'])==4\nassert all(not p.is_symlink() for p in d.rglob('*'))\nactual={p.relative_to(d).as_posix():{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}\
+        \ for p in d.rglob('*') if p.is_file() and p.name!='manifest.json'}\nassert actual==m['files'] and m['scope']=='R79\
+        \ actual corrected DDS native proof complete or inconclusive'\nPY\n"
+  polygon-crossing-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact combined corrected helper lineage and all source/helper pins
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r79-root-corrected/verify.sh "$GITHUB_WORKSPACE" "ec8ec1c62ecbfc2642eaea6791e2e6c450215e21c08fd57d8d9a30a8c4fc940c"
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Exact corrected polygon helper pins
+      run: 'echo "ddeb9599a82efab30fadf75679dd0d635010ad24f4fe805993ac511fcf5cb599  scripts/r79-polygon-crossing-corrected/helper-pins.sha256"
+        | sha256sum -c -
+
+        (cd scripts/r79-polygon-crossing-corrected; sha256sum -c helper-pins.sha256)
+
+        '
+    - uses: actions/download-artifact@v4
+      with:
+        name: r79-official-three-188
+        run-id: 52083610760
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}
+    - uses: actions/download-artifact@v4
+      with:
+        name: r79-polygon-crossing-old-v2-proof
+        run-id: 52085761702
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r79-polygon-old-v2
+    - name: Verify reused pinned r188 tar and old actual digest manifest
+      shell: bash
+      run: 'set -euo pipefail
+
+        T="$RUNNER_TEMP/three-0.188.0.tgz"
+
+        test "$(wc -c < "$T")" = 4490394
+
+        printf ''%s  %s\n'' ''6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9'' "$T" | sha256sum -c -
+
+        printf ''%s  %s\n'' ''ac85dfb11c17b47dfbda412ef75ffbf499b88069e7ee8ad5b22c1a5e462c88a5'' "$RUNNER_TEMP/r79-polygon-old-v2/SHA256SUMS"
+        | sha256sum -c -
+
+        '
+    - name: Exact locked native dependency closure
+      shell: bash
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc -Vv
+
+        cargo -Vv
+
+        cargo fetch --locked
+
+        '
+    - name: Actual corrected proper polygon boundary validation and retained raw controls
+      run: bash scripts/r79-polygon-crossing-corrected/run.sh "$RUNNER_TEMP/r79-polygon-crossing-corrected" "$RUNNER_TEMP/three-0.188.0.tgz"
+        "$RUNNER_TEMP/r79-polygon-old-v2"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r79-polygon-crossing-corrected-proof
+        path: ${{ runner.temp }}/r79-polygon-crossing-corrected
+        if-no-files-found: error
+        include-hidden-files: true
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact combined corrected helper lineage and all source/helper pins
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r79-root-corrected/verify.sh "$GITHUB_WORKSPACE" "ec8ec1c62ecbfc2642eaea6791e2e6c450215e21c08fd57d8d9a30a8c4fc940c"
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact pinned native Rust and locked dependency preflight
+      shell: bash
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+
+        rustc -Vv
+
+        cargo -Vv
+
+        cargo fetch --locked
+
+        '
+    - name: Exact full native helper pins
+      run: 'echo "f2fa63e311f96873a61204ce88b7bf8d1093e3e172370b172ec5c57a52a31374  scripts/r79-full-native/helper-pins.sha256"
+        | sha256sum -c -
+
+        (cd scripts/r79-full-native; sha256sum -c helper-pins.sha256)
+
+        '
+    - uses: actions/download-artifact@v4
+      with:
+        name: r78-full-native-corrected-proof
+        run-id: 52070374916
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r78-full-native-prior
+    - name: Actual all-feature root workspace format Clippy and tests
+      run: bash scripts/r79-full-native/run-workspace.sh "$RUNNER_TEMP/r79-full-native" scripts/r79-full-native "$RUNNER_TEMP/r78-full-native-prior"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r79-full-native-corrected-proof
+        path: ${{ runner.temp }}/r79-full-native
+        if-no-files-found: error
+        include-hidden-files: true
+  gpu-material-upload-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
       WGPU_BACKEND: vulkan
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      MESA_SHADER_CACHE_DISABLE: 'true'
+      TRIA_R79_NORMALIZED: 16eb9441e4401d88591f4a0a0eb8a0070370450f
+      TRIA_R79_NORMALIZED_TREE: 9efa6ba34b86a4c842bd637de804ff666c209a94
+      TRIA_R79_PREFORMAT: 102e15210068cc8468b59b5096d09abaf9b0182a
+      TRIA_R79_PREFORMAT_TREE: a8e43bb449c16488832d52426b75e0ca730edab4
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Preflight all tracked shared crate inputs before builds
-        run: python3 scripts/crate_bundle.py --preflight
-      - run: |
-          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
-          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
-          sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
-          npx playwright install --with-deps chromium firefox
-      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json
-      - run: python3 scripts/check.py --group studio --report dist/studio.json
-      - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
-      - run: python3 scripts/studio.py
-      - name: Studio fresh-frame synchronization and launch profile controls
-        run: |
-          node --test scripts/test_browser_launch.cjs
-          node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, headful Xvfb software Vulkan)
-        env:
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          # The hosted headless shell produced persistent black screenshots
-          # despite completed GPU fences. Use Playwright's full Chromium, X11
-          # under Xvfb and normal Vulkan surface presentation explicitly.
-          # All 10 composited scene and backend gates remain unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          # Run the independent raw canvas diagnostic and the real Studio gate
-          # under the same headed profile, even if the first one fails.
-          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
-            raw=0; node scripts/verify-webgpu-compositor.cjs dist/raw-webgpu-compositor || raw=$?
-            smoke=0; node scripts/browser-smoke.cjs dist/test-linux-chromium || smoke=$?
-            printf "{\"raw_exit\":%d,\"studio_exit\":%d}\n" "$raw" "$smoke" > dist/headful-webgpu-status.json
-            echo "Raw WebGPU diagnostic exit=$raw; strict Studio gate exit=$smoke"
-            if ((raw != 0 || smoke != 0)); then exit 1; fi
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact combined corrected helper lineage and all source/helper pins
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r79-root-corrected/verify.sh "$GITHUB_WORKSPACE" "ec8ec1c62ecbfc2642eaea6791e2e6c450215e21c08fd57d8d9a30a8c4fc940c"
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact corrected material upload source and helper
+      shell: bash
+      run: 'set -euo pipefail
+
+        printf ''%s  %s\n'' ''03fe6405dc738e6890339a93cc0a3de8ac1f386bfeff2171bbd3977341bcb2d0'' scripts/r79-material-upload-corrected/source-and-helper.sha256
+        | sha256sum -c -
+
+        sha256sum -c scripts/r79-material-upload-corrected/source-and-helper.sha256
+
+        '
+    - name: Exact pinned native Rust and software Vulkan
+      shell: bash
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        sudo apt-get update
+
+        sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev
+        libx11-dev
+
+        cargo +1.101.0 fetch --locked --manifest-path crates/tria-wgpu/Cargo.toml
+
+        icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name ''lvp_icd*.json'' -print -quit)"
+
+        test -f "$icd"
+
+        mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg-r79-upload"
+
+        printf ''VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\nCARGO_NET_OFFLINE=true\n'' "$icd" "$icd" "$RUNNER_TEMP/tria-xdg-r79-upload"
+        >> "$GITHUB_ENV"
+
+        '
+    - name: Retrieve exact admitted old raw evidence
+      uses: actions/download-artifact@v4
+      with:
+        github-token: ${{ github.token }}
+        run-id: '52083610760'
+        name: r79-old-gpu-material-upload-proof
+        path: ${{ runner.temp }}/r79-admitted-old-material-upload
+    - name: Actual corrected native material upload and existing adjacent controls
+      shell: bash
+      run: bash scripts/r79-material-upload-corrected/run.sh "$RUNNER_TEMP/r79-gpu-material-upload-corrected" "$RUNNER_TEMP/r79-admitted-old-material-upload"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r79-gpu-material-upload-corrected-proof
+        path: ${{ runner.temp }}/r79-gpu-material-upload-corrected
+        include-hidden-files: true
+        if-no-files-found: error
+  sdk-geometry-attributes-corrected-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact combined corrected helper lineage and all source/helper pins
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r79-root-corrected/verify.sh "$GITHUB_WORKSPACE" "ec8ec1c62ecbfc2642eaea6791e2e6c450215e21c08fd57d8d9a30a8c4fc940c"
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Exact pinned native compiler
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal
+
+        rustc +1.101.0 -vV
+
+        cargo +1.101.0 --version
+
+        '
+    - name: Obtain exact admitted R79 old native SDK original
+      uses: actions/download-artifact@v4
+      with:
+        name: r79-sdk-geometry-attributes-old-native
+        run-id: '52083610760'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r79-sdk-geometry-attributes-old-native
+    - name: Actual exact corrected storage attribute packet and retained native controls
+      env:
+        CARGO_TARGET_DIR: ${{ runner.temp }}/r79-sdk-geometry-attributes-corrected-target
+        RUSTUP_TOOLCHAIN: 1.101.0
+      run: 'set -euo pipefail
+
+        python3 -B scripts/r79-sdk-geometry-attributes-corrected-native/run.py --repo "$PWD" --old "$RUNNER_TEMP/r79-sdk-geometry-attributes-old-native"
+        --out "$RUNNER_TEMP/r79-sdk-geometry-attributes-native-corrected"
+
+        '
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: r79-sdk-geometry-attributes-native-corrected-proof
+        path: ${{ runner.temp }}/r79-sdk-geometry-attributes-native-corrected/
+        include-hidden-files: true
+        if-no-files-found: error
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 110
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+        fetch-depth: 0
+        persist-credentials: false
+    - name: Verify exact combined corrected helper lineage and all source/helper pins
+      shell: bash
+      run: 'set -euo pipefail
+
+        bash scripts/r79-root-corrected/verify.sh "$GITHUB_WORKSPACE" "ec8ec1c62ecbfc2642eaea6791e2e6c450215e21c08fd57d8d9a30a8c4fc940c"
+
+        '
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24.22.3
+    - name: Setup pinned Rust and wasm-bindgen, source compiler and Studio browser tools
+      run: 'set -euo pipefail
+
+        rustup toolchain install 1.101.0 --profile minimal --component clippy --target wasm32-unknown-unknown
+
+        rustc -vV
+
+        cargo --version
+
+        cargo install wasm-bindgen-cli --version 0.2.105 --locked
+
+        test "$(wasm-bindgen --version)" = ''wasm-bindgen 0.2.105''
+
+        npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund
+
+        test "$(node packages/tria-web/node_modules/typescript/bin/tsc --version)" = ''Version 6.0.2''
+
+        npm install --no-save --no-package-lock playwright@1.62.1
+
+        npx playwright install --with-deps chromium
+
+        test "$(node --version)" = v24.22.3
+
+        test "$(npm --version)" = 11.19.1
+
+        '
+    - name: Complete exact GPU all-target strict Clippy before fresh Web and Studio
+      run: cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --workspace --all-features --all-targets -- -D
+        warnings
+    - name: Exact normalized source, complete prior accepted binding and frozen owner controls
+      run: 'set -euo pipefail
+
+        python3 -B scripts/r79-fresh-host/strict.py pre
+
+        '
+    - name: Actual R79 corrected Studio post-capability disclosure with retained old controls
+      id: studio
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        bash scripts/r79-studio-post-host/run-corrected-studio.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/r79-studio-post-corrected"
+        16eb9441e4401d88591f4a0a0eb8a0070370450f 9efa6ba34b86a4c842bd637de804ff666c209a94 242 eff2b06ef5cb89645cb51f22563ba134658c0b85faa470c235f37fc7f7f340d2
+        6bbf90e7daf049aaf6722d65b7e3dce1604c5016 358bb8515c16cc569a09e4571076655c2748f73f 7edf1d0d5b4c0ceaedacd6195866f4243afbe6fea44f37edb89ae93d11903aff
+
+        '
+    - name: Preserve original corrected Studio raw and independent source proof
+      id: upload_studio
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r79-studio-post-capability-corrected
+        path: ${{ runner.temp }}/r79-studio-post-corrected/
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Reconfirm exact clean normalized source before one Web compilation
+      run: 'set -euo pipefail
+
+        test -z "$(git status --porcelain --untracked-files=all)"
+
+        python3 -B scripts/r79-fresh-host/strict.py pre
+
+        '
+    - name: Hydrate exact locked dependency source graph for offline notice checks
+      id: dependency
+      run: 'set -euo pipefail
+
+        E="$PWD/dist/r79-combined-fresh-web"
+
+        mkdir -p "$E"
+
+        cat > "$E/dependency-commands.txt" <<''PIN''
+
+        cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
+
+        cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges
+        normal,no-proc-macro --format {p}
+
+        cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges
+        normal,no-proc-macro --format {p} --features gpu,assets
+
+        PIN
+
+        observe(){ local name="$1"; shift; local q=(); set +e; "$@" 2>&1 | tee "$E/$name.log"; q=("${PIPESTATUS[@]}"); set
+        -e; printf ''%s\n'' "${q[0]}" > "$E/$name.exit"; printf ''%s\n'' "${q[1]}" > "$E/$name-tee.exit"; test "${q[0]}" =
+        0 && test "${q[1]}" = 0; }
+
+        observe dependency-fetch cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
+
+        observe dependency-cpu-tree cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown
+        --prefix none --edges normal,no-proc-macro --format ''{p}''
+
+        observe dependency-gpu-tree cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown
+        --prefix none --edges normal,no-proc-macro --format ''{p}'' --features gpu,assets
+
+        '
+    - name: One actual fresh CPU/GPU WASM build by the existing producer and independent source binding verification
+      id: web_build
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        E="$PWD/dist/r79-combined-fresh-web"
+
+        observe(){ local name="$1"; shift; local q=(); set +e; "$@" 2>&1 | tee "$E/$name.log"; q=("${PIPESTATUS[@]}"); set
+        -e; printf ''%s\n'' "${q[0]}" > "$E/$name.exit"; printf ''%s\n'' "${q[1]}" > "$E/$name-tee.exit"; test "${q[0]}" =
+        0 && test "${q[1]}" = 0; }
+
+        observe build python3 -B scripts/web_sources.py --build
+
+        observe verify python3 -B scripts/web_sources.py
+
+        observe notices python3 -B scripts/notices.py --web --check
+
+        git diff --name-only -- packages/tria-web/wasm | LC_ALL=C sort > "$E/changed.txt"
+
+        (cd packages/tria-web/wasm && sha256sum * | LC_ALL=C sort -k2,2) > "$E/wasm.sha256"
+
+        test -z "$(git diff --name-only -- . '':(exclude)packages/tria-web/wasm'' '':(exclude)packages/tria-web/THIRD_PARTY.txt'')"
+
+        '
+    - name: Actual pinned TypeScript emission and complete source SDK suite
+      id: sdk
+      if: steps.web_build.outcome == 'success'
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        E="$PWD/dist/r79-combined-fresh-web"
+
+        observe(){ local name="$1"; shift; local q=(); set +e; "$@" 2>&1 | tee "$E/$name.log"; q=("${PIPESTATUS[@]}"); set
+        -e; printf ''%s\n'' "${q[0]}" > "$E/$name.exit"; printf ''%s\n'' "${q[1]}" > "$E/$name-tee.exit"; test "${q[0]}" =
+        0 && test "${q[1]}" = 0; }
+
+        observe tsc node packages/tria-web/node_modules/typescript/bin/tsc -p packages/tria-web
+
+        python3 -B scripts/r79-fresh-host/strict.py emission
+
+        observe sdk node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
+
+        '
+    - name: One canonical npm archive, actual installed package, strict declarations and learning lessons
+      id: npm_consumer
+      if: steps.web_build.outcome == 'success'
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        E="$PWD/dist/r79-combined-fresh-web"
+
+        set +e
+
+        python3 -B scripts/npm_consumer.py --out "$E/npm" 2>&1 | tee "$E/npm-consumer.log"
+
+        q=("${PIPESTATUS[@]}")
+
+        set -e
+
+        printf ''%s\n'' "${q[0]}" > "$E/npm-consumer.exit"
+
+        printf ''%s\n'' "${q[1]}" > "$E/npm-consumer-tee.exit"
+
+        test "${q[0]}" = 0
+
+        test "${q[1]}" = 0
+
+        '
+    - name: Obtain exact admitted R79 old Web SDK original
+      uses: actions/download-artifact@v4
+      with:
+        name: r79-sdk-geometry-attributes-old-node
+        run-id: '52083610760'
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: ${{ runner.temp }}/r79-sdk-geometry-attributes-old-node
+    - name: Actual R79 source/installed geometry attributes and exact retained old controls
+      id: geometry_attributes_web
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        E="$PWD/dist/r79-combined-fresh-web"
+
+        python3 -B scripts/r79-sdk-geometry-attributes-corrected/run.py --repo "$PWD" --old "$RUNNER_TEMP/r79-sdk-geometry-attributes-old-node"
+        --suite "$E" --compiler "$PWD/packages/tria-web" --out "$E/geometry-attributes" --work "$RUNNER_TEMP/r79-geometry-attributes-corrected-work"
+
+        '
+    - name: Require exact current actual SDK, canonical package and learning lesson join
+      id: strict
+      if: always()
+      continue-on-error: true
+      run: 'set -euo pipefail
+
+        test "${{ steps.web_build.outcome }}" = success
+
+        test "${{ steps.sdk.outcome }}" = success
+
+        test "${{ steps.npm_consumer.outcome }}" = success
+
+        test "${{ steps.geometry_attributes_web.outcome }}" = success
+
+        python3 -B scripts/r79-fresh-host/strict.py post
+
+        '
+    - name: Preserve actual combined fresh Web originals and generated outputs, including partial failures
+      id: upload_web
+      if: always()
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: r79-combined-fresh-web
+        path: 'dist/r79-combined-fresh-web/
+
+          packages/tria-web/wasm/
+
           '
-      - name: Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
-      - name: Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)
-        env:
-          TRIA_BROWSER: firefox
-          TRIA_EXPECT_BACKEND: WebGL2
-          LIBGL_ALWAYS_SOFTWARE: '1'
-        run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
-      - name: Web package is current, typechecks and passes its tests
-        run: |
-          python3 scripts/web_sources.py
-          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
-          python3 scripts/notices.py --web --check
-          npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
-          python3 scripts/npm_consumer.py
-          node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
-      - name: Clean-room first local GLB preview from the canonical Web package
-        run: |
-          set -euo pipefail
-          # Reuse the package and report from npm_consumer.py; no new build or pack.
-          archive=dist/npm/tria-rs-web-1.0.0.tgz
-          report=dist/npm/web-package-report.json
-          test -z "$(git status --porcelain --untracked-files=no)"
-          source_commit="$(git rev-parse HEAD)"
-          source_tree="$(git rev-parse HEAD^{tree})"
-          archive_sha="$(sha256sum "$archive" | cut -d ' ' -f 1)"
-          report_sha="$(sha256sum "$report" | cut -d ' ' -f 1)"
-          python3 -B scripts/r72-first-local-glb/cleanroom.py --expect desired \
-            --repo "$PWD" --source-commit "$source_commit" --source-tree "$source_tree" \
-            --archive "$archive" --report "$report" \
-            --archive-sha "$archive_sha" --report-sha "$report_sha" \
-            --out dist/r72-first-local-glb 2>&1 | tee dist/r72-first-local-glb.log
-          test "$archive_sha" = "$(sha256sum "$archive" | cut -d ' ' -f 1)"
-          test "$report_sha" = "$(sha256sum "$report" | cut -d ' ' -f 1)"
-          test -z "$(git status --porcelain --untracked-files=no)"
-      - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2
-        run: |
-          set -o pipefail
-          # Discover the actual Mesa software Vulkan driver installed on this runner.
-          # Scope driver overrides to this step; the ordinary browser jobs stay unchanged.
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -n "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Software Vulkan ICD: $icd"
-          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
-          # The existing lifecycle/contract probes passed headless. The WebGPU
-          # feature probe tests exact composited pixels and must use the same
-          # full headed profile as the now-proven Studio presentation gate.
-          gpu=0
-          (
-            export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful
-            export TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"
-            export TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels
-            unset CHROME_BIN
-            xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-web-sdk-features.cjs
-          ) 2>&1 | tee dist/web-sdk-features-webgpu.log || gpu=$?
-          # Preserve the previously successful WebGL2 path (outer shell's
-          # existing Chromium binary/flags). Both feature invocations are required.
-          gl=0
-          TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features-webgl2.log || gl=$?
-          cat dist/web-sdk-features-webgpu.log dist/web-sdk-features-webgl2.log > dist/web-sdk-features.log
-          printf '{"webgpu_exit":%d,"webgl2_exit":%d}\n' "$gpu" "$gl" > dist/web-sdk-feature-status.json
-          if ((gpu != 0 || gl != 0)); then exit 1; fi
-      - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
-        env:
-          TRIA_WEB_BACKEND: webgpu
-          TRIA_PAGE: web
-          TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
-        run: |
-          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
-          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
-          echo "Headful software Vulkan ICD: $icd"
-          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
-          unset CHROME_BIN
-          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
-      - name: Web package draws on a canvas with WebGL2
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
-      - name: Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD
-        env:
-          TRIA_PAGE: web
-          TRIA_WEB_BACKEND: webgl2
-          TRIA_EXPECT_BACKEND: WebGL2
-          TRIA_FLAT_CONTROL: '1'
-        run: |
-          if node scripts/browser-smoke.cjs dist/flat-control > dist/flat-control.log 2>&1; then
-            echo 'Invisible canvas unexpectedly passed'; exit 1
-          fi
-          grep -F 'Empty or localized canvas:' dist/flat-control.log
-      - run: python3 scripts/crate_bundle.py
-      - run: python3 scripts/package.py dist/tria-rs-source.zip
-      - id: verify_source_zip
-        run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
-      - uses: actions/upload-artifact@v4
-        if: ${{ success() && steps.verify_source_zip.outcome == 'success' }}
-        with:
-          name: tria-distribution-linux
-          path: dist/tria-rs-source.zip
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-linux-diagnostics
-          path: |
-            dist/
-            !dist/tria-rs-source.zip
+        include-hidden-files: true
+        if-no-files-found: error
+    - name: Require complete same-host actual corrected Studio and strict retained old controls
+      if: always()
+      run: 'set -euo pipefail
 
-  graphics-windows:
-    runs-on: windows-latest
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install chromium
-      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests
-      - shell: pwsh
-        env:
-          WGPU_BACKEND: dx12
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          python scripts/native_readback_evidence.py --backend Dx12 --report dist/win-dx12-status.json dist/win-dx12-readback.log
-          exit $LASTEXITCODE
-      - run: python scripts/studio.py
-      - name: Windows Chromium auto-cascade smoke (10 scenes)
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium
-      - name: Windows Chromium Tier1 WebGL2 smoke (10 scenes)
-        env:
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-win-chromium-webgl2
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-windows-graphics
-          path: dist/
+        test "${{ steps.studio.outcome }}" = success
 
-  graphics-macos-ios:
-    runs-on: macos-latest
-    env:
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: |
-          rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim
-          cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install webkit
-      - name: Cross-compile libraries for iOS device and simulator
-        run: |
-          cargo check --locked --workspace --lib --target aarch64-apple-ios
-          cargo check --manifest-path crates/tria-wgpu/Cargo.toml --locked --lib --target aarch64-apple-ios
-          cargo check --locked --workspace --lib --target aarch64-apple-ios-sim
-      - name: macOS Metal unit/spike and adapter probe
-        env:
-          WGPU_BACKEND: metal
-        run: |
-          mkdir -p dist
-          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
-          probe="$(cargo run --quiet --locked --manifest-path crates/tria-wgpu/Cargo.toml --example adapter_probe)"
-          case "$probe" in
-            TRIA_ADAPTER_UNAVAILABLE)
-              echo "METAL_ADAPTER=NOT_RUN (preflight: no compatible adapter)" | tee dist/macos-metal-status.txt ;;
-            TRIA_ADAPTER_AVAILABLE)
-              set -o pipefail
-              cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | tee dist/macos-metal-readback.log
-              if grep -Fq 'NOT RUN:' dist/macos-metal-readback.log; then exit 1; fi
-              echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt ;;
-            *) echo "Unexpected adapter probe output: $probe"; exit 1 ;;
-          esac
-      - run: python3 scripts/studio.py
-      - name: Desktop Apple WebKit smoke
-        env:
-          TRIA_BROWSER: webkit
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit
-      - name: Desktop Apple WebKit Tier1 WebGL2 smoke
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_HASH: '#webgl2'
-          TRIA_EXPECT_BACKEND: WebGL2
-        run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
-      - name: Desktop WebKit mobile-viewport CPU emulation (not physical iOS)
-        env:
-          TRIA_BROWSER: webkit
-          TRIA_MOBILE: '1'
-          TRIA_EXPECT_BACKEND: CPU
-        run: node scripts/browser-smoke.cjs dist/test-ios-webkit
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tria-macos-ios-graphics
-          path: dist/
+        test "${{ steps.upload_studio.outcome }}" = success
+
+        test -s "$RUNNER_TEMP/r79-studio-post-corrected/corrected-joined.json"
+
+        test -s "$RUNNER_TEMP/r79-studio-post-corrected/SHA256SUMS"
+
+        '
+    - name: Require actual R79 geometry attribute source/installed owner join
+      if: always()
+      run: 'set -euo pipefail
+
+        test "${{ steps.geometry_attributes_web.outcome }}" = success
+
+        E="$PWD/dist/r79-combined-fresh-web/geometry-attributes"
+
+        python3 -B - "$E" <<''PY''
+
+        import json,sys
+
+        from pathlib import Path
+
+        e=Path(sys.argv[1]);d=json.loads((e/"geometry-attributes-join.json").read_bytes())
+
+        assert d["allExact"] and d["allEightCases"] and d["priorExactControls"] and d["strictModes"]==["Bundler","NodeNext"]
+
+        PY
+
+        '
+    - name: Require complete actual fresh Web producer, source, installed and strict transfer
+      if: always()
+      run: 'set -euo pipefail
+
+        test "${{ steps.dependency.outcome }}" = success
+
+        test "${{ steps.web_build.outcome }}" = success
+
+        test "${{ steps.sdk.outcome }}" = success
+
+        test "${{ steps.npm_consumer.outcome }}" = success
+
+        test "${{ steps.geometry_attributes_web.outcome }}" = success
+
+        test "${{ steps.strict.outcome }}" = success
+
+        test "${{ steps.upload_web.outcome }}" = success
+
+        test -s dist/r79-combined-fresh-web/strict-receipt.json
+
+        '

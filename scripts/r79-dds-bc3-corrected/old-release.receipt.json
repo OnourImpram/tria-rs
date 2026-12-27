@@ -1,0 +1,245 @@
+{
+  "actualFailed": 2,
+  "actualPassed": 2,
+  "classification": "confirmed_gap",
+  "denialRows": [
+    "R79_DDS_DENY case=magic kind=unsupported wire=17110381292379088928 rejected=true",
+    "R79_DDS_DENY case=short-header kind=decode wire=4306320429177631456 rejected=true",
+    "R79_DDS_DENY case=header-size kind=decode wire=16155313021378903437 rejected=true",
+    "R79_DDS_DENY case=missing-pixel-format-flag kind=decode wire=12089702935871172314 rejected=true",
+    "R79_DDS_DENY case=zero-height kind=decode wire=9812037118193138537 rejected=true",
+    "R79_DDS_DENY case=zero-width kind=decode wire=13019947630081277727 rejected=true",
+    "R79_DDS_DENY case=huge-width kind=decode wire=8433052048419145419 rejected=true",
+    "R79_DDS_DENY case=linear-size kind=decode wire=12724902245564098906 rejected=true",
+    "R79_DDS_DENY case=depth kind=decode wire=3753013566553314920 rejected=true",
+    "R79_DDS_DENY case=mip-count kind=decode wire=18247667417871213960 rejected=true",
+    "R79_DDS_DENY case=pixel-format-size kind=decode wire=12208573292272715653 rejected=true",
+    "R79_DDS_DENY case=pixel-format-flags kind=decode wire=1712370681151119950 rejected=true",
+    "R79_DDS_DENY case=dxt1 kind=decode wire=10131893261622306742 rejected=true",
+    "R79_DDS_DENY case=dxt2 kind=decode wire=16106668945684060579 rejected=true",
+    "R79_DDS_DENY case=dxt3 kind=decode wire=5944278246371793836 rejected=true",
+    "R79_DDS_DENY case=dxt4 kind=decode wire=10377895617558528985 rejected=true",
+    "R79_DDS_DENY case=dx10 kind=decode wire=16959855944463153932 rejected=true",
+    "R79_DDS_DENY case=no-caps-texture kind=decode wire=6554800325829152090 rejected=true",
+    "R79_DDS_DENY case=cube kind=decode wire=3538088008204070256 rejected=true",
+    "R79_DDS_DENY case=volume kind=decode wire=5020277100285156330 rejected=true",
+    "R79_DDS_DENY case=short-block kind=decode wire=196708794631006933 rejected=true",
+    "R79_DDS_DENY case=extra-payload kind=decode wire=5877236736665093374 rejected=true",
+    "R79_DDS_DENY case=valid-mipped kind=decode wire=15642871230261810174 rejected=true",
+    "R79_DDS_DENY case=valid-dx10 kind=decode wire=12851324030721849291 rejected=true",
+    "R79_DDS_DENY case=encoded-cap kind=limit wire=15035989549773732874 rejected=true",
+    "R79_DDS_DENY case=dimension-cap kind=decode wire=15035989549773732874 rejected=true",
+    "R79_DDS_DENY case=pixel-cap kind=decode wire=15035989549773732874 rejected=true"
+  ],
+  "exit": {
+    "bytes": 4,
+    "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+  },
+  "malformedAndCaps": 27,
+  "markerSha256": "49051cee63cd05877ac9988ac5214ff60573f0296f574ab8640ac98ed05ff122",
+  "oldError": "decoding failed: the image format dds is not supported",
+  "oracleSha256": "c580530823a4ad898b94f3a95c90b818b987260e3750c96d3b2f60108a066a89",
+  "priorFacade": {
+    "covered": 2028,
+    "files": {
+      "frame.depth": {
+        "bytes": 12740,
+        "sha256": "839b009429aa4fb7e9216cb9050180ecd80e182b2371eefe37cc9b7f85b32d97"
+      },
+      "frame.rgba": {
+        "bytes": 12740,
+        "sha256": "cb453589e263ba2e55413709f1cc2ab962887f9a960dbc5c4854c566eae6ef15"
+      },
+      "glb": {
+        "bytes": 1900,
+        "sha256": "0c6056555bf1078075ff5ceb68f68bebe1ad52681c134892cfe0c27533ce97d0"
+      },
+      "texture.rgba": {
+        "bytes": 256,
+        "sha256": "0acd821cfcc99d86fe98b3909af366ef4af41a04e711bef07913ea138d86e9cd"
+      }
+    },
+    "marker": "R79_DDS_FACADE case=prior selected=true rgba=ff0000d200ff0000aa5500b455aa0096aa0055ff5500aa00ff0000000000fffaff00007800ff005aaa55003c55aa001eaa0055325500aa64ff0000960000ffc8ff0000d200ff0000aa5500b455aa0096aa0055ff5500aa00ff0000000000fffaff00007800ff005aaa55003c55aa001eaa0055325500aa64ff0000960000ffc8aa0055ff5500aa00ff0000000000fffaff0000d200ff0000aa5500b455aa0096aa0055325500aa64ff0000960000ffc8ff00007800ff005aaa55003c55aa001eaa0055ff5500aa00ff0000000000fffaff0000d200ff0000aa5500b455aa0096aa0055325500aa64ff0000960000ffc8ff00007800ff005aaa55003c55aa001e frame=17328101867199302183 depth=4592568929022430744 glb=18374316136395214772 glb_bytes=1900 covered=2028 resource_exact=true stage_budget_exact=true workers_exact=true reopen_exact=true"
+  },
+  "priorRows": [
+    "R79_DDS_PRIOR case=one width=4 height=4 wire=5927974527780476183 rgba=ff0000d200ff0000aa5500b455aa0096ff00007800ff005aaa55003c55aa001eff0000d200ff0000aa5500b455aa0096ff00007800ff005aaa55003c55aa001e exact=true",
+    "R79_DDS_PRIOR case=crop width=5 height=3 wire=18088380006163394544 rgba=ff0000d200ff0000aa5500b455aa0096aa0055ffff00007800ff005aaa55003c55aa001eaa005532ff0000d200ff0000aa5500b455aa0096aa0055ff exact=true",
+    "R79_DDS_PRIOR case=tiny width=1 height=1 wire=1480065194183120621 rgba=aa0055ff exact=true",
+    "R79_DDS_PRIOR case=rows width=8 height=8 wire=2705346558786040887 rgba=ff0000d200ff0000aa5500b455aa0096aa0055ff5500aa00ff0000000000fffaff00007800ff005aaa55003c55aa001eaa0055325500aa64ff0000960000ffc8ff0000d200ff0000aa5500b455aa0096aa0055ff5500aa00ff0000000000fffaff00007800ff005aaa55003c55aa001eaa0055325500aa64ff0000960000ffc8aa0055ff5500aa00ff0000000000fffaff0000d200ff0000aa5500b455aa0096aa0055325500aa64ff0000960000ffc8ff00007800ff005aaa55003c55aa001eaa0055ff5500aa00ff0000000000fffaff0000d200ff0000aa5500b455aa0096aa0055325500aa64ff0000960000ffc8ff00007800ff005aaa55003c55aa001e exact=true",
+    "R79_DDS_PRIOR case=endpoints width=4 height=1 wire=11571203421699342178 rgba=4a558c00b5aa52ff4a558c00b5aa52ff exact=true"
+  ],
+  "rawInventory": {
+    "deny-cube.dds": {
+      "bytes": 160,
+      "sha256": "fbf1c541baebd9955d28c723fb69e0ae3044b90134accc15969874ac16f6b041"
+    },
+    "deny-depth.dds": {
+      "bytes": 160,
+      "sha256": "3ab057770db582274c28826029ee07fe871746ca6d366608a08575535e6cca98"
+    },
+    "deny-dx10.dds": {
+      "bytes": 160,
+      "sha256": "6d5f74802a3faf1129b02d9b1b629948a85062b4ebb55eb76a35311717f50f68"
+    },
+    "deny-dxt1.dds": {
+      "bytes": 160,
+      "sha256": "e6b8a4b2135fb6d407c47df65e24fd81f197aadc8c0b1063a6513e7f93fe2bab"
+    },
+    "deny-dxt2.dds": {
+      "bytes": 160,
+      "sha256": "b6c3bc0858a70b3034412c66f677acb19d5c6a0f1d69e6f7ec01dee6f5e907e2"
+    },
+    "deny-dxt3.dds": {
+      "bytes": 160,
+      "sha256": "584dcd4cb523eee1ad25c20022b9296fabc39f89bb4969956a5182b27aecbf9c"
+    },
+    "deny-dxt4.dds": {
+      "bytes": 160,
+      "sha256": "d63f7ce80cfa5790acc494ebb23aea39c29475e8f244f578b9a4636a0e56b99f"
+    },
+    "deny-extra-payload.dds": {
+      "bytes": 161,
+      "sha256": "80c1d1ff1a83097be4f90e4f7a1152c16e918f13300663e9639bc3e6719773e9"
+    },
+    "deny-header-size.dds": {
+      "bytes": 160,
+      "sha256": "5e2b15b26413662f36c4eeddddf31a010603abce18d0143ff13a9a9e10e6a268"
+    },
+    "deny-huge-width.dds": {
+      "bytes": 160,
+      "sha256": "34576631bfc3c6525361242c1a149ceb81bd70f1f738bc53214530a733bbb7bd"
+    },
+    "deny-linear-size.dds": {
+      "bytes": 160,
+      "sha256": "28e2e9bc6f260571beb7044ebc0d411a810535d77fb4890d633c5a3c95d72f5c"
+    },
+    "deny-magic.dds": {
+      "bytes": 160,
+      "sha256": "6b9affd659bb1c347d5e3c507d6663ab3fedfb1780b6c0d57bd20d3c473a9774"
+    },
+    "deny-mip-count.dds": {
+      "bytes": 160,
+      "sha256": "2f708c191dc49ce68e4170f48fd1132c5045101930359064f63ef2ac5ad1cf63"
+    },
+    "deny-missing-pixel-format-flag.dds": {
+      "bytes": 160,
+      "sha256": "2fffd1196b26c314ed08b65f9e3408ecef482ca242059a93242158915dbb74e4"
+    },
+    "deny-no-caps-texture.dds": {
+      "bytes": 160,
+      "sha256": "7512830f3eaabb921d2cfc60bc1d4bbc2b2dbb76290d586796793a847a2b0ca3"
+    },
+    "deny-pixel-format-flags.dds": {
+      "bytes": 160,
+      "sha256": "d7fefa4a158871e1262bb6b0dc0a0fe54fcc1d4623d3324cb8d670f745ca03a3"
+    },
+    "deny-pixel-format-size.dds": {
+      "bytes": 160,
+      "sha256": "0b063bfb6b11e2ea4feb6babc1cd2ca840a7ac018eb8f86e0c571dca55b07bca"
+    },
+    "deny-short-block.dds": {
+      "bytes": 159,
+      "sha256": "2166c46785e509c6971e8c92d9465fc5c572ed743122274ad741859b17a140ab"
+    },
+    "deny-short-header.dds": {
+      "bytes": 127,
+      "sha256": "35358699de011a9e796c1bad301c3ffe271bdeb9f56584d2bc815a3910caa4fe"
+    },
+    "deny-valid-dx10.dds": {
+      "bytes": 180,
+      "sha256": "9cbf3a00dd6043fe9b5da3da63d6813690e8b0c6a52f1187aefed917a49cfaf7"
+    },
+    "deny-valid-mipped.dds": {
+      "bytes": 160,
+      "sha256": "50b436fd3756b4cf6ca0a3cc54ace35e1cb817d8911ad5de763a5ab48325b30a"
+    },
+    "deny-volume.dds": {
+      "bytes": 160,
+      "sha256": "a5390a6f204c90808d3ee2e4aa03bf46c46a4c94e5a3053419be24924b378c7f"
+    },
+    "deny-zero-height.dds": {
+      "bytes": 160,
+      "sha256": "b48f871ca4bdaa80323ecef5a6e834539052c58c19da1a73c7552a5d7c31d93d"
+    },
+    "deny-zero-width.dds": {
+      "bytes": 160,
+      "sha256": "d8e3d7ba0a56b5812b2a231ddcffeb414dca7120306d26c1fcd7cb9d2ba07926"
+    },
+    "prior-crop.rgba": {
+      "bytes": 60,
+      "sha256": "53f17a1873d09499c24823eaa7d96ee3358593e09baac8af1905858ae3f30f94"
+    },
+    "prior-crop.tga": {
+      "bytes": 78,
+      "sha256": "1b68e0ae34b58ada5b898ce5889399a7fea416de2fc52f223d27d2a7da03a0a3"
+    },
+    "prior-endpoints.rgba": {
+      "bytes": 16,
+      "sha256": "009a22b894d136f0c595357c8b6c4d9f7ec24aa9d8f236de597d771ce37e2ec1"
+    },
+    "prior-endpoints.tga": {
+      "bytes": 34,
+      "sha256": "0962d90b9dd670cd19f497d50986e3f022d92c8f7a93ca9a69ac7666899148d8"
+    },
+    "prior-one.rgba": {
+      "bytes": 64,
+      "sha256": "d2463c538e1bb020287a0ce4470cafa815abecf831644b43e62bbb60a10b4bc7"
+    },
+    "prior-one.tga": {
+      "bytes": 82,
+      "sha256": "45821c44ca894be6c139547771b4d451f3d56902f20a6f05fe985f4afef79535"
+    },
+    "prior-rows.rgba": {
+      "bytes": 256,
+      "sha256": "0acd821cfcc99d86fe98b3909af366ef4af41a04e711bef07913ea138d86e9cd"
+    },
+    "prior-rows.tga": {
+      "bytes": 274,
+      "sha256": "d0808eb1c05a260780412984fc6598389fc8f00c38db4519d5c4953c58800a85"
+    },
+    "prior-tiny.rgba": {
+      "bytes": 4,
+      "sha256": "37e32c9b3e61a26e7a72e6397b07e02722f4e430f47b6f21a24e4f36e4c2633c"
+    },
+    "prior-tiny.tga": {
+      "bytes": 22,
+      "sha256": "fdcd72bf82ec5101a48c374282aa032745e0dc24d25fda022693453d3e2c4ab2"
+    },
+    "prior.frame.depth": {
+      "bytes": 12740,
+      "sha256": "839b009429aa4fb7e9216cb9050180ecd80e182b2371eefe37cc9b7f85b32d97"
+    },
+    "prior.frame.rgba": {
+      "bytes": 12740,
+      "sha256": "cb453589e263ba2e55413709f1cc2ab962887f9a960dbc5c4854c566eae6ef15"
+    },
+    "prior.glb": {
+      "bytes": 1900,
+      "sha256": "0c6056555bf1078075ff5ceb68f68bebe1ad52681c134892cfe0c27533ce97d0"
+    },
+    "prior.texture.rgba": {
+      "bytes": 256,
+      "sha256": "0acd821cfcc99d86fe98b3909af366ef4af41a04e711bef07913ea138d86e9cd"
+    }
+  },
+  "stderr": {
+    "bytes": 3839,
+    "sha256": "732d5622c4e29c7a317694add17ebac756b04098ad0dbedaecb44fdbedd09c7e"
+  },
+  "stdout": {
+    "bytes": 6583,
+    "sha256": "4705a469da0b7d123b099167babdf1ea4c5fd09a5c9ec00860de4e9b978e88ef"
+  },
+  "targetFacade": {
+    "error": "decoding failed: the image format dds is not supported",
+    "marker": "R79_DDS_FACADE case=target selected=false kind=decode error_hex=6465636f64696e67206661696c65643a2054686520696d61676520666f726d617420446473206973206e6f7420737570706f72746564 resource_exact=true"
+  },
+  "targetRows": [
+    "R79_DDS_TARGET case=one selected=false width=4 height=4 wire=11258840963587636781 kind=decode error_hex=6465636f64696e67206661696c65643a2054686520696d61676520666f726d617420446473206973206e6f7420737570706f72746564",
+    "R79_DDS_TARGET case=crop selected=false width=5 height=3 wire=15035989549773732874 kind=decode error_hex=6465636f64696e67206661696c65643a2054686520696d61676520666f726d617420446473206973206e6f7420737570706f72746564",
+    "R79_DDS_TARGET case=tiny selected=false width=1 height=1 wire=13433510072909908559 kind=decode error_hex=6465636f64696e67206661696c65643a2054686520696d61676520666f726d617420446473206973206e6f7420737570706f72746564",
+    "R79_DDS_TARGET case=rows selected=false width=8 height=8 wire=8671843029215311714 kind=decode error_hex=6465636f64696e67206661696c65643a2054686520696d61676520666f726d617420446473206973206e6f7420737570706f72746564",
+    "R79_DDS_TARGET case=endpoints selected=false width=4 height=1 wire=13659960097272374134 kind=decode error_hex=6465636f64696e67206661696c65643a2054686520696d61676520666f726d617420446473206973206e6f7420737570706f72746564"
+  ],
+  "validDdsCases": 5
+}

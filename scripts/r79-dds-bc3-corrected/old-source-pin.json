@@ -1,0 +1,114 @@
+{
+  "base": "8fd6b8092151333c07eede2b0e9185e54edaaa2d",
+  "baseTree": "af237bc0b3216c99d833d899db7d77f8b7fc6920",
+  "canonical": "bad67c049cb410f9e84fe28713bdc5720d327a2b",
+  "canonicalTree": "95a4e49365125a8198078a88fdc2fed7487d740e",
+  "files": {
+    "crates/tria/fixtures/r79-dds-bc3/crop.dds": {
+      "bytes": 160,
+      "sha256": "098d88f7153bc08251907e616b956a9fd8d49c3360f2198e0f667818e05c76ac"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/crop.rgba": {
+      "bytes": 60,
+      "sha256": "53f17a1873d09499c24823eaa7d96ee3358593e09baac8af1905858ae3f30f94"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/endpoints.dds": {
+      "bytes": 144,
+      "sha256": "32ecaad67c2ed7cb4b7f3d1e598daef0dcd0c0b65d95707d556dc5a35a05b5fb"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/endpoints.rgba": {
+      "bytes": 16,
+      "sha256": "009a22b894d136f0c595357c8b6c4d9f7ec24aa9d8f236de597d771ce37e2ec1"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/one.dds": {
+      "bytes": 144,
+      "sha256": "440aeddb1d91e2afc5708af4992fed7f12f5ca4f6da976deb5b2cd37096118a6"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/one.rgba": {
+      "bytes": 64,
+      "sha256": "d2463c538e1bb020287a0ce4470cafa815abecf831644b43e62bbb60a10b4bc7"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/rows.dds": {
+      "bytes": 192,
+      "sha256": "f91c8b6038e75b22984e9649289bf5b4bef9c9a52a80add25b10fdbb6e857989"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/rows.rgba": {
+      "bytes": 256,
+      "sha256": "0acd821cfcc99d86fe98b3909af366ef4af41a04e711bef07913ea138d86e9cd"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/tiny.dds": {
+      "bytes": 144,
+      "sha256": "d609a4c57f357e1e6b92a140104f7a143b4d6de44edd94192ea0fa85aed8d4b3"
+    },
+    "crates/tria/fixtures/r79-dds-bc3/tiny.rgba": {
+      "bytes": 4,
+      "sha256": "37e32c9b3e61a26e7a72e6397b07e02722f4e430f47b6f21a24e4f36e4c2633c"
+    },
+    "crates/tria/tests/r79_dds_bc3.rs": {
+      "bytes": 16217,
+      "sha256": "260f943b06f34fe2544e0fffcf7b925c5af0606c3c30687f40fd8d221daa61e7"
+    }
+  },
+  "helper": "bf9dbb260d6d93987e2654d3785a1cd0148fe686",
+  "helperTree": "5858cf242206ce90b121dcd021622c9c41e4caa4",
+  "provisionalSource": "ca01ede01161b7949b21c2042e667687a916ae67",
+  "provisionalTree": "9a8198cc405fcd0783657d3a115e530511329fdd",
+  "unchanged": {
+    "Cargo.lock": {
+      "bytes": 17103,
+      "sha256": "593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422"
+    },
+    "Cargo.toml": {
+      "bytes": 409,
+      "sha256": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98"
+    },
+    "crates/tria-assets/Cargo.toml": {
+      "bytes": 1003,
+      "sha256": "06cc2d578f0d167102c4017a7a73de669e35822d7deea0645c3435f2b5b209c4"
+    },
+    "crates/tria-assets/src/image_decoders.rs": {
+      "bytes": 42658,
+      "sha256": "57b03a226f82757221e71ed5a380eb5fce897d0ee8ebe8ca0f802b75a852008c"
+    },
+    "crates/tria-assets/src/lib.rs": {
+      "bytes": 6075,
+      "sha256": "de4d707fc9f754e1ef5ba01558a1cb93fd98dd474c89e2035911fec42a537bc9"
+    },
+    "crates/tria-assets/src/model.rs": {
+      "bytes": 16615,
+      "sha256": "b7c7f7313d1911a069db991c5b341dd694d61e10c43a45d2c1557aec28f95d0a"
+    },
+    "crates/tria-assets/src/obj/mod.rs": {
+      "bytes": 19485,
+      "sha256": "bcb11f902ace119d93dec47e99bd4b2bd69f159f412d46c18857367f602cf945"
+    },
+    "crates/tria-assets/src/obj/mtl.rs": {
+      "bytes": 8664,
+      "sha256": "ce5d61b38a2489250b8001e16ca4def7119b00ef54efd463fcebb321a77da38c"
+    },
+    "crates/tria-assets/tests/r71_ktx2_orientation.rs": {
+      "bytes": 10158,
+      "sha256": "0f23f420e66d2519c86116cc6a43d5a352b898c957ad45acc4c52fd647d90e8d"
+    },
+    "crates/tria-assets/tests/r72_indexed_tga.rs": {
+      "bytes": 18447,
+      "sha256": "80417f3b21c321070d9bbe5683097aa5eb96a003b5e887198f5e965ed193349c"
+    },
+    "crates/tria/Cargo.toml": {
+      "bytes": 1955,
+      "sha256": "d9bc45597b4e58a5909696da3b5a72fe78783a20f0e830ca4665e40b040f61f3"
+    },
+    "crates/tria/src/export.rs": {
+      "bytes": 87661,
+      "sha256": "9af45b863a960a4640deaa90e57e0a214a7154fabfd9e1bf161faeefe36864e7"
+    },
+    "crates/tria/src/import.rs": {
+      "bytes": 31596,
+      "sha256": "ae85c5cc47733313b7566bcce57dcac8e7395613492b9b7e8a0ccc882a6f21e2"
+    },
+    "crates/tria/tests/r68_mtl_normal_map.rs": {
+      "bytes": 16247,
+      "sha256": "0052d5bffefa652cc1d80c9b0bfff7cd3c90643880091f6e083956e6b691ba6c"
+    }
+  }
+}

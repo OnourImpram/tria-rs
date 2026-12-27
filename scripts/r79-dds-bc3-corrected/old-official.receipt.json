@@ -1,0 +1,60 @@
+{
+  "classification": "official_reference_exact",
+  "oracleSha256": "c580530823a4ad898b94f3a95c90b818b987260e3750c96d3b2f60108a066a89",
+  "raw": {
+    "bytes": 1371,
+    "sha256": "227d4e21f1f1a86ce01aa5474bc27ed9343569d418ce40eddb1f6857581a9b17"
+  },
+  "rows": [
+    {
+      "blocksHex": "d20088c6fa88c6fa00f8e007e4e4e4e4",
+      "format": 33779,
+      "height": 4,
+      "isCubemap": false,
+      "mipCount": 1,
+      "name": "one",
+      "width": 4,
+      "wireSha256": "440aeddb1d91e2afc5708af4992fed7f12f5ca4f6da976deb5b2cd37096118a6"
+    },
+    {
+      "blocksHex": "d20088c6fa88c6fa00f8e007e4e4e4e400fa37a2b137a2b11f0000f81b1b1b1b",
+      "format": 33779,
+      "height": 3,
+      "isCubemap": false,
+      "mipCount": 1,
+      "name": "crop",
+      "width": 5,
+      "wireSha256": "098d88f7153bc08251907e616b956a9fd8d49c3360f2198e0f667818e05c76ac"
+    },
+    {
+      "blocksHex": "00fa37a2b137a2b11f0000f81b1b1b1b",
+      "format": 33779,
+      "height": 1,
+      "isCubemap": false,
+      "mipCount": 1,
+      "name": "tiny",
+      "width": 1,
+      "wireSha256": "d609a4c57f357e1e6b92a140104f7a143b4d6de44edd94192ea0fa85aed8d4b3"
+    },
+    {
+      "blocksHex": "d20088c6fa88c6fa00f8e007e4e4e4e400fa37a2b137a2b11f0000f81b1b1b1b00fa37a2b137a2b11f0000f81b1b1b1bd20088c6fa88c6fa00f8e007e4e4e4e4",
+      "format": 33779,
+      "height": 8,
+      "isCubemap": false,
+      "mipCount": 1,
+      "name": "rows",
+      "width": 8,
+      "wireSha256": "f91c8b6038e75b22984e9649289bf5b4bef9c9a52a80add25b10fdbb6e857989"
+    },
+    {
+      "blocksHex": "00ff888ff8888ff8b14a4ab544444444",
+      "format": 33779,
+      "height": 1,
+      "isCubemap": false,
+      "mipCount": 1,
+      "name": "endpoints",
+      "width": 4,
+      "wireSha256": "32ecaad67c2ed7cb4b7f3d1e598daef0dcd0c0b65d95707d556dc5a35a05b5fb"
+    }
+  ]
+}

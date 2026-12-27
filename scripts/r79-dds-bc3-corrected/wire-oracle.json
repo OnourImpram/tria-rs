@@ -1,0 +1,55 @@
+{
+  "samples": {
+    "crop": {
+      "blocksHex": "d20088c6fa88c6fa00f8e007e4e4e4e400fa37a2b137a2b11f0000f81b1b1b1b",
+      "height": 3,
+      "rgbaBytes": 60,
+      "rgbaHex": "ff0000d200ff0000aa5500b455aa0096aa0055ffff00007800ff005aaa55003c55aa001eaa005532ff0000d200ff0000aa5500b455aa0096aa0055ff",
+      "rgbaSha256": "53f17a1873d09499c24823eaa7d96ee3358593e09baac8af1905858ae3f30f94",
+      "width": 5,
+      "wireBytes": 160,
+      "wireSha256": "098d88f7153bc08251907e616b956a9fd8d49c3360f2198e0f667818e05c76ac"
+    },
+    "endpoints": {
+      "blocksHex": "00ff888ff8888ff8b14a4ab544444444",
+      "height": 1,
+      "rgbaBytes": 16,
+      "rgbaHex": "4a558c00b5aa52ff4a558c00b5aa52ff",
+      "rgbaSha256": "009a22b894d136f0c595357c8b6c4d9f7ec24aa9d8f236de597d771ce37e2ec1",
+      "width": 4,
+      "wireBytes": 144,
+      "wireSha256": "32ecaad67c2ed7cb4b7f3d1e598daef0dcd0c0b65d95707d556dc5a35a05b5fb"
+    },
+    "one": {
+      "blocksHex": "d20088c6fa88c6fa00f8e007e4e4e4e4",
+      "height": 4,
+      "rgbaBytes": 64,
+      "rgbaHex": "ff0000d200ff0000aa5500b455aa0096ff00007800ff005aaa55003c55aa001eff0000d200ff0000aa5500b455aa0096ff00007800ff005aaa55003c55aa001e",
+      "rgbaSha256": "d2463c538e1bb020287a0ce4470cafa815abecf831644b43e62bbb60a10b4bc7",
+      "width": 4,
+      "wireBytes": 144,
+      "wireSha256": "440aeddb1d91e2afc5708af4992fed7f12f5ca4f6da976deb5b2cd37096118a6"
+    },
+    "rows": {
+      "blocksHex": "d20088c6fa88c6fa00f8e007e4e4e4e400fa37a2b137a2b11f0000f81b1b1b1b00fa37a2b137a2b11f0000f81b1b1b1bd20088c6fa88c6fa00f8e007e4e4e4e4",
+      "height": 8,
+      "rgbaBytes": 256,
+      "rgbaHex": "ff0000d200ff0000aa5500b455aa0096aa0055ff5500aa00ff0000000000fffaff00007800ff005aaa55003c55aa001eaa0055325500aa64ff0000960000ffc8ff0000d200ff0000aa5500b455aa0096aa0055ff5500aa00ff0000000000fffaff00007800ff005aaa55003c55aa001eaa0055325500aa64ff0000960000ffc8aa0055ff5500aa00ff0000000000fffaff0000d200ff0000aa5500b455aa0096aa0055325500aa64ff0000960000ffc8ff00007800ff005aaa55003c55aa001eaa0055ff5500aa00ff0000000000fffaff0000d200ff0000aa5500b455aa0096aa0055325500aa64ff0000960000ffc8ff00007800ff005aaa55003c55aa001e",
+      "rgbaSha256": "0acd821cfcc99d86fe98b3909af366ef4af41a04e711bef07913ea138d86e9cd",
+      "width": 8,
+      "wireBytes": 192,
+      "wireSha256": "f91c8b6038e75b22984e9649289bf5b4bef9c9a52a80add25b10fdbb6e857989"
+    },
+    "tiny": {
+      "blocksHex": "00fa37a2b137a2b11f0000f81b1b1b1b",
+      "height": 1,
+      "rgbaBytes": 4,
+      "rgbaHex": "aa0055ff",
+      "rgbaSha256": "37e32c9b3e61a26e7a72e6397b07e02722f4e430f47b6f21a24e4f36e4c2633c",
+      "width": 1,
+      "wireBytes": 144,
+      "wireSha256": "d609a4c57f357e1e6b92a140104f7a143b4d6de44edd94192ea0fa85aed8d4b3"
+    }
+  },
+  "scope": "Original legacy single-level DDS DXT5 wire, analytic straight RGBA8; r188 validates compressed blocks only"
+}

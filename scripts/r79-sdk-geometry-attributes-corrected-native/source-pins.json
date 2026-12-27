@@ -1,0 +1,263 @@
+{
+  "chain": [
+    [
+      "16eb9441e4401d88591f4a0a0eb8a0070370450f",
+      "9efa6ba34b86a4c842bd637de804ff666c209a94"
+    ],
+    [
+      "102e15210068cc8468b59b5096d09abaf9b0182a",
+      "a8e43bb449c16488832d52426b75e0ca730edab4"
+    ],
+    [
+      "6bbf90e7daf049aaf6722d65b7e3dce1604c5016",
+      "358bb8515c16cc569a09e4571076655c2748f73f"
+    ],
+    [
+      "8fd6b8092151333c07eede2b0e9185e54edaaa2d",
+      "af237bc0b3216c99d833d899db7d77f8b7fc6920"
+    ]
+  ],
+  "files": {
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 43456,
+      "sha256": "fad1d36b1196c703ae3b89614b19e504772642d72825bd47d3988da4081c808b"
+    },
+    "crates/tria-wasm/src/geometry/r79_geometry_attributes_controls.rs": {
+      "bytes": 6239,
+      "sha256": "d6b0da6b33beda8e32ad834f4b0d275f97f46f7f9ab9f2c8e369579df663d740"
+    },
+    "crates/tria-wasm/src/geometry/r79_geometry_attributes_tests.rs": {
+      "bytes": 6165,
+      "sha256": "70715866f90df1607b23014b447ebc2ab815966aad7d900f326dbdca31d701ea"
+    },
+    "docs/THREEJS_REFERENCE.md": {
+      "bytes": 36003,
+      "sha256": "15520ec3c565f859d9b0adadeeaae522b0e8289a51541c7f883f9672004ffbd9"
+    },
+    "packages/tria-web/README.md": {
+      "bytes": 91541,
+      "sha256": "71e7dc6edbd8917231482dc2349e371e309c85e4eebb96b1936b2c519f537196"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "bytes": 125287,
+      "sha256": "aafa45e9a4d0651347acb84d1efd7987e272114f46bade4b0f31df92f6703944"
+    },
+    "packages/tria-web/src/types.ts": {
+      "bytes": 41112,
+      "sha256": "60eb9147d5977ff07e42ae468a2931143d45a737b9af491b8e4ae3ac9ade15d7"
+    },
+    "packages/tria-web/test/r79-geometry-attributes.test.mjs": {
+      "bytes": 15783,
+      "sha256": "278385b253cdd03e2bf746bbe729f90ace047fc65ecd1fa07451772c279a002e"
+    },
+    "packages/tria-web/test/r79-geometry-attributes.types.ts": {
+      "bytes": 967,
+      "sha256": "3128cd74c94c274b011ab0be510b0fcb2ff350895244729731be0d18b222493c"
+    },
+    "scripts/npm_consumer.py": {
+      "bytes": 130764,
+      "sha256": "5ca5a41abfd5cc995f0d09b03bcefadf15702da465a3e522e60582f7c5e55bbd"
+    },
+    "scripts/verify-r79-geometry-attributes.py": {
+      "bytes": 14414,
+      "sha256": "c1d65f73381cc57e733ae8684b834b2a76c8ae720cd02c5135d9ffc4cf6881d7"
+    }
+  },
+  "oldFixtureIdentity": {
+    "actualOldNative": {
+      "artifact": 17965716959,
+      "artifactName": "r79-sdk-geometry-attributes-old-native",
+      "base": "8fd6b8092151333c07eede2b0e9185e54edaaa2d",
+      "baseTree": "af237bc0b3216c99d833d899db7d77f8b7fc6920",
+      "decodedLog": {
+        "bytes": 75899,
+        "sha256": "e79c2bab8444be74ef6af6f3dcb8db34240429e5730f687156c5a52fd1a84818"
+      },
+      "independentReceipt": {
+        "bytes": 11812,
+        "sha256": "b6d7292d624d8e014981349df60c3445502c202948718e89435938c17740ae60"
+      },
+      "job": 161045851029,
+      "oldHelper": "bf9dbb260d6d93987e2654d3785a1cd0148fe686",
+      "oldHelperTree": "5858cf242206ce90b121dcd021622c9c41e4caa4",
+      "original": {
+        "bytes": 59622,
+        "sha256": "b351d85ca754951343724e66e5332b09d40282e9a75313088893ec189f0bfab3"
+      },
+      "run": 52083610760,
+      "test": "bad67c049cb410f9e84fe28713bdc5720d327a2b",
+      "testTree": "95a4e49365125a8198078a88fdc2fed7487d740e"
+    },
+    "actualOldNativeArchivedSourcePin": {
+      "bytes": 1393,
+      "sha256": "b82be5f802b8e81aa99224ad3cf513820dfd135f923d3a1e738fd43afe579d79"
+    },
+    "actualOldNode": {
+      "artifact": 17966140298,
+      "artifactName": "r79-sdk-geometry-attributes-old-node",
+      "base": "8fd6b8092151333c07eede2b0e9185e54edaaa2d",
+      "baseTree": "af237bc0b3216c99d833d899db7d77f8b7fc6920",
+      "decodedLog": {
+        "bytes": 90117,
+        "sha256": "f2a47ad545e770803382e174ba7542b4064c2e0e43e76c5c58f32b5a2bdb3f30"
+      },
+      "independentReceipt": {
+        "bytes": 45008,
+        "sha256": "6247d9e1700357eb261696fc7ceff93f062081453c554fc541e4fa904c0d8842"
+      },
+      "job": 161045851227,
+      "oldHelper": "bf9dbb260d6d93987e2654d3785a1cd0148fe686",
+      "oldHelperTree": "5858cf242206ce90b121dcd021622c9c41e4caa4",
+      "original": {
+        "bytes": 36943,
+        "sha256": "825eb2f3628d4114689d5fb9cfc0def6b65cda525c1e527ab5b4be1bd3fde317"
+      },
+      "run": 52083610760,
+      "test": "bad67c049cb410f9e84fe28713bdc5720d327a2b",
+      "testTree": "95a4e49365125a8198078a88fdc2fed7487d740e"
+    },
+    "actualOldNodeArchivedSourcePin": {
+      "bytes": 1393,
+      "sha256": "b82be5f802b8e81aa99224ad3cf513820dfd135f923d3a1e738fd43afe579d79"
+    },
+    "canonicalV1": "bad67c049cb410f9e84fe28713bdc5720d327a2b",
+    "canonicalV1Tree": "95a4e49365125a8198078a88fdc2fed7487d740e",
+    "canonicalV2": "6bbf90e7daf049aaf6722d65b7e3dce1604c5016",
+    "canonicalV2Tree": "358bb8515c16cc569a09e4571076655c2748f73f",
+    "files": {
+      "crates/tria-wasm/src/geometry.rs": {
+        "canonicalV2": {
+          "bytes": 39276,
+          "sha256": "4add3c8de2db85e8d63c502e1c3173ab192a0086848e523d5f4ec0c9170180e3"
+        },
+        "normalized": {
+          "bytes": 43456,
+          "sha256": "fad1d36b1196c703ae3b89614b19e504772642d72825bd47d3988da4081c808b"
+        },
+        "normalizedSame": false,
+        "preformat": {
+          "bytes": 43245,
+          "sha256": "16c469ce34a96c460df25b54314512347a21ff85cfe7a9d83c7513f15a0ddfd0"
+        },
+        "priorOldFixturePin": {
+          "bytes": 39276,
+          "sha256": "4add3c8de2db85e8d63c502e1c3173ab192a0086848e523d5f4ec0c9170180e3"
+        },
+        "unchangedUntilFormatter": false
+      },
+      "crates/tria-wasm/src/geometry/r79_geometry_attributes_controls.rs": {
+        "canonicalV2": {
+          "bytes": 5731,
+          "sha256": "98230d609c6efb8693d162f0368ab0172cdf6d0e0bb932f5ec03176dc2ea707a"
+        },
+        "normalized": {
+          "bytes": 6239,
+          "sha256": "d6b0da6b33beda8e32ad834f4b0d275f97f46f7f9ab9f2c8e369579df663d740"
+        },
+        "normalizedSame": false,
+        "preformat": {
+          "bytes": 5731,
+          "sha256": "98230d609c6efb8693d162f0368ab0172cdf6d0e0bb932f5ec03176dc2ea707a"
+        },
+        "priorOldFixturePin": {
+          "bytes": 5731,
+          "sha256": "98230d609c6efb8693d162f0368ab0172cdf6d0e0bb932f5ec03176dc2ea707a"
+        },
+        "unchangedUntilFormatter": true
+      },
+      "crates/tria-wasm/src/geometry/r79_geometry_attributes_tests.rs": {
+        "canonicalV2": {
+          "bytes": 5727,
+          "sha256": "1c819c2eb0ed4198912f5959cce9c7fa30746906eda850b2f0fc3855c808be22"
+        },
+        "normalized": {
+          "bytes": 6165,
+          "sha256": "70715866f90df1607b23014b447ebc2ab815966aad7d900f326dbdca31d701ea"
+        },
+        "normalizedSame": false,
+        "preformat": {
+          "bytes": 5727,
+          "sha256": "1c819c2eb0ed4198912f5959cce9c7fa30746906eda850b2f0fc3855c808be22"
+        },
+        "priorOldFixturePin": {
+          "bytes": 5727,
+          "sha256": "1c819c2eb0ed4198912f5959cce9c7fa30746906eda850b2f0fc3855c808be22"
+        },
+        "unchangedUntilFormatter": true
+      },
+      "packages/tria-web/test/r79-geometry-attributes.test.mjs": {
+        "canonicalV2": {
+          "bytes": 15783,
+          "sha256": "278385b253cdd03e2bf746bbe729f90ace047fc65ecd1fa07451772c279a002e"
+        },
+        "normalized": {
+          "bytes": 15783,
+          "sha256": "278385b253cdd03e2bf746bbe729f90ace047fc65ecd1fa07451772c279a002e"
+        },
+        "normalizedSame": true,
+        "preformat": {
+          "bytes": 15783,
+          "sha256": "278385b253cdd03e2bf746bbe729f90ace047fc65ecd1fa07451772c279a002e"
+        },
+        "priorOldFixturePin": {
+          "bytes": 15783,
+          "sha256": "278385b253cdd03e2bf746bbe729f90ace047fc65ecd1fa07451772c279a002e"
+        },
+        "unchangedUntilFormatter": true
+      },
+      "packages/tria-web/test/r79-geometry-attributes.types.ts": {
+        "canonicalV2": {
+          "bytes": 967,
+          "sha256": "3128cd74c94c274b011ab0be510b0fcb2ff350895244729731be0d18b222493c"
+        },
+        "normalized": {
+          "bytes": 967,
+          "sha256": "3128cd74c94c274b011ab0be510b0fcb2ff350895244729731be0d18b222493c"
+        },
+        "normalizedSame": true,
+        "preformat": {
+          "bytes": 967,
+          "sha256": "3128cd74c94c274b011ab0be510b0fcb2ff350895244729731be0d18b222493c"
+        },
+        "priorOldFixturePin": {
+          "bytes": 967,
+          "sha256": "3128cd74c94c274b011ab0be510b0fcb2ff350895244729731be0d18b222493c"
+        },
+        "unchangedUntilFormatter": true
+      },
+      "scripts/verify-r79-geometry-attributes.py": {
+        "canonicalV2": {
+          "bytes": 14414,
+          "sha256": "c1d65f73381cc57e733ae8684b834b2a76c8ae720cd02c5135d9ffc4cf6881d7"
+        },
+        "normalized": {
+          "bytes": 14414,
+          "sha256": "c1d65f73381cc57e733ae8684b834b2a76c8ae720cd02c5135d9ffc4cf6881d7"
+        },
+        "normalizedSame": true,
+        "preformat": {
+          "bytes": 14414,
+          "sha256": "c1d65f73381cc57e733ae8684b834b2a76c8ae720cd02c5135d9ffc4cf6881d7"
+        },
+        "priorOldFixturePin": {
+          "bytes": 14414,
+          "sha256": "c1d65f73381cc57e733ae8684b834b2a76c8ae720cd02c5135d9ffc4cf6881d7"
+        },
+        "unchangedUntilFormatter": true
+      }
+    },
+    "formatterManualReview": {
+      "bytes": 2008,
+      "sha256": "81d3872a77ae9794eeba5d4d596adf554afeeef4614d0fcd129c13d1aebdb174"
+    },
+    "formatterOriginal": {
+      "bytes": 485482,
+      "sha256": "a1cdc95a854a6df6670b4686ab0c9345e4fd4d9872c2cce238a2148afb8b55c0"
+    },
+    "formatterProof": {
+      "bytes": 22424,
+      "sha256": "11811b1d340e9ffdee567fdd561fc40f414572c21d80d2d6ab82e901881efcb2"
+    },
+    "scope": "Canonical old SDK fixture identity retained despite unrelated Studio V2; normalized native source matched exact provider formatter"
+  }
+}

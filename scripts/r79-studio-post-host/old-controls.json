@@ -1,0 +1,445 @@
+{
+  "browser": {
+    "raw/desktop-before.json": {
+      "bytes": 85535,
+      "sha256": "b1237fc3353c244c60e5bc57c6ab481d33b96c217a06619d3bd934e4bf9cb0ad"
+    },
+    "raw/desktop-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-exposure-low.json": {
+      "bytes": 85531,
+      "sha256": "57ebadd9537267de41cfd23f5c40f9477b72d0898fc3e4714c3c9ed75b0c1aa1"
+    },
+    "raw/desktop-exposure-low.rgba": {
+      "bytes": 1696320,
+      "sha256": "b446ca7b91571076c968a96c018b89a4afc5e7f002595ead03de42d9aaf2f13c"
+    },
+    "raw/desktop-exposure-restored.json": {
+      "bytes": 85532,
+      "sha256": "4d1a5ce3ff982d9164c3eb3402ae939c87b01a796f0c49c078f853375f953ff1"
+    },
+    "raw/desktop-exposure-restored.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-off-0.json": {
+      "bytes": 85535,
+      "sha256": "b1237fc3353c244c60e5bc57c6ab481d33b96c217a06619d3bd934e4bf9cb0ad"
+    },
+    "raw/desktop-off-0.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-off-1.json": {
+      "bytes": 85534,
+      "sha256": "9ce5c81babdb98f717a979de61f8716f2e06200610bad2f26386f58f30572d2d"
+    },
+    "raw/desktop-off-1.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-off-2.json": {
+      "bytes": 85533,
+      "sha256": "c2f8bbd2d92bf622322501607697e39816cba7e73e63f2d4485f69e367505fa2"
+    },
+    "raw/desktop-off-2.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-request-0.json": {
+      "bytes": 85534,
+      "sha256": "9ce5c81babdb98f717a979de61f8716f2e06200610bad2f26386f58f30572d2d"
+    },
+    "raw/desktop-request-0.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-request-1.json": {
+      "bytes": 85533,
+      "sha256": "c2f8bbd2d92bf622322501607697e39816cba7e73e63f2d4485f69e367505fa2"
+    },
+    "raw/desktop-request-1.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-request-2.json": {
+      "bytes": 85532,
+      "sha256": "4d1a5ce3ff982d9164c3eb3402ae939c87b01a796f0c49c078f853375f953ff1"
+    },
+    "raw/desktop-request-2.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/mobile-before.json": {
+      "bytes": 85538,
+      "sha256": "38beb694a2b3ad63d57a162a889a08b167e142365e87f06565f646a894bb516b"
+    },
+    "raw/mobile-before.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/mobile-exposure-low.json": {
+      "bytes": 85534,
+      "sha256": "b45b057b5ab61e4f72565ac1ee9c42ebf1f65980fe37a60962d71cccc724c4aa"
+    },
+    "raw/mobile-exposure-low.rgba": {
+      "bytes": 678528,
+      "sha256": "81283b2a49c891d26bd7ed0a6d1f917ebf1f1f4ee020675564e8e71a6619646d"
+    },
+    "raw/mobile-exposure-restored.json": {
+      "bytes": 85535,
+      "sha256": "c31fe2fb669c7c19b7ed5bd4acdb4cc2ecb898f17ff7e2ca2244274343a1aff4"
+    },
+    "raw/mobile-exposure-restored.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/mobile-off-0.json": {
+      "bytes": 85538,
+      "sha256": "38beb694a2b3ad63d57a162a889a08b167e142365e87f06565f646a894bb516b"
+    },
+    "raw/mobile-off-0.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/mobile-off-1.json": {
+      "bytes": 85537,
+      "sha256": "affbbd7d1be5cb6d7bdfe1e70f2a41d2948d9b51dda1f55b2f35b79da681f4fd"
+    },
+    "raw/mobile-off-1.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/mobile-off-2.json": {
+      "bytes": 85536,
+      "sha256": "a8ff2bd4b70229f3f3279990cbbc004b0e8d2cdf6cbd443ef54cc62799129e73"
+    },
+    "raw/mobile-off-2.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/mobile-request-0.json": {
+      "bytes": 85537,
+      "sha256": "affbbd7d1be5cb6d7bdfe1e70f2a41d2948d9b51dda1f55b2f35b79da681f4fd"
+    },
+    "raw/mobile-request-0.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/mobile-request-1.json": {
+      "bytes": 85536,
+      "sha256": "a8ff2bd4b70229f3f3279990cbbc004b0e8d2cdf6cbd443ef54cc62799129e73"
+    },
+    "raw/mobile-request-1.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/mobile-request-2.json": {
+      "bytes": 85535,
+      "sha256": "c31fe2fb669c7c19b7ed5bd4acdb4cc2ecb898f17ff7e2ca2244274343a1aff4"
+    },
+    "raw/mobile-request-2.rgba": {
+      "bytes": 678528,
+      "sha256": "3e9fbbb6ef63ac8723fdf63c00c39157d929684d728951e1e153c6e5bd6e0caf"
+    },
+    "raw/webgl2-cpu-before.json": {
+      "bytes": 85535,
+      "sha256": "90760a650518eba9a5cbcd7c95e11bc44ab6ae955305262c5a25d2e96d2eb886"
+    },
+    "raw/webgl2-cpu-before.rgba": {
+      "bytes": 2007360,
+      "sha256": "a854e2b3d0eedca96552d02da2e995b00ad7e04d71adf780356e29e353c1bc38"
+    },
+    "raw/webgl2-cpu-restored.json": {
+      "bytes": 85532,
+      "sha256": "4074ddfbd0420cc52159f73110c8925ddcdc0a180ea8e246aaeb29e2c0d39a07"
+    },
+    "raw/webgl2-cpu-restored.rgba": {
+      "bytes": 2007360,
+      "sha256": "a854e2b3d0eedca96552d02da2e995b00ad7e04d71adf780356e29e353c1bc38"
+    },
+    "raw/webgl2-gpu-before.json": {
+      "bytes": 85535,
+      "sha256": "d9cda3c7f0397c605052f2a831a4aae99c7d961256e9584aabeb5a64c714205a"
+    },
+    "raw/webgl2-gpu-before.png": {
+      "bytes": 379727,
+      "sha256": "06377361f473f4ec9c9d6c24655e72ebb9d41676deae760303643a1aeedef5b7"
+    },
+    "raw/webgl2-gpu-requested.json": {
+      "bytes": 85532,
+      "sha256": "0e967795fa20a7df72a3bea7606cd68621798b78b018dc3dfb27bb289d470866"
+    },
+    "raw/webgl2-gpu-requested.png": {
+      "bytes": 270061,
+      "sha256": "1502f8ce8d2d6ff7e6739d03a228fc1e8f8c7926789af9a354fc9e29c1b6c312"
+    },
+    "raw/webgl2-request-0.json": {
+      "bytes": 85534,
+      "sha256": "5004d96ebf1ce404abebce72e7282884079c8b94a2de7626870a3d2cf9c3555c"
+    },
+    "raw/webgl2-request-0.rgba": {
+      "bytes": 2007360,
+      "sha256": "a854e2b3d0eedca96552d02da2e995b00ad7e04d71adf780356e29e353c1bc38"
+    },
+    "raw/webgl2-request-1.json": {
+      "bytes": 85533,
+      "sha256": "05d75f2487017d1610435f8b544665d8ba732d151dbb02fccddee23eeff8919f"
+    },
+    "raw/webgl2-request-1.rgba": {
+      "bytes": 2007360,
+      "sha256": "a854e2b3d0eedca96552d02da2e995b00ad7e04d71adf780356e29e353c1bc38"
+    },
+    "raw/webgl2-request-2.json": {
+      "bytes": 85532,
+      "sha256": "4074ddfbd0420cc52159f73110c8925ddcdc0a180ea8e246aaeb29e2c0d39a07"
+    },
+    "raw/webgl2-request-2.rgba": {
+      "bytes": 2007360,
+      "sha256": "a854e2b3d0eedca96552d02da2e995b00ad7e04d71adf780356e29e353c1bc38"
+    }
+  },
+  "native": {
+    "native/all-off.json": {
+      "bytes": 85366,
+      "sha256": "15292f942ba0b904db7abdd4598e281da3d03dd62b689b0a03ab855c351db747"
+    },
+    "native/all-off.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/all-requested.json": {
+      "bytes": 85363,
+      "sha256": "460218ad07693a3dd9c582338d9719e40a60aa12f367d13634f98f6808d9423f"
+    },
+    "native/all-requested.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/before.json": {
+      "bytes": 85366,
+      "sha256": "15292f942ba0b904db7abdd4598e281da3d03dd62b689b0a03ab855c351db747"
+    },
+    "native/before.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/exposure-low.json": {
+      "bytes": 85362,
+      "sha256": "bc4cfa4e0c661e990c64170390bd478390833603ce43d580963a095bff4b1e7e"
+    },
+    "native/exposure-low.rgba": {
+      "bytes": 49152,
+      "sha256": "5b174c12535de260eb29bc76210f88f8a0739b678625ef6d9d33a38bc931b0fd"
+    },
+    "native/exposure-restored.json": {
+      "bytes": 85363,
+      "sha256": "460218ad07693a3dd9c582338d9719e40a60aa12f367d13634f98f6808d9423f"
+    },
+    "native/exposure-restored.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/oracle.json": {
+      "bytes": 321,
+      "sha256": "2fea2834d397f94c1a28fbb7e5f42c7a0d5aee7bdfba8f29f019c27ecf67ce8a"
+    },
+    "native/taa.json": {
+      "bytes": 85365,
+      "sha256": "041bdd374e24f9ee93eacd029b2e3e5b7628e36482aa879065e1c33e9c37ee39"
+    },
+    "native/taa.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    }
+  },
+  "oldActualCpuPositive": [
+    {
+      "allOtherFullFramesExact": true,
+      "completeFrames": 9,
+      "positiveExposureChangedPixels": 424069,
+      "size": [
+        720,
+        589
+      ],
+      "view": "desktop"
+    },
+    {
+      "allOtherFullFramesExact": true,
+      "completeFrames": 9,
+      "positiveExposureChangedPixels": 169631,
+      "size": [
+        372,
+        456
+      ],
+      "view": "mobile"
+    }
+  ],
+  "oldActualFencedPng": [
+    {
+      "completeCompositedPng": {
+        "bytes": 379727,
+        "sha256": "06377361f473f4ec9c9d6c24655e72ebb9d41676deae760303643a1aeedef5b7"
+      },
+      "fence": {
+        "kind": "webgl2",
+        "ms": 0.20000000001164153,
+        "serial": 3
+      },
+      "name": "gpu-before"
+    },
+    {
+      "completeCompositedPng": {
+        "bytes": 270061,
+        "sha256": "1502f8ce8d2d6ff7e6739d03a228fc1e8f8c7926789af9a354fc9e29c1b6c312"
+      },
+      "fence": {
+        "kind": "webgl2",
+        "ms": 0.10000000000582077,
+        "serial": 9
+      },
+      "name": "gpu-requested"
+    }
+  ],
+  "oldIndependent": {
+    "bytes": 22760,
+    "sha256": "8d8e88d460ffdac514790ca54da7f3cad44c5c38c060b95aa9254517f9945f4c"
+  },
+  "oldNativePositiveExposureChangedPixels": 12288,
+  "priorV1ActualFailurePreserved": {
+    "bytes": 11195,
+    "sha256": "6cdfe1005fe9bf9afc3ea9bd628ae463abc87e80146d21194dd06f0b8b749081"
+  },
+  "provider": {
+    "artifact": {
+      "bytes": 8587628,
+      "id": 17966796281,
+      "name": "r79-old-studio-post-capability-v2",
+      "sha256": "d6a6f29c57cba2943ee67f76e817a82d68395a26a69c9579be918a81e34a703e"
+    },
+    "attempt": 1,
+    "conclusion": "success",
+    "helper": "717f720e85c1464a51f995a26f35aeed5f4cc044",
+    "job": 161052718790,
+    "log": {
+      "bytes": 169629,
+      "sha256": "ea2c72ff103ca9e0799ca20074a20f82ef51b87104a638a76a1627b42e060adf"
+    },
+    "run": 52085761702,
+    "tree": "e7bfbec28feeaadde069407e8efddf79de6fa821"
+  },
+  "retainedV1FullRaw25": {
+    "native/all-off.json": {
+      "bytes": 85366,
+      "sha256": "15292f942ba0b904db7abdd4598e281da3d03dd62b689b0a03ab855c351db747"
+    },
+    "native/all-off.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/all-requested.json": {
+      "bytes": 85363,
+      "sha256": "460218ad07693a3dd9c582338d9719e40a60aa12f367d13634f98f6808d9423f"
+    },
+    "native/all-requested.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/before.json": {
+      "bytes": 85366,
+      "sha256": "15292f942ba0b904db7abdd4598e281da3d03dd62b689b0a03ab855c351db747"
+    },
+    "native/before.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/exposure-low.json": {
+      "bytes": 85362,
+      "sha256": "bc4cfa4e0c661e990c64170390bd478390833603ce43d580963a095bff4b1e7e"
+    },
+    "native/exposure-low.rgba": {
+      "bytes": 49152,
+      "sha256": "5b174c12535de260eb29bc76210f88f8a0739b678625ef6d9d33a38bc931b0fd"
+    },
+    "native/exposure-restored.json": {
+      "bytes": 85363,
+      "sha256": "460218ad07693a3dd9c582338d9719e40a60aa12f367d13634f98f6808d9423f"
+    },
+    "native/exposure-restored.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "native/oracle.json": {
+      "bytes": 321,
+      "sha256": "2fea2834d397f94c1a28fbb7e5f42c7a0d5aee7bdfba8f29f019c27ecf67ce8a"
+    },
+    "native/taa.json": {
+      "bytes": 85365,
+      "sha256": "041bdd374e24f9ee93eacd029b2e3e5b7628e36482aa879065e1c33e9c37ee39"
+    },
+    "native/taa.rgba": {
+      "bytes": 49152,
+      "sha256": "dcdb95dec63a19ec3dbca22e96db8a66d634a6c9c458eeafc3b3b5dd4c02e602"
+    },
+    "raw/desktop-before.json": {
+      "bytes": 85535,
+      "sha256": "b1237fc3353c244c60e5bc57c6ab481d33b96c217a06619d3bd934e4bf9cb0ad"
+    },
+    "raw/desktop-before.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-exposure-low.json": {
+      "bytes": 85531,
+      "sha256": "57ebadd9537267de41cfd23f5c40f9477b72d0898fc3e4714c3c9ed75b0c1aa1"
+    },
+    "raw/desktop-exposure-low.rgba": {
+      "bytes": 1696320,
+      "sha256": "b446ca7b91571076c968a96c018b89a4afc5e7f002595ead03de42d9aaf2f13c"
+    },
+    "raw/desktop-exposure-restored.json": {
+      "bytes": 85532,
+      "sha256": "4d1a5ce3ff982d9164c3eb3402ae939c87b01a796f0c49c078f853375f953ff1"
+    },
+    "raw/desktop-exposure-restored.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-request-0.json": {
+      "bytes": 85534,
+      "sha256": "9ce5c81babdb98f717a979de61f8716f2e06200610bad2f26386f58f30572d2d"
+    },
+    "raw/desktop-request-0.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-request-1.json": {
+      "bytes": 85533,
+      "sha256": "c2f8bbd2d92bf622322501607697e39816cba7e73e63f2d4485f69e367505fa2"
+    },
+    "raw/desktop-request-1.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    },
+    "raw/desktop-request-2.json": {
+      "bytes": 85532,
+      "sha256": "4d1a5ce3ff982d9164c3eb3402ae939c87b01a796f0c49c078f853375f953ff1"
+    },
+    "raw/desktop-request-2.rgba": {
+      "bytes": 1696320,
+      "sha256": "a6863d45aed1aea4fc8fb5d151c4f519bd17cf3874512c95510f44843786d59d"
+    }
+  },
+  "schema": "tria-r79-old-post-controls-v1",
+  "scope": "Exact old V2 native13 and browser50 including 23 CPU full RGBA, 25 native docs and 2 actual fenced SwiftShader composited PNG. No GPU performance claim.",
+  "source": {
+    "accepted": "8fd6b8092151333c07eede2b0e9185e54edaaa2d",
+    "acceptedTree": "af237bc0b3216c99d833d899db7d77f8b7fc6920",
+    "canonical": "6bbf90e7daf049aaf6722d65b7e3dce1604c5016",
+    "canonicalTree": "358bb8515c16cc569a09e4571076655c2748f73f",
+    "helper": "717f720e85c1464a51f995a26f35aeed5f4cc044",
+    "tree": "e7bfbec28feeaadde069407e8efddf79de6fa821"
+  }
+}
