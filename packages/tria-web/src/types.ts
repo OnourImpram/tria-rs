@@ -675,7 +675,7 @@ export interface InstanceOptions {
 }
 
 /** Where a Gaussian splat cloud is shown, and what its colors mean. */
-export interface SplatShowOptions extends NodeTransform {
+export interface SplatShowOptions extends Partial<NodeTransform> {
   /** Angles in radians in the order XYZ, in place of `rotation`. Many captures need `[Math.PI, 0, 0]`. */
   euler?: Vec3Tuple;
   /**
