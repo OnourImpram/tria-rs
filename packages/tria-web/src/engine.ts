@@ -45,6 +45,7 @@ import type {
   HdrEnvironmentPixels,
   HemisphereLightOptions,
   ImageSource,
+  PixelSource,
   LightId,
   LightShadowOptions,
   LightValues,
@@ -865,6 +866,57 @@ export class Textures {
   update(id: TextureId, source: ImageSource): this {
     const { width, height, data } = readPixels(source);
     this.raw.update_texture(checkId("textureId", id), width, height, data);
+    return this;
+  }
+
+  /**
+   * Edits a stored decoded level-zero RGBA8 rectangle at a zero-based top-left
+   * pixel coordinate. The texture size, ID, material bindings and sampling
+   * metadata stay; independently cloned IDs are unaffected. The nonempty
+   * tightly packed, unpremultiplied pixel input is copied, not retained.
+   * The complete resident RGBA payload must fit maxBytes (0–64 MiB, default
+   * 64 MiB), even for an exact no-op; temporary transport/rebuild memory is
+   * additional. Compressed, stored-mipped and active CPU-mip views are rejected.
+   * Invalid edits change nothing. Exact no-ops keep the existing allocation.
+   * A real edit rebuilds the immutable backing; no GPU subimage upload is implied.
+   */
+  updateRegion(id: TextureId, x: number, y: number, pixels: Readonly<PixelSource>, maxBytes = 64 * 1024 * 1024): this {
+    assertEngineLive(this.raw);
+    // Fixed error text avoids invoking arbitrary coercion hooks on hostile IDs,
+    // coordinates or dimensions.
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff ||
+        !Number.isInteger(x) || x < 0 || x > 0xffffffff ||
+        !Number.isInteger(y) || y < 0 || y > 0xffffffff) {
+      throw new TypeError("texture ID and region coordinates must be unsigned 32-bit integers");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 64 MiB");
+    }
+    if (typeof pixels !== "object" || pixels === null) throw new TypeError("region pixels must be a PixelSource");
+    const width = pixels.width;
+    assertEngineLive(this.raw);
+    const height = pixels.height;
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(width) || width <= 0 || width > 0xffffffff ||
+        !Number.isInteger(height) || height <= 0 || height > 0xffffffff) {
+      throw new RangeError("texture region dimensions must be positive unsigned 32-bit integers");
+    }
+    const length = width * height * 4;
+    if (!Number.isSafeInteger(length) || length > maxBytes) {
+      throw new RangeError("texture region RGBA bytes exceed maxBytes");
+    }
+    const data = pixels.data;
+    assertEngineLive(this.raw);
+    // Rewrap the genuine byte view through its intrinsic layout, including
+    // offset subarrays and foreign realms; own metadata and proxies cannot
+    // supply the length. Shared and detached backing stores are not admitted.
+    const view = localTypedView(data, "Uint8Array") ?? localTypedView(data, "Uint8ClampedArray");
+    if (!view || view.length !== length || arrayBufferBytes(view.buffer) === null) {
+      throw new TypeError("texture region data must be an exact RGBA8 byte view of an ordinary ArrayBuffer");
+    }
+    const snapshot = new Uint8Array(view);
+    assertEngineLive(this.raw);
+    this.raw.update_texture_region(id, x, y, width, height, snapshot, maxBytes);
     return this;
   }
 

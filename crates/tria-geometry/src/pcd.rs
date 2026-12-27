@@ -1,4 +1,4 @@
-//! Bounded ordinary PCD v0.7 point-cloud import; no compression or implicit I/O.
+//! Bounded ordinary PCD v0.7 point-cloud import from caller-owned bytes.
 use tria_math::{Color, Vec3};
 
 use crate::{MeshData, MeshFileError, Vertex};
@@ -7,6 +7,7 @@ const MAX_FILE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_HEADER_BYTES: usize = 16 * 1024;
 const MAX_POINTS: usize = 250_000;
 const MAX_FIELDS: usize = 7;
+const MAX_DECODED_BYTES: usize = MAX_POINTS * MAX_FIELDS * 4;
 
 type Result<T> = std::result::Result<T, MeshFileError>;
 
@@ -18,6 +19,7 @@ fn bad<T>(message: &str) -> Result<T> {
 enum Encoding {
     Ascii,
     Binary,
+    BinaryCompressed,
 }
 
 #[derive(Default)]
@@ -77,7 +79,8 @@ fn header(bytes: &[u8]) -> Result<(Header<'_>, Encoding, &[u8])> {
                 let encoding = match value {
                     "ascii" => Encoding::Ascii,
                     "binary" => Encoding::Binary,
-                    _ => return bad("only ascii and uncompressed binary DATA are supported"),
+                    "binary_compressed" => Encoding::BinaryCompressed,
+                    _ => return bad("only ascii, binary and binary_compressed DATA are supported"),
                 };
                 return Ok((h, encoding, &bytes[offset..]));
             }
@@ -346,6 +349,98 @@ fn reserve<T>(count: usize) -> Result<Vec<T>> {
     Ok(values)
 }
 
+enum LzfToken<'a> {
+    Literal(&'a [u8]),
+    Reference { length: usize, distance: usize },
+}
+
+// Parse the complete token grammar against the admitted output extent. The
+// first walk uses a no-op emitter (no decoding allocation); the second uses
+// the exact same parser to reconstruct the bounded byte stream.
+fn walk_lzf<'a>(
+    mut input: &'a [u8],
+    expected: usize,
+    mut emit: impl FnMut(LzfToken<'a>),
+) -> Result<()> {
+    let mut written = 0;
+    while let Some((&control, rest)) = input.split_first() {
+        input = rest;
+        if control < 32 {
+            let length = usize::from(control) + 1;
+            let Some((literal, rest)) = input.split_at_checked(length) else {
+                return bad("compressed literal is truncated");
+            };
+            if length > expected - written {
+                return bad("compressed literal exceeds declared output");
+            }
+            emit(LzfToken::Literal(literal));
+            written += length;
+            input = rest;
+        } else {
+            let mut length = usize::from(control >> 5);
+            if length == 7 {
+                let Some((&extra, rest)) = input.split_first() else {
+                    return bad("compressed backreference length is truncated");
+                };
+                length += usize::from(extra);
+                input = rest;
+            }
+            length += 2;
+            let Some((&low, rest)) = input.split_first() else {
+                return bad("compressed backreference offset is truncated");
+            };
+            input = rest;
+            let distance = (usize::from(control & 31) << 8) + usize::from(low) + 1;
+            if distance > written {
+                return bad("compressed backreference exceeds available history");
+            }
+            if length > expected - written {
+                return bad("compressed backreference exceeds declared output");
+            }
+            emit(LzfToken::Reference { length, distance });
+            written += length;
+        }
+    }
+    if written != expected {
+        return bad("compressed payload does not fill declared output");
+    }
+    Ok(())
+}
+
+fn decoded_lzf_body(body: &[u8], expected: usize) -> Result<Vec<u8>> {
+    if expected == 0 || expected > MAX_DECODED_BYTES {
+        return bad("compressed output exceeds ordinary PCD bounds");
+    }
+    let Some((sizes, payload)) = body.split_at_checked(8) else {
+        return bad("compressed size prefix is truncated");
+    };
+    let encoded = usize::try_from(u32::from_le_bytes([sizes[0], sizes[1], sizes[2], sizes[3]]))
+        .map_err(|_| MeshFileError::Format("PCD invalid compressed payload size".into()))?;
+    let decoded = usize::try_from(u32::from_le_bytes([sizes[4], sizes[5], sizes[6], sizes[7]]))
+        .map_err(|_| MeshFileError::Format("PCD invalid compressed output size".into()))?;
+    if encoded == 0 || encoded != payload.len() {
+        return bad("compressed payload size mismatch");
+    }
+    if decoded != expected {
+        return bad("compressed decoded size mismatch");
+    }
+    walk_lzf(payload, expected, |_| {})?;
+    let mut decoded = reserve(expected)?;
+    walk_lzf(payload, expected, |token| match token {
+        LzfToken::Literal(literal) => decoded.extend_from_slice(literal),
+        LzfToken::Reference { length, distance } => {
+            // A match may overlap its own output. The checked distance refers
+            // to the already produced prefix at each byte, not a fixed slice.
+            for _ in 0..length {
+                let byte = decoded[decoded.len() - distance];
+                decoded.push(byte);
+            }
+        }
+    })?;
+    debug_assert_eq!(decoded.len(), expected);
+    Ok(decoded)
+}
+
 struct Output {
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
@@ -394,15 +489,18 @@ impl Output {
 
 /// Parses one bounded ordinary unorganized PCD v0.7 cloud as owned static points.
 ///
-/// Supports ASCII and uncompressed little-endian binary with complete scalar
-/// F32 xyz, optional complete F32 normals, and optional scalar U32 or F32
+/// Supports ASCII, uncompressed little-endian binary, and LZF field-major
+/// `binary_compressed` with complete scalar F32 xyz, optional complete F32
+/// normals, and optional scalar U32 or F32
 /// bit-packed `rgb` (only the low 24 bits, interpreted as sRGB, with opaque
 /// linear alpha). Field order is independent of output order. Missing normals
 /// and UVs become zero; input record order, including coincident points, is
 /// retained as identity-indexed points without welding. Files are limited to
-/// 8 MiB, headers to 16 KiB, and points to 250000. Unsupported fields,
-/// nonidentity viewpoint, organized grids, compression, nonfinite values and
-/// inconsistent declarations or bodies are errors. No file or network I/O,
+/// 8 MiB, headers to 16 KiB, and points to 250000. Compressed input must
+/// declare exact encoded and schema-derived decoded lengths (up to 7000000
+/// bytes) and a complete valid LZF stream. Unsupported fields, nonidentity
+/// viewpoint, organized grids, nonfinite values and inconsistent declarations
+/// or bodies are errors. No file or network I/O,
 /// scene/material creation, automatic format detection, or splat decoding.
 pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
     if bytes.len() > MAX_FILE_BYTES {
@@ -419,7 +517,7 @@ pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
         .points
         .checked_mul(stride)
         .ok_or_else(|| MeshFileError::Format("PCD body size overflow".into()))?;
-    let ascii = match encoding {
+    let (ascii, compressed) = match encoding {
         Encoding::Ascii => {
             let text = std::str::from_utf8(body)
                 .map_err(|_| MeshFileError::Format("PCD invalid ASCII body".into()))?;
@@ -427,23 +525,38 @@ pub fn parse_pcd(bytes: &[u8]) -> Result<MeshData> {
                 return bad("ASCII body contains non-ASCII text");
             }
             validate_ascii_shape(text, &schema)?;
-            Some(text)
+            (Some(text), None)
         }
         Encoding::Binary => {
             if body.len() != expected {
                 return bad("binary body size mismatch");
             }
-            None
+            (None, None)
         }
+        Encoding::BinaryCompressed => (None, Some(decoded_lzf_body(body, expected)?)),
     };
     // No large allocation until file, header, schema, counts and complete body
-    // row shape/size are admitted. Parsing failures drop these local streams.
+    // row shape/size (and compressed grammar, when present) are admitted.
+    // Parsing failures drop these local streams.
     let mut output = Output::new(&schema)?;
     if let Some(text) = ascii {
         for line in text.lines().filter(|line| !line.trim_ascii().is_empty()) {
             let mut record = Record::default();
             for (&field, word) in fields.iter().zip(line.split_ascii_whitespace()) {
                 record.set(field, ascii_bits(field, schema.rgb, word)?)?;
+            }
+            output.push(record);
+        }
+    } else if let Some(decoded) = compressed {
+        // PCD compressed data stores one contiguous column per declared
+        // scalar field. The checked schema-derived extent implies that every
+        // column contains exactly schema.points complete little-endian words.
+        let columns = decoded.chunks_exact(schema.points * 4);
+        for point in 0..schema.points {
+            let mut record = Record::default();
+            for (&field, column) in fields.iter().zip(columns.clone()) {
+                let word = column.as_chunks::<4>().0[point];
+                record.set(field, u32::from_le_bytes(word))?;
             }
             output.push(record);
         }

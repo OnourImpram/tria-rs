@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1758,6 +1758,54 @@ def check_packed_geometry_attributes(stage, consumer):
             "invalidJsRawCalls":0,"noMutation":True,"retainedOldReferenceExact":True}
 
 
+def check_packed_texture_region(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r80-texture-region.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "190796ee9514ee543746d778821a72f72b0996404223c07b7e9b080fe985813d"
+    assert witness["installedFixtureSha256"] == "aec7a61989bc490bdc9da9297b5c70214126479d1e923a20bd1a3bd11986cb3d"
+    rows = [json.loads(line.removeprefix("# R80_TEXTURE_REGION ")) for line in lines
+            if line.startswith("# R80_TEXTURE_REGION ")]
+    # Literal RGBA8 rows and full legacy CPU frames from both actual old entries.
+    gold = {
+        "old":{"bytes":48,"sha256":"35c8905732946255e749a38f8d4267014f9f8c29932920b2132755a574595f13"},
+        "patch":{"bytes":16,"sha256":"9064679cc8cfae2e33362934fb8dd47439a9f0d94145b3dc8115fa19f7c9d8c0"},
+        "new":{"bytes":48,"sha256":"021faab40c2b85f043dff9ca40bf21396cf6184ed98a146c3ad9225fe2cf4c89"},
+        "restore":{"bytes":16,"sha256":"a404c5fa856cc2a4945125b40fd24f781d14cb5ea8596ddc270e38ca0879cf78"},
+        "edge":{"bytes":48,"sha256":"1841e343c9482d911264d3ae9a5ad37081db7cd636dad7e385103c15eda5bcaa"},
+        "oldPacket":{"bytes":76,"sha256":"79f72408bd6780da4e56aa2418a3d6629677b1abbfbf378889365e694529827b"},
+        "newPacket":{"bytes":76,"sha256":"d8a633678262287f33c396ecdb190b2c297a27ac1f608316528cddb9269596d1"},
+    }
+    before, after, edge = (
+        "43a786d1b03d896998b577c7f7151457cc57db225e306ea9f5c359bacb9a685f",
+        "cb10a7d21273bb36ada6158ac7e857a1f707a6a8d86098ddf2761b8552792b2a",
+        "987abe72ea2780ff7d4008875fb610ffd78ecbb006978208b19b1d8dd7eed767",
+    )
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","oldRaw":True,"wholeEdit":True,
+             "controlBefore":before,"controlAfter":after,"controlEdge":edge,
+             "cloneUnchanged":True,"metadataExact":True,"heldOwned":True,
+             "fullReference":True,"noRender":True},
+            {**common,"case":"rectangle","before":before,"after":after,"allOwned":True,
+             "rawExact":True,"cloneUnchanged":True,"metadataExact":True,
+             "fullReference":True,"noRender":True,"unchangedOutside":True},
+            {**common,"case":"edge","before":before,"edge":edge,"metadataReads":0,
+             "sourceReads":3,"offsetView":True,"foreignClamped":True,"restoreExact":True,
+             "capBeforeNoop":True,"fullNoop":True,"fullReference":True},
+            {**common,"case":"denials","invalidJs":56,"invalidJsRawCalls":0,"coercions":0,
+             "nativeDenials":8,"stale":True,"disposedReentrant":True,"unchangedFrame":True,
+             "noIdConsumed":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"ownedDecodedRgba8Region":True,
+            "completeResidentPayloadCap":67108864,"sameTextureId":True,
+            "exactNoop":True,"metadataAndMaterialBindingsRetained":True,
+            "invalidJsRawCalls":0,"retainedOldReferenceExact":True,"noRender":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1884,6 +1932,8 @@ def main():
         package_report["rawPointPixelWitness"]["types"]=packed_types["r78-raw-point-pixel.types.ts"]
         package_report["geometryAttributesWitness"]=check_packed_geometry_attributes(stage,consumer)
         package_report["geometryAttributesWitness"]["types"]=packed_types["r79-geometry-attributes.types.ts"]
+        package_report["textureRegionWitness"]=check_packed_texture_region(stage,consumer)
+        package_report["textureRegionWitness"]["types"]=packed_types["r80-texture-region.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

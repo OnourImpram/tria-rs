@@ -374,6 +374,37 @@ impl Studio {
         Ok(self.exhibit.select_hierarchy_node_raw(raw_id as u64))
     }
 
+    /// Studio-only authoritative selected static local translation, or null.
+    pub fn selected_local_translation_json(&self) -> String {
+        self.exhibit.selected_local_translation_json()
+    }
+
+    /// Apply one finite represented local translation to the exact selected
+    /// static local GLB node. Invalid IDs, stale targets and no-ops do not edit.
+    pub fn apply_selected_local_translation(
+        &mut self,
+        raw_id: f64,
+        x: f64,
+        y: f64,
+        z: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js(
+                "Local translation node ID must be a non-negative safe integer",
+            ));
+        }
+        if ![x, y, z].into_iter().all(f64::is_finite) {
+            return Err(js("Local translation requires three finite numbers"));
+        }
+        let translation = Vec3::new(x as f32, y as f32, z as f32);
+        if !translation.is_finite() {
+            return Err(js("Local translation exceeds the finite f32 range"));
+        }
+        self.exhibit
+            .apply_selected_local_translation(raw_id as u64, translation)
+            .map_err(js)
+    }
+
     /// Explicitly clear Studio selection without using a node ID as a sentinel.
     pub fn clear_selection(&mut self) {
         self.exhibit.clear_hierarchy_selection();
