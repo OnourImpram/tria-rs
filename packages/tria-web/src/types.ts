@@ -719,7 +719,9 @@ export type FileData = ArrayBuffer | Uint8Array;
 
 /** Copied metadata from an explicitly loaded standalone gzip SPZ v3 cloud. */
 export interface SpzV3Metadata {
+  /** Number of Gaussian splats in the successfully decoded cloud. */
   readonly count: number;
+  /** Version of the admitted standalone SPZ file, always 3. */
   readonly version: 3;
   /** Original source flag only; does not select an antialiasing renderer mode. */
   readonly antialiased: boolean;
