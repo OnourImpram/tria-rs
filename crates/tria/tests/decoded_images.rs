@@ -1,4 +1,5 @@
 //! Images that were decoded before the import give the same stage as those decoded in it.
+#![cfg(feature = "assets")]
 use tria::assets::{Image, Limits, RgbaImage, decode_image, load_gltf_with_sampler_filters};
 use tria::{ImportError, Imported};
 
