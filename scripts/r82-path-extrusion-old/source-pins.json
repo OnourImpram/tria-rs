@@ -1,0 +1,25 @@
+{
+  "accepted": "a837d11f73cedea0d6efe2c257f95d4c05bf04f6",
+  "accepted_closure": {
+    "entries": 86,
+    "sha256": "ad1c8a7386841192f9642a9af0f8bddcea609585049a607e497bf65a2834e633"
+  },
+  "accepted_parents": [
+    "32835f0edf17eb1a71c06105e9f91d9aaa6988f6",
+    "5cbd78eb8f1348d98f447cb5c7f405a474c045e8"
+  ],
+  "accepted_tree": "94c52e26b9260dcc0d850b0f1d0b11f0f404cee7",
+  "canonical": "55e59fff3ba7f4875c1a10048be969ee763255d1",
+  "canonical_closure": {
+    "entries": 87,
+    "sha256": "499df0ca1a29b215da4b6ae2773a7c2ae0a0353a0201aecfa0ad4c3603066ad4"
+  },
+  "canonical_tree": "89282801b5747fc7c334eddbef9bb63418647cf2",
+  "fixture": "crates/tria-geometry/tests/r82_path_extrusion_transport.rs",
+  "fixture_blob": "35c9fca2de0db838fd19e1e5e7c840886fb5acc8",
+  "fixture_bytes": 12709,
+  "fixture_sha256": "d1e8f7e9053f52eddf1e0c3d2821cb63a993cbc19eee3f54857afe91f9d4bf18",
+  "source_only_delta": [
+    "A\tcrates/tria-geometry/tests/r82_path_extrusion_transport.rs"
+  ]
+}

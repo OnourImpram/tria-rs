@@ -1,0 +1,24 @@
+{
+  "archiveBytes": 4490394,
+  "archiveSha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+  "members": [
+    {
+      "bytes": 14332,
+      "path": "package/src/materials/MeshStandardMaterial.js",
+      "sha256": "4a8bfcf2afdf38c00c013e58bee18d2031b1cb35595a367d33ad0b3691b35b2b"
+    },
+    {
+      "bytes": 768,
+      "path": "package/src/renderers/shaders/ShaderChunk/normal_fragment_maps.glsl.js",
+      "sha256": "7e23407015f8f3dcda7ff6371cb0ab700c586aaeec48273eed5bb0e8c53ec050"
+    },
+    {
+      "bytes": 23555,
+      "path": "package/src/renderers/webgl/WebGLPrograms.js",
+      "sha256": "2d2cdafc5c126be6af3d5bae7ba6bb5227b5449609aec99367267a0029743aca"
+    }
+  ],
+  "semantics": "Object-space normal maps use RGB*2-1 and normal matrix normalization, distinct from tangent-space normal scale/TBN; independent literal CPU analytic control, no Three.js image or timing claim.",
+  "sourceOnly": true,
+  "version": "r188"
+}

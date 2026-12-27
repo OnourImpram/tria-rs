@@ -1,0 +1,51 @@
+{
+  "acceptedMainQualityRun": "52146654606",
+  "base": "a837d11f73cedea0d6efe2c257f95d4c05bf04f6",
+  "baseTree": "94c52e26b9260dcc0d850b0f1d0b11f0f404cee7",
+  "expected": {
+    "bytes": 1264,
+    "sha256": "3bec7948dd9f82169a032ad0662582ee5ed704b57b1e5fce5a98f4d45fa8d99f"
+  },
+  "files": {
+    "crates/tria-wasm/src/geometry.rs": {
+      "bytes": 44245,
+      "git_blob": "43022885a1231f062b9dd52566eceebd102fc9a7",
+      "parent": {
+        "bytes": 44163,
+        "sha256": "e31750e8cb0b3be9f6762bae7a90fda9505efd52d1428be842fbb2f28c620fa5"
+      },
+      "sha256": "214f6b8d3e5832f13d38dd675d70c9b118ad71a19a6b0cdd6afda5b65c54c6e7"
+    },
+    "crates/tria-wasm/src/geometry/r82_pcd_import_controls.rs": {
+      "bytes": 9441,
+      "git_blob": "61042a1113d2aa2ae3766e8bb5fab6cf7f322a4d",
+      "sha256": "97f58f42ddf4fbab923c4bf7ace06ae5e4a50a2536a4ab38cf6dd5ce32b84a47"
+    },
+    "crates/tria-wasm/src/geometry/r82_pcd_import_tests.rs": {
+      "bytes": 4321,
+      "git_blob": "8947889e5bc59e9a30794e12093efef52af3037a",
+      "sha256": "9e53ff4dc7ddb60ee3b815eacd5efa64ee96bff91d016fe950387cfbd285b9a0"
+    },
+    "packages/tria-web/test/r82-pcd-geometry.test.mjs": {
+      "bytes": 16163,
+      "git_blob": "f036c0115e9c5775eabec0f15c7834a88c2d2eaa",
+      "sha256": "a818c6e4d9b1aaf9b87562090bc0b3356f5725d4a534739cad6f19a8a9327374"
+    },
+    "packages/tria-web/test/r82-pcd-geometry.types.ts": {
+      "bytes": 818,
+      "git_blob": "adcea38ccb6bb4132f797c22a2e27ece5a60940e",
+      "sha256": "76babe6da962db5ea651a0fd3d7e18a3b3698139f80234e4b14a9155360ca6a5"
+    },
+    "scripts/verify-r82-pcd-geometry.py": {
+      "bytes": 13356,
+      "git_blob": "4d357704f8cf93bef8ff390c6028099d4ca49aae",
+      "sha256": "9581f9c0b76b2d963aa61221a3f08023d41eda9e295bc7e3b574709c5c11efa2"
+    }
+  },
+  "patch": {
+    "bytes": 46249,
+    "sha256": "db4974a7ede2e494cb587cdceb42cd18e2cf9fc85428d9477a53ddb5577f69e1"
+  },
+  "test": "55e59fff3ba7f4875c1a10048be969ee763255d1",
+  "testTree": "89282801b5747fc7c334eddbef9bb63418647cf2"
+}

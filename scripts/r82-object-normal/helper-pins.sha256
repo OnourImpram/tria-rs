@@ -1,0 +1,4 @@
+c5e20648941ba461c7c87b6a33c952c855e31ceeaaf5216a89c03991d757e6e2  scripts/r82-object-normal/official-source.json
+8502f1da1c0945b8988f48108802631c2e636aa4c8f4380152961ae824ee1e54  scripts/r82-object-normal/run-r82-object-normal.sh
+5f7700286dd0557908fa6cc9407aa9afd1aa13b91ceaf437e30a3b0da3f89a24  scripts/r82-object-normal/source-pins.sha256
+160e89bec8c056160c9211ac5a665f42a348736f1411665a2243ffbccb2814a1  scripts/r82-object-normal/verify-r82-object-normal.py

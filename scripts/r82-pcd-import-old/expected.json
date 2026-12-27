@@ -1,0 +1,41 @@
+{
+  "control": {
+    "glb": "12a3891ab130c96e0fa9190fcbd79debb8033722a585ce9996651a93363dc325",
+    "glbBytes": 1680,
+    "rgba": "3d2131d578ef800d2a0b53ccf7fe31017b274d816e630dd0989918a5b69b8051"
+  },
+  "gold": {
+    "ascii": {
+      "bytes": 307,
+      "sha256": "746aad52b3f52ff4e7934db6ce98618db5e230d7e0eba6066d534eba3aa774f3"
+    },
+    "attributes": {
+      "bytes": 228,
+      "sha256": "e8b171e8177018e83996844ea6a46f1d41789beb67f785bf04434b6ea2861284"
+    },
+    "binary": {
+      "bytes": 288,
+      "sha256": "325aeacc246f95ce22d5b79d767f15543037cdff62ceeab87da3a325d2c4c7ad"
+    },
+    "binary_compressed": {
+      "bytes": 311,
+      "sha256": "30afa53d89e32c7eec72c277fdd7e80739ef418374430a435ac7786996da67cc"
+    },
+    "plain": {
+      "bytes": 102,
+      "sha256": "1fd0be9d266d4d376ecbbb9676f9102b8c16e14b7b6ea284d7b727403011579e"
+    },
+    "plainAttributes": {
+      "bytes": 92,
+      "sha256": "d58f223fb32a0cffd9c58b5eb90944144204b9bfc603989ad6f8a9a010e16c81"
+    }
+  },
+  "localOldSourceReceipt": {
+    "bytes": 10819,
+    "sha256": "5f7890eeba526f28eb158aefc2ddbc14b78bd96a855738a5fcfba5c4f6c0f35f"
+  },
+  "officialLocalReceipt": {
+    "bytes": 2579,
+    "sha256": "b3f384ddc75533e7aaaa417e09b9a2084da68cc363de33ed38b8c40e9ebce3bd"
+  }
+}

@@ -1,0 +1,6 @@
+3bec7948dd9f82169a032ad0662582ee5ed704b57b1e5fce5a98f4d45fa8d99f  scripts/r82-pcd-import-old/expected.json
+873b46afb9f34267cb25c3992a3bc7098073a7e3823058035169d67b215d4e1a  scripts/r82-pcd-import-old/fixture-pins.json
+f9c7cc7e14dba3c90aac7fb7caec5967518330b0098d0977f17629c979bbea75  scripts/r82-pcd-import-old/installed-pin.json
+6378bd8b69e7a697a5384de0feb4e8ec8d1b9184f8ca6a27fa9826ad949d3bf5  scripts/r82-pcd-import-old/r82-official-pcd.mjs
+b858227a948b98bc70c5bcb3c301495f61c13e98899cb47c300df47776c036e4  scripts/r82-pcd-import-old/run-official.py
+6385e65d4b2fa876a48bbfc8fe8290dd59ca3cd16448c93fd0f190051a263081  scripts/r82-pcd-import-old/run-r82-pcd-old.py
