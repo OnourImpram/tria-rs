@@ -1,0 +1,9 @@
+# Proper polygon boundary crossing validation
+
+The native `tria_geometry::triangulate`, `shape` and plain extrusion path reject a proper crossing between authored planar boundary segments with `MeshError::InvalidPrimitive`. For a proper crossing, each segment has endpoints strictly on opposite sides of the line containing the other segment, so their interiors cross. No area-match heuristic or geometric epsilon is sufficient to establish this property.
+
+The existing finite-ring and vertex-count admission runs first. Finite XY segment bounding boxes in a `BoundsBvh` narrow the candidate pairs. Box overlap alone never rejects a polygon. The orientation predicate keeps the exact sign of the six promoted `f32` coordinate products, including close cancellation, using a fixed-size expansion on uncertain sums. The scope is represented finite `f32` boundary coordinates, not arbitrary-precision input or a new general polygon-repair library.
+
+Valid polygons continue through the previous hole bridging, ear clipping, area reconciliation and mesh assembly. This check does not add an independent endpoint-touch, collinear-overlap, nesting or bevel-repair policy. The private work-budgeted PLY face cut retains its historical policy and is not subject to this new public validation. The bounding hierarchy reduces unnecessary pair checks; highly overlapping boxes can still require quadratic candidate work under the existing vertex cap.
+
+The R79 regression fixture includes independently computed strict crossing witnesses, an invalid contour whose old positive triangle areas summed to the same signed polygon area, reversed/mirrored/scaled/translated cases, and direct shape/extrusion rejection. It also retains concave, collinear, hole and large finite outline controls, the existing extrusion suite, and the separate legacy/bounded PLY cut behavior.

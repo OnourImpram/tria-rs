@@ -31,7 +31,8 @@ fn inside(p: Point, [a, b, c]: [Point; 3]) -> bool {
 ///
 /// Contours may run in either direction, must not repeat their first point at the end,
 /// and may be concave. Indices count through `contour` first and then through each hole.
-/// A contour that crosses itself, or a hole outside `contour`, is an error.
+/// A proper crossing between authored boundary segments is an error, as is a hole outside
+/// `contour`. Endpoint contacts and collinear edges retain the ordinary triangulator policy.
 ///
 /// ```
 /// use tria_geometry::triangulate;
@@ -40,11 +41,109 @@ fn inside(p: Point, [a, b, c]: [Point; 3]) -> bool {
 /// assert_eq!(triangulate(&square, &[&hole]).unwrap().len(), 8 * 3);
 /// ```
 pub fn triangulate(contour: &[Point], holes: &[&[Point]]) -> Result<Vec<u32>, MeshError> {
+    // Preserve admission order before constructing a bounded edge roster. The
+    // private work-budgeted PLY cut deliberately keeps its historical policy.
+    let rings = std::iter::once(contour).chain(holes.iter().copied());
+    let total = rings.clone().map(<[Point]>::len).sum::<usize>();
+    if total > MAX_POINTS {
+        return Err(MeshError::TooManyVertices);
+    }
+    if rings.clone().any(|r| r.len() < 3)
+        || rings.clone().flatten().flatten().any(|v| !v.is_finite())
+    {
+        return Err(MeshError::InvalidPrimitive);
+    }
+    if has_proper_crossing(rings, total) {
+        return Err(MeshError::InvalidPrimitive);
+    }
     triangulate_within(&mut { u64::MAX }, contour, holes)
 }
 
-/// [`triangulate`] that takes its steps from `work`. It fails with 0 left when they do not
-/// suffice.
+// Sign of the exact orientation of three finite represented f32 points.
+// Every promoted f32 product is exact in f64 (at most 48 significant bits),
+// even at the extreme f32 exponents. Use the six products directly: forming
+// coordinate differences first could lose the small term that determines sign.
+fn orientation_sign(a: Point, b: Point, c: Point) -> i8 {
+    let [ax, ay] = a.map(f64::from);
+    let [bx, by] = b.map(f64::from);
+    let [cx, cy] = c.map(f64::from);
+    let terms = [ax * by, bx * cy, cx * ay, -ay * bx, -by * cx, -cy * ax];
+    let sum: f64 = terms.iter().sum();
+    let magnitude: f64 = terms.iter().map(|v| v.abs()).sum();
+    // Six terms, no f64 overflow or underflow: this deliberately loose sum
+    // rounding bound certifies the ordinary sign, not a geometry tolerance.
+    if sum.abs() > 16.0 * f64::EPSILON * magnitude {
+        return if sum > 0.0 { 1 } else { -1 };
+    }
+    // Grow a nonoverlapping expansion with error-free TwoSum. Six input
+    // scalars need at most six components; the largest nonzero component
+    // determines the exact sign even after extreme cancellation.
+    let mut expansion = [0.0; 6];
+    let mut len = 0;
+    for term in terms {
+        let previous = expansion;
+        let previous_len = len;
+        len = 0;
+        let mut q = term;
+        for &value in &previous[..previous_len] {
+            let high = q + value;
+            let b = high - q;
+            let low = (q - (high - b)) + (value - b);
+            if low != 0.0 {
+                expansion[len] = low;
+                len += 1;
+            }
+            q = high;
+        }
+        if q != 0.0 {
+            expansion[len] = q;
+            len += 1;
+        }
+    }
+    let largest = expansion[..len].last().copied().unwrap_or(0.0);
+    if largest > 0.0 {
+        1
+    } else if largest < 0.0 {
+        -1
+    } else {
+        0
+    }
+}
+
+fn proper_crossing([a, b]: [Point; 2], [c, d]: [Point; 2]) -> bool {
+    orientation_sign(a, b, c) * orientation_sign(a, b, d) < 0
+        && orientation_sign(c, d, a) * orientation_sign(c, d, b) < 0
+}
+
+fn has_proper_crossing<'a>(rings: impl Iterator<Item = &'a [Point]>, total: usize) -> bool {
+    let mut edges = Vec::with_capacity(total);
+    for ring in rings {
+        for (&a, &b) in ring.iter().zip(ring.iter().cycle().skip(1)) {
+            let (p, q) = (place(a), place(b));
+            let bounds = Aabb::new(p.min(q), p.max(q)).expect("finite planar endpoints");
+            edges.push(([a, b], bounds));
+        }
+    }
+    let tree = BoundsBvh::new(edges.iter().enumerate().map(|(i, &(_, bounds))| (i, bounds)));
+    for (i, &(edge, bounds)) in edges.iter().enumerate() {
+        let mut crossed = false;
+        tree.search(
+            |node| bounds.touches(node),
+            |j| {
+                let (other, other_bounds) = edges[j];
+                crossed = j > i && bounds.touches(other_bounds) && proper_crossing(edge, other);
+                !crossed
+            },
+        );
+        if crossed {
+            return true;
+        }
+    }
+    false
+}
+
+/// Internal historical cut, with steps taken from `work`. It fails with 0 left when they do not
+/// suffice. The private PLY path does not run the public authored-crossing preflight.
 pub(crate) fn triangulate_within(
     work: &mut u64,
     contour: &[Point],

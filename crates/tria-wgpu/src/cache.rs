@@ -553,6 +553,12 @@ pub(crate) struct Cache {
     pub draw_ids: wgpu::Buffer,
     draw_id_prefix: SequentialIds,
     draw_record_mirror: DrawRecordMirror,
+    // Native full-tier materials have a separate, bounded exact row mirror.
+    // Only a trustworthy frame submission commits the attempted upload.
+    #[cfg(not(target_arch = "wasm32"))]
+    material_row_mirror: DrawRecordMirror<{ 2 * 1024 * 1024 }>,
+    #[cfg(not(target_arch = "wasm32"))]
+    material_upload_pending: bool,
     pub frame_data: FrameDataStore,
     pub custom_instances: wgpu::Buffer,
     pub custom_params: wgpu::Buffer,
@@ -722,6 +728,10 @@ impl Cache {
             white_single_group,
             draw_id_prefix: SequentialIds::default(),
             draw_record_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            material_row_mirror: DrawRecordMirror::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            material_upload_pending: false,
             draw_ids: make_buffer(
                 device,
                 "Tria draw_ids",
@@ -780,6 +790,19 @@ impl Cache {
         self.custom_pipeline_pending = false;
         self.draw_id_prefix.invalidate();
         self.draw_record_mirror.invalidate();
+        #[cfg(not(target_arch = "wasm32"))]
+        self.invalidate_material_upload();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn invalidate_material_upload(&mut self) {
+        self.material_row_mirror.invalidate();
+        self.material_upload_pending = false;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn commit_material_upload(&mut self) {
+        self.material_upload_pending = false;
     }
 
     /// Discard only groups that reference a retired texture. A video/canvas update
@@ -822,6 +845,13 @@ impl Cache {
         frame: &Frame,
         prepared: &mut Prepared,
     ) -> Result<bool, GpuError> {
+        // An earlier admitted attempt may have queued writes but returned
+        // before its trustworthy submission check. Do not reuse those bytes.
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.material_upload_pending {
+            self.invalidate_material_upload();
+        }
+
         // The caller has validated the frame and extent. Drop only pipelines
         // compiled without a trustworthy submission in the previous admitted
         // attempt, before a new attempt can insert more. Rejected portable
@@ -975,14 +1005,54 @@ impl Cache {
                         "draw record upload exceeds allocation",
                     ));
                 }
-                reallocated |= upload_buffer(
-                    device,
-                    queue,
-                    &mut s.materials,
-                    "Tria materials",
-                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(&prepared.materials),
-                )?;
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let material_bytes: &[u8] = bytemuck::cast_slice(&prepared.materials);
+                    if !material_bytes.is_empty() {
+                        let replaced = ensure_buffer_capacity(
+                            device,
+                            &mut s.materials,
+                            "Tria materials",
+                            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                            material_bytes.len() as u64,
+                        )?;
+                        if replaced {
+                            self.material_row_mirror.invalidate();
+                        }
+                        reallocated |= replaced;
+                        self.material_upload_pending = true;
+                        if !self.material_row_mirror.upload(
+                            material_bytes,
+                            size_of::<PhysicalMaterialUniformV5>(),
+                            s.materials.size(),
+                            |offset, bytes| {
+                                queue.write_buffer(&s.materials, offset as u64, bytes);
+                                #[cfg(test)]
+                                r79_record_material_upload(
+                                    offset as u64,
+                                    s.materials.size(),
+                                    [0, 0],
+                                    bytes,
+                                );
+                            },
+                        ) {
+                            return Err(GpuError::InvalidFrame(
+                                "material row upload exceeds allocation",
+                            ));
+                        }
+                    }
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    reallocated |= upload_buffer(
+                        device,
+                        queue,
+                        &mut s.materials,
+                        "Tria materials",
+                        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                        bytemuck::cast_slice(&prepared.materials),
+                    )?;
+                }
                 reallocated |= upload_buffer(
                     device,
                     queue,
@@ -1641,10 +1711,6 @@ fn upload_buffer(
     }
     let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
     queue.write_buffer(buffer, 0, bytes);
-    #[cfg(all(test, not(target_arch = "wasm32")))]
-    if label == "Tria materials" {
-        r79_record_material_upload(0, buffer.size(), [0, 0], bytes);
-    }
     Ok(reallocated)
 }
 

@@ -103,8 +103,9 @@ pub mod prelude {
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CpuAdditiveBlendError,
-            CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv, CpuClipKeep,
-            CpuDepthOnlyError, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask,
+            CpuBakedLightmap, CpuBakedLightmapError, CpuBakedLightmapUv, CpuBumpMapError,
+            CpuBumpMapUv, CpuClipKeep, CpuDepthOnlyError, CpuDrawBumpMap, CpuDrawClipPlane,
+            CpuDrawClipVolume, CpuDrawOpacityMask,
             CpuOpacityMaskError, CpuOpacityMaskUv, CpuWorldClipError, CpuWorldClipPlane,
             CpuWorldClipVolumeError, CsmSettings, CustomShaderSource, DebugLineBatch,
             DebugLineVertex, DirectionalLight, DisplayColorLut, DisplayColorLutError, Draw, Effect,
