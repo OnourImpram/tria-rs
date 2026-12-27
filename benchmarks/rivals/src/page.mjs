@@ -52,6 +52,9 @@ async function main() {
   const t3 = performance.now();
   const step = 1 / 60;
   let n = 1;
+  // A page that draws asks for the next picture all the time. On WebGPU the browser then looks more often whether
+  // the card is done. three.js does it by itself.
+  if (backend === 'webgpu' && !get('noloop')) (function next() { requestAnimationFrame(next); })();
   const cpu = [], total = [], early = [];
   for (let i = 0; i < warm; i += 1, n += 1) { await turn(); const a = performance.now(); app.frame(n * step); await finished(); early.push(performance.now() - a); }
   await settle(app, (n - 1) * step);

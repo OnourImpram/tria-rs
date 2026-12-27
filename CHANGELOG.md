@@ -22,7 +22,7 @@
 - A raw `SplatBatch` beside one packed cloud made the cloud disappear on native. Both are drawn now, in one order.
 - `models.loadGlbAsync()`, and `load()` and `loadGltf()` as before: the browser decodes the PNG images of a model beside the main thread, where it gives the exact pixels. In Rust, `Imported::from_parsed_gltf_with_images()` takes images that are decoded already. `scripts/model-images-browser.mjs` compares nine kinds of PNG image in a real browser.
 - A renderer starts sooner. Six shaders are read when their first pipeline is made, and the tables for environment light are made for the first frame that has an environment.
-- `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all.
+- `benchmarks/rivals/frame-latency.mjs` and `points-latency.mjs` measure single steps of a WebGPU frame with no engine at all. The benchmark now runs an animation loop beside every engine on WebGPU, as three.js does by itself: `--no-loop` leaves it out.
 
 ### Round 81: environment yaw, precise world ray points, point-shadow face batches, screen inverse, STL export and Studio frame selected
 

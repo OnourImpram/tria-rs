@@ -22,7 +22,8 @@ const VARIANTS = {
   'no depth': { flat: true },
   'canvas only': { single: true },
   'empty second submit': { trailing: true },
-  'like three.js': { alphaMode: 'premultiplied', usage: 17, split: true, late: true, features: true, compatibility: true },
+  'animation loop beside': { loop: true },
+  'like three.js': { alphaMode: 'premultiplied', usage: 17, split: true, late: true, features: true, compatibility: true, loop: true },
 };
 
 async function page(variant, frames) {
@@ -56,6 +57,8 @@ async function page(variant, frames) {
     device.queue.submit([encoder.finish()]);
     if (v.trailing) device.queue.submit([device.createCommandEncoder().finish()]);
   };
+  // A page that draws asks for the next picture all the time, and with that the browser looks more often whether the card is done.
+  if (v.loop) (function next() { requestAnimationFrame(next); })();
   const times = [];
   for (let i = 0; i < frames + 20; i += 1) {
     await new Promise(done => setTimeout(done, 0));

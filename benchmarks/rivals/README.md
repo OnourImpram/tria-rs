@@ -28,6 +28,7 @@ time one step of a WebGPU frame done in different ways, to find out where the ti
 | `early` | the first frames, kept apart from the warm ones |
 | `cpu` p50, p95 | time inside the update and draw call of the engine |
 | `complete` p50, p95 | the same, until the GPU has finished: `readPixels` of one pixel on WebGL2, `onSubmittedWorkDone` on WebGPU |
+| `options.loop` | on WebGPU an animation loop runs beside every engine. three.js has one of its own, and with it the browser looks more often whether the card is done. `--no-loop` leaves it out |
 | `counts` | draw calls, passes and bytes sent a frame, from a second run that is not timed |
 | `jsHeapMB`, `wasmMB` | after a garbage collection. Memory of the page, never of the card |
 | `cardMiB` | what `nvidia-smi` says of the whole card with the page open, less the same before the browser started. The browser itself is in it, see the scene `empty`. `null` without an NVIDIA card. It is not a peak |

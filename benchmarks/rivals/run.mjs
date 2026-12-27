@@ -92,7 +92,7 @@ const raw = [], rows = [], kept = new Map();
 const median = values => { const v = values.filter(Number.isFinite).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
 for (const backend of backends) for (const scene of scenes) for (const count of sizes || SCENES[scene].counts || [1000, 10000]) {
   const runs = Object.fromEntries(engines.map(e => [e, []]));
-  const base = engine => ({ engine, backend, scene, count, warm, frames, ...(SCENES[scene].model ? { model: '/models/' + SCENES[scene].model } : {}) });
+  const base = engine => ({ engine, backend, scene, count, warm, frames, ...(flag('no-loop') ? { noloop: '1' } : {}), ...(SCENES[scene].model ? { model: '/models/' + SCENES[scene].model } : {}) });
   for (let r = 0; r < rounds; r += 1) for (let i = 0; i < engines.length; i += 1) {
     const engine = engines[(i + r) % engines.length];
     if (unsupported(engine, backend, scene)) continue;
@@ -144,7 +144,7 @@ function save() {
     code: { tree: git('rev-parse', 'HEAD^{tree}'), changed: git('status', '--porcelain', '--untracked-files=no'), lock: digest(resolve(here, 'package-lock.json')), wasm: digest(resolve(here, 'dist/tria_wasm_gpu_bg.wasm')), tria: digest(resolve(here, 'dist/tria.js')) },
     builds: Object.fromEntries(Object.entries(builds).map(([name, dir]) => [name, { commit: git('-C', dir, 'rev-parse', 'HEAD'), wasm: digest(resolve(dir, 'tria_wasm_gpu_bg.wasm')), tria: digest(resolve(dir, 'tria.js')) }])),
     data: { scenes: digest(resolve(here, 'src/scenes.mjs')), ...Object.fromEntries(scenes.map(s => SCENES[s].model).filter(Boolean).map(m => [m, digest(resolve(models, m))])) },
-    options: { args: options.args, offscreen: flag('offscreen'), rounds, warm, frames }, sizes: JSON.parse(readFileSync(resolve(here, 'dist/sizes.json'))), rows, raw,
+    options: { args: options.args, offscreen: flag('offscreen'), loop: !flag('no-loop'), rounds, warm, frames }, sizes: JSON.parse(readFileSync(resolve(here, 'dist/sizes.json'))), rows, raw,
   };
   writeFileSync(resolve(out, 'results.json'), JSON.stringify(json, null, 1) + '\n');
 }

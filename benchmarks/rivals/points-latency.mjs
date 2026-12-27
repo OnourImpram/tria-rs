@@ -104,6 +104,8 @@ async function page(v, count, frames) {
     for (let i = 0; i < h.length; i += 4) lit += (h[i] | h[i + 1] | h[i + 2]) !== 0; back.destroy();
   }
   await device.queue.onSubmittedWorkDone();
+  // As a page that draws does. With it the browser looks more often whether the card is done.
+  (function next() { requestAnimationFrame(next); })();
   const times = [];
   for (let i = 0; i < frames + 20; i += 1) {
     await new Promise(done => setTimeout(done, 0));
