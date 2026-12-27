@@ -137,8 +137,8 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl` from file bytes, `update`, `info`, `primitive`, `edges`, `remove` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -175,8 +175,23 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   linear vertex RGBA are retained. This does not add nodes or materials:
   choose and bind a material yourself. Header alpha never sets blending.
   Malformed or oversized input is rejected before creating a resource.
-  No implicit fetch, unit conversion, OBJ/PLY geometry import or general STL color
+  No implicit fetch, unit conversion, OBJ geometry import or general STL color
   convention is added.
+- `engine.geometries.fromPly(bytes)` reads caller-owned ordinary ASCII, binary
+  little-endian or binary big-endian PLY into an independent static geometry ID
+  on both CPU-capable entries. The native ordinary mesh reader retains its
+  supported triangle, explicit edge-only line and point topology, normals,
+  UVs, linear vertex RGBA and face UV/color seam splits. The exact source view
+  is capped at 8 MiB before WASM copying. The fixed bounded parser also caps
+  the header (64 KiB), element/property declarations (64/512 aggregate),
+  retained records (1 million), source vertices (250,000), scalar reads
+  (4 million, including ignored fields and list counts), conservative index
+  items (750,000), output vertices (500,000 across both seam phases), and
+  selected face/strip index-list corners (1,024). These are logical limits,
+  not total process-memory guarantees. Invalid or oversized input consumes no
+  geometry ID. Explicitly bind a material/node and release unused geometry;
+  no URL fetch, texture attribution, material blending, or Gaussian-splat
+  inference is performed. `engine.splats.loadPly` remains a separate API.
 - `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
   line mesh containing open borders and creases from a triangle geometry. For example,
   a unit box at the default angle has 12 edges, not its face diagonals. Use a material
@@ -1118,6 +1133,19 @@ with the selected mesh's complementary UV stream. An invalid part or ID
 throws without rebinding anything. Materials and textures retain their
 existing ownership: explicitly release any unused user-owned resources,
 or let an imported model retire its own unreferenced resources.
+
+For a static triangular attachment, `scene.setGeometryAt(node, partIndex, geometry)`
+instead changes only the mesh resource at its zero-based `getGeometries(node)`
+index. Both selected meshes must be triangle lists, and no binding on the
+node (even a hidden sibling) may carry skinning or morph targets/weights.
+The existing material must accept the replacement's complementary UV stream.
+Other parts, per-part draw masks, materials, transform, hierarchy, visibility
+and shadow settings stay unchanged. Unlike `setMesh`, this does not collapse
+the node's attachments or detach mesh animation. Invalid IDs or part indices,
+unsupported deformation/topology and incompatible UVs throw without rebinding.
+It neither renders nor clones, frees or transfers ownership of geometry:
+keep shared users alive and release unused caller-owned geometry explicitly.
+A caller-owned replacement on an imported static node remains caller-owned.
 
 A file material name refers to its original imported material while it
 remains live. If all its users have been replaced or removed and you free it

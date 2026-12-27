@@ -257,3 +257,64 @@ fn required_extension_rejection_precedes_bin_checks_and_json_metadata_stays_defe
         vec![URI.to_owned()]
     );
 }
+
+#[test]
+fn buffer_only_dependencies_reject_external_images_even_when_the_uri_aliases_a_buffer() {
+    use tria_assets::inspect_gltf_buffer_dependencies;
+
+    let valid = json!({
+        "asset": {"version": "2.0"},
+        "buffers": [
+            {"uri": "Geometry.bin", "byteLength": 4},
+            {"uri": "Geometry.bin", "byteLength": 4}
+        ],
+        "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": 4}],
+        "images": [
+            {"uri": "data:image/png;base64,AAAA"},
+            {"bufferView": 0, "mimeType": "image/png"}
+        ]
+    });
+    let bytes = serde_json::to_vec(&valid).unwrap();
+    assert_eq!(
+        inspect_gltf_buffer_dependencies(&bytes, limits(8)).unwrap(),
+        ["Geometry.bin"]
+    );
+    assert_eq!(
+        inspect_gltf_dependencies(&bytes, limits(8)).unwrap(),
+        ["Geometry.bin"]
+    );
+    assert_eq!(
+        inspect_gltf_buffer_dependencies(&bytes, limits(7)).unwrap_err(),
+        AssetError::Limit("external buffer bytes")
+    );
+
+    // An image URI alone and an image sharing the same URI as a buffer are
+    // indistinguishable in the legacy flattened list, but not in this policy.
+    let image_only = json!({
+        "asset": {"version": "2.0"},
+        "buffers": [{"uri": "data:application/octet-stream;base64,AAAAAA==", "byteLength": 4}],
+        "images": [{"uri": "Geometry.bin"}]
+    });
+    let mut alias = valid.clone();
+    alias["images"] = json!([{"uri": "Geometry.bin"}]);
+    let mut distinct = valid;
+    distinct["images"] = json!([{"uri": "texture.png"}]);
+
+    for (document, legacy) in [
+        (image_only, vec!["Geometry.bin"]),
+        (alias, vec!["Geometry.bin"]),
+        (distinct, vec!["Geometry.bin", "texture.png"]),
+    ] {
+        let bytes = serde_json::to_vec(&document).unwrap();
+        assert_eq!(
+            inspect_gltf_dependencies(&bytes, limits(8)).unwrap(),
+            legacy
+        );
+        assert_eq!(
+            inspect_gltf_buffer_dependencies(&bytes, limits(8)).unwrap_err(),
+            AssetError::Unsupported(
+                "external image dependencies in buffer-only glTF inspection".into()
+            )
+        );
+    }
+}

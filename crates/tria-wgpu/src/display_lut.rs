@@ -13,6 +13,10 @@ const TABLE_PREFIX: u64 = 512;
 const PARAM_BYTES: u64 = 32;
 const SHADER: &str = include_str!("../shaders/display_lut.wgsl");
 
+#[cfg(test)]
+#[path = "r75_display_lut_pipeline_tests.rs"]
+mod r75_pipeline_tests;
+
 /// Errors for explicit native GPU display-referred color grading.
 #[derive(Debug)]
 #[non_exhaustive]
@@ -167,6 +171,48 @@ fn buffer_entry(binding: u32, ty: wgpu::BufferBindingType) -> wgpu::BindGroupLay
     }
 }
 
+/// One immutable device-local grading layout and compute pipeline.
+pub(crate) struct Pipeline {
+    bindings: wgpu::BindGroupLayout,
+    compute: wgpu::ComputePipeline,
+}
+
+impl Pipeline {
+    fn new(device: &wgpu::Device) -> Self {
+        let bindings = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("Tria display LUT compute bindings"),
+            entries: &[
+                buffer_entry(0, wgpu::BufferBindingType::Storage { read_only: false }),
+                buffer_entry(1, wgpu::BufferBindingType::Storage { read_only: true }),
+                buffer_entry(2, wgpu::BufferBindingType::Uniform),
+            ],
+        });
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Tria native display LUT WGSL"),
+            source: wgpu::ShaderSource::Wgsl(SHADER.into()),
+        });
+        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Tria display LUT compute pipeline layout"),
+            bind_group_layouts: &[&bindings],
+            push_constant_ranges: &[],
+        });
+        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("Tria display LUT compute pipeline"),
+            layout: Some(&pipeline_layout),
+            module: &module,
+            entry_point: Some("cs_display_color_lut"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
+        #[cfg(test)]
+        r75_pipeline_tests::record_creation();
+        Self {
+            bindings,
+            compute: pipeline,
+        }
+    }
+}
+
 impl Renderer {
     /// Explicitly grade a completed RGBA8 sRGB display image on a native full-tier GPU.
     ///
@@ -178,6 +224,10 @@ impl Renderer {
     /// display rendering. No image is mapped or read back to the host. Alpha is
     /// preserved byte-for-byte, even for transparent RGB. Zero intensity is an
     /// exact texture-to-texture copy with no grading scratch allocation.
+    /// Nonzero calls lazily reuse the immutable device-local compute pipeline
+    /// and layout until `clear_cache` or renderer drop. Per-call buffers and
+    /// bind groups are still fresh; zero and portable rejections initialize no
+    /// grading pipeline.
     ///
     /// The padded image scratch is capped at 32 MiB and the checked layout must
     /// fit negotiated storage, buffer and compute device limits. Full1/Full4
@@ -280,17 +330,20 @@ impl Renderer {
             usage: wgpu::BufferUsages::UNIFORM,
         });
 
-        let bindings = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Tria display LUT compute bindings"),
-            entries: &[
-                buffer_entry(0, wgpu::BufferBindingType::Storage { read_only: false }),
-                buffer_entry(1, wgpu::BufferBindingType::Storage { read_only: true }),
-                buffer_entry(2, wgpu::BufferBindingType::Uniform),
-            ],
-        });
+        if self.display_lut_pipeline.is_none() {
+            let pipeline = Pipeline::new(device);
+            // Never publish a new pipeline if creation reports a backend fault.
+            self.check_errors().map_err(E::Backend)?;
+            self.display_lut_pipeline = Some(pipeline);
+        }
+        let pipeline = self
+            .display_lut_pipeline
+            .as_ref()
+            .expect("display LUT pipeline initialized");
+        let device = self.device();
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Tria display LUT compute group"),
-            layout: &bindings,
+            layout: &pipeline.bindings,
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
@@ -305,23 +358,6 @@ impl Renderer {
                     resource: params_buffer.as_entire_binding(),
                 },
             ],
-        });
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria native display LUT WGSL"),
-            source: wgpu::ShaderSource::Wgsl(SHADER.into()),
-        });
-        let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria display LUT compute pipeline layout"),
-            bind_group_layouts: &[&bindings],
-            push_constant_ranges: &[],
-        });
-        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("Tria display LUT compute pipeline"),
-            layout: Some(&pipeline_layout),
-            module: &module,
-            entry_point: Some("cs_display_color_lut"),
-            compilation_options: Default::default(),
-            cache: None,
         });
         self.check_errors().map_err(E::Backend)?;
 
@@ -341,7 +377,7 @@ impl Renderer {
                 label: Some("Tria display LUT in-place independent words"),
                 timestamp_writes: None,
             });
-            pass.set_pipeline(&pipeline);
+            pass.set_pipeline(&pipeline.compute);
             pass.set_bind_group(0, &group, &[]);
             pass.dispatch_workgroups(layout.groups[0], layout.groups[1], 1);
         }

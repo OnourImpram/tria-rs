@@ -83,6 +83,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 |---|---|---|
 | Wavefront OBJ | Polygon faces, explicit polylines and point elements, objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit face normals and smoothing groups | Each `o` or `g` starts a mesh; each material or face/line/point topology change retires a primitive. Generated face smoothing spans UV seams, material and topology batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. Point elements are position-only references. Backslash immediately before LF or CRLF (outside comments) joins a logical statement. No implicit vertex-only point clouds or free-form geometry. |
 | Binary and ASCII STL | Native `parse_stl` and Web `engine.geometries.fromStl(bytes)` retain indexed positions, flat/fallback normals and explicit Magics-style binary facet colors in linear RGBA when the header contains a complete `COLOR=RGBA` marker | Web source bytes limited to 8 MiB, independent static geometry only. Unmarked/partial-marker binary and ASCII files remain colorless. No inferred VisCAM/SolidView convention, automatic material blending or color STL export. |
+| Ordinary ASCII and binary PLY | Native `parse_ply`, opt-in `parse_ply_with_limits`, and Web `engine.geometries.fromPly(bytes)` retain supported geometry/topology, authored normals, UVs, linear vertex RGBA and face seams | Fixed Web 8 MiB exact source view plus separate logical header/record/scalar/index/vertex budgets; static geometry only. No automatic materials, texture lookup or Gaussian-splat inference. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` / `map_Ke` / `norm` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, scalar height bump maps, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
@@ -363,8 +364,48 @@ Each successful call creates an independent geometry ID. No scene node,
 material, blending mode, texture, animation or external resource fetch is
 created automatically. Invalid or oversized bytes do not insert a geometry
 or consume a geometry ID. This is explicit static geometry adoption, not a
-browser OBJ/MTL geometry-only or mesh PLY loader, a STL writer or a promise of visual
+browser OBJ/MTL geometry-only loader, a STL writer or a promise of visual
 parity with other renderers.
+
+### Web ordinary PLY geometry from explicit file bytes
+
+Both CPU-capable Web entries expose `engine.geometries.fromPly(bytes)` using
+one bounded invocation of the existing native ordinary mesh reader.
+
+```ts
+const bytes = new Uint8Array(await file.arrayBuffer());
+const geometry = engine.geometries.fromPly(bytes);
+const material = engine.materials.create({ baseColor: [1, 1, 1, 1] });
+engine.scene.addMesh("PLY mesh", geometry, material);
+```
+
+`ArrayBuffer` and exact `Uint8Array` subviews are accepted. The SDK checks
+8 MiB before the WASM copy and the raw/native bounded reader checks its source
+before parsing. The fixed `PlyImportLimits::default()` also bounds the header
+including its line terminator to 64 KiB, element declarations to 64, aggregate
+properties to 512, retained records to 1,000,000, source vertices to 250,000,
+scalar items to 4,000,000 (including list counts, list items and ignored
+fields), conservative index items to 750,000, output vertices to 500,000
+including both UV and color seam expansion, and each selected polygon/strip
+index list to 1,024 entries. Counts are checked before work or item growth;
+triangle/strip index admission uses a conservative upper bound. Existing
+native format and triangulation limits still apply. These are logical
+admission bounds, not a total heap/VRAM guarantee.
+
+Native callers may explicitly pass a different logical profile to
+`tria::geometry::parse_ply_with_limits(bytes, limits)`. The existing native
+`parse_ply(bytes)` keeps its prior format admission and limits; no second
+codec or Gaussian parser is introduced. Geometry is local and independent,
+with fixed parsed normals and all supported streams. A malformed or
+out-of-budget input inserts no geometry and consumes no ID. The caller
+explicitly binds its own material/node and releases unused geometry; vertex
+alpha does not select a blend mode. No URL loading, image-file lookup,
+face texture-ID/material mapping, coordinate conversion, or automatic
+Gaussian-splat detection is introduced. `splats.loadPly` remains separate.
+The independent r188 fixture comparison concerns valid triangle/point
+positions, normals, raw source UV and RGB endpoints only; native ordered edge
+pairs, combined UV/color seams, alpha, caps, independent CPU/GLB and ownership
+are separate Tria controls, not cross-renderer parity claims.
 
 ### Native mesh PLY alternate vertex attribute names
 
@@ -393,7 +434,7 @@ UV V flip, normal generation when authored normals are absent, ordered
 triangle/point/edge topology and face-corner/face-color processing. Native
 PLY and ordinary GLB writers retain the resulting supported streams, not
 the original alias property spellings. This is not arbitrary property
-mapping, a new browser mesh PLY loader, a Gaussian-splat change or general
+mapping, a Gaussian-splat change or general
 PLY/Three.js rendering parity. The pinned r188 reference comparison covers
 ordered positions, authored normals, raw UVs and RGB endpoints only on
 valid triangle/point fixtures; edge topology and alpha are native controls.
@@ -428,8 +469,8 @@ properties are rejected. Ordinary vertex-only PLY, point clouds and triangle
 strips retain the original route; no strip face-corner texcoord interpretation.
 
 No automatic image-file lookup, face texture-number binding or PLY mesh
-loading inside the browser splat/Studio interface is introduced. Assign a texture through the existing native stage/material
-API. `to_ply` writes the resulting split mesh using ordinary per-vertex UVs,
+loading inside the browser splat/Studio interface is introduced. Assign a texture
+through the existing stage/material API. `to_ply` writes the resulting split mesh using ordinary per-vertex UVs,
 and ordinary GLB export preserves that representation, not the original PLY
 container/property layout.
 
@@ -474,7 +515,7 @@ item bounds, not a total process-memory guarantee.
 Ordinary native `to_ply` writes the resulting vertex colors, and
 ordinary GLB export retains that split vertex representation rather than
 the original face-property layout. No automatic blending/material
-conversion, browser mesh PLY, Gaussian PLY changes or general PLY
+conversion, Gaussian PLY changes or general PLY
 property parity are implied. The original R66 fixtures compare ordered
 geometry and colors against analytic/native baked references; the
 pinned [Three.js r188 PLYLoader](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/examples/jsm/loaders/PLYLoader.js#L660-L735)
@@ -511,7 +552,7 @@ Per-edge colors (including Open3D edge RGB) and other edge properties are
 not adopted. Only existing per-vertex attributes survive. Native ordinary
 GLB and OBJ can write the resulting supported line topology; `to_ply`
 and `to_stl` remain unsupported for lines. No mixed-topology mesh,
-browser PLY, Gaussian PLY, material/style conversion or complete Open3D
+Gaussian PLY, material/style conversion or complete Open3D
 interoperability claim. The self-authored R70 tests independently encode
 Open3D-shaped endpoint records and compare the native CPU image and
 ordinary GLB with manually constructed line and point geometry. The

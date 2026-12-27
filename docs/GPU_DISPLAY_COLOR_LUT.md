@@ -51,11 +51,18 @@ checked row layout and all relevant negotiated storage/buffer/compute limits are
 validated, including the equivalent bound on the zero-copy route. The largest
 65³ table uses 3,295,500 bytes, transfer tables 2,048 bytes, and parameters 32
 bytes. Maximum modeled buffer allocation per nonzero call is 36,852,012 bytes;
-for a 3840×2160 target, the padded image uses 33,177,600 bytes. No resource cache
-is retained by the renderer. The queue/backend may retain submitted resources
-until completion; these are logical per-call buffer sizes, not peak physical
-VRAM measurements. Pipeline creation per nonzero call is intentionally outside
-the ordinary render path; no performance claim is made.
+for a 3840×2160 target, the padded image uses 33,177,600 bytes. Each renderer
+lazily retains one immutable device-local grading compute pipeline and its bind
+group layout, reused across nonzero calls regardless of image extent, LUT edge
+or intensity. Portable rejections and zero-intensity copies never initialize
+this pipeline. Renderer drop or `clear_cache()` drops its retained handles;
+the next nonzero grading call recreates them on that renderer's device. Pixel scratch, transfer
+and LUT table, parameter buffers, and bind groups remain per-call resources.
+The queue/backend may retain submitted resources until completion; these are
+logical per-call buffer sizes, not peak physical VRAM measurements. The
+constructor reuse check counts returned wgpu API pipeline objects, not driver
+compilation or a measured timing improvement. Ordinary rendering never uses
+this grading pipeline.
 
 ## Verification scope
 

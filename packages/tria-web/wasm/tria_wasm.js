@@ -849,6 +849,23 @@ export class TriaEngine {
         return ret[0] !== 0;
     }
     /**
+     * Rebinds one zero-based static triangular attachment to an existing mesh.
+     *
+     * The current and replacement attachment must be triangle lists. No
+     * binding at this node may use skinning or morph targets/weights. Other
+     * parts, materials, render layers, hierarchy and resource ownership stay
+     * unchanged. The selected material must accept the replacement's UVs.
+     * @param {number} id
+     * @param {number} part_index
+     * @param {number} geometry
+     */
+    set_node_geometry_at(id, part_index, geometry) {
+        const ret = wasm.triaengine_set_node_geometry_at(this.__wbg_ptr, id, part_index, geometry);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Gives one zero-based attachment of a mesh node another material.
      *
      * Leaves every other attachment, skin palette, morph driver, layer,
@@ -1007,6 +1024,22 @@ export class TriaEngine {
         } finally {
             wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
         }
+    }
+    /**
+     * Parses caller-owned ordinary ASCII or binary PLY into a new independent
+     * static geometry with the fixed bounded import profile. This does not
+     * load Gaussian splats or create a node, material or external resource.
+     * @param {Uint8Array} bytes
+     * @returns {number}
+     */
+    import_ply(bytes) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_import_ply(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * Parses one caller-owned binary or ASCII STL file into an independent

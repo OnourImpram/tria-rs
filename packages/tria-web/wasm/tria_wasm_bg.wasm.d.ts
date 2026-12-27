@@ -51,6 +51,7 @@ export const triaengine_geometry_info: (a: number, b: number) => [number, number
 export const triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
 export const triaengine_height: (a: number) => number;
+export const triaengine_import_ply: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_import_stl: (a: number, b: number, c: number) => [number, number, number];
 export const triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
@@ -115,6 +116,7 @@ export const triaengine_set_light: (a: number, b: number, c: number, d: number) 
 export const triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
 export const triaengine_set_node_draw_layer_mask: (a: number, b: number, c: number) => [number, number];
+export const triaengine_set_node_geometry_at: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_node_material: (a: number, b: number, c: number) => [number, number];
 export const triaengine_set_node_material_at: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_node_mesh: (a: number, b: number, c: number, d: number) => [number, number];

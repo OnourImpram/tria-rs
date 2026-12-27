@@ -167,9 +167,64 @@ impl Exhibit {
     }
 
     /// Open a local binary glTF (`.glb`), JSON glTF (`.gltf`), Wavefront `.obj`, or 3DGS `.ply`.
-    /// Embedded glTF resources retain the renderer-aware supported sampling
-    /// and instance-color metadata. External sidecar resolution is unchanged.
+    /// Embedded glTF resources retain renderer-aware sampling and instance-color metadata.
+    /// This single-file route never resolves external sidecars.
     pub fn load(data: &[u8]) -> Result<Self> {
+        Self::load_local(data, None)
+    }
+
+    /// Open a JSON glTF with one explicitly supplied local binary companion.
+    /// The URI must be the same literal, plain basename as the selected file.
+    /// No path normalization, filesystem lookup, or external fetch is performed.
+    pub fn load_gltf_pair(data: &[u8], name: &str, bytes: &[u8]) -> Result<Self> {
+        if data.len().saturating_add(bytes.len()) > 64 * 1024 * 1024 {
+            return Err("64 MiB combined file limit exceeded".into());
+        }
+        if data.iter().find(|v| !v.is_ascii_whitespace()) != Some(&b'{') {
+            return Err("Choose a JSON .gltf and its single named .bin companion.".into());
+        }
+        if !Self::plain_local_bin_name(name) {
+            return Err("Use a plain local .bin filename, not a path or URL.".into());
+        }
+        let limits = Limits {
+            allow_duplicate_key_times: true,
+            ..Default::default()
+        };
+        let dependencies = tria_assets::inspect_gltf_buffer_dependencies(data, limits)?;
+        match dependencies.as_slice() {
+            [expected] if !Self::plain_local_bin_name(expected) => {
+                return Err(
+                    "The glTF companion must be a plain local .bin filename, not a path or URL."
+                        .into(),
+                );
+            }
+            [expected] if expected.as_str() != name => {
+                return Err(
+                    format!("Choose the named .bin companion {expected:?}, not {name:?}.").into(),
+                );
+            }
+            [_] => {}
+            _ => return Err("Choose a .gltf with exactly one named local .bin dependency.".into()),
+        }
+        Self::load_local(data, Some((name, bytes)))
+            .map_err(|error| format!("Companion {name}: {error}").into())
+    }
+
+    fn plain_local_bin_name(name: &str) -> bool {
+        name.len() > 4
+            && name.len() <= 255
+            && name.to_ascii_lowercase().ends_with(".bin")
+            && name
+                .as_bytes()
+                .first()
+                .copied()
+                .is_some_and(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
+    }
+
+    fn load_local(data: &[u8], companion: Option<(&str, &[u8])>) -> Result<Self> {
         if data.len() > 64 * 1024 * 1024 {
             return Err("64 MiB file limit exceeded".into());
         }
@@ -193,7 +248,11 @@ impl Exhibit {
             LocalAsset::Gltf(tria_assets::load_gltf_with_sampler_filters(
                 data,
                 limits,
-                |_| None,
+                |uri| {
+                    companion
+                        .filter(|(name, _)| *name == uri)
+                        .map(|(_, bytes)| std::borrow::Cow::Borrowed(bytes))
+                },
             )?)
         } else {
             let text = std::str::from_utf8(data)?;
@@ -1704,3 +1763,6 @@ mod r73_scene_json_export_tests;
 
 #[cfg(test)]
 mod r74_static_glb_export_tests;
+
+#[cfg(test)]
+mod r75_local_gltf_pair_tests;

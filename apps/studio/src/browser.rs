@@ -68,6 +68,25 @@ impl Studio {
         Ok(warnings)
     }
 
+    /// Replace the scene with one local JSON glTF and its exact named binary companion.
+    /// If parsing fails, retain the current scene, selection, history and rendered frame.
+    pub fn load_gltf_pair(
+        &mut self,
+        name: &str,
+        data: &[u8],
+        companion_name: &str,
+        companion: &[u8],
+    ) -> std::result::Result<String, JsValue> {
+        if !name.to_ascii_lowercase().ends_with(".gltf") {
+            return Err(js("Choose exactly one .gltf and one .bin companion."));
+        }
+        let fresh = Exhibit::load_gltf_pair(data, companion_name, companion).map_err(js)?;
+        let warnings = fresh.warnings.join(" · ");
+        self.exhibit = fresh;
+        self.last = None;
+        Ok(warnings)
+    }
+
     /// Advance simulation and extract a validated [`Frame`] for the viewport size.
     #[allow(clippy::too_many_arguments)]
     pub fn update(

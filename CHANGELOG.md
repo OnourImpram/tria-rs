@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### Round 75: bounded PLY, precise ray hits, independent CPU viewports, geometry slots, GPU LUT reuse and local glTF pairs
+
+- Add bounded ordinary ASCII and binary little-/big-endian PLY geometry import for both Web CPU-capable entry points, retaining supported points, lines, triangle attributes and seams. Gaussian splats remain separate. [Scope](docs/ASSETS.md).
+- Retain the wider ray parameter internally for native object-space nearest ordering and hit-point calculation while preserving public f32 distance, existing triangle admission and generic bounds-query semantics. [Scope](docs/WIDENED_OBJECT_SPACE_RAY_HITS.md).
+- Render into a contained independent native CPU viewport using the existing local render path and atomically commit color/depth rows on success. [Scope](docs/CPU_RENDER_VIEWPORT.md).
+- Add checked static triangle geometry replacement at an ordered draw slot through the Web SDK, preserving other slot bindings and rejecting unsupported deformed or incompatible attachments. [SDK](packages/tria-web/README.md).
+- Lazily reuse a private, fixed native display LUT pipeline per renderer/device, retaining ordinary validation, clear behavior and exact output. [Scope](docs/GPU_DISPLAY_COLOR_LUT.md).
+- Studio accepts a caller-selected local JSON glTF and its literal BIN companion only; no network resolution, external images or arbitrary paths. Preserve single-file GLTF/GLB, HDR/PLY chooser behavior and atomic rejections.
+
+- The [corrected native proof](https://github.com/OnourImpram/tria-rs/actions/runs/52028313955) passed all six scoped jobs, including 1,598 native tests in each debug and release profile, 13 intentional ignores, and all 1,585 prior named results. CPU viewport verification retains 232 full color/depth buffers (56 literal old); native LUT verification observed nine to three pipeline-construction calls with all 99 old/new output buffers byte-identical and 316 retained current controls. These are software-adapter observations, not general timing or physical VRAM claims.
+- The [fresh source-bound Web and Studio proof](https://github.com/OnourImpram/tria-rs/actions/runs/52028566522) passed 657 SDK tests, 289 installed-package tests, 39 TAP records, 32 strict declaration fixtures per canonical resolution mode, 41 witnesses (39 retained), 70 package members, 24 retained raw cohorts and nine learning scopes. The two new native/Web geometry capabilities and paired local glTF browser behavior were independently checked from the actual originals. Studio retained all 34 old native/browser raw members literally, with four paired loads, 14 atomic denials and 56 current browser raw files.
+- The [first old proof](https://github.com/OnourImpram/tria-rs/actions/runs/52025120558) preserves the PLY healthy-control telemetry and Studio premature output-directory test-harness failures. The isolated [PLY V2](https://github.com/OnourImpram/tria-rs/actions/runs/52026060796) and [Studio V2](https://github.com/OnourImpram/tria-rs/actions/runs/52025790863) old runs passed the exact expected red/healthy controls without weakening the oracles. Permanent Pages verification uses the same fresh build for the new paired-file checks. Official Three.js r188 comparison, distribution, cross-platform CI and live Pages verification remain separate release gates.
+
+
 ### Round 74: bounded display LUT and capture, mesh surface occupancy, OBJ companions, ordered draw hits and Studio GLB export
 
 - Add bounded native GPU display-space color LUT processing with explicit supported modes, ordered application and typed validation; retain ordinary output and unsupported-path behavior. [Scope](docs/GPU_DISPLAY_COLOR_LUT.md).
