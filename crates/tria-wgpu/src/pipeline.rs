@@ -660,12 +660,8 @@ impl Pipelines {
             label: Some("Tria CSM shadow shader"),
             source: wgpu::ShaderSource::Wgsl(csm_wgsl),
         });
-        let pbr_modules = Variants::new(
-            &device,
-            tier,
-            "Tria Clustered Physical PBR shader",
-            pbr_wgsl,
-        );
+        let pbr_modules =
+            Variants::new(device, tier, "Tria Clustered Physical PBR shader", pbr_wgsl);
         let primitives_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria primitives & custom VS shader"),
             source: wgpu::ShaderSource::Wgsl(PRIMITIVES_V5_WGSL.into()),
@@ -678,7 +674,7 @@ impl Pipelines {
             label: Some("Tria billboard particle shader"),
             source: wgpu::ShaderSource::Wgsl(PARTICLES_V4_WGSL.into()),
         });
-        let post_modules = Variants::new(&device, tier, "Tria HDR post-process shader", post_wgsl);
+        let post_modules = Variants::new(device, tier, "Tria HDR post-process shader", post_wgsl);
 
         let gpu_vertex_buffers = [
             wgpu::VertexBufferLayout {

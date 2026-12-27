@@ -78,7 +78,7 @@ def source_route(root):
 
 def package_inventory(archive,report):
  r=strict(report.read_bytes());b=archive.read_bytes();assert r['archive']==archive.name=='tria-rs-web-1.0.0.tgz' and r['name']=='@tria-rs/web' and r['version']=='1.0.0'
- assert (r['archiveBytes'],r['archiveSha256'])==(len(b),H(b));expected={x['path']:{k:x[k] for k in ('bytes','sha256')} for x in r['files']};assert len(expected)==len(r['files'])==70
+ assert (r['archiveBytes'],r['archiveSha256'])==(len(b),H(b));expected={x['path']:{k:x[k] for k in ('bytes','sha256')} for x in r['files']};assert len(expected)==len(r['files'])==78
  with tarfile.open(fileobj=BytesIO(b),mode='r:gz') as t:
   found={}
   for m in t:
@@ -162,7 +162,7 @@ def main():
     denied.append({'case':'existing','code':'OUTPUT_EXISTS','exit':q.returncode,'sentinelsExact':True,'diagnostic':q.stderr.decode(errors='replace').strip()})
    else:assert not (consumer/'preview-glb.mjs').exists()
    post=installed(pkg,expected);assert pre==post;assert all(b'R72_UNEXPECTED_NETWORK' not in f.read_bytes() for f in logs.glob('*.stderr'))
-  result={'scope':'Actual clean-room installed CPU GLB adoption; strict blue bridge unchanged, independent analytic user quad capability, no registry or hardware claim','source':{'commit':a.source_commit,'tree':a.source_tree},'archive':pair(archive.read_bytes()),'report':pair(report.read_bytes()),'installedMembers':70,'inventoryBefore':pre,'inventoryAfter':post,'sourceDiscovery':route,'knownStrictBridge':b,'nativeReference':native,'healthyStrictRejectedDifferentFixture':True,'previewSuccess':success,'denials':denied,'targetPassed':want,'classification':'observed_complete_local_glb_journey' if want else 'confirmed_guarded_old_local_glb_route_absence'}
+  result={'scope':'Actual clean-room installed CPU GLB adoption; strict blue bridge unchanged, independent analytic user quad capability, no registry or hardware claim','source':{'commit':a.source_commit,'tree':a.source_tree},'archive':pair(archive.read_bytes()),'report':pair(report.read_bytes()),'installedMembers':78,'inventoryBefore':pre,'inventoryAfter':post,'sourceDiscovery':route,'knownStrictBridge':b,'nativeReference':native,'healthyStrictRejectedDifferentFixture':True,'previewSuccess':success,'denials':denied,'targetPassed':want,'classification':'observed_complete_local_glb_journey' if want else 'confirmed_guarded_old_local_glb_route_absence'}
   raw=json.dumps(result,indent=2)+'\n';(out/'receipt.json').write_text(raw);print(raw,end='');return 0 if want else 1
  except BaseException as exc:
   (out/'failure.json').write_text(json.dumps({'scope':'setup or guard failure, not admitted','type':type(exc).__name__,'message':str(exc)},indent=2)+'\n');raise

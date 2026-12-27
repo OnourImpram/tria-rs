@@ -9,4 +9,6 @@ echo "{\"file_format_version\":\"1.0.0\",\"ICD\":{\"library_path\":\"$nv/libEGL_
 export LD_LIBRARY_PATH="$nv:$LD_LIBRARY_PATH" VK_ICD_FILENAMES=$icd/vulkan.json VK_DRIVER_FILES=$icd/vulkan.json __EGL_VENDOR_LIBRARY_FILENAMES=$icd/egl.json
 # Asked one by one: `command -v a b` is content with either.
 (command -v vulkaninfo && command -v xvfb-run) >/dev/null || (apt-get -qq update; apt-get -qq install -y vulkan-tools libvulkan1 libegl1 libgles2 xvfb) >/dev/null 2>&1
+# On a fresh machine /dev/nvidia-modeset is missing, and a browser cannot make it. The first Vulkan program does.
+vulkaninfo --summary > /dev/null 2>&1 || true
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader

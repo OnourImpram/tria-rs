@@ -50,8 +50,8 @@ fn a_target_that_counts_from_the_bottom_gets_the_same_picture_turned_over() {
         ..PostProcessConfig::default()
     };
     let cases = [
-        ("plain", plain.clone(), false),
-        ("outline", plain.clone(), true),
+        ("plain", plain, false),
+        ("outline", plain, true),
         (
             "tone, vignette, colors apart and bloom",
             PostProcessConfig {
@@ -60,7 +60,7 @@ fn a_target_that_counts_from_the_bottom_gets_the_same_picture_turned_over() {
                 chromatic_aberration: 1.0,
                 bloom_enabled: true,
                 bloom_intensity: 0.6,
-                ..plain.clone()
+                ..plain
             },
             false,
         ),
@@ -68,7 +68,7 @@ fn a_target_that_counts_from_the_bottom_gets_the_same_picture_turned_over() {
             "grain",
             PostProcessConfig {
                 film_grain: 0.8,
-                ..plain.clone()
+                ..plain
             },
             false,
         ),
@@ -90,7 +90,7 @@ fn a_target_that_counts_from_the_bottom_gets_the_same_picture_turned_over() {
             let mut renderer =
                 pollster::block_on(Renderer::headless_with_format(options, format)).unwrap();
             for (name, post, selected) in &cases {
-                let frame = picture(post.clone(), *selected);
+                let frame = picture(*post, *selected);
                 let upright = renderer.render_to_rgba(&frame, WIDTH, HEIGHT).unwrap();
                 renderer.target_upside_down = true;
                 let turned = renderer.render_to_rgba(&frame, WIDTH, HEIGHT).unwrap();
