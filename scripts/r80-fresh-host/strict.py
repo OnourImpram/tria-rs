@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""Exact R80 fresh Web build and canonical npm/SDK evidence join; not a producer."""
+import base64,hashlib,json,os,re,subprocess,sys,tarfile
+from pathlib import Path,PurePosixPath
+ROOT=Path.cwd().resolve()
+OUT=ROOT/"dist/r80-combined-fresh-web"
+WASM=ROOT/"packages/tria-web/wasm"
+HERE=ROOT/"scripts/r80-fresh-host"
+BASE="aee7c37ea6ec578dee799097fe0ab5b569d3ded1"
+BT="d8b9a8181076afda566c9b29bdca7289424b5d82"
+C=lambda x:json.dumps(x,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()
+H=lambda b:hashlib.sha256(b).hexdigest()
+M=lambda b:dict(bytes=len(b),sha256=H(b))
+def need(v,m):
+    if not v:raise ValueError(m)
+def unique(xs):
+    d={}
+    for k,v in xs:need(k not in d,"duplicate key "+k);d[k]=v
+    return d
+def load(b):return json.loads(b,object_pairs_hook=unique)
+def rd(p):return load(p.read_bytes())
+def git(*a):return subprocess.check_output(["git",*a],cwd=ROOT)
+def direct(rev,n):return git("show",rev+":"+n)
+def sha_file(p):return H(p.read_bytes())
+def safe(n):
+    p=PurePosixPath(n);need(p.as_posix()==n and not p.is_absolute() and "\\" not in n and all(x not in ("",".","..") for x in n.split("/")),"unsafe member "+n)
+def prior():
+    p=rd(HERE/"prior-actual.json");raw=base64.b64decode(p["oldStrictBase64"],validate=True);s=load(raw)
+    need(M(raw)==p["origin"]["successfulStrictReceipt"]==dict(bytes=5561,sha256="054fe87453c89a5c379bd0ee40fb8a03df6a0cbea3bae57812d849db3d4506fe") and s["allExact"] and s["checkout"]=="b662a046081a005670496c9f8ab543d0f7c79d18" and p["origin"]["actualFreshCompile"] is True and s["all47Witnesses"] and s["allNinePriorLessonSemanticsExact"],"exact successful admitted prior R79 actual fresh strict receipt")
+    need(p["origin"]["original"]==dict(bytes=6020977,sha256="39f7146a597f90631f34e776ae74e3e32d5d7472c14b1cfa5814a3834a355d74") and p["origin"]["run"]==52089286661 and p["origin"]["job"]==161063989064 and p["origin"]["artifact"]==17968905098 and p["origin"]["acceptedMainQuality"]==52096064244 and len(p["priorWitnesses"])==47 and len(p["retainedRawMarkers"])==32 and len(p["lessons"])==9,"exact admitted historical complete controls")
+    need(s["archiveSha256"]==p["archive"]["sha256"] and s["reportSha256"]==p["report"]["sha256"] and s["emissionSha256"]==p["emission"]["sha256"] and s["installedInventorySha256"]==p["inventorySha256"] and s["sdkTests"]==705 and s["installedTests"]==337 and s["installedTapBlocks"]==45 and s["installedTypeFixtures"]==38 and s["packageMembers"]==70,"prior actual package identity and counts")
+    b=direct(BASE,"packages/tria-web/wasm/BUILD_BINDING.json");need(M(b)==p["priorBinding"] and git("rev-parse",BASE+"^{tree}").decode().strip()==BT,"direct accepted base and prior fresh binding")
+    old=load(b);ins=old["inputs"]["files"];outs=old["outputs"]
+    need(old["mode"]=="fresh_build" and len(ins)==p["priorWebInputCount"]==306 and H(C(sorted(ins)))==p["priorWebInputNamesSha256"] and H(C(ins))==p["priorWebInputSha256"] and len(outs)==11 and H(C(sorted(outs)))==p["priorOutputNamesSha256"],"prior complete bound input/output inventory")
+    need(all(H(direct(BASE,n))==h for n,h in {**ins,**outs}.items()),"all306+11 prior direct Git")
+    need(direct(BASE,"packages/tria-web/wasm/SOURCES.sha256")=="".join(f"{h}  {n}\n" for n,h in sorted({**ins,**outs}.items())).encode(),"prior stamp317")
+    oldfiles={x["path"]:(x["bytes"],x["sha256"]) for x in p["packageFiles"]}
+    need(len(oldfiles)==70 and H(C([[n,h] for n,(_,h) in sorted(oldfiles.items())]))==p["inventorySha256"],"complete prior70 inventoried")
+    need(len([n for n in oldfiles if not n.startswith("dist/")])==40 and all(M(direct(BASE,"packages/tria-web/"+n))==dict(bytes=z,sha256=h) for n,(z,h) in oldfiles.items() if not n.startswith("dist/")),"all40 accepted tracked package bytes")
+    return p,old,oldfiles
+def source(pre=False):
+    p,old,_=prior();pins=rd(HERE/"source-pins.json");chain=pins["chain"]
+    need(len(chain)==6 and chain[-2]==["945b3df848d97765d74be01420bf1ff7710e8a65","97136e91257989af5ece48be139bc3da79e54884"] and chain[-1]==[BASE,BT],"bound current source exact chain")
+    normalized,tree=chain[0]
+    need(git("show","-s","--format=%P","HEAD").decode().strip()==normalized,"helper sole exact normalized parent")
+    for i,(c,t) in enumerate(chain):
+        need(git("rev-parse",c+"^{tree}").decode().strip()==t,"direct lineage exact tree")
+        if i+1<len(chain):need(git("show","-s","--format=%P",c).decode().strip()==chain[i+1][0],"direct lineage exact parent")
+    # Explicit V3/V2 two-path test-only decisions; never claim the V1 Web
+    # source closure stayed unchanged. Earlier immutable actual parents remain.
+    need(chain[:3]==[["7ce4c3bf4e1c1e64fd8261885da424d79980ddb9","ffbd9be25838434bc8c2e2af69a0c83daaaf3a88"],["496c803689d9501f67020cc205e3950cb653caec","6314a12a0bec46e4a551a12251523f41a5a59739"],["3655496ad184d278b2dc80e9c1e6fb333362ca32","db72a6df632e4ffb3c33490a935333c59c2b65f8"]],"exact immutable V3/V2/V1 source identities")
+    v1=rd(HERE/"v1-actual.json")
+    for i,names in ((1,["crates/tria-render/tests/r80_depth_offset_desired.rs","scripts/r80-studio-local-translation/verify-translation.py"]),(0,["crates/tria-geometry/tests/r80_sampled_tube_transport.rs","crates/tria-wasm/src/textures/r80_texture_region_controls.rs"])):
+        need(git("diff","--name-status","--no-renames",chain[i+1][0],chain[i][0]).decode().splitlines()==["M\t"+n for n in names],"exact two test/guard-only paths in each repair")
+        for n in names:
+            q=v1["repairs"][n]
+            need(q["parent"]==chain[i+1][0] and q["child"]==chain[i][0] and M(direct(q["parent"],n))==q["old"] and M(direct(q["child"],n))==q["new"],"exact repair old/new source bytes "+n)
+    n="crates/tria-wasm/src/textures/r80_texture_region_controls.rs"
+    before=direct(chain[1][0],n);after=direct(chain[0][0],n)
+    a=b"pixels.chunks_exact(4).enumerate()";b=b"pixels.as_chunks::<4>().0.iter().enumerate()"
+    need(before.count(a)==after.count(b)==1 and before.replace(a,b,1)==after and after.replace(b,a,1)==before,"exact reversible cfg(test) Clippy-only chunk iteration")
+    if pre:
+        need(not git("status","--porcelain","--untracked-files=all"),"clean exact helper before any tracked emission")
+        for n,v in p["priorGenerated"].items():need(M((ROOT/n).read_bytes())==v==M(direct(BASE,n))==M(direct("HEAD",n)),"prior generated exact before one fresh compile "+n)
+    for n,v in pins["sourcePins"].items():
+        b=(ROOT/n).read_bytes();need(M(b)==v and b==direct(normalized,n)==direct("HEAD",n),"exact current normalized source "+n)
+    for n,v in pins["retainedSourcePins"].items():
+        b=(ROOT/n).read_bytes();need(M(b)==v and b==direct(BASE,n)==direct(normalized,n)==direct("HEAD",n),"exact retained prior fixture/control "+n)
+    # Only the additive new canonical consumer type, function and report hooks.
+    original=direct(BASE,"scripts/npm_consumer.py");now=(ROOT/"scripts/npm_consumer.py").read_bytes()
+    need(M(original)==p["oldConsumer"] and M(now)==pins["sourcePins"]["scripts/npm_consumer.py"],"current/prior exact npm source pins")
+    item=b',"r80-texture-region.types.ts"'
+    hooks=(b'        package_report["textureRegionWitness"]=check_packed_texture_region(stage,consumer)\n'
+           b'        package_report["textureRegionWitness"]["types"]=packed_types["r80-texture-region.types.ts"]\n')
+    need(now.count(item)==now.count(hooks)==1,"exact single consumer tuple/hooks")
+    first=now.index(b"def check_packed_texture_region(");last=now.index(b"def main():",first)
+    need(now.count(b"def check_packed_texture_region(")==1 and (now[:first]+now[last:]).replace(item,b"",1).replace(hooks,b"",1)==original,"exact literal inverse of ONLY additive R80 consumer changes")
+    sys.path.insert(0,str(ROOT/"scripts"))
+    from artifact_inputs import input_snapshot
+    from package import project
+    snap=input_snapshot(ROOT,{n for n,_ in project(rebuilding_web=True)},"web")
+    files=snap["files"];need(snap["sha256"]==H(C(files))==pins["web"]["sha256"] and len(files)==pins["web"]["count"] and H(C(sorted(files)))==pins["web"]["namesSha256"],"exact normalized Web closure")
+    need(all(H(direct(normalized,n))==h==H(direct("HEAD",n)) for n,h in files.items()),"all current direct Git inputs")
+    before=old["inputs"]["files"];delta={"added":sorted(set(files)-set(before)),"removed":sorted(set(before)-set(files)),"changed":sorted(n for n in set(files)&set(before) if files[n]!=before[n])}
+    need(delta==pins["web"]["delta"],"exact accepted/current input delta")
+    return p,old,pins,snap
+def parse_sdk(text,count):
+    lines=text.splitlines()
+    for k,v in (("tests",count),("suites",0),("pass",count),("fail",0),("cancelled",0),("skipped",0),("todo",0)):
+        prefix="ℹ "+k+" ";need([s for s in lines if s.startswith(prefix)]==[prefix+str(v)],"source exact outcome "+k)
+    need(len(re.findall(r"^[ \t]*✔ ",text,re.M))==count,"all exact source SDK pass rows")
+    return lines
+def parse_tap(text,counts):
+    lines=text.splitlines();need(lines.count("TAP version 13")==len(counts),"exact installed TAP blocks")
+    for k in ("tests","pass","suites","fail","cancelled","skipped","todo"):
+        expect=counts if k in ("tests","pass") else [0]*len(counts);prefix="# "+k+" "
+        need([s for s in lines if s.startswith(prefix)]==[prefix+str(n) for n in expect],"exact installed outcome "+k)
+    need([s for s in lines if re.fullmatch(r"1\.\.\d+",s)]==["1.."+str(n) for n in counts] and lines.count("Packed strict declarations passed: Bundler")==lines.count("Packed strict declarations passed: NodeNext")==1,"exact installed TAP plans and both declaration modes")
+    return lines
+def parse_lessons(text,prior_lessons):
+    result=[];dec=json.JSONDecoder();scopes=[x["scope"] for x in prior_lessons]
+    for m in re.finditer(r'(?m)^\{\n  "scope": ',text):
+        x,_=dec.raw_decode(text[m.start():])
+        if x.get("scope") in scopes:result.append(x)
+    need([x["scope"] for x in result]==scopes,"exact nine actual canonical lessons")
+    return result
+def current_emission(pins):
+    pkg=ROOT/"packages/tria-web";version=subprocess.check_output(["node",str(pkg/"node_modules/typescript/bin/tsc"),"--version"],cwd=ROOT).decode().strip()
+    need(version=="Version 6.0.2","one actual pinned compiler")
+    src={}
+    for p in sorted((pkg/"src").rglob("*.ts")):
+        n=p.relative_to(pkg).as_posix();data=p.read_bytes()
+        need(not p.is_symlink() and data==direct("HEAD","packages/tria-web/"+n),"actual direct TS source "+n);src[n]=H(data)
+    need(len(src)==10,"exact source TS inventory")
+    expected={"dist/"+n.removeprefix("src/").removesuffix(".ts")+suffix for n in src for suffix in (".js",".js.map",".d.ts")}
+    paths={p.relative_to(pkg).as_posix() for p in (pkg/"dist").rglob("*") if p.is_file()}
+    need(paths==expected and len(paths)==30,"actual emitted30 inventory")
+    output={}
+    for n in sorted(paths):
+        p=pkg/n;need(not p.is_symlink() and p.resolve()==p,"safe emission "+n);output[n]=sha_file(p)
+    for n in src:
+        stem=n.removeprefix("src/").removesuffix(".ts");m=rd(pkg/("dist/"+stem+".js.map"))
+        need(m["file"]==Path(stem).name+".js" and m["sources"]==["../"+n] and (m["mappings"]=="" if stem=="types" else bool(m["mappings"])),"exact emitted source maps")
+    need(all(sha_file(pkg/n)==h for n,h in pins["sdkPackage"].items()),"exact current product package source pins")
+    return dict(scope="Actual pinned TypeScript source emission before isolated canonical npm pack",compiler=version,sourceHashes=src,outputHashes=output)
+def raw_exports(p,stem):
+    path=WASM/(stem+"_bg.wasm")
+    raw=subprocess.check_output(["node","--input-type=module","-e",'import fs from "node:fs"; const m=new WebAssembly.Module(fs.readFileSync(process.argv[1])); console.log(JSON.stringify(WebAssembly.Module.exports(m)));',str(path)],cwd=ROOT)
+    exp=json.loads(raw);pub=sorted([[x["name"],x["kind"]] for x in exp if x["name"].startswith("triaengine_")])
+    added=["triaengine_update_texture_region","function"];old=[x for x in pub if x!=added];expected=p["rawExports"][stem]
+    need(pub.count(added)==1 and (len(old),H(C(old)))==(expected["oldCount"],expected["oldSha256"]) and (len(pub),H(C(pub)))==(expected["newCount"],expected["newSha256"]),"only one exact additive raw export "+stem)
+    d=(WASM/(stem+".d.ts")).read_bytes()
+    need(d.count(b"  update_texture_region(id: number, x: number, y: number, width: number, height: number, rgba: Uint8Array, max_bytes: number): void;")==1 and d.count(b"  update_texture(id: number, width: number, height: number, rgba: Uint8Array): void;")==1,"new additive and old exact declaration "+stem)
+    for suffix in (".js",".d.ts","_bg.wasm.d.ts"):
+        b=(WASM/(stem+suffix)).read_bytes();oldb=direct(BASE,"packages/tria-web/wasm/"+stem+suffix)
+        need(b"update_texture_region" in b and b"update_texture_region" not in oldb and b"update_texture" in b and b"update_texture" in oldb,"exact raw binding additive "+stem+suffix)
+    return dict(count=len(pub),sha256=H(C(pub)),added=[added])
+def post():
+    prior_doc,old,pins,snap=source();p=prior_doc
+    binding=rd(WASM/"BUILD_BINDING.json");need(binding["mode"]=="fresh_build" and binding["kind"]=="web" and binding["inputs"]==snap and len(binding["outputs"])==11 and H(C(sorted(binding["outputs"])))==p["priorOutputNamesSha256"],"actual exact fresh bound input/output")
+    need(binding["tools"]["rustc"].splitlines()[0].startswith("rustc 1.101.0 ") and binding["tools"]["cargo"].startswith("cargo 1.101.0 ") and binding["tools"]["wasm-bindgen"]=="wasm-bindgen 0.2.105" and binding["options"]["contract"]==old["options"]["contract"],"actual pinned build recipe/tools")
+    need(all(sha_file(ROOT/n)==h for n,h in binding["outputs"].items()),"all actual bound generated/license bytes")
+    need((WASM/"SOURCES.sha256").read_bytes()=="".join(f"{h}  {n}\n" for n,h in sorted({**snap["files"],**binding["outputs"]}.items())).encode(),"exact complete current stamp")
+    gen={x.relative_to(ROOT).as_posix():M(x.read_bytes()) for x in WASM.iterdir()};need(len(gen)==10 and set(gen)==set(p["priorGenerated"]),"exact generated module inventory")
+    changed=sorted(n for n in gen if gen[n]!=p["priorGenerated"][n]);need(set(changed)==set((OUT/"changed.txt").read_text().splitlines()) and {"packages/tria-web/wasm/BUILD_BINDING.json","packages/tria-web/wasm/SOURCES.sha256"}<=set(changed),"actual generated delta exact")
+    need({n:h for h,n in (x.split("  ",1) for x in (OUT/"wasm.sha256").read_text().splitlines())}=={Path(n).name:v["sha256"] for n,v in gen.items()},"actual generated digest file exact")
+    for n in ("build","verify","tsc","sdk","npm-consumer","dependency-fetch","dependency-cpu-tree","dependency-gpu-tree","notices"):
+        need((OUT/(n+".exit")).read_bytes()==(OUT/(n+"-tee.exit")).read_bytes()==b"0\n" and (OUT/(n+".log")).is_file(),"actual producer/canonical/locked dependency gate exit "+n)
+    for n in ("build","verify"):
+        lines=(OUT/(n+".log")).read_text().splitlines();need(lines.count("Fresh Web binding matches current sources and both module output inventories.")==1 and lines.count(f"Bound {len(snap['files'])} source files and 11 generated files")==1,"actual fresh build and independent verify "+n)
+    need((OUT/"dependency-commands.txt").read_text().splitlines()==[
+        "cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml",
+        "cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges normal,no-proc-macro --format {p}",
+        "cargo tree --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown --prefix none --edges normal,no-proc-macro --format {p} --features gpu,assets"],"exact locked online dependency hydration")
+    need((OUT/"notices.log").read_text().splitlines()==["packages/tria-web/THIRD_PARTY.txt matches 78 crates"],"unchanged exact 78-crate notices actual check")
+    abi={n:raw_exports(p,n) for n in ("tria_wasm","tria_wasm_gpu")}
+    src=(OUT/"sdk.log").read_text();npm=(OUT/"npm-consumer.log").read_text();source_lines=parse_sdk(src,713)
+    taps=p["priorTapCounts"]+[8];need(len(taps)==46 and sum(taps)==345,"exact installed totals")
+    installed=parse_tap(npm,taps)
+    report=rd(OUT/"npm/web-package-report.json");ar=OUT/"npm/tria-rs-web-1.0.0.tgz"
+    need(report["name"]=="@tria-rs/web" and report["archive"]==ar.name and report["archiveBytes"]==ar.stat().st_size and report["archiveSha256"]==sha_file(ar) and report["toolchain"]["typescript"]=="Version 6.0.2" and report["toolchain"]["node"]=="v24.22.3" and report["toolchain"]["npm"]=="11.19.1","actual package/report/toolchain exact")
+    prev={x["path"]:(x["bytes"],x["sha256"]) for x in p["packageFiles"]};rows={x["path"]:(x["bytes"],x["sha256"]) for x in report["files"]};need(len(rows)==len(report["files"])==70 and set(rows)==set(prev),"exact complete previous70 package names")
+    packed={}
+    with tarfile.open(ar,"r:gz") as tar:
+        for m in tar:
+            safe(m.name);need(m.isfile() and m.name.startswith("package/"),"regular tar package entry")
+            n=m.name.removeprefix("package/");need(n in rows and n not in packed and n.casefold() not in {x.casefold() for x in packed},"distinct expected package entry")
+            b=tar.extractfile(m).read();need((len(b),H(b))==rows[n] and m.size==len(b) and b==(ROOT/"packages/tria-web"/n).read_bytes(),"packed actual canonical identity "+n)
+            if not n.startswith(("dist/","wasm/")):need(b==direct("HEAD","packages/tria-web/"+n),"packed tracked source "+n)
+            packed[n]=H(b)
+    need(set(packed)==set(rows) and report["unpackedBytes"]==sum(z for z,h in rows.values()),"exact package byte inventory")
+    emission=rd(OUT/"sdk-emission.json");need(emission==current_emission(pins) and all(packed[n]==h for n,h in {**emission["sourceHashes"],**emission["outputHashes"]}.items()),"exact actual source/packed emission")
+    expected_changed=set(pins["sdkPackage"])|{"dist/engine.d.ts","dist/engine.js","dist/engine.js.map"}|{n.removeprefix("packages/tria-web/") for n in changed}
+    actual_changed={n for n,h in packed.items() if h!=prev[n][1]};need(actual_changed==expected_changed,"exact package delta and retention "+str(sorted(actual_changed^expected_changed)))
+    witnesses={k:v for k,v in report.items() if k.endswith("Witness")};need(len(witnesses)==48,"exact current48 witnesses")
+    new=witnesses.pop("textureRegionWitness");need(len(witnesses)==47 and {k:H(C(v)) for k,v in witnesses.items()}==p["priorWitnesses"] and H(C(witnesses))==p["allPriorWitnessesSha256"],"all47 exact prior canonical witnesses")
+    allw={**witnesses,"textureRegionWitness":new};types={k:v["types"] for k,v in allw.items() if "types" in v};tf=p["priorTypes"]+["r80-texture-region.types.ts"]
+    need(len(types)==len(tf)==39 and {v["fixtureSha256"] for v in types.values()}=={sha_file(ROOT/"packages/tria-web/test"/n) for n in tf} and all(v["resolutions"]==["Bundler","NodeNext"] for v in types.values()),"all39 actual strict installed fixtures both modes")
+    for name,pin in p["retainedRawMarkers"].items():
+        a=[x[len(name)+1:] for x in source_lines if x.startswith(name+" ")];b=[x[len(name)+3:] for x in installed if x.startswith("# "+name+" ")]
+        need(a==b and dict(count=len(a),**M("\n".join(a).encode()))==pin,"exact32 prior source/installed marker groups "+name)
+    current_rows=[load(x.removeprefix("R80_TEXTURE_REGION ")) for x in source_lines if x.startswith("R80_TEXTURE_REGION ")]
+    packed_rows=[load(x.removeprefix("# R80_TEXTURE_REGION ")) for x in installed if x.startswith("# R80_TEXTURE_REGION ")]
+    need(len(current_rows)==8 and current_rows==packed_rows==new["cases"],"exact all8 actual R80 source/installed rows")
+    owner=rd(OUT/"texture-region/texture-region-join.json")
+    need(owner["allExact"] and owner["allEightCases"] and owner["priorExactControls"] and owner["currentCanonicalWitness"]==new and owner["source"]["witnesses"]==owner["installed"]["witnesses"]==current_rows and owner["strictModes"]==["Bundler","NodeNext"] and set(owner["strictSource"])=={"Bundler","NodeNext"},"exact focused actual new owner join")
+    inv=H(C([[n,h] for n,h in sorted(packed.items())]));lessons=parse_lessons(npm,p["lessons"])
+    prior_wasm={n:prev["wasm/"+n+"_bg.wasm"][1] for n in ("tria_wasm","tria_wasm_gpu")};current_wasm={n:packed["wasm/"+n+"_bg.wasm"] for n in prior_wasm}
+    for cur,prev_lesson in zip(lessons,p["lessons"],strict=True):
+        need(cur["archiveSha256"]==report["archiveSha256"] and cur["inventoryBefore"]==cur["inventoryAfter"]==inv and cur["packageMembers"]==70,"actual nine lesson package identities")
+        norm=json.loads(json.dumps(cur));norm["archiveSha256"]=prev_lesson["archiveSha256"];norm["inventoryBefore"]=norm["inventoryAfter"]=prev_lesson["inventoryBefore"]
+        if "wasmSha256" in prev_lesson.get("witness",{}):
+            old_sha=prev_lesson["witness"]["wasmSha256"];stem=next(n for n,h in prior_wasm.items() if h==old_sha)
+            need(norm["witness"]["wasmSha256"]==current_wasm[stem],"actual current lesson wasm identity")
+            norm["witness"]["wasmSha256"]=old_sha
+        need(norm==prev_lesson,"exact prior full lesson semantic objects; only current package/module identities vary")
+    receipt=dict(scope="R80 actual single fresh CPU/GPU Web build, actual source/installed SDK and exact prior retained package/witness/lesson controls",checkout=git("rev-parse","HEAD").decode().strip(),inputCount=len(snap["files"]),outputCount=11,bindingSha256=sha_file(WASM/"BUILD_BINDING.json"),inputSha256=snap["sha256"],inputNamesSha256=H(C(sorted(snap["files"]))),inputDelta=pins["web"]["delta"],generatedMembers=10,changedGenerated=changed,sdkTests=713,installedTests=345,installedTapBlocks=46,installedTypeFixtures=39,resolutions=["Bundler","NodeNext"],retainedWitnesses=47,retainedRawMarkerGroups=32,all48Witnesses=True,rawPublicExports=abi,emittedMembers=30,emissionSha256=sha_file(OUT/"sdk-emission.json"),changedPackageMembers=sorted(actual_changed),archiveSha256=sha_file(ar),archiveBytes=ar.stat().st_size,reportSha256=sha_file(OUT/"npm/web-package-report.json"),packageMembers=70,installedInventorySha256=inv,lessons=[dict(scope=x["scope"],canonicalSha256=H(C(x))) for x in lessons],allNinePriorLessonSemanticsExact=True,priorActualStrictReceipt=p["origin"]["successfulStrictReceipt"],newOwnerReceipt=M((OUT/"texture-region/texture-region-join.json").read_bytes()),allExact=True)
+    path=OUT/"strict-receipt.json";need(not path.exists(),"never replace actual receipt");path.write_text(json.dumps(receipt,indent=2)+"\n");print(path.read_text(),end="")
+def main():
+    mode=sys.argv[1] if len(sys.argv)==2 else ""
+    if mode=="pre":
+        _,_,_,snap=source(True);print(json.dumps(dict(inputCount=len(snap["files"]),inputSha256=snap["sha256"],allExact=True)))
+    elif mode=="emission":
+        pins=rd(HERE/"source-pins.json");p=OUT/"sdk-emission.json";need(not p.exists(),"never replace actual emission");p.write_text(json.dumps(current_emission(pins),indent=2)+"\n")
+    elif mode=="post":post()
+    else:raise ValueError("expected pre / emission / post")
+if __name__=="__main__":main()

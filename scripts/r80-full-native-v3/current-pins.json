@@ -1,0 +1,88 @@
+{
+  "accepted_prior": "aee7c37ea6ec578dee799097fe0ab5b569d3ded1",
+  "accepted_prior_tree": "d8b9a8181076afda566c9b29bdca7289424b5d82",
+  "actual_formatter_original_sha256": "b34ca8c11f0f12ac3055b4bce8d00b0f1125ab0ad0edbcfa453d9796c2490211",
+  "actual_formatter_rows_sha256": "b8e3fe8fc417d57cd13fcc9ad6a0f9c703759476e6526036a10e9a1207079172",
+  "current_native_inventory_entries": 605,
+  "current_native_inventory_sha256": "6935f75cbf3fe91acfb8182a78858387cbc756117f65751faa987a1c67499e9d",
+  "failed_v1_product": "3655496ad184d278b2dc80e9c1e6fb333362ca32",
+  "failed_v1_tree": "db72a6df632e4ffb3c33490a935333c59c2b65f8",
+  "failed_v2_product": "496c803689d9501f67020cc205e3950cb653caec",
+  "failed_v2_tree": "6314a12a0bec46e4a551a12251523f41a5a59739",
+  "preformat_product": "bde819bc5e7f62cba13189f6cc0b0e7b6e95d9d6",
+  "preformat_tree": "2a5f9b3b77d925d8238afae3d64aa02055bf6455",
+  "prior_native_inventory_entries": 593,
+  "prior_native_inventory_sha256": "f7966046f0a92c1aab052f498134c6cb583f9650c00cf7f5221f6571be2d3414",
+  "product": "7ce4c3bf4e1c1e64fd8261885da424d79980ddb9",
+  "product_tree": "ffbd9be25838434bc8c2e2af69a0c83daaaf3a88",
+  "repair_files": {
+    "crates/tria-render/tests/r80_depth_offset_desired.rs": {
+      "new_blob": "2f7518de7da8d82b78cd297e44c353620c0fb908",
+      "new_sha256": "b5026bf7430fd8738ea6828e110e5a1066a72a4ae1fe0b59093e559216a6fe61",
+      "old_blob": "ab0dfdc376206c7dd871d452cdb4aaef979507fc",
+      "old_sha256": "a5fc6ab53c606b343b9ce7f13ddabced338e189e5eaf148b20d6b4e138da279a"
+    },
+    "scripts/r80-studio-local-translation/verify-translation.py": {
+      "new_blob": "b783234f0caf27ae207a0b1615bc81f6c3541f42",
+      "new_sha256": "a1b01a78517c1cfce6972cf4c6102946bfd725396b7b62a29695a723a7b2ec31",
+      "old_blob": "90af8871cec0904ce77b91c4382ce4b223128a69",
+      "old_sha256": "67b6407537556bbe7e9a8a66bb087b890278605ad5c8062a6baee76f6314dfc2"
+    }
+  },
+  "repair_files_v3": {
+    "crates/tria-geometry/tests/r80_sampled_tube_transport.rs": {
+      "new_blob": "70bbf915e21e6da1c2d92e41d87f44a6cf5cdf8d",
+      "new_sha256": "9bd97f9e83f2859476853aa89aa03b0a1fd87d10243eb9bc28966efb8da37789",
+      "old_blob": "f2e47f1da5a2ced9ba86682177d2b913009360d6",
+      "old_sha256": "a7e4c90280383bb2dfa952180608f2bb1510a1b6590d780f56f7d1664a833ff4"
+    },
+    "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": {
+      "new_blob": "4cdd96df26f3a0ad4e6aec3259cb552a8bf7ab37",
+      "new_sha256": "56da7c141465c088b09c2ccba721f10ce09cbeb4a607e4423c9cd9bfe849cdf9",
+      "old_blob": "782e68d249a9c15c8a85de2ea2bb6d06a5d993e1",
+      "old_sha256": "6e7314f909602c1bff9c48fec90d1a73aa9eda45be308a306e7b5af79820338e"
+    }
+  },
+  "source_chain": [
+    {
+      "commit": "aee7c37ea6ec578dee799097fe0ab5b569d3ded1",
+      "native_inventory_entries": 593,
+      "native_inventory_sha256": "f7966046f0a92c1aab052f498134c6cb583f9650c00cf7f5221f6571be2d3414",
+      "tree": "d8b9a8181076afda566c9b29bdca7289424b5d82"
+    },
+    {
+      "commit": "945b3df848d97765d74be01420bf1ff7710e8a65",
+      "native_inventory_entries": 604,
+      "native_inventory_sha256": "e4a59b6fcec1a9860f68e993e73a1f3f4a02a410710023053a5bc191f3f3e717",
+      "tree": "97136e91257989af5ece48be139bc3da79e54884"
+    },
+    {
+      "commit": "bde819bc5e7f62cba13189f6cc0b0e7b6e95d9d6",
+      "native_inventory_entries": 605,
+      "native_inventory_sha256": "7c9c75f0e3b50b848508f85f35fab88bcfb8eea1cdd7e3b491ff5502c8df171d",
+      "tree": "2a5f9b3b77d925d8238afae3d64aa02055bf6455"
+    },
+    {
+      "commit": "3655496ad184d278b2dc80e9c1e6fb333362ca32",
+      "native_inventory_entries": 605,
+      "native_inventory_sha256": "50320b02a3e2bb6b51997bc61b503ee35aa969bf15cf07866d2b4914f95fb975",
+      "tree": "db72a6df632e4ffb3c33490a935333c59c2b65f8"
+    },
+    {
+      "commit": "496c803689d9501f67020cc205e3950cb653caec",
+      "native_inventory_entries": 605,
+      "native_inventory_sha256": "a50a06191445798f2d29c8a473a7b315b4193bc1b26b6ef77cc624b0f7b34fce",
+      "tree": "6314a12a0bec46e4a551a12251523f41a5a59739"
+    },
+    {
+      "commit": "7ce4c3bf4e1c1e64fd8261885da424d79980ddb9",
+      "native_inventory_entries": 605,
+      "native_inventory_sha256": "6935f75cbf3fe91acfb8182a78858387cbc756117f65751faa987a1c67499e9d",
+      "tree": "ffbd9be25838434bc8c2e2af69a0c83daaaf3a88"
+    }
+  ],
+  "test_native_inventory_entries": 604,
+  "test_native_inventory_sha256": "e4a59b6fcec1a9860f68e993e73a1f3f4a02a410710023053a5bc191f3f3e717",
+  "test_only": "945b3df848d97765d74be01420bf1ff7710e8a65",
+  "test_only_tree": "97136e91257989af5ece48be139bc3da79e54884"
+}

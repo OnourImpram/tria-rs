@@ -1,0 +1,132 @@
+{
+  "chain": [
+    [
+      "7ce4c3bf4e1c1e64fd8261885da424d79980ddb9",
+      "ffbd9be25838434bc8c2e2af69a0c83daaaf3a88"
+    ],
+    [
+      "496c803689d9501f67020cc205e3950cb653caec",
+      "6314a12a0bec46e4a551a12251523f41a5a59739"
+    ],
+    [
+      "3655496ad184d278b2dc80e9c1e6fb333362ca32",
+      "db72a6df632e4ffb3c33490a935333c59c2b65f8"
+    ],
+    [
+      "bde819bc5e7f62cba13189f6cc0b0e7b6e95d9d6",
+      "2a5f9b3b77d925d8238afae3d64aa02055bf6455"
+    ],
+    [
+      "945b3df848d97765d74be01420bf1ff7710e8a65",
+      "97136e91257989af5ece48be139bc3da79e54884"
+    ],
+    [
+      "aee7c37ea6ec578dee799097fe0ab5b569d3ded1",
+      "d8b9a8181076afda566c9b29bdca7289424b5d82"
+    ]
+  ],
+  "files": {
+    "crates/tria-wasm/src/textures.rs": {
+      "bytes": 21606,
+      "sha256": "6a5bbe2e1f63c406bd75d4c430f4fd41d4933c7e73970bda92fc9890e1f54a6c"
+    },
+    "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": {
+      "bytes": 7065,
+      "sha256": "56da7c141465c088b09c2ccba721f10ce09cbeb4a607e4423c9cd9bfe849cdf9"
+    },
+    "crates/tria-wasm/src/textures/r80_texture_region_tests.rs": {
+      "bytes": 5880,
+      "sha256": "ede774efd918760f56bee67db33075da3fcf4518b49a352833012222c79a3cb6"
+    },
+    "docs/THREEJS_REFERENCE.md": {
+      "bytes": 38786,
+      "sha256": "3ffa9432f1830e2b46cb0134610cd82d011b8679cad26d418fc88d04d3d157ac"
+    },
+    "packages/tria-web/README.md": {
+      "bytes": 92932,
+      "sha256": "88a7bf9876ea1e8b2c293cc2a9cd3cfca149f7daa2441bfd1f0c0640fff73aed"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "bytes": 128198,
+      "sha256": "0dce056226d7e1dc31d7601d249e53603bbdb8598d210a01e91217019e699a40"
+    },
+    "packages/tria-web/src/types.ts": {
+      "bytes": 41112,
+      "sha256": "60eb9147d5977ff07e42ae468a2931143d45a737b9af491b8e4ae3ac9ade15d7"
+    },
+    "packages/tria-web/test/r80-texture-region.test.mjs": {
+      "bytes": 12570,
+      "sha256": "190796ee9514ee543746d778821a72f72b0996404223c07b7e9b080fe985813d"
+    },
+    "packages/tria-web/test/r80-texture-region.types.ts": {
+      "bytes": 825,
+      "sha256": "20aa6da9e6b6997fc1aa8624eb0aaea693ba4c948ea346a2bef37d1a2259e524"
+    },
+    "scripts/npm_consumer.py": {
+      "bytes": 134215,
+      "sha256": "20655d5eed09271d4ae7ca42d4ae1eab929eb46ba8681a79b6149c74c95468d8"
+    },
+    "scripts/verify-r80-texture-region.py": {
+      "bytes": 15597,
+      "sha256": "c534163b612a17eaf1c77405abc570552f80e6706e18239127943d2874bb7b86"
+    }
+  },
+  "oldFixtureIdentity": {
+    "artifact": 17973483358,
+    "artifactName": "r80-sdk-texture-region-old-node",
+    "conclusion": "success",
+    "decodedLog": {
+      "bytes": 90567,
+      "sha256": "683bb1ba750f18ebbb57cae135f5ff4af0b8fbe6257bfc2cbe7552d0a401d7ac"
+    },
+    "independentOriginalReceipt": {
+      "bytes": 78934,
+      "sha256": "dba9856f0ba0de3c66755605029c4c5ff159896155d27cce35a44ca5a834fbca"
+    },
+    "job": 161108549603,
+    "original": {
+      "bytes": 35994,
+      "sha256": "918f3aece9036b1dc875be75096d155cfa086b9de38d93e602f653dc36b3cf8f"
+    },
+    "run": 52103142136,
+    "setupArtifact": 17974085168,
+    "setupOriginal": {
+      "bytes": 1849,
+      "sha256": "45de796d272056320b89f8f50ad72c0fd79078c3928e72d9ec7f4d253631a270"
+    },
+    "source": {
+      "base": "aee7c37ea6ec578dee799097fe0ab5b569d3ded1",
+      "baseTree": "d8b9a8181076afda566c9b29bdca7289424b5d82",
+      "fixtures": {
+        "crates/tria-wasm/src/textures.rs": {
+          "bytes": 18054,
+          "sha256": "b30c5257e36a24df14b3dc7325349350aea7645e8a66e6b246708699069c3ad7"
+        },
+        "crates/tria-wasm/src/textures/r80_texture_region_controls.rs": {
+          "bytes": 6117,
+          "sha256": "f3c8c9e6cf9e970ee2dc6fb0a63c5f61f75d6b64125ef0124ec49ce48d5a297f"
+        },
+        "crates/tria-wasm/src/textures/r80_texture_region_tests.rs": {
+          "bytes": 5014,
+          "sha256": "8652144c0379eec8e71fa80e624c911a707eb08ed48f394ee4e5cba268189057"
+        },
+        "packages/tria-web/test/r80-texture-region.test.mjs": {
+          "bytes": 12570,
+          "sha256": "190796ee9514ee543746d778821a72f72b0996404223c07b7e9b080fe985813d"
+        },
+        "packages/tria-web/test/r80-texture-region.types.ts": {
+          "bytes": 825,
+          "sha256": "20aa6da9e6b6997fc1aa8624eb0aaea693ba4c948ea346a2bef37d1a2259e524"
+        },
+        "scripts/verify-r80-texture-region.py": {
+          "bytes": 15597,
+          "sha256": "c534163b612a17eaf1c77405abc570552f80e6706e18239127943d2874bb7b86"
+        }
+      },
+      "head": "838d547445bb869769c242b3ccc2e8f65d4208c9",
+      "test": "945b3df848d97765d74be01420bf1ff7710e8a65",
+      "testTree": "97136e91257989af5ece48be139bc3da79e54884",
+      "tree": "efc9fbb52e9895115d954ec7892850e0a8fee253"
+    }
+  }
+}

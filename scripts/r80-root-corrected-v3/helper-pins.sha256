@@ -1,0 +1,15 @@
+61989438ec778689ac1742d05f6a000a9f80459ca6d702b0d2010e4b8ffa5313  scripts/r80-fresh-host/compare-v1.py
+d360e364221e4568afba0a8fe0cd90d5014da310f688ed58ff2b3f4817f8eee7  scripts/r80-fresh-host/prior-actual.json
+60303431765b5cd5c359527791126ae9e9bde3930adf5ebeeab51ff4e57db9d8  scripts/r80-fresh-host/source-pins.json
+bb786f25c5ab94484ead0e3819427c3fbbe839ca18cb3c271e276f05d60d94a9  scripts/r80-fresh-host/strict.py
+95615f356a82fea0370a3309706b9b22d5483807a0008511f4cec06802d21011  scripts/r80-fresh-host/v1-actual.json
+ae439f07ae69e69773834d5144e16b3a8a17ebb2b74db7d721d6c5e749023f28  scripts/r80-full-native-v3/current-pins.json
+d97f1616fa523b026deaefba25ec3133139c817db083484d24cdf032b5521b56  scripts/r80-full-native-v3/helper-pins.sha256
+23b6646fb196a791f45eee4a878eec7e7517df9f26000abffbd57bae5022296b  scripts/r80-full-native-v3/run-workspace.sh
+24a27f746bf3bf952517746a133aac82f6d6d279196c14a4d009fddfc41b2bb9  scripts/r80-full-native-v3/verify-workspace.py
+2831254e2a531a323d7c1d418274bac13a2adc905fd70ba55aa5d092c63e544b  scripts/r80-root-corrected-v3/paths.txt
+8a2d1e8b3db28797e0851e073f46ab82f186a98ee1d64772e7324de7e8cea785  scripts/r80-root-corrected-v3/source-pins.sha256
+19adcceee9fa8cd3d62b3aec65d698588cf8d7b8e17455b2c1efc1bd19b7c19b  scripts/r80-root-corrected-v3/verify.sh
+cd11e4558488442d9b86071ca276be055c28a6a7aa1acd29291db530d0e60b3b  scripts/r80-sdk-texture-region-corrected/old-web-actual.json
+40c44bb52b24862f11598a6d2b5cce60e7e33fa7422576417ef2010d8a19a78e  scripts/r80-sdk-texture-region-corrected/run-web.py
+62506a9d2cd910e67058268863a637d86fbeb1abdeee991976ae41fd7e7d980d  scripts/r80-sdk-texture-region-corrected/web-source-pins.json

@@ -1,0 +1,17 @@
+M	.github/workflows/ci.yml
+A	scripts/r80-fresh-host/compare-v1.py
+A	scripts/r80-fresh-host/prior-actual.json
+A	scripts/r80-fresh-host/source-pins.json
+A	scripts/r80-fresh-host/strict.py
+A	scripts/r80-fresh-host/v1-actual.json
+A	scripts/r80-full-native-v3/current-pins.json
+A	scripts/r80-full-native-v3/helper-pins.sha256
+A	scripts/r80-full-native-v3/run-workspace.sh
+A	scripts/r80-full-native-v3/verify-workspace.py
+A	scripts/r80-root-corrected-v3/helper-pins.sha256
+A	scripts/r80-root-corrected-v3/paths.txt
+A	scripts/r80-root-corrected-v3/source-pins.sha256
+A	scripts/r80-root-corrected-v3/verify.sh
+A	scripts/r80-sdk-texture-region-corrected/old-web-actual.json
+A	scripts/r80-sdk-texture-region-corrected/run-web.py
+A	scripts/r80-sdk-texture-region-corrected/web-source-pins.json
