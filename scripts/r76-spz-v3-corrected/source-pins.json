@@ -1,0 +1,181 @@
+{
+  "base": "bc8082719da9b2deb2783336d0fc2f43494197af",
+  "baseTree": "da3490daade4c8552a3a8308cceedd94adedd483",
+  "canonical": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+  "canonicalTree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a",
+  "chain": [
+    {
+      "commit": "a5deffb5e4ad1ce30b02f61d3c11fc280b8462b8",
+      "parent": "aa06725f88df3a55b2170b080cda7d7ff3af7955",
+      "tree": "70779d7cb054744ccf9e22df76123a0d575a5d99"
+    },
+    {
+      "commit": "aa06725f88df3a55b2170b080cda7d7ff3af7955",
+      "parent": "ebee6bd35da863a3934c46448e7513d8cd860882",
+      "tree": "20feba8c23a45f77e2f99ac86c53497ab904e577"
+    },
+    {
+      "commit": "ebee6bd35da863a3934c46448e7513d8cd860882",
+      "parent": "a27fc36b393c02395fa652003d565f4d43f61a22",
+      "tree": "3a1a97f45e9cb8a38019ab1c23db727bf7a0e4e9"
+    },
+    {
+      "commit": "a27fc36b393c02395fa652003d565f4d43f61a22",
+      "parent": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+      "tree": "3abb613992eb50de430a0fd84c2bb97e220b6509"
+    },
+    {
+      "commit": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+      "parent": "bc8082719da9b2deb2783336d0fc2f43494197af",
+      "tree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a"
+    }
+  ],
+  "files": {
+    "crates/tria-wasm/Cargo.lock": {
+      "bytes": 41589,
+      "sha256": "36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6"
+    },
+    "crates/tria-wasm/Cargo.toml": {
+      "bytes": 1430,
+      "sha256": "1af7f9f9aa08ad5ab9ad5d42cc67d35067aa4d00bd3f3d9a0e89249521ac9d95"
+    },
+    "crates/tria-wasm/src/lib.rs": {
+      "bytes": 46971,
+      "sha256": "196ac7ec8f30d4734665d13e27fcf74c1d04b368963318369e315eb30ec5b6ae"
+    },
+    "crates/tria-wasm/src/r76_spz_controls.rs": {
+      "bytes": 6899,
+      "sha256": "97fe83c1744eaba83faf1fc88d2286a21fdfe0e41c2204eb895dbe66a11d451e"
+    },
+    "crates/tria-wasm/src/r76_spz_tests.rs": {
+      "bytes": 5028,
+      "sha256": "29d6ba10c16e9e0f97e0c6bee769ce78cd491ad932aaa4132f4de2b471cf628a"
+    },
+    "docs/ASSETS.md": {
+      "bytes": 97244,
+      "sha256": "263217577beec5f3ed8ab03e2c1e46174ceb8a1a690e32323eb3a168fc92828a"
+    },
+    "docs/EXTERNAL_ASSET_WORKFLOW.md": {
+      "bytes": 16869,
+      "sha256": "c803e9201f543dda34ec2d48235e1863a0f31bcf9c5acabe7dfa5e48aa836768"
+    },
+    "docs/THREEJS_REFERENCE.md": {
+      "bytes": 31036,
+      "sha256": "008623fa7b6cb1e4981521fbd04f9dd029b42ab20d0dd461c4c056d9bd293d73"
+    },
+    "packages/tria-web/README.md": {
+      "bytes": 85853,
+      "sha256": "e91c08a772dd8f4cb73bf35719d38dd36bae7d1d7107bd44bb868240525fe069"
+    },
+    "packages/tria-web/package-lock.json": {
+      "bytes": 745,
+      "sha256": "c881cbc10c80e29ab03fa79b421676351de87f8891149668a4290dd7d2ac7037"
+    },
+    "packages/tria-web/package.json": {
+      "bytes": 1455,
+      "sha256": "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    },
+    "packages/tria-web/src/engine.ts": {
+      "bytes": 116514,
+      "sha256": "64789b2010f755a9a95a9951a67f00bcd4ceced89419695006313ef71d98a283"
+    },
+    "packages/tria-web/src/gpu.ts": {
+      "bytes": 17426,
+      "sha256": "8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c"
+    },
+    "packages/tria-web/src/index.ts": {
+      "bytes": 6652,
+      "sha256": "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    },
+    "packages/tria-web/src/types.ts": {
+      "bytes": 38402,
+      "sha256": "8b3b4f2f596451a4dae1ac9a96ef1440e37f7e79b14cc6122085fe769b0e64d4"
+    },
+    "packages/tria-web/src/views.ts": {
+      "bytes": 2510,
+      "sha256": "1514ee009f63c9411de32be47012679f3bd399ea9c6491b679e2fb7d4010652f"
+    },
+    "packages/tria-web/test/r76-spz-v3.test.mjs": {
+      "bytes": 11163,
+      "sha256": "00d9110e42186bd77293d2e6888952825a48241fc4a800e38af63338c87c5ef4"
+    },
+    "packages/tria-web/test/r76-spz-v3.types.ts": {
+      "bytes": 377,
+      "sha256": "21d8017589f1aabf7109fdd063b20c742c254fd08a5bb221d7ebacb5ab35b79e"
+    },
+    "packages/tria-web/tsconfig.json": {
+      "bytes": 511,
+      "sha256": "8c556da3e8185816a118a4e1b8f422d85e200f8b0ad8b4cd5c6c22c2ac9a0404"
+    },
+    "scripts/npm_consumer.py": {
+      "bytes": 119289,
+      "sha256": "1746b8b1aafd58f76bf5ce13798f014a5626c26e9fa7a64fc3f61501568e4d01"
+    }
+  },
+  "oldFixtures": {
+    "crates/tria-wasm/src/lib.rs": {
+      "bytes": 46183,
+      "sha256": "6c9482fcecc852418c50b6eda6f8f3fb0bdbe0d8d4435d4ed326ac8a58362ccc"
+    },
+    "crates/tria-wasm/src/r76_spz_controls.rs": {
+      "bytes": 6421,
+      "sha256": "7f224478eed0b22ac2496dd8c3d6a0ee42b8af4d8f487563744712272e274ca6"
+    },
+    "crates/tria-wasm/src/r76_spz_tests.rs": {
+      "bytes": 4626,
+      "sha256": "7ea4870cad95b807915262703c3defa54f883299267e3529762a903297b7a5d3"
+    },
+    "packages/tria-web/test/r76-spz-v3.test.mjs": {
+      "bytes": 11163,
+      "sha256": "00d9110e42186bd77293d2e6888952825a48241fc4a800e38af63338c87c5ef4"
+    },
+    "packages/tria-web/test/r76-spz-v3.types.ts": {
+      "bytes": 377,
+      "sha256": "21d8017589f1aabf7109fdd063b20c742c254fd08a5bb221d7ebacb5ab35b79e"
+    }
+  },
+  "unchanged": {
+    "crates/tria-splats/Cargo.toml": {
+      "bytes": 503,
+      "sha256": "cacfa7225fcab73c2b0e94938a684915a304f2c7327f7fb72cf1df0f10e62cc8"
+    },
+    "crates/tria-splats/src/lib.rs": {
+      "bytes": 26193,
+      "sha256": "548cd5b55bf786bc243d725b10ca169b965d57a202310944d863f90052376e2d"
+    },
+    "crates/tria-splats/src/ply.rs": {
+      "bytes": 20029,
+      "sha256": "59a05d518837093d2d13c0c0d2b996409492bc3ee736224f43a8cfbf4f262728"
+    },
+    "crates/tria-splats/src/ply/strict.rs": {
+      "bytes": 11500,
+      "sha256": "9f382ed7d7e80ede223acf41a759663b3e2b6d208215e4fd200e96b29e16740b"
+    },
+    "crates/tria-splats/src/spz.rs": {
+      "bytes": 12019,
+      "sha256": "4dde781b5180c034a691c215e98eb94b709bbd54fb9fce9e9ffc4063a1ee7e72"
+    },
+    "crates/tria-splats/tests/r30_strict_ply.rs": {
+      "bytes": 9153,
+      "sha256": "b71aa05591cecf8fdd03a6258bbeabae1ee545b51c8660273c4602a97362df1b"
+    },
+    "crates/tria-splats/tests/r41_spz_v3_baseline.rs": {
+      "bytes": 3783,
+      "sha256": "48633d510055baf633dcd35836c6fc5f0bd1b95f660597f5fc293313b99c6a3d"
+    },
+    "crates/tria-splats/tests/r41_spz_v3_decode.rs": {
+      "bytes": 193,
+      "sha256": "8043753d6063b3211a1c4d41dc495210f2614f83edc3d495720cdf107591ff9b"
+    },
+    "crates/tria-splats/tests/support/r41_spz_v3.rs": {
+      "bytes": 9137,
+      "sha256": "97c0667ddcad53878a54d45da1bed09b08687b84819f1b57419981ae42fe6f98"
+    },
+    "crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs": {
+      "bytes": 10497,
+      "sha256": "9d4605d9e1607e70625cb87b06ab99551f8dde812fac2d9f8e4e32df2da4a8cc"
+    }
+  },
+  "webInputCount": 290,
+  "webInputSha256": "de2d90e5326d695413e9a051f3058ea31a3f32be670458ac942c8fbc264a810a"
+}

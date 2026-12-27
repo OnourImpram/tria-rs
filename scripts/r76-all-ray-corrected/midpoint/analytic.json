@@ -1,0 +1,107 @@
+{
+  "marker_sha256": {
+    "desired": "483d714eab82179ac5a68a969122b83e7dc808a7a734d3a33426b4079a01b63b",
+    "legacy": "fe74b9796369a1b35a3d409c9ecd35bd9fb6cd2147c400ccce97c473ec48b152"
+  },
+  "markers": {
+    "desired": [
+      "R76_ALL_RAY_MIDPOINT phase=desired case=negative-winding triangle=0 distance=7f7fffff point_z=73000000 bary=3ef9df21,3ee55aa4,3d8318ed prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MIDPOINT phase=desired case=positive-winding triangle=0 distance=7f7fffff point_z=73000000 bary=3e36e150,3e2502a1,3f290704 prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MIDPOINT_TERMINAL phase=desired cases=2 all_brute_borrowed_owned=exact prior_nearest_and_slab=exact"
+    ],
+    "legacy": [
+      "R76_ALL_RAY_MIDPOINT phase=legacy case=negative-winding triangle=0 distance=7f7fffff point_z=73000000 bary=3ef9df21,3ee55aa4,3d8318ed prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MIDPOINT phase=legacy case=positive-winding triangle=0 distance=7f7fffff point_z=73000000 bary=3e36e150,3e2502a1,3f290704 prior_bvh=none prior_slab=false",
+      "R76_ALL_RAY_MIDPOINT_TERMINAL phase=legacy cases=2 prior_nearest_and_slab=exact"
+    ]
+  },
+  "qualification": "Exact Fraction point and geometric midpoint; independently modeled binary64 weighted parameter below midpoint. Native runtime must confirm, this model is not native proof. Old public/nearest slab unchanged; new all-hit candidates must not impose a second distance cap.",
+  "rows": [
+    {
+      "bary_exact": [
+        "13068562120715/26778168906372",
+        "5997736184927/13389084453186",
+        "571378138601/8926056302124"
+      ],
+      "bary_words": [
+        "3ef9df21",
+        "3ee55aa4",
+        "3d8318ed"
+      ],
+      "denominator": -107112675625488,
+      "distance_word": "7f7fffff",
+      "exact_parameter": "340282356779733661637539395458142568448",
+      "name": "negative-winding",
+      "point_f64": "0x1.ffffffe000000p+102",
+      "point_z_word": "73000000",
+      "prior_nearest_bvh": false,
+      "prior_public_slab": false,
+      "represented_parameter": "0x1.fffffefffffffp+127",
+      "represented_parameter_exact": "340282356779733623858607532500980858880",
+      "slab_distance_word": "7f800000",
+      "slab_f64": "0x1.ffffff0000000p+127",
+      "weights": [
+        -52274248482860,
+        -47981889479416,
+        -6856537663212
+      ],
+      "xy": [
+        [
+          -7139288,
+          -6425668
+        ],
+        [
+          7479997,
+          7692716
+        ],
+        [
+          2085094,
+          -4844148
+        ]
+      ]
+    },
+    {
+      "bary_exact": [
+        "55998620721647/313552869791429",
+        "50526798135611/313552869791429",
+        "207027450934171/313552869791429"
+      ],
+      "bary_words": [
+        "3e36e150",
+        "3e2502a1",
+        "3f290704"
+      ],
+      "denominator": 313552869791429,
+      "distance_word": "7f7fffff",
+      "exact_parameter": "340282356779733661637539395458142568448",
+      "name": "positive-winding",
+      "point_f64": "0x1.ffffffe000000p+102",
+      "point_z_word": "73000000",
+      "prior_nearest_bvh": false,
+      "prior_public_slab": false,
+      "represented_parameter": "0x1.fffffefffffffp+127",
+      "represented_parameter_exact": "340282356779733623858607532500980858880",
+      "slab_distance_word": "7f800000",
+      "slab_f64": "0x1.ffffff0000000p+127",
+      "weights": [
+        55998620721647,
+        50526798135611,
+        207027450934171
+      ],
+      "xy": [
+        [
+          -10411212,
+          -11966479
+        ],
+        [
+          10731421,
+          -7550526
+        ],
+        [
+          197023,
+          5079569
+        ]
+      ]
+    }
+  ]
+}

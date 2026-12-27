@@ -1,0 +1,3 @@
+7e54f36f6f5f8849e39b959ae72716b14687493ee9937e007558bddd2e732f06  scripts/r76-full-native/current-pins.json
+c25ba1437f1bf9e1342a86bd8ae182db3b53cd7ce4621de0c2bf2d41dd3a0641  scripts/r76-full-native/run-workspace.sh
+52f6ee8262387b4bfc5a736999b15cbefad19d29fc2c685973d9ec9158ef248f  scripts/r76-full-native/verify-workspace.py
