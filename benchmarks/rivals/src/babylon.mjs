@@ -12,17 +12,19 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData.js';
 import '@babylonjs/core/Meshes/instancedMesh.js';
 import '@babylonjs/core/Meshes/thinInstanceMesh.js';
 import '@babylonjs/core/Materials/Textures/Loaders/index.js';
-import '@babylonjs/core/Bones/bone.js';
-import '@babylonjs/core/Bones/skeleton.js';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator.js';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent.js';
 import { Material } from '@babylonjs/core/Materials/material.js';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial.js';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader.js';
 import '@babylonjs/loaders/glTF/2.0/index.js';
+import { Bone } from '@babylonjs/core/Bones/bone.pure.js';
 import { SCENES, PALETTE, ROUGHNESS, SUN, CLEAR, FOV_Y, NEAR, FAR, cube, field, shadowField, cloud, splatPly, crowd, lift, eyeAt, MODEL_CAMERA, GROUND, SHADOW } from './scenes.mjs';
 
 export const version = Engine.Version;
+// The glTF loader gets this class through bone.js, which package.json calls free of side effects. esbuild then drops
+// the call that sets the class up ("Bone is not a constructor"), so somebody has to use the module itself.
+export { Bone };
 export async function start({ canvas, backend, scene: name, count, model, instancedNodes }, makeSplats) {
   const kind = SCENES[name];
   let engine;
@@ -105,6 +107,8 @@ export async function start({ canvas, backend, scene: name, count, model, instan
       vertex.uvs = shape.uvs;
       vertex.indices = shape.indices;
       vertex.applyToMesh(mesh);
+      // As the glTF loader does: a right-handed scene takes clockwise fronts by default, and would show the insides of the cubes.
+      mesh.sideOrientation = Material.CounterClockWiseSideOrientation;
       mesh.material = materials[i];
       return mesh;
     };
@@ -116,6 +120,7 @@ export async function start({ canvas, backend, scene: name, count, model, instan
       shadow = new ShadowGenerator(SHADOW.resolution, sun);
       shadow.usePercentageCloserFiltering = true;
       shadow.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+      shadow.bias = 0.001; // the default leaves stripes on faces at a slant to the sun
       shadow.normalBias = 0.05;
       const ground = source(0), paint = new PBRMaterial('ground', scene);
       paint.albedoColor = new Color3(...GROUND.color);

@@ -21,6 +21,12 @@ async function finished() {
   seen.gl.readPixels(0, 0, 1, 1, seen.gl.RGBA, seen.gl.UNSIGNED_BYTE, new Uint8Array(4));
 }
 
+/** One turn of the event loop. The wait for WebGL2 is not one, and without it the answers of the workers that sort splats never arrive. */
+const turn = (ms = 0) => new Promise(done => setTimeout(done, ms));
+
+/** Draws one time again until such answers are in, or an engine is measured or pictured with no splats or an old order. */
+async function settle(app, time) { for (let i = 0; i < 3; i += 1) { app.frame(time); await finished(); await turn(60); } }
+
 async function main() {
   const model = get('model') ? await (await fetch(get('model'))).arrayBuffer() : undefined;
   const t0 = performance.now();
@@ -36,9 +42,11 @@ async function main() {
   const step = 1 / 60;
   let n = 1;
   const cpu = [], total = [];
-  for (let i = 0; i < warm; i += 1, n += 1) { app.frame(n * step); await finished(); }
+  for (let i = 0; i < warm; i += 1, n += 1) { await turn(); app.frame(n * step); await finished(); }
+  await settle(app, (n - 1) * step);
   if (counting) for (const key of ['draws', 'submits', 'uploadBytes', 'uploadCalls', 'passes']) counts[key] = 0;
   for (let i = 0; i < frames; i += 1, n += 1) {
+    await turn();
     const a = performance.now();
     app.frame(n * step);
     const b = performance.now();
@@ -50,6 +58,7 @@ async function main() {
   const wasm = seen.memory.reduce((sum, m) => sum + m.buffer.byteLength, 0);
   const counted = { ...counts };
   // The picture is always the one of time 1.
+  await settle(app, 1);
   app.frame(1);
   const picture = await grab();
   return {

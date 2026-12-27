@@ -17,6 +17,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   app.setCanvasResolution(pc.RESOLUTION_FIXED, width, height);
   app.autoRender = false;
   app.start();
+  pc.AppBase.cancelTick(app); // The page draws the frames. The own loop of the app would update a second time in between, by the clock on the wall.
   app.scene.ambientLight = srgb([0.6 / Math.PI, 0.6 / Math.PI, 0.6 / Math.PI]);
   app.scene.exposure = 1;
   const camera = new pc.Entity('camera');
@@ -53,6 +54,7 @@ export async function start({ canvas, backend, scene: name, count, model, width,
     mesh.setColors(Float32Array.from({ length: 4 * count }, (_, i) => (i % 4 === 3 ? 1 : colors[Math.floor(i / 4) * 3 + (i % 4)])));
     mesh.update(pc.PRIMITIVE_POINTS);
     material.useLighting = false;
+    material.diffuse = new pc.Color(0, 0, 0); // white by default, and still lit by the ambient light
     material.emissive = new pc.Color(1, 1, 1);
     material.emissiveVertexColor = true;
     material.update();
