@@ -6,6 +6,8 @@ mod cache;
 mod display_capture;
 #[cfg(not(target_arch = "wasm32"))]
 mod display_lut;
+#[cfg(not(target_arch = "wasm32"))]
+mod display_viewport;
 mod draw_upload;
 mod effects;
 mod gpu;
@@ -39,6 +41,8 @@ pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStat
 mod readback;
 #[cfg(not(target_arch = "wasm32"))]
 pub use display_lut::GpuDisplayColorLutError;
+#[cfg(not(target_arch = "wasm32"))]
+pub use display_viewport::GpuDisplayViewportError;
 pub use presenter::Presenter;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::RenderedImage;

@@ -15,6 +15,8 @@ use wgpu::{Device, Queue, TextureFormat};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::display_viewport::{self, GpuDisplayViewportError};
 
 use crate::{
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
@@ -959,8 +961,93 @@ impl Renderer {
             &[],
             None,
             Some(plan),
+            false,
         )?;
         Ok(capture)
+    }
+
+    /// Complete an ordinary native frame at the local pixel extent and
+    /// replace only the contained rectangle of a caller-owned sRGBA8 color
+    /// texture from this device. The origin is top-left in destination
+    /// pixels; the caller authors the camera for the local extent.
+    ///
+    /// Each call has independent clear/depth and supported local effects.
+    /// No target writes occur before the scratch render completes without
+    /// an observed backend fault. The subsequent GPU-only copy replaces
+    /// color, including alpha; it does not share depth or blend old color.
+    /// After copy submission a device/backend error is not a rollback.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_display_viewport(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        origin: [u32; 2],
+        size: [u32; 2],
+    ) -> Result<Stats, GpuDisplayViewportError> {
+        display_viewport::admit(
+            self.format,
+            self.device.limits().max_texture_dimension_2d,
+            target,
+            origin,
+            size,
+            frame,
+        )?;
+        self.check_viewport_boundary()?;
+        let [width, height] = size;
+        let local_extent = extent(width, height);
+        let scratch = self.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Tria native display viewport scratch"),
+            size: local_extent,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = scratch.create_view(&wgpu::TextureViewDescriptor::default());
+        // The ordinary prepared scene, pipelines, and graph render the local
+        // image. Unlike the capture route this has no display-map plan.
+        let (stats, _, _) = self.draw_view_inner(
+            frame,
+            &view,
+            width,
+            height,
+            false,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            true,
+        )?;
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("Tria native display viewport copy"),
+        });
+        let mut destination = target.as_image_copy();
+        destination.origin = wgpu::Origin3d {
+            x: origin[0],
+            y: origin[1],
+            z: 0,
+        };
+        encoder.copy_texture_to_texture(scratch.as_image_copy(), destination, local_extent);
+        let command = encoder.finish();
+        // Check again before any command can touch the destination. A
+        // consumed one-shot diagnostic alone cannot certify this boundary.
+        self.check_viewport_boundary()?;
+        self.queue.submit([command]);
+        let _ = self.device.poll(wgpu::Maintain::Wait);
+        self.check_viewport_boundary()?;
+        Ok(stats)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn check_viewport_boundary(&mut self) -> Result<(), GpuError> {
+        if !self.check_frame_errors()? {
+            return Err(GpuError::Backend(
+                "unreliable display viewport boundary".to_owned(),
+            ));
+        }
+        Ok(())
     }
 
     /// Sample immutable captures as nearest/clamped base color on explicitly
@@ -1050,6 +1137,7 @@ impl Renderer {
             baked_requests,
             perspective_view_z,
             display_plan,
+            false,
         )
     }
 
@@ -1071,6 +1159,7 @@ impl Renderer {
             &[],
             None,
             None,
+            false,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -1087,12 +1176,18 @@ impl Renderer {
         baked_requests: &[GpuBakedLightmap<'_>],
         perspective_view_z: Option<[f32; 4]>,
         mut display_plan: Option<display_capture::RecordMap<'_>>,
+        strict_viewport: bool,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let strict_display = display_plan.is_some();
         let trustworthy = self.check_frame_errors()?;
-        if strict_display && !trustworthy {
+        if (strict_display || strict_viewport) && !trustworthy {
             return Err(GpuError::Backend(
-                "unreliable display capture frame boundary".to_owned(),
+                if strict_viewport {
+                    "unreliable display viewport frame boundary"
+                } else {
+                    "unreliable display capture frame boundary"
+                }
+                .to_owned(),
             ));
         }
         #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -2886,10 +2981,11 @@ impl Renderer {
         }
 
         self.queue.submit([encoder.finish()]);
-        // Native display captures have a completion contract, not just an
-        // observed submission. Poll before the final sticky/one-shot check.
+        // Native display captures and viewport scratch have a completion
+        // contract, not just an observed submission. Poll before the final
+        // sticky/one-shot check.
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_display {
+        if strict_display || strict_viewport {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         // A rejected command buffer did not produce reliable writes to the
@@ -2900,9 +2996,14 @@ impl Renderer {
             self.static_opaque_bundle = next_bundle;
             self.cache
                 .retain_submitted_custom_pipelines(&self.pipelines, &data);
-        } else if strict_display {
+        } else if strict_display || strict_viewport {
             return Err(GpuError::Backend(
-                "unreliable display capture submission".to_owned(),
+                if strict_viewport {
+                    "unreliable display viewport scratch submission"
+                } else {
+                    "unreliable display capture submission"
+                }
+                .to_owned(),
             ));
         } else if screen.is_some() {
             // An already-consumed asynchronous backend error still invalidates

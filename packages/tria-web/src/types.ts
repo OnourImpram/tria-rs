@@ -717,6 +717,14 @@ export interface ObjModelOptions extends NodeOptions {
 /** Bytes of a file. */
 export type FileData = ArrayBuffer | Uint8Array;
 
+/** Copied metadata from an explicitly loaded standalone gzip SPZ v3 cloud. */
+export interface SpzV3Metadata {
+  readonly count: number;
+  readonly version: 3;
+  /** Original source flag only; does not select an antialiasing renderer mode. */
+  readonly antialiased: boolean;
+}
+
 /**
  * Finds the files that a `.gltf` names. `null` omits bytes; required resources fail in the native importer.
  * Admitted bytes are copied before dependency progress is reported. Keep the returned byte range

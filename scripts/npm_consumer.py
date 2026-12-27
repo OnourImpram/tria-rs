@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1512,6 +1512,96 @@ def check_packed_ply_geometry(stage, consumer):
             "invalidViewRawCalls":0,"retainedOldReferenceExact":True}
 
 
+def check_packed_position_range(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r76-position-range.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R76_POSITION_RANGE ")) for line in lines
+            if line.startswith("# R76_POSITION_RANGE ")]
+    # Complete raw RGBA and GLB references admitted on the actual old package,
+    # independently built by the original whole-stream update test.
+    gold = {
+        "bytes":27648,
+        "before":"f92760614708121b0ee1b34963082f96d1eabe4f2e7f46defe9cfb2dd4d059d1",
+        "after":"1dc89315480f36af2d701d9eab350aa5a72c9bc00a2cc9756114a07bf5ec396f",
+        "beforeGlb":"cf74c14249656ffd2ea1e4fa036d1d7e9d50d5f196ce404d0fa5866729cb2eb4",
+        "afterGlb":"733605d61401802a72846a5ca66bfa25b44f51af1fd3b3fc255b5348463f6a41",
+        "probes":[[255,0,0,255],[0,255,0,255],[0,0,255,255],[0,0,0,255]],
+    }
+    auto = "214799086c075d1fd75ad152b9851858ec4af31f5e18de56f4893e303d717db0"
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"whole-control","autoGlb":auto,"wholeUpdateExact":True,
+             "sharedUsers":True,"cloneIndependent":True,"existingNormalsReference":True,
+             "noRender":True},
+            {**common,"case":"range","exactReference":True,"sameId":True,
+             "allUsers":True,"cloneIndependent":True,"ownedView":True,
+             "readOnce":True,"exactNoop":True,"noRender":True},
+            {**common,"case":"policy","autoGlb":auto,"existingNormalsReference":True,
+             "linePoint":True,"primitiveNoop":True,"primitiveRealEditEvicts":True},
+            {**common,"case":"denials","invalidJs":16,"invalidJsRawCalls":0,
+             "invalidNative":5,"reentrantReads":1,"disposedRawCalls":0,"unchanged":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"staticSameId":True,"existingNormalUpdatePolicy":True,
+            "wholePayloadLimit":67108864,"ownsRangeSnapshot":True,"noRender":True,
+            "exactNoopRetained":True,"invalidJsRawCalls":0,"disposedRawCalls":0}
+
+
+def check_packed_spz_v3(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r76-spz-v3.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    rows = [json.loads(line.removeprefix("# R76_SPZ_WEB ")) for line in lines
+            if line.startswith("# R76_SPZ_WEB ")]
+    # Exact independently authored wire samples and actual old source/installed
+    # full-frame PLY controls. The frozen test additionally compares complete
+    # corrected public/raw images, the independent PLY reference, and ownership.
+    wire = [
+        [0, 56, "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec", "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30", "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"],
+        [1, 74, "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364", "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510", "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"],
+        [2, 104, "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c", "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7", "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"],
+        [3, 146, "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d", "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241", "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"],
+    ]
+    prior_hashes = [
+        "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+        "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+        "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+        "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+        "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+        "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+        "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+        "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00",
+    ]
+    assert len(rows) == 8
+    expected = []
+    for i, entry in enumerate(("CPU", "GPU-capable CPU")):
+        adopted = rows[4*i+1]
+        hashes = adopted["hashes"]
+        assert len(hashes) == 16 and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in hashes)
+        assert all(hashes[j:j+2] == hashes[j+2:j+4] for j in range(0, 16, 4))
+        assert hashes[0] != hashes[12]
+        ply_hashes = [h for j in range(0, 8, 2) for h in prior_hashes[j:j+2]*2]
+        expected.extend([
+            {"entry":entry,"case":"control","wire":wire,"hashes":prior_hashes,
+             "plyAtomic":True,"packed":True},
+            {"entry":entry,"case":"adopt","forms":8,"views":2,"wire":wire,"hashes":hashes,
+             "plyHashes":ply_hashes,"completePublicRaw":True,"independentPlyPerByteTolerance":1,
+             "metadataOnly":True,"projectionReset":True},
+            {"entry":entry,"case":"denials","invalidJs":8,"invalidRawCalls":0,"malformed":12,
+             "countCaps":2,"knownRawCalls":15,"atomic":True,"afterValid":True},
+            {"entry":entry,"case":"lifetime","crossRealm":True,"owned":True,"independent":True,
+             "copiedMetadata":True,"disposedRawCalls":0,"orthoBoundary":True,"retirement":True,
+             "rgba":hashes[12]},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"standaloneGzipSpzV3":True,"decodedMetadataOnly":True,
+            "byteCap":268435456,"countCap":2000000,"atomicDenials":True,"projectionReset":True,
+            "retainedOldReferenceExact":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1626,6 +1716,10 @@ def main():
         package_report["staticGeometryAtWitness"]["types"]=packed_types["r75-geometry-at.types.ts"]
         package_report["plyGeometryWitness"]=check_packed_ply_geometry(stage,consumer)
         package_report["plyGeometryWitness"]["types"]=packed_types["r75-ply-geometry.types.ts"]
+        package_report["positionRangeWitness"]=check_packed_position_range(stage,consumer)
+        package_report["positionRangeWitness"]["types"]=packed_types["r76-position-range.types.ts"]
+        package_report["spzV3Witness"]=check_packed_spz_v3(stage,consumer)
+        package_report["spzV3Witness"]["types"]=packed_types["r76-spz-v3.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

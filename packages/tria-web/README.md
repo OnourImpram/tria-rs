@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `update`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -504,6 +504,34 @@ const { positions } = engine.geometries.readMesh(editable);
 for (let i = 1; i < positions.length; i += 3) positions[i] *= 2;
 engine.geometries.update(editable, { positions }); // original remains a unit box
 ```
+
+### Edit only a contiguous position range
+
+Both SDK entries allow changing a small run of vertices without reading or
+sending the whole position array from JavaScript. The offset is a zero-based
+stored vertex index, not a float or byte offset.
+
+```ts
+const triangle = engine.geometries.create({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0] });
+engine.geometries.updatePositionsRange(triangle, 1, [1.5, 0, 0]);
+```
+
+Supply a nonempty array or Float32Array of xyz triples with finite Float32
+positions. The entire range must fit the live static mesh. All nodes using
+that ID see the edit, but independently cloned geometry IDs stay unchanged.
+The topology, indices, UV streams (including imported complementary UVs),
+colors, tangents and authored normals stay; automatically computed normals
+are recomputed as in the existing whole-stream update. Skin and morph
+streams are not admitted. An exact bitwise no-op keeps the allocation and
+primitive cache; a real edit of a cached primitive retires that cache entry,
+without changing the edited geometry ID or its bindings.
+
+The optional `maxBytes` is an integer budget for the complete represented
+static mesh payload, default and maximum 64 MiB. The supplied positions
+must also fit this budget. Input copying and the native whole-mesh rebuild
+need additional temporary memory. Invalid input is rejected before the
+resource changes. No rendering, GPU sub-buffer upload or performance
+guarantee is implied.
 
 ### Combine compatible local geometry pieces
 
@@ -1645,9 +1673,27 @@ engine.splats.project(); // repeat after camera movement, before rendering
 Use `shDegree()` to read the loaded schema degree and `telemetry().splats` for
 its count. A failed load leaves the old cloud and projection intact. Successful
 PLY loads clear old projected batches. Count, input and decoded-storage budgets
-apply; raw transfer copies and projection work are separate. No SPZ or
-Gaussian-specific glTF extension importer is implied, and numeric SH colors
-follow the existing linear renderer (not every producer's display convention).
+apply; raw transfer copies and projection work are separate.
+
+## Loading standalone SPZ v3
+
+Both CPU-capable Web entries also admit explicit standalone gzip SPZ v3 data
+through the same bounded native decoder. Pass local bytes, not a URL:
+
+```js
+const metadata = engine.splats.loadSpzV3(await file.arrayBuffer(), 250_000);
+// { count, version: 3, antialiased } — the original source flag is metadata only.
+engine.splats.project(); // with the active perspective camera
+```
+
+This replaces the resident cloud only after successful decoding and clears old
+projected batches. It does not change the camera or antialiasing mode. The
+compressed input, declared packed stream and decoded resident splat/SH storage
+each have a separate 256 MiB cap; the gzip metadata cap is 64 KiB. The SDK
+checks the two-million count ceiling and input byte length before the WASM copy.
+No SPZ versions 1/2/4, automatic format detection, Gaussian-specific glTF
+extension importer or SPZ exporter is implied. Numeric SH colors follow the
+existing linear renderer (not every producer's display convention).
 See [asset format boundaries](../../docs/ASSETS.md) for the full contract.
 
 ## Building

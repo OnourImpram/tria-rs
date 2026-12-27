@@ -150,6 +150,19 @@ impl Ray {
     // Same slab admission as the public interval, but not rounded to f32
     // for the private nearest-triangle traversal.
     pub(crate) fn intersect_aabb_wide(self, bounds: Aabb) -> Option<(f64, f64)> {
+        self.intersect_aabb_interval(bounds)
+            .filter(|(near, _)| *near <= f64::from(f32::MAX))
+    }
+
+    // Only the per-triangle calculation decides distance admission for
+    // all-hit queries. Its represented weighting can round differently
+    // from the slab entry, even at the f32 overflow midpoint.
+    // Keep the original public/nearest slab admission separate.
+    pub(crate) fn may_intersect_triangle_bounds(self, bounds: Aabb) -> bool {
+        self.intersect_aabb_interval(bounds).is_some()
+    }
+
+    fn intersect_aabb_interval(self, bounds: Aabb) -> Option<(f64, f64)> {
         let origin = self.origin.to_array().map(f64::from);
         let direction = self.direction.to_array().map(f64::from);
         let min = bounds.min().to_array().map(f64::from);
@@ -170,7 +183,7 @@ impl Ray {
                 }
             }
         }
-        (near <= f64::from(f32::MAX)).then_some((near, far))
+        Some((near, far))
     }
 }
 
