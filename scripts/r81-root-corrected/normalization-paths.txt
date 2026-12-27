@@ -1,0 +1,17 @@
+apps/studio/src/browser.rs
+apps/studio/src/r81_frame_selected_tests.rs
+crates/tria-geometry/tests/r81_world_ray_point.rs
+crates/tria-render/src/background.rs
+crates/tria-render/src/environment_yaw.rs
+crates/tria-render/src/ibl.rs
+crates/tria-render/src/raster.rs
+crates/tria-render/tests/r81_environment_yaw_desired.rs
+crates/tria-render/tests/r81_environment_yaw_support/mod.rs
+crates/tria-wasm/src/geometry/r81_stl_export_controls.rs
+crates/tria-wasm/src/geometry/r81_stl_export_tests.rs
+crates/tria-wasm/src/graph/r81_screen_world_controls.rs
+crates/tria-wasm/src/graph/r81_screen_world_tests.rs
+crates/tria-wgpu/src/point_shadow_faces.rs
+crates/tria-wgpu/src/r81_point_shadow_face_tests.rs
+crates/tria/src/lib.rs
+scripts/r81-studio-frame-selected/frame-browser.cjs

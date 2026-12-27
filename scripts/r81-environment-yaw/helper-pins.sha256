@@ -1,0 +1,5 @@
+06bb1b5eeef76ba474ea6e1ee1ec478d91fdfd7eee4a7a4672763e6d7465870c  scripts/r81-environment-yaw/admitted-old-joined.json
+b2a823e115bf44027027a973863bb79d2a6d8f3e71cbfb705654cc2555018dc3  scripts/r81-environment-yaw/fixture-pins.sha256
+ddbb3d06323df6e74d0a19095e314093578aa9f066849a51a196eb97792ed7a1  scripts/r81-environment-yaw/run-r81-yaw.sh
+61cfa066150bdf3c55c436300181482ff69bbcf238f36c25e3099b1f4852eeb7  scripts/r81-environment-yaw/source-pins.sha256
+278987e1ac660cb38a8ca84d7a7e940e821f96fb9c4f008ef6979dc30f80e047  scripts/r81-environment-yaw/verify-r81-yaw.py
