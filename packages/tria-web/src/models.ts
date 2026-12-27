@@ -2,6 +2,7 @@
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
 import { AssetTransfer, fileBytes, sourceFileBytes } from "./asset-transport.ts";
+import { canDecodeImages, decodeImages } from "./decode-images.ts";
 import { checkId, checkNumber, checkOptions, type Keys } from "./options.ts";
 import { localTypedView } from "./views.ts";
 import type {
@@ -430,6 +431,46 @@ export class Models {
     }, undefined, true);
   }
 
+  /**
+   * Like `loadGlb()`, but the browser decodes the PNG images beside the main thread, several at
+   * a time, where it can (`ImageDecoder`, which needs a secure page). The page stays responsive
+   * and the model is there sooner. It is the same model, to the last bit of its textures. The
+   * bytes and the options may be changed after the call.
+   */
+  async loadGlbAsync(data: FileData, options: ModelOptions = {}): Promise<Model> {
+    assertEngineLive(this.raw);
+    checkOptions("model", options, MODEL_KEYS);
+    const { name, parent, position, rotation, euler, scale, visible, lights, materialVariant } = options;
+    const ordinal = variantOrdinal(materialVariant);
+    const bytes = sourceFileBytes(data);
+    assertEngineLive(this.raw);
+    // The other call also says what is wrong with a file that is none.
+    if (!canDecodeImages() || String.fromCharCode(...bytes.subarray(0, 4)) !== "glTF") return this.loadGlb(bytes, options);
+    const kept: ModelOptions = structuredClone({ name, parent, position, rotation, euler, scale, visible, lights });
+    return this.placeDecoded(bytes, new Map(), kept, ordinal, () => assertEngineLive(this.raw));
+  }
+
+  /** Reads a file, lets the browser decode its PNG images and adds the model to the scene. */
+  private async placeDecoded(
+    bytes: Uint8Array,
+    files: Map<string, Uint8Array>,
+    options: ModelOptions,
+    ordinal: number | undefined,
+    check: () => void,
+  ): Promise<Model> {
+    const file = this.raw.open_gltf(bytes, files, ordinal);
+    let taken = false;
+    try {
+      await decodeImages(file, check);
+      return this.place(options, (name, lights) => {
+        taken = true;
+        return this.raw.load_open_gltf(file, name, lights);
+      }, check);
+    } finally {
+      if (!taken) file.free();
+    }
+  }
+
   private async loadJson(
     text: string,
     options: ModelOptions,
@@ -453,6 +494,9 @@ export class Models {
     }
     const files = await transfer.dependencies(names, read);
     transfer.beforeImport();
+    if (canDecodeImages()) {
+      return this.placeDecoded(new TextEncoder().encode(text), files, options, ordinal, () => transfer.check());
+    }
     return this.place(options, (name, lights) => ordinal === undefined
       ? this.raw.load_gltf(text, files, name, lights)
       : this.raw.load_gltf_variant(text, files, name, lights, ordinal), () => transfer.check());
@@ -515,12 +559,14 @@ export class Models {
         // Keep the standalone GLB progress sequence and synchronous import path.
         if (names.length === 0) {
           transfer.beforeImport();
+          if (canDecodeImages()) return this.placeDecoded(bytes, new Map(), named, ordinal, () => transfer.check());
           return this.place(named, (name, lights) => ordinal === undefined
             ? this.raw.load_glb(bytes, name, lights)
             : this.raw.load_glb_variant(bytes, new Map(), name, lights, ordinal), () => transfer.check());
         }
         const files = await transfer.dependencies(names, read);
         transfer.beforeImport();
+        if (canDecodeImages()) return this.placeDecoded(bytes, files, named, ordinal, () => transfer.check());
         return this.place(named, (name, lights) => ordinal === undefined
           ? this.raw.load_glb_with(bytes, files, name, lights)
           : this.raw.load_glb_variant(bytes, files, name, lights, ordinal), () => transfer.check());

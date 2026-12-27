@@ -13,18 +13,20 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   engine.lights.setAmbient([0.6 / Math.PI, 0.6 / Math.PI, 0.6 / Math.PI]);
   let update = () => {}, view = MODEL_CAMERA, variant = '';
   let after = () => {};
+  // Versions before `loadGlbAsync()` decode the images themselves.
+  const load = (bytes, options) => engine.models.loadGlbAsync?.(bytes, options) ?? engine.models.loadGlb(bytes, options);
   if (kind.skinned) {
     const { places, camera } = crowd(count);
     view = camera;
     // One load, then copies that share its geometry and textures.
-    const first = engine.models.loadGlb(new Uint8Array(model), { position: places[0] });
+    const first = await load(new Uint8Array(model), { position: places[0] });
     // Versions before `clone()` and `addInstances()` load the file again and take a node for each copy.
     const models = [first, ...places.slice(1).map(position => (first.clone ? first.clone({ position }) : engine.models.loadGlb(new Uint8Array(model), { position })))];
     for (const m of models) m.play(0);
     let last = 0;
     update = time => { engine.update(Math.max(0, time - last)); last = time; };
   } else if (kind.model) {
-    engine.models.loadGlb(new Uint8Array(model));
+    await load(new Uint8Array(model));
   } else if (kind.points) {
     const { positions, colors, camera } = cloud(count);
     view = camera;

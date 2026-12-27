@@ -7,6 +7,7 @@
 //! part is only left out where the full shader would have skipped it or read a neutral value, so
 //! the picture stays the same.
 use std::{
+    borrow::Cow,
     collections::HashMap,
     ops::Deref,
     sync::{Arc, Mutex, OnceLock, PoisonError},
@@ -96,6 +97,45 @@ macro_rules! lazy {
     }};
 }
 pub(crate) use lazy;
+
+/// A shader that is read and checked when its first pipeline is compiled. In a browser that takes
+/// longer than all the rest of the start.
+#[derive(Clone)]
+pub(crate) struct Late {
+    device: wgpu::Device,
+    label: &'static str,
+    source: Cow<'static, str>,
+    module: Arc<OnceLock<wgpu::ShaderModule>>,
+}
+
+impl Late {
+    pub fn new(
+        device: &wgpu::Device,
+        label: &'static str,
+        source: impl Into<Cow<'static, str>>,
+    ) -> Self {
+        Self {
+            device: device.clone(),
+            label,
+            source: source.into(),
+            module: Arc::default(),
+        }
+    }
+}
+
+impl Deref for Late {
+    type Target = wgpu::ShaderModule;
+
+    fn deref(&self) -> &wgpu::ShaderModule {
+        self.module.get_or_init(|| {
+            self.device
+                .create_shader_module(wgpu::ShaderModuleDescriptor {
+                    label: Some(self.label),
+                    source: wgpu::ShaderSource::Wgsl(self.source.as_ref().into()),
+                })
+        })
+    }
+}
 
 /// The shader modules behind pipelines that differ in the constants they are given.
 ///

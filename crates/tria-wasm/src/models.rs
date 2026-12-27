@@ -22,6 +22,8 @@ use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, geometry::Geometry, graph::transform_from, nonnegative};
 
+mod open_gltf;
+
 #[wasm_bindgen]
 extern "C" {
     /// A JavaScript `Map` from URI to `Uint8Array`.

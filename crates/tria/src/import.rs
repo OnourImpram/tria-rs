@@ -418,6 +418,7 @@ impl Imported {
             crate::assets::Limits::default(),
             max_stage_texture_bytes,
             None,
+            HashMap::new(),
         )
     }
 
@@ -433,6 +434,37 @@ impl Imported {
         )
     }
 
+    /// Like [`Self::from_parsed_gltf`], with images that somebody has decoded before, by their
+    /// index in the file. A browser does that beside the program. All other images are decoded
+    /// here. The pixels have to be those that [`crate::assets::decode_image`] gives.
+    pub fn from_parsed_gltf_with_images(
+        parsed: &ParsedGltf,
+        images: impl IntoIterator<Item = (usize, crate::assets::RgbaImage)>,
+    ) -> Result<Self, ImportError> {
+        let limits = crate::assets::Limits::default();
+        let mut decoded = HashMap::new();
+        for (index, image) in images {
+            if index >= parsed.asset().images.len() {
+                return Err(AssetError::Invalid("image index").into());
+            }
+            let pixels = (image.width as usize).checked_mul(image.height as usize);
+            if image.width.max(image.height) > limits.max_image_dimension
+                || pixels.is_none_or(|n| n > limits.max_image_pixels)
+            {
+                return Err(AssetError::Limit("image pixels").into());
+            }
+            let texture = Texture::new(image.width, image.height, image.pixels)?;
+            decoded.insert((index, false), texture);
+        }
+        Self::from_asset_with_limits(
+            parsed.asset(),
+            limits,
+            DEFAULT_MAX_STAGE_TEXTURE_BYTES,
+            Some(parsed),
+            decoded,
+        )
+    }
+
     fn from_parsed_gltf_with_limits(
         parsed: &ParsedGltf,
         limits: crate::assets::Limits,
@@ -443,6 +475,7 @@ impl Imported {
             limits,
             max_stage_texture_bytes,
             Some(parsed),
+            HashMap::new(),
         )
     }
 
@@ -451,6 +484,7 @@ impl Imported {
         limits: crate::assets::Limits,
         max_stage_texture_bytes: usize,
         texture_sampling: Option<&ParsedGltf>,
+        decoded: HashMap<(usize, bool), Texture>,
     ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
@@ -464,7 +498,7 @@ impl Imported {
             asset,
             texture_sampling,
             textures: HashMap::new(),
-            decoded: HashMap::new(),
+            decoded,
             stage: &mut stage,
             bytes: 0,
             max_bytes: max_stage_texture_bytes,

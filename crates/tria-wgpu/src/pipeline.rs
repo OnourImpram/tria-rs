@@ -13,7 +13,7 @@ use crate::{
         SplatViewportV5,
     },
     gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
-    pbr_variants::{Lazy, LitPipelines, Parts, Variants, lazy},
+    pbr_variants::{Late, Lazy, LitPipelines, Parts, Variants, lazy},
     scene::{
         CustomInstance, DebugLineVertexGpu, FlatVertexGpu, OpaqueFaceCull, ParticleInstanceGpu,
         SplatInstanceGpu,
@@ -156,7 +156,7 @@ pub(crate) struct Pipelines {
     pub particle_cam_plain_group: wgpu::BindGroup,
     pub particle_cam_tex_group: wgpu::BindGroup,
     // Shader module kept for built-in `vs_custom`
-    pub primitives_module: wgpu::ShaderModule,
+    pub primitives_module: Late,
     // Render pipelines
     pub csm_depth: Lazy<wgpu::RenderPipeline>,
     /// The same without holes, morph targets and skins.
@@ -655,27 +655,23 @@ impl Pipelines {
         });
 
         // Compile all 6 live shader modules (composed for active RenderTier)
-        let csm_wgsl = compose_csm_wgsl(tier);
         let pbr_wgsl = compose_pbr_wgsl(tier);
         let post_wgsl = compose_post_wgsl(tier);
-        let csm_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria CSM shadow shader"),
-            source: wgpu::ShaderSource::Wgsl(csm_wgsl),
-        });
+        let csm_module = Late::new(device, "Tria CSM shadow shader", compose_csm_wgsl(tier));
         let pbr_modules =
             Variants::new(device, tier, "Tria Clustered Physical PBR shader", pbr_wgsl);
-        let primitives_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria primitives & custom VS shader"),
-            source: wgpu::ShaderSource::Wgsl(PRIMITIVES_V5_WGSL.into()),
-        });
-        let splat_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria 3D Gaussian Splatting shader"),
-            source: wgpu::ShaderSource::Wgsl(GAUSSIAN_SPLAT_V5_WGSL.into()),
-        });
-        let particle_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria billboard particle shader"),
-            source: wgpu::ShaderSource::Wgsl(PARTICLES_V4_WGSL.into()),
-        });
+        let primitives_module = Late::new(
+            device,
+            "Tria primitives & custom VS shader",
+            PRIMITIVES_V5_WGSL,
+        );
+        let splat_module = Late::new(
+            device,
+            "Tria 3D Gaussian Splatting shader",
+            GAUSSIAN_SPLAT_V5_WGSL,
+        );
+        let particle_module =
+            Late::new(device, "Tria billboard particle shader", PARTICLES_V4_WGSL);
         let post_modules = Variants::new(device, tier, "Tria HDR post-process shader", post_wgsl);
 
         let gpu_vertex_buffers = [
@@ -986,10 +982,7 @@ impl Pipelines {
         );
 
         // Wide lines, sized points and sprites
-        let flat_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("Tria wide line and sprite shader"),
-            source: wgpu::ShaderSource::Wgsl(FLAT_WGSL.into()),
-        });
+        let flat_module = Late::new(device, "Tria wide line and sprite shader", FLAT_WGSL);
         let flat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria wide line and sprite layout"),
             bind_group_layouts: &[&single_tex_layout],
@@ -1330,10 +1323,11 @@ impl Pipelines {
         let fxaa_to_target = make_last("Tria FXAA -> target", "fs_fxaa");
 
         let advanced = if tier == RenderTier::WebGpuFull && hdr_format == HDR_FORMAT {
-            let adv_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-                label: Some("Tria Advanced v6 (Hi-Z/SSR/Froxel/TAA)"),
-                source: wgpu::ShaderSource::Wgsl(ADVANCED_V6_WGSL.into()),
-            });
+            let adv_module = Late::new(
+                device,
+                "Tria Advanced v6 (Hi-Z/SSR/Froxel/TAA)",
+                ADVANCED_V6_WGSL,
+            );
             let uniform_buf = create_uniform(
                 device,
                 "Tria AdvancedPassUniformV6",
@@ -1643,7 +1637,7 @@ impl Pipelines {
         let (vs_module, vs_entry) = if has_vertex_entry {
             (&custom_module, "vs_main")
         } else {
-            (&self.primitives_module, "vs_custom")
+            (&*self.primitives_module, "vs_custom")
         };
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(&source.label),

@@ -536,7 +536,7 @@ impl Renderer {
         let pipelines =
             Pipelines::new(&device, &queue, format, hdr_format, effective_samples, tier);
         let cache = Cache::new(&device, &queue, &pipelines, anisotropy_clamp)?;
-        let ibl = IblGpu::new(&device, &queue, hdr_filterable);
+        let ibl = IblGpu::new(&device, hdr_filterable);
         let dummy_shadow_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Tria dummy 4-layer shadow depth"),
             size: wgpu::Extent3d {

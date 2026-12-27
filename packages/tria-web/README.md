@@ -145,7 +145,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.clone`, `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGlbAsync`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.clone`, `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
@@ -541,13 +541,20 @@ Use `model.clone()` for a loaded model that is animated.
 
 ### Copy a loaded model
 
+`loadGlb()` does everything before it returns, and decoding large images is most of it.
+`await engine.models.loadGlbAsync(bytes)` lets the browser decode the PNG images beside the main
+thread, four at a time, so that the page can go on. `load()` and `loadGltf()` do the same. That needs
+`ImageDecoder`, which browsers have on secure pages. The engine asks it once for a few pixels that it
+knows, and decodes the images itself where the answer is not exact. It also keeps images with 16 bits
+a channel, small ones, JPEG and WebP to itself. The textures have the same bytes either way.
+
 One file can fill a street with people. `model.clone()` adds another model
 that shares geometries, materials and textures with the first, and has nodes,
 a skeleton, morph weights and playback of its own:
 
 ```ts
 const file = await fetch("/models/walker.glb");
-const walker = engine.models.loadGlb(await file.arrayBuffer());
+const walker = await engine.models.loadGlbAsync(await file.arrayBuffer());
 for (let i = 1; i < 100; i += 1) {
   const other = walker.clone({ position: [i % 10, 0, -Math.floor(i / 10)] });
   other.play(0, { time: i * 0.1 });

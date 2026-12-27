@@ -139,6 +139,27 @@ export class GpuRenderer {
   resize(width: number, height: number): void;
 }
 /**
+ * A glTF file between reading and adding it to the scene.
+ */
+export class OpenGltf {
+  private constructor();
+  free(): void;
+  [Symbol.dispose](): void;
+  /**
+   * Indices of the PNG images that a texture uses and that are worth decoding elsewhere.
+   */
+  png_images(): Uint32Array;
+  /**
+   * Takes the straight RGBA pixels of an image. Does not if they are not as large as the file
+   * says, and the engine then decodes the image itself.
+   */
+  set_pixels(index: number, width: number, height: number, pixels: Uint8Array): boolean;
+  /**
+   * The encoded bytes of an image.
+   */
+  image_bytes(index: number): Uint8Array;
+}
+/**
  * Stateful Rust/WASM 3D engine instance keeping all scene, physics, particle,
  * splat, shader, and software rasterizer state inside WASM linear memory.
  */
@@ -913,6 +934,16 @@ export class TriaEngine {
    */
   play_clip(id: number, clip: number, mode: string, speed: number, start: number, fade: number): void;
   /**
+   * Adds an opened file to the scene and returns the id of the model. Images without pixels
+   * are decoded here.
+   */
+  load_open_gltf(file: OpenGltf, name: string, lights: boolean): number;
+  /**
+   * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
+   * material variant if an ordinal is given. The scene stays as it is.
+   */
+  open_gltf(bytes: Uint8Array, files: Map<string, Uint8Array>, ordinal?: number | null): OpenGltf;
+  /**
    * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
   export_png(): Uint8Array;
@@ -1112,6 +1143,7 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 export interface InitOutput {
   readonly memory: WebAssembly.Memory;
   readonly __wbg_gpurenderer_free: (a: number, b: number) => void;
+  readonly __wbg_opengltf_free: (a: number, b: number) => void;
   readonly __wbg_triaengine_free: (a: number, b: number) => void;
   readonly bench_bezier3d_in_ptr: () => number;
   readonly bench_bezier3d_out_ptr: () => number;
@@ -1129,6 +1161,9 @@ export interface InitOutput {
   readonly gpurenderer_splat_centers: (a: number, b: number) => void;
   readonly gpurenderer_splat_sort: (a: number, b: number) => void;
   readonly gpurenderer_splat_sort_cloud: (a: number) => number;
+  readonly opengltf_image_bytes: (a: number, b: number, c: number) => void;
+  readonly opengltf_png_images: (a: number, b: number) => void;
+  readonly opengltf_set_pixels: (a: number, b: number, c: number, d: number, e: number, f: number) => number;
   readonly report_panics: () => void;
   readonly reset_particles_100k: () => void;
   readonly sample_curves_batch: (a: number, b: number, c: number) => void;
@@ -1204,6 +1239,7 @@ export interface InitOutput {
   readonly triaengine_load_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_load_gltf_variant: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_obj: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
+  readonly triaengine_load_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_load_splats_spz_v3: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1231,6 +1267,7 @@ export interface InitOutput {
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_orthographic_camera_bounds_values: (a: number, b: number) => void;
   readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1323,13 +1360,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2189: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_2036: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3631: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3622: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2715: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2625: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_9250: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2246: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2091: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2773: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2683: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3689: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3680: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_9308: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
