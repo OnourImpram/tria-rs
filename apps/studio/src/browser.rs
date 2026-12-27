@@ -405,6 +405,28 @@ impl Studio {
             .map_err(js)
     }
 
+    /// Authoritative selected direct static mesh and camera-frame state.
+    pub fn frame_selection_state_json(&self) -> String {
+        self.exhibit.frame_selection_state_json()
+    }
+
+    /// Frame only the exact selected process-local mesh. Invalid or stale
+    /// identifiers do not change the camera, scene, selection or history.
+    pub fn frame_selected_local_mesh(
+        &mut self,
+        raw_id: f64,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&raw_id) || raw_id.fract() != 0.0 {
+            return Err(js("Frame selection node ID must be a non-negative safe integer"));
+        }
+        Ok(self.exhibit.frame_selected_local_mesh(raw_id as u64))
+    }
+
+    /// Restore the native camera focus/distance saved by the last frame action.
+    pub fn restore_previous_view(&mut self) -> bool {
+        self.exhibit.restore_previous_view()
+    }
+
     /// Explicitly clear Studio selection without using a node ID as a sentinel.
     pub fn clear_selection(&mut self) {
         self.exhibit.clear_hierarchy_selection();

@@ -105,6 +105,8 @@ pub struct Exhibit {
     spin: Vec<(NodeId, Vec3, f32, f32)>,
     focus: Vec3,
     distance: f32,
+    // One reversible camera-only frame operation, independent of scene history.
+    previous_frame_view: Option<(Vec3, f32)>,
     clear: [f32; 4],
     chosen: Option<NodeId>,
     gizmo: TransformGizmo,
@@ -146,6 +148,7 @@ impl Exhibit {
             spin: built.spin,
             focus: built.focus,
             distance: built.distance,
+            previous_frame_view: None,
             clear: built.clear,
             chosen: None,
             gizmo: TransformGizmo::new(),
@@ -323,6 +326,7 @@ impl Exhibit {
             spin: Vec::new(),
             focus: bounds.center(),
             distance,
+            previous_frame_view: None,
             clear: [0.008, 0.011, 0.018, 1.0],
             chosen: None,
             gizmo: TransformGizmo::new(),
@@ -365,6 +369,7 @@ impl Exhibit {
             spin: Vec::new(),
             focus: built.focus,
             distance: built.distance,
+            previous_frame_view: None,
             clear: built.clear,
             chosen: None,
             gizmo: TransformGizmo::new(),
@@ -440,6 +445,7 @@ impl Exhibit {
             spin: vec![(id, Vec3::Y, 0.0, 0.35)],
             focus: bounds.center(),
             distance,
+            previous_frame_view: None,
             clear: [0.008, 0.011, 0.018, 1.0],
             chosen: None,
             gizmo: TransformGizmo::new(),
@@ -1101,6 +1107,111 @@ impl Exhibit {
         self.gizmo.cancel_drag(&mut self.stage);
         self.chosen = None;
         self.gizmo.target = None;
+    }
+
+    /// Resolve the selected node's visible direct static mesh attachments only.
+    /// Descendants, culled layers, tombstones and non-renderable transforms
+    /// must never contribute to the camera fit.
+    fn selected_frame_view(&self) -> Option<(NodeId, Vec3, f32)> {
+        let id = self.chosen?;
+        if id.get() > 9_007_199_254_740_991
+            || self.history.is_tombstoned(id)
+            || !self.can_export_static_glb()
+        {
+            return None;
+        }
+        let node = self
+            .stage
+            .scene
+            .world_nodes()
+            .ok()?
+            .into_iter()
+            .find(|node| node.id == id && node.visible)?;
+        // Frame extraction omits singular normal matrices.
+        node.world.inverse_transpose_affine()?;
+        let mut bounds: Option<Aabb> = None;
+        for binding in self.stage.node_bindings(id) {
+            if binding.layer_mask & self.stage.layer_mask == 0 {
+                continue;
+            }
+            let mesh = self.stage.meshes.get(binding.mesh)?;
+            if mesh.indices().is_empty() {
+                continue;
+            }
+            let extent = mesh.bounds()?.transformed(node.world)?;
+            bounds = Some(bounds.map_or(extent, |prior| prior.union(extent)));
+        }
+        let bounds = bounds?;
+        let focus = bounds.center();
+        let radius = bounds.half_extents().length();
+        // Use the same sphere fit as local asset import, with zoom reset to
+        // one. Reject unrepresentable or near-clipped fits atomically.
+        let distance = radius * 3.8;
+        if !focus.is_finite() || !distance.is_finite() || distance < 1e-8 {
+            return None;
+        }
+        let prior = self.last_camera?;
+        let r = distance * (1.0 / prior.aspect()).max(1.0);
+        let near = (r * 0.004).max(0.05);
+        let far = (r * 24.0).max(80.0);
+        if !r.is_finite() || !far.is_finite() || r - radius <= near || r + radius >= far {
+            return None;
+        }
+        let direction = (prior.eye() - prior.target()).try_normalize()?;
+        let camera = PerspectiveCamera::new(
+            focus + direction * r,
+            focus,
+            Vec3::Y,
+            34f32.to_radians(),
+            prior.aspect(),
+            near,
+            far,
+        )
+        .ok()?;
+        camera.view_projection_matrix().ok()?.inverse()?;
+        Some((id, focus, distance))
+    }
+
+    /// Studio browser readback uses the exact selected process-local ID.
+    #[cfg(target_arch = "wasm32")]
+    fn frame_selection_state_json(&self) -> String {
+        let node = self.selected_frame_view().map_or_else(
+            || "null".to_string(),
+            |(id, _, _)| format!(r#""{}""#, id.get()),
+        );
+        format!(
+            r#"{{"nodeId":{node},"active":{}}}"#,
+            self.previous_frame_view.is_some()
+        )
+    }
+
+    /// Frame a visible selected direct static local mesh without editing the
+    /// scene or touching selection/history. The caller supplies orbit/zoom.
+    pub fn frame_selected_local_mesh(&mut self, raw_id: u64) -> bool {
+        if self.previous_frame_view.is_some() || self.gizmo.is_dragging() {
+            return false;
+        }
+        let Some((id, focus, distance)) = self.selected_frame_view() else {
+            return false;
+        };
+        if id.get() != raw_id {
+            return false;
+        }
+        self.previous_frame_view = Some((self.focus, self.distance));
+        self.focus = focus;
+        self.distance = distance;
+        true
+    }
+
+    /// Restore the one saved camera focus/distance. The browser restores its
+    /// saved orbit and zoom; Reset also consumes this camera-only snapshot.
+    pub fn restore_previous_view(&mut self) -> bool {
+        let Some((focus, distance)) = self.previous_frame_view.take() else {
+            return false;
+        };
+        self.focus = focus;
+        self.distance = distance;
+        true
     }
 
     /// Studio-only numeric editing is scoped to a visible selected node of an

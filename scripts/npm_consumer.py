@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -1806,6 +1806,86 @@ def check_packed_texture_region(stage, consumer):
             "invalidJsRawCalls":0,"retainedOldReferenceExact":True,"noRender":True}
 
 
+def check_packed_screen_world(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r81-screen-world.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "d5ae5b215d4388b9ce511becd709da99e88017c955a8837e7e421ee366ac409b"
+    assert witness["installedFixtureSha256"] == "15fd51b9c2661d7bcb57220a57351af023562c1f1e46d4728bb0e812118297f1"
+    rows = [json.loads(line.removeprefix("# R81_SCREEN_WORLD ")) for line in lines
+            if line.startswith("# R81_SCREEN_WORLD ")]
+    # Complete legacy point pixels, independently admitted in both old entries.
+    gold = {
+        "initial":{"bytes":27648,"sha256":"f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"},
+        "wide":{"bytes":41472,"sha256":"817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"},
+        "rows":10,
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"control","legacyProjectionRows":10,"existingRays":True,
+             "bothProjections":True,"resize":True,"rolled":True,"completeRgba":True,
+             "glbExact":True,"noRenderQuery":True},
+            {**common,"case":"perspective","rows":5,"nearFarClosed":True,
+             "actualRoundtrip":True,"resize":True,"rolled":True,"owned":True,
+             "completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"ortho","rows":5,"asymmetric":True,"offscreen":True,
+             "resizeFixed":True,"perspectiveRestored":True,"glbExact":True,
+             "completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"denials","invalidJs":23,"invalidJsRawCalls":0,
+             "coercions":0,"malformedPackets":10,"metadataReads":0,"disposedRawCalls":0,
+             "ownedRawOffset":True,"finiteOverflow":True,"representedFarFailure":True,
+             "nearValid":True,"atomic":True,"completeRgba":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"continuousPhysicalPixels":True,"webgpuDepthClosed":[0,1],
+            "bothProjectionKinds":True,"offscreenAllowed":True,"ownedFiniteTuple":True,
+            "invalidJsRawCalls":0,"representedFarFailure":True,"retainedOldReferenceExact":True,
+            "noRender":True}
+
+
+def check_packed_stl_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r81-stl-export.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "e9666f9b85425af8322a9dff833050f058aecaa222d031fa18329c1732d9b79a"
+    assert witness["installedFixtureSha256"] == "d8f17113941cb574677b2cb3fa5af7175b48ca0ac8a2f5d8af6873ab953d9bd2"
+    rows = [json.loads(line.removeprefix("# R81_STL_EXPORT_WEB ")) for line in lines
+            if line.startswith("# R81_STL_EXPORT_WEB ")]
+    # Independent literal STL wire and the exact actual old full frame/GLB/PLY
+    # controls, observed identically on both CPU-capable source and packed entries.
+    gold = {
+        "wire":"4fcd29ac29a1ebef033bbced7f2d297ae9fa4c3b4fa0c8e537cafbbd82d7d598",
+        "edited":"6d228510f497d4ef915d809b4b035912b733014ca07bd82ffdf83f8937812f7f",
+        "bytes":234,"facets":3,"maxBytes":8388584,"maxFacets":167770,
+        "maxSha256":"232b329476b4eddf2c0d1570064a4c6ef28c027e3b869726ba3c9cdb8e863e89",
+        "ply":"91cb562297aef79c3051d097fedf01faa72b387f79bb5db30d82e9fa583c6f5e",
+        "rgba":"9f35a70b884d6a56a915341e35e6641ed17e7c9f233d2eae9084b188fd384b9b",
+        "rgbaBytes":30720,
+        "glb":"c802c6ecd26c1098575e71f964df1a8a84111bcce88960e49dfe4f0e25385b6c",
+        "glbBytes":1584,
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry":entry,"gold":gold}
+        expected.extend([
+            {**common,"case":"legacy-control", "updatedGlb":"29fc4ba02e13af963181797c2a81cd1ead840dc4a01cb043762a01412ce97e1c",
+             "updatedRgba":"1f7634e5048045404715839c33ff31375386638cf9d22362a2577393899ee256",
+             "priorStlPly":True,"rangeExact":True,"cloneIndependent":True},
+            {**common,"case":"owned","exactWire":True,"local":True,"rawExact":True,
+             "independent":True,"rangeExact":True,"reimport":True,"retiredCopy":True,"noRender":True},
+            {**common,"case":"caps","faces":167770,"indices":503310,"oneOverBytes":8388634,
+             "exactCap":True,"wholeBytes":True,"unchanged":True},
+            {**common,"case":"denials","invalidJs":12,"disposalRawCalls":0,"nativeDenials":10,
+             "extraRawDenials":3,"unchanged":True,"noIdConsumed":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"ownedLocalBinaryStl":True,"completeFileCap":8388608,
+            "storedVertexCap":250000,"facetCap":167770,"noMutation":True,
+            "invalidJsAndDisposedRawCalls":0,"retainedOldReferenceExact":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -1934,6 +2014,10 @@ def main():
         package_report["geometryAttributesWitness"]["types"]=packed_types["r79-geometry-attributes.types.ts"]
         package_report["textureRegionWitness"]=check_packed_texture_region(stage,consumer)
         package_report["textureRegionWitness"]["types"]=packed_types["r80-texture-region.types.ts"]
+        package_report["screenWorldWitness"]=check_packed_screen_world(stage,consumer)
+        package_report["screenWorldWitness"]["types"]=packed_types["r81-screen-world.types.ts"]
+        package_report["stlExportWitness"]=check_packed_stl_export(stage,consumer)
+        package_report["stlExportWitness"]["types"]=packed_types["r81-stl-export.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

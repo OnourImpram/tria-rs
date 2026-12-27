@@ -14,6 +14,9 @@ pub struct MeshHit {
     pub distance: f32,
     /// Position in the input ray's coordinate space.
     /// Object-space queries narrow the point separately from the distance.
+    /// World-space nearest queries also recover a finite represented offset
+    /// lost when narrowing the local ray parameter; the public distance
+    /// conversion itself is unchanged. See the world-query methods.
     pub position: Vec3,
     /// Normalized interpolated normal, or a face normal when no shading normal exists.
     pub normal: Vec3,
@@ -58,6 +61,10 @@ impl MeshData {
     /// ordinal. Use [`MeshBvh`] for repeated queries.
     #[must_use]
     pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
+        self.intersect_wide(ray).map(|(_, hit)| hit)
+    }
+
+    fn intersect_wide(&self, ray: Ray) -> Option<(f64, MeshHit)> {
         let mut best: Option<(f64, MeshHit)> = None;
         for i in 0..self.triangle_count() {
             if let Some((parameter, hit)) = self.hit(i, ray)
@@ -66,7 +73,7 @@ impl MeshData {
                 best = Some((parameter, hit));
             }
         }
-        best.map(|(_, hit)| hit)
+        best
     }
 
     /// All admitted double-sided triangle hits in object space, nearest
@@ -92,6 +99,8 @@ impl MeshData {
 
     /// One-off world-space query. The mesh bounds reject clear misses before
     /// scanning triangles. Use [`MeshBvh::intersect_world`] for repeated queries.
+    /// The point recovers the represented local-parameter narrowing residual
+    /// without changing the public distance or affine inverse policy.
     #[must_use]
     pub fn intersect_world(&self, ray: Ray, world: Mat4) -> Option<MeshHit> {
         if !world.is_affine() {
@@ -103,7 +112,7 @@ impl MeshData {
             Some(model_translation(world)),
             |local| {
                 local.intersect_aabb(self.bounds()?)?;
-                self.intersect(local)
+                self.intersect_wide(local)
             },
         )
     }
@@ -196,7 +205,7 @@ fn with_inverse(
     ray: Ray,
     inverse: Mat4,
     translation: Option<Vec3>,
-    query: impl FnOnce(Ray) -> Option<MeshHit>,
+    query: impl FnOnce(Ray) -> Option<(f64, MeshHit)>,
 ) -> Option<MeshHit> {
     let direction = inverse.transform_vector(ray.direction());
     let origin = if let Some(translation) = translation {
@@ -207,10 +216,31 @@ fn with_inverse(
         inverse.transform_point(ray.origin())?
     };
     let local = Ray::new(origin, direction)?;
-    let mut hit = query(local)?;
+    let (parameter, mut hit) = query(local)?;
     let [x, y, z] = direction.to_array().map(f64::from);
-    hit.distance = (f64::from(hit.distance) / (x * x + y * y + z * z).sqrt()) as f32;
+    let length = (x * x + y * y + z * z).sqrt();
+    let rounded_local = f64::from(hit.distance);
+    hit.distance = (rounded_local / length) as f32;
     hit.position = ray.at(hit.distance);
+
+    // Recover only the represented residual lost by the local narrowing.
+    // Anchor it to the established world point, rather than redividing the
+    // entire wide parameter by a rounded inverse direction magnitude. The
+    // latter can invent a false residual even for previously exact points
+    // under non-dyadic scales. Zero residual keeps all prior point bits.
+    let residual = (parameter - rounded_local) / length;
+    if residual != 0.0 && hit.position.is_finite() {
+        let [px, py, pz] = hit.position.to_array().map(f64::from);
+        let [dx, dy, dz] = ray.direction().to_array().map(f64::from);
+        let point = Vec3::new(
+            (px + dx * residual) as f32,
+            (py + dy * residual) as f32,
+            (pz + dz * residual) as f32,
+        );
+        if point.is_finite() {
+            hit.position = point;
+        }
+    }
     hit.normal = inverse
         .transpose()
         .transform_vector(hit.normal)
@@ -559,12 +589,12 @@ impl BoundsBvh {
         &self,
         ray: Ray,
         mut query: impl FnMut(usize) -> Option<(f64, T)>,
-    ) -> Option<(usize, T)> {
+    ) -> Option<(f64, T)> {
         let root = self.nodes.last()?;
         ray.intersect_aabb_wide(root.bounds)?;
         let mut best = None;
         self.trace_ray_wide(root.contents, ray, &mut query, &mut best);
-        best.map(|(_, id, hit)| (id, hit))
+        best.map(|(parameter, _, hit)| (parameter, hit))
     }
 
     fn trace_ray_wide<T>(
@@ -727,9 +757,12 @@ impl<'a> MeshBvh<'a> {
     /// Equal internal ray parameters prefer the smaller triangle ordinal.
     #[must_use]
     pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
+        self.intersect_wide(ray).map(|(_, hit)| hit)
+    }
+
+    fn intersect_wide(&self, ray: Ray) -> Option<(f64, MeshHit)> {
         self.tree
             .nearest_ray_wide(ray, |id| self.mesh.get().hit(id, ray))
-            .map(|(_, hit)| hit)
     }
 
     /// All admitted object-space triangle hits, in the same widened
@@ -786,6 +819,9 @@ impl<'a> MeshBvh<'a> {
     /// Intersects a transformed mesh in world space. The returned normal uses
     /// the inverse transpose and distance accounts for non-uniform scale.
     /// Singular, projective or non-finite transforms yield no hit.
+    /// A finite represented local-parameter residual is applied to the
+    /// established world point in world-ray units, then narrowed separately.
+    /// Distance, inverse interpretation, and nearest ordering are unchanged.
     #[must_use]
     pub fn intersect_world(&self, ray: Ray, world: Mat4) -> Option<MeshHit> {
         if !world.is_affine() {
@@ -809,7 +845,7 @@ impl<'a> MeshBvh<'a> {
             return None;
         }
         with_inverse(ray, inverse, Some(model_translation(world)), |local| {
-            self.intersect(local)
+            self.intersect_wide(local)
         })
     }
 
@@ -822,7 +858,7 @@ impl<'a> MeshBvh<'a> {
         if !inverse.is_affine() {
             return None;
         }
-        with_inverse(ray, inverse, None, |local| self.intersect(local))
+        with_inverse(ray, inverse, None, |local| self.intersect_wide(local))
     }
 }
 

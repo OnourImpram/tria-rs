@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use tria_math::Vec3;
 
 use crate::bands::{auto_workers, for_rows};
-use crate::{EnvironmentLighting, EnvironmentMap, IblData, Material};
+use crate::{EnvironmentLighting, EnvironmentMap, IblData, Material, environment_yaw::YawLookup};
 
 /// Side of a cube face at the sharpest level.
 const FACE: usize = 64;
@@ -386,6 +386,7 @@ pub(crate) struct Environment<'a> {
     ibl: &'a IblData,
     irradiance: EnvironmentLighting,
     cube: Arc<EnvironmentCube>,
+    yaw: Option<YawLookup>,
 }
 
 /// Inputs of one surface point, after textures. Factors are clamped to their range.
@@ -406,7 +407,7 @@ pub(crate) struct EnvironmentSurface<'a> {
 }
 
 impl<'a> Environment<'a> {
-    pub(crate) fn new(ibl: &'a IblData, workers: usize) -> Self {
+    pub(crate) fn new(ibl: &'a IblData, workers: usize, yaw: Option<YawLookup>) -> Self {
         Self {
             ibl,
             irradiance: EnvironmentLighting {
@@ -414,12 +415,18 @@ impl<'a> Environment<'a> {
                 ..ibl.sh9
             },
             cube: cached_cube(&ibl.map, workers),
+            yaw,
         }
+    }
+
+    fn lookup_direction(&self, direction: Vec3) -> Vec3 {
+        self.yaw.map_or(direction, |yaw| yaw.rotate(direction))
     }
 
     /// Radiance from around `direction`. A mirror reads the map itself, which can be sharper
     /// than the cube.
     fn blurred(&self, direction: Vec3, roughness: f32) -> [f32; 3] {
+        let direction = self.lookup_direction(direction);
         let level = EnvironmentCube::position(roughness);
         let light = if level < 1.0 {
             let sharp = self.ibl.map.sample(direction);
@@ -446,7 +453,7 @@ impl<'a> Environment<'a> {
         let reflected = |n: Vec3| n * (2.0 * n.dot(v)) - v;
         let nv = n.dot(v).max(0.0001);
         let grazing = (1.0 - nv.min(1.0)).powi(5);
-        let irradiance = self.irradiance.evaluate_irradiance(n);
+        let irradiance = self.irradiance.evaluate_irradiance(self.lookup_direction(n));
         let mirrored = self.blurred(reflected(s.mirror), s.roughness);
         let [factor, summand] = split_sum(nv, s.roughness);
 

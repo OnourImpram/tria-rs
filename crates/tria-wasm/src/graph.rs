@@ -985,6 +985,33 @@ impl TriaEngine {
             cz / cw,
         ])
     }
+
+    /// Inverse of an unjittered projected point at continuous physical viewport
+    /// pixels (top-left origin), with explicit WebGPU clip depth in `[0, 1]`.
+    /// Finite offscreen coordinates are allowed. Uses the active perspective or
+    /// orthographic camera; unrepresentable homogeneous inverses return an error.
+    /// This query does not render, pose the scene or advance frame history.
+    pub fn unproject_point(&self, x: f32, y: f32, depth: f32) -> Result<Vec<f32>> {
+        finite("screen point", &[x, y, depth])?;
+        if !(0.0..=1.0).contains(&depth) {
+            return Err("clip depth must be between 0 and 1".into());
+        }
+        crate::check_viewport(self.width, self.height)?;
+        let [nx, ny] = tria::camera::screen_to_ndc(x, y, self.width, self.height)?;
+        let (view, projection, _) = self.active_camera_matrices()?;
+        // Invert in view space first, as the existing camera ray does. Unlike
+        // the ray, this operation must use the caller's exact clip depth, even
+        // when the represented perspective inverse has zero W at the far plane.
+        let point = projection
+            .inverse()
+            .and_then(|inverse| inverse.transform_point(Vec3::new(nx, ny, depth)))
+            .ok_or("screen point has no finite view-space inverse")?;
+        let world = view
+            .inverse()
+            .and_then(|inverse| inverse.transform_point(point))
+            .ok_or("screen point has no finite world-space inverse")?;
+        Ok(world.to_array().to_vec())
+    }
 }
 
 #[cfg(test)]
