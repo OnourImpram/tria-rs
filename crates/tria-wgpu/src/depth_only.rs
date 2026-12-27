@@ -5,9 +5,9 @@ use std::{collections::HashMap, ops::Range};
 use std::collections::HashSet;
 #[cfg(not(target_arch = "wasm32"))]
 use tria_geometry::Topology;
+use tria_render::Draw;
 #[cfg(not(target_arch = "wasm32"))]
 use tria_render::{Frame, ShadingModel, ToneMapMode};
-use tria_render::Draw;
 
 use crate::{
     GpuError,
@@ -53,11 +53,21 @@ impl std::fmt::Display for GpuDepthOnlyError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::TooManyDraws { count } => {
-                write!(f, "native depth-only rendering supports at most 256 draws, got {count}")
+                write!(
+                    f,
+                    "native depth-only rendering supports at most 256 draws, got {count}"
+                )
             }
-            Self::InvalidDraw { draw_index } => write!(f, "depth-only draw {draw_index} is outside the frame"),
-            Self::DuplicateDraw { draw_index } => write!(f, "duplicate depth-only draw {draw_index}"),
-            Self::UnsupportedDraw { draw_index } => write!(f, "depth-only draw {draw_index} requires an eligible static unlit opaque batch"),
+            Self::InvalidDraw { draw_index } => {
+                write!(f, "depth-only draw {draw_index} is outside the frame")
+            }
+            Self::DuplicateDraw { draw_index } => {
+                write!(f, "duplicate depth-only draw {draw_index}")
+            }
+            Self::UnsupportedDraw { draw_index } => write!(
+                f,
+                "depth-only draw {draw_index} requires an eligible static unlit opaque batch"
+            ),
             Self::UnsupportedFrame => f.write_str("unsupported native depth-only render profile"),
             Self::Gpu(error) => write!(f, "native depth-only rendering: {error}"),
         }
@@ -107,7 +117,10 @@ pub(crate) fn supported_frame(frame: &Frame) -> bool {
 fn eligible(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
-        && matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
+        && matches!(
+            m.shading_model,
+            ShadingModel::Standard | ShadingModel::Unlit
+        )
         && m.is_unlit()
         && m.base_color[3] == 1.0
         && m.alpha_cutoff.is_none()
@@ -127,7 +140,10 @@ fn eligible(draw: &Draw) -> bool {
         && draw.mesh.weights().is_none()
         && draw.morph_weights.is_empty()
         && draw.mesh.morph_targets().is_empty()
-        && draw.mesh.colors().is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
+        && draw
+            .mesh
+            .colors()
+            .is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
 }
 
 // Original pointer identity is borrowed from a single immutable Frame only.
@@ -143,12 +159,17 @@ impl RecordMap {
     pub(crate) fn admit(frame: &Frame, requests: &[usize]) -> Result<Self, GpuDepthOnlyError> {
         use GpuDepthOnlyError as E;
         if requests.len() > 256 {
-            return Err(E::TooManyDraws { count: requests.len() });
+            return Err(E::TooManyDraws {
+                count: requests.len(),
+            });
         }
         let mut unique = HashSet::with_capacity(requests.len());
         let mut by_draw = HashMap::with_capacity(requests.len());
         for &draw_index in requests {
-            let draw = frame.draws.get(draw_index).ok_or(E::InvalidDraw { draw_index })?;
+            let draw = frame
+                .draws
+                .get(draw_index)
+                .ok_or(E::InvalidDraw { draw_index })?;
             if !unique.insert(draw_index) {
                 return Err(E::DuplicateDraw { draw_index });
             }
@@ -189,23 +210,34 @@ impl RecordMap {
     // Report the rejected original ordinal through the native caller; this
     // private bridge leaves the existing public GpuError ABI unchanged.
     pub(crate) fn verify(&mut self, prepared: &Prepared) -> Result<(), GpuError> {
-        debug_assert!(self.rejected_draw.is_none(), "a depth-only plan is single-use");
+        debug_assert!(
+            self.rejected_draw.is_none(),
+            "a depth-only plan is single-use"
+        );
         if self.records.len() != self.by_draw.len()
             || self.records.windows(2).any(|p| p[0].0 >= p[1].0)
         {
-            return Err(GpuError::InvalidFrame("depth-only prepared record mismatch"));
+            return Err(GpuError::InvalidFrame(
+                "depth-only prepared record mismatch",
+            ));
         }
-        let mut batches = prepared.batches.iter().take_while(|b| !b.transparent).peekable();
+        let mut batches = prepared
+            .batches
+            .iter()
+            .take_while(|b| !b.transparent)
+            .peekable();
         for &(record, ordinal) in &self.records {
             while batches.peek().is_some_and(|b| b.range.end <= record) {
                 batches.next();
             }
-            let eligible = batches.peek().is_some_and(|b| {
-                b.range.contains(&record) && b.static_unlit_opaque
-            });
+            let eligible = batches
+                .peek()
+                .is_some_and(|b| b.range.contains(&record) && b.static_unlit_opaque);
             if !eligible {
                 self.rejected_draw = Some(ordinal);
-                return Err(GpuError::InvalidFrame("unsupported prepared depth-only batch"));
+                return Err(GpuError::InvalidFrame(
+                    "unsupported prepared depth-only batch",
+                ));
             }
         }
         Ok(())
@@ -243,7 +275,10 @@ impl RecordMap {
     }
 
     pub(crate) fn extra_color_draws(&self, prepared: &Prepared) -> usize {
-        prepared.batches.iter().take_while(|b| !b.transparent)
+        prepared
+            .batches
+            .iter()
+            .take_while(|b| !b.transparent)
             .flat_map(|b| b.color_runs())
             .filter_map(|(range, _)| self.runs(range))
             .map(|runs| runs.len() - 1)
@@ -283,46 +318,60 @@ impl Pipeline {
                 attributes: &DRAW_ID_ATTRS,
             },
         ];
-        let make = |cull: OpaqueFaceCull| device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Tria static depth-only opaque"),
-            layout: Some(&layout),
-            vertex: wgpu::VertexState {
-                module: &shader,
-                entry_point: Some("vs_unlit_opaque_untextured_static"),
-                compilation_options: Default::default(),
-                buffers: &vertex_buffers,
-            },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleList,
-                front_face: if cull == OpaqueFaceCull::Cw { wgpu::FrontFace::Cw } else { wgpu::FrontFace::Ccw },
-                cull_mode: if cull == OpaqueFaceCull::Both { None } else { Some(wgpu::Face::Back) },
-                ..Default::default()
-            },
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: DEPTH_FORMAT,
-                depth_write_enabled: true,
-                depth_compare: wgpu::CompareFunction::Less,
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
-            multisample: wgpu::MultisampleState {
-                count: pipe.samples,
-                ..Default::default()
-            },
-            fragment: Some(wgpu::FragmentState {
-                module: &shader,
-                entry_point: Some("fs_unlit_opaque_untextured_static"),
-                compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format: pipe.hdr_format,
-                    blend: None,
-                    write_mask: wgpu::ColorWrites::empty(),
-                })],
-            }),
-            multiview: None,
-            cache: None,
-        });
-        Self { ccw: make(OpaqueFaceCull::Ccw), cw: make(OpaqueFaceCull::Cw), both: make(OpaqueFaceCull::Both) }
+        let make = |cull: OpaqueFaceCull| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some("Tria static depth-only opaque"),
+                layout: Some(&layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some("vs_unlit_opaque_untextured_static"),
+                    compilation_options: Default::default(),
+                    buffers: &vertex_buffers,
+                },
+                primitive: wgpu::PrimitiveState {
+                    topology: wgpu::PrimitiveTopology::TriangleList,
+                    front_face: if cull == OpaqueFaceCull::Cw {
+                        wgpu::FrontFace::Cw
+                    } else {
+                        wgpu::FrontFace::Ccw
+                    },
+                    cull_mode: if cull == OpaqueFaceCull::Both {
+                        None
+                    } else {
+                        Some(wgpu::Face::Back)
+                    },
+                    ..Default::default()
+                },
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH_FORMAT,
+                    depth_write_enabled: true,
+                    depth_compare: wgpu::CompareFunction::Less,
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: wgpu::MultisampleState {
+                    count: pipe.samples,
+                    ..Default::default()
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some("fs_unlit_opaque_untextured_static"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: pipe.hdr_format,
+                        blend: None,
+                        write_mask: wgpu::ColorWrites::empty(),
+                    })],
+                }),
+                multiview: None,
+                cache: None,
+            })
+        };
+        Self {
+            ccw: make(OpaqueFaceCull::Ccw),
+            cw: make(OpaqueFaceCull::Cw),
+            both: make(OpaqueFaceCull::Both),
+        }
     }
 
     pub(crate) fn pipeline(&self, cull: OpaqueFaceCull) -> &wgpu::RenderPipeline {

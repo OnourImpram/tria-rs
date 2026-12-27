@@ -1183,7 +1183,9 @@ impl Renderer {
             || target.dimension() != wgpu::TextureDimension::D2
             || target.depth_or_array_layers() != 1
             || target.mip_level_count() != 1
-            || !target.usage().contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
         {
             return Err(E::Gpu(GpuError::InvalidTarget));
         }
@@ -1438,12 +1440,15 @@ impl Renderer {
         };
         if let Some(map) = depth_only_plan.as_deref_mut() {
             map.verify(&data)?;
-            let extra = u32::try_from(map.extra_color_draws(&data)).map_err(|_| {
-                GpuError::InvalidFrame("depth-only color draw count overflow")
-            })?;
-            data.stats.color_draws = data.stats.color_draws.checked_add(extra).ok_or(
-                GpuError::InvalidFrame("depth-only color draw count overflow"),
-            )?;
+            let extra = u32::try_from(map.extra_color_draws(&data))
+                .map_err(|_| GpuError::InvalidFrame("depth-only color draw count overflow"))?;
+            data.stats.color_draws =
+                data.stats
+                    .color_draws
+                    .checked_add(extra)
+                    .ok_or(GpuError::InvalidFrame(
+                        "depth-only color draw count overflow",
+                    ))?;
         }
         if let Some(map) = &display_plan {
             map.verify().map_err(GpuError::DisplayCapture)?;
@@ -1543,7 +1548,8 @@ impl Renderer {
         }
         uploaded?;
         if strict_depth_only && self.depth_only_pipeline.is_none() {
-            self.depth_only_pipeline = Some(depth_only::Pipeline::new(&self.device, &self.pipelines));
+            self.depth_only_pipeline =
+                Some(depth_only::Pipeline::new(&self.device, &self.pipelines));
         }
         let baked_bindings = if let Some(map) = &baked_plan {
             let pipeline = self.baked_lightmap_pipeline.get_or_insert_with(|| {
@@ -2201,7 +2207,10 @@ impl Renderer {
                     // Preserve the old group and packed record order, but
                     // draw each contiguous color-cull run with its own winding.
                     for (range, cull) in batch.color_runs() {
-                        if let Some(runs) = depth_only_plan.as_ref().and_then(|map| map.runs(range.clone())) {
+                        if let Some(runs) = depth_only_plan
+                            .as_ref()
+                            .and_then(|map| map.runs(range.clone()))
+                        {
                             debug_assert!(static_unlit);
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let depth_pipeline = self.depth_only_pipeline.as_ref().unwrap();
@@ -2211,9 +2220,16 @@ impl Renderer {
                                 OpaqueFaceCull::Both => &pipe.static_unlit_opaque_double,
                             };
                             pass.set_vertex_buffer(0, mesh.vertices.slice(..));
-                            pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
+                            pass.set_index_buffer(
+                                mesh.indices.slice(..),
+                                wgpu::IndexFormat::Uint32,
+                            );
                             for (span, depth_only) in runs {
-                                pass.set_pipeline(if depth_only { depth_pipeline.pipeline(cull) } else { ordinary_pipeline });
+                                pass.set_pipeline(if depth_only {
+                                    depth_pipeline.pipeline(cull)
+                                } else {
+                                    ordinary_pipeline
+                                });
                                 pass.set_bind_group(1, static_unlit_draw_group, &[]);
                                 if self.supports_first_instance {
                                     pass.draw_indexed(0..mesh.count, 0, span);

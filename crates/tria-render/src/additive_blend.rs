@@ -4,8 +4,7 @@ use std::fmt;
 use tria_geometry::Topology;
 
 use crate::{
-    Frame, FrameError, ShadingModel, TextureFilter, ToneMapMode,
-    baked_lightmap::bounded_uv_domain,
+    Frame, FrameError, ShadingModel, TextureFilter, ToneMapMode, baked_lightmap::bounded_uv_domain,
 };
 
 /// Rejected additive draw binding, unsupported frame profile, or ordinary rendering failure.
@@ -96,25 +95,38 @@ fn supported_frame(frame: &Frame) -> bool {
         && frame.splat_batches.is_empty()
 }
 
-pub(crate) fn prepare(frame: &Frame, requests: &[usize]) -> Result<Vec<usize>, CpuAdditiveBlendError> {
+pub(crate) fn prepare(
+    frame: &Frame,
+    requests: &[usize],
+) -> Result<Vec<usize>, CpuAdditiveBlendError> {
     use CpuAdditiveBlendError as Error;
     if requests.len() > 256 {
-        return Err(Error::TooManyDraws { count: requests.len() });
+        return Err(Error::TooManyDraws {
+            count: requests.len(),
+        });
     }
     if !supported_frame(frame) {
         return Err(Error::UnsupportedFrame);
     }
     let mut prepared = Vec::new();
-    prepared.try_reserve_exact(requests.len()).map_err(|_| FrameError::Size)?;
+    prepared
+        .try_reserve_exact(requests.len())
+        .map_err(|_| FrameError::Size)?;
     for &draw_index in requests {
-        let draw = frame.draws.get(draw_index).ok_or(Error::InvalidDraw { draw_index })?;
+        let draw = frame
+            .draws
+            .get(draw_index)
+            .ok_or(Error::InvalidDraw { draw_index })?;
         let m = &draw.material;
         // The generic existing unlit shader supplies all RGB and coverage.
         // Honor the authored model too: the legacy unlit override must not
         // silently admit a custom, diagnostic or other authored shading model.
         if draw.mesh.topology() != Topology::TriangleList
             || !m.is_unlit()
-            || !matches!(m.shading_model, ShadingModel::Standard | ShadingModel::Unlit)
+            || !matches!(
+                m.shading_model,
+                ShadingModel::Standard | ShadingModel::Unlit
+            )
             || !m.alpha_blended()
             || m.transmission != 0.0
             || m.normal_texture.is_some()
@@ -129,9 +141,10 @@ pub(crate) fn prepare(frame: &Frame, requests: &[usize]) -> Result<Vec<usize>, C
             || draw.mesh.weights().is_some()
             || !draw.morph_weights.is_empty()
             || !draw.mesh.morph_targets().is_empty()
-            || draw.mesh.colors().is_some_and(|colors| {
-                colors.iter().flatten().any(|v| !(0.0..=1.0).contains(v))
-            })
+            || draw
+                .mesh
+                .colors()
+                .is_some_and(|colors| colors.iter().flatten().any(|v| !(0.0..=1.0).contains(v)))
         {
             return Err(Error::UnsupportedDraw { draw_index });
         }
@@ -155,7 +168,9 @@ pub(crate) fn prepare(frame: &Frame, requests: &[usize]) -> Result<Vec<usize>, C
     // filter are untouched, including original ordinals of hidden draws.
     prepared.sort_unstable();
     if let Some(pair) = prepared.windows(2).find(|pair| pair[0] == pair[1]) {
-        return Err(Error::DuplicateDraw { draw_index: pair[0] });
+        return Err(Error::DuplicateDraw {
+            draw_index: pair[0],
+        });
     }
     Ok(prepared)
 }

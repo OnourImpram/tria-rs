@@ -20,7 +20,12 @@ fn fixture() -> Vec<u8> {
     let mut json = br#"{"asset":{"version":"2.0","generator":"Tria R78 authored rotated triangle"},"scene":0,"scenes":[{"nodes":[0]}],"nodes":[{"name":"R78RotatedTriangle","mesh":0,"rotation":[0,0,0.6,0.8]}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},"indices":2,"material":0}]}],"materials":[{"pbrMetallicRoughness":{"baseColorFactor":[0.3,0.6,0.9,1],"metallicFactor":0,"roughnessFactor":0.8},"doubleSided":true}],"buffers":[{"byteLength":78}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36,"target":34962},{"buffer":0,"byteOffset":36,"byteLength":36,"target":34962},{"buffer":0,"byteOffset":72,"byteLength":6,"target":34963}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[-0.75,-0.5,0],"max":[0.75,0.75,0]},{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":2,"componentType":5123,"count":3,"type":"SCALAR"}]}"#.to_vec();
     json.resize(json.len().next_multiple_of(4), b' ');
     let mut glb = b"glTF".to_vec();
-    for v in [2_u32, u32::try_from(28 + json.len() + bin.len()).unwrap(), u32::try_from(json.len()).unwrap(), 0x4e4f534a] {
+    for v in [
+        2_u32,
+        u32::try_from(28 + json.len() + bin.len()).unwrap(),
+        u32::try_from(json.len()).unwrap(),
+        0x4e4f534a,
+    ] {
         glb.extend_from_slice(&v.to_le_bytes());
     }
     glb.extend_from_slice(&json);
@@ -50,7 +55,14 @@ fn authored_root(e: &Exhibit) -> NodeId {
     id
 }
 
-fn capture(e: &mut Exhibit, id: NodeId, out: &Option<std::path::PathBuf>, label: &str, count: usize, selected: bool) -> (Vec<u8>, Vec<u8>, String, PerspectiveCamera) {
+fn capture(
+    e: &mut Exhibit,
+    id: NodeId,
+    out: &Option<std::path::PathBuf>,
+    label: &str,
+    count: usize,
+    selected: bool,
+) -> (Vec<u8>, Vec<u8>, String, PerspectiveCamera) {
     let (frame, cam) = e.frame_sized(128, 96, 0.0, 0.45, 0.24, 1.0, -0.28).unwrap();
     assert_eq!(frame.draws.len(), 1);
     assert_eq!(authored_root(e), id);
@@ -63,7 +75,10 @@ fn capture(e: &mut Exhibit, id: NodeId, out: &Option<std::path::PathBuf>, label:
     if let Some(batch) = frame.debug_lines.first() {
         assert!(!batch.depth_test);
         assert_eq!(batch.vertices.len(), count);
-        assert_eq!(Some(batch), e.gizmo.debug_batch(&e.stage, cam.eye()).as_ref());
+        assert_eq!(
+            Some(batch),
+            e.gizmo.debug_batch(&e.stage, cam.eye()).as_ref()
+        );
         for v in &batch.vertices {
             for x in v.position.into_iter().chain(v.color) {
                 assert!(x.is_finite());
@@ -128,7 +143,10 @@ fn r78_native_transform_gizmo_requested_and_effective_axes() {
     let sw = capture(&mut e, id, &out, "scale-world", 30, true);
     assert_eq!(e.gizmo.space, GizmoSpace::World);
     assert_eq!(e.gizmo.effective_space(), GizmoSpace::Local);
-    assert_eq!(e.gizmo.basis(&e.stage, sw.3.eye()).unwrap().axes, local_basis.axes);
+    assert_eq!(
+        e.gizmo.basis(&e.stage, sw.3.eye()).unwrap().axes,
+        local_basis.axes
+    );
     e.set_gizmo_space(GizmoSpace::Local);
     let sl = capture(&mut e, id, &out, "scale-local", 30, true);
     assert_eq!(e.gizmo.effective_space(), GizmoSpace::Local);
@@ -153,7 +171,9 @@ fn r78_native_transform_gizmo_requested_and_effective_axes() {
     assert!(!e.gizmo_pointer_down(invalid.3, 0.0, 0.0).unwrap());
     assert!(!e.gizmo_pointer_up());
     println!("R78_GIZMO_DENIAL invalid-target");
-    for row in [&hidden, &tw, &tl, &rl, &sw, &sl, &restored, &clear, &invalid] {
+    for row in [
+        &hidden, &tw, &tl, &rl, &sw, &sl, &restored, &clear, &invalid,
+    ] {
         assert_eq!(row.2, initial.2);
     }
     let reloaded = Exhibit::load(&glb).unwrap();

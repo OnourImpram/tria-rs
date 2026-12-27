@@ -897,8 +897,8 @@ impl TriaEngine {
         };
         let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
         let draw = u32::try_from(hit.draw).map_err(|_| "raw point draw ordinal overflow")?;
-        let occurrence = u32::try_from(hit.occurrence)
-            .map_err(|_| "raw point index occurrence overflow")?;
+        let occurrence =
+            u32::try_from(hit.occurrence).map_err(|_| "raw point index occurrence overflow")?;
         if !hit.position.is_finite()
             || hit.uv.iter().any(|v| !v.is_finite())
             || !(0.0..1.0).contains(&hit.depth)

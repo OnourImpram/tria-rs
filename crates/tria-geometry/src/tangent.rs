@@ -125,7 +125,12 @@ impl WideDerivatives {
     }
 
     fn finish(self, normal: Vec3) -> Option<Vec4> {
-        if !self.tangent.iter().chain(&self.bitangent).all(|x| x.is_finite()) {
+        if !self
+            .tangent
+            .iter()
+            .chain(&self.bitangent)
+            .all(|x| x.is_finite())
+        {
             return None;
         }
         let n = wide_unit(normal.to_array().map(f64::from))?;
@@ -145,10 +150,15 @@ impl WideDerivatives {
             })
             .map(|t| Vec3::from_array(t.map(|x| x as f32)))
             .unwrap_or_else(|| {
-                let fallback = if normal.y.abs() < 0.99 { Vec3::Y } else { Vec3::X };
+                let fallback = if normal.y.abs() < 0.99 {
+                    Vec3::Y
+                } else {
+                    Vec3::X
+                };
                 normal.cross(fallback).try_normalize().unwrap_or(Vec3::X)
             });
-        let handedness = if t.zip(wide_unit(self.bitangent))
+        let handedness = if t
+            .zip(wide_unit(self.bitangent))
             .is_some_and(|(t, b)| wide_dot(wide_cross(n, t), b) < 0.0)
         {
             -1.0
@@ -216,7 +226,11 @@ impl Recovery {
     }
 
     fn finish(&self, i: usize, normal: Vec3) -> Option<Vec4> {
-        self.sums.get(self.slots[i]).copied().flatten()?.finish(normal)
+        self.sums
+            .get(self.slots[i])
+            .copied()
+            .flatten()?
+            .finish(normal)
     }
 }
 

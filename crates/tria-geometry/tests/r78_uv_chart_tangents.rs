@@ -68,11 +68,7 @@ fn hex_words(words: impl IntoIterator<Item = u32>) -> String {
         .map(|word| format!("{word:08x}"))
         .collect::<Vec<_>>()
         .join(",");
-    if text.is_empty() {
-        "-".into()
-    } else {
-        text
-    }
+    if text.is_empty() { "-".into() } else { text }
 }
 
 fn check_case(case: &str, source: &MeshData, expected: &[[u32; 4]], exact_raw: bool) {
@@ -102,9 +98,16 @@ fn check_case(case: &str, source: &MeshData, expected: &[[u32; 4]], exact_raw: b
             .iter()
             .flat_map(|v| v.normal.to_array().map(f32::to_bits)),
     );
-    let uvs = hex_words(source.vertices().iter().flat_map(|v| v.uv.map(f32::to_bits)));
+    let uvs = hex_words(
+        source
+            .vertices()
+            .iter()
+            .flat_map(|v| v.uv.map(f32::to_bits)),
+    );
     let indices = hex_words(source.indices().iter().copied());
-    println!("R78_TANGENT_INPUT case={case} positions={positions} normals={normals} uv={uvs} indices={indices}");
+    println!(
+        "R78_TANGENT_INPUT case={case} positions={positions} normals={normals} uv={uvs} indices={indices}"
+    );
     let mut observed = Vec::with_capacity(result.len());
     for (i, (&t, &want)) in result.iter().zip(expected).enumerate() {
         let raw = raw_words(t);
@@ -122,7 +125,11 @@ fn check_case(case: &str, source: &MeshData, expected: &[[u32; 4]], exact_raw: b
         result.len(),
         source.triangle_count()
     );
-    assert_eq!(observed.as_slice(), expected, "R78 tangent chart direction/hand: {case}");
+    assert_eq!(
+        observed.as_slice(),
+        expected,
+        "R78 tangent chart direction/hand: {case}"
+    );
 }
 
 fn deny(name: &str, result: Result<MeshData, MeshError>, error: MeshError) {
@@ -180,48 +187,106 @@ fn r78_prior_ordinary_charts_and_legacy_fallbacks() {
     );
     let mut bad = valid.clone();
     bad[0].position.x = f32::INFINITY;
-    deny("nonfinite-position", MeshData::from_vertices(bad, vec![0, 1, 2]), MeshError::NonFiniteVertex);
+    deny(
+        "nonfinite-position",
+        MeshData::from_vertices(bad, vec![0, 1, 2]),
+        MeshError::NonFiniteVertex,
+    );
     let mut bad = valid.clone();
     bad[1].normal.y = f32::NAN;
-    deny("nonfinite-normal", MeshData::from_vertices(bad, vec![0, 1, 2]), MeshError::NonFiniteVertex);
+    deny(
+        "nonfinite-normal",
+        MeshData::from_vertices(bad, vec![0, 1, 2]),
+        MeshError::NonFiniteVertex,
+    );
     let mut bad = valid.clone();
     bad[2].uv[0] = f32::INFINITY;
-    deny("nonfinite-uv", MeshData::from_vertices(bad, vec![0, 1, 2]), MeshError::NonFiniteVertex);
+    deny(
+        "nonfinite-uv",
+        MeshData::from_vertices(bad, vec![0, 1, 2]),
+        MeshError::NonFiniteVertex,
+    );
     let mut bad = valid.clone();
-    bad.push(Vertex { position: Vec3::ZERO, normal: Vec3::Z, uv: [f32::NAN, 0.0] });
-    deny("nonfinite-unused-uv", MeshData::from_vertices(bad, vec![0, 1, 2]), MeshError::NonFiniteVertex);
-    deny("index-count", MeshData::from_vertices(valid.clone(), vec![0, 1]), MeshError::NonTriangularIndexCount);
-    deny("index-range", MeshData::from_vertices(valid, vec![0, 1, 3]), MeshError::IndexOutOfBounds);
+    bad.push(Vertex {
+        position: Vec3::ZERO,
+        normal: Vec3::Z,
+        uv: [f32::NAN, 0.0],
+    });
+    deny(
+        "nonfinite-unused-uv",
+        MeshData::from_vertices(bad, vec![0, 1, 2]),
+        MeshError::NonFiniteVertex,
+    );
+    deny(
+        "index-count",
+        MeshData::from_vertices(valid.clone(), vec![0, 1]),
+        MeshError::NonTriangularIndexCount,
+    );
+    deny(
+        "index-range",
+        MeshData::from_vertices(valid, vec![0, 1, 3]),
+        MeshError::IndexOutOfBounds,
+    );
 }
 
 #[test]
 fn r78_desired_atlas_positive() {
-    check_case("atlas-positive", &triangle([[0.0, 0.0], [SMALL, 0.0], [0.0, SMALL]]), &[PX; 3], false);
+    check_case(
+        "atlas-positive",
+        &triangle([[0.0, 0.0], [SMALL, 0.0], [0.0, SMALL]]),
+        &[PX; 3],
+        false,
+    );
 }
 
 #[test]
 fn r78_desired_atlas_mirrored() {
-    check_case("atlas-mirrored", &triangle([[0.0, 0.0], [SMALL, 0.0], [0.0, -SMALL]]), &[MX; 3], false);
+    check_case(
+        "atlas-mirrored",
+        &triangle([[0.0, 0.0], [SMALL, 0.0], [0.0, -SMALL]]),
+        &[MX; 3],
+        false,
+    );
 }
 
 #[test]
 fn r78_desired_atlas_swapped() {
-    check_case("atlas-swapped", &triangle([[0.0, 0.0], [0.0, SMALL], [SMALL, 0.0]]), &[MY; 3], false);
+    check_case(
+        "atlas-swapped",
+        &triangle([[0.0, 0.0], [0.0, SMALL], [SMALL, 0.0]]),
+        &[MY; 3],
+        false,
+    );
 }
 
 #[test]
 fn r78_desired_large_uv_positive() {
-    check_case("large-uv-positive", &triangle([[0.0, 0.0], [BIG, 0.0], [0.0, BIG]]), &[PX; 3], false);
+    check_case(
+        "large-uv-positive",
+        &triangle([[0.0, 0.0], [BIG, 0.0], [0.0, BIG]]),
+        &[PX; 3],
+        false,
+    );
 }
 
 #[test]
 fn r78_desired_large_uv_mirrored() {
-    check_case("large-uv-mirrored", &triangle([[0.0, 0.0], [BIG, 0.0], [0.0, -BIG]]), &[MX; 3], false);
+    check_case(
+        "large-uv-mirrored",
+        &triangle([[0.0, 0.0], [BIG, 0.0], [0.0, -BIG]]),
+        &[MX; 3],
+        false,
+    );
 }
 
 #[test]
 fn r78_desired_anisotropic_uv() {
-    check_case("anisotropic-uv", &triangle([[0.0, 0.0], [THIN, 0.0], [0.0, LONG]]), &[PX; 3], false);
+    check_case(
+        "anisotropic-uv",
+        &triangle([[0.0, 0.0], [THIN, 0.0], [0.0, LONG]]),
+        &[PX; 3],
+        false,
+    );
 }
 
 #[test]
@@ -244,8 +309,20 @@ fn r78_desired_mixed_incident_charts() {
     check_case(
         "mixed-incident-charts",
         &mesh(
-            &[Vec3::ZERO, Vec3::X * 3.0, Vec3::Y, Vec3::Y * (4.0 * SMALL), Vec3::X * (-SMALL)],
-            &[[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [SMALL, 0.0], [0.0, SMALL]],
+            &[
+                Vec3::ZERO,
+                Vec3::X * 3.0,
+                Vec3::Y,
+                Vec3::Y * (4.0 * SMALL),
+                Vec3::X * (-SMALL),
+            ],
+            &[
+                [0.0, 0.0],
+                [1.0, 0.0],
+                [0.0, 1.0],
+                [SMALL, 0.0],
+                [0.0, SMALL],
+            ],
             &[0, 1, 2, 0, 3, 4],
         ),
         &[MIXED, PX, PX, PY, PY],

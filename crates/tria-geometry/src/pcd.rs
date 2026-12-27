@@ -202,7 +202,9 @@ fn schema(h: &Header<'_>) -> Result<Schema> {
     let height = dimension(h.height)?;
     let points = dimension(h.points)?;
     if height != 1 || width != points || points == 0 || points > MAX_POINTS {
-        return bad("requires an unorganized cloud of 1 to 250000 points with WIDTH equal to POINTS");
+        return bad(
+            "requires an unorganized cloud of 1 to 250000 points with WIDTH equal to POINTS",
+        );
     }
     if !identity_viewpoint(h.viewpoint) {
         return bad("only omitted or identity VIEWPOINT is supported");

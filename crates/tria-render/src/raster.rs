@@ -8,13 +8,13 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError, CpuDrawClipPlane,
-    CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError,
-    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
-    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
-    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
-    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
-    additive_blend,
+    CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError,
+    CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError,
+    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
@@ -2201,7 +2201,18 @@ impl SoftwareFramebuffer {
                 .into_iter()
                 .map(
                     |(draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh)| {
-                        mesh.map(|mesh| (draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh))
+                        mesh.map(|mesh| {
+                            (
+                                draw,
+                                binding,
+                                plane,
+                                volume,
+                                opacity,
+                                depth_only,
+                                additive_blend,
+                                mesh,
+                            )
+                        })
                     },
                 )
                 .collect::<Result<Vec<_>, _>>()?;
@@ -2211,7 +2222,9 @@ impl SoftwareFramebuffer {
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh) in &batch {
+                for (draw, binding, plane, volume, opacity, depth_only, additive_blend, mesh) in
+                    &batch
+                {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
                             &light,
