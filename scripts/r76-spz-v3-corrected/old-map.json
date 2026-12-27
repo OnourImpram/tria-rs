@@ -1,0 +1,1606 @@
+{
+  "canonical": "a5a865a1052fef64a7c505fbda098dedaf4d0653",
+  "canonicalTree": "14c53ff74ad55ea33d7cc46d821b01d5c5a4634a",
+  "helper": "3d56a8a6468bc6d9681819bbf889a9d0a95905a2",
+  "helperTree": "df5f2ac5403d6e89e6592736192d4fc47aa765fa",
+  "native": {
+    "artifact": 17946953795,
+    "job": 160898814164,
+    "manifest": {
+      "bytes": 16514,
+      "sha256": "8cc88faeda243d4f5fe9bb9721896977f868b2381c735e70f240f301e3e6375c"
+    },
+    "outer": {
+      "bytes": 73672,
+      "sha256": "458b805eab25e518ca7bb1a39f3b9411e36a0a230f4ab3c23c5004bdb5c9f360"
+    },
+    "receipts": {
+      "native-assets-debug-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/r76_spz_tests.rs",
+              "line": 7,
+              "message": "no method named `load_splats_spz_v3` found for mutable reference `&mut TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 107880,
+          "rawSha256": "a28f99dc614e108bbd46933a8b8a7b63cab584558eaeb98bfbf147ad64520cb4",
+          "rc": 101,
+          "stderrBytes": 175,
+          "stderrSha256": "d3750e7f7fd0cda91a7b29deb93bb9031807741c53bbd26d63ca2a1fbba6778c"
+        },
+        "file": {
+          "bytes": 681,
+          "sha256": "bf6f1a9fa4f7a396da15650467f57261828b59ecc372220d29f5e8b70d4514fc"
+        }
+      },
+      "native-assets-debug-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "names": [
+            "r76_spz_native_prior_parser_and_ply_packed_controls"
+          ],
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "passed": 1,
+          "rawBytes": 628,
+          "rawSha256": "a82e9b27cad7424ff12a8a83c146090b66200b006b8b2820163bc31ed0a8f0d0",
+          "rc": 0,
+          "stderrBytes": 316,
+          "stderrSha256": "4378a9aad93326d099491cad11baed7535c9c52b2816042700d825fa3b7e40b0"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "c9c5ca0af78d7674507facedba81bdd10ded29d7f8c919f60c9d3ab5f405cf9f"
+        }
+      },
+      "native-assets-release-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/r76_spz_tests.rs",
+              "line": 7,
+              "message": "no method named `load_splats_spz_v3` found for mutable reference `&mut TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 111980,
+          "rawSha256": "c3e5341c995b02e099005944bf902255a3164c78e4d7b13dd705be43277438b9",
+          "rc": 101,
+          "stderrBytes": 175,
+          "stderrSha256": "d3750e7f7fd0cda91a7b29deb93bb9031807741c53bbd26d63ca2a1fbba6778c"
+        },
+        "file": {
+          "bytes": 681,
+          "sha256": "61f514f0b4da0e07e6d64eba42e53f1dc0319dbbda32e3fb34e02959ff56e0d5"
+        }
+      },
+      "native-assets-release-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "names": [
+            "r76_spz_native_prior_parser_and_ply_packed_controls"
+          ],
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "passed": 1,
+          "rawBytes": 628,
+          "rawSha256": "d61f0cbbb5f6a4ab1e0ed71d5319e0835271bb8bf9b60ef0c3770fcbb0e883fc",
+          "rc": 0,
+          "stderrBytes": 320,
+          "stderrSha256": "bec0c6a3b051cc1357e582d9ea235c6e80d6e1ce9836990b19e4b4e3e0beeab6"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "8b2f3b59ae124ce3ec4b68e5c235b69e398cd3220edf1787aa9cf9a54bc045b7"
+        }
+      },
+      "native-base-debug-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/r76_spz_tests.rs",
+              "line": 7,
+              "message": "no method named `load_splats_spz_v3` found for mutable reference `&mut TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 107996,
+          "rawSha256": "48852b3a29304062fb8ffeb16e75fdbf5863433fa19e8b5efe3c187e932bbcda",
+          "rc": 101,
+          "stderrBytes": 7280,
+          "stderrSha256": "343d22b6416654beef9186295cf0081e24aa6e8f1879958a8b73e5e24851fb6b"
+        },
+        "file": {
+          "bytes": 682,
+          "sha256": "eff82617c09b82bd0763aa5550c3d9be2e7f61af6b1333314222088fcc51566d"
+        }
+      },
+      "native-base-debug-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "names": [
+            "r76_spz_native_prior_parser_and_ply_packed_controls"
+          ],
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "passed": 1,
+          "rawBytes": 628,
+          "rawSha256": "a582be8c621aacc06e3ef4b0571109f08bc852ff132551a2963ea32ce0eae707",
+          "rc": 0,
+          "stderrBytes": 316,
+          "stderrSha256": "af6424d84c982a0ec5ea43a50952011bafd3aa939aa677503e143c4ff00eb227"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "a6a52959543533f52437698f10e57fddae72b6ca039587051b3b292288a7d1d5"
+        }
+      },
+      "native-base-release-compile": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            {
+              "code": "E0599",
+              "file": "src/r76_spz_tests.rs",
+              "line": 7,
+              "message": "no method named `load_splats_spz_v3` found for mutable reference `&mut TriaEngine` in the current scope"
+            }
+          ],
+          "exitSha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 112099,
+          "rawSha256": "1cc85d87dbeb11fcae405216c7811d77595b583a9e62fea4f24f80b8215f337b",
+          "rc": 101,
+          "stderrBytes": 4590,
+          "stderrSha256": "6f28ed27d0788f0ab28c1377a060bda7ce821bf0d2199c5808f31739427c3a25"
+        },
+        "file": {
+          "bytes": 682,
+          "sha256": "34bac04be61cac0f1305331a903ba6c09b45472caf0f35acf43f188ce18c1ff3"
+        }
+      },
+      "native-base-release-healthy": {
+        "data": {
+          "classification": "old_healthy_control",
+          "controls": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "markers": [
+            "R76_SPZ_NATIVE control=prior degrees=4 antialias_flags=2 views=2 ply_atomic=true packed=true hashes=[23d734be8a9cb12c, 0911888fb63d97c4, 74b5d450585de885, e4a7572a46fb44d1, 74b5d450585de885, e4a7572a46fb44d1, 4852866b0f278fd2, 0fd2d0b496d4d15f]"
+          ],
+          "names": [
+            "r76_spz_native_prior_parser_and_ply_packed_controls"
+          ],
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "passed": 1,
+          "rawBytes": 628,
+          "rawSha256": "e5f6ee81a0f6da9f8a85740c3021dbefa035702ea205564c25ba58db28d66818",
+          "rc": 0,
+          "stderrBytes": 320,
+          "stderrSha256": "d36d029ae7440a72696988090849c209351098656b7fb17f53a8f4db45ecee34"
+        },
+        "file": {
+          "bytes": 1071,
+          "sha256": "da174139975962e13c199f165ccbfa2098d9b86c4ddcc4f734bbd28f51a5d36c"
+        }
+      },
+      "official-reference": {
+        "data": {
+          "classification": "official_reference_exact",
+          "exitSha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 11634,
+          "rawSha256": "8fe6382901f62e3cd58500fe4108b7be3eaba405b298448ee5737086301957f5",
+          "rc": 0,
+          "rows": 8,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "witnesses": [
+            {
+              "antialiased": false,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 0,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {},
+              "wireSha256": "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec"
+            },
+            {
+              "antialiased": true,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 0,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {},
+              "wireSha256": "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30"
+            },
+            {
+              "antialiased": false,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 1,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {
+                "1": [
+                  128,
+                  128,
+                  128,
+                  160,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  64,
+                  192,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ]
+              },
+              "wireSha256": "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364"
+            },
+            {
+              "antialiased": true,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 1,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {
+                "1": [
+                  128,
+                  128,
+                  128,
+                  160,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  64,
+                  192,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ]
+              },
+              "wireSha256": "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510"
+            },
+            {
+              "antialiased": false,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 2,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {
+                "1": [
+                  128,
+                  128,
+                  128,
+                  160,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  64,
+                  192,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ],
+                "2": [
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  96,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ]
+              },
+              "wireSha256": "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c"
+            },
+            {
+              "antialiased": true,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 2,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {
+                "1": [
+                  128,
+                  128,
+                  128,
+                  160,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  64,
+                  192,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ],
+                "2": [
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  96,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ]
+              },
+              "wireSha256": "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7"
+            },
+            {
+              "antialiased": false,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 3,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {
+                "1": [
+                  128,
+                  128,
+                  128,
+                  160,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  64,
+                  192,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ],
+                "2": [
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  96,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ],
+                "3": [
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  144,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  176,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ]
+              },
+              "wireSha256": "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d"
+            },
+            {
+              "antialiased": true,
+              "covariance": [
+                0.018315639346837997,
+                0,
+                0,
+                0.1353352963924408,
+                0,
+                0.049787070602178574,
+                0.049787070602178574,
+                0,
+                0,
+                0.018315639346837997,
+                0,
+                0.1353352963924408
+              ],
+              "degree": 3,
+              "positions": [
+                -0.5,
+                -0.25,
+                0,
+                0.5,
+                0.25,
+                0.125
+              ],
+              "rgba": [
+                255,
+                128,
+                0,
+                255,
+                0,
+                255,
+                128,
+                255
+              ],
+              "shPackedBytes": {
+                "1": [
+                  128,
+                  128,
+                  128,
+                  160,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  64,
+                  192,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ],
+                "2": [
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  96,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ],
+                "3": [
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  144,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  176,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128,
+                  128
+                ]
+              },
+              "wireSha256": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            }
+          ]
+        },
+        "file": {
+          "bytes": 11766,
+          "sha256": "30169d6d1f26e42ab52c5597a1c326d17d7bc23dfd4e596f6dd1387e39781474"
+        }
+      }
+    },
+    "summary": {
+      "bytes": 114,
+      "sha256": "b64d89ae4a2619086d65ceeebafe7803f77250b883a195f8f147234e0a94cbd7"
+    }
+  },
+  "run": 52037667928,
+  "web": {
+    "artifact": 17946768963,
+    "job": 160898814215,
+    "manifest": {
+      "bytes": 13281,
+      "sha256": "40e38c28c83c8d68027f15808e942f4428056b4dbce58ce6b9215646b17d20f8"
+    },
+    "outer": {
+      "bytes": 45083,
+      "sha256": "c63578c6cc094b2b3b4038b29bf1da6ba8037ad46b399b0e8780c76c7e68ce43"
+    },
+    "receipts": {
+      "installed": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "controls": [
+            {
+              "case": "control",
+              "entry": "CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            },
+            {
+              "case": "control",
+              "entry": "GPU-capable CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            }
+          ],
+          "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "guardedRed": 6,
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "positive": 2,
+          "rawBytes": 10622,
+          "rawSha256": "b8b13dfb19e44fa60aba3d271a6e7ff67b9ebeb62fef9d69c4d3530769cbf018",
+          "rc": 1,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests": 8,
+          "witnesses": [
+            {
+              "case": "control",
+              "entry": "CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            },
+            {
+              "case": "adopt-absent",
+              "entry": "CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "denials-absent",
+              "entry": "CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "lifetime-absent",
+              "entry": "CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "control",
+              "entry": "GPU-capable CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            },
+            {
+              "case": "adopt-absent",
+              "entry": "GPU-capable CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "denials-absent",
+              "entry": "GPU-capable CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "lifetime-absent",
+              "entry": "GPU-capable CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            }
+          ]
+        },
+        "file": {
+          "bytes": 9438,
+          "sha256": "f2840866d362ba355c6510c8c3495f98379ef0d78c6b130dc132be7959468e72"
+        }
+      },
+      "installed-types-Bundler": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              5,
+              100,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ],
+            [
+              6,
+              34,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 191,
+          "rawSha256": "6d6146920b33b7c36079779747de1409558eb4c3fb6a974040980ca11a125dd0",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 677,
+          "sha256": "9b4c0bc3253762200eaff2cf6b11c3156576d6970ba33cc26d8cfe4dcc9d1235"
+        }
+      },
+      "installed-types-NodeNext": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              5,
+              100,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ],
+            [
+              6,
+              34,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 191,
+          "rawSha256": "6d6146920b33b7c36079779747de1409558eb4c3fb6a974040980ca11a125dd0",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 677,
+          "sha256": "9b4c0bc3253762200eaff2cf6b11c3156576d6970ba33cc26d8cfe4dcc9d1235"
+        }
+      },
+      "source": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "controls": [
+            {
+              "case": "control",
+              "entry": "CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            },
+            {
+              "case": "control",
+              "entry": "GPU-capable CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            }
+          ],
+          "exitSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+          "guardedRed": 6,
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "positive": 2,
+          "rawBytes": 10748,
+          "rawSha256": "c4df5a5cd453b13f07cebcfded6c7751b21a44a7145b6b762784be157c648e58",
+          "rc": 1,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "tests": 8,
+          "witnesses": [
+            {
+              "case": "control",
+              "entry": "CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            },
+            {
+              "case": "adopt-absent",
+              "entry": "CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "denials-absent",
+              "entry": "CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "lifetime-absent",
+              "entry": "CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "control",
+              "entry": "GPU-capable CPU",
+              "hashes": [
+                "0a8db0c3c9ac397d2670c60915a657abe9efd3d0255baa827e9c3b53e2861508",
+                "8e5c16d2f9c6db012da4ff20bc5d9c75c0caf70d4b1fffa7a758f4e4f4a18826",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "4a3ad75d7dcb0d6243983cd9ce939b5fe36e79201023b68656fd2b0ce595ea0f",
+                "93db9d2048b17615c8cd7894b708e2139244eeb4e622a403d8d790396c0e5dbc",
+                "077a0f73c12a8d6a13d34d1ac48cf62798086a485c8219c64cefe7edec976c37",
+                "ee6607046bb4ba7c1d332637cb146b630074d1a88425fc540b9f5016164cfd00"
+              ],
+              "packed": true,
+              "plyAtomic": true,
+              "wire": [
+                [
+                  0,
+                  56,
+                  "e365d7cde84c88de7b9dae02ba86029d2d1812f3130be46c336c3ffda46616ec",
+                  "dc037c02e95700cd501abbc28ce7d70eb1145288365209328f6982e604b8cd30",
+                  "0b67275ffb3fb2de2d4070e7cf497fe244f72f8ec2f31f958a017a4246f339ba"
+                ],
+                [
+                  1,
+                  74,
+                  "8208b117b52099327177992170940388c35458df8f853529b9dd21ca49540364",
+                  "41f210527d8289ab1350fc3e61344dffe33b99c12fc3f621f41954a6f095e510",
+                  "e02ac92c08a421bb3e086d1de2b99fa94cc1aa7c3a93f05853599407e82c7c4a"
+                ],
+                [
+                  2,
+                  104,
+                  "e876cf3c80e6358615624061b522780745fc199fb42936671b0a770b3b9e1b6c",
+                  "8c77d40e68f24913637851a2e87588f8156072df8fc7ee2da083afd2a5624be7",
+                  "5e5cf28aabcf851e5d5682b8b4c630aadb86fd26837347e2300c2381a228e0ca"
+                ],
+                [
+                  3,
+                  146,
+                  "327fb61ade41872edfb6610e8d0ae7ae063a73b2273b97116a4e986540dbb85d",
+                  "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241",
+                  "cef84252fe0cd23268a18a5addf60c1f0bec8dc22008d7465fb36dbde988a1fb"
+                ]
+              ]
+            },
+            {
+              "case": "adopt-absent",
+              "entry": "GPU-capable CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "denials-absent",
+              "entry": "GPU-capable CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            },
+            {
+              "case": "lifetime-absent",
+              "entry": "GPU-capable CPU",
+              "types": [
+                "undefined",
+                "undefined"
+              ],
+              "wire": "c2c9f16910f98b8113980e63eee24d60b891929367fe07f6ffe0edd6ce371241"
+            }
+          ]
+        },
+        "file": {
+          "bytes": 9438,
+          "sha256": "00b6ee81322b44ec13485d83dcb9c4bc68e0185d8393202de256544ff900021b"
+        }
+      },
+      "source-types-Bundler": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              5,
+              100,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ],
+            [
+              6,
+              34,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 281,
+          "rawSha256": "bc5f9c5f7dd3ae57ee53f20663c7b4421e3c43d675dde9cc6cdac68ba067fbe8",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 677,
+          "sha256": "d430e3715e5257647865a7413fc7fb99c83f46543b3174e78ea5cff9c266306c"
+        }
+      },
+      "source-types-NodeNext": {
+        "data": {
+          "classification": "confirmed_guarded_red",
+          "diagnostics": [
+            [
+              5,
+              100,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ],
+            [
+              6,
+              34,
+              "2339",
+              "Property 'loadSpzV3' does not exist on type 'Splats'."
+            ]
+          ],
+          "exitSha256": "53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3",
+          "oracleSha256": "79ef9086688b2b6df777af119d29a9e9efe56de993f73dcd3d7d25311f8d95da",
+          "rawBytes": 281,
+          "rawSha256": "bc5f9c5f7dd3ae57ee53f20663c7b4421e3c43d675dde9cc6cdac68ba067fbe8",
+          "rc": 2,
+          "stderrBytes": 0,
+          "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "file": {
+          "bytes": 677,
+          "sha256": "d430e3715e5257647865a7413fc7fb99c83f46543b3174e78ea5cff9c266306c"
+        }
+      }
+    },
+    "summary": {
+      "bytes": 112,
+      "sha256": "d0aa73441f7a52467f53d873280b79e06e99e9e12ce2bbce868bc09ee47b87c7"
+    }
+  }
+}
