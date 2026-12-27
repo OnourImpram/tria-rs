@@ -1,0 +1,9 @@
+b929a66ab26d8b315c716eaecb015475b2726b3053c4acdabddcb104c3e91d2b  scripts/r80-full-native-v2/current-pins.json
+9117b50ec02f1819fea4969f6d844c96b40d8f9527d813ef24f63d79432d7bca  scripts/r80-full-native-v2/helper-pins.sha256
+68408916b51d6991dd08960075a69f35b493a57b732a8187f2c0d0e13bb59bcc  scripts/r80-full-native-v2/run-workspace.sh
+b666a1ff21d429649c7cacc1bab96ec60233caca72e11131db28e965ae532ba2  scripts/r80-full-native-v2/verify-workspace.py
+0aa30ae29e91274db7b0911bb38690ea3157a03e8665fae41ef4da7198c9c266  scripts/r80-root-corrected-v2/paths.txt
+2d8ae6eacf800ae4282b5b99a8a48fb3f23e448bfd707fea86fe59395e79d67e  scripts/r80-root-corrected-v2/source-pins.sha256
+7d151f7981c5a12449e8cf607018bcc48394d7dd88af08651db34876c0649f20  scripts/r80-root-corrected-v2/verify.sh
+a1f0e6217eed8b9807d753e0d755aba31fdd0abec0d3f0eec67541878a9ddb68  scripts/r80-studio-local-translation-host/old-controls-v2.json
+0b195e1c5e052687ab78b70e5c3cc604312b31f9b41209a0f1801d87c689729e  scripts/r80-studio-local-translation-host/run-corrected-studio-v2.sh

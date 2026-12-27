@@ -1,0 +1,11 @@
+M	.github/workflows/ci.yml
+A	scripts/r80-full-native-v2/current-pins.json
+A	scripts/r80-full-native-v2/helper-pins.sha256
+A	scripts/r80-full-native-v2/run-workspace.sh
+A	scripts/r80-full-native-v2/verify-workspace.py
+A	scripts/r80-root-corrected-v2/helper-pins.sha256
+A	scripts/r80-root-corrected-v2/paths.txt
+A	scripts/r80-root-corrected-v2/source-pins.sha256
+A	scripts/r80-root-corrected-v2/verify.sh
+A	scripts/r80-studio-local-translation-host/old-controls-v2.json
+A	scripts/r80-studio-local-translation-host/run-corrected-studio-v2.sh
