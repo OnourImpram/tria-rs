@@ -146,13 +146,8 @@ export class OpenGltf {
   free(): void;
   [Symbol.dispose](): void;
   /**
-   * The PNG images that are worth decoding elsewhere, three numbers each: index, width and
-   * height. A material uses them, and together they stay below 256 MiB.
-   */
-  png_images(): Uint32Array;
-  /**
    * Takes the straight pixels of an image, RGBA or `bgra`, once for each of
-   * [`Self::png_images`]. Does not if they are not as large as the file says, and the engine
+   * [`Self::images_elsewhere`]. Does not if they are not as large as the file says, and the engine
    * then decodes the image itself.
    */
   set_pixels(index: number, width: number, height: number, pixels: Uint8Array, bgra: boolean): boolean;
@@ -160,6 +155,11 @@ export class OpenGltf {
    * The encoded bytes of an image.
    */
   image_bytes(index: number): Uint8Array;
+  /**
+   * The images that are worth decoding elsewhere, four numbers each: index, width, height, and
+   * 1 for JPEG or 0 for PNG. A material uses them, and together they stay below 256 MiB.
+   */
+  images_elsewhere(): Uint32Array;
 }
 /**
  * Stateful Rust/WASM 3D engine instance keeping all scene, physics, particle,
@@ -936,17 +936,6 @@ export class TriaEngine {
    */
   play_clip(id: number, clip: number, mode: string, speed: number, start: number, fade: number): void;
   /**
-   * Adds an opened file to the scene and returns the id of the model. Images without pixels
-   * are decoded here. The file comes last: a name that is none leaves it with the page.
-   */
-  load_open_gltf(name: string, lights: boolean, file: OpenGltf): number;
-  /**
-   * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
-   * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
-   * stay a list at their node, without it each becomes a node. The scene stays as it is.
-   */
-  open_gltf(bytes: Uint8Array, files: Map<string, Uint8Array>, ordinal: number | null | undefined, lists: boolean): OpenGltf;
-  /**
    * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
   export_png(): Uint8Array;
@@ -1139,6 +1128,18 @@ export class TriaEngine {
    * Disables atmospheric fog.
    */
   clear_fog(): void;
+  /**
+   * Adds an opened file to the scene and returns the id of the model. Images without pixels
+   * are decoded here. The file comes last: a name that is none leaves it with the page.
+   */
+  load_open_gltf(name: string, lights: boolean, file: OpenGltf): number;
+  /**
+   * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
+   * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
+   * stay a list at their node, without it each becomes a node. With `jpeg` the page may decode
+   * JPEG images too. The scene stays as it is.
+   */
+  open_gltf(bytes: Uint8Array, files: Map<string, Uint8Array>, ordinal: number | null | undefined, lists: boolean, jpeg: boolean): OpenGltf;
 }
 
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
@@ -1165,7 +1166,7 @@ export interface InitOutput {
   readonly gpurenderer_splat_sort: (a: number, b: number) => void;
   readonly gpurenderer_splat_sort_cloud: (a: number) => number;
   readonly opengltf_image_bytes: (a: number, b: number, c: number) => void;
-  readonly opengltf_png_images: (a: number, b: number) => void;
+  readonly opengltf_images_elsewhere: (a: number, b: number) => void;
   readonly opengltf_set_pixels: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => number;
   readonly report_panics: () => void;
   readonly reset_particles_100k: () => void;
@@ -1270,7 +1271,7 @@ export interface InitOutput {
   readonly triaengine_node_visible: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
   readonly triaengine_node_world_to_local: (a: number, b: number, c: number, d: number, e: number) => void;
-  readonly triaengine_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_open_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_orthographic_camera_bounds_values: (a: number, b: number) => void;
   readonly triaengine_orthographic_camera_values: (a: number, b: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -1363,10 +1364,10 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_3753: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3744: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_2297: (a: number, b: number, c: number, d: number) => void;
   readonly __wasm_bindgen_func_elem_2142: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3753: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3744: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_2837: (a: number, b: number, c: number) => void;
   readonly __wasm_bindgen_func_elem_2747: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_9374: (a: number, b: number, c: number, d: number) => void;

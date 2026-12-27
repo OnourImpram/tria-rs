@@ -1,7 +1,8 @@
 // node scripts/model-images-browser.mjs [--chromium path] [--channel name] [--arg=--flag]
 // Loads models with nine common and thirty odd kinds of PNG image twice in a real browser: decoded by the engine, and by the
 // browser beside the main thread. Both scenes have to be written to the same GLB bytes, pixel for pixel.
-// Counts the images that went each way, and compares what a broken file is said to be.
+// Counts the images that went each way, and compares what a broken file is said to be. JPEG images, which the browser gets
+// with `jpeg: "browser"`, may differ a little.
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -24,6 +25,38 @@ let images = 0;
 const { copyTo } = VideoFrame.prototype;
 VideoFrame.prototype.copyTo = function (...a) { if (this.codedWidth > 100) images += 1; return copyTo.apply(this, a); };
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+const pixels = async glb => {
+  const view = new DataView(glb.buffer, glb.byteOffset), length = view.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + length)));
+  const { byteOffset = 0, byteLength } = json.bufferViews[json.images[0].bufferView];
+  const data = glb.slice(28 + length + byteOffset, 28 + length + byteOffset + byteLength);
+  const { image } = await new ImageDecoder({ data, type: 'image/png' }).decode();
+  const out = new Uint8Array(4 * image.displayWidth * image.displayHeight);
+  await copyTo.call(image, out, { format: 'RGBA' });
+  image.close();
+  return out;
+};
+/** A picture with soft colors, sharp edges and strong ones, as this browser writes it. */
+window.jpeg = async quality => {
+  const canvas = new OffscreenCanvas(640, 416), g = canvas.getContext('2d'), sky = g.createLinearGradient(0, 0, 640, 416);
+  ['#f33', '#fd4', '#2b6', '#08f', '#fff'].forEach((color, i) => sky.addColorStop(i / 4, color));
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 640, 416);
+  g.font = '40px sans-serif';
+  for (let i = 0; i < 9; i += 1) { g.fillStyle = i % 2 ? '#000' : '#e0f'; g.fillText('Tria ' + i, 60 * i, 45 * i + 40); }
+  return [...new Uint8Array(await (await canvas.convertToBlob({ type: 'image/jpeg', quality })).arrayBuffer())];
+};
+window.compare = async glb => {
+  const load = async options => {
+    const engine = new TriaEngine(32, 32);
+    try { await engine.models.loadGlbAsync(new Uint8Array(glb), options); return await pixels(engine.exportGlb()); } finally { engine.dispose(); }
+  };
+  images = 0;
+  const a = await load({}), before = images, b = await load({ jpeg: 'browser' });
+  let most = 0, sum = 0;
+  a.forEach((v, i) => { const d = Math.abs(v - b[i]); most = Math.max(most, d); sum += d; });
+  return { before, images, most, mean: sum / a.length };
+};
 const run = async () => {
   await initTria();
   const out = {};
@@ -75,4 +108,11 @@ try {
     process.exitCode = 1;
   }
   if (!result.broken.plain) process.exitCode = 1;
+  // Below the best quality colors are stored at half size, and each decoder spreads them over an edge in its own way.
+  for (const quality of [0.5, 0.92, 1]) {
+    const image = Buffer.from(await tab.evaluate(q => window.jpeg(q), quality));
+    const row = await tab.evaluate(glb => window.compare(glb), [...pngModel([image])]);
+    console.log(`JPEG of quality ${quality}`, JSON.stringify(row));
+    if (row.before !== 0 || row.images !== 1 || row.mean > 1.5 || (quality === 1 && row.most > 2)) process.exitCode = 1;
+  }
 } finally { await browser.close(); server.close(); }

@@ -13,8 +13,8 @@ export async function start({ canvas, backend, scene: name, count, model, width,
   engine.lights.setAmbient([0.6 / Math.PI, 0.6 / Math.PI, 0.6 / Math.PI]);
   let update = () => {}, view = MODEL_CAMERA, variant = '';
   let after = () => {};
-  // Versions before `loadGlbAsync()` decode the images themselves.
-  const load = (bytes, options) => engine.models.loadGlbAsync?.(bytes, options) ?? engine.models.loadGlb(bytes, options);
+  // The browser decodes the images, as for the other engines. Versions before `loadGlbAsync()` decode the images themselves.
+  const load = (bytes, options) => engine.models.loadGlbAsync?.(bytes, { ...options, jpeg: 'browser' }) ?? engine.models.loadGlb(bytes, options);
   if (kind.skinned) {
     const { places, camera } = crowd(count);
     view = camera;

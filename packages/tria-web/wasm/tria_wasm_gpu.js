@@ -600,10 +600,6 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_3753(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3753(arg0, arg1, addHeapObject(arg2));
-}
-
 function __wasm_bindgen_func_elem_2297(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
@@ -618,6 +614,10 @@ function __wasm_bindgen_func_elem_2297(arg0, arg1, arg2) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
+}
+
+function __wasm_bindgen_func_elem_3753(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3753(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_2837(arg0, arg1, arg2) {
@@ -888,26 +888,8 @@ export class OpenGltf {
         wasm.__wbg_opengltf_free(ptr, 0);
     }
     /**
-     * The PNG images that are worth decoding elsewhere, three numbers each: index, width and
-     * height. A material uses them, and together they stay below 256 MiB.
-     * @returns {Uint32Array}
-     */
-    png_images() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.opengltf_png_images(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var v1 = getArrayU32FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export4(r0, r1 * 4, 4);
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
      * Takes the straight pixels of an image, RGBA or `bgra`, once for each of
-     * [`Self::png_images`]. Does not if they are not as large as the file says, and the engine
+     * [`Self::images_elsewhere`]. Does not if they are not as large as the file says, and the engine
      * then decodes the image itself.
      * @param {number} index
      * @param {number} width
@@ -940,6 +922,24 @@ export class OpenGltf {
             }
             var v1 = getArrayU8FromWasm0(r0, r1).slice();
             wasm.__wbindgen_export4(r0, r1 * 1, 1);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The images that are worth decoding elsewhere, four numbers each: index, width, height, and
+     * 1 for JPEG or 0 for PNG. A material uses them, and together they stay below 256 MiB.
+     * @returns {Uint32Array}
+     */
+    images_elsewhere() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.opengltf_images_elsewhere(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
             return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
@@ -4359,61 +4359,6 @@ export class TriaEngine {
         }
     }
     /**
-     * Adds an opened file to the scene and returns the id of the model. Images without pixels
-     * are decoded here. The file comes last: a name that is none leaves it with the page.
-     * @param {string} name
-     * @param {boolean} lights
-     * @param {OpenGltf} file
-     * @returns {number}
-     */
-    load_open_gltf(name, lights, file) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            _assertClass(file, OpenGltf);
-            var ptr1 = file.__destroy_into_raw();
-            wasm.triaengine_load_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, lights, ptr1);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
-     * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
-     * stay a list at their node, without it each becomes a node. The scene stays as it is.
-     * @param {Uint8Array} bytes
-     * @param {Map<string, Uint8Array>} files
-     * @param {number | null | undefined} ordinal
-     * @param {boolean} lists
-     * @returns {OpenGltf}
-     */
-    open_gltf(bytes, files, ordinal, lists) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.triaengine_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(files), isLikeNone(ordinal) ? 0x100000001 : (ordinal) >>> 0, lists);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return OpenGltf.__wrap(r0);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            heap[stack_pointer++] = undefined;
-        }
-    }
-    /**
      * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
      * @returns {Uint8Array}
      */
@@ -5223,6 +5168,63 @@ export class TriaEngine {
      */
     clear_fog() {
         wasm.triaengine_clear_fog(this.__wbg_ptr);
+    }
+    /**
+     * Adds an opened file to the scene and returns the id of the model. Images without pixels
+     * are decoded here. The file comes last: a name that is none leaves it with the page.
+     * @param {string} name
+     * @param {boolean} lights
+     * @param {OpenGltf} file
+     * @returns {number}
+     */
+    load_open_gltf(name, lights, file) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            _assertClass(file, OpenGltf);
+            var ptr1 = file.__destroy_into_raw();
+            wasm.triaengine_load_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, lights, ptr1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Reads a binary or JSON glTF file with the other files in `files`, and with one authored
+     * material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
+     * stay a list at their node, without it each becomes a node. With `jpeg` the page may decode
+     * JPEG images too. The scene stays as it is.
+     * @param {Uint8Array} bytes
+     * @param {Map<string, Uint8Array>} files
+     * @param {number | null | undefined} ordinal
+     * @param {boolean} lists
+     * @param {boolean} jpeg
+     * @returns {OpenGltf}
+     */
+    open_gltf(bytes, files, ordinal, lists, jpeg) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_open_gltf(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(files), isLikeNone(ordinal) ? 0x100000001 : (ordinal) >>> 0, lists, jpeg);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return OpenGltf.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
     }
 }
 if (Symbol.dispose) TriaEngine.prototype[Symbol.dispose] = TriaEngine.prototype.free;

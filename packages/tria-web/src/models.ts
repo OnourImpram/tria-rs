@@ -18,7 +18,7 @@ import type {
   PlayOptions,
 } from "./types.ts";
 
-const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true, materialVariant: true, copies: true };
+const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true, materialVariant: true, copies: true, jpeg: true };
 const CLONE_KEYS: Keys<ModelCloneOptions> = { ...NODE_KEYS, name: true, lights: true };
 const OBJ_KEYS: Keys<ObjModelOptions> = { ...NODE_KEYS, name: true };
 const OBJ_SOURCE_BYTES = 16 * 1024 * 1024;
@@ -130,9 +130,20 @@ function nameAndLights(options: { name?: unknown; lights?: unknown }): [string, 
   return [name, lights];
 }
 
-function asList(copies: ModelOptions["copies"]): boolean {
-  if (copies === undefined || copies === "nodes" || copies === "list") return copies === "list";
-  throw new TypeError(`\`copies\` is ${JSON.stringify(copies)}, expected "nodes" or "list"`);
+function oneOf<T extends string>(name: string, value: T | undefined, first: T, second: T): boolean {
+  if (value === undefined || value === first || value === second) return value === second;
+  throw new TypeError(`\`${name}\` is ${JSON.stringify(value)}, expected "${first}" or "${second}"`);
+}
+
+/** How a glTF file is read: a material variant, copies as lists, JPEG images by the browser. */
+interface Reading { ordinal: number | undefined; lists: boolean; jpeg: boolean }
+
+function reading({ materialVariant, copies, jpeg }: Pick<ModelOptions, "materialVariant" | "copies" | "jpeg">): Reading {
+  return {
+    ordinal: variantOrdinal(materialVariant),
+    lists: oneOf("copies", copies, "nodes", "list"),
+    jpeg: oneOf("jpeg", jpeg, "engine", "browser"),
+  };
 }
 
 const isGlb = (bytes: Uint8Array): boolean => String.fromCharCode(...bytes.subarray(0, 4)) === "glTF";
@@ -440,7 +451,8 @@ export class Models {
   /** Adds a standalone binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
   loadGlb(data: FileData, options: ModelOptions = {}): Model {
     return this.place(options, (name, lights, ordinal) => {
-      const bytes = sourceFileBytes(data), lists = asList(options.copies);
+      const bytes = sourceFileBytes(data), { lists, jpeg } = reading({ copies: options.copies, jpeg: options.jpeg });
+      if (jpeg) throw new TypeError('`jpeg: "browser"` takes a moment, use loadGlbAsync() or load()');
       // Reading either may have run code of the caller.
       assertEngineLive(this.raw);
       if (lists && isGlb(bytes)) return this.adoptLists(bytes, new Map(), name, lights, ordinal);
@@ -452,22 +464,22 @@ export class Models {
   /**
    * Like `loadGlb()`, but the browser decodes the PNG images beside the main thread, several at
    * a time, where it can (`ImageDecoder`, which needs a secure page). The page stays responsive
-   * and the model is there sooner. It is the same model, to the last bit of its textures. The
-   * bytes and the options may be changed after the call.
+   * and the model is there sooner. It is the same model, to the last bit of its textures, unless
+   * `jpeg` hands the JPEG images over too. The bytes and the options may be changed after the call.
    */
   async loadGlbAsync(data: FileData, options: ModelOptions = {}): Promise<Model> {
     assertEngineLive(this.raw);
     checkOptions("model", options, MODEL_KEYS);
-    const { name, parent, position, rotation, euler, scale, visible, lights, materialVariant, copies } = options;
-    const ordinal = variantOrdinal(materialVariant), lists = asList(copies);
+    const { name, parent, position, rotation, euler, scale, visible, lights, materialVariant, copies, jpeg } = options;
+    const how = reading({ materialVariant, copies, jpeg });
     const bytes = sourceFileBytes(data);
     assertEngineLive(this.raw);
     // The other call also says what is wrong with a file that is none.
     const read: ModelOptions = { name, parent, position, rotation, euler, scale, visible, lights };
-    if (!canDecodeImages() || !isGlb(bytes)) return this.loadGlb(bytes, { ...read, materialVariant: ordinal, copies });
+    if (!canDecodeImages() || !isGlb(bytes)) return this.loadGlb(bytes, { ...read, materialVariant: how.ordinal, copies });
     nameAndLights(read);
     const kept = structuredClone(read);
-    return this.placeDecoded(bytes, new Map(), kept, ordinal, lists, () => assertEngineLive(this.raw));
+    return this.placeDecoded(bytes, new Map(), kept, how, () => assertEngineLive(this.raw));
   }
 
   /** Adds a file whose copies stay lists, with all images decoded here. */
@@ -478,22 +490,21 @@ export class Models {
     lights: boolean,
     ordinal: number | undefined,
   ): number {
-    return this.raw.load_open_gltf(name, lights, this.raw.open_gltf(bytes, files, ordinal, true));
+    return this.raw.load_open_gltf(name, lights, this.raw.open_gltf(bytes, files, ordinal, true, false));
   }
 
-  /** Reads a file, lets the browser decode its PNG images and adds the model to the scene. */
+  /** Reads a file, lets the browser decode its images and adds the model to the scene. */
   private async placeDecoded(
     bytes: Uint8Array,
     files: Map<string, Uint8Array>,
     options: ModelOptions,
-    ordinal: number | undefined,
-    lists: boolean,
+    how: Reading,
     check: () => void,
     signal?: AbortSignal,
   ): Promise<Model> {
     // Copying the options may have run code of the caller.
     check();
-    const file = this.raw.open_gltf(bytes, files, ordinal, lists);
+    const file = this.raw.open_gltf(bytes, files, how.ordinal, how.lists, how.jpeg);
     let taken = false;
     try {
       await decodeImages(file, check, signal);
@@ -511,9 +522,9 @@ export class Models {
     options: ModelOptions,
     transfer: AssetTransfer,
     read: (uri: string) => Promise<Uint8Array | null>,
-    ordinal: number | undefined,
-    lists: boolean,
+    how: Reading,
   ): Promise<Model> {
+    const { ordinal, lists } = how;
     transfer.check();
     let names: string[];
     try {
@@ -531,7 +542,7 @@ export class Models {
     const files = await transfer.dependencies(names, read);
     transfer.beforeImport();
     const check = (): void => transfer.check();
-    if (canDecodeImages()) return this.placeDecoded(new TextEncoder().encode(text), files, options, ordinal, lists, check, transfer.signal);
+    if (canDecodeImages()) return this.placeDecoded(new TextEncoder().encode(text), files, options, how, check, transfer.signal);
     if (lists) {
       return this.place(options, (name, lights) =>
         this.adoptLists(new TextEncoder().encode(text), files, name, lights, ordinal), check);
@@ -558,11 +569,11 @@ export class Models {
       const text = typeof json === "string" ? json : JSON.stringify(json);
       transfer.sourceText(text);
       transfer.check();
-      const selected = options.materialVariant;
+      const { materialVariant, copies, jpeg } = options;
       transfer.check();
-      const ordinal = variantOrdinal(selected), lists = asList(options.copies);
+      const how = reading({ materialVariant, copies, jpeg });
       const read = (uri: string) => transfer.resolveDependency(uri, resolve);
-      return this.loadJson(text, options, transfer, read, ordinal, lists);
+      return this.loadJson(text, options, transfer, read, how);
     });
   }
 
@@ -581,9 +592,9 @@ export class Models {
       // Read the known options at the same point after fetching, including
       // structurally typed getters that a spread would silently omit.
       checkOptions("model", options, MODEL_KEYS);
-      const { name, parent, position, rotation, euler, scale, visible, lights, materialVariant, copies } = options;
+      const { name, parent, position, rotation, euler, scale, visible, lights, materialVariant, copies, jpeg } = options;
       transfer.check();
-      const ordinal = variantOrdinal(materialVariant), lists = asList(copies);
+      const how = reading({ materialVariant, copies, jpeg }), { ordinal, lists } = how;
       const named: ModelOptions = {
         name: name ?? (base.pathname.split("/").pop() || "model"),
         parent, position, rotation, euler, scale, visible, lights,
@@ -599,7 +610,7 @@ export class Models {
         // Keep the standalone GLB progress sequence and synchronous import path.
         if (names.length === 0) {
           transfer.beforeImport();
-          if (canDecodeImages()) return this.placeDecoded(bytes, new Map(), named, ordinal, lists, () => transfer.check(), transfer.signal);
+          if (canDecodeImages()) return this.placeDecoded(bytes, new Map(), named, how, () => transfer.check(), transfer.signal);
           if (lists) return this.place(named, (name, lights) => this.adoptLists(bytes, new Map(), name, lights, ordinal), () => transfer.check());
           return this.place(named, (name, lights) => ordinal === undefined
             ? this.raw.load_glb(bytes, name, lights)
@@ -607,14 +618,14 @@ export class Models {
         }
         const files = await transfer.dependencies(names, read);
         transfer.beforeImport();
-        if (canDecodeImages()) return this.placeDecoded(bytes, files, named, ordinal, lists, () => transfer.check(), transfer.signal);
+        if (canDecodeImages()) return this.placeDecoded(bytes, files, named, how, () => transfer.check(), transfer.signal);
         if (lists) return this.place(named, (name, lights) => this.adoptLists(bytes, files, name, lights, ordinal), () => transfer.check());
         return this.place(named, (name, lights) => ordinal === undefined
           ? this.raw.load_glb_with(bytes, files, name, lights)
           : this.raw.load_glb_variant(bytes, files, name, lights, ordinal), () => transfer.check());
       }
       const text = transfer.decodeSourceJson(bytes);
-      return this.loadJson(text, named, transfer, read, ordinal, lists);
+      return this.loadJson(text, named, transfer, read, how);
     });
   }
 }

@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { before, test } from "node:test";
 import { inflateSync } from "node:zlib";
 import { initTriaSync, TriaEngine } from "../src/gpu.ts";
-import { KINDS, pngModel } from "./png-model.mjs";
+import { KINDS, png, pngModel } from "./png-model.mjs";
 
 before(() => initTriaSync(readFileSync(new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url))));
 
@@ -116,6 +116,43 @@ test("what the browser changes, refuses or gets wrong the engine decodes itself"
   }
 });
 
+test("JPEG images go to the browser when asked for, and only then", async (t) => {
+  // A head without a picture: the engine cannot read it, so the pixels below are the browser's.
+  const head = Buffer.from("ffd8ffc0001108010002000301110002110103110100ffd9", "hex"), [width, height] = [512, 256];
+  const jpeg = pngModel([head, KINDS.rgb]), rgba = Uint8Array.from({ length: 4 * width * height }, (_, i) => i % 4 === 3 ? 255 : i % 251);
+  const seen = browser(t, { lossy: true }), Png = globalThis.ImageDecoder;
+  let refuse = false, given = 0;
+  globalThis.ImageDecoder = class {
+    constructor(init) {
+      if (init.type === "image/png") return new Png(init);
+      assert.deepEqual([init.type, init.premultiplyAlpha, init.colorSpaceConversion], ["image/jpeg", "none", "none"]);
+    }
+    async decode() {
+      const copyTo = async (to, { format, layout }) => {
+        assert.deepEqual([format, layout], ["RGBA", [{ offset: 0, stride: 4 * width }]]);
+        if (refuse) throw new DOMException("no colors", "NotSupportedError");
+        given += 1;
+        to.set(rgba);
+      };
+      return { complete: true, image: { format: "I444", displayWidth: width, displayHeight: height, copyTo, close() {} } };
+    }
+    close() {}
+  };
+  const engine = make(t), expected = make(t);
+  await engine.models.loadGlbAsync(jpeg, { jpeg: "browser" });
+  assert.deepEqual([given, seen.decoded], [1, 0], "this browser is not exact with PNG");
+  const file = pngModel([png({ width, height, color: 6, rows: Buffer.from(rgba) }), KINDS.rgb]);
+  expected.models.loadGlb(file);
+  assert.deepEqual(engine.exportGlb(), expected.exportGlb());
+  await assert.rejects(engine.models.loadGlbAsync(jpeg), /decoding failed/);
+  await assert.rejects(engine.models.loadGlbAsync(jpeg, { jpeg: "engine" }), /decoding failed/);
+  refuse = true;
+  await assert.rejects(engine.models.loadGlbAsync(jpeg, { jpeg: "browser" }), /decoding failed/);
+  assert.throws(() => engine.models.loadGlb(jpeg, { jpeg: "browser" }), /loadGlbAsync/);
+  await assert.rejects(engine.models.loadGlbAsync(jpeg, { jpeg: true }), /`jpeg` is true, expected "engine" or "browser"/);
+  assert.equal(given, 1);
+});
+
 test("bytes and options belong to the caller again after the call", async (t) => {
   browser(t);
   const engine = make(t), bytes = model.slice(), options = { position: [1, 2, 3] };
@@ -206,10 +243,10 @@ test("a name or a switch of another kind leaves nothing behind and runs no code"
 test("without a decoder nothing changes, and each option is read once", async (t) => {
   assert.equal(globalThis.ImageDecoder, undefined);
   const engine = make(t), reads = {}, options = {};
-  for (const [key, value] of Object.entries({ name: "model", lights: true, copies: "nodes", materialVariant: undefined })) {
+  for (const [key, value] of Object.entries({ name: "model", lights: true, copies: "nodes", materialVariant: undefined, jpeg: "engine" })) {
     Object.defineProperty(options, key, { enumerable: true, get() { reads[key] = (reads[key] ?? 0) + 1; return value; } });
   }
   await engine.models.loadGlbAsync(model, options);
-  assert.deepEqual(reads, { name: 1, lights: 1, copies: 1, materialVariant: 1 });
+  assert.deepEqual(reads, { name: 1, lights: 1, copies: 1, materialVariant: 1, jpeg: 1 });
   assert.deepEqual(engine.exportGlb(), plain(t));
 });

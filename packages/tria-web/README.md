@@ -561,6 +561,9 @@ a channel, small ones, animated or turned ones, JPEG and WebP to itself, and wha
 256 MiB of pixels in one file. The textures have the same bytes either way. An abort signal ends the
 wait at once, also while the browser is still decoding.
 
+With `{ jpeg: "browser" }` it decodes the JPEG images as well, several times as fast as the engine. Their
+colors are then no longer the same on every machine, so this is a choice and not the default.
+
 ### Copy a loaded model
 
 One file can fill a street with people. `model.clone()` adds another model

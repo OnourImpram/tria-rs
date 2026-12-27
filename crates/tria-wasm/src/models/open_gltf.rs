@@ -1,5 +1,6 @@
 //! A glTF file that is read and checked but not in the scene yet, so that the browser can decode
-//! its PNG images beside the main thread. That gives the pixels that this crate would decode.
+//! its images beside the main thread. PNG images get the pixels that this crate would decode. JPEG
+//! images get nearly those, and only when the page asks for it.
 use std::collections::{BTreeMap, BTreeSet};
 
 use tria::Imported;
@@ -60,17 +61,51 @@ fn png_size(bytes: &[u8]) -> Option<[u32; 2]> {
     sound.then_some([number(16)?, number(20)?])
 }
 
+/// Width and height of a JPEG image with eight bits of brightness, or of brightness and two colors.
+/// Files from a camera, which may lie on their side, and those with colors of another kind stay with
+/// the engine.
+fn jpeg_size(bytes: &[u8]) -> Option<[u32; 2]> {
+    let mut rest = bytes.strip_prefix(b"\xff\xd8")?;
+    loop {
+        let &[0xff, kind, high, low] = rest.first_chunk()? else {
+            return None;
+        };
+        let length = usize::from(u16::from_be_bytes([high, low]));
+        let segment = rest.get(4..2 + length)?;
+        match kind {
+            0xc0..=0xc2 => {
+                let &[8, y1, y0, x1, x0, 1 | 3] = segment.first_chunk()? else {
+                    return None;
+                };
+                let size = [[x1, x0], [y1, y0]].map(|v| u32::from(u16::from_be_bytes(v)));
+                return (!size.contains(&0)).then_some(size);
+            }
+            0xe1 if segment.starts_with(b"Exif") => return None,
+            0xee if segment.starts_with(b"Adobe") => return None,
+            0xc4 | 0xdb | 0xdd | 0xe0..=0xef | 0xfe => {}
+            _ => return None,
+        }
+        rest = &rest[2 + length..];
+    }
+}
+
+/// An image that the browser may decode.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Handed {
+    size: [u32; 2],
+    jpeg: bool,
+}
+
 /// A glTF file between reading and adding it to the scene.
 #[wasm_bindgen]
 pub struct OpenGltf {
     parsed: ParsedGltf,
-    /// Width and height of the images that the browser may decode.
-    admitted: BTreeMap<usize, [u32; 2]>,
+    admitted: BTreeMap<usize, Handed>,
     decoded: BTreeMap<usize, RgbaImage>,
 }
 
 /// The images that are worth decoding elsewhere, of those that a material in use has.
-fn admit(asset: &Asset) -> BTreeMap<usize, [u32; 2]> {
+fn admit(asset: &Asset, with_jpeg: bool) -> BTreeMap<usize, Handed> {
     let limits = Limits::default();
     let meshes: BTreeSet<_> = asset.nodes.iter().filter_map(|node| node.mesh).collect();
     let meshes = meshes.into_iter().filter_map(|i| asset.meshes.get(i));
@@ -93,16 +128,20 @@ fn admit(asset: &Asset) -> BTreeMap<usize, [u32; 2]> {
         let Some(Image::Encoded(bytes)) = asset.images.get(index) else {
             continue;
         };
-        let Some([width, height]) = png_size(bytes) else {
-            continue;
+        let jpeg = || jpeg_size(bytes).filter(|_| with_jpeg);
+        let (size, jpeg) = match (png_size(bytes), jpeg()) {
+            (Some(size), _) => (size, false),
+            (None, Some(size)) => (size, true),
+            (None, None) => continue,
         };
+        let [width, height] = size;
         let pixels = u64::from(width) * u64::from(height);
         let fits = width.max(height) <= limits.max_image_dimension
             && (WORTH_HANDING..=limits.max_image_pixels as u64).contains(&pixels);
         // The product is within a few times `max_image_pixels` once that holds.
         if fits && 4 * pixels <= left {
             left -= 4 * pixels;
-            admitted.insert(index, [width, height]);
+            admitted.insert(index, Handed { size, jpeg });
         }
     }
     admitted
@@ -110,10 +149,17 @@ fn admit(asset: &Asset) -> BTreeMap<usize, [u32; 2]> {
 
 #[wasm_bindgen]
 impl OpenGltf {
-    /// The PNG images that are worth decoding elsewhere, three numbers each: index, width and
-    /// height. A material uses them, and together they stay below 256 MiB.
-    pub fn png_images(&self) -> Vec<u32> {
-        let each = |(index, size): (&usize, &[u32; 2])| [*index as u32, size[0], size[1]];
+    /// The images that are worth decoding elsewhere, four numbers each: index, width, height, and
+    /// 1 for JPEG or 0 for PNG. A material uses them, and together they stay below 256 MiB.
+    pub fn images_elsewhere(&self) -> Vec<u32> {
+        let each = |(index, image): (&usize, &Handed)| {
+            [
+                *index as u32,
+                image.size[0],
+                image.size[1],
+                image.jpeg.into(),
+            ]
+        };
         self.admitted.iter().flat_map(each).collect()
     }
 
@@ -126,7 +172,7 @@ impl OpenGltf {
     }
 
     /// Takes the straight pixels of an image, RGBA or `bgra`, once for each of
-    /// [`Self::png_images`]. Does not if they are not as large as the file says, and the engine
+    /// [`Self::images_elsewhere`]. Does not if they are not as large as the file says, and the engine
     /// then decodes the image itself.
     pub fn set_pixels(
         &mut self,
@@ -137,7 +183,10 @@ impl OpenGltf {
         bgra: bool,
     ) -> bool {
         let index = index as usize;
-        let fits = self.admitted.get(&index) == Some(&[width, height])
+        let fits = self
+            .admitted
+            .get(&index)
+            .is_some_and(|image| image.size == [width, height])
             && pixels.len() as u64 == 4 * u64::from(width) * u64::from(height)
             && !self.decoded.contains_key(&index);
         if fits {
@@ -163,13 +212,15 @@ impl OpenGltf {
 impl TriaEngine {
     /// Reads a binary or JSON glTF file with the other files in `files`, and with one authored
     /// material variant if an ordinal is given. With `lists` the copies of `EXT_mesh_gpu_instancing`
-    /// stay a list at their node, without it each becomes a node. The scene stays as it is.
+    /// stay a list at their node, without it each becomes a node. With `jpeg` the page may decode
+    /// JPEG images too. The scene stays as it is.
     pub fn open_gltf(
         &self,
         bytes: &[u8],
         files: &Files,
         ordinal: Option<u32>,
         lists: bool,
+        jpeg: bool,
     ) -> Result<OpenGltf> {
         let mut options = GltfOptions::default();
         options.material_variant = ordinal.map(|ordinal| ordinal as usize);
@@ -178,7 +229,7 @@ impl TriaEngine {
         }
         let parsed = load_gltf_with_options(bytes, &options, |uri| files.get(uri).map(Into::into))?;
         Ok(OpenGltf {
-            admitted: admit(parsed.asset()),
+            admitted: admit(parsed.asset(), jpeg),
             parsed,
             decoded: BTreeMap::new(),
         })
@@ -243,6 +294,36 @@ mod tests {
     }
 
     #[test]
+    fn only_jpeg_of_the_plain_kind_is_handed_out() {
+        let segment = |kind: u8, body: &[u8]| {
+            let length = (body.len() as u16 + 2).to_be_bytes();
+            [&[0xff, kind], &length[..], body].concat()
+        };
+        let file = |segments: &[Vec<u8>]| [b"\xff\xd8".to_vec(), segments.concat()].concat();
+        let frame = |depth, parts| segment(0xc2, &[depth, 1, 0, 2, 0, parts, 1, 0x11, 0]);
+        let (start, tables) = (segment(0xe0, b"JFIF\0"), segment(0xdb, &[0; 65]));
+        let plain = file(&[start.clone(), tables.clone(), frame(8, 3)]);
+        assert_eq!(jpeg_size(&plain), Some([512, 256]));
+        assert_eq!(jpeg_size(&file(&[frame(8, 1)])), Some([512, 256]));
+        for other in [
+            file(&[frame(12, 3)]),
+            file(&[frame(8, 4)]),
+            file(&[segment(0xc3, &[8, 1, 0, 2, 0, 3])]),
+            file(&[segment(0xc2, &[8, 0, 0, 2, 0, 3])]),
+            file(&[segment(0xe1, b"Exif\0\0"), frame(8, 3)]),
+            file(&[segment(0xee, b"Adobe\0d\0\0\0\0\0"), frame(8, 3)]),
+            file(&[tables, segment(0xda, &[0; 10]), frame(8, 3)]),
+            file(&[b"\xff\xe0\0\0".to_vec(), frame(8, 3)]),
+            b"\x89PNG\r\n\x1a\n".to_vec(),
+        ] {
+            assert_eq!(jpeg_size(&other), None, "{other:?}");
+        }
+        for length in 0..plain.len() - 3 {
+            assert_eq!(jpeg_size(&plain[..length]), None);
+        }
+    }
+
+    #[test]
     fn the_images_of_one_file_have_a_budget_and_only_those_in_use_count() {
         // 4096 x 4096 each, 64 MiB of pixels.
         let mut image = png(8, 6, &[(b"IDAT", 9), (b"IEND", 0)]);
@@ -267,8 +348,11 @@ mod tests {
         let parsed =
             load_gltf_with_options(json.as_bytes(), &GltfOptions::default(), resolve).unwrap();
         let mut asset = parsed.asset().clone();
-        assert_eq!(admit(&asset).into_keys().collect::<Vec<_>>(), [1, 2, 3, 4]);
+        assert_eq!(
+            admit(&asset, false).into_keys().collect::<Vec<_>>(),
+            [1, 2, 3, 4]
+        );
         asset.nodes[0].mesh = None;
-        assert!(admit(&asset).is_empty(), "nothing is shown");
+        assert!(admit(&asset, true).is_empty(), "nothing is shown");
     }
 }

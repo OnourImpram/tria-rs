@@ -776,6 +776,14 @@ export interface ModelOptions extends NodeOptions {
    */
   copies?: "nodes" | "list";
   /**
+   * Who decodes JPEG images. With `"engine"`, the default, a file has the same colors on every
+   * machine. With `"browser"` they are decoded beside the main thread, several times as fast, and a
+   * color may be off by a step of 255. Files that store colors at half size, as most do, differ
+   * more at the edges between strong colors. Only for the calls that return a promise. Where the
+   * browser cannot, the engine does it. PNG images do not need this: theirs are the same either way.
+   */
+  jpeg?: "engine" | "browser";
+  /**
    * Add the file's lights. Its first directional light becomes the sun; removing
    * it restores the previous live sun. An explicit setSun or clearSun overrides
    * imported suns. Default true.

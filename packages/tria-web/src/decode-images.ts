@@ -1,4 +1,4 @@
-/** PNG images of a model, decoded beside the main thread. */
+/** Images of a model, decoded beside the main thread. */
 import type { OpenGltf } from "../wasm/tria_wasm_gpu.js";
 
 /** The part of WebCodecs that this needs. Not every TypeScript library knows it. */
@@ -33,26 +33,27 @@ function decoderClass(): DecoderClass | undefined {
   return (globalThis as { ImageDecoder?: DecoderClass }).ImageDecoder;
 }
 
-/** Straight pixels of a PNG image, or null where the browser has no such pixels. */
+/** Straight pixels of an image, or null where the browser has no such pixels. */
 async function decode(
   ImageDecoder: DecoderClass,
   data: Uint8Array<ArrayBuffer>,
   [width, height]: readonly [number, number],
+  jpeg = false,
 ): Promise<Pixels | null> {
   let decoder: Decoder | undefined, image: VideoFrame | undefined;
   try {
-    decoder = new ImageDecoder({ data, type: "image/png", premultiplyAlpha: "none", colorSpaceConversion: "none" });
+    decoder = new ImageDecoder({ data, type: jpeg ? "image/jpeg" : "image/png", premultiplyAlpha: "none", colorSpaceConversion: "none" });
     const result = await decoder.decode();
     image = result.image;
     const { format } = image;
     // A size that the file does not name would be paid for before anyone looks.
-    if (!result.complete || !FORMATS.has(format) || image.displayWidth !== width || image.displayHeight !== height) return null;
+    if (!result.complete || !(jpeg || FORMATS.has(format)) || image.displayWidth !== width || image.displayHeight !== height) return null;
     const pixels = new Uint8Array(4 * width * height);
     const layout = [{ offset: 0, stride: 4 * width }];
-    const opaque = format!.endsWith("X");
-    // Others in the format of the frame: to change it, browsers go through premultiplied colors.
+    const opaque = jpeg || format!.endsWith("X");
+    // A browser that cannot convert colors throws here. Others in the format of the frame: to change it, browsers go through premultiplied colors.
     await image.copyTo(pixels, (opaque ? { layout, format: "RGBA" } : { layout }) as VideoFrameCopyToOptions);
-    return { data: pixels, bgra: format === "BGRA" };
+    return { data: pixels, bgra: !opaque && format === "BGRA" };
   } catch {
     return null;
   } finally {
@@ -83,27 +84,28 @@ export function canDecodeImages(): boolean {
 }
 
 /**
- * Hands the pixels of the PNG images to `file`, those that `png_images()` names. The pixels are
- * the ones the engine would decode. An image that the browser refuses is left to the engine,
+ * Hands the pixels of images to `file`, those that `images_elsewhere()` names. The pixels of PNG
+ * images are the ones the engine would decode. An image that the browser refuses is left to the engine,
  * which then also says what is wrong with it. When `signal` aborts this ends at once: what the
  * browser still decodes is closed when it comes, and nobody touches `file` any more.
  */
 export async function decodeImages(file: OpenGltf, check: () => void, signal?: AbortSignal): Promise<void> {
-  const ImageDecoder = decoderClass(), list = file.png_images();
+  const ImageDecoder = decoderClass(), list = file.images_elsewhere();
   if (!ImageDecoder || !list.length) return;
-  const waiting = Array.from({ length: list.length / 3 }, (_, i) => list.subarray(3 * i, 3 * i + 3));
+  let waiting = Array.from({ length: list.length / 4 }, (_, i) => list.subarray(4 * i, 4 * i + 4));
   let stopped = false;
   const work = async (): Promise<void> => {
     for (let next = waiting.shift(); next; next = waiting.shift()) {
-      const [index, width, height] = next as unknown as [number, number, number];
-      const pixels = await decode(ImageDecoder, file.image_bytes(index) as Uint8Array<ArrayBuffer>, [width, height]);
+      const [index, width, height, jpeg] = next as unknown as [number, number, number, number];
+      const pixels = await decode(ImageDecoder, file.image_bytes(index) as Uint8Array<ArrayBuffer>, [width, height], jpeg === 1);
       if (stopped) return;
       check();
       if (pixels) file.set_pixels(index, width, height, pixels.data, pixels.bgra);
     }
   };
   const all = async (): Promise<void> => {
-    if (!await isExact(ImageDecoder) || stopped) return;
+    if (waiting.some(image => !image[3]) && !await isExact(ImageDecoder)) waiting = waiting.filter(image => image[3]);
+    if (stopped) return;
     check();
     await Promise.all(Array.from({ length: AT_ONCE }, work));
   };
