@@ -17,6 +17,8 @@ use wgpu::{Device, Queue, TextureFormat};
 use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_viewport::{self, GpuDisplayViewportError};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::opacity_map::{GpuDrawOpacityMask, GpuOpacityMaskError};
 
 use crate::{
     background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
@@ -27,6 +29,7 @@ use crate::{
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
+    opacity_map,
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
     post_groups::PostBindGroups,
     scene::{CustomInstance, OpaqueFaceCull, ParticleInstanceGpu, Prepared},
@@ -299,6 +302,7 @@ pub struct Renderer {
     screen_refraction_pipeline: Option<screen_refraction::Pipeline>,
     background_pipeline: Option<background::Pipeline>,
     baked_lightmap_pipeline: Option<baked_lightmap::Pipeline>,
+    opacity_mask_pipeline: Option<baked_lightmap::Pipeline>,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) display_lut_pipeline: Option<crate::display_lut::Pipeline>,
     // Unique per native renderer, not a device/cache address or reused ID.
@@ -570,6 +574,7 @@ impl Renderer {
             screen_refraction_pipeline: None,
             background_pipeline: None,
             baked_lightmap_pipeline: None,
+            opacity_mask_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
             display_lut_pipeline: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -755,6 +760,7 @@ impl Renderer {
         self.screen_refraction_pipeline = None;
         self.background_pipeline = None;
         self.baked_lightmap_pipeline = None;
+        self.opacity_mask_pipeline = None;
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.display_lut_pipeline = None;
@@ -817,6 +823,7 @@ impl Renderer {
             self.screen_refraction_pipeline = None;
             self.background_pipeline = None;
             self.baked_lightmap_pipeline = None;
+            self.opacity_mask_pipeline = None;
             if self
                 .pool
                 .as_ref()
@@ -896,6 +903,7 @@ impl Renderer {
             requests,
             None,
             None,
+            None,
         )
         .map(|(stats, _, status)| (stats, status))
     }
@@ -917,6 +925,7 @@ impl Renderer {
             NativeRenderProfile::default(),
             &[],
             view_z,
+            None,
             None,
         )
         .map(|(stats, _, _)| (stats, status))
@@ -961,6 +970,7 @@ impl Renderer {
             &[],
             None,
             Some(plan),
+            None,
             false,
         )?;
         Ok(capture)
@@ -1018,6 +1028,7 @@ impl Renderer {
             &[],
             None,
             None,
+            None,
             true,
         )?;
         let mut encoder = self
@@ -1071,8 +1082,63 @@ impl Renderer {
             &[],
             None,
             Some(plan),
+            None,
         )
         .map(|(stats, _, _)| stats)
+    }
+
+    /// Render a native explicit independent decoded green MASK on eligible
+    /// static ordinary opaque draws. Empty requests use the exact ordinary
+    /// renderer. All authored binding and target denials precede submission.
+    /// Nonempty requests require the supported Full1/Full4 profile.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_opacity_masks(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        requests: &[GpuDrawOpacityMask<'_>],
+    ) -> Result<Stats, GpuOpacityMaskError> {
+        use GpuOpacityMaskError as E;
+        if requests.is_empty() {
+            return self.render(frame, target).map_err(E::Gpu);
+        }
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.hdr_format != HDR_FORMAT
+            || self.format != TextureFormat::Rgba8UnormSrgb
+            || !matches!(self.effective_samples, 1 | 4)
+            || !baked_lightmap::limits_eligible(&self.device.limits())
+            || frame.post_process.taa_enabled
+            || frame.post_process.motion_blur_enabled
+        {
+            return Err(E::UnsupportedProfile);
+        }
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::Gpu(GpuError::InvalidTarget));
+        }
+        frame.validate().map_err(|e| E::Gpu(GpuError::Frame(e)))?;
+        check_extent(&self.device, target.width(), target.height())?;
+        let plan = opacity_map::RecordMap::admit(frame, requests, &self.device)?;
+        self.render_inner_options(
+            frame,
+            target,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            Some(plan),
+        )
+        .map(|(stats, _, _)| stats)
+        .map_err(E::Gpu)
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1102,10 +1168,11 @@ impl Renderer {
         target: &wgpu::Texture,
         profile: NativeRenderProfile<'_>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
-        self.render_inner_options(frame, target, profile, &[], None, None)
+        self.render_inner_options(frame, target, profile, &[], None, None, None)
             .map(|(stats, status, _)| (stats, status))
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn render_inner_options(
         &mut self,
         frame: &Frame,
@@ -1114,6 +1181,7 @@ impl Renderer {
         baked_requests: &[GpuBakedLightmap<'_>],
         perspective_view_z: Option<[f32; 4]>,
         display_plan: Option<display_capture::RecordMap<'_>>,
+        opacity_plan: Option<opacity_map::RecordMap<'_>>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
@@ -1139,6 +1207,7 @@ impl Renderer {
             baked_requests,
             perspective_view_z,
             display_plan,
+            opacity_plan,
             false,
         )
     }
@@ -1161,6 +1230,7 @@ impl Renderer {
             &[],
             None,
             None,
+            None,
             false,
         )
         .map(|(stats, _, _)| stats)
@@ -1178,10 +1248,17 @@ impl Renderer {
         baked_requests: &[GpuBakedLightmap<'_>],
         perspective_view_z: Option<[f32; 4]>,
         mut display_plan: Option<display_capture::RecordMap<'_>>,
+        mut opacity_plan: Option<opacity_map::RecordMap<'_>>,
         strict_viewport: bool,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let strict_display = display_plan.is_some();
+        let strict_opacity = opacity_plan.is_some();
         let trustworthy = self.check_frame_errors()?;
+        if strict_opacity && !trustworthy {
+            return Err(GpuError::Backend(
+                "unreliable opacity mask frame boundary".to_owned(),
+            ));
+        }
         if (strict_display || strict_viewport) && !trustworthy {
             return Err(GpuError::Backend(
                 if strict_viewport {
@@ -1215,7 +1292,18 @@ impl Renderer {
             self.effective_samples,
             self.hdr_format,
         )?;
-        let mut data = if let Some(map) = &mut display_plan {
+        let mut data = if let Some(map) = &mut opacity_plan {
+            Prepared::new_with_opacity_masks(
+                frame,
+                self.options.shadow_size,
+                width,
+                height,
+                self.format.is_srgb(),
+                full_tier,
+                hdr_is_ldr,
+                map,
+            )?
+        } else if let Some(map) = &mut display_plan {
             Prepared::new_with_display_maps(
                 frame,
                 self.options.shadow_size,
@@ -1261,6 +1349,11 @@ impl Renderer {
         };
         if let Some(map) = &display_plan {
             map.verify().map_err(GpuError::DisplayCapture)?;
+        }
+        if opacity_plan.as_ref().is_some_and(|map| !map.complete()) {
+            return Err(GpuError::InvalidFrame(
+                "opacity mask prepared record mismatch",
+            ));
         }
         if baked_plan.as_ref().is_some_and(|map| !map.complete()) {
             baked_plan = None;
@@ -1370,6 +1463,29 @@ impl Renderer {
                 .checked_add(extra_color_draws)
                 .ok_or(GpuError::InvalidFrame(
                     "baked lightmap color draw count overflow",
+                ))?;
+            Some(bindings)
+        } else {
+            None
+        };
+
+        let opacity_bindings = if let Some(map) = &opacity_plan {
+            let pipeline = self.opacity_mask_pipeline.get_or_insert_with(|| {
+                opacity_map::pipeline(&self.device, &self.pipelines, self.effective_samples)
+            });
+            let bindings = map.bindings(
+                &self.device,
+                &self.queue,
+                pipeline,
+                &mut self.cache,
+                &mut data.stats,
+            )?;
+            data.stats.color_draws = data
+                .stats
+                .color_draws
+                .checked_add(bindings.extra_color_draws(&data))
+                .ok_or(GpuError::InvalidFrame(
+                    "opacity mask color draw count overflow",
                 ))?;
             Some(bindings)
         } else {
@@ -1658,6 +1774,7 @@ impl Renderer {
         // exclusive ordinary render bundle (nor a direct-output route).
         let bundle_eligible = !background_active
             && baked_bindings.is_none()
+            && opacity_bindings.is_none()
             && display_bindings.is_none()
             && static_opaque_bundle::eligible(
                 frame,
@@ -1952,6 +2069,14 @@ impl Renderer {
                     UntexturedUnlit,
                     StaticUnlit,
                 }
+                let chart_bindings = baked_bindings
+                    .as_ref()
+                    .zip(self.baked_lightmap_pipeline.as_ref())
+                    .or_else(|| {
+                        opacity_bindings
+                            .as_ref()
+                            .zip(self.opacity_mask_pipeline.as_ref())
+                    });
                 let mut cur_pbr_state: Option<(OpaqueLane, OpaqueFaceCull)> = None;
                 let mut static_group_bound = false;
                 for batch in &data.batches {
@@ -1974,14 +2099,14 @@ impl Renderer {
                     // Preserve the old group and packed record order, but
                     // draw each contiguous color-cull run with its own winding.
                     for (range, cull) in batch.color_runs() {
-                        // A bound Standard material is in the General opaque
-                        // lane. Split only its contiguous active record spans,
-                        // preserving the previous color winding and exact order.
-                        if let Some(bindings) = &baked_bindings
+                        // The separate baked and opacity profiles both use
+                        // the General opaque lane. They cannot compose.
+                        // Split only active contiguous spans, preserving
+                        // winding, group order and the ordinary packed rows.
+                        if let Some((bindings, pipeline)) = chart_bindings
                             && let Some(runs) = bindings.runs(range.clone())
                         {
                             debug_assert!(matches!(lane, OpaqueLane::General));
-                            let pipeline = self.baked_lightmap_pipeline.as_ref().unwrap();
                             let mesh = self.cache.mesh(batch.key.mesh);
                             pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                             pass.set_index_buffer(
@@ -2987,7 +3112,7 @@ impl Renderer {
         // contract, not just an observed submission. Poll before the final
         // sticky/one-shot check.
         #[cfg(not(target_arch = "wasm32"))]
-        if strict_display || strict_viewport {
+        if strict_display || strict_viewport || strict_opacity {
             let _ = self.device.poll(wgpu::Maintain::Wait);
         }
         // A rejected command buffer did not produce reliable writes to the
@@ -3016,6 +3141,10 @@ impl Renderer {
         } else if baked_bindings.is_some() {
             return Err(GpuError::Backend(
                 "unreliable baked-lightmap submission".to_owned(),
+            ));
+        } else if strict_opacity {
+            return Err(GpuError::Backend(
+                "unreliable opacity mask submission".to_owned(),
             ));
         } else if background_active {
             // The same observed asynchronous fault that invalidated the

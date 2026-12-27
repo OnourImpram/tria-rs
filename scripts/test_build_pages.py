@@ -68,6 +68,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r76-studio-clip-timeline/clip-timeline-browser.cjs",
                          "scripts/r76-studio-clip-timeline/verify-clip-timeline.py",
                          "apps/studio/src/r76_clip_timeline_tests.rs",
+                         "scripts/r77-studio-shader-editor/shader-editor-browser.cjs",
+                         "scripts/r77-studio-shader-editor/verify-shader-editor.py",
+                         "apps/studio/src/r77_shader_editor_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -810,6 +813,90 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
         subprocess.run(["node", "--check", str(folder / "clip-timeline-browser.cjs")], check=True)
         proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-clip-timeline.py"), "--self-test"], text=True)
         self.assertIn("7 incorrect clip/range/pose/clock and 2 unhealthy frame witnesses rejected", proof)
+
+
+    def test_permanent_studio_canonical_shader_editor_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio selected clip timeline and native controls\n'
+        start = '      - name: Actual Studio canonical shader graph editor and native controls\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Canonical shader graph editor gate must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R77_SHADER_EDITOR_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r77_shader_editor_tests::r77_native_shader_graph_ordinals_constants_and_transaction '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r77-studio-shader-editor/shader-editor-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r77-studio-shader-editor/verify-shader-editor.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        self.assertIn('E="$RUNNER_TEMP/pages-browser-evidence/studio-shader-editor"', step)
+        self.assertIn('P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"', step)
+        self.assertIn("assert commit==os.environ['GITHUB_SHA']", step)
+        self.assertIn("verify_binding(root,names,'studio',record,{STUDIO:studio})", step)
+        self.assertIn("for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name", step)
+        self.assertIn("'schema':'tria-r77-studio-build-origin-v1'", step)
+        self.assertIn("'schema':'tria-r77-native-shader-editor-origin-v1'", step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertIn("if 'R77_SHADER_NATIVE ' in x]==list(names)", step)
+        self.assertIn("if 'R77_SHADER_DENIAL ' in x]==list(denied)", step)
+        self.assertIn("if 'R77_SHADER_CONTROL ' in x]==[oracle]", step)
+        self.assertIn("files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}", step)
+        self.assertIn("'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}", step)
+        self.assertIn('test "$(cat "$E/native.exit")" = 0', step)
+        self.assertIn('[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]', step)
+        self.assertIn("r['classification']=='observed_canonical_ordinal_editor' and r['allExact']", step)
+        self.assertIn("r['targets'],r['nativeFiles'],r['browserRawFiles'],r['nativeDownloads'],r['nativeClipboardReads'],r['noJsControls'])==(2,24,84,6,6,2)", step)
+        self.assertIn("r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}", step)
+        self.assertIn("a['targetPassed'] and a['signals']=={'errors':[],'external':[],'http':[]}", step)
+        self.assertIn("[(21,18,18,5),(29,32,32,5),(21,18,18,6)]", step)
+        self.assertIn("['scalar','scalar-restore','vector','denied','vector-restore']", step)
+        self.assertIn("lane['edits'][0]['pick']['tag']=='SELECT' and lane['edits'][0]['pick']['focusVisible']", step)
+        self.assertIn("lane['pointer']['pickerValue']=='15'", step)
+        self.assertIn("assert (e/f'raw/{v}-denied.{ext}').read_bytes()==(e/f'raw/{v}-vector.{ext}').read_bytes()", step)
+        self.assertIn("assert (e/f'raw/{v}-end.{ext}').read_bytes()==(e/f'raw/{v}-vector-restore.{ext}').read_bytes()", step)
+        self.assertIn('test "$(find "$E/native" -type f | wc -l)" -eq 24', step)
+        self.assertIn('test "$(find "$E/raw" -type f | wc -l)" -eq 84', step)
+        for ext, count in (("rgba", 26), ("json", 26), ("wgsl", 32)):
+            self.assertIn(f"test \"$(find \"$E/raw\" -type f -name '*.{ext}' | wc -l)\" -eq {count}", step)
+        self.assertIn('test "$(find "$E" -type f | wc -l)" -eq 125', step)
+        self.assertIn('trap finish EXIT', step)
+        self.assertIn('sha256sum > SHA256SUMS', step)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate must use actual same-host native values")
+        self.assertIn("- 'scripts/r77-studio-shader-editor/**'", workflow)
+        folder = ROOT / "scripts/r77-studio-shader-editor"
+        pins = {
+            "shader-editor-browser.cjs": "6afc66a5f0ee118e2dd561dbb4056c2fbf1fdfc7ea62f052ef8b9ca6aaebbbc7",
+            "verify-shader-editor.py": "daf875d87688ff09cb5a7169bbc790050515e38786cb01f7f608ecbb962906a1",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "shader-editor-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-shader-editor.py"), "--self-test"], text=True)
+        self.assertIn("seven malformed graphs rejected", proof)
 
 
 class PagesTaskCatalogTests(unittest.TestCase):

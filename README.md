@@ -93,6 +93,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Compose contained native GPU display viewports](docs/GPU_DISPLAY_VIEWPORT.md) and [apply bounded native CPU world section volumes](docs/CPU_WORLD_CLIPPING.md). For static mesh inspection, [query ordered object-space triangle contacts](docs/ORDERED_OBJECT_SPACE_TRIANGLE_RAY_CONTACTS.md) directly or through a BVH.
 
+[Render invisible native CPU depth-only occluders](docs/CPU_DEPTH_ONLY_DRAWS.md), or [bind an independent native GPU green opacity map](docs/GPU_OPACITY_MASKS.md) to eligible MASK draws. Both are explicit, bounded render operations, not global material mutations.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

@@ -1769,3 +1769,6 @@ mod r75_local_gltf_pair_tests;
 
 #[cfg(test)]
 mod r76_clip_timeline_tests;
+
+#[cfg(test)]
+mod r77_shader_editor_tests;

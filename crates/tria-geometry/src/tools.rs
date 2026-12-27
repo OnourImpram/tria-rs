@@ -213,7 +213,24 @@ impl MeshData {
     // Shared with the legacy morph-free transform after its original admission check.
     fn transformed_base(&self, matrix: Mat4, normal: Mat4) -> Result<Self, MeshError> {
         let axis = |v: Vec3| matrix.transform_vector(v);
-        let mirrored = axis(Vec3::X).cross(axis(Vec3::Y)).dot(axis(Vec3::Z)) < 0.0;
+        // Match the widened determinant used by Mat4::inverse_affine, which
+        // already admitted this matrix. The f32 triple product can lose its
+        // sign through underflow or overflow despite a usable inverse.
+        let column = |i: usize| {
+            [
+                matrix.elements[i],
+                matrix.elements[i + 1],
+                matrix.elements[i + 2],
+            ]
+            .map(f64::from)
+        };
+        let [x, y, z] = [0, 4, 8].map(column);
+        let yz = [
+            y[1] * z[2] - y[2] * z[1],
+            y[2] * z[0] - y[0] * z[2],
+            y[0] * z[1] - y[1] * z[0],
+        ];
+        let mirrored = x[0] * yz[0] + x[1] * yz[1] + x[2] * yz[2] < 0.0;
         let vertices: Option<Vec<Vertex>> = self
             .vertices()
             .iter()

@@ -31,48 +31,64 @@
     return node;
   }
 
+  // Schema v1 stores node identity as the index in the nodes array. Only
+  // the operation's dependency fields are edges; slots/channels/values are literals.
   function extractInputIds(node) {
-    const refs = [];
-    if (!node || typeof node !== 'object') return refs;
-    for (const [k, v] of Object.entries(node)) {
-      if (k === 'id' || k === 'op' || k === 'value' || k === 'values' || k === 'index') continue;
-      if (typeof v === 'number' && Number.isInteger(v)) {
-        refs.push(v);
-      } else if (Array.isArray(v)) {
-        for (const item of v) {
-          if (typeof item === 'number' && Number.isInteger(item)) refs.push(item);
-        }
-      }
+    switch (node.op) {
+      case 'Add': case 'Sub': case 'Mul': case 'Div': case 'Pow':
+      case 'Min': case 'Max': case 'Cross': case 'Reflect': case 'Dot':
+      case 'ComposeVec2':
+        return [node.a, node.b];
+      case 'Abs': case 'Length': case 'Normalize': case 'Sin': case 'Cos':
+      case 'Fract': case 'Saturate': case 'Noise3D': case 'SimplexNoise3D':
+      case 'Voronoi2D': case 'SampleTexture2D': case 'SwizzleComponent':
+        return [node.input];
+      case 'Clamp': return [node.x, node.lo, node.hi];
+      case 'Refract': return [node.incident, node.normal, node.eta];
+      case 'Step': return [node.edge, node.x];
+      case 'Mix': return [node.a, node.b, node.t];
+      case 'Smoothstep': return [node.edge0, node.edge1, node.x];
+      case 'Fresnel': return [node.power];
+      case 'ComposeVec3': return [node.x, node.y, node.z];
+      case 'ComposeVec4': return [node.x, node.y, node.z, node.w];
+      default: return [];
     }
-    return refs;
+  }
+
+  function isEditable(node) {
+    return node.op === 'ConstFloat' || node.op === 'ConstVec3';
+  }
+
+  function finiteF32(input) {
+    if (!input.value.trim()) return NaN;
+    const value = Math.fround(Number(input.value));
+    return Number.isFinite(value) ? value : NaN;
   }
 
   function nodeSubtitle(node) {
     if (!node || typeof node !== 'object') return '';
     if (typeof node.value === 'number') return node.value.toFixed(2);
-    if (Array.isArray(node.values)) {
-      return '[' + node.values.map(v => Number(v).toFixed(2)).join(', ') + ']';
+    if (Array.isArray(node.value)) {
+      return '[' + node.value.map(v => Number(v).toFixed(2)).join(', ') + ']';
     }
-    if (typeof node.index === 'number') return 'slot #' + node.index;
+    if (typeof node.slot === 'number') return 'slot #' + node.slot;
+    if (node.op === 'SwizzleComponent') return 'channel #' + node.channel;
     return '';
   }
 
   function computeLayout(doc) {
     const nodes = Array.isArray(doc.nodes) ? doc.nodes : [];
-    const byId = new Map();
-    for (const n of nodes) byId.set(n.id, n);
-
     const depthCache = new Map();
     const visiting = new Set();
     function depthOf(id) {
       if (depthCache.has(id)) return depthCache.get(id);
       if (visiting.has(id)) return 0;
       visiting.add(id);
-      const n = byId.get(id);
+      const n = nodes[id];
       let d = 0;
       if (n) {
         for (const src of extractInputIds(n)) {
-          if (byId.has(src)) d = Math.max(d, depthOf(src) + 1);
+          if (Number.isInteger(src) && src >= 0 && src < nodes.length) d = Math.max(d, depthOf(src) + 1);
         }
       }
       visiting.delete(id);
@@ -81,10 +97,10 @@
     }
 
     const cols = new Map();
-    for (const n of nodes) {
-      const col = depthOf(n.id);
+    for (const id of nodes.keys()) {
+      const col = depthOf(id);
       if (!cols.has(col)) cols.set(col, []);
-      cols.get(col).push(n.id);
+      cols.get(col).push(id);
     }
 
     const positions = new Map();
@@ -134,88 +150,125 @@
     const propsBox = el('div', {
       style: 'margin-top:6px;padding:7px 8px;background:#0d121b;border:1px solid #243044;border-radius:6px;display:flex;flex-direction:column;gap:6px;',
     });
-    const propsHint = el('span', { style: 'font-size:11px;color:#8f9db3;' }, 'Click any ConstFloat / ConstVec3 node to live-edit and hot-reload WGSL.');
-    propsBox.append(propsHint);
+    const pickerRow = el('label', {
+      style: 'display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;',
+    }, 'Shader graph node');
+    const picker = el('select', {
+      'aria-label': 'Shader graph node',
+      style: 'flex:1;min-width:0;min-height:44px;',
+      disabled: '',
+    });
+    pickerRow.append(picker);
 
     const statusLine = el('div', {
-      class: 'mono',
+      class: 'mono', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true',
       style: 'margin-top:4px;font-size:11px;color:#3ecf8e;min-height:14px;overflow-wrap:anywhere;',
     }, '');
 
-    mountEl.append(bar, wrap, propsBox, statusLine);
+    mountEl.append(bar, wrap, pickerRow, propsBox, statusLine);
 
     function setStatus(msg, isErr) {
       statusLine.textContent = msg || '';
       statusLine.style.color = isErr ? '#ef6461' : '#3ecf8e';
     }
 
-    function applyDocTransactionally() {
-      if (!currentDoc || !callbacks || !callbacks.onApplyJson) return;
+    function applyValue(id, value, summary) {
+      if (!currentDoc || selectedId !== id || !callbacks || !callbacks.onApplyJson) return;
+      // Stage a JSON-only copy. The native graph parser/compiler is authoritative;
+      // a rejected edit never changes the visible graph or its next candidate.
+      const next = JSON.parse(JSON.stringify(currentDoc));
+      next.nodes[id].value = value;
       try {
-        const err = callbacks.onApplyJson(JSON.stringify(currentDoc));
+        const err = callbacks.onApplyJson(JSON.stringify(next));
         if (err) {
           setStatus('Rejected (kept previous shader): ' + err, true);
-        } else {
-          setStatus('Compiled & hot-reloaded WGSL live.', false);
+          return;
         }
       } catch (e) {
         setStatus('Rejected (kept previous shader): ' + (e && e.message ? e.message : String(e)), true);
+        return;
       }
+      currentDoc = next;
+      summary.textContent = nodeSubtitle(currentDoc.nodes[id]);
+      renderSvg();
+      setStatus('Compiled & hot-reloaded WGSL live.', false);
     }
+
+    function syncPicker() {
+      picker.replaceChildren();
+      picker.disabled = !currentDoc || currentDoc.nodes.length === 0;
+      if (picker.disabled) return;
+      currentDoc.nodes.forEach((n, id) => {
+        picker.append(el('option', { value: String(id) }, '#' + id + ' ' + n.op));
+      });
+      picker.value = String(selectedId);
+    }
+
+    function selectNode(id) {
+      if (!currentDoc || !Number.isInteger(id) || !currentDoc.nodes[id]) return;
+      selectedId = id;
+      picker.value = String(id);
+      renderProps();
+      renderSvg();
+    }
+
+    picker.onchange = () => {
+      selectNode(Number(picker.value));
+      const pos = positions.get(selectedId);
+      if (!pos) return;
+      // Reveal in the scrollable graph only; never shift the whole page or
+      // move keyboard focus away from the native selector.
+      if (pos.x < wrap.scrollLeft) wrap.scrollLeft = pos.x;
+      else if (pos.x + NODE_W > wrap.scrollLeft + wrap.clientWidth) wrap.scrollLeft = pos.x + NODE_W - wrap.clientWidth;
+      if (pos.y < wrap.scrollTop) wrap.scrollTop = pos.y;
+      else if (pos.y + NODE_H > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = pos.y + NODE_H - wrap.clientHeight;
+    };
 
     function renderProps() {
       propsBox.replaceChildren();
-      if (!currentDoc || selectedId === null) {
-        propsBox.append(el('span', { style: 'font-size:11px;color:#8f9db3;' }, 'Click any ConstFloat / ConstVec3 node in the SVG graph to live-edit.'));
+      const node = currentDoc?.nodes[selectedId];
+      if (!node) {
+        propsBox.append(el('span', { style: 'font-size:11px;color:#8f9db3;' }, 'Select a ConstFloat / ConstVec3 node to live-edit WGSL.'));
         return;
       }
-      const node = (currentDoc.nodes || []).find(n => n.id === selectedId);
-      if (!node) return;
+      const id = selectedId;
       const head = el('div', { class: 'row' });
+      const summary = el('span', { class: 'mono', style: 'font-size:10.5px;color:#8f9db3;' }, nodeSubtitle(node) || 'wire node');
       head.append(
-        el('span', { class: 'mono', style: 'font-size:11px;color:#f6b654;' }, '#' + node.id + ' ' + (node.op || 'Node')),
-        el('span', { class: 'mono', style: 'font-size:10.5px;color:#64748b;' }, nodeSubtitle(node) || 'wire node')
+        el('span', { class: 'mono', style: 'font-size:11px;color:#f6b654;' }, '#' + id + ' ' + (node.op || 'Node')),
+        summary
       );
       propsBox.append(head);
 
-      if (node.op === 'ConstFloat' && typeof node.value === 'number') {
-        const row = el('div', { class: 'row' });
-        const lbl = el('label', { style: 'font-size:11.5px;color:#c4cfdf;' }, 'value');
-        const inp = el('input', { type: 'number', step: '0.05', value: String(node.value) });
-        const applyBtn = el('button', { class: 'btn-amber btn-sm', type: 'button' }, 'Apply');
+      if (isEditable(node)) {
+        const scalar = node.op === 'ConstFloat';
+        const values = scalar ? [node.value] : node.value;
+        const names = scalar ? ['Value'] : ['X', 'Y', 'Z'];
+        const row = el('div', { style: 'display:flex;gap:6px;align-items:end;flex-wrap:wrap;' });
+        const inputs = values.map((val, i) => {
+          const label = el('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:#c4cfdf;' }, names[i]);
+          const input = el('input', {
+            type: 'number', step: 'any', value: String(val), 'aria-label': names[i],
+            style: 'width:' + (scalar ? 90 : 64) + 'px;min-height:44px;',
+          });
+          label.append(input);
+          row.append(label);
+          return input;
+        });
+        const applyBtn = el('button', { class: 'btn-amber btn-sm', type: 'button', style: 'min-height:44px;' }, 'Apply');
         applyBtn.onclick = () => {
-          const v = Number(inp.value);
-          if (!Number.isFinite(v)) { setStatus('Value must be finite.', true); return; }
-          node.value = v;
-          renderSvg();
-          applyDocTransactionally();
+          const parsed = inputs.map(finiteF32);
+          if (!parsed.every(Number.isFinite)) {
+            setStatus('Rejected: enter finite f32 values within range.', true);
+            return;
+          }
+          applyValue(id, scalar ? parsed[0] : parsed, summary);
         };
-        row.append(lbl, inp, applyBtn);
-        propsBox.append(row);
-      } else if (node.op === 'ConstVec3' && Array.isArray(node.values) && node.values.length === 3) {
-        const row = el('div', { style: 'display:flex;gap:4px;align-items:center;flex-wrap:wrap;' });
-        const inputs = node.values.map(val =>
-          el('input', {
-            type: 'number',
-            step: '0.05',
-            value: String(val),
-            style: 'width:64px;',
-          })
-        );
-        const applyBtn = el('button', { class: 'btn-amber btn-sm', type: 'button' }, 'Apply');
-        applyBtn.onclick = () => {
-          const parsed = inputs.map(i => Number(i.value));
-          if (!parsed.every(Number.isFinite)) { setStatus('All RGB/XYZ values must be finite.', true); return; }
-          node.values = parsed;
-          renderSvg();
-          applyDocTransactionally();
-        };
-        inputs.forEach(i => row.append(i));
         row.append(applyBtn);
         propsBox.append(row);
       } else {
         const inputs = extractInputIds(node);
-        const info = inputs.length ? 'Inputs: ' + inputs.map(i => '#' + i).join(', ') : 'Built-in shader input node';
+        const info = inputs.length ? 'Inputs: ' + inputs.map(i => '#' + i).join(', ') : 'No node inputs';
         propsBox.append(el('span', { class: 'mono', style: 'font-size:11px;color:#8f9db3;' }, info));
       }
     }
@@ -225,6 +278,8 @@
       if (!currentDoc || !Array.isArray(currentDoc.nodes)) return;
 
       const nodes = currentDoc.nodes;
+      const outputs = new Set(Object.values(currentDoc.output));
+      if (currentDoc.displacement !== null) outputs.add(currentDoc.displacement);
       svg.setAttribute('width', String(viewW));
       svg.setAttribute('height', String(viewH));
       svg.setAttribute('viewBox', '0 0 ' + viewW + ' ' + viewH);
@@ -235,8 +290,8 @@
       const nodeGroup = svgEl('g', {});
 
       // Draw curved cubic Bezier wires from upstream node output to downstream input
-      for (const n of nodes) {
-        const dst = positions.get(n.id);
+      for (const [id, n] of nodes.entries()) {
+        const dst = positions.get(id);
         if (!dst) continue;
         const inputs = extractInputIds(n);
         inputs.forEach((srcId, idx) => {
@@ -248,9 +303,9 @@
           const y2 = dst.y + 14 + Math.min(idx, 2) * 10;
           const cx = Math.max(28, Math.abs(x2 - x1) * 0.45);
           const d = 'M ' + x1 + ' ' + y1 + ' C ' + (x1 + cx) + ' ' + y1 + ', ' + (x2 - cx) + ' ' + y2 + ', ' + x2 + ' ' + y2;
-          const active = selectedId === n.id || selectedId === srcId;
+          const active = selectedId === id || selectedId === srcId;
           wireGroup.append(svgEl('path', {
-            d,
+            d, 'data-source-node': srcId, 'data-target-node': id,
             stroke: active ? '#e89b2c' : '#394a66',
             'stroke-width': active ? '2.1' : '1.5',
           }));
@@ -258,17 +313,18 @@
       }
 
       // Draw draggable node boxes
-      for (const n of nodes) {
-        const pos = positions.get(n.id);
+      for (const [id, n] of nodes.entries()) {
+        const pos = positions.get(id);
         if (!pos) continue;
-        const isSel = selectedId === n.id;
-        const isEditable = n.op === 'ConstFloat' || n.op === 'ConstVec3';
-        const isOut = currentDoc.outputs && Object.values(currentDoc.outputs).includes(n.id);
-        const stroke = isSel ? '#f6b654' : (isOut ? '#3ecf8e' : (isEditable ? '#e89b2c' : '#2c3a52'));
+        const isSel = selectedId === id;
+        const editable = isEditable(n);
+        const isOut = outputs.has(id);
+        const stroke = isSel ? '#f6b654' : (isOut ? '#3ecf8e' : (editable ? '#e89b2c' : '#2c3a52'));
         const fill = isSel ? '#243048' : '#131a27';
 
         const g = svgEl('g', {
           transform: 'translate(' + pos.x + ',' + pos.y + ')',
+          'data-node-index': id,
           style: 'cursor:pointer;',
         });
         g.append(svgEl('rect', {
@@ -289,13 +345,13 @@
           fill: '#e9eef6',
           stroke: 'none',
           style: 'font:600 11px ui-monospace,Consolas,monospace;pointer-events:none;',
-        }, '#' + n.id + ' ' + String(n.op || 'Node').slice(0, 16)));
+        }, '#' + id + ' ' + String(n.op || 'Node').slice(0, 16)));
         const sub = nodeSubtitle(n) || (isOut ? 'OUTPUT' : '');
         if (sub) {
           g.append(svgEl('text', {
             x: '10',
             y: '33',
-            fill: isEditable ? '#f6b654' : '#8f9db3',
+            fill: editable ? '#f6b654' : '#8f9db3',
             stroke: 'none',
             style: 'font:500 10px ui-monospace,Consolas,monospace;pointer-events:none;',
           }, sub.slice(0, 22)));
@@ -304,9 +360,7 @@
         // Pointer drag + click selection
         g.addEventListener('pointerdown', ev => {
           ev.stopPropagation();
-          selectedId = n.id;
-          renderProps();
-          renderSvg();
+          selectNode(id);
           const startX = ev.clientX;
           const startY = ev.clientY;
           const orig = { x: pos.x, y: pos.y };
@@ -348,19 +402,26 @@
           selectedId = null;
           svg.replaceChildren();
           badge.textContent = 'No shader graph';
+          syncPicker();
+          setStatus('', false);
           renderProps();
           return;
         }
         try {
-          currentDoc = JSON.parse(jsonText);
-          const layout = computeLayout(currentDoc);
+          const next = JSON.parse(jsonText);
+          if (next.schema_version !== 1 || !Array.isArray(next.nodes) || !next.output) {
+            throw new Error('Expected canonical shader graph schema v1');
+          }
+          const layout = computeLayout(next);
+          currentDoc = next;
           positions = layout.positions;
           viewW = layout.width;
           viewH = layout.height;
-          if (selectedId === null || !(currentDoc.nodes || []).some(n => n.id === selectedId)) {
-            const editable = (currentDoc.nodes || []).find(n => n.op === 'ConstFloat' || n.op === 'ConstVec3');
-            selectedId = editable ? editable.id : ((currentDoc.nodes || [])[0]?.id ?? null);
+          if (selectedId === null || !currentDoc.nodes[selectedId]) {
+            const editable = currentDoc.nodes.findIndex(isEditable);
+            selectedId = editable >= 0 ? editable : (currentDoc.nodes.length ? 0 : null);
           }
+          syncPicker();
           setStatus('', false);
           renderSvg();
           renderProps();

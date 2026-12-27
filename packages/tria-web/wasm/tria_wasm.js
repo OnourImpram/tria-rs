@@ -1195,6 +1195,24 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
+     * The whole file is limited to max_bytes, at most 8 MiB, and the regular
+     * import vertex/index limits. Unsupported topology or streams are rejected.
+     * No scene, transform, material, rendering or geometry allocation changes.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    export_geometry_ply(id, max_bytes) {
+        const ret = wasm.triaengine_export_geometry_ply(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Bakes a finite, invertible column-major affine matrix into a new static
      * local geometry. Preserves represented streams and the source's normal
      * update policy. The stored payload (including hidden UV0) must fit the
@@ -1327,7 +1345,7 @@ export class TriaEngine {
     }
     /**
      * `[eye, target, fov y, near, far]` of the retained perspective camera, 9 numbers.
-     * Use `orthographic_camera_values` to query the active orthographic setup.
+     * Use `orthographic_camera_bounds_values` to query the active orthographic setup.
      * @returns {Float32Array}
      */
     camera_values() {
@@ -1417,11 +1435,51 @@ export class TriaEngine {
     }
     /**
      * Owned `[eye3, target3, up3, xMag, yMag, near, far]` of the active
-     * symmetric orthographic camera, or an empty list for perspective.
+     * orthographic camera, or an empty list for perspective. Magnifications
+     * are half-extents only; use `orthographic_camera_bounds_values` to
+     * distinguish asymmetric bounds without losing their authored offsets.
      * @returns {Float32Array}
      */
     orthographic_camera_values() {
         const ret = wasm.triaengine_orthographic_camera_values(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Activates an explicitly authored orthographic camera at its fixed eye.
+     * Ordered finite view-space bounds may be asymmetric and survive resize.
+     * End orbit first; projected Gaussian splat batches require perspective.
+     * An invalid pose, projection or viewport ray leaves the previous camera intact.
+     * @param {Float32Array} eye
+     * @param {Float32Array} target
+     * @param {Float32Array} up
+     * @param {number} left
+     * @param {number} right
+     * @param {number} bottom
+     * @param {number} top
+     * @param {number} near
+     * @param {number} far
+     */
+    set_orthographic_camera_bounds(eye, target, up, left, right, bottom, top, near, far) {
+        const ptr0 = passArrayF32ToWasm0(eye, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(target, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF32ToWasm0(up, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_orthographic_camera_bounds(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, left, right, bottom, top, near, far);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Owned `[eye3, target3, up3, left, right, bottom, top, near, far]`
+     * of the active orthographic camera (symmetric or not), empty for perspective.
+     * @returns {Float32Array}
+     */
+    orthographic_camera_bounds_values() {
+        const ret = wasm.triaengine_orthographic_camera_bounds_values(this.__wbg_ptr);
         var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v1;

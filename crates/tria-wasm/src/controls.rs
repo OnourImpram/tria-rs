@@ -116,7 +116,7 @@ impl TriaEngine {
 #[wasm_bindgen]
 impl TriaEngine {
     /// `[eye, target, fov y, near, far]` of the retained perspective camera, 9 numbers.
-    /// Use `orthographic_camera_values` to query the active orthographic setup.
+    /// Use `orthographic_camera_bounds_values` to query the active orthographic setup.
     #[must_use]
     pub fn camera_values(&self) -> Vec<f32> {
         let mut all = self.camera.eye().to_array().to_vec();
@@ -185,8 +185,94 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Activates an explicitly authored orthographic camera at its fixed eye.
+    /// Ordered finite view-space bounds may be asymmetric and survive resize.
+    /// End orbit first; projected Gaussian splat batches require perspective.
+    /// An invalid pose, projection or viewport ray leaves the previous camera intact.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_orthographic_camera_bounds(
+        &mut self,
+        eye: &[f32],
+        target: &[f32],
+        up: &[f32],
+        left: f32,
+        right: f32,
+        bottom: f32,
+        top: f32,
+        near: f32,
+        far: f32,
+    ) -> Result<()> {
+        if self.controls.is_some() {
+            return Err("end orbit controls before adopting an orthographic camera".into());
+        }
+        if !self.stage.splat_batches.is_empty() {
+            return Err("projected Gaussian splat batches require a perspective camera".into());
+        }
+        finite(
+            "orthographic bounds",
+            &[left, right, bottom, top, near, far],
+        )?;
+        if left >= right || bottom >= top || near < 0.0 || far <= near {
+            return Err(
+                "orthographic bounds require left < right, bottom < top and 0 <= near < far".into(),
+            );
+        }
+        let vector = |name: &str, v: &[f32]| -> Result<Vec3> {
+            let &[x, y, z] = v else {
+                return Err(Failure(format!("expected three `{name}` values")));
+            };
+            finite(name, v)?;
+            Ok(Vec3::new(x, y, z))
+        };
+        let camera = OrthographicCamera::new(
+            vector("eye", eye)?,
+            vector("target", target)?,
+            vector("up", up)?,
+            left,
+            right,
+            bottom,
+            top,
+            near,
+            far,
+        )?;
+        // A finite matrix alone can still have an unrepresentable inverse or
+        // world-space ray. Check the authored viewport before committing.
+        let view = camera.snapshot()?;
+        for (x, y) in [
+            (0.0, 0.0),
+            (-1.0, -1.0),
+            (-1.0, 1.0),
+            (1.0, -1.0),
+            (1.0, 1.0),
+        ] {
+            view.ray_from_ndc(x, y)?;
+        }
+        let switched = self.orthographic_camera.replace(camera).is_none();
+        if switched {
+            self.reset_camera_projection_history();
+        }
+        Ok(())
+    }
+
+    /// Owned `[eye3, target3, up3, left, right, bottom, top, near, far]`
+    /// of the active orthographic camera (symmetric or not), empty for perspective.
+    #[must_use]
+    pub fn orthographic_camera_bounds_values(&self) -> Vec<f32> {
+        let Some(camera) = self.orthographic_camera else {
+            return Vec::new();
+        };
+        let mut all = camera.eye().to_array().to_vec();
+        all.extend(camera.target().to_array());
+        all.extend(camera.up().to_array());
+        all.extend(camera.bounds());
+        all.extend(camera.clip_distances());
+        all
+    }
+
     /// Owned `[eye3, target3, up3, xMag, yMag, near, far]` of the active
-    /// symmetric orthographic camera, or an empty list for perspective.
+    /// orthographic camera, or an empty list for perspective. Magnifications
+    /// are half-extents only; use `orthographic_camera_bounds_values` to
+    /// distinguish asymmetric bounds without losing their authored offsets.
     #[must_use]
     pub fn orthographic_camera_values(&self) -> Vec<f32> {
         let Some(camera) = self.orthographic_camera else {
@@ -195,8 +281,9 @@ impl TriaEngine {
         let mut all = camera.eye().to_array().to_vec();
         all.extend(camera.target().to_array());
         all.extend(camera.up().to_array());
-        let [_, x_mag, _, y_mag] = camera.bounds();
-        all.extend([x_mag, y_mag]);
+        let [left, right, bottom, top] = camera.bounds();
+        let half_extent = |lo, hi| ((f64::from(hi) - f64::from(lo)) * 0.5) as f32;
+        all.extend([half_extent(left, right), half_extent(bottom, top)]);
         all.extend(camera.clip_distances());
         all
     }
@@ -343,3 +430,7 @@ mod r69_orthographic_controls;
 mod r69_orthographic_tests;
 #[cfg(test)]
 mod r69_splat_camera_boundary;
+#[cfg(test)]
+mod r77_ortho_bounds_controls;
+#[cfg(test)]
+mod r77_ortho_bounds_tests;

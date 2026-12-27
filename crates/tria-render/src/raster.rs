@@ -8,15 +8,16 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CpuBakedLightmap, CpuBakedLightmapError, CpuDrawClipPlane, CpuDrawClipVolume,
-    CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError, CpuWorldClipVolumeError,
-    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
-    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CpuBakedLightmap, CpuBakedLightmapError, CpuDepthOnlyError, CpuDrawClipPlane,
+    CpuDrawClipVolume, CpuDrawOpacityMask, CpuOpacityMaskError, CpuWorldClipError,
+    CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus,
+    EnvironmentLighting, FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material,
+    NativeRenderProfile, NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig,
+    RawPointPixelPick, ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     clustered::evaluate_eon_diffuse,
+    depth_only,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
     ibl::{Environment, EnvironmentSurface},
@@ -1664,6 +1665,7 @@ struct DrawBindings<'a> {
     clip_planes: &'a [CpuDrawClipPlane],
     clip_volumes: &'a [CpuDrawClipVolume<'a>],
     opacity_masks: &'a [PreparedOpacityMask<'a>],
+    depth_only: &'a [usize],
 }
 
 impl SoftwareFramebuffer {
@@ -1860,6 +1862,48 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render specified original draw ordinals as invisible CPU depth occluders.
+    ///
+    /// At most 256 distinct static, noncaster, nonselected, plain unlit
+    /// opaque untextured triangle draws may be bound. The existing
+    /// visibility, clipping, winding, strictly nearer depth test and draw
+    /// order are unchanged. A passing occluder writes only depth, preserving
+    /// the preceding HDR color and alpha (or the clear). This is not a depth
+    /// prepass: later draws still encounter the ordinary depth test.
+    ///
+    /// Nonempty requests require neutral Linear or default Reinhard post
+    /// conversion, without active outlines, debug lines, particles or splats.
+    /// The ordinary frame and every request are checked before target writes;
+    /// later ordinary rendering failures retain the ordinary error behavior.
+    /// Empty requests use the ordinary path. Workers are clamped to 1..=16.
+    /// The frame remains unchanged; this standalone option neither composes
+    /// other explicit render profiles nor changes shadow or geometry queries.
+    pub fn render_with_depth_only_draws(
+        &mut self,
+        frame: &Frame,
+        requests: &[usize],
+        workers: usize,
+    ) -> Result<(), CpuDepthOnlyError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        frame.validate()?;
+        let prepared = depth_only::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                depth_only: &prepared,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render using the explicitly opted CPU smooth screen-transmission profile.
     ///
     /// Supported frames sample one immutable opaque scene color/depth snapshot.
@@ -1985,6 +2029,7 @@ impl SoftwareFramebuffer {
             clip_planes,
             clip_volumes,
             opacity_masks,
+            depth_only,
         } = bindings;
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -2082,18 +2127,20 @@ impl SoftwareFramebuffer {
                 let plane = world_clip::for_draw(clip_planes, draw_index);
                 let volume = world_clip::volume_for_draw(clip_volumes, draw_index);
                 let opacity = opacity_mask::for_draw(opacity_masks, draw_index);
+                let depth_only = depth_only.binary_search(&draw_index).is_ok();
                 batch.push((
                     draw,
                     binding,
                     plane,
                     volume,
                     opacity,
+                    depth_only,
                     Ok(ScreenMesh::default()),
                 ));
             }
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
-                for (draw, binding, _, _, opacity, mesh) in chunk {
+                for (draw, binding, _, _, opacity, _, mesh) in chunk {
                     *mesh = ScreenMesh::new_with_complementary(
                         frame,
                         draw,
@@ -2106,17 +2153,19 @@ impl SoftwareFramebuffer {
             });
             let mut batch = batch
                 .into_iter()
-                .map(|(draw, binding, plane, volume, opacity, mesh)| {
-                    mesh.map(|mesh| (draw, binding, plane, volume, opacity, mesh))
-                })
+                .map(
+                    |(draw, binding, plane, volume, opacity, depth_only, mesh)| {
+                        mesh.map(|mesh| (draw, binding, plane, volume, opacity, depth_only, mesh))
+                    },
+                )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
-                for (draw, binding, plane, volume, opacity, mesh) in &batch {
+                for (draw, binding, plane, volume, opacity, depth_only, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
                         band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
                             &light,
@@ -2127,6 +2176,7 @@ impl SoftwareFramebuffer {
                                 clip_plane: *plane,
                                 clip_volume: *volume,
                                 opacity: *opacity,
+                                depth_only: *depth_only,
                                 ..Default::default()
                             },
                         );
@@ -3453,7 +3503,7 @@ fn line_color(a: Corner, b: Corner, t: f32) -> Option<[f32; 4]> {
 /// Only the opaque, untextured built-in unlit triangle path may skip
 /// shading-only interpolation. Explicit MASK(0), optical transmission,
 /// all texture slots and flat/other geometry retain the generic path.
-fn plain_unlit_triangle(draw: &Draw) -> bool {
+pub(crate) fn plain_unlit_triangle(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
         && m.is_unlit()
@@ -3474,6 +3524,7 @@ struct TriangleContext<'a> {
     clip_plane: Option<&'a CpuDrawClipPlane>,
     clip_volume: Option<CpuDrawClipVolume<'a>>,
     opacity: Option<PreparedOpacityMask<'a>>,
+    depth_only: bool,
 }
 
 // The initial authored rear-normal-map correction is conservative. Admit
@@ -3579,9 +3630,20 @@ impl Band<'_> {
                 // Separate ordinary, one-plane and section-volume sample
                 // loops. Unbound triangles (including plain unlit) do not
                 // pay a per-pixel plane test.
-                if volume {
+                if context.depth_only {
+                    // Only the new validated standalone binding can reach
+                    // this sample loop; no ordinary per-pixel color mask.
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true>(
+                        light,
+                        draw,
+                        t,
+                        false,
+                        plain_context,
+                        false,
+                    );
+                } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false>(
                             light,
                             draw,
                             t,
@@ -3590,26 +3652,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -3724,6 +3786,7 @@ impl Band<'_> {
         const SCREEN_REFRACTION: bool,
         const WORLD_CLIP: bool,
         const WORLD_VOLUME: bool,
+        const DEPTH_ONLY: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -3739,6 +3802,7 @@ impl Band<'_> {
             clip_plane,
             clip_volume,
             opacity,
+            depth_only: _,
         } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
@@ -3879,6 +3943,12 @@ impl Band<'_> {
                         .expect("world section-volume distances")
                         .keeps(w)
                 {
+                    continue;
+                }
+                if DEPTH_ONLY {
+                    // Identical coverage and depth admission as plain unlit;
+                    // keep every previous HDR lane, including alpha.
+                    self.depth[i] = depth;
                     continue;
                 }
                 let [a, b, c] = w.map(|v| v / sum);

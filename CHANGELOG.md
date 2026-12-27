@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Round 77: depth-only occlusion, reflected affine baking, native GPU opacity, PLY export, camera bounds and Studio shader graph editing
+
+- Render invisible native CPU occluders by original draw ordinal, preserving ordinary draw order and contributing depth without changing the HDR color/alpha lanes. [Scope](docs/CPU_DEPTH_ONLY_DRAWS.md).
+- Correct reflected affine bake orientation for admitted very small, anisotropic and large bases by using the widened determinant already used for inverse admission. Preserve topology, non-orientation vertex fields, morphs and source data. [Scope](docs/POSITION_MORPH_AFFINE_BAKE.md).
+- Add bounded native Full1/Full4 independent green opacity MASK sampling with its own UV chart and transform. Preserve ordinary neighboring draw coverage and keep Tier1 nonempty requests explicitly unsupported. [Scope](docs/GPU_OPACITY_MASKS.md).
+- Export owned, bounded local binary PLY from a stored geometry through both Web entries, preserving the legacy writer encoding, rejecting omitted streams and retaining geometry ownership. [Asset workflow](docs/EXTERNAL_ASSET_WORKFLOW.md).
+- Add explicit asymmetric orthographic camera bounds and an owned full camera snapshot in both Web entries, preserving legacy symmetric behavior and fixed bounds on resize. [SDK](packages/tria-web/README.md).
+- Studio's shader graph editor displays canonical native ordinal nodes, typed edges and output marks. Keyboard selection and scalar/vector edits share the native transaction; invalid candidates leave graph, WGSL and output unchanged.
+
+- The [old baseline](https://github.com/OnourImpram/tria-rs/actions/runs/52054842275) and [isolated SDK diagnostic recovery](https://github.com/OnourImpram/tria-rs/actions/runs/52055310151) preserve the exact historical negative and healthy controls. The [first corrected attempt](https://github.com/OnourImpram/tria-rs/actions/runs/52057389529) failed at a duplicate private PLY helper name before corrected runtime. The repair changes only the three writer identifier occurrences, and the [four strict compile/format checks](https://github.com/OnourImpram/tria-rs/actions/runs/52057684133) passed.
+- The [corrected V2 proof](https://github.com/OnourImpram/tria-rs/actions/runs/52057971884) completed all seven jobs, including 1,612 native tests in each debug and release profile, 13 intentional ignores and all 1,606 prior named passing results. Native CPU depth-only proof covers 464 complete color/depth buffers, including 144 exact historical buffers. Native GPU opacity proof covers 234 primary full RGBA images, including 20 exact intended changes and 214 retained images, plus 733 exact adjacent historical images and 35 typed denial controls. GPU evidence uses software Vulkan; no physical GPU performance or universal engine superiority is claimed. The affine proof retains all unrelated fields and healthy/rejection cases across both profiles.
+- The fresh source-bound Web and Studio proof records 689 SDK tests, 321 installed-package tests, 43 TAP records, 36 strict declaration fixtures per canonical resolution mode, 45 canonical package witnesses (43 retained), 70 package members, 30 raw cohorts and nine learning scopes. Studio retains old native/browser control frames while verifying ordinal layout, keyboard and transactional edits. Official Three.js r188 comparison, distribution, cross-platform CI and live Pages verification remain separate release gates.
+
 ### Round 76: section volumes, ordered triangle contacts, GPU viewports, position ranges, SPZ and Studio clip bounds
 
 - Add bounded All/Any native CPU world section volumes, retaining existing single-plane and ordinary rendering behavior and atomic validation. [Scope](docs/CPU_WORLD_CLIPPING.md).

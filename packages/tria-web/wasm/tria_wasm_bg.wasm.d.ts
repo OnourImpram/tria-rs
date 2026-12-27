@@ -40,6 +40,7 @@ export const triaengine_create_texture_with_filter: (a: number, b: number, c: nu
 export const triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
 export const triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
+export const triaengine_export_geometry_ply: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];
 export const triaengine_export_scene_glb: (a: number, b: number) => [number, number, number, number];
 export const triaengine_export_scene_glb_with_animations: (a: number, b: number) => [number, number, number, number];
@@ -80,6 +81,7 @@ export const triaengine_node_values: (a: number, b: number) => [number, number, 
 export const triaengine_node_visible: (a: number, b: number) => [number, number, number];
 export const triaengine_node_world: (a: number, b: number) => [number, number, number, number];
 export const triaengine_node_world_to_local: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+export const triaengine_orthographic_camera_bounds_values: (a: number) => [number, number];
 export const triaengine_orthographic_camera_values: (a: number) => [number, number];
 export const triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_pick_draw_hits: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
@@ -131,6 +133,7 @@ export const triaengine_set_node_shadows: (a: number, b: number, c: number, d: n
 export const triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
 export const triaengine_set_node_visible: (a: number, b: number, c: number) => [number, number];
 export const triaengine_set_orthographic_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number];
+export const triaengine_set_orthographic_camera_bounds: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number];
 export const triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const triaengine_set_post_process_cinematic: (a: number, b: number) => void;
 export const triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];

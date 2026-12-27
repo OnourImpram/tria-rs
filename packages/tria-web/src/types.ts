@@ -76,6 +76,28 @@ export interface OrthographicCameraOptions {
   far: number;
 }
 
+/** Explicit fixed-eye orthographic view-space bounds. All fields are required. */
+export interface OrthographicBoundsOptions {
+  /** Position of the camera. */
+  eye: Vec3Tuple;
+  /** Look-at point; must differ from the eye. */
+  target: Vec3Tuple;
+  /** Authored nonzero world-up direction, not parallel to the view. */
+  up: Vec3Tuple;
+  /** Left view-space coordinate, strictly smaller than right. */
+  left: number;
+  /** Right view-space coordinate, strictly larger than left. */
+  right: number;
+  /** Bottom view-space coordinate, strictly smaller than top. */
+  bottom: number;
+  /** Top view-space coordinate, strictly larger than bottom. */
+  top: number;
+  /** Nonnegative near clipping distance. */
+  near: number;
+  /** Far clipping distance, strictly farther than near. */
+  far: number;
+}
+
 /** Column-major 4x4 matrix. */
 export type Mat4 = Float32Array;
 
@@ -794,6 +816,9 @@ export type CameraState = Readonly<Required<Omit<CameraOptions, "up">>>;
 
 /** An owned snapshot of the active symmetric orthographic camera. */
 export type OrthographicCameraState = Readonly<OrthographicCameraOptions>;
+
+/** Owned exact authored bounds of the active orthographic camera, symmetric or asymmetric. */
+export type OrthographicBoundsState = Readonly<OrthographicBoundsOptions>;
 
 /** World-space ray through the active camera, independent of scene geometry. */
 export interface CameraRay {

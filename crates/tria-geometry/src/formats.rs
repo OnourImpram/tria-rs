@@ -1678,6 +1678,88 @@ pub fn to_ply(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
         Topology::PointList => &[],
         _ => corners(mesh)?,
     };
+    let mut out = ply_export_header(mesh, faces).into_bytes();
+    ply_payload(mesh, faces, &mut out);
+    Ok(out)
+}
+
+/// Writes one bounded static local binary little-endian PLY using the legacy
+/// writer's position, normal, file-oriented UV, and optional sRGB float RGBA
+/// encoding. The complete file is limited to `max_bytes` (at most 8 MiB),
+/// with the default ordinary PLY input vertex/index limits. Output storage is
+/// reserved fallibly after checked size and loss admission; transport and
+/// other live allocations are not part of this file-byte budget.
+///
+/// Empty triangles, nonidentity point indices, lines, extra vertex streams
+/// (tangent, additional UVs, skin, morph), and linear colors outside [0, 1]
+/// are rejected instead of silently dropping or clamping them. This does not
+/// export scene transforms, materials, deformation or arbitrary PLY fields.
+/// The historical `to_ply` function and its permissive behavior are unchanged.
+pub fn to_ply_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
+    let limits = PlyImportLimits::default();
+    if max_bytes > limits.max_file_bytes {
+        return bad("PLY export maxBytes exceeds 8 MiB");
+    }
+    let count = mesh.vertices().len();
+    let indices = mesh.indices();
+    // Bound the represented topology before scanning attributes or reserving output.
+    if count == 0 || count > limits.max_source_vertices {
+        return bad("PLY export requires 1 to 250000 stored vertices");
+    }
+    if indices.len() > limits.max_indices {
+        return bad("PLY export index item limit exceeded");
+    }
+    let faces: &[[u32; 3]] = match mesh.topology() {
+        Topology::TriangleList if !indices.is_empty() => corners(mesh)?,
+        Topology::PointList if indices.len() == count => &[],
+        _ => {
+            return bad("PLY export requires nonempty triangles or identity-indexed points");
+        }
+    };
+    if mesh.tangents().is_some()
+        || mesh.uv1().is_some()
+        || mesh.source_uv0().is_some()
+        || mesh.joints().is_some()
+        || mesh.weights().is_some()
+        || !mesh.morph_targets().is_empty()
+    {
+        return bad("PLY export would omit an extra vertex stream");
+    }
+    let mut out = ply_export_header(mesh, faces).into_bytes();
+    let stride = if mesh.colors().is_some() { 48 } else { 32 };
+    let total = count
+        .checked_mul(stride)
+        .and_then(|n| faces.len().checked_mul(13).and_then(|f| n.checked_add(f)))
+        .and_then(|n| out.len().checked_add(n))
+        .filter(|&n| n <= max_bytes)
+        .ok_or_else(|| {
+            MeshFileError::Format(format!("PLY export exceeds maxBytes ({max_bytes})"))
+        })?;
+    if mesh.topology() == Topology::PointList
+        && indices
+            .iter()
+            .enumerate()
+            .any(|(i, &index)| i != index as usize)
+    {
+        return bad(
+            "PLY export point indices must enumerate stored vertices exactly once in order",
+        );
+    }
+    if mesh
+        .colors()
+        .is_some_and(|colors| colors.iter().flatten().any(|c| !(0.0..=1.0).contains(c)))
+    {
+        return bad("PLY export requires linear RGBA in [0, 1]");
+    }
+    mesh.validate()?;
+    out.try_reserve_exact(total - out.len())
+        .map_err(|_| MeshFileError::Format("PLY export output allocation failed".into()))?;
+    ply_payload(mesh, faces, &mut out);
+    debug_assert_eq!(out.len(), total);
+    Ok(out)
+}
+
+fn ply_export_header(mesh: &MeshData, faces: &[[u32; 3]]) -> String {
     let mut head = format!(
         "ply\nformat binary_little_endian 1.0\ncomment Tria.rs\nelement vertex {}\n",
         mesh.vertices().len()
@@ -1698,7 +1780,10 @@ pub fn to_ply(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
         );
     }
     head.push_str("end_header\n");
-    let mut out = head.into_bytes();
+    head
+}
+
+fn ply_payload(mesh: &MeshData, faces: &[[u32; 3]], out: &mut Vec<u8>) {
     for (i, v) in mesh.vertices().iter().enumerate() {
         let (p, n) = (v.position, v.normal);
         let values = [p.x, p.y, p.z, n.x, n.y, n.z, v.uv[0], 1.0 - v.uv[1]];
@@ -1710,7 +1795,6 @@ pub fn to_ply(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
         out.push(3);
         out.extend(face.iter().flat_map(|i| i.to_le_bytes()));
     }
-    Ok(out)
 }
 
 #[cfg(test)]
