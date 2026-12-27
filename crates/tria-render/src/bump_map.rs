@@ -149,7 +149,8 @@ impl PreparedBumpMap<'_> {
     }
 }
 
-fn supported_frame(frame: &Frame) -> bool {
+// Shared admission for the standalone CPU height and object-normal routes.
+pub(crate) fn supported_frame(frame: &Frame) -> bool {
     let p = &frame.post_process;
     let projection = frame.unjittered_projection_matrix().elements;
     canonical_camera(frame)
@@ -202,7 +203,7 @@ fn positive_static_model(draw: &Draw) -> bool {
     determinant > 16.0 * f64::EPSILON * magnitude
 }
 
-fn supported_surface(draw: &Draw) -> bool {
+pub(crate) fn supported_surface(draw: &Draw) -> bool {
     let m = &draw.material;
     draw.mesh.topology() == Topology::TriangleList
         && !m.unlit

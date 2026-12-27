@@ -2429,7 +2429,8 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                         s.scale_or_conic[1].max(1e-4),
                         s.scale_or_conic[2].max(1e-4),
                     ),
-                    rotation: Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]),
+                    // SplatRecord stores XYZW; tria_math::Quat::new takes WXYZ.
+                    rotation: Quat::new(s.rotation[3], s.rotation[0], s.rotation[1], s.rotation[2]),
                     opacity: s.opacity,
                     color: [s.color[0], s.color[1], s.color[2]],
                 });

@@ -111,6 +111,50 @@ fn transform_node_point(
     Ok(converted.to_array().to_vec())
 }
 
+// Transform authored surface normals, not points or posed geometry. Both
+// directions require the same invertible, finite represented linear basis.
+fn transform_node_normal(
+    engine: &TriaEngine,
+    id: u32,
+    normal: &[f32],
+    to_local: bool,
+) -> Result<Vec<f32>> {
+    let node = *engine.nodes.get(id)?;
+    let normal = <[f32; 3]>::try_from(normal).map_err(|_| "a normal has three numbers")?;
+    finite("normal", &normal)?;
+    if normal.iter().all(|&value| value == 0.0) {
+        return Err("normal must be nonzero".into());
+    }
+    let world = engine.stage.scene.world_matrix(node)?;
+    if !world.is_affine() {
+        return Err("node world transform must be finite and affine".into());
+    }
+    // Removing translation before the inverse keeps distant, valid linear
+    // bases usable even when a position inverse would overflow.
+    let mut linear = world;
+    linear.elements[12..15].fill(0.0);
+    let inverse = linear
+        .inverse()
+        .ok_or("node world linear transform has no representable inverse")?;
+    let matrix = if to_local {
+        linear.transpose()
+    } else {
+        inverse.transpose()
+    };
+    // Widen the products and norm: finite nonzero f32 normal magnitudes,
+    // including MAX and subnormals, must not overflow or underflow before
+    // normalization. The checked represented inverse also preserves reflection.
+    let n = normal.map(f64::from);
+    let m = matrix.elements.map(f64::from);
+    let transformed: [f64; 3] =
+        core::array::from_fn(|row| m[row] * n[0] + m[row + 4] * n[1] + m[row + 8] * n[2]);
+    let length = transformed[0].hypot(transformed[1]).hypot(transformed[2]);
+    if !length.is_finite() || length == 0.0 {
+        return Err("transformed normal has no finite nonzero direction".into());
+    }
+    Ok(transformed.map(|value| (value / length) as f32).to_vec())
+}
+
 #[wasm_bindgen]
 impl TriaEngine {
     /// Adds a node below `parent`, or at the top, and returns its id.
@@ -316,6 +360,20 @@ impl TriaEngine {
     /// are errors. This does not change or render the scene.
     pub fn node_world_to_local(&self, id: u32, point: &[f32]) -> Result<Vec<f32>> {
         transform_node_point(self, id, point, true)
+    }
+
+    /// Converts an authored local normal with the inverse-transpose world linear basis.
+    /// Returns an owned unit normal; translation is ignored, reflections and shear
+    /// are preserved. Rejects singular or unrepresentable linear inverses.
+    pub fn node_local_normal_to_world(&self, id: u32, normal: &[f32]) -> Result<Vec<f32>> {
+        transform_node_normal(self, id, normal, false)
+    }
+
+    /// Converts a world normal to the current authored local space with the
+    /// transposed world linear basis. Shares the same checked linear inverse
+    /// admission as the forward conversion. Does not change or render the scene.
+    pub fn node_world_normal_to_local(&self, id: u32, normal: &[f32]) -> Result<Vec<f32>> {
+        transform_node_normal(self, id, normal, true)
     }
 
     /// Name of a node.
