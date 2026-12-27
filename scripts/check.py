@@ -84,7 +84,9 @@ def main():
         if opts.group not in ('all',label):continue
         manifest=['--manifest-path',path]
         common=manifest+['--locked','--workspace','--all-features']
-        run(label+'-format',['cargo','fmt',*manifest,'--all','--','--check'])
+        # `--all` also names every file of the crates this one depends on, which have a group of
+        # their own, and that line is too long for Windows.
+        run(label+'-format',['cargo','fmt',*manifest,*(['--all'] if label=='core' else []),'--','--check'])
         run(label+'-clippy',['cargo','clippy',*common,'--all-targets','--','-D','warnings'])
         run(label+'-tests',['cargo','test',*common])
         run(label+'-docs',['cargo','doc',*common,'--no-deps'],{'RUSTDOCFLAGS':'-D warnings'})
