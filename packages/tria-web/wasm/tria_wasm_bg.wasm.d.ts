@@ -41,6 +41,7 @@ export const triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: n
 export const triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
 export const triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_export_geometry_ply: (a: number, b: number, c: number) => [number, number, number, number];
+export const triaengine_export_geometry_stl: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];
 export const triaengine_export_scene_glb: (a: number, b: number) => [number, number, number, number];
 export const triaengine_export_scene_glb_with_animations: (a: number, b: number) => [number, number, number, number];
@@ -151,6 +152,7 @@ export const triaengine_telemetry_json: (a: number) => [number, number];
 export const triaengine_texture_pixel_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_texture_size: (a: number, b: number) => [number, number, number, number];
 export const triaengine_transformed_geometry: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const triaengine_unproject_point: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_update: (a: number, b: number) => [number, number, number];
 export const triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
 export const triaengine_update_geometry_positions_range: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];

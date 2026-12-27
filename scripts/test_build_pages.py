@@ -80,6 +80,9 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
                          "scripts/r80-studio-local-translation/translation-browser.cjs",
                          "scripts/r80-studio-local-translation/verify-translation.py",
                          "apps/studio/src/r80_local_translation_tests.rs",
+                         "scripts/r81-studio-frame-selected/frame-browser.cjs",
+                         "scripts/r81-studio-frame-selected/verify-frame.py",
+                         "apps/studio/src/r81_frame_selected_tests.rs",
                          "README.md", "Cargo.lock", ".cargo/config.toml"})
         missing = sorted(name for name in required
                          if not any(fnmatchcase(name, pattern) for pattern in patterns))
@@ -1191,6 +1194,93 @@ class PagesWorkflowCoverageTests(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 lane_caps(altered, True, names)
 
+
+    def test_permanent_studio_frame_selection_gate(self):
+        import hashlib
+        import subprocess
+        import sys
+        from package import ROOT
+
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        build = 'python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"'
+        prior = '      - name: Actual Studio selected static local numeric translation and native history\n'
+        start = '      - name: Actual Studio selected mesh camera framing and native reference\n'
+        upload = '      - uses: actions/upload-artifact@v4'
+        self.assertEqual(workflow.count(build), 1, "Selected camera framing evidence must reuse the existing fresh Studio")
+        self.assertEqual(workflow.count(start), 1)
+        self.assertLess(workflow.index(build), workflow.index(prior))
+        self.assertLess(workflow.index(prior), workflow.index(start))
+        self.assertLess(workflow.index(start), workflow.index(upload))
+        step = workflow.split(start, 1)[1].split('\n      - ', 1)[0]
+        native = ('env TRIA_R81_FRAME_NATIVE_OUT="$E/native" cargo test --locked '
+                  '--manifest-path apps/studio/Cargo.toml --lib '
+                  'r81_frame_selected_tests::r81_native_selected_bounds_and_camera_reference '
+                  '-- --exact --nocapture --test-threads=1')
+        runner = ('node scripts/r81-studio-frame-selected/frame-browser.cjs '
+                  '"$ROOT" "$ROOT" "$P" "$B" "$E/origin.json" "$E/native" "$E/raw"')
+        guard = ('python3 -B scripts/r81-studio-frame-selected/verify-frame.py --expect desired '
+                 '--raw "$E/actual.json" --runner-exit "$E/actual.exit" '
+                 '--test-source "$ROOT" --build-source "$ROOT" --pages "$P" --binding "$B" '
+                 '--origin "$E/origin.json" --expected-origin-sha "$(sha256sum "$E/origin.json" | cut -d \' \' -f 1)" '
+                 '--expected-host "$E/expected-host.json" --oracle "$E/native" '
+                 '--native-origin "$E/native-origin.json" '
+                 '--expected-oracle-sha "$(sha256sum "$E/native/oracle.json" | cut -d \' \' -f 1)" '
+                 '--expected-native-origin-sha "$(sha256sum "$E/native-origin.json" | cut -d \' \' -f 1)" '
+                 '--evidence "$E/raw"')
+        for command in (native, runner, guard):
+            self.assertEqual(step.count(command), 1)
+        self.assertLess(step.index(native), step.index(runner))
+        self.assertLess(step.index(runner), step.index(guard))
+        for exact in (
+            'E="$RUNNER_TEMP/pages-browser-evidence/studio-frame-selected"',
+            'P="$ROOT/pages"; B="$RUNNER_TEMP/studio-pages.build.json"',
+            "assert commit==os.environ['GITHUB_SHA']",
+            "verify_binding(root,names,'studio',record,{STUDIO:studio})",
+            "for name,digest in record['inputs']['files'].items():assert h(git('show','HEAD:'+name))==digest,name",
+            "'schema':'tria-r81-studio-build-origin-v1'",
+            "'schema':'tria-r81-native-frame-origin-v1'",
+            "if 'R81_FRAME_NATIVE ' in x]==list(rows)",
+            "if 'R81_FRAME_CONTROL ' in x]==[oracle]",
+            "files['r81-frame-selected.glb']=={'bytes':1380",
+            "len(expected)==23",
+            "files={p.name:pair(p.read_bytes()) for p in sorted(n.iterdir())}",
+            "'host':{'checkout':c,'tree':t,**{k:host[k] for k in ('runId','attempt','job')}}",
+            'test "$(cat "$E/native.exit")" = 0',
+            '[[ "$(cat "$E/actual.exit")" = 0 && "$(cat "$E/guard.exit")" = 0 && ! -s "$E/actual.stderr" && ! -s "$E/guard.stderr" ]]',
+            "r['classification']=='observed_native_selected_camera_frame' and r['allExact']",
+            "r['actualTargetLanes']==2",
+            "r['raw']=={'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}",
+            "a['targetPassed'] is True and a['signals']=={'errors':[],'external':[],'http':[]} and r['noJs']==2",
+            "n['files']==23 and n['completeCpuRgba']==7 and n['nativeReferenceOnly'] and n['centerRayOwnsChild'] and n['selectedVerticesInside'] and n['fullReferenceRestoreExact'] and n['emptyHasNoDraw']",
+            "v['actualTarget'] and v['retainedHealthy'] and v['rawFiles']==84 and v['actualTypedDenials']==10 and v['centerPickSelectedMesh'] and v['pausedReturnFullExact'] and v['cameraOnly']",
+            "assert r['browserEvidenceFiles']==168",
+            "assert len(native)==23 and len(rawfiles)==168",
+            "sum(p.suffix=='.rgba' for p in native)==7",
+            "sum(p.suffix=='.json' for p in native)==8",
+            "sum(p.suffix=='.glb' for p in native)==8",
+            "sum(p.suffix=='.rgba' for p in rawfiles)==58",
+            "sum(p.suffix=='.json' for p in rawfiles)==58",
+            "sum(p.suffix=='.glb' for p in rawfiles)==52",
+            "sum(p.is_file() for p in e.rglob('*'))==208",
+            'trap finish EXIT',
+            'sha256sum > SHA256SUMS',
+        ):
+            self.assertIn(exact, step)
+        self.assertEqual(step.count("'mode':'fresh_for_observation'"), 2)
+        self.assertNotIn('continue-on-error:', step)
+        self.assertNotIn('scripts/build_pages.py --output', step)
+        self.assertNotIn('old-controls.json', step, "Permanent gate uses same-host actual evidence")
+        self.assertIn("- 'scripts/r81-studio-frame-selected/**'", workflow)
+        folder = ROOT / "scripts/r81-studio-frame-selected"
+        pins = {
+            "frame-browser.cjs": "b0f2826cb3646384d88f6e233d1e48fa2a6ebd160f659a6cebd1a079026e213e",
+            "verify-frame.py": "3759cf5d2aeafae8a767c3936d94b7bc47af85ad21affea97bb7d62646bcdfce",
+        }
+        for name, expected in pins.items():
+            self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest(), expected, name)
+        subprocess.run(["node", "--check", str(folder / "frame-browser.cjs")], check=True)
+        proof = subprocess.check_output([sys.executable, "-B", str(folder / "verify-frame.py"), "--self-test"], text=True)
+        self.assertIn("three bad CPU buffers, four bad IDs, three malformed GLBs and three wrong camera poses rejected", proof)
 
 class PagesTaskCatalogTests(unittest.TestCase):
     def test_exact_task_cards_and_mutation_denials(self):

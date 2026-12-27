@@ -138,13 +138,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly` from file bytes, `exportStl`, `exportPly`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, `loadObj`, `inspectMaterialVariants`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
-| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
+| `engine.camera` | `lookAt`, `setOrthographic`, `getOrthographic`, `setOrthographicBounds`, `getOrthographicBounds`, `orbit`, `fit`, `toScreen`, `fromScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `pickDrawHits`, `pickRawRay`, `pickRawPointPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
@@ -208,6 +208,18 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   No world/pose bake, scene or material export, texture lookup, GPU upload,
   network request or automatic download occurs. This is a file-byte budget,
   not total transport/process memory or a lossless arbitrary PLY conversion.
+- `engine.geometries.exportStl(id, maxBytes = 8 * 1024 * 1024)` returns an owned
+  binary STL `Uint8Array` for one stored nonempty static local triangle geometry
+  on either CPU-capable entry. The complete file must fit the integer byte budget
+  from zero to 8 MiB (84-byte header plus 50 bytes per facet), and at most 250,000
+  stored vertices including unused vertices. At the default budget at most
+  167,770 facets fit. It retains indexed facet order, positions and recomputed
+  geometric normals; STL does not retain primary UVs or authored vertex normals.
+  Colors, tangents, extra UVs, skin/morph streams, lines, points and empty meshes
+  are rejected rather than silently omitted. Returned bytes remain independent
+  after edits, removal or disposal. Use `engine.geometries.fromStl(bytes)` for
+  explicit reimport. No world/pose bake, scene/material export, implicit fetch,
+  render or automatic download; this is a file-byte budget, not peak memory.
 - `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
   line mesh containing open borders and creases from a triangle geometry. For example,
   a unit box at the default angle has 12 edges, not its face diagonals. Use a material
@@ -900,6 +912,24 @@ eye, has a unit direction, and is unbounded. `ray(x,y)` uses NDC (+Y up);
 `rayAt(x,y,element?)` takes continuous top-left-origin physical pixels or CSS
 offsets. Outside coordinates are valid for dragging; a zero-sized element
 returns null. This ray can query physics independently of visible geometry.
+
+Use `camera.fromScreen(x, y, depth)` to recover a world-space point from
+continuous **physical engine pixels** (top-left origin) and explicit WebGPU clip
+depth in the closed interval `[0, 1]`. The depth is not a linear distance, and
+no CSS-element scaling or half-pixel offset is applied. Both Web entries use
+the active perspective or symmetric/asymmetric orthographic camera, including
+its current resize and authored up direction:
+
+```ts
+const world = engine.camera.fromScreen(48, 36, 0.5);
+const screen = engine.camera.toScreen(world); // physical pixels and clip depth
+```
+
+Offscreen coordinates are allowed. This query returns a new finite
+`Vec3Tuple`, throws on invalid numbers or an unrepresentable inverse (including
+an extreme far/near ratio with a zero homogeneous divisor at far depth), and
+does not render, pose the scene, read back a framebuffer or advance history.
+Use `camera.rayAt` when no particular depth is known.
 
 Orbit controls are deliberately +Y-up and cannot start from a rolled or
 exactly vertical view. End them before changing to an incompatible pose.

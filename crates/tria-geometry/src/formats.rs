@@ -222,6 +222,65 @@ pub fn to_stl(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
     let mut out = vec![0; 80];
     out[..14].copy_from_slice(b"Tria.rs binary");
     out.reserve(4 + faces.len() * 50);
+    stl_payload(mesh, faces, &mut out);
+    Ok(out)
+}
+
+/// Writes an owned binary STL file for one nonempty static local triangle mesh.
+/// The complete file must fit `max_bytes` (at most 8 MiB). Stored vertices are
+/// limited to 250,000, including unreferenced vertices. The 84-byte header and
+/// 50-byte facet records are checked before any output storage is reserved.
+///
+/// STL stores the ordered facet positions and geometric normals, not authored
+/// per-vertex normals or primary UVs. Color, tangent, additional UV, skin and
+/// morph streams are rejected rather than silently discarded. Point/line and
+/// empty triangle meshes are rejected. The historical `to_stl` writer is
+/// unchanged, including its permissive behavior and geometric-normal fallback.
+/// This exports neither scene transforms nor poses, materials or downloads.
+pub fn to_stl_bounded(mesh: &MeshData, max_bytes: usize) -> Result<Vec<u8>> {
+    if max_bytes > 8 * 1024 * 1024 {
+        return bad("STL export maxBytes exceeds 8 MiB");
+    }
+    let count = mesh.vertices().len();
+    if count == 0 || count > 250_000 {
+        return bad("STL export requires 1 to 250000 stored vertices");
+    }
+    let faces = corners(mesh)?;
+    if faces.is_empty() {
+        return bad("STL export requires nonempty triangles");
+    }
+    let total = faces
+        .len()
+        .checked_mul(50)
+        .and_then(|n| n.checked_add(84))
+        .filter(|&n| n <= max_bytes)
+        .ok_or_else(|| {
+            MeshFileError::Format(format!("STL export exceeds maxBytes ({max_bytes})"))
+        })?;
+    if mesh.colors().is_some()
+        || mesh.tangents().is_some()
+        || mesh.uv1().is_some()
+        || mesh.source_uv0().is_some()
+        || mesh.joints().is_some()
+        || mesh.weights().is_some()
+        || !mesh.morph_targets().is_empty()
+    {
+        return bad("STL export would omit an extra vertex stream");
+    }
+    mesh.validate()?;
+    let mut out = Vec::new();
+    out.try_reserve_exact(total)
+        .map_err(|_| MeshFileError::Format("STL export output allocation failed".into()))?;
+    out.extend([0; 80]);
+    out[..14].copy_from_slice(b"Tria.rs binary");
+    stl_payload(mesh, faces, &mut out);
+    debug_assert_eq!(out.len(), total);
+    Ok(out)
+}
+
+// Share exactly the legacy facet encoding; the bounded caller checks the
+// complete file size and reserves it before this function emits any records.
+fn stl_payload(mesh: &MeshData, faces: &[[u32; 3]], out: &mut Vec<u8>) {
     out.extend((faces.len() as u32).to_le_bytes());
     for face in faces {
         let p = face.map(|i| mesh.vertices()[i as usize].position);
@@ -232,7 +291,6 @@ pub fn to_stl(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
         }
         out.extend([0; 2]);
     }
-    Ok(out)
 }
 
 /// Files store display colors.

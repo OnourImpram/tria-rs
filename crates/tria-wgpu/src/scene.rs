@@ -24,6 +24,10 @@ use crate::{
     ibl::ENV_MIP_COUNT,
 };
 
+#[cfg(not(target_arch = "wasm32"))]
+#[path = "point_shadow_faces.rs"]
+mod point_shadow_faces;
+
 pub(crate) const CLUSTER_TILES_X: u32 = 16;
 pub(crate) const CLUSTER_TILES_Y: u32 = 9;
 pub(crate) const CLUSTER_SLICES_Z: u32 = 16;
@@ -266,6 +270,10 @@ pub(crate) struct Prepared {
     /// Shadow maps of point and spot lights, in the array layers after the cascades.
     pub local_shadow_count: u32,
     pub shadow_res: u32,
+    /// Native-only masks aligned with the original shadow batch iteration.
+    /// A set bit proves that this batch cannot reach that point face.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub point_shadow_skip_masks: Option<Vec<u8>>,
     pub ibl: IblUniformV5,
     pub custom_frame: CustomFrameUniformV5,
     pub post_uniform: PostUniformV4,
@@ -1103,6 +1111,17 @@ impl Prepared {
             key: BatchKey,
             items: Vec<OpaqueItem<'a>>,
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut point_shadow_proof = if baked.is_none()
+            && display.is_none()
+            && opacity.is_none()
+            && depth_only.is_none()
+            && perspective_view_z.is_none()
+        {
+            point_shadow_faces::FrameProof::new(frame, default_shadow_size)
+        } else {
+            None
+        };
         let mut opaque_groups = Vec::<OpaqueGroup<'_>>::new();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
         let mut blended = Vec::<Blended>::new();
@@ -1253,6 +1272,12 @@ impl Prepared {
                     });
                     opaque_groups.len() - 1
                 });
+                #[cfg(not(target_arch = "wasm32"))]
+                if key.casts
+                    && let Some(proof) = &mut point_shadow_proof
+                {
+                    proof.observe(*g, false, draw);
+                }
                 opaque_groups[*g].items.push(OpaqueItem {
                     meta,
                     morph_meta,
@@ -1274,6 +1299,10 @@ impl Prepared {
                     caster_groups.push((key, Vec::new()));
                     caster_groups.len() - 1
                 });
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(proof) = &mut point_shadow_proof {
+                    proof.observe(*g, true, draw);
+                }
                 caster_groups[*g].1.push((rec, mat_gpu));
                 continue;
             }
@@ -1675,6 +1704,22 @@ impl Prepared {
         } else {
             0
         };
+        #[cfg(not(target_arch = "wasm32"))]
+        let point_shadow_skip_masks = point_shadow_proof
+            .and_then(|proof| {
+                proof.finish(
+                    cascade_count,
+                    &local_views,
+                    &csm,
+                    &batches,
+                    &caster_batches,
+                    stats.shadow_draws,
+                )
+            })
+            .map(|(masks, retained)| {
+                stats.shadow_draws = retained;
+                masks
+            });
         stats.color_draws = (batches.iter().map(Batch::color_draw_count).sum::<usize>()
             + line_batches.len()
             + point_batches.len()
@@ -2045,6 +2090,8 @@ impl Prepared {
             cascade_count,
             local_shadow_count,
             shadow_res,
+            #[cfg(not(target_arch = "wasm32"))]
+            point_shadow_skip_masks,
             ibl,
             custom_frame,
             post_uniform,

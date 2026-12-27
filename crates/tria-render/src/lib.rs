@@ -67,6 +67,8 @@ pub use background::{
     ENVIRONMENT_BACKGROUND_MAX_TEXTURE_BYTES, EnvironmentBackground, EnvironmentBackgroundFallback,
     EnvironmentBackgroundStatus, NativeRenderProfile, NativeRenderProfileStatus,
 };
+mod environment_yaw;
+pub use environment_yaw::{CpuEnvironmentYaw, CpuEnvironmentYawError, CpuYawBackground};
 mod refraction;
 pub use refraction::{
     SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionFallback, ScreenRefractionSettings,
