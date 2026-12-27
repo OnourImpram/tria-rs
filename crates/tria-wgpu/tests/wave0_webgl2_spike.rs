@@ -782,7 +782,7 @@ fn r45_plain_post_fragments_have_only_source_texture_and_sampler() {
                 "u_post"
             ]
         );
-        assert_eq!(old_ops, [0, 5, 1]);
+        assert_eq!(old_ops, [0, 4, 2]);
         for fast in ["fs_post_linear_plain", "fs_post_linear_plain_encode"] {
             let selected = if module.entry_points.iter().any(|e| e.name == fast) {
                 fast
@@ -790,7 +790,7 @@ fn r45_plain_post_fragments_have_only_source_texture_and_sampler() {
                 "fs_main"
             };
             let (resources, ops) = metrics(selected);
-            let exact = resources == ["s_linear", "t_color"] && ops == [0, 1, 0];
+            let exact = resources == ["t_color"] && ops == [0, 0, 1];
             if tier == RenderTier::WebGl2Downlevel {
                 compile_wgsl_to_glsl_es300(&source, selected, naga::ShaderStage::Fragment).unwrap();
             }

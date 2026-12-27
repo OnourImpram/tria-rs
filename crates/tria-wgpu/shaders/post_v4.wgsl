@@ -57,6 +57,12 @@ fn pixel_of(in: FsIn) -> vec2<f32> {
     return in.pos.xy;
 }
 
+// The pixel of the picture under this fragment. A linear sampler gives the same only if its driver
+// rounds the weights of the neighbours to nothing, and a very bright neighbour shows if it does not.
+fn own_pixel(uv: vec2<f32>) -> vec4<f32> {
+    return textureLoad(t_color, vec2<i32>(uv * vec2<f32>(textureDimensions(t_color))), 0);
+}
+
 @vertex
 fn vs_fullscreen(@builtin(vertex_index) idx: u32) -> FsIn {
     var positions = array<vec2<f32>, 3>(
@@ -332,7 +338,7 @@ fn film_grain(color: vec3<f32>, at: vec2<u32>) -> vec3<f32> {
 @fragment
 fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
     let center = in.uv - vec2<f32>(0.5, 0.5);
-    let base_sample = textureSample(t_color, s_linear, in.uv);
+    let base_sample = own_pixel(in.uv);
     var col = base_sample.rgb;
     if (u_post.chromatic_aberration != 0.0) {
         let ca = center * u_post.chromatic_aberration * 0.012;
@@ -390,13 +396,13 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
 // Keep the same filter, clamp, transfer function and sampled alpha.
 @fragment
 fn fs_post_linear_plain(in: FsIn) -> @location(0) vec4<f32> {
-    let base = textureSample(t_color, s_linear, in.uv);
+    let base = own_pixel(in.uv);
     return vec4<f32>(clamp(base.rgb, vec3<f32>(0.0), vec3<f32>(1.0)), base.a);
 }
 
 @fragment
 fn fs_post_linear_plain_encode(in: FsIn) -> @location(0) vec4<f32> {
-    let base = textureSample(t_color, s_linear, in.uv);
+    let base = own_pixel(in.uv);
     let col = clamp(base.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
     return vec4<f32>(linear_to_srgb(col), base.a);
 }

@@ -12,6 +12,7 @@
 - `model.clone()`: copies of a loaded model that share geometry, materials, textures and clips, with bones and playback of their own.
 - `splats.show()`: Gaussian clouds that live on the GPU, 32 bytes a splat, sorted only when the camera turns.
 - WebGL2: send only the rows of a table that changed, keep large vertex buffers in the memory of the card, points of 28 bytes, mips by exact integer averages.
+- The last pass reads its own pixel of the picture with `textureLoad`. A linear sampler left it to the driver to round the weights of the neighbours to nothing, and on Google's VROOOM the pixel beside a very bright one was not black.
 - WebGL2: the last pass draws to the canvas itself. Before, wgpu drew every picture once more to encode it and turn it over.
 - A regression test for the browser, `scripts/webgl-materials-browser.mjs`, compares nine kinds of material with the CPU renderer. wgpu 24 finds OpenGL programs again without looking at the constants of a pipeline, so the variants of a shader get modules of their own there. The test also counts copies of whole frames to the canvas and tries the context after `free()`.
 
