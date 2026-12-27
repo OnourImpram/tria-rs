@@ -6,7 +6,7 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
+    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame, InstanceBatch,
     LightShadowView, LightingRig, Material, PostProcessConfig, RectAreaLight, ShadingModel,
     ShadowedLight, TextureTransform, ToneMapMode,
 };
@@ -369,6 +369,47 @@ fn pack_draw_record(draw: &Draw, meta: [u32; 4], morph_meta: [u32; 4]) -> DrawRe
         meta,
         morph_meta,
     }
+}
+
+/// Records of every copy of a batch, all with the material `row`.
+fn pack_instances(batch: &InstanceBatch, row: u32, records: &mut Vec<DrawRecordV5>) {
+    let draw = &batch.draw;
+    let base = pack_draw_record(
+        draw,
+        [row, 0, 0, 0],
+        [
+            0,
+            draw.mesh.vertices().len() as u32,
+            u32::from(
+                draw.material.alpha_cutoff.is_some() && draw.mesh.has_constant_vertex_alpha(),
+            ),
+            0,
+        ],
+    );
+    let still = draw.model == Mat4::IDENTITY;
+    let [a, b, c, _] = base.normal;
+    let colors = batch.instances.colors();
+    records.extend(batch.instances.poses().iter().enumerate().map(|(i, pose)| {
+        let mut record = base;
+        record.model = mat4_cols(if still {
+            pose.model
+        } else {
+            draw.model.mul_mat4(pose.model)
+        });
+        for (column, [x, y, z]) in record.normal.iter_mut().zip(pose.normal) {
+            *column = if still {
+                [x, y, z, 0.0]
+            } else {
+                std::array::from_fn(|k| a[k] * x + b[k] * y + c[k] * z)
+            };
+        }
+        // The shader reads no other row of the last column.
+        record.normal[3] = colors.map_or([0.0, 0.0, 0.0, 1.0], |colors| {
+            let [r, g, b] = colors[i];
+            [r, g, b, 2.0]
+        });
+        record
+    }));
 }
 
 fn upper3_det(m: Mat4) -> f32 {
@@ -1405,7 +1446,15 @@ impl Prepared {
         // than scanning its triangles for every transformed instance.
         let mut authored_rear_frame = None;
         let mut authored_rear_meshes = HashMap::<usize, bool>::new();
-        let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
+        let mut batches =
+            Vec::with_capacity(opaque_groups.len() + frame.instance_batches.len() + blended.len());
+        draw_records.reserve(
+            frame
+                .instance_batches
+                .iter()
+                .map(|batch| batch.instances.len())
+                .sum(),
+        );
 
         #[cfg(test)]
         R53_OPAQUE_STORAGE.set((
@@ -1526,6 +1575,39 @@ impl Prepared {
             });
         }
         let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
+
+        for batch in &frame.instance_batches {
+            let (draw, set) = (&batch.draw, &batch.instances);
+            if draw.layer_mask & frame.layer_mask == 0
+                || draw.mesh.indices().is_empty()
+                || draw.material.fully_masked()
+                || set.is_empty()
+            {
+                continue;
+            }
+            let key = BatchKey::from_draw(draw);
+            let row = material_rows.intern(pack_draw_material(draw), key.textures);
+            let mut parts = Parts::of_draw(draw, &key, &material_rows.rows[row as usize], false);
+            if set.colors().is_some() {
+                parts = parts.with(Parts::TINT);
+            }
+            let start = draw_records.len() as u32;
+            pack_instances(batch, row, &mut draw_records);
+            let end = u32::try_from(draw_records.len())
+                .map_err(|_| GpuError::InvalidFrame("instance count exceeds u32"))?;
+            stats.instances += end - start;
+            stats.triangles += draw.mesh.triangle_count() as u64 * u64::from(end - start);
+            batches.push(Batch {
+                color_cull: OpaqueCullRuns::Legacy,
+                key,
+                range: start..end,
+                transparent: false,
+                untextured_unlit_opaque: false,
+                static_unlit_opaque: false,
+                parts,
+                flat: false,
+            });
+        }
 
         // Stable far-to-near using one metric for the entire blended lane.
         blended.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));

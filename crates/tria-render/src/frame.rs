@@ -17,6 +17,7 @@ use crate::culling::{
     transparency_bounds_reuse_culling, transparency_pose_bounds,
 };
 use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
+use crate::instances::{InstanceBatch, InstanceSet, tinted};
 use crate::raster::extract_perspective;
 
 /// UV edge handling per texture axis. Filtering addresses each texel separately.
@@ -1874,6 +1875,8 @@ pub struct Draw {
     pub selected: bool,
     /// Whether the object casts and receives shadows.
     pub shadows: NodeShadows,
+    /// Which copy of a node with [instances](crate::InstanceSet) this is.
+    pub instance: Option<u32>,
 }
 impl Draw {
     /// Construct an instance with validated normal transform.
@@ -1900,6 +1903,7 @@ impl Draw {
             layer_mask: u32::MAX,
             selected: false,
             shadows: NodeShadows::default(),
+            instance: None,
         })
     }
     /// Overrides the previous-frame object-to-world matrix used for motion vectors.
@@ -2192,6 +2196,8 @@ pub struct Pick {
     pub distance: f32,
     /// Interpolated texture coordinates.
     pub uv: [f32; 2],
+    /// Which copy of a node with [instances](crate::InstanceSet) was hit.
+    pub instance: Option<u32>,
 }
 /// Geometric primitive selected by [`Frame::pick_pixel`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2291,6 +2297,9 @@ pub struct Frame {
     /// [`Self::sun`], [`Self::csm`] and [`Self::lights`] as extracted, so change those on
     /// the [`Stage`].
     pub shadow_casters: Vec<Draw>,
+    /// Many copies of one mesh each, from [`Stage::extract_instanced`]. Only the GPU renderer
+    /// draws them as they are, and [`Self::expand_instances`] turns them into ordinary draws.
+    pub instance_batches: Vec<InstanceBatch>,
     /// Box around everything on the stage that can cast a shadow, inside and outside the
     /// camera. [`Stage::extract`] measures it before culling, and [`Self::shadow_bounds`]
     /// reads it, so a shadow map that covers the scene does not depend on culling.
@@ -2329,6 +2338,7 @@ impl Frame {
             post_process: PostProcessConfig::default(),
             draws: vec![],
             shadow_casters: vec![],
+            instance_batches: Vec::new(),
             caster_bounds: None,
             skin_palettes: Vec::new(),
             particle_batches: Vec::new(),
@@ -2792,6 +2802,13 @@ impl Frame {
                 Aabb::new(low, high)
             })
             .chain(self.caster_bounds)
+            .chain(self.instance_batches.iter().filter_map(|batch| {
+                let d = &batch.draw;
+                let casts = d.layer_mask & self.layer_mask != 0
+                    && d.shadows.cast
+                    && casts_shadow(&d.mesh, &d.material);
+                casts.then(|| batch.bounds()).flatten()
+            }))
             .reduce(Aabb::union)
     }
     /// Validate projection, lighting, post-processing, materials, world transforms, and batches.
@@ -2799,7 +2816,8 @@ impl Frame {
         self.validate_globals()?;
         // Instances share materials, so check each allocation once.
         let mut checked = CheckedMaterials::default();
-        for d in self.draws.iter().chain(&self.shadow_casters) {
+        let copied = self.instance_batches.iter().map(|batch| &batch.draw);
+        for d in self.draws.iter().chain(&self.shadow_casters).chain(copied) {
             checked.check(&d.material)?;
             if !d.prev_model.is_affine() || d.model.inverse_transpose_affine() != Some(d.normal) {
                 return Err(FrameError::Transform(d.node));
@@ -3009,7 +3027,7 @@ impl Frame {
             if let Some(hit) = hit
                 && best.is_none_or(|current| hit.distance < current.distance)
             {
-                best = Some(Pick::from_hit(draw.node, index, hit));
+                best = Some(Pick::from_hit(draw, index, hit));
             }
         }
         best
@@ -3097,9 +3115,10 @@ impl Frame {
 }
 
 impl Pick {
-    fn from_hit(node: NodeId, draw: usize, hit: MeshHit) -> Self {
+    fn from_hit(source: &Draw, draw: usize, hit: MeshHit) -> Self {
         Self {
-            node,
+            node: source.node,
+            instance: source.instance,
             draw,
             triangle: hit.triangle,
             position: hit.position,
@@ -3266,7 +3285,7 @@ impl<'a> FramePicker<'a> {
             // original model translation before mapping the ray origin.
             let hit =
                 mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())?;
-            Some((hit.distance, Pick::from_hit(draw.node, index, hit)))
+            Some((hit.distance, Pick::from_hit(draw, index, hit)))
         })?;
         Some(hit)
     }
@@ -3312,7 +3331,7 @@ impl<'a> FramePicker<'a> {
                         && hit.distance.is_finite()
                         && hit.distance >= 0.0
                     {
-                        hits.push(Pick::from_hit(draw.node, index, hit));
+                        hits.push(Pick::from_hit(draw, index, hit));
                     }
                 }
                 true
@@ -3387,6 +3406,8 @@ pub struct Stage {
     selected: NodeMap<()>,
     // Nodes that differ from the default.
     shadows: NodeMap<NodeShadows>,
+    /// Nodes here draw their primitives once for each copy.
+    instances: NodeMap<Arc<InstanceSet>>,
 }
 
 impl Default for Stage {
@@ -3415,6 +3436,7 @@ impl Default for Stage {
             settled: Mutex::default(),
             selected: NodeMap::default(),
             shadows: NodeMap::default(),
+            instances: NodeMap::default(),
         }
     }
 }
@@ -3491,6 +3513,7 @@ impl Stage {
             bindings: Vec<NodeBinding>,
             weights: Option<Vec<f32>>,
             shadows: Option<NodeShadows>,
+            instances: Option<Arc<InstanceSet>>,
         }
         let mut pending = vec![source];
         let mut states = Vec::new();
@@ -3530,6 +3553,7 @@ impl Stage {
                 bindings: bindings.to_vec(),
                 weights: weights.cloned(),
                 shadows: self.shadows.get(&id).copied(),
+                instances: self.instances.get(&id).cloned(),
             });
         }
         let mapping = self
@@ -3547,6 +3571,9 @@ impl Stage {
             }
             if let Some(shadows) = state.shadows {
                 self.shadows.insert(copied, shadows);
+            }
+            if let Some(instances) = state.instances {
+                self.instances.insert(copied, instances);
             }
         }
         self.edits += 1;
@@ -3706,6 +3733,7 @@ impl Stage {
             self.prev_world_matrices.remove(&node);
             self.selected.remove(&node);
             self.shadows.remove(&node);
+            self.instances.remove(&node);
         }
     }
     /// Remove bindings whose source nodes have been deleted.
@@ -3721,6 +3749,41 @@ impl Stage {
             .retain(|node, _| self.scene.node(*node).is_some());
         self.shadows
             .retain(|node, _| self.scene.node(*node).is_some());
+        self.instances
+            .retain(|node, _| self.scene.node(*node).is_some());
+    }
+
+    /// Draws every primitive of `node` once for each placement of `instances`, or once at the
+    /// node again with `None`. Children of the node are not repeated.
+    ///
+    /// [`Self::extract_instanced`] keeps many copies cheap on a GPU.
+    pub fn set_node_instances(
+        &mut self,
+        node: NodeId,
+        instances: Option<InstanceSet>,
+    ) -> Result<(), FrameError> {
+        if self.scene.node(node).is_none() {
+            return Err(FrameError::StaleResource(node));
+        }
+        self.edits += 1;
+        match instances {
+            Some(set) => self.instances.insert(node, Arc::new(set)),
+            None => self.instances.remove(&node),
+        };
+        Ok(())
+    }
+
+    /// The placements given to a node.
+    #[must_use]
+    pub fn node_instances(&self, node: NodeId) -> Option<&InstanceSet> {
+        self.instances.get(&node).map(Arc::as_ref)
+    }
+
+    /// The placements given to a node, to move or color them. Frames that were taken before
+    /// keep what they have.
+    pub fn node_instances_mut(&mut self, node: NodeId) -> Option<&mut InstanceSet> {
+        // No list of settled nodes holds these, so the edit does not count.
+        self.instances.get_mut(&node).map(Arc::make_mut)
     }
     /// Take a scene snapshot, cull bounds and sort draws.
     pub fn frame(&self, vp: Mat4, eye: Vec3) -> Result<Frame, FrameError> {
@@ -3736,6 +3799,21 @@ impl Stage {
         cull: bool,
     ) -> Result<Frame, FrameError> {
         self.snapshot(Frame::new_with_camera(view, projection, eye), cull)
+    }
+    /// [`Self::extract_with_camera`] for the GPU renderer: nodes with
+    /// [many copies](Self::set_node_instances) come as [`Frame::instance_batches`] where the
+    /// picture allows it, instead of one draw for each copy. A batch leaves the frame as a
+    /// whole when the camera sees nothing of it and no shadow of it can matter.
+    pub fn extract_instanced(
+        &self,
+        view: Mat4,
+        projection: Mat4,
+        eye: Vec3,
+        cull: bool,
+    ) -> Result<Frame, FrameError> {
+        let frame = Frame::new_with_camera(view, projection, eye);
+        self.snapshot_in_order(frame, cull, false, true)
+            .map(|(frame, _)| frame)
     }
     /// Take a native snapshot and explicitly request bounded perspective
     /// transparent draw-center depth ordering. Equal keys retain authored
@@ -3785,6 +3863,25 @@ impl Stage {
         cull: bool,
         perspective_requested: bool,
     ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
+        self.snapshot_in_order(frame, cull, perspective_requested, false)
+    }
+
+    fn snapshot_in_order(
+        &self,
+        mut frame: Frame,
+        cull: bool,
+        perspective_requested: bool,
+        batched: bool,
+    ) -> Result<(Frame, PerspectiveTransparencySortStatus), FrameError> {
+        if !self.instances.is_empty() {
+            let copies = self.copies(&mut frame, cull, batched)?;
+            if !copies.is_empty() {
+                return self.collect(frame, cull, perspective_requested, |place| {
+                    self.visit_bindings(place)?;
+                    copies.iter().try_for_each(|copy| copy.visit(self, place))
+                });
+            }
+        }
         let Some(settled) = self.settled() else {
             return self.collect(frame, cull, perspective_requested, |place| {
                 self.visit_bindings(place)
@@ -3804,6 +3901,87 @@ impl Stage {
                 })
             })
         })
+    }
+
+    /// Fills `frame` with the batches of nodes with many copies, and returns the primitives
+    /// whose copies have to be drawn one by one.
+    fn copies(
+        &self,
+        frame: &mut Frame,
+        cull: bool,
+        batched: bool,
+    ) -> Result<Vec<Copies<'_>>, FrameError> {
+        let selected = self.selected_subtrees()?;
+        let view = cull.then(|| ViewVolume::new(frame.view_projection));
+        let shadowed = self.lights.sun.is_some() || !self.lights.shadow_views(16).is_empty();
+        let mut single = Vec::new();
+        let mut nodes: Vec<_> = self.instances.iter().collect();
+        nodes.sort_unstable_by_key(|(node, _)| **node);
+        for (&node, set) in nodes {
+            let shown =
+                std::iter::successors(Some(node), |&id| self.scene.node(id)?.parent()).all(|id| {
+                    self.scene
+                        .node(id)
+                        .is_some_and(tria_scene::Node::is_visible)
+                });
+            if set.is_empty() || !shown {
+                continue;
+            }
+            let world = self
+                .scene
+                .world_matrix(node)
+                .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
+            for binding in self.node_bindings(node) {
+                let stale = || FrameError::StaleResource(node);
+                let mesh = self.meshes.get(binding.mesh).ok_or_else(stale)?;
+                let material = self.materials.get(binding.material).ok_or_else(stale)?;
+                if binding.layer_mask & self.layer_mask == 0 || mesh.indices().is_empty() {
+                    continue;
+                }
+                if !world.is_affine() {
+                    return Err(FrameError::Transform(node));
+                }
+                if batched && let Some(normal) = world.inverse_transpose_affine() {
+                    let draw = Draw {
+                        node,
+                        mesh: mesh.clone(),
+                        material: material.clone(),
+                        model: world,
+                        prev_model: *self.prev_world_matrices.get(&node).unwrap_or(&world),
+                        normal,
+                        skin_index: binding.skin_index,
+                        morph_weights: self.node_morph_weights(node).unwrap_or(&[]).to_vec(),
+                        layer_mask: binding.layer_mask,
+                        selected: selected.contains_key(&node),
+                        shadows: self.node_shadows(node),
+                        instance: None,
+                    };
+                    if InstanceBatch::fits(&draw, set) {
+                        let batch = InstanceBatch {
+                            draw,
+                            instances: set.clone(),
+                        };
+                        let casts =
+                            shadowed && batch.draw.shadows.cast && casts_shadow(mesh, material);
+                        let seen = view.as_ref().zip(batch.world_bounds());
+                        if casts || seen.is_none_or(|(view, bounds)| view.may_contain(&bounds)) {
+                            frame.instance_batches.push(batch);
+                        }
+                        continue;
+                    }
+                }
+                single.push(Copies {
+                    node,
+                    world,
+                    binding,
+                    mesh,
+                    material,
+                    tints: tinted(material, set),
+                    set,
+                });
+            }
+        }
+        Ok(single)
     }
 
     /// Whatever extraction derives from nodes, bindings and meshes alone, once these stay
@@ -3828,6 +4006,7 @@ impl Stage {
             let mut list = Vec::with_capacity(self.bindings.len());
             let placed = self.visit_bindings(&mut |item: DrawItem<'_>| {
                 let (normal, prev_model) = item.matrices(self)?;
+                debug_assert!(item.instance.is_none());
                 list.push(Placed {
                     node: item.node,
                     world: item.world,
@@ -3856,6 +4035,10 @@ impl Stage {
             let Some(bindings) = self.bindings.get(&n.id) else {
                 return Ok(());
             };
+            // See [`Self::copies`].
+            if !self.instances.is_empty() && self.instances.contains_key(&n.id) {
+                return Ok(());
+            }
             let morph_weights = if self.morph_weights.is_empty() {
                 &[]
             } else {
@@ -3875,6 +4058,7 @@ impl Stage {
                     mesh,
                     material,
                     morph_weights,
+                    instance: None,
                 })?;
             }
             Ok(())
@@ -3972,6 +4156,16 @@ impl Stage {
         let mut outside: Vec<(T, f32)> = Vec::new();
         let mut checked = CheckedMaterials::default();
         let mut casts_from = [Vec3::ONE * f32::INFINITY, Vec3::ONE * f32::NEG_INFINITY];
+        for batch in &frame.instance_batches {
+            let casts =
+                batch.draw.shadows.cast && casts_shadow(&batch.draw.mesh, &batch.draw.material);
+            if let Some(bounds) = casts.then(|| batch.bounds()).flatten() {
+                casts_from = [
+                    casts_from[0].min(bounds.min()),
+                    casts_from[1].max(bounds.max()),
+                ];
+            }
+        }
         // Local skin bounds depend on a shared mesh and the exact palette,
         // not its instance world matrix. Reuse only adjacent eligible poses
         // within this extraction, never across a public palette edit.
@@ -4187,6 +4381,7 @@ impl Stage {
             layer_mask: item.binding().layer_mask,
             selected: selected.contains_key(&item.node()),
             shadows: self.node_shadows(item.node()),
+            instance: item.instance(),
         });
         Ok(())
     }
@@ -4204,6 +4399,43 @@ trait Item {
     /// Checked normal matrix, `None` for an object that is scaled to nothing, and the world
     /// matrix of the frame before.
     fn matrices(&self, stage: &Stage) -> Result<(Option<Mat4>, Mat4), FrameError>;
+    /// Which copy of the node, with its placement.
+    fn instance(&self) -> Option<u32> {
+        None
+    }
+}
+
+/// A primitive of a node with many copies that are drawn one by one.
+struct Copies<'a> {
+    node: NodeId,
+    world: Mat4,
+    binding: &'a NodeBinding,
+    mesh: &'a Arc<MeshData>,
+    material: &'a Arc<Material>,
+    tints: Option<Vec<Arc<Material>>>,
+    set: &'a InstanceSet,
+}
+
+impl Copies<'_> {
+    fn visit<'a>(
+        &'a self,
+        stage: &'a Stage,
+        place: &mut dyn FnMut(DrawItem<'a>) -> Result<(), FrameError>,
+    ) -> Result<(), FrameError> {
+        let morph_weights = stage.node_morph_weights(self.node).unwrap_or(&[]);
+        for (i, pose) in self.set.poses().iter().enumerate() {
+            place(DrawItem {
+                node: self.node,
+                world: self.world.mul_mat4(pose.model),
+                binding: self.binding,
+                mesh: self.mesh,
+                material: self.tints.as_ref().map_or(self.material, |tints| &tints[i]),
+                morph_weights,
+                instance: Some((i as u32, pose.model)),
+            })?;
+        }
+        Ok(())
+    }
 }
 
 /// One exact local pose result, including an unknown extent (`None`). The
@@ -4269,9 +4501,14 @@ struct DrawItem<'a> {
     mesh: &'a Arc<MeshData>,
     material: &'a Arc<Material>,
     morph_weights: &'a [f32],
+    /// The copy of the node and its placement, which is part of `world`.
+    instance: Option<(u32, Mat4)>,
 }
 
 impl Item for DrawItem<'_> {
+    fn instance(&self) -> Option<u32> {
+        self.instance.map(|(i, _)| i)
+    }
     fn node(&self) -> NodeId {
         self.node
     }
@@ -4301,7 +4538,11 @@ impl Item for DrawItem<'_> {
             self.world
         } else {
             let known = stage.prev_world_matrices.get(&self.node);
-            known.copied().unwrap_or(self.world)
+            match (known.copied(), self.instance) {
+                (Some(node), Some((_, pose))) => node.mul_mat4(pose),
+                (Some(node), None) => node,
+                (None, _) => self.world,
+            }
         };
         if !self.world.is_affine() || !prev_model.is_affine() {
             return Err(FrameError::Transform(self.node));

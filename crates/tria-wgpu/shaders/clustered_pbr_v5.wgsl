@@ -19,6 +19,7 @@ override tria_pose: bool = true;        // morph targets, skin or raw mask lines
 override tria_environment: bool = true; // image based light
 override tria_shadows: bool = true;     // shadow of the sun
 override tria_lights: bool = true;      // point, spot, rect and further directional lights
+override tria_tint: bool = true;        // a color for each copy of a mesh
 
 struct Globals {
     view_proj: mat4x4<f32>,
@@ -61,7 +62,7 @@ struct GpuLight {
 
 struct DrawRecord {
     model: mat4x4<f32>,
-    normal: mat4x4<f32>,
+    normal: mat4x4<f32>,   // last column: 0 0 0 1, or the color of a copy and 2
     draw_info: vec4<u32>,  // material_index, skin_offset, skin_count, morph_weight_offset
     morph_meta: vec4<u32>, // morph_target_count, vertex_count, constant_mask_vertex_alpha, raw_mask_line_bounds
 };
@@ -401,6 +402,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     }
     out.uv = vec4<f32>(v.uv, v.uv1);
     out.vertex_color = v.color;
+    // Marked records carry the color of one copy where the normal matrix has an unused column.
+    if (tria_tint && rec.normal[3].w > 1.5) {
+        out.vertex_color = vec4<f32>(v.color.rgb * rec.normal[3].rgb, v.color.a);
+    }
     out.view_depth = max(-view_pos.z, 0.0);
     out.mat_index = rec.draw_info.x;
     out.mask_vertex_alpha = vec2<f32>(v.color.a, f32(rec.morph_meta.z));

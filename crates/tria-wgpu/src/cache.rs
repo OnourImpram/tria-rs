@@ -776,7 +776,8 @@ impl Cache {
 
         let visible = frame.draws.iter().map(|draw| (draw, false));
         let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
-        for (draw, caster_only) in visible.chain(casters) {
+        let copied = frame.instance_batches.iter().map(|b| (&b.draw, false));
+        for (draw, caster_only) in visible.chain(copied).chain(casters) {
             // Mirror Prepared's fully-masked draw exclusion: no color,
             // shadow, selection or custom pass can reference these resources.
             // Still-live resources shared by visible draws remain resident.

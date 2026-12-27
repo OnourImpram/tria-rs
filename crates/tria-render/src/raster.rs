@@ -2002,6 +2002,13 @@ impl SoftwareFramebuffer {
         frame: &Frame,
         workers: usize,
     ) -> Result<(), FrameError> {
+        if !frame.instance_batches.is_empty() {
+            let mut frame = frame.clone();
+            frame.expand_instances()?;
+            return self.render_with_local_lights::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
+                &frame, workers,
+            );
+        }
         frame.validate()?;
         self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
             frame,

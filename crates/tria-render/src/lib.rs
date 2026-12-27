@@ -17,6 +17,7 @@ mod error;
 mod flat;
 mod frame;
 mod ibl;
+mod instances;
 mod png;
 mod shared;
 mod store;
@@ -32,6 +33,7 @@ pub use frame::{
     Sun, Texture, TextureFilter,
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
+pub use instances::{InstanceBatch, InstanceError, InstancePose, InstanceSet};
 pub use png::encode_png;
 pub use shared::SharedBuffer;
 pub use store::{Handle, Store};

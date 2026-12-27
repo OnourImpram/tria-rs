@@ -1,0 +1,328 @@
+//! Every lighter variant of the lit shader against the full one, on the same device.
+use super::*;
+use tria_geometry::{MeshData, compute_tangents};
+use tria_math::{Mat4, Vec3};
+use tria_render::{
+    CsmSettings, DirectionalLight, Draw, Fog, IblData, InstanceBatch, InstanceSet, Material,
+    PointLight, ShadingModel, Texture,
+};
+use tria_scene::{Node, NodeId, Scene};
+
+const SIZE: u32 = 72;
+
+fn node() -> NodeId {
+    Scene::new().add_root(Node::new("shape")).unwrap()
+}
+
+fn with_tangents(mesh: MeshData) -> MeshData {
+    let tangents = compute_tangents(&mesh);
+    let tangents = tangents.iter().map(|t| [t.x, t.y, t.z, t.w]).collect();
+    mesh.with_tangents(tangents).unwrap()
+}
+
+fn map(seed: u32) -> Option<Arc<Texture>> {
+    let texels = (0..8 * 8_u32).flat_map(|i| {
+        let v = (i * 37 + seed * 91) % 251;
+        [
+            v as u8,
+            (v * 3 % 200 + 40) as u8,
+            255 - (v / 3) as u8,
+            (v + 4) as u8,
+        ]
+    });
+    Some(Arc::new(Texture::new(8, 8, texels.collect()).unwrap()))
+}
+
+fn materials() -> Vec<(&'static str, Material)> {
+    let base = Material {
+        base_color: [0.8, 0.45, 0.2, 1.0],
+        metallic: 0.3,
+        roughness: 0.4,
+        ..Material::default()
+    };
+    let with = |change: fn(&mut Material)| {
+        let mut material = base.clone();
+        change(&mut material);
+        material
+    };
+    vec![
+        ("plain", base.clone()),
+        ("double sided", with(|m| m.double_sided = true)),
+        ("base map", with(|m| m.texture = map(1))),
+        ("normal map", with(|m| m.normal_texture = map(2))),
+        (
+            "surface maps",
+            with(|m| {
+                m.metallic_roughness_texture = map(3);
+                m.occlusion_texture = map(4);
+                m.metallic = 1.0;
+                m.roughness = 1.0;
+            }),
+        ),
+        (
+            "emissive map",
+            with(|m| {
+                m.emissive_texture = map(5);
+                m.emissive = [0.5, 0.2, 0.9];
+            }),
+        ),
+        (
+            "mask",
+            with(|m| {
+                m.texture = map(1);
+                m.alpha_cutoff = Some(0.5);
+            }),
+        ),
+        (
+            "all maps",
+            with(|m| {
+                m.texture = map(1);
+                m.normal_texture = map(2);
+                m.metallic_roughness_texture = map(3);
+                m.occlusion_texture = map(4);
+                m.emissive_texture = map(5);
+                m.emissive = [0.3; 3];
+            }),
+        ),
+        (
+            "unlit map",
+            with(|m| {
+                m.unlit = true;
+                m.texture = map(6);
+            }),
+        ),
+        ("clearcoat", with(|m| m.clearcoat = 0.8)),
+        (
+            "sheen",
+            with(|m| {
+                m.sheen_color = [0.4, 0.1, 0.6];
+                m.sheen_roughness = 0.3;
+            }),
+        ),
+        ("iridescence", with(|m| m.iridescence = 0.7)),
+        ("anisotropy", with(|m| m.anisotropy = 0.6)),
+        ("glass index", with(|m| m.ior = 1.9)),
+        ("specular", with(|m| m.specular_color = [0.2, 0.9, 0.4])),
+        (
+            "physical",
+            with(|m| m.shading_model = ShadingModel::Physical),
+        ),
+        (
+            "toon",
+            with(|m| m.shading_model = ShadingModel::Toon { steps: 3 }),
+        ),
+        ("normals", with(|m| m.shading_model = ShadingModel::Normal)),
+        ("blend", with(|m| m.base_color[3] = 0.5)),
+        ("transmission", with(|m| m.transmission = 0.6)),
+    ]
+}
+
+fn frame() -> Frame {
+    let eye = Vec3::new(0.4, 0.9, 3.1);
+    let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+    let projection = Mat4::perspective_rh_zo(0.9, 1.0, 0.1, 20.0).unwrap();
+    Frame::new_with_camera(view, projection, eye)
+}
+
+/// One light setup and what it does to a frame.
+type Lights = (&'static str, fn(&mut Frame));
+
+const LIGHTS: [Lights; 5] = [
+    ("sun", |_| {}),
+    ("sun shadow", |f| f.csm = Some(CsmSettings::default())),
+    ("environment", |f| {
+        f.environment = Some(IblData::procedural_studio(1.0))
+    }),
+    ("lamps", |f| {
+        f.lights.points = vec![PointLight {
+            position: Vec3::new(1.0, 1.5, 1.5),
+            color: [1.0, 0.7, 0.3],
+            intensity: 6.0,
+            range: 9.0,
+        }];
+        f.lights.directionals = vec![DirectionalLight {
+            direction: Vec3::new(-1.0, 0.2, 0.5),
+            ..Default::default()
+        }];
+    }),
+    ("fog", |f| {
+        f.lights.fog = Fog::Linear {
+            color: [0.5, 0.6, 0.7],
+            near: 1.0,
+            far: 6.0,
+        };
+    }),
+];
+
+fn compare(gpu: &mut Renderer, frame: &Frame, what: &str) {
+    gpu.force_full_lit = true;
+    let full = gpu.render_to_rgba(frame, SIZE, SIZE).unwrap().rgba;
+    gpu.force_full_lit = false;
+    let light = gpu.render_to_rgba(frame, SIZE, SIZE).unwrap().rgba;
+    let largest = full.iter().zip(&light).map(|(a, b)| a.abs_diff(*b)).max();
+    let differ = full.iter().zip(&light).filter(|(a, b)| a != b).count();
+    assert!(
+        largest.unwrap() <= 1 && differ * 100 <= full.len(),
+        "{what}: {differ} of {} values differ by up to {largest:?}",
+        full.len()
+    );
+    let lit = light.as_chunks::<4>().0.iter();
+    assert!(
+        lit.filter(|p| p[..3].iter().any(|v| *v > 40)).count() > 200,
+        "{what}"
+    );
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn lighter_variants_draw_the_same_picture() {
+    let meshes = [
+        MeshData::uv_sphere(0.9, 24, 16).unwrap(),
+        with_tangents(MeshData::cuboid(1.2, 1.2, 1.2).unwrap()),
+    ]
+    .map(Arc::new);
+    for (force_tier1, sample_count) in [(false, 1), (false, 4), (true, 1)] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        for (lights, change) in LIGHTS {
+            for (name, material) in materials() {
+                let material = Arc::new(material);
+                let mut frame = frame();
+                change(&mut frame);
+                for (i, mesh) in meshes.iter().enumerate() {
+                    let place = Vec3::new(i as f32 * 1.6 - 0.8, 0.0, 0.0);
+                    let model = Mat4::from_translation(place)
+                        .mul_mat4(Mat4::from_scale(Vec3::new(1.0, 0.8, 1.1)));
+                    let draw = Draw::new(node(), mesh.clone(), material.clone(), model);
+                    frame.draws.push(draw.unwrap());
+                }
+                let what = format!("{lights}, {name}, tier 1 {force_tier1}, {sample_count}x");
+                compare(&mut gpu, &frame, &what);
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn a_batch_of_unlike_materials_gets_every_part_that_one_of_them_needs() {
+    let mesh = Arc::new(MeshData::uv_sphere(0.45, 20, 12).unwrap());
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        let mut frame = frame();
+        // All without a texture, so they share one draw call.
+        let alike = materials().into_iter().filter(|(_, m)| {
+            !m.transparent()
+                && m.texture.is_none()
+                && m.normal_texture.is_none()
+                && m.metallic_roughness_texture.is_none()
+                && m.emissive_texture.is_none()
+        });
+        let mut alike: Vec<_> = alike.map(|(_, m)| m).collect();
+        alike.push(Material {
+            unlit: true,
+            ..Material::default()
+        });
+        let count = alike.len();
+        for (i, material) in alike.into_iter().enumerate() {
+            let place = Vec3::new((i % 4) as f32 * 0.8 - 1.2, (i / 4) as f32 * 0.8 - 0.9, 0.0);
+            let model = Mat4::from_translation(place);
+            let draw = Draw::new(node(), mesh.clone(), Arc::new(material), model).unwrap();
+            frame.draws.push(draw);
+        }
+        compare(&mut gpu, &frame, "mixed batch");
+        let stats = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().stats;
+        assert_eq!((stats.instances, stats.color_draws), (count as u32, 2));
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn copies_draw_like_a_draw_for_each_in_one_call() {
+    let mesh = Arc::new(MeshData::cuboid(0.5, 0.5, 0.5).unwrap());
+    let packed: Vec<f32> = (0..40)
+        .flat_map(|i| {
+            let f = i as f32;
+            let place = [
+                (f * 0.7).sin() * 1.3,
+                (f * 1.3).cos() * 1.1,
+                (f * 0.4).sin(),
+            ];
+            let turn = [(f * 0.3).sin(), 0.4, 0.2, (f * 0.3).cos()];
+            let size = [0.5 + 0.02 * f, 0.7, 0.4];
+            place.into_iter().chain(turn).chain(size)
+        })
+        .collect();
+    let colors: Vec<_> = (0..40)
+        .map(|i| [(i % 4) as f32 / 3.0, 0.6, (i % 7) as f32 / 6.0])
+        .collect();
+    let turned = Mat4::from_translation(Vec3::new(0.1, 0.0, -0.2))
+        .mul_mat4(Mat4::from_scale(Vec3::new(1.2, 0.9, 1.0)));
+    for (force_tier1, tint, model) in [
+        (false, false, Mat4::IDENTITY),
+        (false, true, turned),
+        (true, false, turned),
+        (true, true, Mat4::IDENTITY),
+    ] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        let mut set = InstanceSet::from_transforms(&packed).unwrap();
+        if tint {
+            set.set_colors(Some(&colors)).unwrap();
+        }
+        let material = Arc::new(Material::default());
+        let mut batched = frame();
+        batched.csm = Some(CsmSettings::default());
+        batched.instance_batches.push(InstanceBatch {
+            draw: Draw::new(node(), mesh.clone(), material, model).unwrap(),
+            instances: Arc::new(set),
+        });
+        let mut single = batched.clone();
+        single.expand_instances().unwrap();
+        assert_eq!((single.draws.len(), single.instance_batches.len()), (40, 0));
+
+        let one = gpu.render_to_rgba(&batched, SIZE, SIZE).unwrap();
+        let many = gpu.render_to_rgba(&single, SIZE, SIZE).unwrap();
+        assert_eq!((one.stats.instances, many.stats.instances), (40, 40));
+        assert_eq!(one.stats.triangles, many.stats.triangles);
+        assert_eq!(one.stats.color_draws, 1);
+        let differ = one.rgba.iter().zip(&many.rgba);
+        let differ = differ.filter(|(a, b)| a.abs_diff(**b) > 2).count();
+        assert!(
+            differ <= 12,
+            "tier 1 {force_tier1}, tint {tint}: {differ} values differ"
+        );
+        compare(&mut gpu, &batched, "copies");
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn pipelines_wait_for_the_scene_that_needs_them() {
+    let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+    assert!(gpu.pipelines.lit.built().is_empty());
+    assert!(!gpu.pipelines.splats.is_built() && !gpu.pipelines.bloom_up.is_built());
+    let mesh = Arc::new(MeshData::cuboid(1.0, 1.0, 1.0).unwrap());
+    let mut frame = frame();
+    let draw = Draw::new(node(), mesh, Arc::new(Material::default()), Mat4::IDENTITY).unwrap();
+    frame.draws.push(draw);
+    gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+    gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+    let built = gpu.pipelines.lit.built();
+    assert_eq!(built.len(), 1);
+    assert_eq!(built[0].1, Parts::LIT);
+    assert!(!gpu.pipelines.splats.is_built() && !gpu.pipelines.pbr_lines.is_built());
+}

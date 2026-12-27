@@ -5497,6 +5497,10 @@ mod r42_hiz_tests {
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "pbr_variants_tests.rs"]
+mod pbr_variants_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r44_unlit_tests.rs"]
 mod r44_unlit_tests;
 

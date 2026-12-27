@@ -104,9 +104,11 @@ impl Parts {
     pub const ENVIRONMENT: Self = Self(1 << 9);
     pub const SHADOWS: Self = Self(1 << 10);
     pub const LIGHTS: Self = Self(1 << 11);
-    pub const ALL: Self = Self((1 << 12) - 1);
+    /// Colors of single copies of a mesh.
+    pub const TINT: Self = Self(1 << 12);
+    pub const ALL: Self = Self((1 << 13) - 1);
 
-    const NAMES: [&'static str; 12] = [
+    const NAMES: [&'static str; 13] = [
         "tria_lit",
         "tria_unlit",
         "tria_base_map",
@@ -119,6 +121,7 @@ impl Parts {
         "tria_environment",
         "tria_shadows",
         "tria_lights",
+        "tria_tint",
     ];
     /// What only light reads.
     const OF_LIGHT: Self = Self(
