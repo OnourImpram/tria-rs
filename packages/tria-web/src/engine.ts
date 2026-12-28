@@ -26,6 +26,8 @@ import type {
   CameraOptions,
   CameraRay,
   CameraState,
+  CameraViewMatrices,
+  CameraViewRegion,
   OrthographicCameraOptions,
   OrthographicCameraState,
   OrthographicBoundsOptions,
@@ -407,6 +409,45 @@ export class Camera {
     }
     return [point[0], point[1], point[2]];
   }
+
+  /**
+   * Snapshot the active unjittered view, projection and combined matrices,
+   * or crop them to a contained rectangle in top-left physical engine pixels.
+   * The active perspective aspect or fixed orthographic bounds are retained;
+   * cropping preserves world-to-view and WebGPU clip depth [0, 1]. Each
+   * column-major Float32 matrix is a separate owned 16-element array.
+   * Malformed, out-of-bounds or unrepresentable regions throw. This is a
+   * mathematical query, not a render, camera change or tiled effect pipeline.
+   */
+  getViewMatrices(region?: CameraViewRegion): CameraViewMatrices {
+    assertEngineLive(this.raw);
+    let packed = new Uint32Array(0);
+    if (region !== undefined) {
+      if (typeof region !== "object" || region === null) {
+        throw new TypeError("camera view region must be an object");
+      }
+      const read = (key: keyof CameraViewRegion): number => {
+        const value = region[key];
+        assertEngineLive(this.raw);
+        if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+          throw new TypeError("camera view region fields must be unsigned 32-bit integers");
+        }
+        return value;
+      };
+      packed = new Uint32Array([read("x"), read("y"), read("width"), read("height")]);
+    }
+    assertEngineLive(this.raw);
+    const matrices = localTypedView(this.raw.camera_view_matrices(packed), "Float32Array");
+    if (!matrices || matrices.length !== 48 || !arrayBufferBytes(matrices.buffer) ||
+        !matrices.every(Number.isFinite)) {
+      throw new Error("invalid camera view matrices packet");
+    }
+    return {
+      view: matrices.slice(0, 16),
+      projection: matrices.slice(16, 32),
+      viewProjection: matrices.slice(32, 48),
+    };
+  }
 }
 
 const GEOMETRY_KEYS: Keys<GeometryOptions> = {
@@ -714,6 +755,25 @@ export class Geometries {
       throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
     }
     return this.raw.export_geometry_stl(geometryId, maxBytes);
+  }
+
+  /**
+   * Copies one nonempty stored static local mesh to owned UTF-8 Wavefront OBJ.
+   * The complete file budget is an integer from 0 to 8 MiB (default 8 MiB).
+   * Triangle, line and point occurrence order is retained. Applicable UVs and
+   * normals and optional opaque sRGB RGB use the existing raw OBJ encoding.
+   * Extra streams and nonopaque or out-of-range linear colors are rejected.
+   * No scene transforms, materials, render or download.
+   */
+  exportObj(id: GeometryId, maxBytes = 8 * 1024 * 1024): Uint8Array {
+    assertEngineLive(this.raw);
+    if (!Number.isInteger(id) || id < 0 || id > 0xffffffff) {
+      throw new TypeError("`geometryId` must be an unsigned 32-bit integer");
+    }
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 8 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 8 MiB");
+    }
+    return this.raw.export_geometry_obj(id, maxBytes);
   }
 
   /**

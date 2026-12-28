@@ -2233,3 +2233,6 @@ mod r82_node_rename_tests;
 
 #[cfg(test)]
 mod r83_authored_roughness_tests;
+
+#[cfg(test)]
+mod r84_hierarchy_find_tests;

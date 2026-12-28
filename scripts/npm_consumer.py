@@ -38,7 +38,7 @@ def check_packed_types(stage, consumer):
               "r66-geometry-merge.types.ts","r67-geometry-affine.types.ts",
               "r68-texture-colorspace.types.ts", "r69-stl-geometry.types.ts",
               "r69-orthographic-camera.types.ts", "r70-raw-ray.types.ts", "r71-draw-layers.types.ts",
-              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts")
+              "r72-local-world.types.ts","r73-manual-morph.types.ts","r74-draw-hits.types.ts","r74-obj-sidecars.types.ts","r75-geometry-at.types.ts","r75-ply-geometry.types.ts","r76-position-range.types.ts","r76-spz-v3.types.ts","r77-ply-export.types.ts","r77-orthographic-bounds.types.ts","r78-raw-point-pixel.types.ts","r79-geometry-attributes.types.ts","r80-texture-region.types.ts","r81-screen-world.types.ts","r81-stl-export.types.ts","r82-normal-world.types.ts","r82-pcd-geometry.types.ts","r83-part-layer-mask.types.ts","r83-authored-cameras.types.ts","r84-camera-view-matrices.types.ts","r84-obj-export.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -2067,6 +2067,116 @@ def check_packed_authored_cameras(stage, consumer):
             "nameByteCap":1048576,"baseNotAssets":True,"retainedOldReferenceExact":True}
 
 
+def check_packed_camera_view_matrices(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r84-camera-view-matrices.test.mjs", 8, PACKED_RAW_IMPORTS)
+    assert witness["sourceFixtureSha256"] == "c20db875332d0927b4ffaffe3675ba6920d0165511863f5abf8339e4bef85c6f"
+    assert witness["installedFixtureSha256"] == "cc3c86eecc9afcd47f3849c99bacd7e3a4c333380e11cce663f2fa2b273e196f"
+    rows = [json.loads(line.removeprefix("# R84_VIEW_MATRIX ")) for line in lines
+            if line.startswith("# R84_VIEW_MATRIX ")]
+    # Complete analytic old 96x72 and 144x72 RGBA controls, retained by both
+    # entries. The new matrices are not framebuffer or tiled-render output.
+    gold = dict(
+        initial=dict(bytes=27648,sha256="f567ef966b721e38ad56298dbf38bab39d7344a50b8429ad31a5927257f63540"),
+        wide=dict(bytes=41472,sha256="817192ad0d78da0c1b3b609739904de16be184c05c50cb93be543a44123e8304"),
+        rows=5,
+    )
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = dict(entry=entry,gold=gold)
+        expected.extend([
+            {**common,"case":"control","legacyRows":5,"existingRays":True,"existingInverse":True,
+             "rawPicks":True,"completeRgba":True,"glbJsonExact":True,"noRenderQuery":True},
+            {**common,"case":"perspective","rows":3,"fullCropExact":True,"rawPacketFloats":48,
+             "threeOwnedArrays":True,"nearFar":True,"rolled":True,"resize":True,
+             "completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"ortho","rows":2,"asymmetric":True,"crop":True,"depthRowsExact":True,
+             "fullResizeExact":True,"threeOwnedArrays":True,"completeRgba":True,"noRenderQuery":True},
+            {**common,"case":"denials","invalidJs":53,"invalidJsRawCalls":0,"coercions":0,
+             "readEachOnce":True,"invalidBounds":7,"legalEdgeRegions":2,"malformedPackets":10,
+             "foreignOffsetOwned":True,"signedZero":True,"metadataReads":0,"disposedRawCalls":0,
+             "reentrantLaterReads":0,"representationDenial":True,"atomic":True,"completeRgba":True},
+        ])
+    assert json.dumps(rows,sort_keys=True,separators=(",",":")) == json.dumps(expected,sort_keys=True,separators=(",",":"))
+    return {**witness,"cases":rows,"fullAndCroppedCameraViewMatrices":True,"rawPacketFloats":48,
+            "threeOwnedColumnMajorFloat32Matrices":True,"topLeftPhysicalPixels":True,
+            "webGpuDepthPreserved":True,"invalidJsRawCalls":0,"retainedOldReferenceExact":True,
+            "noRenderQuery":True}
+
+
+def check_packed_obj_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r84-obj-export.test.mjs", 8, PACKED_RAW_IMPORTS,
+        compact_wasm_urls=True)
+    assert witness["sourceFixtureSha256"] == "11e3be091dea2d97b7dc1ed03e3c63ea82f2bee9fb807c4950b76f8fb19e6ac7"
+    assert witness["installedFixtureSha256"] == "aea77e951d2edfb4f6187efb28ad2101869d653c8359c22bd40d01e40f2f1805"
+    rows = [json.loads(line.removeprefix("# R84_OBJ_WEB ")) for line in lines
+            if line.startswith("# R84_OBJ_WEB ")]
+    # Independent literal OBJ bytes/caps and exact admitted old full PLY/STL,
+    # frame and GLB controls from both CPU-capable source and installed entries.
+    gold = {
+        "capped": {"bytes": 8388608, "sha256": "1278a40975056daa9a55e63cef91ef6b94a23c64d914ebb25977c08fa72b092e"},
+        "edited": {"bytes": 156, "sha256": "21ac028d6356e28787ef3029d9c1999041e615a453ac89bc3734400bb831daae"},
+        "glb": "7fdb6d0d4c13651c3d58fdd147d865a858671a6b6d6281a49112e465d44f424c",
+        "glbBytes": 1536,
+        "lines": {"bytes": 120, "sha256": "8023c286536f863d9b5974d695d49c4f8cb0e60560a04c87aa7385b7dcbed8c2"},
+        "over": {"bytes": 8388609, "sha256": "13c8c85984a0226645d9ef465f7bf2012aa85c0753cec67b62293fbb10111f5c"},
+        "ply": "52818b2d240844f221668b21457737e5546f5eb11dade8960541764f3870a3a7",
+        "points": {"bytes": 54, "sha256": "2817893374ea6a6697ac0ab7a7a002ffdc3b2a204922661cab3b2a3ce0a5ee99"},
+        "rgba": "7908f5afd70914495af26890b6c21970385531b633eaaa533e9668add57e4fc2",
+        "rgbaBytes": 20480,
+        "stl": "17c9ceca82b41eb49328aeffd0a41f6fbd503c333844b3915165cb2fc32e7f2b",
+        "triangles": {"bytes": 156, "sha256": "7570c92f3fd98359c83f8d2cca397b655d49de39feb2628daf10239f5f488c35"},
+    }
+    wire = {
+        "triangles": (
+            "2320547269612e72730a762030203020300a762032203020300a762030203120300a76203320"
+            "3320300a7674203020302e37350a7674203120302e350a767420302e3520300a767420302e32"
+            "3520310a766e2030203020310a766e2030203020310a766e2030203020310a766e2030203020"
+            "310a6620312f312f3120322f322f3220332f332f330a6620332f332f3320322f322f3220312f"
+            "312f310a"
+        ),
+        "lines": (
+            "2320547269612e72730a762030203020300a762032203020300a762030203120300a76203320"
+            "3320300a7674203020302e37350a7674203120302e350a767420302e3520300a767420302e32"
+            "3520310a6c20312f3120322f320a6c20322f3220312f310a6c20322f3220332f330a6c20322f"
+            "3220332f330a"
+        ),
+        "points": (
+            "2320547269612e72730a762030203020300a762032203020300a762030203120300a76203320"
+            "3320300a7020330a7020310a7020330a"
+        ),
+        "edited": (
+            "2320547269612e72730a762030203020300a762033203020300a762030203120300a76203320"
+            "3320300a7674203020302e37350a7674203120302e350a767420302e3520300a767420302e32"
+            "3520310a766e2030203020310a766e2030203020310a766e2030203020310a766e2030203020"
+            "310a6620312f312f3120322f322f3220332f332f330a6620332f332f3320322f322f3220312f"
+            "312f310a"
+        ),
+    }
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        common = {"entry": entry, "gold": gold}
+        expected.extend([
+            {**common, "case": "healthy", "existingPlyStl": True,
+             "threeTopology": True, "range": True, "cloneIndependent": True},
+            {**common, "case": "owned", "allTopology": 3, "opaqueRgb": 3,
+             "exactLocal": True, "rawExact": True, "independent": True,
+             "rangeExact": True, "retiredCopy": True, "noRender": True, "wire": wire},
+            {**common, "case": "caps", "vertices": 250000, "indices": 750000,
+             "sixDigit": 388598, "fiveDigit": 361402, "exactCap": 8388608,
+             "oneOver": 8388609, "vertexOver": 250001, "indexOver": 750001,
+             "unchanged": True},
+            {**common, "case": "denials", "invalidJs": 13, "coercions": 0,
+             "disposalRawCalls": 0, "lossy": 9, "staleOrUnknown": 2,
+             "rawDenials": 3, "unchanged": True, "noIdConsumed": True},
+        ])
+    assert json.dumps(rows, sort_keys=True, separators=(",", ":")) == json.dumps(expected, sort_keys=True, separators=(",", ":"))
+    return {**witness, "cases": rows, "ownedLocalUtf8Obj": True, "completeFileCap": 8388608,
+            "storedVertexCap": 250000, "indexItemCap": 750000, "noMutation": True,
+            "invalidJsAndDisposedRawCalls": 0, "retainedOldReferenceExact": True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -2207,6 +2317,10 @@ def main():
         package_report["partLayerMaskWitness"]["types"]=packed_types["r83-part-layer-mask.types.ts"]
         package_report["authoredCamerasWitness"]=check_packed_authored_cameras(stage,consumer)
         package_report["authoredCamerasWitness"]["types"]=packed_types["r83-authored-cameras.types.ts"]
+        package_report["cameraViewMatricesWitness"]=check_packed_camera_view_matrices(stage,consumer)
+        package_report["cameraViewMatricesWitness"]["types"]=packed_types["r84-camera-view-matrices.types.ts"]
+        package_report["objExportWitness"]=check_packed_obj_export(stage,consumer)
+        package_report["objExportWitness"]["types"]=packed_types["r84-obj-export.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

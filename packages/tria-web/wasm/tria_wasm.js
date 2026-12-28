@@ -1310,6 +1310,25 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Copies one stored nonempty static local mesh as owned UTF-8 OBJ.
+     * The whole file fits max_bytes, at most 8 MiB, with 250,000 stored vertices
+     * and 750,000 index items. Ordered triangle, line and point topology uses
+     * the existing raw OBJ records; unsupported extra streams or nonopaque
+     * colors are rejected. No scene, transform, render or geometry changes.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    export_geometry_obj(id, max_bytes) {
+        const ret = wasm.triaengine_export_geometry_obj(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Copies one stored ordinary static local mesh as bounded binary little-endian PLY.
      * The whole file is limited to max_bytes, at most 8 MiB, and the regular
      * import vertex/index limits. Unsupported topology or streams are rejected.
@@ -1552,6 +1571,26 @@ export class TriaEngine {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Owned column-major world-to-view, view-to-clip and combined matrices
+     * of the active unjittered camera (48 floats). An empty region selects
+     * the full viewport; otherwise pass [x, y, width, height] in top-left
+     * physical pixels. The native sub-view validates bounds and represented
+     * projection without changing pose, clip depth, scene or render history.
+     * @param {Uint32Array} region
+     * @returns {Float32Array}
+     */
+    camera_view_matrices(region) {
+        const ptr0 = passArray32ToWasm0(region, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_camera_view_matrices(this.__wbg_ptr, ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v2;
     }
     /**
      * Whether the native pointer controls are still active after a scene import.

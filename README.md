@@ -105,6 +105,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Explicit native CPU object-space normal maps](docs/CPU_OBJECT_NORMAL_MAPS.md) use bounded independent UV/chart sampling and the represented inverse transpose. Native [path-extrusion section transport](docs/THREEJS_REFERENCE.md) retains initial-up and degenerate fallback policy while correcting represented asymmetric turns. The native GPU raw splat path converts stored XYZW rotations to its scalar-first math convention. The paired software-Vulkan fixture observes 30 targeted changes with 84 primary and 79 adjacent buffers retained exactly on the same host; the first cross-host historical anchor comparison remains a recorded failure, not a generic pixel-parity or physical-GPU claim. Both [Web entries](packages/tria-web/README.md) expose authored local/world normal conversion and bounded caller-owned PCD point geometry import. Studio supports one explicit undoable name edit for eligible selected visible nodes in supported static local GLB scenes, retaining duplicate-name identity and scene content.
 
+[Borrowed native CPU clearcoat maps](docs/CPU_CLEARCOAT_MAPS.md), [native GPU straight-alpha additive blending](docs/GPU_ADDITIVE_MESH_BLENDING.md), and [represented spherical ray entry recovery](docs/PHYSICS_ORDERED_RAYCAST.md) expose bounded, explicit contracts. Both [Web entries](packages/tria-web/README.md) provide owned active camera view matrices for full/cropped physical viewports and bounded current-mesh OBJ export. Studio finds a node by name and moves keyboard/touch focus to the existing row without filtering, selecting or editing the scene.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

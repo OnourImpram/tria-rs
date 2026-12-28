@@ -126,6 +126,37 @@ impl TriaEngine {
         all
     }
 
+    /// Owned column-major world-to-view, view-to-clip and combined matrices
+    /// of the active unjittered camera (48 floats). An empty region selects
+    /// the full viewport; otherwise pass [x, y, width, height] in top-left
+    /// physical pixels. The native sub-view validates bounds and represented
+    /// projection without changing pose, clip depth, scene or render history.
+    pub fn camera_view_matrices(&self, region: &[u32]) -> Result<Vec<f32>> {
+        crate::check_viewport(self.width, self.height)?;
+        let full = if let Some(camera) = self.orthographic_camera {
+            camera.snapshot()?
+        } else {
+            self.camera.snapshot()?
+        };
+        let view = match region {
+            [] => full,
+            &[x, y, width, height] => {
+                full.sub_view([self.width, self.height], [x, y], [width, height])?
+            }
+            _ => {
+                return Err(
+                    "expected an empty region or four physical viewport coordinates".into(),
+                );
+            }
+        };
+        Ok([
+            view.view_matrix().elements,
+            view.projection_matrix().elements,
+            view.view_projection_matrix().elements,
+        ]
+        .concat())
+    }
+
     /// The authored world-up vector of the active camera.
     #[must_use]
     pub fn camera_up(&self) -> Vec<f32> {
@@ -434,3 +465,7 @@ mod r69_splat_camera_boundary;
 mod r77_ortho_bounds_controls;
 #[cfg(test)]
 mod r77_ortho_bounds_tests;
+#[cfg(test)]
+mod r84_view_matrix_controls;
+#[cfg(test)]
+mod r84_view_matrix_tests;
