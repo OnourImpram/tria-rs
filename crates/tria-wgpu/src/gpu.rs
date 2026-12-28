@@ -6248,3 +6248,7 @@ mod r86_ordinary_depth_graph_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r87_cluster_index_upload_tests.rs"]
 mod r87_cluster_index_upload_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r88_ordinary_full4_depth_graph_tests.rs"]
+mod r88_ordinary_full4_depth_graph_tests;
