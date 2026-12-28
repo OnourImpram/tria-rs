@@ -1,0 +1,72 @@
+{
+  "members": {
+    "package/src/materials/MeshPhysicalMaterial.js": {
+      "bytes": 18323,
+      "ranges": [
+        [
+          126,
+          143
+        ]
+      ],
+      "sha256": "bcc28371f30daac8529f37c2e7208cde6ce8014782f55e11da69d89cbc98c885"
+    },
+    "package/src/renderers/shaders/ShaderChunk/clearcoat_normal_fragment_begin.glsl.js": {
+      "bytes": 104,
+      "ranges": [
+        [
+          1,
+          7
+        ]
+      ],
+      "sha256": "510d06c529559cb23d6b814a0ccadcf329201ee44b469ccf686b640a75e9942e"
+    },
+    "package/src/renderers/shaders/ShaderChunk/clearcoat_normal_fragment_maps.glsl.js": {
+      "bytes": 262,
+      "ranges": [
+        [
+          2,
+          7
+        ]
+      ],
+      "sha256": "4e0ac6b902d7db1aff5ec16e56c21db8e290b7adb85badd48b1920f0975cbdfe"
+    },
+    "package/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js": {
+      "bytes": 25248,
+      "ranges": [
+        [
+          195,
+          216
+        ],
+        [
+          553,
+          565
+        ]
+      ],
+      "sha256": "758d3750f7012c02162d953d6e74bcef1a1e60c50ddfa4286840a960e4741148"
+    },
+    "package/src/renderers/shaders/ShaderChunk/normal_fragment_begin.glsl.js": {
+      "bytes": 1267,
+      "ranges": [
+        [
+          51,
+          74
+        ]
+      ],
+      "sha256": "528bc133122cd63341c01e568b69a12034bfd6efb8ff031bb3d13e4bb09cbe2b"
+    },
+    "package/src/renderers/shaders/ShaderLib/meshphysical.glsl.js": {
+      "bytes": 5491,
+      "ranges": [
+        [
+          189,
+          192
+        ]
+      ],
+      "sha256": "f562d3e6cf8b9ea69b0302a6be8af54a70afa890a6bca9a44673844df37d3777"
+    }
+  },
+  "tar": {
+    "bytes": 4490394,
+    "sha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9"
+  }
+}

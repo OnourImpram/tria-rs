@@ -1,0 +1,7 @@
+0620fc678c9921b8b0d1887450ae92b9b71f35833707573ac200e38dbf115c03  scripts/r88-homogeneous-point-old/cases.json
+54fb572bc6c3334830ad06130a24027636d9b3dfe5a758435e5879547ef2a281  scripts/r88-homogeneous-point-old/expected.json
+ef137abe037768f70ac5cb2c7409c65d146a289c29f43d910bb6d4c426bf740f  scripts/r88-homogeneous-point-old/official.mjs
+98205bad0c57010f621b4ae4f80098ad813e713e2b6e994f7ecee0ccfefbb23e  scripts/r88-homogeneous-point-old/oracle.py
+33254aecc5c2f8531fdb49acb73e3a3018bb75c8c165615c480ac1fd4f424faf  scripts/r88-homogeneous-point-old/run.sh
+91985c3edd8c141bf9a11525c3104e8a8b4f5676d48b8159b2e741d471511df7  scripts/r88-homogeneous-point-old/verify-source.py
+abd8b65950ff208efbc62b7dd80277157388f8ddefa14eeec8e566919912ba03  scripts/r88-homogeneous-point-old/verify.py
