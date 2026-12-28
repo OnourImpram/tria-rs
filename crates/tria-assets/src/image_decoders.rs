@@ -816,13 +816,7 @@ fn dds_mix(first: u8, second: u8, weight: u16, total: u16) -> u8 {
 // This helper receives a complete checked BC1 block grid and preallocated
 // RGBA8 output. The legacy DXT1 convention treats selector 3 as transparent
 // black when the first packed endpoint is not greater than the second.
-fn decode_dds_bc1_blocks(
-    payload: &[u8],
-    pixels: &mut [u8],
-    w: usize,
-    h: usize,
-    blocks_x: usize,
-) {
+fn decode_dds_bc1_blocks(payload: &[u8], pixels: &mut [u8], w: usize, h: usize, blocks_x: usize) {
     for (i, block) in payload.as_chunks::<8>().0.iter().enumerate() {
         let value0 = u16::from_le_bytes([block[0], block[1]]);
         let value1 = u16::from_le_bytes([block[2], block[3]]);

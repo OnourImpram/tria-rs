@@ -7,7 +7,8 @@ use tria_math::Vec3;
 use crate::{
     ColorSpace, Draw, Frame, FrameError, ShadingModel, Texture, TextureFilter, TextureTransform,
     anisotropy_map::{mapped_axes, valid_tangent_basis},
-    baked_lightmap::bounded_uv_domain, bump_map,
+    baked_lightmap::bounded_uv_domain,
+    bump_map,
 };
 
 /// Original mesh chart selected for the clearcoat normal map.

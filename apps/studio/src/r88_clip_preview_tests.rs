@@ -53,7 +53,6 @@ fn glb(which: usize) -> Vec<u8> {
     result
 }
 
-
 fn render(frame: &Frame) -> Vec<u8> {
     let mut fb = SoftwareFramebuffer::new(128, 96).unwrap();
     fb.render(frame).unwrap();
@@ -62,7 +61,13 @@ fn render(frame: &Frame) -> Vec<u8> {
     assert!(p.as_chunks::<4>().0.iter().any(|v| v != &p[..4]));
     p.to_vec()
 }
-fn sample(e: &mut Exhibit, clip: usize, time: f32, expected_x: f32, policy: Option<Playback>) -> (Vec<u8>, String) {
+fn sample(
+    e: &mut Exhibit,
+    clip: usize,
+    time: f32,
+    expected_x: f32,
+    policy: Option<Playback>,
+) -> (Vec<u8>, String) {
     let nodes = e.stage.scene.world_nodes().unwrap();
     assert_eq!(nodes.len(), 2);
     let ids = [nodes[0].id, nodes[1].id];
@@ -77,7 +82,15 @@ fn sample(e: &mut Exhibit, clip: usize, time: f32, expected_x: f32, policy: Opti
     // This is not a candidate preview API or a second implementation of loop math.
     let frame = if let Some(p) = policy {
         e.motion.sample_gpu(&mut e.stage, clip, time, p).unwrap();
-        let mut f = e.stage.extract_with_camera(cam.view_matrix().unwrap(), cam.projection_matrix().unwrap(), cam.eye(), false).unwrap();
+        let mut f = e
+            .stage
+            .extract_with_camera(
+                cam.view_matrix().unwrap(),
+                cam.projection_matrix().unwrap(),
+                cam.eye(),
+                false,
+            )
+            .unwrap();
         f.sun = old_frame.sun;
         f.ambient = old_frame.ambient;
         f.clear = old_frame.clear;
@@ -90,13 +103,29 @@ fn sample(e: &mut Exhibit, clip: usize, time: f32, expected_x: f32, policy: Opti
     assert_eq!(e.last_camera, Some(cam));
     assert_eq!(frame.time, time);
     assert_eq!(e.settings, settings);
-    assert_eq!(e.stage.scene.world_nodes().unwrap().iter().map(|n| n.id).collect::<Vec<_>>(), ids);
+    assert_eq!(
+        e.stage
+            .scene
+            .world_nodes()
+            .unwrap()
+            .iter()
+            .map(|n| n.id)
+            .collect::<Vec<_>>(),
+        ids
+    );
     for (i, id) in ids.into_iter().enumerate() {
         assert_eq!(e.stage.node_bindings(id), bindings[i]);
         let n = e.stage.scene.node(id).unwrap();
         assert_eq!(n.name(), [MOVING, ANCHOR][i]);
         assert!(n.is_visible());
-        assert_eq!(n.transform().translation(), if i == 0 { Vec3::new(expected_x, 0.0, 0.0) } else { Vec3::new(0.0, -0.75, 0.0) });
+        assert_eq!(
+            n.transform().translation(),
+            if i == 0 {
+                Vec3::new(expected_x, 0.0, 0.0)
+            } else {
+                Vec3::new(0.0, -0.75, 0.0)
+            }
+        );
     }
     assert_eq!(frame.draws.len(), 2);
     assert!(e.chosen.is_none() && !e.can_undo() && !e.can_redo());
@@ -131,11 +160,17 @@ fn r88_native_default_ping_pong_and_independent_existing_preview_references() {
         std::fs::create_dir(dir).unwrap();
     }
     let fixtures = [glb(0), glb(1), glb(2)];
-    for (name, bytes) in ["r88-no-clips.glb", "r88-one-clip.glb", "r88-two-clips.glb"].into_iter().zip(&fixtures) {
+    for (name, bytes) in ["r88-no-clips.glb", "r88-one-clip.glb", "r88-two-clips.glb"]
+        .into_iter()
+        .zip(&fixtures)
+    {
         save(&out, name, bytes);
     }
     let mut e = Exhibit::load(&fixtures[2]).unwrap();
-    assert_eq!(e.clips_json(), r#"[{"index":0,"name":"Short 1s","duration":1.0000},{"index":1,"name":"Long 2s","duration":2.0000}]"#);
+    assert_eq!(
+        e.clips_json(),
+        r#"[{"index":0,"name":"Short 1s","duration":1.0000},{"index":1,"name":"Long 2s","duration":2.0000}]"#
+    );
     let rows = [
         ("short-zero", 2, 0, 0., -0.375, None, "ping-pong"),
         ("short-turn", 2, 0, 1., 0.125, None, "ping-pong"),
@@ -145,11 +180,51 @@ fn r88_native_default_ping_pong_and_independent_existing_preview_references() {
         ("long-turn", 2, 1, 2., 0.625, None, "ping-pong"),
         ("long-mid", 2, 1, 2.5, 0.375, None, "ping-pong"),
         ("long-return", 2, 1, 4., -0.375, None, "ping-pong"),
-        ("ref-repeat-mid", 2, 1, 2.5, -0.125, Some(Playback::Repeat), "repeat"),
-        ("ref-hold-mid", 2, 1, 2.5, 0.625, Some(Playback::Once), "hold"),
-        ("ref-hold-end", 2, 1, 4., 0.625, Some(Playback::Once), "hold"),
-        ("ref-repeat-turn", 2, 1, 2., -0.375, Some(Playback::Repeat), "repeat"),
-        ("ref-short-hold", 2, 0, 2.5, 0.125, Some(Playback::Once), "hold"),
+        (
+            "ref-repeat-mid",
+            2,
+            1,
+            2.5,
+            -0.125,
+            Some(Playback::Repeat),
+            "repeat",
+        ),
+        (
+            "ref-hold-mid",
+            2,
+            1,
+            2.5,
+            0.625,
+            Some(Playback::Once),
+            "hold",
+        ),
+        (
+            "ref-hold-end",
+            2,
+            1,
+            4.,
+            0.625,
+            Some(Playback::Once),
+            "hold",
+        ),
+        (
+            "ref-repeat-turn",
+            2,
+            1,
+            2.,
+            -0.375,
+            Some(Playback::Repeat),
+            "repeat",
+        ),
+        (
+            "ref-short-hold",
+            2,
+            0,
+            2.5,
+            0.125,
+            Some(Playback::Once),
+            "hold",
+        ),
         ("short-mid", 2, 0, 2.5, -0.125, None, "ping-pong"),
         ("static", 0, 0, 0., -0.375, None, "ping-pong"),
         ("single", 1, 0, 0., -0.375, None, "ping-pong"),
@@ -162,32 +237,62 @@ fn r88_native_default_ping_pong_and_independent_existing_preview_references() {
         assert_eq!(fresh.motion.clips().len(), asset);
         let (pixels, doc) = sample(&mut fresh, clip, clock, x, policy);
         if policy.is_none() && asset == 2 {
-            assert_eq!((pixels.clone(), doc.clone()), sample(&mut e, clip, clock, x, None));
+            assert_eq!(
+                (pixels.clone(), doc.clone()),
+                sample(&mut e, clip, clock, x, None)
+            );
         }
         if asset == 0 {
-            save(&out, "native-static.glb", &fresh.export_static_glb().unwrap());
+            save(
+                &out,
+                "native-static.glb",
+                &fresh.export_static_glb().unwrap(),
+            );
         }
         save(&out, &format!("native-{name}.rgba"), &pixels);
         save(&out, &format!("native-{name}.json"), doc.as_bytes());
-        let row = format!(r#"{{"name":"{name}","asset":{asset},"clip":{clip},"clock":{clock},"movingX":{x},"policy":"{tag}","manualNativeReference":{},"rgbaBytes":{}}}"#, policy.is_some(), pixels.len());
+        let row = format!(
+            r#"{{"name":"{name}","asset":{asset},"clip":{clip},"clock":{clock},"movingX":{x},"policy":"{tag}","manualNativeReference":{},"rgbaBytes":{}}}"#,
+            policy.is_some(),
+            pixels.len()
+        );
         println!("R88_CLIP_PREVIEW_NATIVE {row}");
         markers.push(row);
         images.insert(name, pixels);
         docs.insert(name, doc);
     }
-    for (a,b) in [("ref-repeat-mid","long-loop-sampled"),("ref-hold-mid","long-turn"),("ref-hold-end","long-turn"),("ref-repeat-turn","long-zero"),("ref-short-hold","short-turn")] {
+    for (a, b) in [
+        ("ref-repeat-mid", "long-loop-sampled"),
+        ("ref-hold-mid", "long-turn"),
+        ("ref-hold-end", "long-turn"),
+        ("ref-repeat-turn", "long-zero"),
+        ("ref-short-hold", "short-turn"),
+    ] {
         assert_eq!(images[a], images[b], "{a} {b}");
     }
-    for (a,b) in [("long-mid","ref-repeat-mid"),("long-mid","ref-hold-mid"),("ref-repeat-mid","ref-hold-mid"),("long-return","ref-hold-end")] {
+    for (a, b) in [
+        ("long-mid", "ref-repeat-mid"),
+        ("long-mid", "ref-hold-mid"),
+        ("ref-repeat-mid", "ref-hold-mid"),
+        ("long-return", "ref-hold-end"),
+    ] {
         assert_ne!(images[a], images[b], "{a} {b}");
     }
-    for (a,b) in [("long-mid","ref-repeat-mid"),("long-mid","ref-hold-mid"),("long-return","ref-hold-end"),("short-mid","ref-short-hold")] {
+    for (a, b) in [
+        ("long-mid", "ref-repeat-mid"),
+        ("long-mid", "ref-hold-mid"),
+        ("long-return", "ref-hold-end"),
+        ("short-mid", "ref-short-hold"),
+    ] {
         let mut other = SceneDocument::from_json(&docs[b]).unwrap();
         let baseline = SceneDocument::from_json(&docs[a]).unwrap();
         other.nodes[0].translation = baseline.nodes[0].translation;
         assert_eq!(other, baseline);
     }
-    let oracle = format!(r#"{{"schema":"tria-r88-native-clip-preview-v1","viewport":[128,96],"rows":[{}],"nativeReferenceOnly":true,"defaultPingPongUnchanged":true,"manualMotionSameClockAndCamera":true,"samePosePixelReference":true,"exactUnrelatedDocumentAndBindings":true,"animatedStaticExportDenied":true,"zeroClipStaticExport":true,"singleClipRetained":true}}"#, markers.join(","));
+    let oracle = format!(
+        r#"{{"schema":"tria-r88-native-clip-preview-v1","viewport":[128,96],"rows":[{}],"nativeReferenceOnly":true,"defaultPingPongUnchanged":true,"manualMotionSameClockAndCamera":true,"samePosePixelReference":true,"exactUnrelatedDocumentAndBindings":true,"animatedStaticExportDenied":true,"zeroClipStaticExport":true,"singleClipRetained":true}}"#,
+        markers.join(",")
+    );
     save(&out, "oracle.json", oracle.as_bytes());
     println!("R88_CLIP_PREVIEW_CONTROL {oracle}");
 }

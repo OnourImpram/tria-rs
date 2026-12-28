@@ -223,7 +223,9 @@ impl Studio {
         next: &str,
     ) -> std::result::Result<bool, JsValue> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&clip) || clip.fract() != 0.0 {
-            return Err(js("Animation clip index must be a non-negative safe integer"));
+            return Err(js(
+                "Animation clip index must be a non-negative safe integer",
+            ));
         }
         Ok(self
             .exhibit

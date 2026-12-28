@@ -246,9 +246,9 @@ impl FrameGraphPlan {
                     } else {
                         "opaque_depth_capture_copy"
                     })
-                        .after(pass_scene)
-                        .reads(res_depth)
-                        .writes(capture),
+                    .after(pass_scene)
+                    .reads(res_depth)
+                    .writes(capture),
                 )?,
             )
         } else {

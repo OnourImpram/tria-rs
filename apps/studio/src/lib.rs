@@ -876,13 +876,12 @@ impl Exhibit {
 
         // 1. glTF skeletal skinning + morph target sampling via Motion::sample_gpu
         if self.motion.clips().next().is_some() {
-            self.motion
-                .sample_gpu(
-                    &mut self.stage,
-                    self.active_clip,
-                    time,
-                    self.clip_preview_policy,
-                )?;
+            self.motion.sample_gpu(
+                &mut self.stage,
+                self.active_clip,
+                time,
+                self.clip_preview_policy,
+            )?;
         }
 
         // 2. Turntable / kinetic node spins (paused for any node currently locked by TransformGizmo)

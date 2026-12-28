@@ -712,7 +712,9 @@ impl TriaEngine {
             ));
         }
         if source.vertices().len() > MAX_VERTICES || source.indices().len() > MAX_INDICES {
-            return Err(Failure("geometry tangent vertex or index limit exceeded".into()));
+            return Err(Failure(
+                "geometry tangent vertex or index limit exceeded".into(),
+            ));
         }
 
         // Admission precedes calculation or copying any mesh stream. An absent
@@ -738,9 +740,10 @@ impl TriaEngine {
             .collect();
         if source.tangents().is_some_and(|previous| {
             previous.len() == tangents.len()
-                && previous.iter().zip(&tangents).all(|(old, new)| {
-                    old.map(f32::to_bits) == new.map(f32::to_bits)
-                })
+                && previous
+                    .iter()
+                    .zip(&tangents)
+                    .all(|(old, new)| old.map(f32::to_bits) == new.map(f32::to_bits))
         }) {
             return Ok(());
         }
@@ -751,7 +754,10 @@ impl TriaEngine {
         // stay independent, and the existing smooth-normal policy is untouched.
         let mut mesh = source.as_ref().clone();
         mesh.set_tangents(Some(tangents))?;
-        self.stage.meshes.replace(handle, mesh).ok_or("missing mesh")?;
+        self.stage
+            .meshes
+            .replace(handle, mesh)
+            .ok_or("missing mesh")?;
         self.shapes.retain(|_, shape| *shape != id);
         Ok(())
     }

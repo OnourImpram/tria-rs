@@ -153,7 +153,10 @@ pub(crate) fn supported_min4_gpu(adapter: &wgpu::Adapter, device: &wgpu::Device)
     supported_gpu(adapter, device)
         && [
             (DEPTH_FORMAT, Flags::MULTISAMPLE_X4),
-            (HDR_FORMAT, Flags::MULTISAMPLE_X4 | Flags::MULTISAMPLE_RESOLVE),
+            (
+                HDR_FORMAT,
+                Flags::MULTISAMPLE_X4 | Flags::MULTISAMPLE_RESOLVE,
+            ),
         ]
         .into_iter()
         .all(|(format, flags)| {
@@ -163,8 +166,7 @@ pub(crate) fn supported_min4_gpu(adapter: &wgpu::Adapter, device: &wgpu::Device)
             ]
             .into_iter()
             .all(|f| {
-                f.allowed_usages.contains(Usages::RENDER_ATTACHMENT)
-                    && f.flags.contains(flags)
+                f.allowed_usages.contains(Usages::RENDER_ATTACHMENT) && f.flags.contains(flags)
             })
         })
 }
