@@ -111,6 +111,117 @@ fn certified_face_zero([a, b, c]: [Wide; 3], q: Wide) -> Option<bool> {
     }))
 }
 
+// These fallbacks receive only finite represented f32 coordinates promoted
+// to f64. Each coordinate product is exact; even triple products and their
+// rounding residuals are far inside the normal f64 exponent range. Grow a
+// nonoverlapping fixed-size expansion: its largest nonzero term gives the
+// exact sign, with no geometric epsilon.
+fn expansion_sign<const N: usize>(terms: [f64; N]) -> i8 {
+    let mut expansion = [0.0; N];
+    let mut len = 0;
+    for term in terms {
+        let previous = expansion;
+        let previous_len = len;
+        len = 0;
+        let mut q = term;
+        for &value in &previous[..previous_len] {
+            let (high, low) = two_sum(q, value);
+            if low != 0.0 {
+                expansion[len] = low;
+                len += 1;
+            }
+            q = high;
+        }
+        if q != 0.0 {
+            expansion[len] = q;
+            len += 1;
+        }
+    }
+    let largest = expansion[..len].last().copied().unwrap_or(0.0);
+    if largest > 0.0 {
+        1
+    } else if largest < 0.0 {
+        -1
+    } else {
+        0
+    }
+}
+
+fn represented_orientation(a: Wide, b: Wide, c: Wide, i: usize, j: usize) -> i8 {
+    expansion_sign([
+        a[i] * b[j],
+        b[i] * c[j],
+        c[i] * a[j],
+        -(a[j] * b[i]),
+        -(b[j] * c[i]),
+        -(c[j] * a[i]),
+    ])
+}
+
+fn represented_segment_zero(a: Wide, b: Wide, q: Wide) -> bool {
+    (0..3).all(|i| (a[i].min(b[i])..=a[i].max(b[i])).contains(&q[i]))
+        && [(0, 1), (1, 2), (2, 0)]
+            .into_iter()
+            .all(|(i, j)| represented_orientation(a, b, q, i, j) == 0)
+}
+
+fn signed_determinant_terms(a: Wide, b: Wide, c: Wide, sign: f64) -> [f64; 12] {
+    let mut terms = [0.0; 12];
+    for (n, (i, j, k, s)) in [
+        (0, 1, 2, sign),
+        (1, 2, 0, sign),
+        (2, 0, 1, sign),
+        (0, 2, 1, -sign),
+        (1, 0, 2, -sign),
+        (2, 1, 0, -sign),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let pair = a[i] * b[j];
+        let high = pair * c[k];
+        terms[2 * n] = s * high;
+        terms[2 * n + 1] = s * pair.mul_add(c[k], -high);
+    }
+    terms
+}
+
+fn represented_face_zero([a, b, c]: [Wide; 3], q: Wide) -> bool {
+    let Some((i, j, area)) = [(0, 1), (1, 2), (2, 0)].into_iter().find_map(|(i, j)| {
+        let area = represented_orientation(a, b, c, i, j);
+        (area != 0).then_some((i, j, area))
+    }) else {
+        return false;
+    };
+    // A nonzero projected area and all three closed oriented half-planes
+    // certify projected membership, but not membership of the plane itself.
+    if ![(a, b), (b, c), (c, a)].into_iter().all(|(u, v)| {
+        let side = represented_orientation(u, v, q, i, j);
+        side == 0 || side == area
+    }) {
+        return false;
+    }
+
+    // det(b-a,c-a,q-a) = det(b,c,q) - det(a,c,q)
+    //                     + det(a,b,q) - det(a,b,c).
+    // Expand the homogeneous determinant without losing small coordinate
+    // differences first. Twenty-four triple products, each represented by
+    // its rounded high word and exact FMA residual, need at most 48 terms.
+    let mut plane = [0.0; 48];
+    for (n, terms) in [
+        signed_determinant_terms(b, c, q, 1.0),
+        signed_determinant_terms(a, c, q, -1.0),
+        signed_determinant_terms(a, b, q, 1.0),
+        signed_determinant_terms(a, b, c, -1.0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        plane[n * 12..(n + 1) * 12].copy_from_slice(&terms);
+    }
+    expansion_sign(plane) == 0
+}
+
 fn domain(point: Vec3, max_distance: f32) -> Option<(Wide, f64)> {
     if !point.is_finite() || !max_distance.is_finite() || max_distance < 0.0 {
         return None;
@@ -197,14 +308,26 @@ impl Candidate {
 fn closest_on_triangle(vertices: [Wide; 3], query: Wide) -> Option<Candidate> {
     let [a, b, c] = vertices;
     let mut best: Option<Candidate> = None;
-    let mut consider = |weights, squared_distance, certified_zero| {
-        if let Some(candidate) =
-            Candidate::new(vertices, weights, query, squared_distance, certified_zero)
-            && best.is_none_or(|old| candidate.squared_distance < old.squared_distance)
-        {
-            best = Some(candidate);
-        }
-    };
+    let mut unresolved = [None; 4];
+    let mut consider =
+        |weights: Wide, squared_distance: f64, certificate: Option<bool>, slot: usize| {
+            if certificate.is_none()
+                && squared_distance == 0.0
+                && weights.into_iter().all(|w| (0.0..=1.0).contains(&w))
+            {
+                unresolved[slot] = Some(weights);
+            }
+            if let Some(candidate) = Candidate::new(
+                vertices,
+                weights,
+                query,
+                squared_distance,
+                certificate == Some(true),
+            ) && best.is_none_or(|old| candidate.squared_distance < old.squared_distance)
+            {
+                best = Some(candidate);
+            }
+        };
 
     // Every boundary is a closed segment, including zero-length edges.
     // Stable AB, BC, CA order also defines a representative barycentric
@@ -220,20 +343,23 @@ fn closest_on_triangle(vertices: [Wide; 3], query: Wide) -> Option<Candidate> {
         let mut weights = [0.0; 3];
         weights[i] = 1.0 - t;
         weights[j] = t;
-        let (squared_distance, certified_zero) = if t > 0.0 && t < 1.0 {
+        let (squared_distance, certificate) = if t > 0.0 && t < 1.0 {
             let normal = cross(sub(query, vertices[i]), edge);
             let distance = dot(normal, normal) / length_squared;
             (
                 distance,
-                distance == 0.0
-                    && certified_segment_zero(vertices[i], vertices[j], query) == Some(true),
+                if distance == 0.0 {
+                    certified_segment_zero(vertices[i], vertices[j], query)
+                } else {
+                    Some(false)
+                },
             )
         } else {
             let endpoint = if t == 0.0 { vertices[i] } else { vertices[j] };
             let delta = sub(query, endpoint);
-            (dot(delta, delta), query == endpoint)
+            (dot(delta, delta), Some(query == endpoint))
         };
-        consider(weights, squared_distance, certified_zero);
+        consider(weights, squared_distance, certificate, i);
     }
 
     // If orthogonal projection onto the supporting plane is interior, it
@@ -252,10 +378,35 @@ fn closest_on_triangle(vertices: [Wide; 3], query: Wide) -> Option<Candidate> {
         consider(
             [1.0 - u - v, u, v],
             distance,
-            distance == 0.0 && certified_face_zero(vertices, query) == Some(true),
+            if distance == 0.0 {
+                certified_face_zero(vertices, query)
+            } else {
+                Some(false)
+            },
+            3,
         );
     }
 
+    // Preserve any previously certified zero, including the old same-triangle
+    // representative. Only unresolved zero candidates are eligible for the
+    // exact represented-coordinate fallback, in the original boundary/face
+    // order with their existing widened weights.
+    if best.is_some_and(|old| old.squared_distance == 0.0) {
+        return best;
+    }
+    for (slot, weights) in unresolved.into_iter().enumerate() {
+        let Some(weights) = weights else {
+            continue;
+        };
+        let certified = if slot == 3 {
+            represented_face_zero(vertices, query)
+        } else {
+            represented_segment_zero(vertices[slot], vertices[(slot + 1) % 3], query)
+        };
+        if certified {
+            return Candidate::new(vertices, weights, query, 0.0, true);
+        }
+    }
     best
 }
 
@@ -304,10 +455,12 @@ impl MeshData {
     /// results return `None`. Unused vertices are not surface geometry.
     /// Analytic segment/plane separation avoids measuring a rounded projected
     /// position as a nonzero offset. Zero separation requires an exact
-    /// arithmetic certificate; unresolved ill-conditioned candidates are
-    /// rejected rather than widening the cutoff. Calculations otherwise
-    /// widen represented f32 geometry to f64, not exact real arithmetic or
-    /// a world transform. Use [`MeshBvh`] for repeated queries.
+    /// arithmetic certificate. If the ordinary certificate is unresolved,
+    /// a bounded exact expansion can certify membership of the represented
+    /// f32 segment or nondegenerate triangle, without widening the cutoff.
+    /// The existing widened candidate and rounded weights are still required;
+    /// unresolved or inconsistent candidates are rejected. Ordinary projection
+    /// is f64, not exact real arithmetic. Use [`MeshBvh`] for repeated queries.
     #[must_use]
     pub fn closest_surface_point(
         &self,
@@ -343,7 +496,7 @@ impl MeshData {
     /// referenced vertex before testing triangles, even for a zero cutoff.
     /// Equal widened distances prefer the lower original triangle ordinal.
     /// It does not evaluate skinning, morph poses or renderer visibility.
-    /// The local-space methods and their BVH acceleration remain unchanged.
+    /// Shares the local-space methods' represented-coordinate zero certificate.
     #[must_use]
     pub fn closest_surface_point_world(
         &self,

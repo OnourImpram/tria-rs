@@ -860,6 +860,113 @@ impl TriaEngine {
         Ok(packet)
     }
 
+    /// One bounded closest-point query on the stored static indexed triangle surface.
+    ///
+    /// Empty `matrix` selects local units; 16 column-major finite affine numbers
+    /// select explicit world units, including singular/reflected/sheared transforms.
+    /// The triangle-occurrence cap applies before the scan, even to misses. The
+    /// result has 11 f64 words (triangle, distance, xyz, original vertex indices,
+    /// barycentric weights), or is empty for no representable hit at the inclusive
+    /// cutoff. No node placement, visibility, pose, renderer or resource mutation.
+    pub fn geometry_closest_surface_point(
+        &self,
+        id: u32,
+        point: &[f32],
+        max_distance: f32,
+        max_triangles: u32,
+        matrix: &[f32],
+    ) -> Result<Vec<f64>> {
+        if !(1..=250_000).contains(&max_triangles) {
+            return Err(Failure(
+                "`maxTriangles` must be a whole number in [1, 250000]".into(),
+            ));
+        }
+        let point: [f32; 3] = point
+            .try_into()
+            .map_err(|_| Failure("closest surface point requires three numbers".into()))?;
+        finite("point", &point)?;
+        if !max_distance.is_finite() || max_distance < 0.0 {
+            return Err(Failure(
+                "`maxDistance` must be finite and nonnegative".into(),
+            ));
+        }
+        let model = if matrix.is_empty() {
+            None
+        } else {
+            let elements: [f32; 16] = matrix.try_into().map_err(|_| {
+                Failure("closest surface matrix requires 16 column-major numbers".into())
+            })?;
+            let model = Mat4::from_cols(elements);
+            if !model.is_affine() {
+                return Err(Failure(
+                    "closest surface matrix must be finite and affine".into(),
+                ));
+            }
+            Some(model)
+        };
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        if mesh.joints().is_some() || mesh.weights().is_some() || !mesh.morph_targets().is_empty() {
+            return Err(Failure(
+                "cannot query static closest surface of geometry with skin or morph streams".into(),
+            ));
+        }
+        let triangles = mesh.triangle_count();
+        if triangles > max_triangles as usize {
+            return Err(Failure(
+                "closest surface triangle count exceeds maxTriangles".into(),
+            ));
+        }
+        if triangles == 0 {
+            return Ok(Vec::new());
+        }
+        // Stored mesh construction validates index connectivity. The established
+        // queries validate referenced (not unused) transformed positions and
+        // preserve their original metric, cutoff, degeneracy and tie semantics.
+        let point = Vec3::from_array(point);
+        let hit = match model {
+            None => mesh
+                .closest_surface_point(point, max_distance)
+                .map(|hit| (hit.triangle, hit.distance, hit.position, hit.barycentric)),
+            Some(model) => mesh
+                .closest_surface_point_world(point, max_distance, model)
+                .map(|hit| (hit.triangle, hit.distance, hit.position, hit.barycentric)),
+        };
+        let Some((triangle, distance, position, weights)) = hit else {
+            return Ok(Vec::new());
+        };
+        let &[a, b, c] = mesh
+            .indices()
+            .as_chunks::<3>()
+            .0
+            .get(triangle)
+            .ok_or("invalid closest surface triangle ordinal")?;
+        if !distance.is_finite()
+            || !(0.0..=max_distance).contains(&distance)
+            || !position.is_finite()
+            || !weights.iter().all(|w| (0.0..=1.0).contains(w))
+            || (weights.into_iter().map(f64::from).sum::<f64>() - 1.0).abs()
+                > 2.0 * f64::from(f32::EPSILON)
+        {
+            return Err(Failure("invalid closest surface result".into()));
+        }
+        let [x, y, z] = position.to_array().map(f64::from);
+        let [u, v, w] = weights.map(f64::from);
+        Ok(vec![
+            triangle as f64,
+            f64::from(distance),
+            x,
+            y,
+            z,
+            f64::from(a),
+            f64::from(b),
+            f64::from(c),
+            u,
+            v,
+            w,
+        ])
+    }
+
     /// `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
     /// has no vertices.
     pub fn geometry_info(&self, id: u32) -> Result<Vec<f64>> {
@@ -1135,3 +1242,9 @@ mod r82_pcd_import_tests;
 mod r84_obj_export_controls;
 #[cfg(test)]
 mod r84_obj_export_tests;
+
+#[cfg(test)]
+mod r86_closest_surface_controls;
+
+#[cfg(test)]
+mod r86_closest_surface_tests;

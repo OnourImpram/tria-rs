@@ -18,6 +18,8 @@ use crate::additive_blend::GpuAdditiveBlendError;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::background::GpuEnvironmentBackgroundYawError;
 #[cfg(not(target_arch = "wasm32"))]
+use crate::depth_capture::{self, GpuDepthCapture, GpuDepthCaptureError};
+#[cfg(not(target_arch = "wasm32"))]
 use crate::depth_only::GpuDepthOnlyError;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::display_capture::{GpuDisplayCapture, GpuDisplayMap};
@@ -447,6 +449,8 @@ impl Renderer {
             sample_count: effective_samples,
             hdr_format,
             screen_refraction: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            depth_capture: false,
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
             shadow_layers: 4,
@@ -840,8 +844,8 @@ impl Renderer {
             self.invalidate_temporal_history();
             self.static_opaque_bundle = static_opaque_bundle::State::default();
             // A fault can also invalidate a newly created lazy optical pipeline
-            // or active snapshot allocation. Release only the opt-in pool here,
-            // together with groups that could keep its invalid resources alive.
+            // or active optical/depth export allocation. Release only the opt-in
+            // pool, together with groups retaining its invalid resources.
             self.screen_refraction_pipeline = None;
             self.background_pipeline = None;
             self.baked_lightmap_pipeline = None;
@@ -851,11 +855,16 @@ impl Renderer {
             {
                 self.additive_blend_pipeline = None;
             }
-            if self
-                .pool
-                .as_ref()
-                .is_some_and(|p| p.plan.key.screen_refraction)
-            {
+            if self.pool.as_ref().is_some_and(|p| {
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    p.plan.key.screen_refraction || p.plan.key.depth_capture
+                }
+                #[cfg(target_arch = "wasm32")]
+                {
+                    p.plan.key.screen_refraction
+                }
+            }) {
                 self.post_groups.clear();
                 self.invalidate_frame_bind_groups();
                 self.pool = None;
@@ -1129,8 +1138,98 @@ impl Renderer {
             None,
             None,
             None,
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )?;
         Ok(capture)
+    }
+
+    /// Render an admitted native Full1 ordinary static opaque unlit scene
+    /// into the caller's same-device sRGBA8 target and retain its completed
+    /// single-sampled opaque depth in a dedicated GPU-owned Depth32Float
+    /// texture. Depth values use WebGPU normalized [0, 1] clip depth, clear
+    /// 1 and strict Less testing; they are not linear eye distances.
+    ///
+    /// The output exposes only a sampled view and is independent of transient
+    /// pool reuse, resizing and cache clearing. This route encodes one GPU
+    /// depth copy, without host mapping or an extra scene draw. Each capture
+    /// is bounded to 16,777,216 pixels (64 MiB logical depth payload).
+    /// Caller-held captures have no aggregate renderer budget.
+    ///
+    /// Portable denials precede caller-target writes. A foreign-device target
+    /// or backend error may be reported by wgpu; an error after submission
+    /// does not imply target rollback. A successful capture is not a promise
+    /// of survival across device loss.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_depth_capture(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+    ) -> Result<(Stats, GpuDepthCapture), GpuDepthCaptureError> {
+        use GpuDepthCaptureError as E;
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.effective_samples != 1 {
+            return Err(E::UnsupportedSamples);
+        }
+        let width = target.width();
+        let height = target.height();
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::InvalidTarget);
+        }
+        check_extent(&self.device, width, height)?;
+        if !depth_capture::within_budget(width, height) {
+            return Err(E::CaptureBudget);
+        }
+        if self.format != TextureFormat::Rgba8UnormSrgb
+            || self.hdr_format != HDR_FORMAT
+            || !depth_capture::supported_gpu(&self._adapter, &self.device)
+        {
+            return Err(E::UnsupportedFormat);
+        }
+        frame.validate().map_err(GpuError::Frame)?;
+        if self.options.shadow_size != 0 || !depth_capture::supported_frame(frame) {
+            return Err(E::UnsupportedFrame);
+        }
+
+        let view = target.create_view(&wgpu::TextureViewDescriptor {
+            mip_level_count: Some(1),
+            ..Default::default()
+        });
+        let mut capture = None;
+        let (stats, _, _) = self.draw_view_inner(
+            frame,
+            &view,
+            width,
+            height,
+            true,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+            Some(&mut capture),
+        )?;
+        Ok((
+            stats,
+            capture.ok_or(GpuError::InvalidFrame(
+                "missing completed opaque depth capture",
+            ))?,
+        ))
     }
 
     /// Complete an ordinary native frame at the local pixel extent and
@@ -1190,6 +1289,8 @@ impl Renderer {
             true,
             None,
             None,
+            None,
+            #[cfg(not(target_arch = "wasm32"))]
             None,
         )?;
         let mut encoder = self
@@ -1520,6 +1621,8 @@ impl Renderer {
             background_yaw,
             additive_plan,
             lighting_yaw,
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )
     }
 
@@ -1547,6 +1650,8 @@ impl Renderer {
             None,
             None,
             None,
+            #[cfg(not(target_arch = "wasm32"))]
+            None,
         )
         .map(|(stats, _, _)| stats)
     }
@@ -1569,6 +1674,7 @@ impl Renderer {
         background_yaw: Option<f32>,
         mut additive_plan: Option<&mut additive_blend::RecordMap>,
         lighting_yaw: Option<LightingYawPlan>,
+        #[cfg(not(target_arch = "wasm32"))] depth_capture_out: Option<&mut Option<GpuDepthCapture>>,
     ) -> Result<(Stats, GpuNativeRenderProfileStatus, GpuBakedLightmapStatus), GpuError> {
         let strict_display = display_plan.is_some();
         let strict_opacity = opacity_plan.is_some();
@@ -1577,8 +1683,17 @@ impl Renderer {
         let strict_additive = additive_plan.is_some();
         let strict_lighting_yaw = lighting_yaw.is_some();
         #[cfg(not(target_arch = "wasm32"))]
+        let strict_depth_capture = depth_capture_out.is_some();
+        #[cfg(target_arch = "wasm32")]
+        let strict_depth_capture = false;
+        #[cfg(not(target_arch = "wasm32"))]
         self.ibl.begin_yaw_frame();
         let trustworthy = self.check_frame_errors()?;
+        if strict_depth_capture && !trustworthy {
+            return Err(GpuError::Backend(
+                "unreliable opaque depth capture frame boundary".to_owned(),
+            ));
+        }
         if strict_lighting_yaw && !trustworthy {
             return Err(GpuError::Backend(
                 "unreliable HDR IBL yaw frame boundary".to_owned(),
@@ -2048,6 +2163,8 @@ impl Renderer {
             sample_count: self.effective_samples,
             hdr_format: self.hdr_format,
             screen_refraction: screen.is_some(),
+            #[cfg(not(target_arch = "wasm32"))]
+            depth_capture: strict_depth_capture,
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.shadow_layers() > 0,
             shadow_layers: data.shadow_layers(),
@@ -2335,6 +2452,12 @@ impl Renderer {
         };
         let effect_view = plan.effects.color().map_or(scene_view, |r| pool.view(r));
 
+        // Only the explicit admitted route owns a new sampled destination.
+        // Do not publish it until the entire frame has completed reliably.
+        #[cfg(not(target_arch = "wasm32"))]
+        let pending_depth_capture =
+            strict_depth_capture.then(|| GpuDepthCapture::new(&self.device, width, height));
+
         let mut encoder = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -2458,6 +2581,8 @@ impl Renderer {
                     || plan.pass_hiz.is_some()
                     || plan.pass_velocity.is_some()
                     || plan.key.effects.read_depth();
+                #[cfg(not(target_arch = "wasm32"))]
+                let keep_depth = keep_depth || plan.pass_depth_capture.is_some();
 
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Passes 2-6: Scene HDR"),
@@ -3039,6 +3164,20 @@ impl Renderer {
                 continue;
             }
 
+            #[cfg(not(target_arch = "wasm32"))]
+            if Some(pass_id) == plan.pass_depth_capture {
+                let capture = pending_depth_capture
+                    .as_ref()
+                    .ok_or(GpuError::InvalidFrame(
+                        "missing opaque depth capture destination",
+                    ))?;
+                encoder.copy_texture_to_texture(
+                    pool.slot(plan.res_depth)._texture.as_image_copy(),
+                    capture.texture().as_image_copy(),
+                    extent(width, height),
+                );
+                continue;
+            }
             if Some(pass_id) == plan.pass_screen_snapshot {
                 for (src, dst) in [
                     (plan.res_hdr_color, plan.res_screen_color.unwrap()),
@@ -3628,11 +3767,13 @@ impl Renderer {
         let ibl_recovery_pending = self.ibl.pending_ordinary_recovery();
         #[cfg(target_arch = "wasm32")]
         let ibl_recovery_pending = false;
-        if strict_additive || strict_lighting_yaw || ibl_recovery_pending {
+        if strict_depth_capture || strict_additive || strict_lighting_yaw || ibl_recovery_pending {
             let command = encoder.finish();
             if !self.check_frame_errors()? {
                 return Err(GpuError::Backend(
-                    if strict_additive {
+                    if strict_depth_capture {
+                        "unreliable opaque depth capture pre-submission boundary"
+                    } else if strict_additive {
                         "unreliable additive blend pre-submission boundary"
                     } else {
                         "unreliable HDR IBL pre-submission boundary"
@@ -3649,6 +3790,7 @@ impl Renderer {
         // sticky/one-shot check.
         #[cfg(not(target_arch = "wasm32"))]
         if strict_display
+            || strict_depth_capture
             || strict_viewport
             || strict_opacity
             || strict_depth_only
@@ -3672,6 +3814,10 @@ impl Renderer {
             self.static_opaque_bundle = next_bundle;
             self.cache
                 .retain_submitted_custom_pipelines(&self.pipelines, &data);
+        } else if strict_depth_capture {
+            return Err(GpuError::Backend(
+                "unreliable opaque depth capture submission".to_owned(),
+            ));
         } else if strict_lighting_yaw || ibl_recovery_pending {
             return Err(GpuError::Backend(
                 "unreliable HDR IBL submission".to_owned(),
@@ -3725,6 +3871,10 @@ impl Renderer {
         if taa_enabled && let Some(h) = &mut self.taa_history {
             h.swap();
             h.mark_valid();
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(out) = depth_capture_out {
+            *out = pending_depth_capture;
         }
         Ok((
             data.stats,
@@ -4116,6 +4266,8 @@ mod tests {
             sample_count: 1,
             hdr_format: HDR_FORMAT,
             screen_refraction: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            depth_capture: false,
             shadow_res: 256,
             shadows_enabled: false,
             shadow_layers: 0,
@@ -4139,6 +4291,8 @@ mod tests {
             sample_count: 4,
             hdr_format: HDR_FORMAT,
             screen_refraction: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            depth_capture: false,
             shadow_res: 512,
             shadows_enabled: true,
             shadow_layers: 4,
@@ -6083,3 +6237,7 @@ mod r85_ibl_yaw_legacy;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r85_ibl_yaw_desired.rs"]
 mod r85_ibl_yaw_desired;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r86_ordinary_depth_graph_tests.rs"]
+mod r86_ordinary_depth_graph_tests;

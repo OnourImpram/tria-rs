@@ -1467,6 +1467,35 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * One bounded closest-point query on the stored static indexed triangle surface.
+     *
+     * Empty `matrix` selects local units; 16 column-major finite affine numbers
+     * select explicit world units, including singular/reflected/sheared transforms.
+     * The triangle-occurrence cap applies before the scan, even to misses. The
+     * result has 11 f64 words (triangle, distance, xyz, original vertex indices,
+     * barycentric weights), or is empty for no representable hit at the inclusive
+     * cutoff. No node placement, visibility, pose, renderer or resource mutation.
+     * @param {number} id
+     * @param {Float32Array} point
+     * @param {number} max_distance
+     * @param {number} max_triangles
+     * @param {Float32Array} matrix
+     * @returns {Float64Array}
+     */
+    geometry_closest_surface_point(id, point, max_distance, max_triangles, matrix) {
+        const ptr0 = passArrayF32ToWasm0(point, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(matrix, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_geometry_closest_surface_point(this.__wbg_ptr, id, ptr0, len0, max_distance, max_triangles, ptr1, len1);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v3 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v3;
+    }
+    /**
      * Edits a contiguous range of stored local positions, retaining the ID,
      * handle, topology, other streams and existing normal update policy.
      * Static mesh payload (including hidden UV0) is bounded by max_bytes,

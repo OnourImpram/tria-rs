@@ -473,6 +473,17 @@ export class TriaEngine {
    */
   geometry_attributes_snapshot(id: number, max_bytes: number): Uint8Array;
   /**
+   * One bounded closest-point query on the stored static indexed triangle surface.
+   *
+   * Empty `matrix` selects local units; 16 column-major finite affine numbers
+   * select explicit world units, including singular/reflected/sheared transforms.
+   * The triangle-occurrence cap applies before the scan, even to misses. The
+   * result has 11 f64 words (triangle, distance, xyz, original vertex indices,
+   * barycentric weights), or is empty for no representable hit at the inclusive
+   * cutoff. No node placement, visibility, pose, renderer or resource mutation.
+   */
+  geometry_closest_surface_point(id: number, point: Float32Array, max_distance: number, max_triangles: number, matrix: Float32Array): Float64Array;
+  /**
    * Edits a contiguous range of stored local positions, retaining the ID,
    * handle, topology, other streams and existing normal update policy.
    * Static mesh payload (including hidden UV0) is bounded by max_bytes,
@@ -1005,6 +1016,7 @@ export interface InitOutput {
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_attributes_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_geometry_closest_surface_point: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
   readonly triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];

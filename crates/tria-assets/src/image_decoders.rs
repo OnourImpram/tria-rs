@@ -351,6 +351,93 @@ fn tga_pixel<'a>(pixel: &'a [u8], palette: Option<(&'a [u8], usize)>) -> Result<
     colors.get(offset..offset + 3).ok_or_else(outside)
 }
 
+// Explicit stored luminance plus alpha only: 16-bit grayscale (L, A),
+// no color map (including unused metadata), eight attribute bits, and
+// either origin bit. Other 16-bit TGA layouts remain outside this subset.
+fn valid_tga_gray_alpha_header(bytes: &[u8]) -> bool {
+    bytes.len() >= 18
+        && bytes[1] == 0
+        && matches!(bytes[2], 3 | 11)
+        && bytes[3..8] == [0; 5]
+        && bytes[16] == 16
+        && bytes[17] & 0xcf == 8
+}
+
+// Preflight only the new gray-alpha route before reserving its RGBA buffer.
+// A recognized TGA 2.0 footer is not pixel data. Only the footer with no
+// extension/developer area is supported; do not interpret other alpha modes.
+fn gray_alpha_tga_payload(
+    raw: &[u8],
+    width: usize,
+    pixel_count: usize,
+    is_rle: bool,
+) -> Result<&[u8]> {
+    let payload_error = || AssetError::Decode("TGA grayscale-alpha payload length mismatch".into());
+    let raw = if raw.len() >= 26 && raw.ends_with(b"TRUEVISION-XFILE.\0") {
+        let footer = raw.len() - 26;
+        if raw[footer..footer + 8] != [0; 8] {
+            return Err(AssetError::Unsupported(
+                "TGA grayscale-alpha extension or developer data".into(),
+            ));
+        }
+        &raw[..footer]
+    } else {
+        raw
+    };
+
+    if !is_rle {
+        let expected = pixel_count
+            .checked_mul(2)
+            .ok_or(AssetError::Limit("TGA payload overflow"))?;
+        if raw.len() != expected {
+            return Err(payload_error());
+        }
+        return Ok(raw);
+    }
+
+    let mut pos = 0usize;
+    let mut written = 0usize;
+    while written < pixel_count {
+        let packet = *raw
+            .get(pos)
+            .ok_or_else(|| AssetError::Decode("truncated TGA RLE packet header".into()))?;
+        pos += 1;
+        let count = usize::from(packet & 0x7f) + 1;
+        if count > pixel_count - written {
+            return Err(AssetError::Decode(
+                "TGA RLE packet exceeds image size".into(),
+            ));
+        }
+        let repeat = (packet & 0x80) != 0;
+        if repeat && count > width - written % width {
+            return Err(AssetError::Decode(
+                "TGA grayscale-alpha RLE repeat exceeds scanline".into(),
+            ));
+        }
+        // At most 128 two-byte records; check the source extent before
+        // advancing. Literal packets may span rows.
+        let needed = if repeat { 2 } else { count * 2 };
+        pos = pos
+            .checked_add(needed)
+            .filter(|&end| end <= raw.len())
+            .ok_or_else(|| {
+                AssetError::Decode(
+                    (if repeat {
+                        "truncated TGA RLE pixel"
+                    } else {
+                        "truncated TGA RLE literal run"
+                    })
+                    .into(),
+                )
+            })?;
+        written += count;
+    }
+    if pos != raw.len() {
+        return Err(payload_error());
+    }
+    Ok(raw)
+}
+
 /// Checks whether `bytes` starts with a structurally plausible TGA header for supported types
 /// (`1/9` indexed RGB, `2/10` RGB, `3/11` grey; raw/RLE).
 pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
@@ -372,8 +459,9 @@ pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
             usize::from(bytes[7]),
             descriptor,
         );
-    let valid_type_bpp =
-        matches!((image_type, bpp), (2 | 10, 24 | 32) | (3 | 11, 8)) || valid_indexed;
+    let valid_type_bpp = matches!((image_type, bpp), (2 | 10, 24 | 32) | (3 | 11, 8))
+        || valid_indexed
+        || valid_tga_gray_alpha_header(bytes);
     color_map_type <= 1
         && width > 0
         && height > 0
@@ -384,11 +472,16 @@ pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
 
 /// Decodes an uncompressed or RLE Truevision TGA image into top-left origin
 /// RGBA8 pixels under `limits`. Supports 24/32-bit truecolor, 8-bit greyscale,
-/// and 8-bit indexed images (types 1/9) with an explicit 24-bit BGR palette.
-/// Indexed colors are opaque; the declared first index and palette length
-/// must fit the 8-bit index domain. Out-of-range indices are rejected.
+/// explicit 16-bit greyscale plus alpha, and 8-bit indexed images (types 1/9)
+/// with an explicit 24-bit BGR palette. Indexed colors are opaque; the declared
+/// first index and palette length must fit the 8-bit index domain. Out-of-range
+/// indices are rejected. All four image origins are supported.
 ///
-/// Truncated raw payloads report the exact byte shortfall. Truncated or
+/// The greyscale-alpha subset (types 3/11) requires no color map, eight
+/// attribute bits, complete raw/RLE payload and either no footer or an exact
+/// TGA 2.0 footer without extension/developer data. Repeated RLE packets may
+/// not cross a scanline. It preserves straight luminance and alpha bytes.
+/// Legacy raw truncation reports the exact byte shortfall. Truncated or
 /// overrunning RLE packets fail; missing pixel data is never fabricated.
 pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if bytes.len() > limits.max_buffer_bytes {
@@ -411,10 +504,12 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if color_map_type > 1 || (descriptor & 0xc0) != 0 {
         return Err(AssetError::Decode("invalid TGA header flags".into()));
     }
+    let gray_alpha = valid_tga_gray_alpha_header(bytes);
     let bytes_per_pixel = match (image_type, bpp) {
         (2 | 10, 24) => 3usize,
         (2 | 10, 32) => 4usize,
         (3 | 11, 8) => 1usize,
+        (3 | 11, 16) if gray_alpha => 2usize,
         (1 | 9, 8) if cmap_entry_bits == 24 => {
             if !valid_tga_palette(
                 color_map_type,
@@ -471,6 +566,11 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     let right_to_left = (descriptor & 0x10) != 0;
     let w = width as usize;
     let h = height as usize;
+    let raw = if gray_alpha {
+        gray_alpha_tga_payload(raw, w, pixel_count, is_rle)?
+    } else {
+        raw
+    };
 
     let mut out = Vec::new();
     let rgba_len = pixel_count
@@ -492,6 +592,12 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
                 out[off + 1] = *g;
                 out[off + 2] = *g;
                 out[off + 3] = 255;
+            }
+            [g, a] => {
+                out[off] = *g;
+                out[off + 1] = *g;
+                out[off + 2] = *g;
+                out[off + 3] = *a;
             }
             [b, g, r] => {
                 out[off] = *r;

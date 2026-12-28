@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setGeometryAt`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `localToWorld`, `worldToLocal`, `localNormalToWorld`, `worldNormalToLocal`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `update`, `updatePositionsRange`, `info`, `primitive`, `edges`, `remove` |
+| `engine.geometries` | `create` from flat lists, `fromStl`, `fromPly`, `fromPcd` from file bytes, `exportStl`, `exportPly`, `exportObj`, `update`, `updatePositionsRange`, `closestSurfacePoint`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `readPixels`, `update`, `updateRegion`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
@@ -326,6 +326,21 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   payload must fit an integer budget from zero to 64 MiB (header and temporary
   transport memory are additional), in both Web entry points. This is not a live
   Three.js buffer attribute object or arbitrary custom attribute interface.
+- `engine.geometries.closestSurfacePoint(id, point, maxDistance, maxTriangles, matrix?)`
+  finds one nearest stored static indexed triangle point on either CPU-capable Web
+  entry. Without a matrix, the query, returned position and distance use local units.
+  Supply 16 finite column-major numbers with authored affine bottom row [0, 0, 0, 1]
+  for explicit world units; nonuniform scale, reflection, shear and singular affine
+  transforms are supported. The finite nonnegative cutoff is inclusive and ties
+  prefer the lower original triangle ordinal. The required integer maxTriangles
+  (1 to 250,000) bounds the entire stored triangle-occurrence scan, even on a miss.
+  Results contain the original triangle ordinal and vertex triplet, Euclidean
+  distance, closest position and corresponding barycentric weights, as owned data.
+  Empty/nontriangle geometry, an unrepresentable referenced transform or no hit at
+  the cutoff returns `null`; invalid input, an exceeded cap, stale/missing IDs,
+  skin and morph streams are rejected. This is a one-off bounded static mesh
+  query, not a posed, visible, per-node, ray or BVH-cached lookup. It does not render,
+  create a new geometry, mutate existing resources or infer scene placement.
 - In the asset-capable `@tria-rs/web/gpu` entry, `engine.models.loadObj(bytes, sidecars, options)`
   synchronously imports a static UTF-8 Wavefront OBJ with caller-owned MTL and image bytes.
 

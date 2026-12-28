@@ -109,6 +109,8 @@ The [GPU guide](crates/tria-wgpu/README.md) shows how the same `frame` goes to a
 
 [Native CPU dielectric specular maps](docs/CPU_SPECULAR_MAPS.md), [native GPU environment-lighting yaw](docs/GPU_ENVIRONMENT_LIGHTING_YAW.md) and [exact represented translated convex grids](docs/CONVEX_HULL_TRANSLATED_GRID.md) have independent, bounded contracts. Native OBJ import rejects proper projected polygon crossings before triangulation. Both [Web entries](packages/tria-web/README.md#source-triangle-vertices-and-posed-barycentric-weights) expose original indexed triangle vertices and posed barycentric weights for an owned geometric draw-hit query. [Studio](docs/STUDIO_GIZMO_POINTER_CANCEL.md) protects the initiating pointer's transform drag and restores the drag-start transform on supported cancellation without changing edit history.
 
+[Native CPU sheen roughness and color maps](docs/CPU_SHEEN_MAPS.md), [native sampled opaque depth capture](docs/GPU_OPAQUE_DEPTH_CAPTURE.md), and [exact represented closest-surface zero membership](docs/LOCAL_CLOSEST_SURFACE_POINT.md) provide bounded explicit contracts. Native image import supports the admitted grayscale TGA profile with an independent alpha channel. Both [Web entries](packages/tria-web/README.md) expose owned geometric closest-surface results; [Studio](docs/STUDIO_LOCAL_IBL_RESTORE.md) can restore the original lighting after local HDR replacement without changing scene edit history.
+
 `LoopRunner` calls a game in fixed steps, whatever the frame rate is:
 
 ```rust

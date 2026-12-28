@@ -4,6 +4,8 @@ mod additive_blend;
 mod background;
 mod baked_lightmap;
 mod cache;
+#[cfg(not(target_arch = "wasm32"))]
+mod depth_capture;
 mod depth_only;
 mod display_capture;
 #[cfg(not(target_arch = "wasm32"))]
@@ -41,6 +43,8 @@ pub use background::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use baked_lightmap::{GpuBakedLightmap, GpuBakedLightmapFallback, GpuBakedLightmapStatus};
+#[cfg(not(target_arch = "wasm32"))]
+pub use depth_capture::{GpuDepthCapture, GpuDepthCaptureError};
 #[cfg(not(target_arch = "wasm32"))]
 pub use depth_only::GpuDepthOnlyError;
 pub use display_capture::GpuDisplayCaptureError;

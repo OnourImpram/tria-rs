@@ -11,13 +11,14 @@ use crate::{
     CpuAdditiveBlendError, CpuBakedLightmap, CpuBakedLightmapError, CpuBumpMapError,
     CpuClearcoatMapError, CpuDepthOffsetError, CpuDepthOnlyError, CpuDrawBumpMap,
     CpuDrawClearcoatMaps, CpuDrawClipPlane, CpuDrawClipVolume, CpuDrawDepthOffset,
-    CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSpecularMaps, CpuDrawToonGradient,
-    CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError, CpuOpacityMaskError,
-    CpuSpecularMapError, CpuToonGradientError, CpuWorldClipError, CpuWorldClipVolumeError,
-    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
-    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
-    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
+    CpuDrawObjectNormalMap, CpuDrawOpacityMask, CpuDrawSheenMaps, CpuDrawSpecularMaps,
+    CpuDrawToonGradient, CpuEnvironmentYaw, CpuEnvironmentYawError, CpuObjectNormalMapError,
+    CpuOpacityMaskError, CpuSheenMapError, CpuSpecularMapError, CpuToonGradientError,
+    CpuWorldClipError, CpuWorldClipVolumeError, CsmSettings, DirectionalLight, Draw,
+    EnvironmentBackgroundStatus, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, NativeRenderProfile, NativeRenderProfileStatus,
+    PickPrimitive, PixelPick, PostProcessConfig, RawPointPixelPick, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode, additive_blend,
     background::{BackgroundAdmission, background_admission},
     baked_lightmap::{self, PreparedLightmap},
     bump_map::{self, BumpStencil, PreparedBumpMap},
@@ -35,6 +36,7 @@ use crate::{
     opacity_mask::{self, PreparedOpacityMask},
     post::{self, Layer, Selection, ambient_occlusion, bloom},
     refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
+    sheen_map::{self, PreparedSheenMaps},
     specular_map::{self, PreparedSpecularMaps},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
     toon_gradient::{self, PreparedToonGradient},
@@ -1131,6 +1133,7 @@ fn shade<
     const TOON_GRADIENT: bool,
     const CLEARCOAT_MAPS: bool,
     const SPECULAR_MAPS: bool,
+    const SHEEN_MAPS: bool,
 >(
     light: &Lighting<'_>,
     draw: &Draw,
@@ -1150,6 +1153,7 @@ fn shade<
     toon_gradient: Option<PreparedToonGradient<'_>>,
     clearcoat_maps: Option<PreparedClearcoatMaps<'_>>,
     specular_maps: Option<PreparedSpecularMaps<'_>>,
+    sheen_maps: Option<PreparedSheenMaps<'_>>,
     authored_backface: bool,
 ) -> Option<[f32; 4]> {
     let Lighting {
@@ -1359,8 +1363,15 @@ fn shade<
     ];
     let f90 = grazing_reflectance(specular_strength * lobes, metallic);
     let use_eon = matches!(m.effective_shading_model(), ShadingModel::Physical);
-    let has_sheen = toon.is_none() && m.sheen_color.iter().any(|c| *c > 0.0);
-    let sheen_inv_r = 1.0 / m.sheen_roughness.clamp(0.04, 1.0);
+    // Explicit mapped sheen changes only the two authored cloth factors.
+    // Keep the existing Charlie floor, base lobe and light accumulation.
+    let (sheen_roughness, sheen_color) = if SHEEN_MAPS && let Some(maps) = sheen_maps {
+        maps.factors(m.sheen_roughness, m.sheen_color, uv, secondary_uv)
+    } else {
+        (m.sheen_roughness, m.sheen_color)
+    };
+    let has_sheen = toon.is_none() && sheen_color.iter().any(|c| *c > 0.0);
+    let sheen_inv_r = 1.0 / sheen_roughness.clamp(0.04, 1.0);
     let transmission = m.transmission.clamp(0.0, 1.0) * lobes;
     let (coat_amount, coat_roughness) = if CLEARCOAT_MAPS && let Some(maps) = clearcoat_maps {
         maps.factors(m.clearcoat, m.clearcoat_roughness, uv, secondary_uv)
@@ -1510,7 +1521,7 @@ fn shade<
             };
             let spec = spec_scalar * f;
             let sheen = if has_sheen {
-                m.sheen_color[c] * d_sheen * 0.25
+                sheen_color[c] * d_sheen * 0.25
             } else {
                 0.0
             };
@@ -1830,6 +1841,7 @@ struct DrawBindings<'a> {
     toon_gradients: &'a [PreparedToonGradient<'a>],
     clearcoat_maps: &'a [PreparedClearcoatMaps<'a>],
     specular_maps: &'a [PreparedSpecularMaps<'a>],
+    sheen_maps: &'a [PreparedSheenMaps<'a>],
     background_yaw: Option<YawLookup>,
     lighting_yaw: Option<YawLookup>,
 }
@@ -2384,6 +2396,54 @@ impl SoftwareFramebuffer {
         Ok(())
     }
 
+    /// Render independent borrowed sheen roughness and color maps.
+    ///
+    /// Up to 256 original static positive-affine single-sided opaque
+    /// Standard/Physical triangle draws without ordinary material maps,
+    /// emission or competing extra lobes. Two optional decoded nearest
+    /// single-level maps have independent explicit primary/complementary
+    /// charts and bounded UV transforms. Linear roughness alpha multiplies
+    /// authored sheen roughness; decoded linear or sRGB color RGB multiplies
+    /// authored sheen tint. Roughness RGB, color alpha and source-view UV
+    /// metadata are ignored. The existing sheen roughness floor, direct
+    /// light model, ordinary base layer and legacy IOR behavior are retained.
+    /// Coverage, depth, geometry and picking are unchanged.
+    ///
+    /// Nonempty requests require a supported separate unjittered camera,
+    /// neutral Linear post, zero ambient and no indirect, local or shadow
+    /// lighting, fog, selection effects or overlays. At most four directional
+    /// lights plus the active sun, each represented RGB radiance channel in
+    /// [0, 64]. All requested ordinals, including hidden or zero-factor draws,
+    /// are validated before writes; subsequent ordinary rendering failures
+    /// retain ordinary behavior. Empty requests use ordinary rendering.
+    /// Workers clamp to 1..=16. Standalone, not a persistent material slot or
+    /// combined sidecar profile.
+    pub fn render_with_sheen_maps(
+        &mut self,
+        frame: &Frame,
+        requests: &[CpuDrawSheenMaps<'_>],
+        workers: usize,
+    ) -> Result<(), CpuSheenMapError> {
+        let workers = workers.clamp(1, 16);
+        if requests.is_empty() {
+            self.render_with_workers(frame, workers)?;
+            return Ok(());
+        }
+        frame.validate()?;
+        let prepared = sheen_map::prepare(frame, requests)?;
+        self.render_frame::<true, true, false>(
+            frame,
+            workers,
+            None,
+            None,
+            DrawBindings {
+                sheen_maps: &prepared,
+                ..Default::default()
+            },
+        )?;
+        Ok(())
+    }
+
     /// Render independent explicit CPU HDR panorama and authored IBL yaw.
     ///
     /// Finite signed angles in `[-PI, PI]` rotate lookup directions about world
@@ -2558,6 +2618,7 @@ impl SoftwareFramebuffer {
             toon_gradients,
             clearcoat_maps,
             specular_maps,
+            sheen_maps,
             background_yaw,
             lighting_yaw,
         } = bindings;
@@ -2673,6 +2734,7 @@ impl SoftwareFramebuffer {
                 let toon_gradient = toon_gradient::for_draw(toon_gradients, draw_index);
                 let clearcoat = clearcoat_map::for_draw(clearcoat_maps, draw_index);
                 let specular = specular_map::for_draw(specular_maps, draw_index);
+                let sheen = sheen_map::for_draw(sheen_maps, draw_index);
                 batch.push((
                     draw,
                     binding,
@@ -2687,6 +2749,7 @@ impl SoftwareFramebuffer {
                     toon_gradient,
                     clearcoat,
                     specular,
+                    sheen,
                     Ok(ScreenMesh::default()),
                 ));
             }
@@ -2706,6 +2769,7 @@ impl SoftwareFramebuffer {
                     _,
                     clearcoat,
                     specular,
+                    sheen,
                     mesh,
                 ) in chunk
                 {
@@ -2720,7 +2784,8 @@ impl SoftwareFramebuffer {
                             || object_normal
                                 .is_some_and(PreparedObjectNormalMap::needs_complementary)
                             || clearcoat.is_some_and(PreparedClearcoatMaps::needs_complementary)
-                            || specular.is_some_and(PreparedSpecularMaps::needs_complementary),
+                            || specular.is_some_and(PreparedSpecularMaps::needs_complementary)
+                            || sheen.is_some_and(PreparedSheenMaps::needs_complementary),
                     );
                 }
             });
@@ -2741,6 +2806,7 @@ impl SoftwareFramebuffer {
                         toon_gradient,
                         clearcoat,
                         specular,
+                        sheen,
                         mesh,
                     )| {
                         mesh.map(|mesh| {
@@ -2758,6 +2824,7 @@ impl SoftwareFramebuffer {
                                 toon_gradient,
                                 clearcoat,
                                 specular,
+                                sheen,
                                 mesh,
                             )
                         })
@@ -2765,7 +2832,7 @@ impl SoftwareFramebuffer {
                 )
                 .collect::<Result<Vec<_>, _>>()?;
             let mut index_budget = BandIndexBudget::new();
-            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
+            for (draw, _, _, _, _, _, _, _, _, _, _, _, _, _, mesh) in &mut batch {
                 mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
             }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
@@ -2784,6 +2851,7 @@ impl SoftwareFramebuffer {
                     toon_gradient,
                     clearcoat,
                     specular,
+                    sheen,
                     mesh,
                 ) in &batch
                 {
@@ -2805,6 +2873,7 @@ impl SoftwareFramebuffer {
                                 toon_gradient: *toon_gradient,
                                 clearcoat_maps: *clearcoat,
                                 specular_maps: *specular,
+                                sheen_maps: *sheen,
                                 ..Default::default()
                             },
                         );
@@ -4160,6 +4229,7 @@ struct TriangleContext<'a> {
     toon_gradient: Option<PreparedToonGradient<'a>>,
     clearcoat_maps: Option<PreparedClearcoatMaps<'a>>,
     specular_maps: Option<PreparedSpecularMaps<'a>>,
+    sheen_maps: Option<PreparedSheenMaps<'a>>,
 }
 
 // The initial authored rear-normal-map correction is conservative. Admit
@@ -4268,7 +4338,7 @@ impl Band<'_> {
                 if context.depth_only {
                     // Only the new validated standalone binding can reach
                     // this sample loop; no ordinary per-pixel color mask.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, true, false, false, false, false, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -4279,13 +4349,13 @@ impl Band<'_> {
                 } else if context.depth_offset != 0.0 {
                     // Only a separately validated nonzero offset can enter this
                     // plain-unlit loop. Ordinary triangles keep their old test.
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false, false, false>(
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, true, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.additive_blend {
                     // Standalone validated ordinary unlit blend, without
                     // changing any old specialized sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, true, false, false, false, false, false, false, false>(
                         light,
                         draw,
                         t,
@@ -4296,36 +4366,42 @@ impl Band<'_> {
                 } else if context.bump_map.is_some() {
                     // Only a separately admitted ordinary static surface can
                     // enter the new scalar stencil specialization.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, true, false, false, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.object_normal_map.is_some() {
                     // Admitted object-space maps only; keep every ordinary
                     // interpolation and depth test in the generic sample loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, true, false, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.toon_gradient.is_some() {
                     // A bound static Toon chart alone enters this shading
                     // specialization; ordinary raster coverage and depth stay.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true, false, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, true, false, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.clearcoat_maps.is_some() {
                     // A standalone admitted mapped clearcoat uses the same
                     // coverage, shading normal and depth as the ordinary loop.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, true, false>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, true, false, false>(
                         light, draw, t, false, context, false,
                     );
                 } else if context.specular_maps.is_some() {
                     // Explicitly admitted mapped dielectric specular only.
                     // Ordinary coverage, interpolation and depth are unchanged.
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, true>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, true, false>(
+                        light, draw, t, false, context, false,
+                    );
+                } else if context.sheen_maps.is_some() {
+                    // Only separately admitted mapped cloth factors enter this
+                    // shading route; ordinary coverage and depth are unchanged.
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, true>(
                         light, draw, t, false, context, false,
                     );
                 } else if volume {
                     if specialize {
-                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false, false, false>(
+                        self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, true, false, false, false, false, false, false, false, false, false>(
                             light,
                             draw,
                             t,
@@ -4334,26 +4410,26 @@ impl Band<'_> {
                             false,
                         );
                     } else {
-                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false, false, false>(
+                        self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, true, false, false, false, false, false, false, false, false, false>(
                                 light, draw, t, mip_sampling, context, orient_authored_backface,
                             );
                     }
                 } else {
                     match (specialize, clipped) {
                             (true, false) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, false, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (true, true) => self
-                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false, true, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, false, plain_context, false,
                                 ),
                             (false, false) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, false, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                             (false, true) => self
-                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false, false, false>(
+                                .raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION, true, false, false, false, false, false, false, false, false, false, false>(
                                     light, draw, t, mip_sampling, context, orient_authored_backface,
                                 ),
                         }
@@ -4476,6 +4552,7 @@ impl Band<'_> {
         const TOON_GRADIENT: bool,
         const CLEARCOAT_MAPS: bool,
         const SPECULAR_MAPS: bool,
+        const SHEEN_MAPS: bool,
     >(
         &mut self,
         light: &Lighting<'_>,
@@ -4499,6 +4576,7 @@ impl Band<'_> {
             toon_gradient,
             clearcoat_maps,
             specular_maps,
+            sheen_maps,
         } = context;
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
@@ -4511,7 +4589,8 @@ impl Band<'_> {
             || (CLEARCOAT_MAPS
                 && clearcoat_maps.is_some_and(PreparedClearcoatMaps::needs_complementary))
             || (SPECULAR_MAPS
-                && specular_maps.is_some_and(PreparedSpecularMaps::needs_complementary));
+                && specular_maps.is_some_and(PreparedSpecularMaps::needs_complementary))
+            || (SHEEN_MAPS && sheen_maps.is_some_and(PreparedSheenMaps::needs_complementary));
         let face_cull = triangle_face_cull(draw, flat);
         let Some(PixelTriangle {
             points: p,
@@ -4722,6 +4801,7 @@ impl Band<'_> {
                         TOON_GRADIENT,
                         CLEARCOAT_MAPS,
                         SPECULAR_MAPS,
+                        SHEEN_MAPS,
                     >(
                         light,
                         draw,
@@ -4747,6 +4827,7 @@ impl Band<'_> {
                         toon_gradient,
                         clearcoat_maps,
                         specular_maps,
+                        sheen_maps,
                         authored_backface && authored_normal.is_some(),
                     )
                 };

@@ -996,12 +996,26 @@ cargo test --locked -p tria --no-default-features --features assets,tria-assets/
 
 | Path | Result | Important limits |
 |---|---|---|
-| `Asset::decode_texture_with_limits` / `decode_image` | Ordinary PNG/JPEG/WebP/TGA or legacy single-level DDS DXT5/BC3 to RGBA8, or KTX2 level-zero RGBA8 when enabled | TGA types 2/10 (24/32-bit truecolor), 3/11 (8-bit grayscale), and 1/9 (8-bit indices into an explicit 24-bit BGR palette), uncompressed or RLE. Indexed entries expand to opaque RGBA8, honoring the palette's first index and all four image origins; out-of-range indices, malformed palette declarations and truncated/overrunning packets fail. Other indexed depths and palette alpha are not supported. Per-call limits. |
+| `Asset::decode_texture_with_limits` / `decode_image` | Ordinary PNG/JPEG/WebP/TGA or legacy single-level DDS DXT5/BC3 to RGBA8, or KTX2 level-zero RGBA8 when enabled | TGA types 2/10 (24/32-bit truecolor), 3/11 (8-bit grayscale or selected 16-bit grayscale plus alpha), and 1/9 (8-bit indices into an explicit 24-bit BGR palette), uncompressed or RLE. Indexed entries expand to opaque RGBA8, honoring the palette's first index and all four image origins; out-of-range indices, malformed palette declarations and truncated/overrunning packets fail. Other indexed depths and palette alpha are not supported. Per-call limits. |
 | Ordinary DDS DXT5/BC3 via `decode_image` or native caller-owned MTL image sidecars | Owned, top-left row-major straight RGBA8; both BC3 alpha modes and four-color RGB565 interpolation, including cropped edge blocks | Legacy header and FourCC only, ordinary two-dimensional single-level surface, coherent dimensions/linear size/caps and exact compressed payload. Encoded-byte, dimension and pixel limits and checked allocation apply before decode. No DDS export, DX10, mip chains, arrays, cubemaps, volumes, other DDS codecs, automatic GPU-compressed texture upload or glTF DDS extension. The native texture slot controls sampling color space as before. |
 | `decode_ktx2` (`ktx2`) | Level-zero RGBA8 of RGBA8 UNORM/sRGB or LDR ETC1S/UASTC. Verified raw/ZLIB/Zstandard RGBA8, ETC1S BasisLZ and UASTC raw/Zstandard controls | Single image plane; validates header/table, declared mip byte lengths and dimension/pixel caps before loading image data. Plain (non-supercompressed), non-array 2D RGBA8 honors explicit `KTXorientation` rd/ru/ld/lu in the decoded top-left level zero; omission/rd retain their original byte order and malformed or duplicate orientation declarations are rejected. Other admitted layouts retain their existing orientation behavior. No color/alpha conversion or original mip-chain retention is implied. |
 | `decode_ktx2_compressed` (`ktx2`) | LDR Basis to BC7, ETC2 RGBA8 or ASTC 4×4 block mips | Explicit transcode, not arbitrary compressed KTX2 conversion; checks all mip ranges/lengths. |
 | Ordinary `Imported` / GLB stage | RGBA8 level zero in a native `Texture`; sampling color space is determined by the material slot | KTX2 imported here is decoded to RGBA8, not automatically uploaded as a compressed GPU texture. Mips can be derived, not restored from original KTX2. |
 | Manual compressed `Texture::from_compressed` | GPU block mips supplied by the app as `CompressedMip` values | Choose a corresponding linear or sRGB `CompressedFormat`; base dimensions must be multiples of 4 and each mip layout validated. GPU adapter must support the chosen format. Software samples and unsupported GPU formats use white, not a decoded copy. |
+
+The selected 16-bit grayscale-plus-alpha TGA route accepts type 3 (raw) or
+11 (RLE), with no color map or color-map metadata, exactly eight attribute bits,
+and all four image origins. Each stored luminance/alpha pair becomes straight
+RGBA8 (L, L, L, A), retaining luminance even when alpha is zero. It validates
+the complete selected payload before reserving output, under the existing
+encoded-byte, dimension and pixel caps. An exact TGA 2.0 footer is accepted
+only with both extension/developer offsets zero, outside the pixel payload.
+Other tails and incomplete or overrunning packets fail; repeated RLE packets
+must stay within one scanline, while literal packets may span rows. Existing
+other supported TGA routes retain their prior behavior. Ordinary caller-owned
+native MTL image sidecars use the same decoder and existing material-slot
+color-space rules. No other 16-bit TGA layouts, extension/developer metadata
+interpretation, alpha premultiplication or whole-process memory guarantee.
 
 Keep RGBA8 data if the same stage must render on the software renderer or export GLB.
 A GPU-only compressed texture has no decoded source for those paths. Its white CPU
