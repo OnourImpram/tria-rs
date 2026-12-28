@@ -1,0 +1,83 @@
+{
+  "canonical": "e00dd0023de51a1d83e3312cd6192a28834837be",
+  "files": [
+    {
+      "blob": "66d9561d13257700212be407dba57726eae1ad95",
+      "bytes": 90297,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/closure.sha256",
+      "sha256": "0e3b28a51003ea6a8647c70ea05643cf33a1f5869d1e335e73ce42bad344505a"
+    },
+    {
+      "blob": "b186a6953eb307022c216688f88a0793257f9f42",
+      "bytes": 6047,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/run.sh",
+      "sha256": "f42584728596cf4c81970ca68001e73056ae678a0a62d38af024b19735431477"
+    },
+    {
+      "blob": "78a14bf24fd1e4ed7826b3ed21c334af46a43684",
+      "bytes": 3614,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/source.sha256",
+      "sha256": "3d4fc2dc2f01c79f0f2e42be45e2a49d6ccc9db00302ed2ac7db91fe958bfdca"
+    },
+    {
+      "blob": "4953bee73c3e36fc2f46680235c24e5a8f4663d8",
+      "bytes": 5207,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/verify-closure.py",
+      "sha256": "476c5feabc87b97840578213d8d4a5e82b4e1c5dcc694326379b093c29c9ffa3"
+    },
+    {
+      "blob": "57e1aac9b67756f59dd5c8dad203b142cfebef31",
+      "bytes": 13033,
+      "mode": "100644",
+      "path": "scripts/r85-gpu-ibl-yaw-old/verify.py",
+      "sha256": "43a1f76592f24e8bc8b670df35bd61ac09498f273c83c6bbb6afb7f990ea4b38"
+    },
+    {
+      "blob": "ca35ef466ae92cf2ee17c652737f000e3f079c07",
+      "bytes": 12098,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/fixture-pins.json",
+      "sha256": "55146bc5352e03ed0bf6c84bcadb39dd53d9fea66ab6c976837cff28a3e70d0d"
+    },
+    {
+      "blob": "43fb839d68d273e28a13f95a67ee38854656b600",
+      "bytes": 247,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/helper-pins.sha256",
+      "sha256": "6a8dbb579446e4b7dae46b4d58afc0ce2e4883da1879602a590f6a12fe739ede"
+    },
+    {
+      "blob": "cb7c7a0f765e9654e2caa0b3ad737e5c8113f150",
+      "bytes": 1186,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/installed-pins.json",
+      "sha256": "efba58c3661cf7415d417ec77ec94546d488ed676ffab45fb94573fa63a17918"
+    },
+    {
+      "blob": "6cd8193e4b1a24aa47f87c2a9d69d9da251bdf93",
+      "bytes": 26173,
+      "mode": "100644",
+      "path": "scripts/r85-obj-crossing-old/run-old.py",
+      "sha256": "92d8777fbfe9821f96442ddf2b2cbb1c9d1f1e451bed22bac648280a494c5c1c"
+    },
+    {
+      "blob": "8f2a2427a4deb74f99d3c6f11ec8a819044a9164",
+      "bytes": 5802,
+      "mode": "100644",
+      "path": "scripts/r85-sdk-draw-surface-old/native-v1-failure.json",
+      "sha256": "eb4c2a6785869721da5e78202c175458c36177a48e03feb9830029fe787d6a71"
+    },
+    {
+      "blob": "9fc38d497ce1e623b5296075e561c2bc1c7f4512",
+      "bytes": 22717,
+      "mode": "100644",
+      "path": "scripts/r85-sdk-draw-surface-old/run-r85-draw-surface-old.py",
+      "sha256": "bfc9c4f4955e04b6105599f9ae58ade969e3ce0aadaf296a6b8d3ad704e84354"
+    }
+  ],
+  "schema": "tria-r85-root-helper-files-v2"
+}

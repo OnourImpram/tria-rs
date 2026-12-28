@@ -1,0 +1,161 @@
+{
+  "all17ManifestRowsExact": true,
+  "all18CrcExact": true,
+  "allMembers": {
+    "cargo.command.json": {
+      "bytes": 108,
+      "sha256": "702e23a6b2f7243ebe4f4885bf733f1daea0631a98b87429cf02725afd99dfe0"
+    },
+    "cargo.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "cargo.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "cargo.stdout": {
+      "bytes": 37,
+      "sha256": "bd2b130b42ec14ace9f1fc99d33bd1602a77d7148d1929a519959bc702b42aa3"
+    },
+    "checkout-status-after.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "manifest.json": {
+      "bytes": 2475,
+      "sha256": "628f9bcdad9fc72afa5a68a034e7f899e1c79284422304a917409d255d2fb29f"
+    },
+    "native-base-debug-compile.command.json": {
+      "bytes": 289,
+      "sha256": "915dcd21a01ee04e9df7ca79ebceb7b4d56820a248f7dac050d97a63b54b0841"
+    },
+    "native-base-debug-compile.exit": {
+      "bytes": 4,
+      "sha256": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c"
+    },
+    "native-base-debug-compile.stderr": {
+      "bytes": 7335,
+      "sha256": "f045a97309b24ffde15d2c6e0001b48981350aae1c4651c450278d6b7c80de4d"
+    },
+    "native-base-debug-compile.stdout": {
+      "bytes": 116126,
+      "sha256": "98c0ea14a0f4e972d40023fb683bc0ba54df5b665397671946ce9d68e7bf6c33"
+    },
+    "native-projection-final-status.txt": {
+      "bytes": 148,
+      "sha256": "326935e8ed81f9f47f555483a5aed5ac8a00fd231cb9f0cbdddf546d11bed8d3"
+    },
+    "native-projection.json": {
+      "bytes": 882,
+      "sha256": "dc809f0b2587123fe6cdbe59832c5687e934615863cb3c2e8f5fe506b6711ca5"
+    },
+    "rustc.command.json": {
+      "bytes": 102,
+      "sha256": "7734d1db41160ce371545ad66f805dfa61fadae6ad44c3a2512699dc1ed16498"
+    },
+    "rustc.exit": {
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    "rustc.stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "rustc.stdout": {
+      "bytes": 198,
+      "sha256": "e582bc0c85af96820a08c387aa34d86f27326eb54e3679012f364798ec954770"
+    },
+    "source-pin.json": {
+      "bytes": 1508,
+      "sha256": "c32095a49493ecd3ef97f169762be7990d7286cfcbb2531bfddcde866a745e9b"
+    },
+    "summary.json": {
+      "bytes": 130,
+      "sha256": "33853fccf0fe099cf5dcd24aefe1e436804d1b4624a119806d2d09743814a06f"
+    }
+  },
+  "artifact": 18036977352,
+  "classification": "inconclusive",
+  "compileExit": 101,
+  "conclusion": "failure",
+  "diagnostics": [
+    {
+      "code": "E0659",
+      "columns": [
+        19,
+        24
+      ],
+      "file": "src/graph/r85_draw_surface_tests.rs",
+      "line": 34,
+      "message": "`posed` is ambiguous",
+      "primary": "    let (mut p,n)=posed();let prior=p.telemetry_json();let ids=p.find_nodes(None,None).unwrap();"
+    },
+    {
+      "code": "E0599",
+      "columns": [
+        7,
+        29
+      ],
+      "file": "src/graph/r85_draw_surface_tests.rs",
+      "line": 6,
+      "message": "no method named `pick_draw_surface_hits` found for mutable reference `&mut TriaEngine` in the current scope",
+      "primary": "    e.pick_draw_surface_hits(o, d, cap)"
+    }
+  ],
+  "intendedMissingApiObservedButNotAdmitted": true,
+  "job": 161628928402,
+  "log": {
+    "bytes": 76945,
+    "sha256": "815fccab2cd6dfb207cb9a7f0fbe1986e65b7ba484a844e663ac09486ed4880e"
+  },
+  "nativeHealthyObserved": false,
+  "newRuntimeExecuted": false,
+  "original": {
+    "bytes": 16274,
+    "sha256": "78ef3444bfac4ed62e9c72725b76a099ca593fff1a5b64c47366f88be739684b"
+  },
+  "proposedRepair": "one qualified helper function expression at fixture line34 only, no guard/product/old semantics changes",
+  "run": 52265352413,
+  "scope": "Exact original R85 V1 failed native job; no healthy native observation, no substitute; genuine missing-method diagnostic co-occurs with unrelated fixture glob ambiguity so strict gate correctly rejects",
+  "sourcePin": {
+    "base": "457442ffcc8a72b912d4af3f8e7e06dae65bce15",
+    "baseTree": "1655d5948d62fb8326de259f311009637efb0588",
+    "fixtures": {
+      "crates/tria-wasm/src/graph.rs": {
+        "bytes": 46647,
+        "sha256": "ef085be128de2790eab79569b3dde8f4ee4c36046d3218b542d7f02ff3abe062"
+      },
+      "crates/tria-wasm/src/graph/r85_draw_surface_controls.rs": {
+        "bytes": 10342,
+        "sha256": "3aee1b065c753c4d64023cb14e95a7fc11e64c1d922b9abeb293212ad316c45c"
+      },
+      "crates/tria-wasm/src/graph/r85_draw_surface_tests.rs": {
+        "bytes": 4442,
+        "sha256": "721d696acb567df4f58082fcdf0a3a83be872eecd7a2c3b49e3ab4abf57e9b38"
+      },
+      "packages/tria-web/test/r85-draw-surface.test.mjs": {
+        "bytes": 17083,
+        "sha256": "b938de9899e1036a73eb653f41e127f4f0a87d965a2d789d730474883fecb29d"
+      },
+      "packages/tria-web/test/r85-draw-surface.types.ts": {
+        "bytes": 980,
+        "sha256": "5d5ce87abaad03330fff9248f2f4aa15d5444bbb4cb6a3a16f5da62c0a6f8d9f"
+      },
+      "scripts/r85-draw-surface-official.mjs": {
+        "bytes": 3502,
+        "sha256": "937864b86e78285833c4cf29ccda1a331b701647b0db5bc8b01a573ffac824f4"
+      },
+      "scripts/verify-r85-draw-surface.py": {
+        "bytes": 13585,
+        "sha256": "081312766024986dee65249c945ec396f32d4fa577d06c4041afebc65066f758"
+      }
+    },
+    "head": "0590b44a1d9a356136768d2c247557d5631804d4",
+    "test": "d4a97a71d3aaa5f911c4e623ef005029332725a1",
+    "testTree": "3bc3f66da7b0ac0abd646fcc685ae059e9917091",
+    "tree": "ca3e53d9bb4f6acb9f853c286aaddf23d31b3938"
+  },
+  "strictGuardCorrectlyRejected": true,
+  "unrelatedFixtureError": true
+}
