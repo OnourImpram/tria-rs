@@ -1703,7 +1703,8 @@ impl Prepared {
         blended.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
         // Nothing deforms the vertices, and no line ends where the alpha of its vertices says so.
         let still = |rec: &DrawRecordV5, mat: &PhysicalMaterialUniformV5, points: bool| {
-            rec.meta[2] == 0
+            frame.clip_planes.is_empty()
+                && rec.meta[2] == 0
                 && rec.morph_meta[0] == 0
                 && rec.morph_meta[3] == 0
                 && (points || mat.flags[3] == 0)

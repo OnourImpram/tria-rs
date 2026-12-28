@@ -9,6 +9,7 @@ use tria_math::{Mat4, Vec3};
 
 use crate::error::{FieldIssue, Span, check};
 use crate::raster::deform_vertices;
+use crate::world_clip::SeenPlanes;
 use crate::{Draw, Frame, Material};
 
 /// What the size of a line or point is measured in.
@@ -296,6 +297,10 @@ impl Frame {
                 }
             }
             _ => {}
+        }
+        if !self.clip_planes.is_empty() {
+            let planes = SeenPlanes::new(&self.clip_planes, view_projection);
+            out = planes.cut(out, |v| v.clip, at);
         }
         Some(out)
     }

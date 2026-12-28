@@ -35,7 +35,7 @@ use crate::{
     refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
     toon_gradient::{self, PreparedToonGradient},
-    world_clip,
+    world_clip::{self, SeenPlanes, is_kept},
 };
 
 #[derive(Clone, Copy, Default)]
@@ -3641,6 +3641,7 @@ impl Frame {
         let size = size.map(|v| v as usize);
         let center = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
         let mut best: Option<(usize, PickPrimitive, PixelSample)> = None;
+        let planes = SeenPlanes::new(&self.clip_planes, vp);
         for (index, draw) in self.draws.iter().enumerate() {
             if !pickable_draw(self, draw) {
                 continue;
@@ -3649,8 +3650,10 @@ impl Frame {
             if !mesh.rows.contains(&(pixel[1] as usize)) {
                 continue;
             }
+            let cut = world_clip::cuts(self, draw);
             visit_pixel_triangles(draw, &mesh, size, |primitive, tri| {
                 if let Some(hit) = tri.sample(center, mesh.flat)
+                    && (!cut || planes.keep(seen_at(pixel, size, hit.depth)))
                     && best
                         .as_ref()
                         .is_none_or(|(_, _, current)| hit.depth < current.depth)
@@ -3707,7 +3710,10 @@ impl Frame {
             for (occurrence, &vertex) in draw.mesh.indices().iter().enumerate() {
                 let corner = mesh.corners[vertex as usize];
                 let [x, y, z, w] = corner.clip;
-                if !(w > 0.0 && corner.distances().iter().all(|&d| d >= 0.0)) {
+                if !(w > 0.0
+                    && corner.distances().iter().all(|&d| d >= 0.0)
+                    && is_kept(&self.clip_planes, corner.world))
+                {
                     continue;
                 }
                 let (x, y, depth) = (x / w, y / w, z / w);
@@ -3738,6 +3744,17 @@ impl Frame {
     pub fn pixel_picker(&self, size: [u32; 2]) -> Result<FramePixelPicker<'_>, FrameError> {
         FramePixelPicker::new(self, size)
     }
+}
+
+/// Where the camera sees the middle of a pixel at this depth.
+fn seen_at(pixel: [u32; 2], [width, height]: [usize; 2], depth: f32) -> [f32; 4] {
+    let across = |at: u32, all: usize| (2.0 * at as f32 + 1.0) / all as f32 - 1.0;
+    [
+        across(pixel[0], width),
+        -across(pixel[1], height),
+        depth,
+        1.0,
+    ]
 }
 
 // Conservative pixel-center bounds after clipping and subpixel snapping.
@@ -3961,6 +3978,8 @@ impl<'a> FramePixelPicker<'a> {
         let cell = &self.cells[(y * self.columns + x) as usize];
         let point = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
         let mut best: Option<(u32, PixelSample)> = None;
+        let planes = SeenPlanes::new(&self.frame.clip_planes, self.vp);
+        let size = self.size.map(|v| v as usize);
         for &id in cell.iter().chain(&self.fallback) {
             let t = &self.triangles[id as usize];
             if !t.bounds.contains(pixel) {
@@ -3969,6 +3988,8 @@ impl<'a> FramePixelPicker<'a> {
             if let Some(hit) = t
                 .tri
                 .sample(point, matches!(t.primitive, PickPrimitive::FlatTriangle(_)))
+                && (!world_clip::cuts(self.frame, &self.frame.draws[t.draw])
+                    || planes.keep(seen_at(pixel, size, hit.depth)))
                 && best.as_ref().is_none_or(|(earlier, current)| {
                     hit.depth < current.depth || (hit.depth == current.depth && id < *earlier)
                 })
@@ -4387,14 +4408,18 @@ impl Band<'_> {
                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
                         ca.color = paint(ca.color);
                         cb.color = paint(cb.color);
-                        self.raster_line(ca, cb, primitive_depth, mask);
+                        let planes = &light.frame.clip_planes;
+                        self.raster_line(ca, cb, primitive_depth, mask, planes);
                     }
                 }
             }
             Topology::PointList => {
                 for &idx in draw.mesh.indices() {
                     let c = corners[idx as usize];
-                    if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
+                    if c.clip[3] > 0.0
+                        && c.distances().iter().all(|&d| d >= 0.0)
+                        && is_kept(&light.frame.clip_planes, c.world)
+                    {
                         let mut color = paint(c.color);
                         if let Some(mask) = mask {
                             if mask.rejects(color[3]) {
@@ -4435,7 +4460,7 @@ impl Band<'_> {
                     } else {
                         LineDepth::DebugOverlay
                     };
-                    self.raster_line(ca, cb, depth, None);
+                    self.raster_line(ca, cb, depth, None, &[]);
                 }
             }
         }
@@ -4797,7 +4822,14 @@ impl Band<'_> {
         }
     }
 
-    fn raster_line(&mut self, a: Corner, b: Corner, depth: LineDepth, mask: Option<RawMask>) {
+    fn raster_line(
+        &mut self,
+        a: Corner,
+        b: Corner,
+        depth: LineDepth,
+        mask: Option<RawMask>,
+        planes: &[ClipPlane],
+    ) {
         let (width, height) = (self.width as f32, self.height as f32);
         let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width;
         let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height;
@@ -4824,6 +4856,13 @@ impl Band<'_> {
             let idx = self.index(px as usize, py as usize);
             if !depth.passes(pz, self.depth[idx]) {
                 continue;
+            }
+            if !planes.is_empty() {
+                let (near, far) = ((1.0 - t) / a.clip[3], t / b.clip[3]);
+                let at = (a.world * near + b.world * far) / (near + far);
+                if !is_kept(planes, at) {
+                    continue;
+                }
             }
             let Some(mut col) = line_color(a, b, t) else {
                 continue;

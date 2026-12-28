@@ -618,10 +618,6 @@ function __wasm_bindgen_func_elem_3953(arg0, arg1, arg2) {
     wasm.__wasm_bindgen_func_elem_3953(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_3034(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_3034(arg0, arg1, addHeapObject(arg2));
-}
-
 function __wasm_bindgen_func_elem_2436(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
@@ -636,6 +632,10 @@ function __wasm_bindgen_func_elem_2436(arg0, arg1, arg2) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
+}
+
+function __wasm_bindgen_func_elem_3034(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_3034(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_9598(arg0, arg1, arg2, arg3) {

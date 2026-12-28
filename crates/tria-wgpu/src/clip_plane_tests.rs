@@ -3,7 +3,8 @@ use super::*;
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    ClipCaps, ClipPlane, CsmSettings, Draw, Material, ShadingModel, SoftwareFramebuffer, Texture,
+    ClipCaps, ClipPlane, CsmSettings, Draw, LineStyle, Material, PointStyle, ShadingModel,
+    SizeUnit, SoftwareFramebuffer, Texture,
 };
 use tria_scene::{Node, Scene};
 
@@ -296,5 +297,107 @@ fn planes_cut_shadows_when_asked() {
         );
         // Balls in their own shadow, where the two maps have their texels elsewhere.
         assert!(beside * 2 < apart(&half, &whole), "{name}");
+    }
+}
+
+/// Lines and points of one pixel, wide lines and sprites, on a plane that goes through the eye. So
+/// one half of the picture is that of the whole, and the other half is empty.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn planes_cut_lines_points_and_sprites() {
+    use tria_geometry::{Topology, Vertex};
+    let eye = Vec3::new(0.0, 0.0, 5.0);
+    let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+    let projection = Mat4::perspective_rh_zo(0.8, 1.0, 0.1, 30.0).unwrap();
+    let mesh = |topology| {
+        let vertices = (0..64).map(|i| {
+            let turn = i as f32 * 2.4;
+            let far = 0.2 + 0.025 * i as f32;
+            Vertex {
+                position: Vec3::new(turn.cos() * far, turn.sin() * far, (i % 5) as f32 * 0.3),
+                normal: Vec3::Z,
+                uv: [0.0, 0.0],
+            }
+        });
+        let mesh =
+            MeshData::from_vertices_with_topology(vertices.collect(), (0..64).collect(), topology);
+        Arc::new(mesh.unwrap())
+    };
+    let (lines, points) = (mesh(Topology::LineList), mesh(Topology::PointList));
+    let wide = |units, width| LineStyle {
+        width,
+        units,
+        ..Default::default()
+    };
+    let sprite = PointStyle {
+        size: [0.5, 0.3],
+        rotation: 0.4,
+        ..Default::default()
+    };
+    let kinds = [
+        ("line", lines.clone(), None, None),
+        ("point", points.clone(), None, None),
+        (
+            "wide line",
+            lines.clone(),
+            Some(wide(SizeUnit::Pixels, 7.0)),
+            None,
+        ),
+        (
+            "line in the world",
+            lines,
+            Some(wide(SizeUnit::World, 0.1)),
+            None,
+        ),
+        ("sprite", points, None, Some(sprite)),
+    ];
+    let mut gpus = renderers();
+    for (kind, mesh, line, point) in kinds {
+        for blend in [false, true] {
+            let mut frame = Frame::new_with_camera(view, projection, eye);
+            frame.clear = [0.0, 0.0, 0.0, 1.0];
+            let material = Material {
+                base_color: [0.9, 0.6, 0.2, if blend { 0.5 } else { 1.0 }],
+                unlit: true,
+                blend,
+                line,
+                point,
+                ..Default::default()
+            };
+            let id = Scene::new().add_root(Node::new("Lines")).unwrap();
+            let draw = Draw::new(id, mesh.clone(), Arc::new(material), Mat4::IDENTITY);
+            frame.draws.push(draw.unwrap());
+            let mut cut = frame.clone();
+            // The second cuts nothing here.
+            cut.clip_planes = vec![plane(2.0, 0.0, 0.0, 0.0), plane(0.0, 0.0, 1.0, 9.0)];
+            let check = |way: &str, draw: &mut dyn FnMut(&Frame) -> Vec<u8>| {
+                let (whole, cut) = (draw(&frame), draw(&cut));
+                let half = SIZE as usize / 2;
+                let (mut wrong, mut seen) = (0, 0);
+                let pixels = whole.as_chunks::<4>().0.iter().zip(cut.as_chunks::<4>().0);
+                for (i, (whole, cut)) in pixels.enumerate() {
+                    let x = i % SIZE as usize;
+                    // The pixels beside the plane, where a line may end in either.
+                    if x + 1 == half || x == half {
+                        continue;
+                    }
+                    let wanted = if x > half { *whole } else { [0, 0, 0, 255] };
+                    let near = cut.iter().zip(wanted).all(|(a, b)| a.abs_diff(b) <= 1);
+                    wrong += usize::from(!near);
+                    seen += usize::from(x > half && whole[0] > 0);
+                }
+                // An edge that begins at the plane is rounded anew, which may flip a pixel on it.
+                assert!(
+                    wrong * 500 <= seen && seen > 25,
+                    "{kind}, {way}, blend {blend}: {wrong} of {seen}"
+                );
+            };
+            check("software", &mut |frame| software(frame));
+            for (name, gpu) in &mut gpus {
+                check(name, &mut |frame| {
+                    gpu.render_to_rgba(frame, SIZE, SIZE).unwrap().rgba
+                });
+            }
+        }
     }
 }

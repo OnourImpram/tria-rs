@@ -1,4 +1,5 @@
 //! Additive native world-space selection of retained unstyled indexed raw primitives.
+use crate::world_clip::{is_kept, kept_part};
 use crate::{Frame, FrameError};
 use tria_geometry::{Ray, Topology};
 use tria_math::Vec3;
@@ -379,6 +380,7 @@ impl Frame {
     ///
     /// This validates the entire snapshot, respects active layers, and
     /// measures represented current CPU morph/skin and affine model positions.
+    /// What [`Self::clip_planes`] cut away is left out.
     /// Alpha, camera clipping, shader displacement, styled primitives,
     /// triangles, shadow-only draws, particles and splats are not evaluated.
     /// This is a one-off geometric query, not swept-radius entry, framebuffer
@@ -453,6 +455,9 @@ impl Frame {
                 Topology::PointList => {
                     for (occurrence, &vertex) in indices.iter().enumerate() {
                         let position = world[vertex as usize].ok_or(FrameError::InvalidBatch)?;
+                        if !is_kept(&self.clip_planes, position) {
+                            continue;
+                        }
                         if let Some(pair) = ray.point(wide(position)) {
                             admit(
                                 RawRayPrimitive::Point { occurrence, vertex },
@@ -467,10 +472,32 @@ impl Frame {
                 Topology::LineList => {
                     for (segment, ids) in indices.as_chunks::<2>().0.iter().enumerate() {
                         let [a, b] = [ids[0], ids[1]].map(|i| i as usize);
-                        let a_world = wide(world[a].ok_or(FrameError::InvalidBatch)?);
-                        let b_world = wide(world[b].ok_or(FrameError::InvalidBatch)?);
-                        if let Some(pair) = ray.segment(a_world, b_world) {
-                            let u = pair.fraction;
+                        let [Some(a_kept), Some(b_kept)] = [world[a], world[b]] else {
+                            return Err(FrameError::InvalidBatch);
+                        };
+                        let Some([from, to]) = kept_part(&self.clip_planes, a_kept, b_kept) else {
+                            continue;
+                        };
+                        let (a_world, b_world) = (wide(a_kept), wide(b_kept));
+                        let way = sub(b_world, a_world);
+                        let kept = [
+                            if from == 0.0 {
+                                a_world
+                            } else {
+                                interpolate(a_world, way, from)
+                            },
+                            if to == 1.0 {
+                                b_world
+                            } else {
+                                interpolate(a_world, way, to)
+                            },
+                        ];
+                        if let Some(pair) = ray.segment(kept[0], kept[1]) {
+                            let u = if [from, to] == [0.0, 1.0] {
+                                pair.fraction
+                            } else {
+                                from + (to - from) * pair.fraction
+                            };
                             let (position, uv) = if u == 0.0 {
                                 (Vec3::from_array(a_world.map(|x| x as f32)), vertices[a].uv)
                             } else if u == 1.0 {

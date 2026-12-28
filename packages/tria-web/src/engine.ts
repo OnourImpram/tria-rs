@@ -2991,7 +2991,7 @@ export abstract class EngineBase {
   }
 
   /**
-   * Cuts every mesh open along up to six planes of the world. What has
+   * Cuts the scene open along up to six planes of the world. What has
    * `dot(normal, point) + constant >= 0` for all of them is kept, as in three.js. An empty list
    * ends it. The inside is seen where a material is `doubleSided`. Where one is not, `caps` fills
    * the cut, so that the mesh looks solid.
@@ -3001,8 +3001,9 @@ export abstract class EngineBase {
    * engine.setClippingPlanes(planes, { caps: true, shadows: true });
    * ```
    *
-   * `pick()` hits what is left, and a filled cut too. Lines, points, splats, particles, custom
-   * shaders and `pickPixel()` are not cut, nor are shadows unless `shadows` says so.
+   * Lines, points and sprites are cut too. Splats, particles, debug lines and custom shaders are
+   * not, nor are shadows unless `shadows` says so. `pick()` hits what is left and a filled cut,
+   * `pickPixel()` only what is left.
    */
   setClippingPlanes(planes: readonly ClippingPlane[], options: ClippingOptions = {}): this {
     checkOptions("clipping", options, CLIPPING_KEYS);

@@ -2382,10 +2382,11 @@ pub struct Frame {
     /// World planes that cut the meshes open, at most [`Frame::MAX_CLIP_PLANES`]. What is left of a
     /// triangle has `normal.dot(point) + constant >= 0` for every plane.
     ///
-    /// Lines, points, splats and particles are not cut, nor is [`Self::pick_pixel`], nor are shadows unless
-    /// [`Self::clip_shadows`] says so, nor are materials with a
-    /// shader of their own. Entry points of the CPU renderer that bind something to single draws
-    /// leave these planes out. The inside of a mesh is seen where its material is double sided.
+    /// Lines, points and sprites are cut too. Splats, particles, debug lines and materials with a
+    /// shader of their own are not, nor are shadows unless [`Self::clip_shadows`] says so.
+    /// [`Self::pick`] hits what is left and [filled cuts](Self::clip_caps), [`Self::pick_pixel`]
+    /// only what is left. Entry points of the CPU renderer that bind something to single draws
+    /// leave meshes whole. The inside of a mesh is seen where its material is double sided.
     pub clip_planes: Vec<ClipPlane>,
     /// The planes cut what the meshes hide from the lights too. Without it they keep the shadow of
     /// the whole mesh.

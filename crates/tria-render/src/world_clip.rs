@@ -362,6 +362,117 @@ impl KeptRay {
     }
 }
 
+/// Whether a place in the world is on the side of all planes that is kept.
+pub(crate) fn is_kept(planes: &[ClipPlane], at: Vec3) -> bool {
+    planes
+        .iter()
+        .all(|plane| plane.normal.dot(at) + plane.constant >= 0.0)
+}
+
+/// The part of the way from `a` to `b` that the planes keep, as shares of it.
+pub(crate) fn kept_part(planes: &[ClipPlane], a: Vec3, b: Vec3) -> Option<[f64; 2]> {
+    let (mut from, mut to) = (0.0_f64, 1.0_f64);
+    for plane in planes {
+        let [a, b] = [a, b].map(|p| f64::from(plane.normal.dot(p) + plane.constant));
+        if a < 0.0 && b < 0.0 {
+            return None;
+        } else if a < 0.0 {
+            from = from.max(a / (a - b));
+        } else if b < 0.0 {
+            to = to.min(a / (a - b));
+        }
+    }
+    (from <= to).then_some([from, to])
+}
+
+/// The planes of a frame where a camera has put everything, for what has no place in the world of
+/// its own: sprites, wide lines and single pixels.
+pub(crate) struct SeenPlanes(Vec<[f64; 4]>);
+
+impl SeenPlanes {
+    pub fn new(planes: &[ClipPlane], view_projection: Mat4) -> Self {
+        let seen = |plane: &ClipPlane| {
+            // What gives the same for a place in the world and for where the camera puts it.
+            let n = plane.normal;
+            let right = [n.x, n.y, n.z, plane.constant];
+            let mut rows: [[f64; 5]; 4] = std::array::from_fn(|i| {
+                std::array::from_fn(|k| match k {
+                    4 => f64::from(right[i]),
+                    _ => f64::from(view_projection.elements[4 * i + k]),
+                })
+            });
+            for k in 0..4 {
+                let largest = |a: &usize, b: &usize| {
+                    let [a, b] = [a, b].map(|i| rows[*i][k].abs());
+                    a.total_cmp(&b)
+                };
+                let pivot = (k..4).max_by(largest)?;
+                rows.swap(k, pivot);
+                let row = rows[k];
+                // A camera that sees nothing.
+                if row[k] == 0.0 {
+                    return None;
+                }
+                for (i, other) in rows.iter_mut().enumerate() {
+                    if i != k {
+                        let by = other[k] / row[k];
+                        for (v, own) in other.iter_mut().zip(row) {
+                            *v -= by * own;
+                        }
+                    }
+                }
+            }
+            Some(std::array::from_fn(|k| rows[k][4] / rows[k][k]))
+        };
+        Self(planes.iter().filter_map(seen).collect())
+    }
+
+    /// Whether a pixel shows something kept, by its place in clip space with a positive W.
+    pub fn keep(&self, clip: [f32; 4]) -> bool {
+        self.0.iter().all(|plane| side(plane, clip) >= 0.0)
+    }
+
+    /// Cuts triangles, three corners each, and leaves what is kept in their order.
+    pub fn cut<T: Copy>(
+        &self,
+        corners: Vec<T>,
+        clip: impl Fn(&T) -> [f32; 4],
+        mix: impl Fn(&T, &T, f64) -> T,
+    ) -> Vec<T> {
+        self.0.iter().fold(corners, |corners, plane| {
+            let mut kept = Vec::with_capacity(corners.len());
+            for corners in corners.as_chunks::<3>().0 {
+                let sides = corners.each_ref().map(|c| side(plane, clip(c)));
+                if sides.iter().all(|side| *side >= 0.0) {
+                    kept.extend_from_slice(corners);
+                    continue;
+                }
+                let mut rest = Vec::with_capacity(4);
+                for i in 0..3 {
+                    let k = (i + 1) % 3;
+                    if sides[i] >= 0.0 {
+                        rest.push(corners[i]);
+                    }
+                    if (sides[i] < 0.0) != (sides[k] < 0.0) {
+                        // The same point for both triangles at this edge, whichever way they go.
+                        let [from, to] = if sides[i] < 0.0 { [k, i] } else { [i, k] };
+                        let share = sides[from] / (sides[from] - sides[to]);
+                        rest.push(mix(&corners[from], &corners[to], share));
+                    }
+                }
+                for i in 2..rest.len() {
+                    kept.extend([rest[0], rest[i - 1], rest[i]]);
+                }
+            }
+            kept
+        })
+    }
+}
+
+fn side(plane: &[f64; 4], clip: [f32; 4]) -> f64 {
+    plane.iter().zip(clip).map(|(a, b)| a * f64::from(b)).sum()
+}
+
 /// Whether the planes of a frame cut this draw.
 pub(crate) fn cuts(frame: &Frame, draw: &Draw) -> bool {
     !frame.clip_planes.is_empty()

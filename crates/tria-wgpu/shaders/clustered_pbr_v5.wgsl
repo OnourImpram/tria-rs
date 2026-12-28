@@ -1640,6 +1640,9 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
 // Fragment entry point for LineList and PointList mesh draws (reusing full GPU morph/skin vertex path)
 @fragment
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
+    if (tria_cut && cut_away(p.world_pos)) {
+        discard;
+    }
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
     // Raw primitives do not sample a texture. The MASK marker separates
@@ -1663,7 +1666,7 @@ fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     return blended(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));
 }
 
-// Points, and lines without a MASK, that no skin or morph target moves. Everything that
+// Points, and lines without a MASK, that no plane cuts and no skin or morph target moves. Everything that
 // `fs_primitive` computes for them is linear in the vertex color, so it is done once a vertex.
 struct StaticPrimitiveOut {
     @builtin(position) clip_pos: vec4<f32>,
