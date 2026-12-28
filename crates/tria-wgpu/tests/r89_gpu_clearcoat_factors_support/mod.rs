@@ -32,8 +32,6 @@ const PACKED: [Pair; 4] = [[0, 0], FLOOR, OFF, FULL];
 const HORIZONTAL: [Pair; 4] = [FLOOR, [0, 0], FULL, OFF];
 const VERTICAL: [Pair; 4] = [OFF, FULL, [0, 0], FLOOR];
 const FRACTIONAL: [Pair; 4] = [OFF, [64, 128], [192, 192], FULL];
-const BLACK: [u8; 4] = [0, 0, 0, 255];
-const GREEN: [u8; 4] = [0, 255, 0, 255];
 const SENTINEL: [u8; 4] = [17, 83, 149, 211];
 
 #[derive(Clone, Copy)]
