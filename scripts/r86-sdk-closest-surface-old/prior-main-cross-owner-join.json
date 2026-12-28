@@ -1,0 +1,36 @@
+{
+  "allExact": true,
+  "allRawMapsExact": true,
+  "crates": 986,
+  "digests": 5567,
+  "independentNoRepackReceipt": {
+    "bytes": 1247249,
+    "sha256": "e713c04d4b9983e9f11a9b88ea9addccd5219a47673e1db6c91f6fdbc388e499"
+  },
+  "independentSdkMainReceipt": {
+    "bytes": 32493,
+    "sha256": "1ae3079d465a110c4b05547a0bcbe5c21b54422493a613201486a56b3eecd4d2"
+  },
+  "inner": {
+    "bytes": 40610276,
+    "sha256": "efe495f23969eb35708d9d81bc4c41373447e5002b8e2cbd44bebba5b086c875"
+  },
+  "noDuplicateRepack": true,
+  "regularMembers": 5568,
+  "scope": "Independent no-repack R85 merged-main SDK/distribution and separate assets/root actual gitless repack join, complete identical raw maps",
+  "separateActualGitlessRepackReceipt": {
+    "bytes": 1219286,
+    "sha256": "4af5d5a59877e5fee198938554bab109dc6fdc277428a459c5fe1504782342d9"
+  },
+  "separateRepackActual": {
+    "byteIdentical": true,
+    "bytes": 40610276,
+    "newRepackExecuted": true,
+    "packageStdout": "{\n  \"project_files\": 5566,\n  \"project_bytes\": 95089736,\n  \"rust_files\": 817,\n  \"rust_lines\": 303339,\n  \"rust_bytes\": 11052340,\n  \"vendor_files\": 0,\n  \"vendor_bytes\": 0,\n  \"archive_entries\": 5568,\n  \"zip_bytes\": 40610276,\n  \"sha256\": \"efe495f23969eb35708d9d81bc4c41373447e5002b8e2cbd44bebba5b086c875\"\n}\n",
+    "reuseExactPriorActual": false,
+    "sha256": "efe495f23969eb35708d9d81bc4c41373447e5002b8e2cbd44bebba5b086c875",
+    "verifyStdout": "Matched all 5567 SHA-256 digests and bundle counters\n"
+  },
+  "source": "3f928c115d7b200ce60cceada805025ab216a18b",
+  "tree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de"
+}

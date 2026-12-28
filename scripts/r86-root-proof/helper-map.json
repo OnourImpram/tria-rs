@@ -1,0 +1,293 @@
+{
+  "canonical": "fcd97a0697c7ab134dd668456ab0715a26687915",
+  "files": [
+    {
+      "blob": "c47c7d5544fb9c6f7b0f85c383100b33535913cf",
+      "bytes": 99926,
+      "mode": "100644",
+      "path": "scripts/r86-closest-zero-old/expected.json",
+      "sha256": "8dee8f431862886de5912c1fac6585082fc385338ea36e4e6a89c61c6f2824fe"
+    },
+    {
+      "blob": "93af02e6e0e1db8c58410b584985174ab5f04d4f",
+      "bytes": 480,
+      "mode": "100644",
+      "path": "scripts/r86-closest-zero-old/helper-pins.sha256",
+      "sha256": "a71d9a739c73ed4235f41dd0a0780cfc03b2998c5f02e5c5d62de32f57341e21"
+    },
+    {
+      "blob": "64f6e2f37e9c6a1c97eab5fc93f4b0530de70883",
+      "bytes": 1308,
+      "mode": "100644",
+      "path": "scripts/r86-closest-zero-old/official.mjs",
+      "sha256": "35a8507a7b2c90c0ce59dd3c73395c0b4a34248590337577c6e3064bdaf884c4"
+    },
+    {
+      "blob": "67e7dda0d148dd21e316927c8f4e75c2d201d450",
+      "bytes": 2815,
+      "mode": "100644",
+      "path": "scripts/r86-closest-zero-old/run.sh",
+      "sha256": "2409cea7cf47bc9143b3fe1536439f111bf751c827628f2bc11b7db5a4c012c0"
+    },
+    {
+      "blob": "82545e52953171e2728c12e90a9fcc68e45768fa",
+      "bytes": 10012,
+      "mode": "100644",
+      "path": "scripts/r86-closest-zero-old/source-pins.sha256",
+      "sha256": "001ae4c452887e6cc24df868471a8625e47b190416d64aa3106174b9273127ba"
+    },
+    {
+      "blob": "935623338f35a8ae2eff5fe27dda4908c569db46",
+      "bytes": 12711,
+      "mode": "100644",
+      "path": "scripts/r86-closest-zero-old/verify-old.py",
+      "sha256": "6f0f2384d2420e53c89070a950cd582878b1f852401b7ffb07d6779ea31f471d"
+    },
+    {
+      "blob": "a9e8d2dd9a52230176d908da6958d0b84c4c0a8e",
+      "bytes": 3572,
+      "mode": "100644",
+      "path": "scripts/r86-closest-zero-old/verify-source.py",
+      "sha256": "4be41cc611546ce7634cf3e3c50ffecf07b2627bb666795e83e39517f33d6ead"
+    },
+    {
+      "blob": "fe086817039073bee0b5ff064b3c1ed10dde04a2",
+      "bytes": 707,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/owner.sha256",
+      "sha256": "3928b243117090642c02c8f1fa7a55217dcb60a4af3a759792343b693508663d"
+    },
+    {
+      "blob": "fdc78ff255e9b1cd5f642c0c17ec735059b837e1",
+      "bytes": 3226,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/r74-prior.json",
+      "sha256": "0a1defe4c145e4364234c36191e05b1cd52d2a116356a5d2d3d8e13ce21fee37"
+    },
+    {
+      "blob": "69f122e3f104105c6caf89e6a105a5fb8c11fed7",
+      "bytes": 6415,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/run.sh",
+      "sha256": "f585d0dd76a5ce46db83ae35035d038ec2d8fe334a6903ac02aa34b2965e6ec3"
+    },
+    {
+      "blob": "b82ab188e126aa846c7c2512e2df4095754a4a96",
+      "bytes": 1733,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/select-icd.py",
+      "sha256": "5978356abcf5f5536a9fd1aa8acf0937e725bb81b53b50b3dd374cee3a8b2823"
+    },
+    {
+      "blob": "a052ab6c60d647a82d40c7df83eed9c8936d822f",
+      "bytes": 91691,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/source.sha256",
+      "sha256": "4041eadf858726d209437b80d2febe97885dc322cdf6554c34f37d1ad0895197"
+    },
+    {
+      "blob": "dea86b496e67620bc87a80cbceae49b4008309e6",
+      "bytes": 2157,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/verify-official.py",
+      "sha256": "0056ebbb5d0c3381fd2ba5d689108254eff3cfc562045205903f78da967433e1"
+    },
+    {
+      "blob": "e710502b304962d5be61db09dbcf7ba21a66c0fd",
+      "bytes": 7455,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/verify-retained.py",
+      "sha256": "be6ef58163341a454e0a7f9f72d830add542ccb622aaafed448c70aedd803eb3"
+    },
+    {
+      "blob": "0388b140cef738c0c8285568e05c51c4db674d5e",
+      "bytes": 8006,
+      "mode": "100644",
+      "path": "scripts/r86-gpu-old/verify-source.py",
+      "sha256": "1ff883e86ce2c0b5d5584793366f60f47178018be7e273ef9dd44c4638aa2f96"
+    },
+    {
+      "blob": "4e7b4c1ba4d7e4bdd060441393b4fe46cf7bcbeb",
+      "bytes": 114441,
+      "mode": "100644",
+      "path": "scripts/r86-sdk-closest-surface-old/prior-fresh-actual.json",
+      "sha256": "7f9043b6f1191fa41489e22ec8811abf18aeed8610b895bbdabeb94225b684d6"
+    },
+    {
+      "blob": "1c5ef48c6ccc94b885ffdd5ddae857e1b79d9fc9",
+      "bytes": 32493,
+      "mode": "100644",
+      "path": "scripts/r86-sdk-closest-surface-old/prior-main-actual.json",
+      "sha256": "1ae3079d465a110c4b05547a0bcbe5c21b54422493a613201486a56b3eecd4d2"
+    },
+    {
+      "blob": "486cfa1b9a6e8ddb936a0ba7187e0fb685d5c9bf",
+      "bytes": 1624,
+      "mode": "100644",
+      "path": "scripts/r86-sdk-closest-surface-old/prior-main-cross-owner-join.json",
+      "sha256": "bbbfaac107e1f01c863c5394fd7c01e9b5fb17f8084bcf9f5fdfcd733559bc92"
+    },
+    {
+      "blob": "e74fba07bfec680ddc1779d0dfa2cbcc5612ba8b",
+      "bytes": 30675,
+      "mode": "100644",
+      "path": "scripts/r86-sdk-closest-surface-old/prior-practual.json",
+      "sha256": "55698d193ff250740b5712b4826e2799bb9f08787e32f8cb03d00f391ba7695f"
+    },
+    {
+      "blob": "dbb02243067eb955afba40074c470cfd94d130fb",
+      "bytes": 128514,
+      "mode": "100644",
+      "path": "scripts/r86-sdk-closest-surface-old/prior-studio-recovery-actual.json",
+      "sha256": "06439b90415157e5f143dd37b07a975c438237bfdfe55e88166ea1013c6b2961"
+    },
+    {
+      "blob": "8fcd184660afd7839d5c34c14410bfc5df4eceae",
+      "bytes": 22435,
+      "mode": "100644",
+      "path": "scripts/r86-sdk-closest-surface-old/run-r86-closest-surface-old.py",
+      "sha256": "bef1f0e19dbbf8589a66fab541003fa80fe278b971f82a9d847cb7a98167e2cf"
+    },
+    {
+      "blob": "fab355214629a66aab5b809f777651f0a47059f4",
+      "bytes": 11072,
+      "mode": "100644",
+      "path": "scripts/r86-sdk-closest-surface-old/verify-prior-fresh.py",
+      "sha256": "b5f463d90267f926c67d1e67245a0939c3e4742260fd38d364c117822c0aa0b0"
+    },
+    {
+      "blob": "72ec88084244a8f4f9060f8619b27b0305ff2579",
+      "bytes": 2233,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/binding.json",
+      "sha256": "a37acc1fff2406f328d841616d547e30ba9c952787f9af8feb1587560523cb4c"
+    },
+    {
+      "blob": "bd0f659114b169939f9d0245620ecd9b9d0c5711",
+      "bytes": 1240,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/helper-pins.sha256",
+      "sha256": "f4f48216d0787a8a6e800205c3cd0df78f36147b01849695c1de36f0973eb969"
+    },
+    {
+      "blob": "a12eb840c7b4a5487599fb9f4da6de9261fdbe04",
+      "bytes": 3453,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/official-r188-source-replay.b64",
+      "sha256": "0dceb1046f31bb3c982248d4e61ef61cde11deb2024d1d854faa38ed6e2a3a20"
+    },
+    {
+      "blob": "f529ed9c93218130803a11bb88943bc5af89d4aa",
+      "bytes": 889,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/official-r188-source.json",
+      "sha256": "9c5b04676056ce1cfcf5e88bb3f89c5e3cd72c2460fd01b6dc47a8e0808ff834"
+    },
+    {
+      "blob": "34ef60cf6b0864b0b41c6f1d11e5594131269bf3",
+      "bytes": 1468,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/pure-math.json",
+      "sha256": "d5392d74890894f98e6709f6b89a2c54722603632fffba88b4bbf924a55f0707"
+    },
+    {
+      "blob": "06bbdfa695c53f41966229854be98444d00238ad",
+      "bytes": 422656,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/retained-r85-r84-r83-pins.json",
+      "sha256": "908ef2f441b55410dd55b1b575bd96aacdb6a5f53430102b1680b952a65c46ed"
+    },
+    {
+      "blob": "c4561a8a5bb578fa03709fa819937a4abf02cdeb",
+      "bytes": 2827,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/run-old.sh",
+      "sha256": "7ef6d552e3768735c879ad547eca56e2acc81ae04113d3ae44b57d6ac3b4761d"
+    },
+    {
+      "blob": "adcdf41a2f4ecd566c3cace647bc210e2a47e32f",
+      "bytes": 3352,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/run-r86-sheen-map.sh",
+      "sha256": "08498b600ebe7703d9838a7ba3d873c9bd25126811f2f5fad56aaddf8b99f9ec"
+    },
+    {
+      "blob": "9cdd6a819030f3bcfbad7ebe82447369f504d0cf",
+      "bytes": 14700,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/source-paths.txt",
+      "sha256": "a31865ccf1e12b6c4e03fd52b7b51dba186267abfe0830cf959c5d9ef26b0e6e"
+    },
+    {
+      "blob": "814aa3ff66f62688ed76db78b3af1e955e5573ae",
+      "bytes": 35886,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/source.sha256",
+      "sha256": "2662017d06858e174064adc2b0f965a375ccffbb30ba919da12dd0a666aa8713"
+    },
+    {
+      "blob": "ca0c3218598fe2efe296b81096ab02482e0d0c8d",
+      "bytes": 1033,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/verify-official-r188.py",
+      "sha256": "aa74eecd0a26b0260fdbd48948394fb78e7981bc4fa61e15b541f9b494059857"
+    },
+    {
+      "blob": "8e8417d5d9581ba1278c3bd391a7070f479a616d",
+      "bytes": 19105,
+      "mode": "100644",
+      "path": "scripts/r86-sheen-map-old/verify-r86-sheen-map.py",
+      "sha256": "72cacb7ab94e8627c89ca917f3a5d3366cec6b8d7c187c24f7a211a4309c3abf"
+    },
+    {
+      "blob": "be77198479d07a1e3066e85c4681c564a839a0bc",
+      "bytes": 112407,
+      "mode": "100644",
+      "path": "scripts/r86-studio-local-ibl-host/origin.json",
+      "sha256": "828637949cb7ea371b877d2f8c19291ed14ca076a601bdf233a557f8aebec007"
+    },
+    {
+      "blob": "041b5c14c328aa18c807e736c6d0726e5d4a4d0b",
+      "bytes": 6430,
+      "mode": "100644",
+      "path": "scripts/r86-studio-local-ibl-host/verify-old-inputs.py",
+      "sha256": "551be984bf302074616f4f6e82311e631590c5588e8ff0be7e346748ffa68b3c"
+    },
+    {
+      "blob": "7b184f20a443bc73dd080a690936063eb81547cf",
+      "bytes": 443,
+      "mode": "100644",
+      "path": "scripts/r86-tga-gray-alpha-old/helper-pins.sha256",
+      "sha256": "a5eea815a03c481b9ddcd528000b5485a21285b62ea2772048dbe033891d8753"
+    },
+    {
+      "blob": "53d20b34a6d49e6cf8b67e736558cbf4cea02ceb",
+      "bytes": 2398,
+      "mode": "100644",
+      "path": "scripts/r86-tga-gray-alpha-old/join.py",
+      "sha256": "20110c3b815927021168bae95a7cba38f1bea4c9ef7c49469d76c2e0c62280b3"
+    },
+    {
+      "blob": "42eaf6e31dab42b98568d376ca599b65ecdd830b",
+      "bytes": 8709,
+      "mode": "100644",
+      "path": "scripts/r86-tga-gray-alpha-old/run-old.py",
+      "sha256": "d7b23d395a388fdd4faea540baa500e96803fe959f7ac3ba2d95cf969de388d9"
+    },
+    {
+      "blob": "3ecd332a51fd3fb40a7dc48ec5c2c26d5e314f1e",
+      "bytes": 35046,
+      "mode": "100644",
+      "path": "scripts/r86-tga-gray-alpha-old/source-pins.json",
+      "sha256": "d2bfa48dc8b2a57d5a88a5cda45986818cc26cbe042aba46bd7b4472e9713128"
+    },
+    {
+      "blob": "ef74dd80e1980837af284a716067fe1bfa98005c",
+      "bytes": 7696,
+      "mode": "100644",
+      "path": "scripts/r86-tga-gray-alpha-old/verify-retained.py",
+      "sha256": "a17e0e9626a4db7c0b61ff92ac508502c6dce87640d47e5bef54e1382d1da3c9"
+    }
+  ],
+  "schema": "tria-r86-root-helper-files"
+}

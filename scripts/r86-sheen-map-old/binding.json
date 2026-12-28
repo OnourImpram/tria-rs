@@ -1,0 +1,48 @@
+{
+  "acceptedMain": "3f928c115d7b200ce60cceada805025ab216a18b",
+  "acceptedTree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de",
+  "canonical": "fcd97a0697c7ab134dd668456ab0715a26687915",
+  "canonicalTree": "32c810e002afdd05c056697ace9c76b45eb68275",
+  "changedPriorClosurePaths": [],
+  "desiredExpectedRaw": 5224,
+  "frozenFixtureFiles": {
+    "crates/tria-render/tests/r86_sheen_map_api.rs": {
+      "blob": "d6a06bc0e29d3f40a1301c63f3a23e7092a509da",
+      "bytes": 269,
+      "sha256": "7ddbfde7cc3d7c0b4fa14f779afd4b2e5e0fe23f32cd7c029d99b49aa1540f3e"
+    },
+    "crates/tria-render/tests/r86_sheen_map_desired.rs": {
+      "blob": "2327c3c56ea89f204f02b874f44341a3b643d68a",
+      "bytes": 22770,
+      "sha256": "abd40bab8d9032adba761e1c06a0f23b0ec2d4262bd5c436a8be31c1fd5651d6"
+    },
+    "crates/tria-render/tests/r86_sheen_map_legacy.rs": {
+      "blob": "20029dab472bd2f0f45ec564b04e7b495bcb4221",
+      "bytes": 3132,
+      "sha256": "657265a0dc90bd369c2ed525ebc5b0f8e4716423a9798e5d9b08cf6003c3aab7"
+    },
+    "crates/tria-render/tests/r86_sheen_map_support/mod.rs": {
+      "blob": "213b76f6048809a82823951222e0d9ffcaeed6b9",
+      "bytes": 19766,
+      "sha256": "18017b667fc8f918ef70c3ce70856d6e833a69014da081d9995482672d5e7d61"
+    }
+  },
+  "nativeRuntime": false,
+  "newClosurePaths": [
+    "crates/tria-geometry/tests/r86_closest_surface_exact_zero.rs",
+    "crates/tria-render/tests/r86_sheen_map_api.rs",
+    "crates/tria-render/tests/r86_sheen_map_desired.rs",
+    "crates/tria-render/tests/r86_sheen_map_legacy.rs",
+    "crates/tria-render/tests/r86_sheen_map_support/mod.rs"
+  ],
+  "oldExpectedRaw": 4200,
+  "pinnedOfficialTarSha256": "6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9",
+  "priorClosureCount": 316,
+  "priorClosureSha256": "065e90e7f6ea619e2c65c2a604dbdd527d963f6928f2e018dbb778ac55011f75",
+  "priorOracleReceiptSha256": "908ef2f441b55410dd55b1b575bd96aacdb6a5f53430102b1680b952a65c46ed",
+  "retainedActualPriorRaw": 3632,
+  "schema": "tria-r86-cpu-sheen-old-source-binding-v1",
+  "sourceCount": 321,
+  "sourcePathsSha256": "a31865ccf1e12b6c4e03fd52b7b51dba186267abfe0830cf959c5d9ef26b0e6e",
+  "sourceSha256": "2662017d06858e174064adc2b0f965a375ccffbb30ba919da12dd0a666aa8713"
+}

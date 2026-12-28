@@ -1,0 +1,11 @@
+a37acc1fff2406f328d841616d547e30ba9c952787f9af8feb1587560523cb4c  scripts/r86-sheen-map-old/binding.json
+0dceb1046f31bb3c982248d4e61ef61cde11deb2024d1d854faa38ed6e2a3a20  scripts/r86-sheen-map-old/official-r188-source-replay.b64
+9c5b04676056ce1cfcf5e88bb3f89c5e3cd72c2460fd01b6dc47a8e0808ff834  scripts/r86-sheen-map-old/official-r188-source.json
+d5392d74890894f98e6709f6b89a2c54722603632fffba88b4bbf924a55f0707  scripts/r86-sheen-map-old/pure-math.json
+908ef2f441b55410dd55b1b575bd96aacdb6a5f53430102b1680b952a65c46ed  scripts/r86-sheen-map-old/retained-r85-r84-r83-pins.json
+7ef6d552e3768735c879ad547eca56e2acc81ae04113d3ae44b57d6ac3b4761d  scripts/r86-sheen-map-old/run-old.sh
+08498b600ebe7703d9838a7ba3d873c9bd25126811f2f5fad56aaddf8b99f9ec  scripts/r86-sheen-map-old/run-r86-sheen-map.sh
+a31865ccf1e12b6c4e03fd52b7b51dba186267abfe0830cf959c5d9ef26b0e6e  scripts/r86-sheen-map-old/source-paths.txt
+2662017d06858e174064adc2b0f965a375ccffbb30ba919da12dd0a666aa8713  scripts/r86-sheen-map-old/source.sha256
+aa74eecd0a26b0260fdbd48948394fb78e7981bc4fa61e15b541f9b494059857  scripts/r86-sheen-map-old/verify-official-r188.py
+72cacb7ab94e8627c89ca917f3a5d3366cec6b8d7c187c24f7a211a4309c3abf  scripts/r86-sheen-map-old/verify-r86-sheen-map.py

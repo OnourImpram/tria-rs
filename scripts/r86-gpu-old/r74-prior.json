@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "source": "R85 PR53 actual Linux diagnostic",
+  "candidate": "c2d42d4e6e871c82bc74562dc7c72578aa0501f8",
+  "synthetic": "7bb7f0535e18b1023f9f2ed49dee47d66310aed5",
+  "tree": "e3b972e1166dc280f12ffde8afb1cb370a3fd9de",
+  "archive": {
+    "bytes": 31584450,
+    "sha256": "6070a9b5b1f3fb60fde0ca30aa6df9feeee8c40dce6313befc9dacada43e99a7",
+    "prefixes": [
+      "r74-display-capture/debug/desired/raw/",
+      "r74-display-capture/release/desired/raw/"
+    ],
+    "both_literal_equal": true
+  },
+  "members": {
+    "direct-after-clear.rgba": {
+      "bytes": 3072,
+      "sha256": "41551037db9eefda4e6eede6eb2117d13a3cc207b4f0f0ab8d880917fa5cca4a"
+    },
+    "direct-after-rejections.rgba": {
+      "bytes": 3072,
+      "sha256": "41551037db9eefda4e6eede6eb2117d13a3cc207b4f0f0ab8d880917fa5cca4a"
+    },
+    "direct-after-resize.rgba": {
+      "bytes": 3072,
+      "sha256": "41551037db9eefda4e6eede6eb2117d13a3cc207b4f0f0ab8d880917fa5cca4a"
+    },
+    "direct-cold.rgba": {
+      "bytes": 3072,
+      "sha256": "41551037db9eefda4e6eede6eb2117d13a3cc207b4f0f0ab8d880917fa5cca4a"
+    },
+    "direct-empty.rgba": {
+      "bytes": 3072,
+      "sha256": "1a7493ff2f2bde5f78405d46eb01abfeaea9b0a95fa5b6cec211b05faa0cf1d3"
+    },
+    "direct-swapped.rgba": {
+      "bytes": 3072,
+      "sha256": "d897a8876878514395a9c1ede54658e296b38691156a1f0c42fe0089852bfa53"
+    },
+    "direct-warm.rgba": {
+      "bytes": 3072,
+      "sha256": "41551037db9eefda4e6eede6eb2117d13a3cc207b4f0f0ab8d880917fa5cca4a"
+    },
+    "mode-full4-ordinary.rgba": {
+      "bytes": 256,
+      "sha256": "9fe1c615fd67b5a72dad5c4ecc274ecde2c73ee4873d34cf96996261cc44539b"
+    },
+    "mode-plain-unorm-ordinary.rgba": {
+      "bytes": 256,
+      "sha256": "9fe1c615fd67b5a72dad5c4ecc274ecde2c73ee4873d34cf96996261cc44539b"
+    },
+    "mode-tier1-ordinary.rgba": {
+      "bytes": 256,
+      "sha256": "9fe1c615fd67b5a72dad5c4ecc274ecde2c73ee4873d34cf96996261cc44539b"
+    },
+    "ordinary-resize.rgba": {
+      "bytes": 2304,
+      "sha256": "585fde0ae2b15aa2734264c5dc330f1ec77eea874e9a0bf15d9129ff1458a1e5"
+    },
+    "reject-authored-map.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    },
+    "reject-duplicate.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    },
+    "reject-frame.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    },
+    "reject-hidden.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    },
+    "reject-index.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    },
+    "reject-owner.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    },
+    "reject-selected.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    },
+    "sentinel-before.rgba": {
+      "bytes": 3072,
+      "sha256": "fae2dc26729b358458bec059851aa2b02948685b88d7c9e24e272be2e6e9c314"
+    }
+  }
+}
