@@ -8,7 +8,7 @@ use wgpu::{BindGroup, Buffer, Device, RenderBundle};
 use crate::{
     cache::Cache,
     effects::EffectKey,
-    pipeline::{DEPTH_FORMAT, Pipelines},
+    pipeline::{DEPTH_FORMAT, ScenePipelines},
     scene::{Batch, OpaqueFaceCull, Prepared},
     shader_compose::RenderTier,
     transient::GraphKey,
@@ -63,7 +63,7 @@ pub(super) fn eligible(
 /// bundle does not allocate or clone a new signature.
 pub(super) struct Input<'a> {
     pub cache: &'a Cache,
-    pub pipelines: &'a Pipelines,
+    pub pipelines: &'a ScenePipelines,
     pub batches: &'a [Batch],
     pub globals: &'a BindGroup,
     pub draws: &'a BindGroup,

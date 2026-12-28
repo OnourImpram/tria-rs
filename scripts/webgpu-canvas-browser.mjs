@@ -14,7 +14,8 @@ const { chromium } = createRequire(resolve(root, 'benchmarks/rivals/run.mjs'))('
 
 const page = `<!doctype html><script type=module>
 import { initTria, TriaEngine, GpuRenderer } from '/packages/tria-web/dist/gpu.js';
-const looks = { plain: {}, general: { vignette: 0.8 }, fxaa: { fxaaEnabled: true }, bloom: { bloomEnabled: true } };
+// The first is drawn to the canvas itself, the others by way of a picture that the last pass reads.
+const looks = { direct: { toneMap: 'reinhard' }, plain: {}, general: { vignette: 0.8 }, fxaa: { fxaaEnabled: true }, bloom: { bloomEnabled: true } };
 const W = 64, H = 48;
 async function draw(look, opacity) {
   const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H });
@@ -25,12 +26,16 @@ async function draw(look, opacity) {
   engine.scene.addMesh('solid', mesh, engine.materials.create({ baseColor: [1, 0, 0, 1] }), { position: [-1, 0, 0] });
   engine.scene.addMesh('glass', mesh, engine.materials.create({ baseColor: [0, 0, 1, 0.5], blend: true }), { position: [1, 0, 0] });
   engine.camera.lookAt({ eye: [0, 0, 4], target: [0, 0, 0], up: [0, 1, 0], fovY: 0.9 });
+  let passes = 0;
+  const { beginRenderPass } = GPUCommandEncoder.prototype;
+  GPUCommandEncoder.prototype.beginRenderPass = function (...a) { passes += 1; return beginRenderPass.apply(this, a); };
   renderer.render(engine);
+  GPUCommandEncoder.prototype.beginRenderPass = beginRenderPass;
   const { device, texture, alphaMode } = canvas.__s, buffer = device.createBuffer({ size: 256 * H, usage: 9 }), encoder = device.createCommandEncoder();
   encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: 256 }, [W, H]);
   device.queue.submit([encoder.finish()]);
   await buffer.mapAsync(1);
-  return { alphaMode, bytes: new Uint8Array(buffer.getMappedRange()) };
+  return { alphaMode, passes, bytes: new Uint8Array(buffer.getMappedRange().slice(0)) };
 }
 try {
   await initTria();
@@ -40,7 +45,8 @@ try {
     const through = clear.bytes.filter((v, i) => i % 4 === 3 && v !== 255).length;
     const other = clear.bytes.filter((v, i) => v !== solid.bytes[i]).length;
     const colors = new Set(new Uint32Array(clear.bytes.buffer, 0, W * H)).size;
-    rows.push({ look, alphaMode: clear.alphaMode, through, other, colors, ok: through === 0 && other === 0 && colors > 4 });
+    const ok = through === 0 && other === 0 && colors > 4 && (clear.passes === 1) === (look === 'direct');
+    rows.push({ look, alphaMode: clear.alphaMode, passes: clear.passes, through, other, colors, ok });
   }
   window.result = { rows };
 } catch (error) { window.result = { error: String(error.stack ?? error) }; }

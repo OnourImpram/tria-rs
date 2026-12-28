@@ -333,6 +333,11 @@ pub struct Renderer {
     pub(crate) one_shot: bool,
     /// The last pass draws the first row at the bottom of the target.
     pub(crate) target_upside_down: bool,
+    /// A scene without effects may be drawn to the target itself. It has a view that encodes the
+    /// colors it is given.
+    pub(crate) target_shows_directly: bool,
+    /// How many more frames are not, after one that could not be.
+    frames_by_picture: u32,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r44_force_general_unlit: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -382,12 +387,43 @@ pub(crate) async fn request_adapter(
         .ok_or(GpuError::AdapterUnavailable)
 }
 
+/// Frames that go by way of a picture after the last one that has to.
+const STAY_BY_PICTURE: u32 = 180;
+
 /// Where the last pass of a frame draws.
 pub(crate) enum Target<'a> {
     View(&'a wgpu::TextureView),
-    /// Asked for once the scene is submitted.
+    /// Asked for once the scene is submitted, or before a scene that is drawn to it, as a view of
+    /// the given format.
     #[cfg(target_arch = "wasm32")]
-    Late(&'a mut dyn FnMut() -> Result<wgpu::TextureView, GpuError>),
+    Late(&'a mut dyn FnMut(TextureFormat) -> Result<wgpu::TextureView, GpuError>),
+}
+
+/// The picture of the scene needs nothing but to be encoded, which the target can do itself.
+/// What is blended may only be as bright as the target can hold: it forgets how much brighter the
+/// ground was, and many thin layers would add up its rounding.
+fn is_finished(data: &Prepared, post: &tria_render::PostProcessConfig) -> bool {
+    let u = &data.post_uniform;
+    let in_range = crate::scene::is_neutral_post(post);
+    let blended = data.batches.iter().any(|b| b.transparent) || !data.debug_line_batches.is_empty();
+    u.tone_map_mode == 3
+        && u.exposure == 1.0
+        && u.chromatic_aberration == 0.0
+        && u.vignette == 0.0
+        && u.film_grain == 0.0
+        && u.flags & !1 == 0
+        && !post.bloom_enabled
+        && !post.ssao_enabled
+        && !post.fxaa_enabled
+        && !post.taa_enabled
+        && !post.ssr_enabled
+        && !post.volumetric_fog_enabled
+        && !post.dof_enabled
+        && !post.motion_blur_enabled
+        && data.custom_draws.is_empty()
+        && data.splat_instances.is_empty()
+        && data.particle_batches.is_empty()
+        && (in_range || !blended)
 }
 
 impl Target<'_> {
@@ -479,6 +515,7 @@ impl Renderer {
             height: 64,
             sample_count: effective_samples,
             hdr_format,
+            shown: false,
             screen_refraction: false,
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
@@ -641,6 +678,8 @@ impl Renderer {
             live_readback: false,
             one_shot: false,
             target_upside_down: false,
+            target_shows_directly: false,
+            frames_by_picture: 0,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_unlit_draws: 0,
             #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -1872,11 +1911,37 @@ impl Renderer {
                 );
         }
 
+        let shown = self.target_shows_directly
+            && !self.target_upside_down
+            && self.adapter.backend != wgpu::Backend::Gl
+            && screen.is_none()
+            && background.is_none()
+            && resident_cloud.is_none()
+            && baked_bindings.is_none()
+            && opacity_bindings.is_none()
+            && display_bindings.is_none()
+            && depth_only_plan.is_none()
+            && effects == EffectKey::default()
+            && is_finished(&data, &frame.post_process);
+        // The two ways have textures and pipelines of their own. A piece of glass that comes into
+        // view and leaves it again should not make them anew each time.
+        let shown = if shown {
+            self.frames_by_picture = self.frames_by_picture.saturating_sub(1);
+            self.frames_by_picture == 0
+        } else {
+            self.frames_by_picture = STAY_BY_PICTURE;
+            false
+        };
         let graph_key = GraphKey {
             width,
             height,
             sample_count: self.effective_samples,
-            hdr_format: self.hdr_format,
+            hdr_format: if shown {
+                self.format.add_srgb_suffix()
+            } else {
+                self.hdr_format
+            },
+            shown,
             screen_refraction: screen.is_some(),
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.shadow_layers() > 0,
@@ -2013,6 +2078,7 @@ impl Renderer {
             false
         };
         let pipe = &self.pipelines;
+        let set = if shown { &pipe.shown } else { &pipe.scene };
         let pool = self.pool.as_ref().unwrap();
         let plan = &pool.plan;
         let csm_global_group = self.csm_global_group.as_ref().unwrap();
@@ -2048,7 +2114,7 @@ impl Renderer {
                 &self.device,
                 static_opaque_bundle::Input {
                     cache: &self.cache,
-                    pipelines: pipe,
+                    pipelines: set,
                     batches: &data.batches,
                     globals: pbr_global_group,
                     draws: static_unlit_draw_group,
@@ -2148,7 +2214,12 @@ impl Renderer {
                 .res_vol_color
                 .or(plan.res_ssr_color)
                 .unwrap_or(plan.res_hdr_color);
-            pool.view(hdr_res)
+            // Nothing reads the picture of a frame that the target shows as it is.
+            if shown {
+                &self.cache.black_view
+            } else {
+                pool.view(hdr_res)
+            }
         };
         let effect_view = plan.effects.color().map_or(scene_view, |r| pool.view(r));
 
@@ -2284,7 +2355,24 @@ impl Renderer {
 
             // --- Passes 2-6: Scene HDR (Clustered PBR + Lines/Points + Custom Shaders + Splats + Particles + DebugLines) ---
             if pass_id == plan.pass_scene {
-                let hdr_view = pool.view(plan.res_hdr_color);
+                // Drawn to the canvas itself, with the format that encodes what it is given.
+                #[cfg(target_arch = "wasm32")]
+                if shown && let Target::Late(ask) = &mut target {
+                    acquired = Some(ask(graph_key.hdr_format)?);
+                }
+                let hdr_view = if shown {
+                    target.view(acquired.as_ref())
+                } else {
+                    pool.view(plan.res_hdr_color)
+                };
+                let clear = wgpu::Color {
+                    a: if shown {
+                        1.0
+                    } else {
+                        f64::from(frame.clear[3])
+                    },
+                    ..clear_color(frame.clear)
+                };
                 let msaa_view = plan.res_hdr_msaa.map(|r| pool.view(r));
                 let depth_view = pool.view(plan.res_depth);
                 let keep_depth = plan.key.screen_refraction
@@ -2299,7 +2387,7 @@ impl Renderer {
                         view: msaa_view.unwrap_or(hdr_view),
                         resolve_target: msaa_view.map(|_| hdr_view),
                         ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(clear_color(frame.clear)),
+                            load: wgpu::LoadOp::Clear(clear),
                             store: if msaa_view.is_some() {
                                 wgpu::StoreOp::Discard
                             } else {
@@ -2411,9 +2499,9 @@ impl Renderer {
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let depth_pipeline = self.depth_only_pipeline.as_ref().unwrap();
                             let ordinary_pipeline = match cull {
-                                OpaqueFaceCull::Ccw => &pipe.static_unlit_opaque_cull,
-                                OpaqueFaceCull::Cw => &pipe.static_unlit_opaque_reflected_cull,
-                                OpaqueFaceCull::Both => &pipe.static_unlit_opaque_double,
+                                OpaqueFaceCull::Ccw => &set.static_unlit_opaque_cull,
+                                OpaqueFaceCull::Cw => &set.static_unlit_opaque_reflected_cull,
+                                OpaqueFaceCull::Both => &set.static_unlit_opaque_double,
                             };
                             let vertices = mesh.vertices();
                             let streams = ordinary_pipeline.reads(vertices.streams());
@@ -2476,7 +2564,7 @@ impl Renderer {
                                         (selected.get(streams), bindings.group(group))
                                     }
                                     None => (
-                                        &pipe.lit.get(
+                                        &set.lit.get(
                                             LitKind {
                                                 cull,
                                                 transparent: false,
@@ -2549,27 +2637,27 @@ impl Renderer {
                                 let unlit = match (lane, cull) {
                                     (OpaqueLane::General, _) => None,
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Ccw) => {
-                                        Some(&pipe.untextured_unlit_opaque_cull)
+                                        Some(&set.untextured_unlit_opaque_cull)
                                     }
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Cw) => {
-                                        Some(&pipe.untextured_unlit_opaque_reflected_cull)
+                                        Some(&set.untextured_unlit_opaque_reflected_cull)
                                     }
                                     (OpaqueLane::UntexturedUnlit, OpaqueFaceCull::Both) => {
-                                        Some(&pipe.untextured_unlit_opaque_double)
+                                        Some(&set.untextured_unlit_opaque_double)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Ccw) => {
-                                        Some(&pipe.static_unlit_opaque_cull)
+                                        Some(&set.static_unlit_opaque_cull)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Cw) => {
-                                        Some(&pipe.static_unlit_opaque_reflected_cull)
+                                        Some(&set.static_unlit_opaque_reflected_cull)
                                     }
                                     (OpaqueLane::StaticUnlit, OpaqueFaceCull::Both) => {
-                                        Some(&pipe.static_unlit_opaque_double)
+                                        Some(&set.static_unlit_opaque_double)
                                     }
                                 };
                                 match unlit {
                                     Some(unlit) => pass.set_pipeline(unlit.get(streams)),
-                                    None => pass.set_pipeline(&pipe.lit.get(
+                                    None => pass.set_pipeline(&set.lit.get(
                                         LitKind {
                                             cull,
                                             transparent: false,
@@ -2642,7 +2730,7 @@ impl Renderer {
                         } else {
                             mesh.vertices()
                         };
-                        let pipeline = pipe.pbr_lines.of(still);
+                        let pipeline = set.pbr_lines.of(still);
                         let streams = pipeline.reads(vertices.streams());
                         pass.set_pipeline(pipeline.get(streams));
                         vertices.bind(&mut pass, streams);
@@ -2678,7 +2766,7 @@ impl Renderer {
                     for batch in &data.point_batches {
                         let still = batch.static_unlit_opaque && !full;
                         let mesh = self.cache.mesh(batch.key.mesh);
-                        let pipeline = pipe.pbr_points.of(still);
+                        let pipeline = set.pbr_points.of(still);
                         if still {
                             pass.set_pipeline(pipeline.get(Streams::NONE));
                             pass.set_vertex_buffer(0, mesh.still_points().slice(..));
@@ -2709,7 +2797,7 @@ impl Renderer {
 
                 // 3b. Wide lines, sized points and sprites
                 if !data.flat_batches.is_empty() {
-                    pass.set_pipeline(&pipe.flat_opaque);
+                    pass.set_pipeline(&set.flat_opaque);
                     pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                     for batch in &data.flat_batches {
                         let texture = self.cache.single_tex_group(batch.key.textures[0]);
@@ -2769,7 +2857,7 @@ impl Renderer {
                     for batch in data.batches.iter().filter(|b| b.transparent) {
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
-                            pass.set_pipeline(&pipe.flat_transparent);
+                            pass.set_pipeline(&set.flat_transparent);
                             pass.set_bind_group(0, texture, &[]);
                             pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                             pass.draw(batch.range.clone(), 0..1);
@@ -2791,10 +2879,10 @@ impl Renderer {
                             match topology {
                                 Topology::TriangleList => parts.reads(has),
                                 Topology::LineList => {
-                                    pipe.pbr_lines_transparent.of(still).reads(has)
+                                    set.pbr_lines_transparent.of(still).reads(has)
                                 }
                                 Topology::PointList => {
-                                    pipe.pbr_points_transparent.of(still).reads(has)
+                                    set.pbr_points_transparent.of(still).reads(has)
                                 }
                             }
                         };
@@ -2814,7 +2902,7 @@ impl Renderer {
                                     } else {
                                         OpaqueFaceCull::Ccw
                                     };
-                                    lit = pipe.lit.get(
+                                    lit = set.lit.get(
                                         LitKind {
                                             cull,
                                             transparent: true,
@@ -2825,10 +2913,10 @@ impl Renderer {
                                     &lit
                                 }
                                 (Topology::LineList, ..) => {
-                                    pipe.pbr_lines_transparent.of(still).get(streams)
+                                    set.pbr_lines_transparent.of(still).get(streams)
                                 }
                                 (Topology::PointList, ..) => {
-                                    pipe.pbr_points_transparent.of(still).get(streams)
+                                    set.pbr_points_transparent.of(still).get(streams)
                                 }
                             });
                             pass.set_bind_group(1, records_for(state.3), &[]);
@@ -2953,9 +3041,9 @@ impl Renderer {
                     pass.set_vertex_buffer(0, self.cache.debug_lines.slice(..));
                     for db in &data.debug_line_batches {
                         pass.set_pipeline(if db.depth_test {
-                            &pipe.debug_lines_depth
+                            &set.debug_lines_depth
                         } else {
-                            &pipe.debug_lines_overlay
+                            &set.debug_lines_overlay
                         });
                         pass.draw(db.range.clone(), 0..1);
                     }
@@ -3463,7 +3551,7 @@ impl Renderer {
                     let scene = std::mem::replace(&mut encoder, next);
                     self.queue.submit([scene.finish()]);
                     if let Target::Late(ask) = &mut target {
-                        acquired = match ask() {
+                        acquired = match ask(self.format) {
                             Ok(view) => Some(view),
                             Err(refused) => {
                                 // The scene was submitted, and what went wrong with it counts.
@@ -4031,6 +4119,7 @@ mod tests {
             height: 128,
             sample_count: 1,
             hdr_format: HDR_FORMAT,
+            shown: false,
             screen_refraction: false,
             shadow_res: 256,
             shadows_enabled: false,
@@ -4054,6 +4143,7 @@ mod tests {
             height: 256,
             sample_count: 4,
             hdr_format: HDR_FORMAT,
+            shown: false,
             screen_refraction: false,
             shadow_res: 512,
             shadows_enabled: true,

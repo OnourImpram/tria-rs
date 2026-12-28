@@ -90,7 +90,9 @@ impl<'window> Presenter<'window> {
         ) {
             return Err(GpuError::UnsupportedSurface);
         }
-        let renderer = Renderer::from_adapter(instance, adapter, config.format, options).await?;
+        let mut renderer =
+            Renderer::from_adapter(instance, adapter, config.format, options).await?;
+        renderer.target_shows_directly = config.format.is_srgb();
         let mut presenter = Self {
             surface,
             config,
@@ -115,7 +117,7 @@ impl<'window> Presenter<'window> {
         let adapter = request_adapter(&instance, None, options).await?;
         // A canvas takes both formats on every device. A wrong guess costs a copy, not an error.
         let format = preferred_canvas_format().unwrap_or(TextureFormat::Bgra8Unorm);
-        let renderer =
+        let mut renderer =
             Renderer::from_adapter(instance.clone(), adapter.clone(), format, options).await?;
         check_extent(renderer.device(), width.max(1), height.max(1))?;
         let pending_context = match &target {
@@ -137,6 +139,8 @@ impl<'window> Presenter<'window> {
         // Chromium draws over the canvas once more to make sure of that, about half a millisecond
         // of each frame on an NVIDIA card.
         config.alpha_mode = wgpu::CompositeAlphaMode::PreMultiplied;
+        config.view_formats = vec![format.add_srgb_suffix()];
+        renderer.target_shows_directly = true;
         let mut presenter = Self {
             surface,
             config,
@@ -224,9 +228,9 @@ impl<'window> Presenter<'window> {
         // for it. Another surface can say that there is no picture now, before anything is drawn.
         #[cfg(target_arch = "wasm32")]
         if self.renderer.adapter_info().backend == wgpu::Backend::BrowserWebGpu {
-            let (device, format) = (self.renderer.device().clone(), self.renderer.format());
+            let device = self.renderer.device().clone();
             let mut image = None;
-            let mut ask = || {
+            let mut ask = |format| {
                 let next = next_image(&self.surface, &device, &self.config);
                 let next = next.map_err(GpuError::Acquire)?;
                 Ok(target_view(&image.insert(next).texture, format))

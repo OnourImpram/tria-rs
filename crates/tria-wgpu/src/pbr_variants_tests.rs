@@ -1375,3 +1375,135 @@ fn copies_that_are_nearly_flat_keep_the_normals_of_nodes() {
         }
     }
 }
+
+/// A scene that needs no other pass is drawn to the target itself, and looks as it does by way of
+/// the picture in between.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn a_finished_scene_is_drawn_to_the_target_itself() {
+    use tria_geometry::Topology;
+    use tria_render::ToneMapMode;
+    let ball = Arc::new(MeshData::uv_sphere(0.55, 24, 16).unwrap());
+    let raw = |topology| {
+        let (vertices, indices) = (ball.vertices().to_vec(), ball.indices().to_vec());
+        Arc::new(MeshData::from_vertices_with_topology(vertices, indices, topology).unwrap())
+    };
+    let unlit = |color| Material {
+        base_color: color,
+        unlit: true,
+        ..Material::default()
+    };
+    let scenes = [
+        ("lit", ball.clone(), materials()),
+        (
+            "unlit",
+            ball.clone(),
+            vec![("", unlit([0.9, 0.4, 0.1, 1.0]))],
+        ),
+        (
+            "lines",
+            raw(Topology::LineList),
+            vec![("", unlit([0.2, 0.9, 0.4, 1.0]))],
+        ),
+        (
+            "points",
+            raw(Topology::PointList),
+            vec![("", unlit([0.3, 0.6, 1.0, 1.0]))],
+        ),
+        ("nothing", ball, Vec::new()),
+    ];
+    let mut direct = 0;
+    for sample_count in [1, 4] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count,
+            ..Default::default()
+        }))
+        .unwrap();
+        for tone_map in [
+            ToneMapMode::Reinhard,
+            ToneMapMode::Linear,
+            ToneMapMode::Aces,
+        ] {
+            for (lights, change) in &LIGHTS[..3] {
+                for (kind, mesh, materials) in &scenes {
+                    let mut frame = frame();
+                    change(&mut frame);
+                    // Nothing brighter than the target can hold, which only the edges would show.
+                    frame.sun.color = [0.5; 3];
+                    frame.clear = [0.1, 0.02, 0.3, 0.25];
+                    frame.post_process.tone_map = tone_map;
+                    for (i, (_, material)) in materials.iter().enumerate() {
+                        let place =
+                            Vec3::new((i % 5) as f32 * 0.6 - 1.2, (i / 5) as f32 * 0.6 - 1.2, 0.0);
+                        let model = Mat4::from_translation(place)
+                            .mul_mat4(Mat4::from_scale(Vec3::new(0.6, 0.5, 0.6)));
+                        let material = Arc::new(material.clone());
+                        frame
+                            .draws
+                            .push(Draw::new(node(), mesh.clone(), material, model).unwrap());
+                    }
+                    let mut draw = |directly| {
+                        gpu.target_shows_directly = directly;
+                        gpu.frames_by_picture = 0;
+                        let picture = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap().rgba;
+                        (picture, gpu.pool.as_ref().unwrap().plan.key.shown)
+                    };
+                    let what = format!("{lights}, {kind}, {tone_map:?}, {sample_count}x");
+                    let ((other, no), (own, yes)) = (draw(false), draw(true));
+                    let glass = materials.iter().any(|(_, m)| m.transparent());
+                    let wanted = match tone_map {
+                        ToneMapMode::Reinhard => true,
+                        ToneMapMode::Linear => !glass,
+                        _ => false,
+                    };
+                    assert_eq!((no, yes), (false, wanted), "{what}");
+                    let colors = |p: &[u8]| -> Vec<u8> {
+                        p.as_chunks::<4>()
+                            .0
+                            .iter()
+                            .flat_map(|p| [p[0], p[1], p[2]])
+                            .collect()
+                    };
+                    let (a, b) = (colors(&other), colors(&own));
+                    let largest = a.iter().zip(&b).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+                    let differ = a.iter().zip(&b).filter(|(a, b)| a != b).count();
+                    println!("NEAR {what}: {differ} of {} by up to {largest}", a.len());
+                    assert!(largest <= 2, "{what}: {largest}");
+                    if yes {
+                        direct += 1;
+                        assert!(own.iter().skip(3).step_by(4).all(|a| *a == 255), "{what}");
+                    } else {
+                        assert!(own == other, "{what}");
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(direct, 54);
+}
+
+/// The two ways to the target have textures of their own, so a scene does not go to and fro.
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn glass_that_comes_and_goes_does_not_change_the_way_to_the_target_each_time() {
+    let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+    gpu.target_shows_directly = true;
+    let ball = Arc::new(MeshData::uv_sphere(0.9, 12, 8).unwrap());
+    let mut shown = |alpha: f32| {
+        let mut frame = frame();
+        frame.post_process.tone_map = tria_render::ToneMapMode::Linear;
+        let material = Material {
+            base_color: [0.5, 0.5, 0.5, alpha],
+            ..Material::default()
+        };
+        let draw = Draw::new(node(), ball.clone(), Arc::new(material), Mat4::IDENTITY);
+        frame.draws.push(draw.unwrap());
+        gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+        gpu.pool.as_ref().unwrap().plan.key.shown
+    };
+    assert!(shown(1.0));
+    assert!(!shown(0.5));
+    let later = (1..).find(|_| shown(1.0)).unwrap();
+    assert_eq!(later, STAY_BY_PICTURE as usize);
+    assert!(shown(1.0) && !shown(0.5) && !shown(1.0));
+}

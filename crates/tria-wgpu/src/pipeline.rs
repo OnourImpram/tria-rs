@@ -105,6 +105,35 @@ impl Primitives {
     }
 }
 
+/// The pipelines of the scene for one format of its picture.
+pub(crate) struct ScenePipelines {
+    /// Lit triangles in every cull and blend mode.
+    pub lit: LitPipelines,
+    pub untextured_unlit_opaque_cull: Shaped,
+    pub untextured_unlit_opaque_reflected_cull: Shaped,
+    pub untextured_unlit_opaque_double: Shaped,
+    pub static_unlit_opaque_cull: Shaped,
+    pub static_unlit_opaque_reflected_cull: Shaped,
+    pub static_unlit_opaque_double: Shaped,
+    /// Raw lines and points, for all of them and for those that nothing deforms.
+    pub pbr_lines: Primitives,
+    pub pbr_points: Primitives,
+    pub pbr_lines_transparent: Primitives,
+    pub pbr_points_transparent: Primitives,
+    pub flat_opaque: Lazy<wgpu::RenderPipeline>,
+    pub flat_transparent: Lazy<wgpu::RenderPipeline>,
+    pub debug_lines_depth: Lazy<wgpu::RenderPipeline>,
+    pub debug_lines_overlay: Lazy<wgpu::RenderPipeline>,
+}
+
+impl std::ops::Deref for Pipelines {
+    type Target = ScenePipelines;
+
+    fn deref(&self) -> &ScenePipelines {
+        &self.scene
+    }
+}
+
 pub(crate) struct Pipelines {
     pub tier: RenderTier,
     pub hdr_format: TextureFormat,
@@ -147,23 +176,10 @@ pub(crate) struct Pipelines {
     pub csm_depth: Shaped,
     /// The same without holes, morph targets and skins.
     pub csm_plain: Lazy<wgpu::RenderPipeline>,
-    /// Lit triangles in every cull and blend mode.
-    pub lit: LitPipelines,
-    pub untextured_unlit_opaque_cull: Shaped,
-    pub untextured_unlit_opaque_reflected_cull: Shaped,
-    pub untextured_unlit_opaque_double: Shaped,
-    pub static_unlit_opaque_cull: Shaped,
-    pub static_unlit_opaque_reflected_cull: Shaped,
-    pub static_unlit_opaque_double: Shaped,
-    /// Raw lines and points, for all of them and for those that nothing deforms.
-    pub pbr_lines: Primitives,
-    pub pbr_points: Primitives,
-    pub pbr_lines_transparent: Primitives,
-    pub pbr_points_transparent: Primitives,
-    pub flat_opaque: Lazy<wgpu::RenderPipeline>,
-    pub flat_transparent: Lazy<wgpu::RenderPipeline>,
-    pub debug_lines_depth: Lazy<wgpu::RenderPipeline>,
-    pub debug_lines_overlay: Lazy<wgpu::RenderPipeline>,
+    /// What draws to the picture that the last passes read.
+    pub scene: ScenePipelines,
+    /// The same for a frame that the target shows as it is, see `Renderer::shows_directly()`.
+    pub shown: ScenePipelines,
     pub splats: Lazy<wgpu::RenderPipeline>,
     pub particles_alpha: Lazy<wgpu::RenderPipeline>,
     pub particles_additive: Lazy<wgpu::RenderPipeline>,
@@ -762,66 +778,256 @@ impl Pipelines {
             bind_group_layouts: &[&pbr_global_layout, &static_unlit_draw_layout],
             push_constant_ranges: &[],
         });
-        let make_pbr_entries = {
-            let (device, modules) = (device.clone(), pbr_modules.clone());
-            let still_point_buffers = [
-                wgpu::VertexBufferLayout {
-                    array_stride: size_of::<StillPoint>() as u64,
-                    step_mode: wgpu::VertexStepMode::Vertex,
-                    attributes: &STILL_POINT_ATTRS,
-                },
-                wgpu::VertexBufferLayout {
-                    array_stride: size_of::<u32>() as u64,
-                    step_mode: wgpu::VertexStepMode::Instance,
-                    attributes: &DRAW_ID_ATTRS,
-                },
-            ];
-            move |label: &str,
-                  topology: wgpu::PrimitiveTopology,
-                  transparent: bool,
-                  face_cull: OpaqueFaceCull,
-                  layout: &wgpu::PipelineLayout,
-                  [vs_entry, fs_entry]: [&str; 2],
-                  parts: Parts,
-                  streams: Streams| {
-                let still_points = topology == wgpu::PrimitiveTopology::PointList
-                    && vs_entry == "vs_primitive_static";
-                let streams = if still_points {
-                    Streams::COLOR
+        let flat_module = Late::new(device, "Tria wide line and sprite shader", FLAT_WGSL, &[]);
+        let scene_set = |hdr_format: TextureFormat, write_mask: wgpu::ColorWrites| {
+            let make_pbr_entries = {
+                let (device, modules) = (device.clone(), pbr_modules.clone());
+                let still_point_buffers = [
+                    wgpu::VertexBufferLayout {
+                        array_stride: size_of::<StillPoint>() as u64,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &STILL_POINT_ATTRS,
+                    },
+                    wgpu::VertexBufferLayout {
+                        array_stride: size_of::<u32>() as u64,
+                        step_mode: wgpu::VertexStepMode::Instance,
+                        attributes: &DRAW_ID_ATTRS,
+                    },
+                ];
+                move |label: &str,
+                      topology: wgpu::PrimitiveTopology,
+                      transparent: bool,
+                      face_cull: OpaqueFaceCull,
+                      layout: &wgpu::PipelineLayout,
+                      [vs_entry, fs_entry]: [&str; 2],
+                      parts: Parts,
+                      streams: Streams| {
+                    let still_points = topology == wgpu::PrimitiveTopology::PointList
+                        && vs_entry == "vs_primitive_static";
+                    let streams = if still_points {
+                        Streams::COLOR
+                    } else {
+                        streams
+                    };
+                    let buffers = streams.layouts();
+                    let modules = modules.modules(parts, streams, [vs_entry, fs_entry]);
+                    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                        label: Some(label),
+                        layout: Some(layout),
+                        vertex: wgpu::VertexState {
+                            module: &modules[0],
+                            entry_point: Some(vs_entry),
+                            compilation_options: Default::default(),
+                            buffers: if still_points {
+                                &still_point_buffers
+                            } else {
+                                &buffers
+                            },
+                        },
+                        primitive: wgpu::PrimitiveState {
+                            topology,
+                            front_face: if face_cull == OpaqueFaceCull::Cw {
+                                wgpu::FrontFace::Cw
+                            } else {
+                                wgpu::FrontFace::Ccw
+                            },
+                            cull_mode: if face_cull == OpaqueFaceCull::Both
+                                || topology != wgpu::PrimitiveTopology::TriangleList
+                            {
+                                None
+                            } else {
+                                Some(wgpu::Face::Back)
+                            },
+                            ..Default::default()
+                        },
+                        depth_stencil: Some(wgpu::DepthStencilState {
+                            format: DEPTH_FORMAT,
+                            depth_write_enabled: !transparent,
+                            depth_compare: wgpu::CompareFunction::Less,
+                            stencil: Default::default(),
+                            bias: Default::default(),
+                        }),
+                        multisample: wgpu::MultisampleState {
+                            count: samples,
+                            ..Default::default()
+                        },
+                        fragment: Some(wgpu::FragmentState {
+                            module: &modules[1],
+                            entry_point: Some(fs_entry),
+                            compilation_options: Default::default(),
+                            targets: &[Some(wgpu::ColorTargetState {
+                                format: hdr_format,
+                                // Opaque and MASK raw primitives emit alpha 1; keep
+                                // their existing color blending state.
+                                blend: (transparent
+                                    || topology != wgpu::PrimitiveTopology::TriangleList)
+                                    .then_some(wgpu::BlendState::ALPHA_BLENDING),
+                                write_mask,
+                            })],
+                        }),
+                        multiview: None,
+                        cache: None,
+                    })
+                }
+            };
+            let lit = {
+                let (make, layout) = (make_pbr_entries.clone(), pbr_layout.clone());
+                LitPipelines::new(move |kind, parts| {
+                    make(
+                        match (kind.transparent, kind.cull) {
+                            (false, OpaqueFaceCull::Ccw) => "Tria PBR opaque cull",
+                            (false, OpaqueFaceCull::Cw) => "Tria PBR reflected opaque cull",
+                            (false, OpaqueFaceCull::Both) => "Tria PBR opaque double",
+                            (true, OpaqueFaceCull::Both) => "Tria PBR transparent double",
+                            (true, _) => "Tria PBR transparent cull",
+                        },
+                        wgpu::PrimitiveTopology::TriangleList,
+                        kind.transparent,
+                        kind.cull,
+                        &layout,
+                        ["vs_main", "fs_main"],
+                        parts,
+                        kind.streams,
+                    )
+                })
+            };
+            let unlit = |label: &'static str, cull: OpaqueFaceCull, fixed: bool| {
+                let make = make_pbr_entries.clone();
+                let (layout, entries) = if fixed {
+                    (
+                        static_unlit_layout.clone(),
+                        [
+                            "vs_unlit_opaque_untextured_static",
+                            "fs_unlit_opaque_untextured_static",
+                        ],
+                    )
                 } else {
-                    streams
+                    (
+                        pbr_layout.clone(),
+                        ["vs_main", "fs_unlit_opaque_untextured"],
+                    )
                 };
-                let buffers = streams.layouts();
-                let modules = modules.modules(parts, streams, [vs_entry, fs_entry]);
-                device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                Shaped::new(
+                    if fixed {
+                        Streams::COLOR
+                    } else {
+                        Streams::UNLIT
+                    },
+                    move |streams| {
+                        make(
+                            label,
+                            wgpu::PrimitiveTopology::TriangleList,
+                            false,
+                            cull,
+                            &layout,
+                            entries,
+                            Parts::ALL,
+                            streams,
+                        )
+                    },
+                )
+            };
+            let untextured_unlit_opaque_cull = unlit(
+                "Tria untextured opaque unlit cull",
+                OpaqueFaceCull::Ccw,
+                false,
+            );
+            let untextured_unlit_opaque_reflected_cull = unlit(
+                "Tria reflected untextured opaque unlit cull",
+                OpaqueFaceCull::Cw,
+                false,
+            );
+            let untextured_unlit_opaque_double = unlit(
+                "Tria untextured opaque unlit double",
+                OpaqueFaceCull::Both,
+                false,
+            );
+            let static_unlit_opaque_cull = unlit(
+                "Tria static untextured opaque unlit cull",
+                OpaqueFaceCull::Ccw,
+                true,
+            );
+            let static_unlit_opaque_reflected_cull = unlit(
+                "Tria reflected static untextured opaque unlit cull",
+                OpaqueFaceCull::Cw,
+                true,
+            );
+            let static_unlit_opaque_double = unlit(
+                "Tria static untextured opaque unlit double",
+                OpaqueFaceCull::Both,
+                true,
+            );
+            let primitive = |label: &'static str, topology, transparent| {
+                let build = |layout: &wgpu::PipelineLayout, entries: [&'static str; 2], reads| {
+                    let (make, layout) = (make_pbr_entries.clone(), layout.clone());
+                    Shaped::new(reads, move |streams| {
+                        make(
+                            label,
+                            topology,
+                            transparent,
+                            OpaqueFaceCull::Both,
+                            &layout,
+                            entries,
+                            Parts::ALL,
+                            streams,
+                        )
+                    })
+                };
+                Primitives {
+                    full: build(
+                        &pbr_layout,
+                        ["vs_main", "fs_primitive"],
+                        Streams::UNLIT.with(Streams::UV1),
+                    ),
+                    still: build(
+                        &static_unlit_layout,
+                        ["vs_primitive_static", "fs_primitive_static"],
+                        Streams::COLOR,
+                    ),
+                }
+            };
+            let pbr_lines = primitive(
+                "Tria PBR LineList",
+                wgpu::PrimitiveTopology::LineList,
+                false,
+            );
+            let pbr_points = primitive(
+                "Tria PBR PointList",
+                wgpu::PrimitiveTopology::PointList,
+                false,
+            );
+            let pbr_lines_transparent = primitive(
+                "Tria PBR transparent LineList",
+                wgpu::PrimitiveTopology::LineList,
+                true,
+            );
+            let pbr_points_transparent = primitive(
+                "Tria PBR transparent PointList",
+                wgpu::PrimitiveTopology::PointList,
+                true,
+            );
+
+            // Wide lines, sized points and sprites
+            let flat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Tria wide line and sprite layout"),
+                bind_group_layouts: &[&single_tex_layout],
+                push_constant_ranges: &[],
+            });
+            let make_flat = |label: &'static str, transparent: bool| {
+                lazy!((device, flat_layout, flat_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                     label: Some(label),
-                    layout: Some(layout),
+                    layout: Some(&flat_layout),
                     vertex: wgpu::VertexState {
-                        module: &modules[0],
-                        entry_point: Some(vs_entry),
+                        module: &flat_module,
+                        entry_point: Some("vs_flat"),
                         compilation_options: Default::default(),
-                        buffers: if still_points {
-                            &still_point_buffers
-                        } else {
-                            &buffers
-                        },
+                        buffers: &[wgpu::VertexBufferLayout {
+                            array_stride: size_of::<FlatVertexGpu>() as u64,
+                            step_mode: wgpu::VertexStepMode::Vertex,
+                            attributes: &FLAT_ATTRS,
+                        }],
                     },
-                    primitive: wgpu::PrimitiveState {
-                        topology,
-                        front_face: if face_cull == OpaqueFaceCull::Cw {
-                            wgpu::FrontFace::Cw
-                        } else {
-                            wgpu::FrontFace::Ccw
-                        },
-                        cull_mode: if face_cull == OpaqueFaceCull::Both
-                            || topology != wgpu::PrimitiveTopology::TriangleList
-                        {
-                            None
-                        } else {
-                            Some(wgpu::Face::Back)
-                        },
-                        ..Default::default()
-                    },
+                    primitive: wgpu::PrimitiveState::default(),
                     depth_stencil: Some(wgpu::DepthStencilState {
                         format: DEPTH_FORMAT,
                         depth_write_enabled: !transparent,
@@ -834,266 +1040,99 @@ impl Pipelines {
                         ..Default::default()
                     },
                     fragment: Some(wgpu::FragmentState {
-                        module: &modules[1],
-                        entry_point: Some(fs_entry),
+                        module: &flat_module,
+                        entry_point: Some("fs_flat"),
                         compilation_options: Default::default(),
                         targets: &[Some(wgpu::ColorTargetState {
                             format: hdr_format,
-                            // Opaque and MASK raw primitives emit alpha 1; keep
-                            // their existing color blending state.
-                            blend: (transparent
-                                || topology != wgpu::PrimitiveTopology::TriangleList)
-                                .then_some(wgpu::BlendState::ALPHA_BLENDING),
-                            write_mask: wgpu::ColorWrites::ALL,
+                            blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
+                            write_mask,
                         })],
                     }),
                     multiview: None,
                     cache: None,
-                })
+                }))
+            };
+            let flat_opaque = make_flat("Tria wide lines and sprites opaque", false);
+            let flat_transparent = make_flat("Tria wide lines and sprites transparent", true);
+
+            // Debug wireframe lines pipelines (depth-tested & overlay)
+            let debug_line_layout =
+                device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                    label: Some("Tria debug line layout"),
+                    bind_group_layouts: &[&custom_frame_layout],
+                    push_constant_ranges: &[],
+                });
+            let make_debug_line = |label: &'static str, depth_test: bool| {
+                lazy!((device, debug_line_layout, primitives_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                    label: Some(label),
+                    layout: Some(&debug_line_layout),
+                    vertex: wgpu::VertexState {
+                        module: &primitives_module,
+                        entry_point: Some("vs_debug_line"),
+                        compilation_options: Default::default(),
+                        buffers: &[wgpu::VertexBufferLayout {
+                            array_stride: size_of::<DebugLineVertexGpu>() as u64,
+                            step_mode: wgpu::VertexStepMode::Vertex,
+                            attributes: &DEBUG_LINE_ATTRS,
+                        }],
+                    },
+                    primitive: wgpu::PrimitiveState {
+                        topology: wgpu::PrimitiveTopology::LineList,
+                        ..Default::default()
+                    },
+                    depth_stencil: Some(wgpu::DepthStencilState {
+                        format: DEPTH_FORMAT,
+                        depth_write_enabled: false,
+                        depth_compare: if depth_test {
+                            wgpu::CompareFunction::LessEqual
+                        } else {
+                            wgpu::CompareFunction::Always
+                        },
+                        stencil: Default::default(),
+                        bias: Default::default(),
+                    }),
+                    multisample: wgpu::MultisampleState {
+                        count: samples,
+                        ..Default::default()
+                    },
+                    fragment: Some(wgpu::FragmentState {
+                        module: &primitives_module,
+                        entry_point: Some("fs_debug_line"),
+                        compilation_options: Default::default(),
+                        targets: &[Some(wgpu::ColorTargetState {
+                            format: hdr_format,
+                            blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                            write_mask,
+                        })],
+                    }),
+                    multiview: None,
+                    cache: None,
+                }))
+            };
+            let debug_lines_depth = make_debug_line("Tria debug lines depth", true);
+            let debug_lines_overlay = make_debug_line("Tria debug lines overlay", false);
+            ScenePipelines {
+                lit,
+                untextured_unlit_opaque_cull,
+                untextured_unlit_opaque_reflected_cull,
+                untextured_unlit_opaque_double,
+                static_unlit_opaque_cull,
+                static_unlit_opaque_reflected_cull,
+                static_unlit_opaque_double,
+                pbr_lines,
+                pbr_points,
+                pbr_lines_transparent,
+                pbr_points_transparent,
+                flat_opaque,
+                flat_transparent,
+                debug_lines_depth,
+                debug_lines_overlay,
             }
         };
-        let lit = {
-            let (make, layout) = (make_pbr_entries.clone(), pbr_layout.clone());
-            LitPipelines::new(move |kind, parts| {
-                make(
-                    match (kind.transparent, kind.cull) {
-                        (false, OpaqueFaceCull::Ccw) => "Tria PBR opaque cull",
-                        (false, OpaqueFaceCull::Cw) => "Tria PBR reflected opaque cull",
-                        (false, OpaqueFaceCull::Both) => "Tria PBR opaque double",
-                        (true, OpaqueFaceCull::Both) => "Tria PBR transparent double",
-                        (true, _) => "Tria PBR transparent cull",
-                    },
-                    wgpu::PrimitiveTopology::TriangleList,
-                    kind.transparent,
-                    kind.cull,
-                    &layout,
-                    ["vs_main", "fs_main"],
-                    parts,
-                    kind.streams,
-                )
-            })
-        };
-        let unlit = |label: &'static str, cull: OpaqueFaceCull, fixed: bool| {
-            let make = make_pbr_entries.clone();
-            let (layout, entries) = if fixed {
-                (
-                    static_unlit_layout.clone(),
-                    [
-                        "vs_unlit_opaque_untextured_static",
-                        "fs_unlit_opaque_untextured_static",
-                    ],
-                )
-            } else {
-                (
-                    pbr_layout.clone(),
-                    ["vs_main", "fs_unlit_opaque_untextured"],
-                )
-            };
-            Shaped::new(
-                if fixed {
-                    Streams::COLOR
-                } else {
-                    Streams::UNLIT
-                },
-                move |streams| {
-                    make(
-                        label,
-                        wgpu::PrimitiveTopology::TriangleList,
-                        false,
-                        cull,
-                        &layout,
-                        entries,
-                        Parts::ALL,
-                        streams,
-                    )
-                },
-            )
-        };
-        let untextured_unlit_opaque_cull = unlit(
-            "Tria untextured opaque unlit cull",
-            OpaqueFaceCull::Ccw,
-            false,
-        );
-        let untextured_unlit_opaque_reflected_cull = unlit(
-            "Tria reflected untextured opaque unlit cull",
-            OpaqueFaceCull::Cw,
-            false,
-        );
-        let untextured_unlit_opaque_double = unlit(
-            "Tria untextured opaque unlit double",
-            OpaqueFaceCull::Both,
-            false,
-        );
-        let static_unlit_opaque_cull = unlit(
-            "Tria static untextured opaque unlit cull",
-            OpaqueFaceCull::Ccw,
-            true,
-        );
-        let static_unlit_opaque_reflected_cull = unlit(
-            "Tria reflected static untextured opaque unlit cull",
-            OpaqueFaceCull::Cw,
-            true,
-        );
-        let static_unlit_opaque_double = unlit(
-            "Tria static untextured opaque unlit double",
-            OpaqueFaceCull::Both,
-            true,
-        );
-        let primitive = |label: &'static str, topology, transparent| {
-            let build = |layout: &wgpu::PipelineLayout, entries: [&'static str; 2], reads| {
-                let (make, layout) = (make_pbr_entries.clone(), layout.clone());
-                Shaped::new(reads, move |streams| {
-                    make(
-                        label,
-                        topology,
-                        transparent,
-                        OpaqueFaceCull::Both,
-                        &layout,
-                        entries,
-                        Parts::ALL,
-                        streams,
-                    )
-                })
-            };
-            Primitives {
-                full: build(
-                    &pbr_layout,
-                    ["vs_main", "fs_primitive"],
-                    Streams::UNLIT.with(Streams::UV1),
-                ),
-                still: build(
-                    &static_unlit_layout,
-                    ["vs_primitive_static", "fs_primitive_static"],
-                    Streams::COLOR,
-                ),
-            }
-        };
-        let pbr_lines = primitive(
-            "Tria PBR LineList",
-            wgpu::PrimitiveTopology::LineList,
-            false,
-        );
-        let pbr_points = primitive(
-            "Tria PBR PointList",
-            wgpu::PrimitiveTopology::PointList,
-            false,
-        );
-        let pbr_lines_transparent = primitive(
-            "Tria PBR transparent LineList",
-            wgpu::PrimitiveTopology::LineList,
-            true,
-        );
-        let pbr_points_transparent = primitive(
-            "Tria PBR transparent PointList",
-            wgpu::PrimitiveTopology::PointList,
-            true,
-        );
-
-        // Wide lines, sized points and sprites
-        let flat_module = Late::new(device, "Tria wide line and sprite shader", FLAT_WGSL, &[]);
-        let flat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria wide line and sprite layout"),
-            bind_group_layouts: &[&single_tex_layout],
-            push_constant_ranges: &[],
-        });
-        let make_flat = |label: &'static str, transparent: bool| {
-            lazy!((device, flat_layout, flat_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&flat_layout),
-                vertex: wgpu::VertexState {
-                    module: &flat_module,
-                    entry_point: Some("vs_flat"),
-                    compilation_options: Default::default(),
-                    buffers: &[wgpu::VertexBufferLayout {
-                        array_stride: size_of::<FlatVertexGpu>() as u64,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &FLAT_ATTRS,
-                    }],
-                },
-                primitive: wgpu::PrimitiveState::default(),
-                depth_stencil: Some(wgpu::DepthStencilState {
-                    format: DEPTH_FORMAT,
-                    depth_write_enabled: !transparent,
-                    depth_compare: wgpu::CompareFunction::Less,
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: wgpu::MultisampleState {
-                    count: samples,
-                    ..Default::default()
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module: &flat_module,
-                    entry_point: Some("fs_flat"),
-                    compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: hdr_format,
-                        blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                multiview: None,
-                cache: None,
-            }))
-        };
-        let flat_opaque = make_flat("Tria wide lines and sprites opaque", false);
-        let flat_transparent = make_flat("Tria wide lines and sprites transparent", true);
-
-        // Debug wireframe lines pipelines (depth-tested & overlay)
-        let debug_line_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria debug line layout"),
-            bind_group_layouts: &[&custom_frame_layout],
-            push_constant_ranges: &[],
-        });
-        let make_debug_line = |label: &'static str, depth_test: bool| {
-            lazy!((device, debug_line_layout, primitives_module) device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
-                layout: Some(&debug_line_layout),
-                vertex: wgpu::VertexState {
-                    module: &primitives_module,
-                    entry_point: Some("vs_debug_line"),
-                    compilation_options: Default::default(),
-                    buffers: &[wgpu::VertexBufferLayout {
-                        array_stride: size_of::<DebugLineVertexGpu>() as u64,
-                        step_mode: wgpu::VertexStepMode::Vertex,
-                        attributes: &DEBUG_LINE_ATTRS,
-                    }],
-                },
-                primitive: wgpu::PrimitiveState {
-                    topology: wgpu::PrimitiveTopology::LineList,
-                    ..Default::default()
-                },
-                depth_stencil: Some(wgpu::DepthStencilState {
-                    format: DEPTH_FORMAT,
-                    depth_write_enabled: false,
-                    depth_compare: if depth_test {
-                        wgpu::CompareFunction::LessEqual
-                    } else {
-                        wgpu::CompareFunction::Always
-                    },
-                    stencil: Default::default(),
-                    bias: Default::default(),
-                }),
-                multisample: wgpu::MultisampleState {
-                    count: samples,
-                    ..Default::default()
-                },
-                fragment: Some(wgpu::FragmentState {
-                    module: &primitives_module,
-                    entry_point: Some("fs_debug_line"),
-                    compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: hdr_format,
-                        blend: Some(wgpu::BlendState::ALPHA_BLENDING),
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                }),
-                multiview: None,
-                cache: None,
-            }))
-        };
-        let debug_lines_depth = make_debug_line("Tria debug lines depth", true);
-        let debug_lines_overlay = make_debug_line("Tria debug lines overlay", false);
+        let scene = scene_set(hdr_format, wgpu::ColorWrites::ALL);
+        // Nothing shines through a canvas or a window: the pass clears the opacity to one.
+        let shown = scene_set(output_format.add_srgb_suffix(), wgpu::ColorWrites::COLOR);
 
         // Pass 5: 3D Gaussian Splatting EWA quads
         let splat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -1625,21 +1664,8 @@ impl Pipelines {
             primitives_module,
             csm_depth,
             csm_plain,
-            lit,
-            untextured_unlit_opaque_cull,
-            untextured_unlit_opaque_reflected_cull,
-            untextured_unlit_opaque_double,
-            static_unlit_opaque_cull,
-            static_unlit_opaque_reflected_cull,
-            static_unlit_opaque_double,
-            pbr_lines,
-            pbr_points,
-            pbr_lines_transparent,
-            pbr_points_transparent,
-            flat_opaque,
-            flat_transparent,
-            debug_lines_depth,
-            debug_lines_overlay,
+            scene,
+            shown,
             splats,
             particles_alpha,
             particles_additive,

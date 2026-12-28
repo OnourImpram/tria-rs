@@ -63,7 +63,10 @@ pub(crate) struct GraphKey {
     pub width: u32,
     pub height: u32,
     pub sample_count: u32,
+    /// Format of the picture that the scene is drawn to.
     pub hdr_format: TextureFormat,
+    /// That picture is the target itself. No other pass is in use then.
+    pub shown: bool,
     pub screen_refraction: bool,
     pub shadow_res: u32,
     pub shadows_enabled: bool,
@@ -201,7 +204,11 @@ impl FrameGraphPlan {
         if key.screen_refraction {
             full_hdr_desc.usage |= TextureUsages::COPY_SRC;
         }
-        let res_hdr_color = add_transient(&mut graph, "hdr_color", full_hdr_desc)?;
+        let res_hdr_color = if key.shown {
+            presentation
+        } else {
+            add_transient(&mut graph, "hdr_color", full_hdr_desc)?
+        };
 
         // Pass 1: 4-Cascade CSM shadow map pass
         let pass_csm = if let Some(shadow_res) = res_shadow_array {
@@ -455,7 +462,9 @@ impl FrameGraphPlan {
         }
 
         // Pass 7c & 7d: Post composite -> optional FXAA -> presentation
-        let (pass_post, pass_fxaa, res_ldr_pre_fxaa) = if key.fxaa_enabled {
+        let (pass_post, pass_fxaa, res_ldr_pre_fxaa) = if key.shown {
+            (pass_scene, None, None)
+        } else if key.fxaa_enabled {
             let ldr = add_transient(&mut graph, "ldr_pre_fxaa", full_hdr_desc)?;
             let mut p_post = RenderPass::new("post_composite")
                 .after(last_hdr_pass)
@@ -778,6 +787,7 @@ mod tests {
             height: 97,
             sample_count: 1,
             hdr_format: TextureFormat::Rgba16Float,
+            shown: false,
             screen_refraction: true,
             shadow_res: 128,
             shadows_enabled: true,
@@ -893,6 +903,7 @@ mod tests {
             height: 512,
             sample_count: 4,
             hdr_format: TextureFormat::Rgba16Float,
+            shown: false,
             screen_refraction: false,
             shadow_res: 512,
             shadows_enabled: true,
