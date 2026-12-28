@@ -113,6 +113,8 @@ pub struct Exhibit {
     stage: Stage,
     motion: Motion,
     active_clip: usize,
+    // Scene-local preview policy; a new Exhibit always starts at PingPong.
+    clip_preview_policy: Playback,
     spin: Vec<(NodeId, Vec3, f32, f32)>,
     focus: Vec3,
     distance: f32,
@@ -158,6 +160,7 @@ impl Exhibit {
             stage: built.stage,
             motion: built.motion,
             active_clip: 0,
+            clip_preview_policy: Playback::PingPong,
             spin: built.spin,
             focus: built.focus,
             distance: built.distance,
@@ -353,6 +356,7 @@ impl Exhibit {
             stage: model.stage,
             motion: model.motion,
             active_clip: 0,
+            clip_preview_policy: Playback::PingPong,
             spin: Vec::new(),
             focus: bounds.center(),
             distance,
@@ -398,6 +402,7 @@ impl Exhibit {
             stage: built.stage,
             motion: Motion::default(),
             active_clip: 0,
+            clip_preview_policy: Playback::PingPong,
             spin: Vec::new(),
             focus: built.focus,
             distance: built.distance,
@@ -512,6 +517,7 @@ impl Exhibit {
             stage,
             motion: Motion::default(),
             active_clip: 0,
+            clip_preview_policy: Playback::PingPong,
             spin: vec![(id, Vec3::Y, 0.0, 0.35)],
             focus: bounds.center(),
             distance,
@@ -582,6 +588,65 @@ impl Exhibit {
         if count > 0 {
             self.active_clip = clip_index.min(count - 1);
         }
+    }
+
+    // This preview is only for a currently playable clip in a local import,
+    // never a built-in showcase or a static local asset.
+    #[cfg(target_arch = "wasm32")]
+    fn local_clip_preview_available(&self) -> bool {
+        self.mode == SCENE_COUNT
+            && self
+                .motion
+                .clips()
+                .nth(self.active_clip)
+                .is_some_and(|(_, duration)| duration.is_finite() && duration > 0.0)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn clip_preview_label(&self) -> &'static str {
+        match self.clip_preview_policy {
+            Playback::PingPong => "ping-pong",
+            Playback::Repeat => "repeat",
+            Playback::Once => "hold",
+        }
+    }
+
+    /// Authoritative active local preview, or null outside its narrow scope.
+    #[cfg(target_arch = "wasm32")]
+    fn clip_preview_state_json(&self) -> String {
+        if !self.local_clip_preview_available() {
+            return "null".to_owned();
+        }
+        format!(
+            r#"{{"clipIndex":{},"mode":"{}"}}"#,
+            self.active_clip,
+            self.clip_preview_label()
+        )
+    }
+
+    /// Change only the preview policy, not the animation, global clock,
+    /// current pose, selection or history. The next ordinary frame samples
+    /// the unchanged clock using the existing Motion implementation.
+    #[cfg(target_arch = "wasm32")]
+    fn set_clip_preview_policy(&mut self, clip: u64, expected: &str, next: &str) -> bool {
+        if !self.local_clip_preview_available()
+            || self.gizmo.is_dragging()
+            || clip != self.active_clip as u64
+            || expected != self.clip_preview_label()
+        {
+            return false;
+        }
+        let next = match next {
+            "ping-pong" => Playback::PingPong,
+            "repeat" => Playback::Repeat,
+            "hold" => Playback::Once,
+            _ => return false,
+        };
+        if next == self.clip_preview_policy {
+            return false;
+        }
+        self.clip_preview_policy = next;
+        true
     }
 
     /// Drop a fresh dynamic rigid body into Scene 5 (`0=Sphere`, `1=Box`, `2=Capsule`).
@@ -812,7 +877,12 @@ impl Exhibit {
         // 1. glTF skeletal skinning + morph target sampling via Motion::sample_gpu
         if self.motion.clips().next().is_some() {
             self.motion
-                .sample_gpu(&mut self.stage, self.active_clip, time, Playback::PingPong)?;
+                .sample_gpu(
+                    &mut self.stage,
+                    self.active_clip,
+                    time,
+                    self.clip_preview_policy,
+                )?;
         }
 
         // 2. Turntable / kinetic node spins (paused for any node currently locked by TransformGizmo)

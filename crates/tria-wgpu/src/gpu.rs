@@ -1234,6 +1234,97 @@ impl Renderer {
         ))
     }
 
+    /// Resolve the minimum of the four actual opaque hardware depth samples
+    /// into an independently owned sampled depth view, on native Full4.
+    ///
+    /// Both color and depth follow ordinary opaque depth testing with the
+    /// same admitted static untextured effective-unlit frame as the Full1
+    /// capture. Uncovered samples have depth 1; this reports the nearest
+    /// covered normalized hardware depth (not linear eye distance).
+    /// An entirely uncovered pixel reports 1. The single-sample sRGBA8
+    /// caller color target follows ordinary Full4 color rendering.
+    ///
+    /// Uses a private single-sample depth-only fullscreen resolve attachment
+    /// and copies into the immutable sampled output, never exposing a
+    /// writable texture. Bounds each request to 4,194,304 pixels (32 MiB
+    /// logical extra depth payload across the two single-sample surfaces),
+    /// without host mapping. Caller-held captures have no aggregate budget.
+    ///
+    /// Portable denials precede caller-target writes. A foreign-device target
+    /// or backend error may be reported by wgpu. Errors after submission do
+    /// not imply target rollback, and device-loss survival is not promised.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn render_with_min_sample_depth_capture(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+    ) -> Result<(Stats, GpuDepthCapture), GpuDepthCaptureError> {
+        use GpuDepthCaptureError as E;
+        if self.tier != RenderTier::WebGpuFull {
+            return Err(E::UnsupportedTier);
+        }
+        if self.effective_samples != 4 {
+            return Err(E::UnsupportedResolveSamples);
+        }
+        let width = target.width();
+        let height = target.height();
+        if target.format() != self.format
+            || target.sample_count() != 1
+            || target.dimension() != wgpu::TextureDimension::D2
+            || target.depth_or_array_layers() != 1
+            || target.mip_level_count() != 1
+            || !target
+                .usage()
+                .contains(wgpu::TextureUsages::RENDER_ATTACHMENT)
+        {
+            return Err(E::InvalidTarget);
+        }
+        check_extent(&self.device, width, height)?;
+        if !depth_capture::within_min4_budget(width, height) {
+            return Err(E::CaptureBudget);
+        }
+        if self.format != TextureFormat::Rgba8UnormSrgb
+            || self.hdr_format != HDR_FORMAT
+            || !depth_capture::supported_min4_gpu(&self._adapter, &self.device)
+        {
+            return Err(E::UnsupportedFormat);
+        }
+        frame.validate().map_err(GpuError::Frame)?;
+        if self.options.shadow_size != 0 || !depth_capture::supported_frame(frame) {
+            return Err(E::UnsupportedFrame);
+        }
+
+        let view = target.create_view(&wgpu::TextureViewDescriptor {
+            mip_level_count: Some(1),
+            ..Default::default()
+        });
+        let mut capture = None;
+        let (stats, _, _) = self.draw_view_inner(
+            frame,
+            &view,
+            width,
+            height,
+            true,
+            NativeRenderProfile::default(),
+            &[],
+            None,
+            None,
+            None,
+            None,
+            false,
+            None,
+            None,
+            None,
+            Some(&mut capture),
+        )?;
+        Ok((
+            stats,
+            capture.ok_or(GpuError::InvalidFrame(
+                "missing completed minimum sample depth capture",
+            ))?,
+        ))
+    }
+
     /// Complete an ordinary native frame at the local pixel extent and
     /// replace only the contained rectangle of a caller-owned sRGBA8 color
     /// texture from this device. The origin is top-left in destination
@@ -3173,11 +3264,20 @@ impl Renderer {
                     .ok_or(GpuError::InvalidFrame(
                         "missing opaque depth capture destination",
                     ))?;
-                encoder.copy_texture_to_texture(
-                    pool.slot(plan.res_depth)._texture.as_image_copy(),
-                    capture.texture().as_image_copy(),
-                    extent(width, height),
-                );
+                if plan.key.sample_count == 4 {
+                    depth_capture::encode_min4(
+                        &self.device,
+                        &mut encoder,
+                        pool.view(plan.res_depth),
+                        capture,
+                    );
+                } else {
+                    encoder.copy_texture_to_texture(
+                        pool.slot(plan.res_depth)._texture.as_image_copy(),
+                        capture.texture().as_image_copy(),
+                        extent(width, height),
+                    );
+                }
                 continue;
             }
             if Some(pass_id) == plan.pass_screen_snapshot {

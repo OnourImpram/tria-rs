@@ -3,9 +3,13 @@ use tria_geometry::Topology;
 use tria_render::{Draw, Fog, Frame, ShadingModel, ToneMapMode};
 use wgpu::TextureUsages as Usages;
 
-use crate::{GpuError, lighting_yaw, pipeline::DEPTH_FORMAT};
+use crate::{
+    GpuError, lighting_yaw,
+    pipeline::{DEPTH_FORMAT, HDR_FORMAT},
+};
 
 const MAX_CAPTURE_PIXELS: u64 = 16_777_216;
+const MAX_MIN4_CAPTURE_PIXELS: u64 = 4_194_304;
 
 /// A completed immutable native single-sample Depth32Float capture.
 ///
@@ -74,11 +78,13 @@ pub enum GpuDepthCaptureError {
     UnsupportedTier,
     /// Only single-sample scene depth is supported, without depth resolve.
     UnsupportedSamples,
+    /// The explicit minimum depth resolve requires exactly four scene samples.
+    UnsupportedResolveSamples,
     /// Required native color/depth formats or depth usages are unavailable.
     UnsupportedFormat,
     /// Camera, authored draw or frame flags are outside the admitted opaque route.
     UnsupportedFrame,
-    /// The per-output limit of 16,777,216 depth pixels was exceeded.
+    /// The route-specific capture pixel bound was exceeded.
     CaptureBudget,
     /// Ordinary frame, extent, graph or graphics backend failure.
     Gpu(GpuError),
@@ -91,6 +97,9 @@ impl std::fmt::Display for GpuDepthCaptureError {
             Self::UnsupportedTier => f.write_str("opaque depth capture requires native Full tier"),
             Self::UnsupportedSamples => {
                 f.write_str("opaque depth capture requires single-sample depth")
+            }
+            Self::UnsupportedResolveSamples => {
+                f.write_str("minimum sample depth capture requires four scene samples")
             }
             Self::UnsupportedFormat => {
                 f.write_str("unsupported opaque depth capture format or usage")
@@ -132,6 +141,32 @@ pub(crate) fn supported_gpu(adapter: &wgpu::Adapter, device: &wgpu::Device) -> b
             .guaranteed_format_features(device.features())
             .allowed_usages
             .contains(usages)
+}
+
+pub(crate) fn within_min4_budget(width: u32, height: u32) -> bool {
+    u64::from(width) * u64::from(height) <= MAX_MIN4_CAPTURE_PIXELS
+}
+
+pub(crate) fn supported_min4_gpu(adapter: &wgpu::Adapter, device: &wgpu::Device) -> bool {
+    use wgpu::TextureFormatFeatureFlags as Flags;
+
+    supported_gpu(adapter, device)
+        && [
+            (DEPTH_FORMAT, Flags::MULTISAMPLE_X4),
+            (HDR_FORMAT, Flags::MULTISAMPLE_X4 | Flags::MULTISAMPLE_RESOLVE),
+        ]
+        .into_iter()
+        .all(|(format, flags)| {
+            [
+                adapter.get_texture_format_features(format),
+                format.guaranteed_format_features(device.features()),
+            ]
+            .into_iter()
+            .all(|f| {
+                f.allowed_usages.contains(Usages::RENDER_ATTACHMENT)
+                    && f.flags.contains(flags)
+            })
+        })
 }
 
 pub(crate) fn supported_frame(frame: &Frame) -> bool {
@@ -209,4 +244,134 @@ fn supported_draw(draw: &Draw) -> bool {
             .mesh
             .colors()
             .is_none_or(|colors| colors.iter().all(|c| c[3] == 1.0))
+}
+
+// Native explicit route only. The independently owned published capture
+// remains COPY_DST | TEXTURE_BINDING, not a writable render attachment.
+const MIN4_SHADER: &str = r#"
+@group(0) @binding(0) var source_depth: texture_depth_multisampled_2d;
+
+@vertex
+fn vs_min_depth(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+    let points = array<vec2<f32>, 3>(
+        vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
+    return vec4<f32>(points[i], 0.0, 1.0);
+}
+
+@fragment
+fn fs_min_depth(@builtin(position) p: vec4<f32>) -> @builtin(frag_depth) f32 {
+    // The private single-sample attachment has the same pixel extent.
+    let at = vec2<i32>(p.xy);
+    let d0 = textureLoad(source_depth, at, 0);
+    let d1 = textureLoad(source_depth, at, 1);
+    let d2 = textureLoad(source_depth, at, 2);
+    let d3 = textureLoad(source_depth, at, 3);
+    return min(min(d0, d1), min(d2, d3));
+}
+"#;
+
+/// Encode the explicit Full4 depth-only resolve and copy into a sampled-only
+/// owned output. The private scratch is never published or pooled.
+pub(crate) fn encode_min4(
+    device: &wgpu::Device,
+    encoder: &mut wgpu::CommandEncoder,
+    source: &wgpu::TextureView,
+    capture: &GpuDepthCapture,
+) {
+    let size = wgpu::Extent3d {
+        width: capture.width(),
+        height: capture.height(),
+        depth_or_array_layers: 1,
+    };
+    let scratch = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("Tria private minimum sample depth resolve"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: DEPTH_FORMAT,
+        usage: Usages::RENDER_ATTACHMENT | Usages::COPY_SRC,
+        view_formats: &[],
+    });
+    let view = scratch.create_view(&wgpu::TextureViewDescriptor::default());
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("Tria minimum four depth samples"),
+        source: wgpu::ShaderSource::Wgsl(MIN4_SHADER.into()),
+    });
+    let depth_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("Tria multisampled depth resolve layout"),
+        entries: &[wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::FRAGMENT,
+            ty: wgpu::BindingType::Texture {
+                sample_type: wgpu::TextureSampleType::Depth,
+                view_dimension: wgpu::TextureViewDimension::D2,
+                multisampled: true,
+            },
+            count: None,
+        }],
+    });
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("Tria minimum four depth samples source"),
+        layout: &depth_layout,
+        entries: &[wgpu::BindGroupEntry {
+            binding: 0,
+            resource: wgpu::BindingResource::TextureView(source),
+        }],
+    });
+    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some("Tria minimum depth resolve pipeline layout"),
+        bind_group_layouts: &[&depth_layout],
+        push_constant_ranges: &[],
+    });
+    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some("Tria minimum depth resolve"),
+        layout: Some(&layout),
+        vertex: wgpu::VertexState {
+            module: &module,
+            entry_point: Some("vs_min_depth"),
+            compilation_options: Default::default(),
+            buffers: &[],
+        },
+        primitive: Default::default(),
+        depth_stencil: Some(wgpu::DepthStencilState {
+            format: DEPTH_FORMAT,
+            depth_write_enabled: true,
+            depth_compare: wgpu::CompareFunction::Always,
+            stencil: Default::default(),
+            bias: Default::default(),
+        }),
+        multisample: Default::default(),
+        fragment: Some(wgpu::FragmentState {
+            module: &module,
+            entry_point: Some("fs_min_depth"),
+            compilation_options: Default::default(),
+            targets: &[],
+        }),
+        multiview: None,
+        cache: None,
+    });
+    {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Tria private Full4 minimum depth pass"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &view,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(1.0),
+                    store: wgpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        pass.set_pipeline(&pipeline);
+        pass.set_bind_group(0, &group, &[]);
+        pass.draw(0..3, 0..1);
+    }
+    encoder.copy_texture_to_texture(
+        scratch.as_image_copy(),
+        capture.texture().as_image_copy(),
+        size,
+    );
 }

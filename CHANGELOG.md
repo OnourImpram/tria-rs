@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Round 88: clearcoat normals, homogeneous point recovery, BC1, tangent regeneration, minimum depth and clip preview
+
+- Add explicitly borrowed [native CPU clearcoat-layer normal maps](docs/CPU_CLEARCOAT_NORMAL_MAPS.md) for admitted static opaque direct-light draws, with signed RGB direction and independently bounded XY scale, authored tangent frame and explicit sampling chart. Retain ordinary scalar rendering and compatible independent base normal mapping.
+- Recover narrowly certified previously unresolved finite homogeneous points using exact promoted row sums and nonzero W. Preserve the ordinary successful path and reject unresolved cases.
+- Admit bounded legacy 2D single-level DXT1/BC1 through the existing native image decoder and caller-owned MTL sidecar path, with owned straight RGBA8, cropped edge blocks and one-bit alpha. Existing BC3 behavior and typed denials remain separate. [Asset scope](docs/ASSETS.md).
+- Both [Web SDK entries](packages/tria-web/README.md) expose explicit stored static base tangent regeneration with an unchanged geometry ID, whole-payload cap and exact no-op cache/allocation retention. No posed or MikkTSpace parity.
+- Add explicit [native GPU Full4 minimum-sample depth capture](docs/GPU_OPAQUE_DEPTH_CAPTURE.md) for admitted opaque frames. Take the minimum of all four actual normalized hardware samples at each pixel and copy from a private depth-only attachment to an independently owned sampled-only output. The original Full1 capture and ordinary color resolve remain separate.
+- Studio offers scene-local Ping-pong, Forward loop and Hold endpoint preview policies for eligible imported playable motion clips. The current time, edit history and default Ping-pong behavior remain unchanged.
+
+- The [first old-proof run](https://github.com/OnourImpram/tria-rs/actions/runs/52366770775) preserved its CPU parser and GPU palette failures. Independent literal replay of the original CPU archive admitted its scoped old evidence without re-executing it; the GPU test required further actual measurement. The [separate software Vulkan palette observation](https://github.com/OnourImpram/tria-rs/actions/runs/52370922071) measured the exact half-intensity code 187 rather than the ideal formula's 188, retaining 38 ordinary or calibration raw buffers. The [targeted calibrated old proof](https://github.com/OnourImpram/tria-rs/actions/runs/52372726864) then completed the actual missing-API negative and retained healthy controls, independently checking 325 complete raw buffers (93 current including ten calibration buffers, 145 retained desired and 87 retained legacy). No old Full4 minimum depth transfer is claimed. The original failures and the calibration-only source changes remain separate. Corrected product and ordinary release gates are separate.
+
 
 ### Round 87: mapped anisotropy, BMP24, residual normals, clustered uploads, model actions and Studio visibility
 

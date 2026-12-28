@@ -200,7 +200,7 @@ fn represented_axes(draw: &Draw, n: Vec3, t: [f32; 4]) -> Option<[Vec3; 2]> {
     (n.cross(t).length_squared() >= BASIS_MARGIN * BASIS_MARGIN).then_some([n, t])
 }
 
-fn valid_tangent_basis(draw: &Draw) -> bool {
+pub(crate) fn valid_tangent_basis(draw: &Draw) -> bool {
     let Some(tangents) = draw.mesh.tangents() else {
         return false;
     };

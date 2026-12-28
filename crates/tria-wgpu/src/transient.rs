@@ -183,7 +183,12 @@ impl FrameGraphPlan {
         }
         #[cfg(not(target_arch = "wasm32"))]
         if key.depth_capture {
-            depth_desc.usage |= TextureUsages::COPY_SRC;
+            if key.sample_count == 4 {
+                // Only an explicit minimum-depth resolve reads scene MSAA depth.
+                depth_desc.usage |= TextureUsages::TEXTURE_BINDING;
+            } else {
+                depth_desc.usage |= TextureUsages::COPY_SRC;
+            }
         }
         let res_depth = add_transient(&mut graph, "scene_depth", depth_desc)?;
 
@@ -236,7 +241,11 @@ impl FrameGraphPlan {
             let capture = graph.add_resource("opaque_depth_capture")?;
             Some(
                 graph.add_pass(
-                    RenderPass::new("opaque_depth_capture_copy")
+                    RenderPass::new(if key.sample_count == 4 {
+                        "opaque_depth_capture_min4"
+                    } else {
+                        "opaque_depth_capture_copy"
+                    })
                         .after(pass_scene)
                         .reads(res_depth)
                         .writes(capture),

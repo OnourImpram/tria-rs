@@ -359,7 +359,7 @@ impl Asset {
 }
 
 /// Decode one PNG, JPEG, WebP, supported TGA, ordinary Windows BMP24 or
-/// single-level legacy DDS DXT5/BC3 image into owned RGBA8 within these limits.
+/// single-level legacy DDS DXT1/BC1 or DXT5/BC3 image into owned RGBA8 within these limits.
 /// A KTX2 image needs the `ktx2` feature.
 pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if bytes.len() > limits.max_buffer_bytes {
@@ -370,7 +370,7 @@ pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         return crate::image_decoders::decode_ktx2(bytes, limits);
     }
     if bytes.starts_with(b"DDS ") {
-        return crate::image_decoders::decode_dds_bc3(bytes, limits);
+        return crate::image_decoders::decode_dds(bytes, limits);
     }
     if bytes.starts_with(b"BM") {
         return crate::image_decoders::decode_bmp24(bytes, limits);

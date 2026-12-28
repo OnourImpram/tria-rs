@@ -209,6 +209,27 @@ impl Studio {
         self.exhibit.set_clip(clip_index);
     }
 
+    /// Studio-only current local imported animation preview policy (JSON, or null).
+    pub fn clip_preview_state_json(&self) -> String {
+        self.exhibit.clip_preview_state_json()
+    }
+
+    /// Change a local active clip preview policy without seeking, editing the
+    /// authored animation, or adding an undo command. Denials and no-ops are atomic.
+    pub fn set_clip_preview_policy(
+        &mut self,
+        clip: f64,
+        expected: &str,
+        next: &str,
+    ) -> std::result::Result<bool, JsValue> {
+        if !(0.0..=9_007_199_254_740_991.0).contains(&clip) || clip.fract() != 0.0 {
+            return Err(js("Animation clip index must be a non-negative safe integer"));
+        }
+        Ok(self
+            .exhibit
+            .set_clip_preview_policy(clip as u64, expected, next))
+    }
+
     /// Drop a new dynamic rigid body in Scene 5 (`0=Sphere`, `1=Box`, `2=Capsule`).
     pub fn drop_physics_body(&mut self, kind: u32) -> std::result::Result<usize, JsValue> {
         self.exhibit.drop_physics_body(kind).map_err(js)
