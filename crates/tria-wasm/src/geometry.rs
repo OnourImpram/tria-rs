@@ -1135,3 +1135,9 @@ mod r82_pcd_import_tests;
 mod r84_obj_export_controls;
 #[cfg(test)]
 mod r84_obj_export_tests;
+
+#[cfg(test)]
+mod r86_closest_surface_controls;
+
+#[cfg(test)]
+mod r86_closest_surface_tests;

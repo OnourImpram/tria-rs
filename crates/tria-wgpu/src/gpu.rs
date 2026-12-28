@@ -6083,3 +6083,7 @@ mod r85_ibl_yaw_legacy;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r85_ibl_yaw_desired.rs"]
 mod r85_ibl_yaw_desired;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r86_ordinary_depth_graph_tests.rs"]
+mod r86_ordinary_depth_graph_tests;
