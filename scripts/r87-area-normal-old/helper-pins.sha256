@@ -1,0 +1,8 @@
+a719a458e23d890231dae24d2dc1b9d499614919822754cac459da41a89c08e0  scripts/r87-area-normal-old/expected.json
+33d75108f26f0e304bc377faa1ed5185109158825fbf19cc895702e404080715  scripts/r87-area-normal-old/official.mjs
+dc493d2e76ea051184ec5b6bf8b46cbd9e4c7a10960839204c9d81d63ca18561  scripts/r87-area-normal-old/oracle.py
+5340d01ad3bdceab9303014436de28d6bb8bbe287518e0e65ad7554bc2e0f94a  scripts/r87-area-normal-old/prepare-and-run.sh
+5a9ad1ac5fa84fb025859f031d54fb8f2b8853dd136eddecdab3ee446f7718c8  scripts/r87-area-normal-old/read-official.py
+44aa0ea0d7ff37f839b4d837401146052c7ea6a14e4961c747eba4e82a0fed96  scripts/r87-area-normal-old/run-proof.sh
+9984c5498f793224a5709ce813035f629ef21c705efca0dd80e277f5926c1a9c  scripts/r87-area-normal-old/verify-raw.py
+9e86c4f1dce14ba9517c0927ee8819ac8cc30708566b687edd87afb26773bd92  scripts/r87-area-normal-old/verify-source.py

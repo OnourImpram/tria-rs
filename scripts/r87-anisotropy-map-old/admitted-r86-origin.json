@@ -1,0 +1,40 @@
+{
+  "artifact": 18054275788,
+  "independentLogPeer": "037af44b80d236d80096694983ef6d3dcc40c11e2b24272929ea90873fde9260",
+  "independentReceipt": "c1e33fd612aabc05a5b5300b0806846391401ab525ea3efd52d3fc0671df5159",
+  "job": 161757607680,
+  "observedManifest": {
+    "bytes": 575192,
+    "rows": 5298,
+    "sha256": "275472e1f11d7c81bb5a3f415a729e5c1d3bca880a8d2e940e3706779762d3e6"
+  },
+  "original": {
+    "bytes": 1557701,
+    "members": 5320,
+    "sha256": "26f20b152a70587677e1ea22000a011649911262c79ce13793804921c66ea5af"
+  },
+  "outerManifest": {
+    "bytes": 624656,
+    "rows": 5319,
+    "sha256": "404bdf31cf4aef10f3a49607ac30568979104d86e6a11d591ecb5f82e5ceb472"
+  },
+  "priorHelper": "29b906427cafdbadddf203823f1cca3564ca1c6e",
+  "priorNormalized": "bc802e78a9ed8dee4db80cac616c31d847eb4355",
+  "priorNormalizedTree": "abecdbf5c032a81491cd16e432d6b3d6de65e1ce",
+  "priorTree": "c19d65f017b452aadfea589e0bf9e10443c1c8e9",
+  "retained": {
+    "bytes": 26083328,
+    "raw": 1592,
+    "sha256OfCanonicalMap": "f87d65979e1eddb5ea6203582fcb29f328f4ff49031c9650f275168ec71c06f7"
+  },
+  "run": 52303935266,
+  "schema": "tria-r87-retained-r86-actual-origin-v1",
+  "scope": "All prior raw and both manifests rechecked from exact retained original. R87 retains only immediately prior own 1592 full raw bytes, not 3632 already admitted predecessor buffers.",
+  "verifier": {
+    "allRaw": 5224,
+    "allRawBytes": 85590016,
+    "bytes": 607207,
+    "ownRaw": 1592,
+    "sha256": "c1e33fd612aabc05a5b5300b0806846391401ab525ea3efd52d3fc0671df5159"
+  }
+}

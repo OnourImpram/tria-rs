@@ -1,0 +1,5 @@
+0dcb7434a04c7b9babb1a6d7a48b6ac26dd766728dede8a9966934c0756f9cf8  scripts/r87-gpu-old/run.sh
+5978356abcf5f5536a9fd1aa8acf0937e725bb81b53b50b3dd374cee3a8b2823  scripts/r87-gpu-old/select-icd.py
+43ce518f798d75c5b4227792724a4ac76f6afa06a0b751c76d8ec59d2537e1d3  scripts/r87-gpu-old/source.sha256
+2b02cec0fd01b687c350f5c5d530ff0e81cb1d3fa900587c05899b38ff50f2ea  scripts/r87-gpu-old/verify-r65.py
+781090a06ea89118ac251d56687821651f84d6b004801b9aeebe1ada8491a8ca  scripts/r87-gpu-old/verify-source.py

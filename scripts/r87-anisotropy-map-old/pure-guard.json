@@ -1,0 +1,150 @@
+{
+  "cases": [
+    {
+      "case": "pattern",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "alpha-decoy",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "antipodal",
+      "changedPixels": 960,
+      "minMargin": 0.07522521475486599
+    },
+    {
+      "case": "near-center",
+      "changedPixels": 1152,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "zero-blue",
+      "changedPixels": 1152,
+      "minMargin": 0.13320446283150744
+    },
+    {
+      "case": "zero-authored",
+      "changedPixels": 0,
+      "minMargin": 0.13320446283150744
+    },
+    {
+      "case": "hand-negative",
+      "changedPixels": 1152,
+      "minMargin": 0.005827328455012548
+    },
+    {
+      "case": "turn-quarter",
+      "changedPixels": 1152,
+      "minMargin": 0.005827328455012548
+    },
+    {
+      "case": "turn-negative",
+      "changedPixels": 960,
+      "minMargin": 0.010835002781149683
+    },
+    {
+      "case": "complementary",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "retained-complement",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "source-view",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "flip",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "uv-quarter",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "wrap",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "negative-tiny",
+      "changedPixels": 1152,
+      "minMargin": 0.13384702674370885
+    },
+    {
+      "case": "perspective",
+      "changedPixels": 256,
+      "minMargin": 0.0017288083986386482
+    },
+    {
+      "case": "perspective-complement",
+      "changedPixels": 256,
+      "minMargin": 0.0017288083986386482
+    },
+    {
+      "case": "shared-ordinal",
+      "changedPixels": 480,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "hidden",
+      "changedPixels": 0,
+      "minMargin": 0.13384702674370885
+    },
+    {
+      "case": "back",
+      "changedPixels": 480,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "budget",
+      "changedPixels": 960,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "physical-metal",
+      "changedPixels": 1152,
+      "minMargin": 0.017983276336039467
+    },
+    {
+      "case": "legacy-ior",
+      "changedPixels": 960,
+      "minMargin": 0.04449199083116184
+    },
+    {
+      "case": "sun-directionals",
+      "changedPixels": 960,
+      "minMargin": 0.007236609016832318
+    },
+    {
+      "case": "no-light",
+      "changedPixels": 0,
+      "minMargin": 0.5
+    },
+    {
+      "case": "unbound-coat",
+      "changedPixels": 480,
+      "minMargin": 0.0752252147548802
+    },
+    {
+      "case": "model-quarter",
+      "changedPixels": 1152,
+      "minMargin": 0.005827328455012548
+    }
+  ],
+  "correctedOwnRaw": 1296,
+  "denials": 76,
+  "newLabels": 107,
+  "newOwnRaw": 856,
+  "oldLabels": 55,
+  "oldOwnRaw": 440
+}
